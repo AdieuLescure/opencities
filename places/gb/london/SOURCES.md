@@ -8,3 +8,4 @@ These parts of the map are under other terms than the rest of the city data. See
 - **London:** the position, turn and heights of St Martin-in-the-Fields come from the same scan of December 12, 2020, under the same terms. Its plan and walls are measured from James Gibbs's *A Book of Architecture* of 1728, which is out of copyright.
 - **London:** the walls, roofs and clock tower of King's Cross station are measured from the same scan of December 12, 2020, under the same terms.
 - **London:** the shape of Kensington Palace is measured from the scans of 2007, 2012 and December 12, 2020, under the same terms. © Environment Agency copyright and/or database right 2007, 2012 and 2020. All rights reserved.
+- **London:** the heights, roofs, dome and terrace of Somerset House are measured from the scans of 2012 and December 12, 2020, under the same terms.
