@@ -1,4 +1,4 @@
-// Bristol's landmarks in simple sections, except the Suspension Bridge, which clifton-bridge.mjs draws.
+// Bristol's landmarks in simple sections, except the Suspension Bridge and Cabot Tower, which clifton-bridge.mjs and cabot-tower.mjs draw.
 // Positions, widths and most heights were measured in the Environment Agency's laser scan (Open Government Licence), and colors and details come from openly licensed photos on Wikimedia Commons.
 // Run with: node site/scripts/art/bristol.mjs places/gb/bristol
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -27,36 +27,8 @@ function windows(f, axis, at, out, from, to, count, wide, base, top, pane = "#4b
 }
 
 const MAKE = {
-  /** Red sandstone with bands of cream Bath stone, a balcony on each side, and a stone lantern under a winged figure. */
-  w22751075() {
-    const f = frame([51.45402895, -2.60681810], 37.3 + 0.47), RED = "#a8735c", RED2 = "#9a6650", BATH = "#cbb68f", TOP = "#a89a7c", DARK = "#3f3a35";
-    f.box(-3.6, 3.6, -3.6, 3.6, 0, 1.2, { wall: BATH, roofColor: BATH });
-    f.box(-2.35, 2.35, -2.35, 2.35, 1.2, 21.4, { wall: RED, roofColor: BATH });
-    for (const x of [-1, 1]) for (const y of [-1, 1]) {
-      const u = (r0, r1) => [Math.min(x * r0, x * r1), Math.max(x * r0, x * r1)], v = (r0, r1) => [Math.min(y * r0, y * r1), Math.max(y * r0, y * r1)];
-      f.box(...u(1.55, 3), ...v(1.55, 3), 1.2, 9, { wall: RED2, roofColor: BATH });
-      f.box(...u(1.6, 2.85), ...v(1.6, 2.85), 9, 21.4, { wall: RED2, roofColor: BATH });
-      f.pinnacle(x * 2.75, y * 2.75, 0.32, 23.1, 25.6, TOP);
-      f.beam([x * 2.7, y * 2.7], [x * 1.4, y * 1.4], 0.3, 24, 24.5, { wall: TOP, roofColor: TOP });
-      f.pinnacle(x * 1.55, y * 1.55, 0.25, 22, 26.3, TOP);
-    }
-    for (const h of [5.2, 9, 13.2]) f.box(-2.93, 2.93, -2.93, 2.93, h, h + 0.35, { wall: BATH, roofColor: BATH });
-    for (const [x, y] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const side = (r0, r1, w, base, top, wall) => { const a = Math.min((x + y) * r0, (x + y) * r1), b = Math.max((x + y) * r0, (x + y) * r1); x ? f.box(a, b, -w, w, base, top, { wall, roofColor: wall }) : f.box(-w, w, a, b, base, top, { wall, roofColor: wall }); };
-      side(2.35, 2.55, 0.95, 14.9, 19.4, BATH); side(2.55, 2.62, 0.62, 15.6, 18.8, DARK); side(2.35, 3.3, 0.8, 14.6, 14.95, BATH); side(3.15, 3.3, 0.8, 14.95, 15.9, BATH);
-      side(2.35, 2.45, 0.35, 6.4, 8.2, DARK); side(2.35, 2.45, 0.35, 10.4, 12.2, DARK);
-      side(2.95, 3.15, 3.15, 22, 23.1, BATH);
-      side(1.5, 1.62, 0.5, 22, 24.4, DARK);
-    }
-    f.box(-3.15, 3.15, -3.15, 3.15, 21.4, 22, { wall: BATH, roofColor: BATH });
-    f.round(0, 0, 1.75, 22, 25.4, { wall: TOP, roofColor: TOP });
-    f.round(0, 0, 1.95, 25.4, 29.4, { wall: TOP, roofColor: TOP, roof: "pointed", roofHeight: 4 });
-    f.round(0, 0, 0.55, 27.9, 29.6, { wall: TOP, roofColor: TOP });
-    f.round(0, 0, 0.45, 29.6, 30.2, { wall: TOP, roofColor: TOP, roof: "dome", roofHeight: 0.4 });
-    f.round(0, 0, 0.24, 30.2, 32, { wall: "#8f8a78", roofColor: "#8f8a78", roof: "pointed", roofHeight: 0.9 }, 6);
-    f.beam([-0.6, 0], [0.6, 0], 0.12, 31, 31.7, { wall: "#8f8a78", roofColor: "#8f8a78" });
-    return { name: "Cabot Tower", height: 32, source: "https://en.wikipedia.org/wiki/Cabot_Tower,_Bristol", sections: f.sections, shapeSources: [SURVEY, commons("Aerial photo of the top of Cabot Tower.jpg"), commons("2023-09-13 Cabot Tower 01.jpg")], notes: "The laser scan gives the plan and the heights of the gallery and spire. The scan reaches 31.3 m, just below the top of the figure. Balconies and small details are estimated from photos." };
-  },
+  /** Only its height, because cabot-tower.mjs draws it. */
+  w22751075: () => ({ name: "Cabot Tower", height: 32, source: "https://en.wikipedia.org/wiki/Cabot_Tower,_Bristol" }),
   /** Bristol's tallest church: a long clerestory between lower aisles, a cross-shaped middle, and a tower with a stone spire on its northwest corner. */
   w15718953() {
     const f = frame([51.44832057, -2.58953883], -9.2 + 0.47), STONE = "#c4b596", PALE = "#cfc2a5", LEAD = "#7f8583", DARK = "#4b4d4c", SPIRE = "#b9ab8d", rf = { wall: STONE, roofColor: LEAD };
@@ -179,5 +151,5 @@ mkdirSync(join(folder, "buildings"), { recursive: true });
 for (const [id, make] of Object.entries(MAKE)) {
   const { name, height, source, sections, shapeSources, notes } = make();
   writeFileSync(join(folder, "buildings", `${id}.json`), JSON.stringify({ id, name, by: BY, ...(height ? { facts: { height: { value: height, source, checked: CHECKED } } } : {}), shapeSources, notes, sections }, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, "[$1, $2]") + "\n");
-  console.log(`${name}: ${sections.length} sections, ${Math.max(...sections.map((s) => s.top))} m`);
+  console.log(sections ? `${name}: ${sections.length} sections, ${Math.max(...sections.map((s) => s.top))} m` : `${name}: ${height} m, drawn by its own script`);
 }
