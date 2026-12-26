@@ -16,6 +16,44 @@ If you happen to notice something from the right side, mention it in the thank-y
 
 Every pull request is merged under the newest rules. Main moves quickly, so if the work is good, bring it up to date yourself and tell the contributor what you changed. Don't send it back for something you can fix in a few minutes.
 
+## Who can merge
+
+| Who | What they merge |
+| --- | --- |
+| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`) and **Rafael** (`kovashikawa`) | Buildings and cities |
+| **William** (`william-wei-zhu`) | Everything, and he alone decides about the whole site, licenses, privacy, secrets and costs |
+
+- **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
+- **Never merge your own.** Ask one of the others.
+- **Review at most 5 a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn. The rest wait for the next day, and that says nothing about their quality. This lists what somebody had merged today. Add the ones that we sent back with questions:
+
+  ```sh
+  gh pr list -R william-wei-zhu/opencities --state merged --author USERNAME --search "merged:>=$(date +%Y-%m-%dT00:00:00%z)"
+  ```
+- **Shared code, copyright and names** have rules of their own, in "What you can decide yourself" below.
+- **Read every line of code before you run or merge it.** Whatever is on `main` runs when the site is built, and that build can read the site's secrets.
+- **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. If a merge breaks something, revert it on `main`, and the site goes back.
+
+GitHub can't tell these kinds of change apart, so it lets all four push to `main`. Keeping to this is up to us.
+
+## What you can decide yourself
+
+These come from questions that reviewers asked William, so the same ones don't have to wait again.
+
+**Shared code**
+
+- **Merge it with the city** when all three are true: every live city stays the same until it is built again, you read every changed line, and a test covers it. A style or an option that only the new city uses needs no test. Name the shared change in the thank-you. Examples: cars that follow one-way streets (#134), and where trees stand on wide town maps (#160).
+- **Ask William** when it changes how a live city looks or works now, or adds a dependency, a cost or a large download. Examples: how people walk inside a courtyard (#129), and a new package for reading scans (#131).
+- **Split large engine work without asking.** When a city brings more than about 200 new lines in `packages/opencities/src/engine/`, ask the contributor to open a pull request for the city first, and one for the engine part, which William decides. Examples: Las Vegas (#97) and Copenhagen (#149).
+
+**Copyright and names**
+
+- **When the rights are unclear, take the safe version without asking.** A recent building gets simple sections, and a recent statue or artwork stays out. `BUILDING.md` says what we found for each country. Examples: the Wawel Dragon (#174), and the Elisabeth Bridge and Liberty Statue (#164).
+- **A detailed model that is already on the map isn't permission** to add more detail to it, or to make another one like it. Example: The Shard (#228).
+- **No business names or logos on buildings,** except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says.
+
+**When you do ask,** write in one place: the number, what changes for live cities, and what you suggest. Go on with everything that doesn't depend on the answer.
+
 ## Three kinds of pull request
 
 Decide which kind it is before you start, because each has its own review.
@@ -24,11 +62,11 @@ Decide which kind it is before you start, because each has its own review.
 | --- | --- | --- |
 | **A building** | One building, landmark model or business in a place that is already live, with no effect on anything else | The fast lane below. No speed test, no live check and two pictures. Several are reviewed and merged together. A cloud session can do it |
 | **A city** | A new place, or a large change to one | The full checklist. One pull request in one session at a time. A cloud session can do it |
-| **The whole site** | Code, or anything else that other places can feel | William approves each one. Never review or merge it in a cloud session |
+| **The whole site** | Code, or anything else that other places can feel | William approves each one, except the small shared changes in "What you can decide yourself". Never review or merge it in a cloud session |
 
 When in doubt, take the slower kind.
 
-**After every merge, of any kind:** check that the contributor is on https://opencities.dev/contributors, and post the thank-you comment on the pull request. Neither is ever skipped. The page updates itself, usually within an hour.
+**After every merge, of any kind:** check that the contributor is on https://opencities.dev/contributors, and that the thank-you comment is on the pull request. `npm run finish` posts it. Neither is ever skipped. The page updates itself, usually within an hour.
 
 ## Start with one command
 
@@ -36,7 +74,7 @@ When in doubt, take the slower kind.
 
 The report starts with what needs a person:
 
-- **Shared by every city:** changes that other places can feel. The owner decides about these, so give a recommendation and ask before you merge any of it. Follow every function that a changed call reaches, because no check builds the other cities again
+- **Shared by every city:** changes that other places can feel. "What you can decide yourself" says which ones you may merge. For the others, give a recommendation and ask William first. Follow every function that a changed call reaches, because no check builds the other cities again
 - **Phone numbers and email addresses** that mappers typed into a name, an address or a website
 - **One sheet** with all the pictures, `sheet.jpg`
 
@@ -52,7 +90,7 @@ The report starts with what needs a person:
 When it is good, `npm run finish -- 31` does the rest of step 6. It merges the newest `main` in, checks again if anything changed since the review, merges with `--no-ff` and pushes. Then it waits for the deploy, checks the live page and the certificate, waits for the checks on `main`, and removes the worktree, the branch and the report.
 
 - Put your fixes in commits in the worktree first. They go in with the merge
-- `--thanks FILE` posts the comment in that file, once the live pages work
+- It thanks the contributor by itself once the live pages work, with links to their work and their certificate. `--thanks FILE` posts your own words instead, which is nicer when you changed something or have an idea for what they could do next
 - `--trailer "Key: value"` adds a line to the end of the merge's message
 - If it stops halfway, solve what it says and run it again. It goes on from where it was
 
@@ -74,7 +112,7 @@ It puts them on top of the newest main in one folder that is kept, `../opencitie
 | Speed test | `npm run check` already limits a building's triangles and the place's download and graphics memory |
 | Tests, typecheck and neighbors | No code, ground, road or bridge changes. The check on `main` runs them after the merge |
 | The tour, and opening the site in Chrome | The report has pictures of what changed. Open the site only when they leave a doubt |
-| The live check after the merge | A building can't break the page. Thank the contributor right after the merge, with the link to the building and to their certificate |
+| The live check after the merge | A building can't break the page. `npm run thank` sends the contributor the link to the building and to their certificate |
 
 What is left for you:
 
@@ -88,7 +126,7 @@ git merge --no-ff COMMIT -m "Merge pull request #56 from USERNAME/BRANCH" -m "TI
 git push origin HEAD:main
 ```
 
-Use the commit that the report names, and run the review again if the pull request has a newer one. If `main` moved, check again only when the command that the review printed lists a file. Then thank everyone at once, without waiting for the deploy. Keep the folder for next time.
+Use the commit that the report names, and run the review again if the pull request has a newer one. If `main` moved, check again only when the command that the review printed lists a file. Then thank everyone at once with `npm run thank -- 56 59 63`. It waits until each certificate works, and never thanks anyone twice. Keep the folder for next time.
 
 **One landmark's 3D model counts as a building** when the pull request changes only that landmark: its files in `models/` and `near/`, its own lines in `scene.json`, `facts.json` and `place.json`, and its license notice in `SOURCES.md`. `npm run review -- buildings` doesn't take these yet, so do the same by hand: merge the newest `main` in a worktree, run `npm run check -- places/sg/singapore` and `npm test`, compare `scene.json` with `main` to see that only that landmark's blocks left, and take the two pictures. Lau Pa Sat (#86) was the first.
 
@@ -145,7 +183,7 @@ A few minutes at most. The report lists them all.
 **6. Merge and finish**
 
 - [ ] Push the fixes to the contributor's branch, so the pull request stays theirs
-- [ ] Merge once the checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough, and `main` runs them again. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code. Only the owner may update `main`, so `gh pr merge` is refused: merge locally with `--no-ff` and push from the owner's account
+- [ ] Merge once the checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough, and `main` runs them again. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code. Only the four people in "Who can merge" can update `main`. Use `npm run finish`, or merge locally with `--no-ff` and push from your own account
 - [ ] Follow "After a merge" in [AGENTS.md](../AGENTS.md): check the live site, thank the contributor and clean up. Thank them as soon as the live page and their certificate work. The check on `main` takes about 3 minutes and repeats what already passed, so look at it last, before you clean up
 
 **7. Give it a tune**
