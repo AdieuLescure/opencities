@@ -10,6 +10,7 @@ import { overpass, RECENT } from "./net.mjs";
 import { layOut, levels, RAILS, railsIn, ROADS } from "./roads.mjs";
 import { BEACHES, sandIn } from "./sand.mjs";
 import { clipLine } from "./shapes.mjs";
+import { asAccess } from "./ways.mjs";
 
 const pairs = (f) => Array.from({ length: f.length / 2 }, (_, i) => [f[i * 2], f[i * 2 + 1]]);
 
@@ -38,11 +39,13 @@ export async function refreshRoads(folder, say = () => {}, read = (q) => overpas
   const written = [...kept("bridges"), ...roadsOver(kept("models"))];
   const known = knownBridges(written, p);
   const ask = (filter) => read(`[out:json][timeout:180][maxsize:1000000000];(${[filter].flat().map((f) => `${f}(${box.map((n) => n.toFixed(5)).join(",")});`).join("")});out body geom;`, filter, box);
-  const filter = `way["highway"~"^(${Object.keys(ROADS).join("|")})$"]`, box = [a.lat, a.lon, b.lat, b.lon];
+  const filter = `way["highway"~"^(${Object.keys(ROADS).filter((k) => k !== "access").join("|")})$"]`, box = [a.lat, a.lon, b.lat, b.lon];
   // Read here, because the list of cities itself needs this file.
   const { drawsPaths, raisesRails } = await import("./records.mjs");
   const paths = drawsPaths(place.center), found = await ask(paths ? [filter, ...crossings] : filter);
-  const ways = (paths ? copenhagenWays(found) : found).filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
+  // The longer private roads of a place that asks for them, such as those of a port or a hospital.
+  const streets = paths ? copenhagenWays(found) : found, access = place.access ? asAccess(await ask('way["highway"="service"][!"service"][!"tunnel"]'), streets) : [];
+  const ways = [...streets, ...access].filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
   if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
   // Heights from a scan are better than worked out ones.
   const old = scene.decks ?? [], seen = /scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined;
