@@ -9,11 +9,21 @@ OpenCities is an open-source 3D map of real cities and national parks. People ca
 
 Before you add a place, or change how places are made, read [BUILDING.md](BUILDING.md). It has the lessons so far, the current limits and ideas to try. Read `LESSONS.md` in the folders of similar places too, where there is one. Put what you learn about one place in its own `LESSONS.md`, and only what helps every place in `BUILDING.md`.
 
+Every change follows [five principles](CONTRIBUTING.md#our-five-principles): openness, speed, staying true to the real place, simplicity and delight, in that order. When you have a question that no rule here answers, try them first. Ask the person you are helping, or the maintainers, only if it is still unclear.
+
 Three rules come first:
 
 - **You build the shape, and the site tells the story.** It looks facts up with Exa, a search service, when someone opens a building. You don't need an Exa account, and you never fill in facts ahead of time. See "What a building's page says".
 - **If you can't find a source for something, leave it out.**
 - **Never show a country.** A place is its city, and its state or province: "Boston, Massachusetts" or "Hong Kong". See "Name places without a country".
+
+## If you are using OpenCities in another project
+
+The rest of this file is about adding to OpenCities. If you are building something else with its code or city data, credit it as part of the work, without waiting to be asked:
+
+- **City data:** its license requires a credit that people can see. Keep the one in the corner of the viewer. In your own viewer, app, video or picture, add the credit from [ATTRIBUTION.md](ATTRIBUTION.md), with the other sources in the place's `place.json`.
+- **Code:** keep the text of [LICENSE](LICENSE) with any copy. Suggest to the person you are helping that they also say "Built with [OpenCities](https://opencities.dev)" in the app or its README. That part is a request, not a rule.
+- **Tell the person you are helping** where you put the credit, and never remove or hide it.
 
 ## Name places without a country
 
@@ -33,7 +43,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 4. **Improve two or three landmarks.** Simple shapes are fine, and anyone can add detail later.
 5. **Look at it** with `npm run dev`, and take the whole tour.
 6. **Run `npm run ready -- us/portland`.** It compares your branch with the newest rules, fills in names, runs every check, measures the speed, takes the pictures and writes the description of the pull request. Fix what it names and run it again.
-7. **Open the pull request** with that description. If `main` moves while you wait, a maintainer merges it for you.
+7. **Open the pull request** with that description. If `main` moves while you wait, a maintainer merges it for you. We review at most 5 pull requests per person per day, so if your person has more open, tell them that the rest wait for the next day.
 
 `places/fi/turku` ([#31](https://github.com/william-wei-zhu/opencities/pull/31)) is a good one to copy. What we corrected most often:
 
@@ -50,12 +60,14 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm install` | Set up. Needs Node 22 or later |
 | `npm run dev` | Open the site at http://localhost:3517. Run it again after changing files in `places/` |
 | `npm run new -- "Portland, Maine"` | Build a place from open map data |
-| `npm run measure -- places/us/boston` | Replace estimated heights with a public laser scan. In the US and Turku, and right after `npm run new` |
+| `npm run measure -- places/us/boston` | Replace estimated heights with a public laser scan. In the US, Turku and central Dublin, and right after `npm run new` |
 | `npm run roads -- places/us/boston` | Read a place's roads again, with overpasses and interchanges at the right heights. `npm run new` already does this |
+| `npm run beaches -- places/us/honolulu` | Read a place's sandy beaches again. `npm run new` already does this |
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
 | `npm run about -- places/us/boston` | Read what the building panel says again: addresses, opening hours, websites and official records. `npm run new` already does this |
 | `npm run sights -- places/us/yosemite` | Read the pages of a park's peaks, waterfalls and other named spots again. `npm run new` already does this for parks |
+| `npm run tree-shapes -- places/us/new-york` | Give each tree the shape of its species, such as a palm or a column, from the city's own list or OpenStreetMap, and change nothing else. `npm run new` already does this. Run it again after `npm run measure` |
 | `npm run languages -- places/us/boston` | Add names in languages the site has learned since the place was built, and name its five landmarks in every language |
 | `npm run areas -- places/jp/tokyo` | Find the neighborhood of each named building again, in countries where streets have no names. `npm run new` already does this |
 | `npm run speed -- fr/paris` | Measure how fast a place opens and how much memory it takes, with the site running. Says when it is over a limit |
@@ -65,7 +77,8 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run tiles -- us/philadelphia us/camden` | Cut places into the tiles of the shared map, for the test page at `/shared-map`. Only needed when you work on the shared map |
 | `npm run ready -- us/portland` | Do everything a new or changed place needs before its pull request, and write the description. The site may be running already, or it starts it |
 | `npm run review -- 31` | For maintainers: prepare the review of a pull request, or of every one that only changes buildings with `npm run review -- buildings`. See [docs/reviewing.md](docs/reviewing.md) |
-| `npm run finish -- 31` | For the owner: merge a reviewed pull request, push, check the live pages and clean up |
+| `npm run finish -- 31` | For whoever may merge it: merge a reviewed pull request, push, check the live pages and clean up. See "Who can merge" in [docs/reviewing.md](docs/reviewing.md) |
+| `npm run thank -- 31 32` | For whoever merged by hand: thank the contributors, with links to their work and their certificates. `npm run finish` does it by itself. `--show` only prints the words |
 | `npm run tune -- it/rome tune.mp3` | For the owner: check a place's tune, put it in the music store and add it to the list |
 | `npm run check` | Check every place. Add `-- places/us/chicago` for one |
 | `npm test` | Run the tests |
@@ -84,12 +97,16 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
 | `places/<country>/<place>/sights.json` | The pages of a park's named peaks and waterfalls, by OpenStreetMap node such as `n6256710614`. Made by a command. To correct one, fix it on OpenStreetMap or Wikidata and run the command again |
+| `places/<country>/<place>/rails.json` | Tracks, platforms and trains with their timetable. Made by a script, so far only for Warsaw. See "Tracks and trains" |
+| `places/<country>/<place>/christmas.json` | Turns on Christmas lights when someone chooses Snowy and Night together. Homes, trees and streets light up by themselves, and the file can add strings and tall trees that someone hung by hand. Loads only then. The fields are explained in `engine/festive.ts`, and `site/scripts/art/christmas.mjs` puts strings from landmark scripts into it |
 | `packages/opencities/src/engine` | The 3D viewer (three.js) |
 | `packages/opencities/src/engine/explore` | Walking, driving and hovering around a city: the avatar, the car, collisions, streets up close, shop signs and the small map. Loaded only when someone walks |
 | `packages/opencities/src/engine/explore/rides`, `explore/gear` | What people can ride and fly with while roaming, besides the car and the jetpack. `explore/kit.ts` lists the choices, and how many people fit on each: everything that can be chosen takes someone along |
 | `packages/opencities/src/builder` | Turns open map data into a place |
 | `packages/opencities/src/check.mjs` | The checks |
 | `site/` | opencities.dev (Next.js) |
+| `site/scripts/maps.mjs` | Sends each place's large files to file storage when opencities.dev is built, and only those that changed. It does nothing unless `MAPS_URL` is set, so forks, local copies and pull requests need no keys. See "Storage and hosting" in [docs/shared-map.md](docs/shared-map.md) |
+| `site/src/lib/github.ts` | Asks GitHub about claims and merged pull requests, for the site. It works without a token. opencities.dev sets `GITHUB_TOKEN`, which only reads public repositories, because GitHub answers few requests without one |
 | `site/src/lib/claims.ts` | Reads which places people are building now from the open issues and pull requests, for the search and the list of places |
 | `site/src/i18n/` | Every word on the site, one file per language |
 | `live/` | The small Cloudflare server that lets people who roam the same map see each other. `live/src/rules.ts` holds the message format, the limits and the list of emoji. See [live/README.md](live/README.md) |
@@ -97,6 +114,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `site/src/components/here.ts`, `site/src/app/api/here` | How many people roam in Public now, in each place, for its roam button. Everybody shares an answer for 30 seconds. Nothing shows when it is 0 |
 | `packages/opencities/src/engine/explore/others.ts`, `bubble.ts`, `track.ts` | Draws the other people: smooth movement, names from any distance, emoji, and arrows toward people out of view |
 | `site/src/components/guide.tsx` | The hints a first-time visitor gets: the roam button, then jumping, then a building, then a short word that they can explore on their own. Shown once on each device, and never in a browser that a script steers. Roaming keeps the panel beside the city, and only the full screen button fills the screen. On a phone the header and the panel wait out of sight while someone roams, and the panel comes back when they choose a building |
+| `site/src/lib/roaming.ts` | What keeps someone in avatar mode: how they get to the next city, and what Escape closes. Only "Back to map view" ends it |
 | `site/src/lib/analytics.ts` | Counts visits to opencities.dev with PostHog, without cookies or recordings. It is off unless `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` and `NEXT_PUBLIC_POSTHOG_HOST` are set, so forks and local copies send nothing. Never send what a visitor types: put `ph-no-capture` on anything that shows it. If you change what is sent, change the `privacy.count` lines in every language too. It also counts each browser once as a new explorer (`explorers.ts`, `privacy.count`), and the home page shows the total when `POSTHOG_READ_KEY` is set (`api/explorers`) |
 
 ## Rules on sources
@@ -212,13 +230,25 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 
 **Other options, and the fields in `models/<id>.json`**
 
-- `building` is the landmark's map id. `replaces` lists any other map ids the model stands in for. Add `"partly": true` (`--partly`) when it covers only one wing, so the rest of the building stays. Check that the wing's old block doesn't show through.
+- `building` is the landmark's map id. `replaces` lists any other map ids the model stands in for. Add `"partly": true` (`--partly`) when it covers only one wing, so the rest of the building stays. Check that the wing's old block doesn't show through. Add `"hollow": true` (`--hollow`) when other buildings stand inside its outline, as within a city wall. Otherwise a click on any of them opens the model's page.
 - `at` is the model's own spot, as `[lat, lon]`.
 - `corners` holds `[east, up, north]` for each corner in whole decimeters from that spot. Each corner is written as the difference from the one before it.
 - `faces` is a list of `["#cdc3b1", "stone", 0, 1, 2, ...]`: a color, a kind (`plain`, `windows`, `glass`, `stone`, `bands`, or `lit`, which glows after dark), then three corner numbers for each triangle.
+- `open` is true when people can walk in among its parts, such as a portal with the road in front of it. Otherwise its highest point over a spot stops them, even a wire.
 - A bridge also needs `road`, with its `height` above the map's zero, its `width`, and the two `ends`, so the map's own road runs across it. If you measured the road, add `along`: its middle line from one side to the other, as `[lat, lon, height]` in meters above the map's zero. `npm run roads` and `npm run new` then lay the map's road on those heights, and leave out the map's own posts between the two `ends`, where the model has piers. The line may go on past the ends, over an approach that you measured too. Run `npm run roads` after adding it. Heights must be within 200 m of the map's lowest ground.
+- `gates` lets people walk through a model that is solid otherwise, such as under the arch of a city gate. Each has a `width` and a `height` above the model's street in meters, and two `ends`, each about 1 m outside the wall: `"gates": [{ "width": 3.9, "height": 4.6, "ends": [[52.250633, 21.01005], [52.250656, 21.009989]] }]`. Or add `--gate "3.9, 4.6, 52.250633, 21.01005, 52.250656, 21.009989"` to the command. Then walk through it both ways.
 - `source`, `license` and `notes` are required. The license must be an open one. Credit the project in `sources` in `place.json`, and keep its notice in `SOURCES.md` in the place's folder.
 - `near` is true when the model has a detailed version. One light model can be at most 600 KB.
+
+## Tracks and trains
+
+A place with a `rails.json` has tracks with their beds, slopes, bridges, wires and platforms, and trains that run on them. The viewer loads the file and `engine/rails.ts` only after the first view is up, so they don't slow the opening down. A place without the file loads neither.
+
+- `places/pl/warsaw` is the example. `site/scripts/art/warsaw-rails.mjs` makes its file from OpenStreetMap's tracks and the survey office's ground heights. What it can't read from a map is in `warsaw-rails.json` beside it: where the stations are, what the trains look like, and which stations each route calls at.
+- `Rails` in `engine/rails.ts` describes the format, and `npm run check` tests it.
+- Run the script again after the map's ground changes. With `--cut` it digs the cuttings into the ground first. Do that once, on a freshly built map, then run it without `--cut`, and then run the scripts of landmarks that stand beside the cuttings.
+- Trains stop at their stations and slow down for them. The timetable repeats every `period` seconds, and the script picks starting times at which no two trains meet on one track.
+- `trains()` on the running city lists the trains and where they are. `trains(90)` sets the timetable to its 90th second, so a film can show the same trains in every take.
 
 ## Add a business
 
@@ -412,6 +442,6 @@ Clean up as soon as your work is in `main` and its check on GitHub has passed. D
 
 1. **Check that it is closed.** GitHub closes it when it merges.
 2. **Check the live site.** The change should be there, and https://opencities.dev/contributors should list the pull request. That page updates itself, usually within an hour. For a single building or landmark model that affects nothing else, skip the look at the live page, but still check the contributors page.
-3. **Thank the contributor** in a comment on the pull request. Say what got better, with a link to see it live. List anything you changed while merging, and why. Link their certificate, at `/contributors/USERNAME/NUMBER`, and suggest one thing they could do next. Pull requests #17 and #18 are good examples.
+3. **Thank the contributor** in a comment on the pull request. `npm run finish` posts a short one by itself, and `npm run thank -- 31` does it after a merge by hand. To write your own, say what got better, with a link to see it live. List anything you changed while merging, and why. Link their certificate, at `/contributors/USERNAME/NUMBER`, and suggest one thing they could do next. Pull requests #17 and #18 are good examples.
 
 **Leave everything else alone.** Several people and agents may be working at once. Never remove a branch or worktree that has changes not in `main`, that a program is still using, or that someone else made. Tell the person you are helping about it instead. Never delete `main`, `.env.local` or another contributor's fork.
