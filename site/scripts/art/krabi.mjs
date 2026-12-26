@@ -117,40 +117,15 @@ for (const [id, at] of [[472497389, [8.063043, 98.914246]], [472497390, [8.06325
   });
 }
 
-// The great chedi at the foot of the mountain.
+// The great chedi at the foot of the mountain. It looks recent, so it is a simple shape at the right height: its main steps, the bell and the spire as plain parts.
 {
-  const d = draw([8.124268, 98.925469]), plan = [[-31.2, -0.2], [-24.2, -17.5], [4.9, -29.8], [20.3, -24.9], [32.2, 5.1], [28.2, 18.8], [-5, 32.5], [-20.6, 25.2]], C = [0.6, 0.6];
-  const wide = (k) => plan.map(([u, v]) => [C[0] + (u - C[0]) * k, C[1] + (v - C[1]) * k]), eight = { n: 8, off: 0.5, u: C[0], v: C[1] };
-  d.add(wide(0.95), 0, 5.4, WHITE, { windows: "separate" }); d.add(wide(1), 5.4, 5.9, GOLD); d.add(wide(0.95), 5.9, 11, WHITE, { windows: "separate" }); d.add(wide(1), 11, 11.6, GOLD, { roofColor: GRAY });
-  d.add(wide(0.98), 11.6, 12.5, WHITE, { roofColor: GRAY });
-  const tier = (r, a, b, wall = WHITE, more = {}) => d.ring(r, a, b, wall, { ...eight, ...more });
-  // Open galleries, one above the other, with a ledge over each.
-  let h = 12.5;
-  for (const [r, tall] of [[16.5, 5.2], [15.6, 4.8], [14.7, 4.6]]) {
-    tier(r - 2.4, h, h + tall, "#a8a297");
-    for (let k = 0; k < 24; k++) { const a = ((k + 0.5) / 24) * 2 * PI, near = r * cos(PI / 8) / cos((((a - PI / 8) % (PI / 4)) + PI / 4) % (PI / 4) - PI / 8) - 0.7; d.ring(0.5, h, h + tall - 0.7, WHITE, { n: 6, u: C[0] + near * cos(a), v: C[1] + near * sin(a) }); }
-    tier(r, h + tall - 0.7, h + tall, GRAY, { roofColor: SHADE }); h += tall;
-  }
-  const spire = (r, a, b, u, v, wall = GRAY) => { d.ring(r, a, a + (b - a) * 0.4, wall, { n: 8, u, v }); d.ring(r * 1.25, a + (b - a) * 0.4, a + (b - a) * 0.45, GOLD, { n: 8, u, v }); d.ring(r * 0.8, a + (b - a) * 0.45, b, wall, { n: 8, u, v, roof: "pointed", roofHeight: r2((b - a) * 0.5) }); };
-  for (let k = 0; k < 8; k++) { const a = ((k + 0.5) / 8) * 2 * PI; spire(0.7, h, h + 7.5, C[0] + 13.2 * cos(a), C[1] + 13.2 * sin(a)); }
-  // Steps up to the bell.
-  for (const [r, tall] of [[12.2, 2.2], [11.2, 2], [10.2, 1.9]]) { tier(r, h, h + tall - 0.4, WHITE); tier(r + 0.35, h + tall - 0.4, h + tall, SHADE); h += tall; }
-  for (let k = 0; k < 8; k++) { const a = ((k + 0.5) / 8) * 2 * PI; spire(0.5, h, h + 5.5, C[0] + 9.2 * cos(a), C[1] + 9.2 * sin(a)); }
-  tier(8.4, h, h + 1, GOLD); h += 1;
-  // The bell, white with gold bands.
-  const bell = [[0, 7.6], [2, 7.1], [5, 6.4], [8, 5.8], [10.5, 5.2], [11.6, 4.4]];
-  for (let i = 0; i + 1 < bell.length; i++) { const [a, p] = bell[i], [b, q] = bell[i + 1], n = Math.round((b - a) / 0.5); for (let k = 0; k < n; k++) tier(p + ((q - p) * (k + 0.5)) / n, h + a + ((b - a) * k) / n, h + a + ((b - a) * (k + 1)) / n, WHITE); }
-  h += 11.6;
-  tier(5, h, h + 0.8, GOLD); tier(4.1, h + 0.8, h + 2.4, GOLD); tier(3.2, h + 2.4, h + 5, WHITE); tier(3.7, h + 5, h + 5.6, GOLD); tier(2.6, h + 5.6, h + 8, WHITE); tier(3, h + 8, h + 8.5, GOLD);
-  h += 8.5;
-  const TOP = 90.9, rings = 14, end = 80;
-  for (let k = 0; k < rings; k++) { const a = h + ((end - h) * k) / rings, b = h + ((end - h) * (k + 1)) / rings, r = 2.2 - (1.3 * k) / rings; tier(r, a, a + (b - a) * 0.6, WHITE, { n: 12 }); tier(r * 0.86, a + (b - a) * 0.6, b, GOLD, { n: 12 }); }
-  tier(0.95, end, TOP, GOLD, { n: 12, roof: "pointed", roofHeight: 10.4 });
-  // Turrets at the corners of the lower floors.
-  plan.forEach(([u, v]) => { const x = C[0] + (u - C[0]) * 0.86, y = C[1] + (v - C[1]) * 0.86; for (let k = 0; k < 6; k++) { const a = (k / 6) * 2 * PI; d.ring(0.28, 12.5, 16.5, WHITE, { n: 6, u: x + 1.6 * cos(a), v: y + 1.6 * sin(a) }); } for (const [r, a, b, wall] of [[2.3, 16.5, 17.1, GOLD], [1.8, 17.1, 18.3, GOLD], [1.4, 18.3, 19.8, WHITE], [1.1, 19.8, 20.3, GOLD]]) d.ring(r, a, b, wall, { n: 8, u: x, v: y }); d.ring(0.8, 20.3, 26.5, GOLD, { n: 8, u: x, v: y, roof: "pointed", roofHeight: 6 }); });
+  const d = draw([8.124268, 98.925469]), plan = [[-31.2, -0.2], [-24.2, -17.5], [4.9, -29.8], [20.3, -24.9], [32.2, 5.1], [28.2, 18.8], [-5, 32.5], [-20.6, 25.2]], C = [0.6, 0.6], TOP = 90.9;
+  d.add(plan, 0, 12.5, WHITE, { roofColor: GRAY });
+  const tier = (r, a, b, more = {}) => d.ring(r, a, b, WHITE, { n: 8, off: 0.5, u: C[0], v: C[1], ...more });
+  tier(16, 12.5, 27); tier(11.5, 27, 34); tier(7, 34, 46.5); tier(4.2, 46.5, 55); tier(2.2, 55, TOP, { roof: "pointed", roofHeight: 34 });
   save("w500680454", "Great Chedi of the Tiger Cave Temple", d, {
     height: { value: TOP, source: "https://th.wikipedia.org/wiki/%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%96%E0%B9%89%E0%B8%B3%E0%B9%80%E0%B8%AA%E0%B8%B7%E0%B8%AD_(%E0%B8%88%E0%B8%B1%E0%B8%87%E0%B8%AB%E0%B8%A7%E0%B8%B1%E0%B8%94%E0%B8%81%E0%B8%A3%E0%B8%B0%E0%B8%9A%E0%B8%B5%E0%B9%88)" },
     shapeSources: [osm(500680454), photo("Wat Tham Suea 09.jpg"), photo("2016-04-08 Tiger Cave Temple 17.jpg"), photo("Krabi - Wat Tham Suea - 0015.jpg")],
-    notes: "The 90.90 m height is from Thai Wikipedia, the only source found. A photo from the summit, with the camera's data, gives about 93 m. The heights and widths of the floors, the bell and the spire are estimated from photos. Some photos show it unfinished, so it is drawn in the white and gold of its finished parts.",
+    notes: "The 90.90 m height is from Thai Wikipedia, the only source found. A photo from the summit, with the camera's data, gives about 93 m. It looks recent, and it isn't clear whether a detailed model is allowed, so it is a simple shape on purpose: its main steps, the bell and the spire as plain parts, with estimated heights and widths. Please don't add detail without checking that first.",
   });
 }

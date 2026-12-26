@@ -101,5 +101,6 @@
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Forest and mangroves that OpenStreetMap doesn't have"
     }
-  ]
+  ],
+  "private": ["w472483033", "w472497291", "w1579241073"]
 }
