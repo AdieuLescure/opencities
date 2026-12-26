@@ -478,6 +478,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   await rest();
 
+  // Famous lights, such as those of the Las Vegas Strip. Nobody downloads them before the first night.
+  let famous: ReturnType<typeof import("./neon.ts").neon> | null = null, asked = 0;
+  const lightUp = async () => {
+    const [{ neon }, r] = await Promise.all([import("./neon.ts"), fetch(`${extras.base}/lights.json`)]);
+    if (!r.ok) throw new Error(`Lights: ${r.status}`);
+    const lights = await r.json();
+    if (closed) return;
+    famous = neon(lights, extras.lights!, ground, { uNight: light.uniforms.uNight, uFar, uTime: time, uScale: scale }, detail.small, extras.base, { roads: data.roads, sun: { uSun: light.uniforms.uSun, uBeam: light.uniforms.uBeam, uShade: light.uniforms.uShade } }, true);
+    famous.close(real);
+    scene.add(famous.group);
+  };
+
   // Christmas lights. Nobody downloads them before the first night with snow.
   let garlands: ReturnType<typeof import("./festive.ts").festive> | null = null, wished = 0;
   const hangUp = async () => {
@@ -614,7 +626,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     terrainStatus: () => hills?.status() ?? null,
     /** Draws things at their real size, for someone standing in the street. */
-    close(on: boolean) { real = on; traffic.geometry = on ? near.body : far.body; traffic.material = on ? near.paint : far.paint; },
+    close(on: boolean) { real = on; famous?.close(on); traffic.geometry = on ? near.body : far.body; traffic.material = on ? near.paint : far.paint; },
     /** What a new surface needs to share the city's light, shadows and weather. */
     skin: { defines: extra.defines, uniforms: { ...extra.uniforms, ...sun } },
     /** What a landmark's detailed version needs from the city. */
@@ -755,6 +767,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       ballpark.value = 0.04 + 0.5 * night;
       glow.value = night * 0.85;
       lamps.visible = night > 0.05;
+      if (famous) famous.night(night > 0.02);
+      // Names and round screens show by day too, once the city itself is up.
+      else if (extras.lights && (night > 0.02 || time.value > 1.5) && !asked) { asked = 1; lightUp().catch(() => setTimeout(() => { asked = 0; }, 10_000)); }
       if (extras.christmas) {
         merry.value = Math.max(0, night * 1.6 - 0.6) * Math.max(0, snow.value * 1.6 - 0.6);
         if (garlands) garlands.glow(merry.value);
@@ -765,7 +780,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Before a picture is drawn: how large it is. */
     before(renderer: THREE.WebGLRenderer) { garlands?.before(renderer); },
     /** After a picture is drawn: the glow that a camera would add around the lights. */
-    finish(renderer: THREE.WebGLRenderer) { if (merry.value > 0.02) garlands?.finish(renderer); },
+    finish(renderer: THREE.WebGLRenderer) { if (garlands && merry.value > 0.02) garlands.finish(renderer); else famous?.finish(renderer); },
     update(dt: number) {
       time.value += dt;
       drive(dt);
@@ -780,6 +795,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       detail.dispose();
       hills?.dispose();
       past?.dispose();
+      famous?.dispose();
       garlands?.dispose();
       for (const c of [near, far]) { c.body.dispose(); c.paint.dispose(); }
       scene.traverse((o) => {
