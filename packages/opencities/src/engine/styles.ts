@@ -11,6 +11,8 @@ export const STYLES: Record<string, Look> = {
   "new-york": { walls: ["#9a5f4a", "#c9bda6", "#8a6552", "#b7a88f", "#7d8a93", "#d3c8b4"], roofs: ["#9c9a96", "#827f7c", "#bdbab4"], ground: "#9e9b95", road: "#5f5f63", green: "#61774a", glass: 0.3 },
   // Yellow stock brick, red brick, Portland stone and white stucco, with slate roofs.
   london: { walls: ["#a58d62", "#8f5a46", "#cfcabd", "#b39a6c", "#e2dccd", "#9a958a"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#a09c93", road: "#5f6064", green: "#5f7d47", tiles: ["#565c62", "#666a6d", "#7a5546", "#4d5358"], glass: 0.6 },
+  // Cream Bath stone, gray-brown Pennant sandstone, red brick, and the painted render of the terraces above the harbor, under slate and clay pantiles.
+  bristol: { walls: ["#cfbf9c", "#978b7a", "#9a5f4c", "#ddd3bf", "#c9b48c", "#a4694f", "#d9b79c", "#b3a083", "#c6cbc6", "#dcc9a4"], roofs: ["#8d8e8d", "#a3a19b", "#6e7376"], ground: "#9f9c8e", road: "#5f6164", green: "#5b7b43", tiles: ["#5b6065", "#94573f", "#6b6a68", "#a4654b", "#7d5546"], wild: "#5c7447", rock: "#a3937f", glass: 0.4 },
   // Pale tile, mortar and concrete, with gray roof decks, and dark or blue-gray tiles on small houses.
   tokyo: { walls: ["#dcd3c3", "#b8b2a7", "#c6a98a", "#e6e1d6", "#9c7a64", "#cdbb9e"], roofs: ["#b0aea6", "#8d938e", "#c9c5ba"], ground: "#a5a197", road: "#5f6165", green: "#5c7a47", tiles: ["#565b61", "#636a72", "#4e5a68", "#6e6a66"], glass: 0.5 },
   // Cream limestone and plaster, with gray zinc roofs.
