@@ -9,6 +9,7 @@
     - Two spots of the map's grid, one on the road and one up the cliff, tilt the road between them. Bring every spot that the model hides beside the road down to the road's height.
     - Keep the walking start outside the cliff's outline, and end that outline about 14 m back from the rim. Closer to it, the map's coarse ground already falls away, and people drop through the grass into the cliff.
     - When the map's ground must go lower to stay hidden, lower the spots farthest down the cliff first. The rim then keeps its height.
+    - Work out the map's ground from the two flat triangles of each grid square, as the site draws it (`cornersAt` in the script). `groundFrom` in `builder/bridges.mjs` gives a smooth surface, and then grass pokes through the rock.
     - The Leigh Woods side is covered in trees, so it stays plain ground.
 - **The Portway runs under a covered gallery south of the bridge.** The map leaves that stretch out as a tunnel, which looked like a gap in the road. The gallery is a model of its own, with a `road`, because the site walls off everything inside a model's widest outline unless it has one. The cliffs beside it are split so that no outline reaches around the gallery.
 - **Hang a model from its lowest spot.** Whatever is lower than a model's own spot is pulled down to the ground, which turned one cliff into tall gray streaks.

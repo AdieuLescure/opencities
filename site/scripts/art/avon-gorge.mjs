@@ -5,7 +5,6 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { EMPTY, heights } from "../../../packages/opencities/src/builder/england.mjs";
 import { inside, METERS } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
@@ -62,6 +61,12 @@ const COVER = [...GALLERY.west, ...[...GALLERY.east].reverse()];
 /** How far a spot is from the riverside road, and how high the road is there. */
 const roadBy = ([x, y]) => { let best = { off: Infinity }; for (const l of ROADS) for (let i = 0; i + 1 < l.length; i++) { const [[ax, ay], [bx, by]] = [l[i], l[i + 1]], dx = bx - ax, dy = by - ay, t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))), q = [ax + dx * t, ay + dy * t], off = hypot(x - q[0], y - q[1]); if (off < best.off) best = { off, up: ground(...q) }; } return best; };
 
+/** The three spots of the map's grid that hold up its ground at a point, and how much each counts. The site draws two flat triangles for each square of the grid, so a smooth surface through all four would be meters off on a cliff. */
+const cornersAt = ({ half, across }, [x, y]) => {
+  const cell = (2 * half) / (across - 1), c = min(across - 1.001, max(0, (x / 2 + half) / cell)), r = min(across - 1.001, max(0, (half - y / 2) / cell)), i = floor(c), j = floor(r), u = c - i, v = r - j, k = j * across + i;
+  return u + v <= 1 ? [[k, 1 - u - v], [k + 1, u], [k + across, v]] : [[k + across + 1, u + v - 1], [k + across, 1 - u], [k + 1, 1 - v]];
+};
+
 /** Lowers the map's ground under the cliffs until it is hidden, and only as far as needed. Ground near an outline stays, because people see it beyond. */
 function sink(scene) {
   const { hills } = scene, { half, across, steps } = hills, up = new Float64Array(steps.length), cell = (2 * half) / (across - 1), [ox, oy] = toMap([0, 0]).map((v) => v / 2);
@@ -88,11 +93,11 @@ function sink(scene) {
   }
   for (const { edge } of PATCHES) for (let x = -130; x < 125; x += 2) for (let y = -302; y < 186; y += 2) if (inside([x, y], edge) && !inside([x, y], COVER) && apart([x, y], edge) > 3) spots.push([x, y, ground(x, y) - 0.4 - low]);
   for (let turn = 0; turn < 60; turn++) for (const [x, y, most] of spots) {
-    const c = (x + ox + half) / cell, r = (half - y - oy) / cell, i = floor(c), j = floor(r), u = c - i, v = r - j, k = j * across + i, four = [[k, (1 - u) * (1 - v)], [k + 1, u * (1 - v)], [k + across, (1 - u) * v], [k + across + 1, u * v]], over = four.reduce((s, [q, w]) => s + up[q] * w, 0) - most;
+    const corners = cornersAt(hills, toMap([x, y])), over = corners.reduce((s, [q, w]) => s + up[q] * w, 0) - most;
     if (over <= 0) continue;
     // The spot farthest down the cliff goes first, so the ground under the rim stays where people walk onto it.
     let left = over;
-    for (const [q, w] of four.filter(([q, w]) => w > 0.02 && mayMove(q)).sort(([a], [b]) => real(a) - real(b))) { const by = min(left / w, max(0, up[q] - least(q))); up[q] -= by; left -= by * w; if (left < 0.01) break; }
+    for (const [q, w] of corners.filter(([q, w]) => w > 0.02 && mayMove(q)).sort(([a], [b]) => real(a) - real(b))) { const by = min(left / w, max(0, up[q] - least(q))); up[q] -= by; left -= by * w; if (left < 0.01) break; }
   }
   let was = 0;
   return { ...scene, hills: { ...hills, steps: Array.from(up, (v) => { const now = round(v * 10), d = now - was; was = now; return d; }) } };
@@ -164,7 +169,7 @@ function draw({ edge, gallery }, land) {
   }
 }
 
-const scene = sink(read("scene.json")), low = scene.hills.low ?? 0, under = groundFrom(scene.hills), land = (q) => under(toMap(q)) + low;
+const scene = sink(read("scene.json")), low = scene.hills.low ?? 0, levels = scene.hills.steps.map(((sum) => (v) => (sum += v) / 10)(0)), land = (q) => cornersAt(scene.hills, toMap(q)).reduce((s, [k, w]) => s + levels[k] * w, 0) + low;
 save("scene.json", scene);
 // The scan's trees on the gallery's roof would stand on the road below it.
 const trees = readFileSync(join(folder, "trees.bin")), row = (i) => [trees.readInt16LE(i), trees.readInt16LE(i + 2)], [ex, ny] = toMap([0, 0]), kept = [];
