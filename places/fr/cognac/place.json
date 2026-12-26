@@ -126,11 +126,48 @@
     "rise": 0.32
   },
   "landmarks": [
-    {"id":"r1021866","name":"Château de Cognac","names":{"zh":"干邑城堡","es":"Castillo de Cognac","fr":"Château de Cognac","ja":"コニャック城","de":"Schloss Cognac","ru":"Коньяк","tr":"Cognac Kalesi"}},
-    {"id":"w65524349","name":"Porte Saint-Jacques","names":{"zh":"干邑老港塔门","fr":"Porte Saint-Jacques"}},
-    {"id":"w65519318","name":"Église Saint-Léger","names":{"zh":"干邑圣莱热教堂","fr":"Église Saint-Léger de Cognac","de":"St-Léger","hi":"सेंट-लेज़े दे कोन्याक चर्च"}},
-    {"id":"r1021846","name":"Hennessy","also":["w65526546"]},
-    {"id":"w705010386","name":"Fondation Martell"}
+    {
+      "id": "r1021866",
+      "name": "Château de Cognac",
+      "names": {
+        "zh": "干邑城堡",
+        "es": "Castillo de Cognac",
+        "fr": "Château de Cognac",
+        "ja": "コニャック城",
+        "de": "Schloss Cognac",
+        "ru": "Коньяк",
+        "tr": "Cognac Kalesi"
+      }
+    },
+    {
+      "id": "w65524349",
+      "name": "Porte Saint-Jacques",
+      "names": {
+        "zh": "干邑老港塔门",
+        "fr": "Porte Saint-Jacques"
+      }
+    },
+    {
+      "id": "w65519318",
+      "name": "Église Saint-Léger",
+      "names": {
+        "zh": "干邑圣莱热教堂",
+        "fr": "Église Saint-Léger de Cognac",
+        "de": "St-Léger",
+        "hi": "सेंट-लेज़े दे कोन्याक चर्च"
+      }
+    },
+    {
+      "id": "r1021846",
+      "name": "Hennessy",
+      "also": [
+        "w65526546"
+      ]
+    },
+    {
+      "id": "w705010386",
+      "name": "Fondation Martell"
+    }
   ],
   "unfinished": [
     {
@@ -171,5 +208,13 @@
       "url": "https://geoservices.ign.fr/bdortho",
       "used": "Aerial photos, and where trees stand in parks"
     }
-  ]
+  ],
+  "walk": {
+    "at": [
+      45.698045,
+      -0.330999
+    ],
+    "facing": 137,
+    "rise": -0.12
+  }
 }
