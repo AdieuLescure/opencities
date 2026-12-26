@@ -10,3 +10,4 @@ These parts of the map are under other terms than the rest of the city data. See
 - **London:** the shape of Kensington Palace is measured from the scans of 2007, 2012 and December 12, 2020, under the same terms. © Environment Agency copyright and/or database right 2007, 2012 and 2020. All rights reserved.
 - **London:** the heights, roofs, dome and terrace of Somerset House are measured from the scans of 2012 and December 12, 2020, under the same terms.
 - **London:** the shape of County Hall, and the roof heights of the four later blocks across Belvedere Road, come from the same scan of December 12, 2020, under the same terms.
+- **London:** the position, walls and roofs of Tate Britain come from the same scan of December 12, 2020, under the same terms.
