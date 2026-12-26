@@ -40,7 +40,7 @@ async function surveyed([lat0, lon0], half, across) {
 }
 
 /** Heights in meters from open terrain tiles, which cover the whole world but blur cliffs. */
-async function tiled([lat0, lon0], half, across, z = 13) {
+export async function tiled([lat0, lon0], half, across, z = 13) {
   const cos = Math.cos((lat0 * Math.PI) / 180), kx = METERS * cos, n = 2 ** z;
   const px = (lon) => ((lon + 180) / 360) * n * 256, py = (lat) => ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n * 256;
   const tiles = new Map(), cell = (2 * half) / (across - 1);
@@ -176,6 +176,12 @@ export const PHOTOS = {
     at: ([w, s, e, n], size) => `https://www.wms.nrw.de/geobasis/wms_nw_dop?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: "nw_dop_rgb", STYLES: "", CRS: "EPSG:4326", BBOX: [s, w, n, e].join(","), WIDTH: size, HEIGHT: size, FORMAT: "image/jpeg" })}`,
     source: { name: "Geobasis NRW, Digitale Orthophotos (DOP)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/luftbild-und-satellitenbildinformationen/aktuelle-luftbild-und-0" },
     paths: nrwPaths, pathsSource: { name: "Geobasis NRW, land register (ALKIS)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://ckan.open.nrw.de/dataset/alkis-nw-grundrissdaten-geo-nrw", used: "Paths painted into the aerial photos" },
+  },
+  // Only around Budapest, for the color of its hills, parks and the island. A pixel is 10 m, so the style shows little of it in the streets. June 22, 2025 had no clouds.
+  hu: {
+    area: [47.35, 18.92, 47.62, 19.33],
+    at: satellite(["S2C_MSIL2A_20250622T094051_R036_T34TCT_20250622T124416"], { range: "1000,5000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2025", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
   // Dublin's center from a plane, and the rest from a satellite. June 4, 2023 had no clouds over the city.
   ie: { area: DUBLIN, read: dublinPhoto(satellite(["S2B_MSIL2A_20230604T114349_R123_T29UPV_20240926T153613"], { range: "1000,5000", gamma: 1.6 })), source: DUBLIN_PHOTO },
