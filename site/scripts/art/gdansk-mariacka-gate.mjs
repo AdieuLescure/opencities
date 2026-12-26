@@ -6,28 +6,30 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { fromGrid } from "../../../packages/opencities/src/builder/poland.mjs";
 import { ground, LASER } from "./gdansk-mariacka.mjs";
 import { parts } from "./gdansk-parts.mjs";
 import { walls } from "./gdansk-walls.mjs";
 import { masonry } from "./masonry.mjs";
+import { glb } from "./tools.mjs";
 
 const { PI, cos, sin, hypot, min, max, abs } = Math, LOW = -6;
 const BRICK = "brick #9f4f39", OLD = "brick #a5583e", DEEP = "brick #7f3f2f", STONE = "stone #c6bda6", SILL = "stone #a49b87", TILE = "slate #a5462f", ZINC = "lead #55595c", BLACK = "metal #2f3133", GREEN = "paint #6f9c80", DARK = "paint #54302a", GLASS = "glass #3d4d58", IRON = "metal #2b2c2d", GOLD = "gold #c99a35", RED = "paint #a3282a", OAK = "paint #4a3427", SHADE = "paint #221e1c";
 
 /** Drawing tools on a frame: u along a line on Poland's grid, v to its left. */
-function studio(at, [e, n], [de, dn], side = 1) {
+export function studio(at, [e, n], [de, dn], side = 1) {
   const l = hypot(de, dn), t = [de / l, dn / l], r = [-t[1] * side, t[0] * side], k = masonry(), w = walls(k), p = parts(k, w), P = (u, v) => [e - at[0] + t[0] * u + r[0] * v, n - at[1] + t[1] * u + r[1] * v];
   return { k, w, p, P, s: k.s, side: (a, b) => w.wall(P(...a), P(...b)), grid: (u, v) => [e + t[0] * u + r[0] * v, n + t[1] * u + r[1] * v] };
 }
-const rect = (x, w, y0, y1) => [[x - w / 2, y0], [x + w / 2, y0], [x + w / 2, y1], [x - w / 2, y1]];
+export const rect = (x, w, y0, y1) => [[x - w / 2, y0], [x + w / 2, y0], [x + w / 2, y1], [x - w / 2, y1]];
 /** A flat brick arch over a window, with three pale stones in it. */
 function lintel({ w, p }, f, x, wide, y, d = 0.02) { const n = 7; for (let i = 0; i < n; i++) { const a = ((i - 3) / 3) * 0.5, c = x + ((i - 3) / 3) * (wide / 2 + 0.12), stone = i % 3 === 0; w.flat(stone ? STONE : DEEP, f, [[c - 0.1 - a * 0.02, y + 0.04], [c + 0.1 - a * 0.02, y + 0.04], [c + 0.13 + a * 0.3, y + 0.42 - abs(a) * 0.1], [c - 0.13 + a * 0.3, y + 0.42 - abs(a) * 0.1]], d + (stone ? 0.03 : 0)); } }
 /** Pale stones up a corner, long and short in turn. */
-const quoins = ({ w }, f, x, dir, y0, y1, d = 0.04) => { for (let y = y0, i = 0; y + 0.3 <= y1; y += 0.32, i++) { const l = i % 2 ? 0.28 : 0.46; w.block(STONE, f, dir > 0 ? x : x - l, dir > 0 ? x + l : x, y, y + 0.3, 0, d); } };
+export const quoins = ({ w }, f, x, dir, y0, y1, d = 0.04) => { for (let y = y0, i = 0; y + 0.3 <= y1; y += 0.32, i++) { const l = i % 2 ? 0.28 : 0.46; w.block(STONE, f, dir > 0 ? x : x - l, dir > 0 ? x + l : x, y, y + 0.3, 0, d); } };
 const roofSide = (s, m, a, b, c, d) => s.quad(m, a, b, c, d), up = ([e, n], y) => [e, y, -n];
-const vane = (s, k, [e, n], y, h) => { k.turned(BLACK, e, n, [[0.06, y], [0.04, y + h * 0.5], [0.02, y + h]], 6); k.turned(GOLD, e, n, [[0.01, y + h * 0.42], [0.15, y + h * 0.48], [0.01, y + h * 0.54]], 8); s.quad(BLACK, [e, y + h * 0.75, -n], [e + 0.7, y + h * 0.77, -n], [e + 0.6, y + h * 0.92, -n], [e, y + h * 0.94, -n]); s.quad(BLACK, [e, y + h * 0.94, -n], [e + 0.6, y + h * 0.92, -n], [e + 0.7, y + h * 0.77, -n], [e, y + h * 0.75, -n]); };
-const place = (id, make) => { const { s, at, zero, building, name, notes, extra = [] } = make(); for (const l of s.sets.values()) for (let i = 1; i < l.length; i += 3) l[i] += zero - ground(...at); const [lon, lat] = fromGrid(...at); return { s, id, building, name, notes, extra, at: `${lat.toFixed(7)}, ${lon.toFixed(7)}` }; };
+export const vane = (s, k, [e, n], y, h) => { k.turned(BLACK, e, n, [[0.06, y], [0.04, y + h * 0.5], [0.02, y + h]], 6); k.turned(GOLD, e, n, [[0.01, y + h * 0.42], [0.15, y + h * 0.48], [0.01, y + h * 0.54]], 8); s.quad(BLACK, [e, y + h * 0.75, -n], [e + 0.7, y + h * 0.77, -n], [e + 0.6, y + h * 0.92, -n], [e, y + h * 0.94, -n]); s.quad(BLACK, [e, y + h * 0.94, -n], [e + 0.6, y + h * 0.92, -n], [e + 0.7, y + h * 0.77, -n], [e, y + h * 0.75, -n]); };
+const place = (id, { s, at, zero, building, name, notes, extra = [] }) => { for (const l of s.sets.values()) for (let i = 1; i < l.length; i += 3) l[i] += zero - ground(...at); const [lon, lat] = fromGrid(...at); return { s, id, building, name, notes, extra, at: `${lat.toFixed(7)}, ${lon.toFixed(7)}` }; };
 
 function gate() {
   const at = [477694.8, 720646.4], q = studio(at, [477696.1, 720658.0], [-7.1, -17]), { k, w, p, P, s, side } = q, { flat, block, pointed } = w, L = 23.6, W = 7.35, EAVE = 11.9, RIDGE = 18.2, MID = 15, HALF = 2.85, V = 3.4;
@@ -171,9 +173,13 @@ function society() {
   return { s, at, zero: 9.0, building: "w300651700", name: "House of the Research Society", extra: ["--replaces", "w300651701,w300651702"], notes: "Drawn by site/scripts/art/gdansk-mariacka-gate.mjs. The plan is OpenStreetMap's. The eaves at 21 m, the ridge at 28.6 m, the oriel, and the tower's cornice at 32 m and dome at 36 m are measured in GUGiK's open surface model (0.5 m, flown in 2024). The tip of the spire is estimated at 42 m. Windows, stone bands, gables and dormers are drawn by eye from open photos on Wikimedia Commons, and simplified. The back is plain." };
 }
 
-const asked = process.argv.slice(2), dir = mkdtempSync(join(tmpdir(), "mariacka-"));
-for (const [id, make] of Object.entries({ gate, society })) {
-  if (asked.length && !asked.includes(id)) continue;
-  const m = place(id, make), file = join(dir, `${id}.glb`), { glb } = await import("./tools.mjs"); writeFileSync(file, glb(m.s));
-  console.log(execFileSync("npm", ["run", "-s", "landmark", "--", "places/pl/gdansk", file, "--building", m.building, "--name", m.name, "--by", "pablo-mano", "--at", m.at, "--license", "ODbL-1.0", "--source", LASER, "--notes", m.notes, ...m.extra], { encoding: "utf8" }).trim());
+/** Draws the chosen landmarks and puts them on the map. */
+export async function draw(landmarks) {
+  const asked = process.argv.slice(2), dir = mkdtempSync(join(tmpdir(), "gdansk-"));
+  for (const [id, make] of Object.entries(landmarks)) {
+    if (asked.length && !asked.includes(id)) continue;
+    const m = place(id, await make()), file = join(dir, `${id}.glb`); writeFileSync(file, glb(m.s));
+    console.log(execFileSync("npm", ["run", "-s", "landmark", "--", "places/pl/gdansk", file, "--building", m.building, "--name", m.name, "--by", "pablo-mano", "--at", m.at, "--license", "ODbL-1.0", "--source", LASER, "--notes", m.notes, ...m.extra], { encoding: "utf8", cwd: new URL("../../..", import.meta.url).pathname }).trim());
+  }
 }
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await draw({ gate, society });
