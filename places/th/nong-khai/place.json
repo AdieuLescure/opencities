@@ -77,70 +77,11 @@
     "rise": -0.1
   },
   "landmarks": [
-    {
-      "id": "w1356957975",
-      "name": "First Thai–Lao Friendship Bridge",
-      "wikidata": "Q917862",
-      "names": {
-        "zh": "泰老友谊大桥",
-        "es": "Puente de la Amistad entre Tailandia y Laos",
-        "fr": "Pont de l'amitié lao-thaïlandaise",
-        "ja": "タイ＝ラオス友好橋",
-        "de": "Erste Thai-Lao-Freundschaftsbrücke",
-        "pt": "Ponte da Amizade Tailândia-Laos",
-        "it": "Primo ponte dell'amicizia thai-lao",
-        "ko": "우정의 다리",
-        "pl": "Most przyjaźni tajsko-laotańskiej",
-        "ru": "Мост тайско-лаосской дружбы",
-        "he": "גשר הידידות התאו-לאוסי הראשון",
-        "fi": "Ensimmäinen Thaimaan–Laosin ystävyyden silta",
-        "id": "Jembatan Persahabatan Thailand-Laos",
-        "tr": "Tayland-Laos Dostluk Köprüsü",
-        "vi": "Cầu Hữu nghị Thái-Lào",
-        "th": "สะพานมิตรภาพไทย–ลาว แห่งที่ 1"
-      }
-    },
-    {
-      "id": "n919885420",
-      "name": "Sala Kaeo Ku",
-      "wikidata": "Q353944",
-      "names": {
-        "fr": "Sala Keoku",
-        "ja": "サラケオク",
-        "de": "Sala Kaeo Ku",
-        "ru": "Сала Кеоку",
-        "th": "ศาลาแก้วกู่"
-      }
-    },
-    {
-      "id": "w334828560",
-      "name": "Wat Pho Chai",
-      "also": [
-        "w1415097352"
-      ],
-      "names": {
-        "ja": "ワット・ポーチャイ",
-        "de": "Wat Pho Chai",
-        "th": "วัดโพธิ์ชัย"
-      },
-      "wikidata": "Q13020926"
-    },
-    {
-      "id": "w1415105526",
-      "name": "Phra That La Nong",
-      "names": {
-        "th": "พระธาตุหล้าหนอง"
-      }
-    },
-    {
-      "id": "w334828614",
-      "name": "Wat Hai Sok",
-      "wikidata": "Q102250661",
-      "names": {
-        "de": "Wat Hai Sok",
-        "th": "วัดหายโศก"
-      }
-    }
+    {"id":"w1356957975","name":"First Thai–Lao Friendship Bridge","wikidata":"Q917862","names":{"zh":"泰老友谊大桥","es":"Puente de la Amistad entre Tailandia y Laos","fr":"Pont de l'amitié lao-thaïlandaise","ja":"タイ＝ラオス友好橋","de":"Erste Thai-Lao-Freundschaftsbrücke","pt":"Ponte da Amizade Tailândia-Laos","it":"Primo ponte dell'amicizia thai-lao","ko":"우정의 다리","pl":"Most przyjaźni tajsko-laotańskiej","ru":"Мост тайско-лаосской дружбы","he":"גשר הידידות התאו-לאוסי הראשון","fi":"Ensimmäinen Thaimaan–Laosin ystävyyden silta","id":"Jembatan Persahabatan Thailand-Laos","tr":"Tayland-Laos Dostluk Köprüsü","vi":"Cầu Hữu nghị Thái-Lào","th":"สะพานมิตรภาพไทย–ลาว แห่งที่ 1"}},
+    {"id":"n919885420","name":"Sala Kaeo Ku","wikidata":"Q353944","names":{"fr":"Sala Keoku","ja":"サラケオク","de":"Sala Kaeo Ku","ru":"Сала Кеоку","th":"ศาลาแก้วกู่"}},
+    {"id":"w334828560","name":"Wat Pho Chai","also":["w1415097352"],"names":{"ja":"ワット・ポーチャイ","de":"Wat Pho Chai","th":"วัดโพธิ์ชัย"},"wikidata":"Q13020926"},
+    {"id":"w1415105526","name":"Phra That La Nong","names":{"th":"พระธาตุหล้าหนอง"}},
+    {"id":"w334828614","name":"Wat Hai Sok","wikidata":"Q102250661","names":{"de":"Wat Hai Sok","th":"วัดหายโศก"}}
   ],
   "sources": [
     {
