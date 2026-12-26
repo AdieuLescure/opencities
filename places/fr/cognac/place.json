@@ -118,12 +118,12 @@
   "added": "2026-12-26",
   "view": {
     "at": [
-      45.698,
-      -0.3302
+      45.6978,
+      -0.3307
     ],
-    "facing": 75,
-    "distance": 420,
-    "rise": 0.3
+    "facing": 70,
+    "distance": 400,
+    "rise": 0.32
   },
   "landmarks": [
     {
