@@ -10,6 +10,7 @@
   - **Give a cliff model a spot at its foot.** From far away the map lays every corner lower than the model's own spot flat on the ground, which cut Castle Rock in half.
   - **OpenStreetMap often has only the middle line of a river.** The Barle is 37 m wide at Tarr Steps, and the map drew 12 m. The scan shows where the water really is.
   - **The survey's server sometimes says that a file doesn't exist when it does.** Compare with the list that https://environment.data.gov.uk/survey gives for the area, and ask again.
+  - **Trees scattered over a wood can hide a landmark.** `tarr-steps.mjs` puts them where the scan saw a crown instead.
   - **Metal looks like water.** A model can't hold the map's water, but the `metal` material in a dark green gray reflects the sky.
 
 ## Building it again

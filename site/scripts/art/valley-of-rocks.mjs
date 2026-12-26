@@ -18,28 +18,35 @@ const ROCK = ["#5f5b55", "#77716a", "#8b857b", "#9c968a"], TURF = ["#5f6d42", "#
 
 // Each patch counts its heights from a spot in the sea, because the light version people see from far away lays whatever is lower than that spot flat on the ground.
 const NAME = "Valley of Rocks", PATCHES = [
-  { id: "valley-of-rocks", building: "w366452697", at: [-320, 48], edge: [[-468, -152], [-470, -100], [-440, -45], [-360, 28], [-265, 58], [-200, 70], [-180, 60], [-178, 20], [-200, -30], [-236, -70], [-275, -110], [-350, -162], [-425, -168]] },
-  { id: "valley-of-rocks-ridge", building: "w1119186733", at: [150, 262], edge: [[-183, 62], [-182, 100], [-128, 205], [-60, 232], [0, 252], [140, 268], [280, 285], [390, 305], [480, 315], [485, 200], [485, 60], [400, 78], [300, 95], [200, 105], [100, 78], [20, 40], [-80, 4], [-150, -10], [-181, 18]] },
+  { id: "valley-of-rocks", building: "w366452697", at: [-320, 48], edge: [[-468, -152], [-470, -100], [-470, -30], [-400, 40], [-285, 100], [-200, 125], [-150, 160], [-150, 60], [-165, 10], [-200, -30], [-236, -70], [-275, -110], [-350, -162], [-425, -168]] },
+  { id: "valley-of-rocks-ridge", building: "w1119186733", at: [150, 262], edge: [[-183, 62], [-186, 110], [-170, 190], [-120, 245], [-60, 275], [0, 295], [140, 312], [280, 330], [390, 350], [485, 360], [485, 200], [485, 60], [400, 78], [300, 95], [200, 105], [100, 78], [20, 40], [-80, 4], [-150, -10], [-181, 18]] },
 ];
+
+/** How far a spot is inside the cliffs, where the two patches count as one, or less than 0 outside them. */
+const within = (q) => PATCHES.reduce((most, { edge }) => (inside(q, edge) ? max(most, apart(q, edge)) : most), -1);
+
+/** Where they overlap, the first patch draws the ground. Both count their corners on the same grid, so the seam has no gap. */
+const owner = (q) => PATCHES.find(({ edge }) => inside(q, edge))?.id;
 
 /** The map's ground is hidden under the cliffs. Ground near an outline stays, because people see it beyond, and none goes lower than the lowest ground within a step of the map's own grid. */
 function sink(scene) {
   const spots = [];
-  for (const { edge } of PATCHES) for (let x = -475; x < 490; x += 4) for (let y = -170; y < 320; y += 4) if (inside([x, y], edge) && apart([x, y], edge) > 5) spots.push([x, y, ground(x, y) - 0.5]);
-  return lowered(scene, map.offset, spots, (q) => PATCHES.some(({ edge }) => inside(q, edge) && apart(q, edge) > 6), ([x, y]) => { let m = Infinity; for (let a = -40; a <= 40; a += 8) for (let b = -40; b <= 40; b += 8) m = min(m, ground(x + a, y + b)); return m - 2; });
+  for (let x = -475; x < 490; x += 4) for (let y = -170; y < 365; y += 4) if (within([x, y]) > 5) spots.push([x, y, ground(x, y) - 0.5]);
+  return lowered(scene, map.offset, spots, (q) => within(q) > 6, ([x, y]) => { let m = Infinity; for (let a = -40; a <= 40; a += 8) for (let b = -40; b <= 40; b += 8) m = min(m, ground(x + a, y + b)); return m - 2; });
 }
 
-function draw({ edge, at }, land) {
-  const g = shape(), normals = new Map(), base = land(at), xs = edge.map((p) => p[0]), ys = edge.map((p) => p[1]), low = [min(...xs) - 2, min(...ys) - 2], wide = floor((max(...xs) - low[0]) / CELL) + 3, long = floor((max(...ys) - low[1]) / CELL) + 3, grid = new Array(wide * long).fill(null);
+function draw({ id, edge, at }, land) {
+  const g = shape(), normals = new Map(), base = land(at), xs = edge.map((p) => p[0]), ys = edge.map((p) => p[1]), low = [min(...xs), min(...ys)].map((v) => (floor(v / CELL) - 2) * CELL), wide = floor((max(...xs) - low[0]) / CELL) + 4, long = floor((max(...ys) - low[1]) / CELL) + 4, grid = new Array(wide * long).fill(null);
   let shown = 0;
-  for (let j = 0; j < long; j++) for (let i = 0; i < wide; i++) {
+  for (let j = 1; j < long - 1; j++) for (let i = 1; i < wide - 1; i++) {
     const x = low[0] + i * CELL, y = low[1] + j * CELL;
-    if (!inside([x, y], edge)) continue;
-    const d = apart([x, y], edge), steep = hypot(ground(x + 1, y) - ground(x - 1, y), ground(x, y + 1) - ground(x, y - 1)) / 2, h = ground(x, y), stone = max(0, min(1, (steep - 0.95) / 0.5)), under = land([x, y]);
+    const d = within([x, y]);
+    if (d < 0) continue;
+    const steep = hypot(ground(x + 1, y) - ground(x - 1, y), ground(x, y + 1) - ground(x, y - 1)) / 2, h = ground(x, y), stone = max(0, min(1, (steep - 0.95) / 0.5)), under = land([x, y]);
     // The outermost meters dive under the map's own ground, and nothing in between lets that ground through.
     let top = h < 0.4 ? h - 1.5 : h;
     if (d > 4 && h > 0.4 && under + 0.15 > top) { top = under + 0.15; shown++; }
-    grid[j * wide + i] = { p: [x, y, mix(under - 1.4, top, min(1, d / 4))], stone };
+    grid[j * wide + i] = { own: owner([x, y]), p: [x, y, mix(under - 1.4, top, min(1, d / 4))], stone };
   }
   console.log(`${shown} spots where the map's ground would still show`);
   const at3 = ([x, y, h]) => [x - at[0], h - base, -(y - at[1])], put = (mat, three, smooth) => { g.tri(mat, ...three.map((q) => at3(q.p))); if (smooth) { if (!normals.has(mat)) normals.set(mat, []); normals.get(mat).push(...three.flatMap((q) => q.n)); } };
@@ -65,7 +72,7 @@ function draw({ edge, at }, land) {
   for (let j = 0; j + 1 < long; j++) for (let i = 0; i + 1 < wide; i++) {
     const [a, b, c, d] = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => grid[(j + v) * wide + i + u]), turn = a && b && c && d && abs(a.p[2] - c.p[2]) > abs(b.p[2] - d.p[2]);
     // Cut along the shorter diagonal, so a ledge isn't sawn into teeth.
-    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean)) paint(t);
+    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean) && (t.every((q) => q.own === PATCHES[0].id) ? PATCHES[0].id : PATCHES[1].id) === id) paint(t);
   }
   return { sets: g.sets, normals };
 }

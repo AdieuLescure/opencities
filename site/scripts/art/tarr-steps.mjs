@@ -8,6 +8,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inside } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
+import { above } from "../../../packages/opencities/src/builder/england.mjs";
+import { withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 import { apart, around, lowered, noise, scanned } from "./scan-ground.mjs";
 import { along, cross, glb, mix, shape, sub, unit } from "./tools.mjs";
 
@@ -26,6 +28,22 @@ const scene = (() => {
   return lowered(read("scene.json"), map.offset, spots, (q) => within(q) > 2, (q, was) => was - 5);
 })(), land = map.land(scene.hills), base = land([0, 0]);
 writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
+
+// The map scatters trees over the woods, and one hid the bridge. Here they stand where the laser scan saw a crown, as tall as it was.
+{
+  const { up, n, half } = await above("first", AT, 90), file = join(folder, "trees.bin"), old = readFileSync(file), rows = new Int16Array(old.buffer.slice(old.byteOffset, old.byteOffset + old.length)), kept = [], from = (x, y) => [x / 2 - map.offset[0], y / 2 - map.offset[1]];
+  for (let i = 0; i < rows.length; i += 3) if (within(from(rows[i], rows[i + 1])) < 0) kept.push(rows[i], rows[i + 1], rows[i + 2]);
+  const before = kept.length;
+  for (let r = 4; r + 4 < n; r++) for (let c = 4; c + 4 < n; c++) {
+    const v = up[r * n + c], x = c + 0.5 - half, y = half - r - 0.5;
+    if (v < 50 || v > 350 || within([x, y]) < 0) continue;
+    let top = true;
+    for (let j = -4; j <= 4 && top; j++) for (let i = -4; i <= 4; i++) { const o = up[(r + j) * n + c + i]; if (o > v || (o === v && (j < 0 || (!j && i < 0)))) { top = false; break; } }
+    if (top) kept.push(Math.round((x + map.offset[0]) * 2), Math.round((y + map.offset[1]) * 2), withShape(v));
+  }
+  writeFileSync(file, Buffer.from(Int16Array.from(kept).buffer));
+  console.log(`${(kept.length - before) / 3} trees from the scan instead of ${(rows.length - before) / 3}`);
+}
 
 const SPANS = 17, LONG = 55, DECK = 1.05, s = shape();
 const GRAYS = ["cliff #8f8b80", "cliff #a19b8e", "cliff #7c7a71", "cliff #969084"], WET = ["cliff #5c5b54", "cliff #6b6961", "cliff #55564f"], MOSS = "cliff #6f7356";
