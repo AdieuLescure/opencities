@@ -7,7 +7,8 @@
     - The scan holds treetops, and the bridge itself. Leave out a strip under the bridge, or its deck turns into a hedge.
     - Color the rock by its slope and by tilted beds, in dull grays with a little pink. The `stone` surface made it too bright.
     - Two spots of the map's grid, one on the road and one up the cliff, tilt the road between them. Bring every spot that the model hides beside the road down to the road's height.
-    - Keep the walking start out of the cliff's outline. The ground under a model is lower than the model, so the avatar is pushed out to its edge.
+    - Keep the walking start outside the cliff's outline, and end that outline about 14 m back from the rim. Closer to it, the map's coarse ground already falls away, and people drop through the grass into the cliff.
+    - When the map's ground must go lower to stay hidden, lower the spots farthest down the cliff first. The rim then keeps its height.
     - The Leigh Woods side is covered in trees, so it stays plain ground.
 - **The Portway runs under a covered gallery south of the bridge.** The map leaves that stretch out as a tunnel, which looked like a gap in the road. The gallery is a model of its own, with a `road`, because the site walls off everything inside a model's widest outline unless it has one. The cliffs beside it are split so that no outline reaches around the gallery.
 - **Hang a model from its lowest spot.** Whatever is lower than a model's own spot is pulled down to the ground, which turned one cliff into tall gray streaks.

@@ -38,11 +38,11 @@ const GALLERY = { west: [[3.5, -59], [12, -95], [20, -122], [25.5, -138.5]], eas
 const ROADS = [[[-128, 98], [-106, 72], [-74, 39], [-57, 27], [-53, 22], [-26, -9], [-17, -21], [-5, -39], [5, -56]], [[33, -137], [40, -180], [40, -246], [42, -266], [56, -336]]];
 const PATCHES = [
   {
-    edge: [[-128, 178], [-112, 130], [-99, 95], [-82, 71], [-64, 50], [-47, 30], [-30, 8], [-14, -11], [1, -33], [7, -44], [11.5, -54], [12, -57.5], [25, -55], [42, -62], [54, -76], [72, -74], [100, -53], [116, -41], [116, -26], [110, -5], [106, 10], [98, 22], [70, 25], [50, 24], [38, 24], [31.5, 28], [30, 38], [33, 50], [33, 62], [36, 74], [14, 98], [-6, 102], [-14, 112], [-14, 140], [-30, 150], [-60, 158], [-84, 176], [-104, 184]],
+    edge: [[-128, 178], [-112, 130], [-99, 95], [-82, 71], [-64, 50], [-47, 30], [-30, 8], [-14, -11], [1, -33], [7, -44], [11.5, -54], [12, -57.5], [25, -55], [42, -62], [54, -76], [72, -74], [100, -53], [116, -41], [116, -26], [110, -5], [108, 10], [106, 24], [96, 34], [58, 35], [42, 36], [40, 48], [40, 62], [38, 74], [14, 98], [-6, 102], [-14, 112], [-14, 140], [-30, 150], [-60, 158], [-84, 176], [-104, 184]],
   },
   {
     gallery: true,
-    edge: [...GALLERY.west, [43.5, -138.5], [45, -160], [46.5, -200], [47, -240], [51, -270], [57, -297], [80, -302], [108, -290], [114, -250], [116, -215], [120, -185], [122, -160], [118, -142], [106, -124], [90, -112], [86, -98], [80, -86], [64, -82], [48, -70], [38, -58], [24, -54.5]],
+    edge: [...GALLERY.west, [43.5, -137.5], [45, -160], [46.5, -200], [47, -240], [51, -270], [57, -297], [80, -302], [108, -290], [114, -250], [116, -215], [120, -185], [122, -160], [118, -142], [106, -124], [90, -112], [86, -98], [80, -86], [64, -82], [48, -70], [38, -58], [24.5, -56]],
   },
 ];
 
@@ -67,17 +67,21 @@ function sink(scene) {
   const { hills } = scene, { half, across, steps } = hills, up = new Float64Array(steps.length), cell = (2 * half) / (across - 1), [ox, oy] = toMap([0, 0]).map((v) => v / 2);
   steps.reduce((s, v, i) => { up[i] = (s + v) / 10; return s + v; }, 0);
   const seat = (k) => [(k % across) * cell - half - ox, half - floor(k / across) * cell - oy], free = new Map();
-  const mayMove = (k) => { if (!free.has(k)) { const q = seat(k); free.set(k, PATCHES.some(({ edge }) => inside(q, edge) && apart(q, edge) > 8) || (inside(q, COVER) && apart(q, COVER) > 1)); } return free.get(k); };
+  // On gentle ground people walk onto the model, so the map's ground stays level for a whole step of its grid.
+  const gentle = ([x, y]) => hypot(ground(x + 3, y) - ground(x - 3, y), ground(x, y + 3) - ground(x, y - 3)) / 6 < 0.4;
+  const mayMove = (k) => { if (!free.has(k)) { const q = seat(k); free.set(k, PATCHES.some(({ edge }) => inside(q, edge) && apart(q, edge) > (gentle(q) ? 14 : 8)) || (inside(q, COVER) && apart(q, COVER) > 1)); } return free.get(k); };
   const low = hills.low ?? 0, spots = [], floors = new Map();
   /** Never lower than the lowest ground within a step of the map's own grid. */
   const least = (k) => { if (!floors.has(k)) { const [x, y] = seat(k); let m = Infinity; for (let a = -16; a <= 16; a += 4) for (let b = -16; b <= 16; b += 4) m = min(m, ground(x + a, y + b)); floors.set(k, m - 1 - low); } return floors.get(k); };
+  const real = (k) => ground(...seat(k));
   // Beside the road, the slopes between two spots of the map's grid would tilt it. Every spot of the grid that a cliff hides, within one step of the road, comes down to the road's own height.
   for (let k = 0; k < up.length; k++) {
     const q = seat(k);
     if (abs(q[0]) > 200 || abs(q[1]) > 350) continue;
     const hidden = PATCHES.some(({ edge }) => inside(q, edge)), under = inside(q, COVER) ? 0 : apart(q, COVER), road = roadBy(q);
     if (under < 19 && hidden) up[k] = min(up[k], GALLERY.road - low);
-    else if (under < 6) up[k] = GALLERY.road - low;
+    // Toward the river, the ground stays level until past the columns.
+    else if (under < 14) up[k] = under < 6 ? GALLERY.road - low : max(up[k], GALLERY.road - low);
     if (road.off < 25 && hidden) up[k] = min(up[k], road.up - low);
     // The riverbank starts beyond the road's outer edge, not in its middle.
     else if (road.off < 13 && !hidden) up[k] = max(up[k], road.up - 0.4 - low);
@@ -86,8 +90,9 @@ function sink(scene) {
   for (let turn = 0; turn < 60; turn++) for (const [x, y, most] of spots) {
     const c = (x + ox + half) / cell, r = (half - y - oy) / cell, i = floor(c), j = floor(r), u = c - i, v = r - j, k = j * across + i, four = [[k, (1 - u) * (1 - v)], [k + 1, u * (1 - v)], [k + across, (1 - u) * v], [k + across + 1, u * v]], over = four.reduce((s, [q, w]) => s + up[q] * w, 0) - most;
     if (over <= 0) continue;
-    const able = four.filter(([q]) => mayMove(q)), sum = able.reduce((s, [, w]) => s + w * w, 0);
-    if (sum > 1e-4) for (const [q, w] of able) up[q] = max(least(q), up[q] - (over * w) / sum);
+    // The spot farthest down the cliff goes first, so the ground under the rim stays where people walk onto it.
+    let left = over;
+    for (const [q, w] of four.filter(([q, w]) => w > 0.02 && mayMove(q)).sort(([a], [b]) => real(a) - real(b))) { const by = min(left / w, max(0, up[q] - least(q))); up[q] -= by; left -= by * w; if (left < 0.01) break; }
   }
   let was = 0;
   return { ...scene, hills: { ...hills, steps: Array.from(up, (v) => { const now = round(v * 10), d = now - was; was = now; return d; }) } };
@@ -104,7 +109,7 @@ function draw({ edge, gallery }, land) {
     let top = h2 + (covered ? 0 : min(steep > 0.6 ? 4.2 : 1.1, green * 0.8) * min(1, d / 6)) + (stone < 0.3 ? 0.12 : 0);
     // The outermost meters dive under the map's own ground, and nothing in between lets that ground through.
     const under = land([x, y]);
-    if (!covered) { if (d > 2.5) top = max(top, under + 0.15); top = mix(min(under, h) - 1.4, top, min(1, d / 2.5)); }
+    if (!covered) { if (d > 2.5) top = max(top, under + 0.15); const flat = steep < 0.5; top = mix(min(under, h) - (flat ? 0.4 : 1.4), top, min(1, d / (flat ? 4 : 2.5))); }
     // The bridge brings its own ground from its east abutment on.
     if (byBridge(x, y) && x > 58) top = h - 3;
     grid[j * wide + i] = { p: [x, y, top], stone, green, covered };
@@ -161,6 +166,10 @@ function draw({ edge, gallery }, land) {
 
 const scene = sink(read("scene.json")), low = scene.hills.low ?? 0, under = groundFrom(scene.hills), land = (q) => under(toMap(q)) + low;
 save("scene.json", scene);
+// The scan's trees on the gallery's roof would stand on the road below it.
+const trees = readFileSync(join(folder, "trees.bin")), row = (i) => [trees.readInt16LE(i), trees.readInt16LE(i + 2)], [ex, ny] = toMap([0, 0]), kept = [];
+for (let i = 0; i < trees.length; i += 6) { const [x, y] = row(i), q = [(x - ex) / 2, (y - ny) / 2]; if (abs(q[0]) > 60 || abs(q[1]) > 160 || !(inside(q, COVER) || apart(q, COVER) < 2)) kept.push(trees.subarray(i, i + 6)); }
+writeFileSync(join(folder, "trees.bin"), Buffer.concat(kept));
 // A model with a road stands 0.2 m below it, and the others on the ground at their own spot.
 for (const m of Object.values(drawn)) m.base = m.road ? GALLERY.road - 0.2 : land(m.at);
 for (const patch of PATCHES) draw(patch, land);
