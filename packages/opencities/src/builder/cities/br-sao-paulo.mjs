@@ -121,7 +121,6 @@ export function paulista(ground) {
   };
 }
 
-
 /** Fill holes in residential districts. Open Buildings v3 gives 0.801 for an estimated
  * 85% precision across the region (S2 cell 94d, not a measure of this city alone).
  * https://storage.googleapis.com/open-buildings-data/v3/score_thresholds_s2_level_4.csv

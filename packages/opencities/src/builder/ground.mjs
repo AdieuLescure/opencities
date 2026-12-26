@@ -1,9 +1,9 @@
-import { SAO_PAULO_PHOTO } from "./cbers.mjs";
 // Ground heights and aerial photos from free public services.
 import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { bareGround, levelWater } from "./bare.mjs";
 import { BAVARIA_PHOTO } from "./bavaria.mjs";
+import { SAO_PAULO_PHOTO } from "./cbers.mjs";
 import { DALLAS, DALLAS_DAY, DALLAS_PHOTO, dallasPhoto } from "./dallas.mjs";
 import { CANYON, CANYON_CURVE, CANYON_DAY, CANYON_PHOTO, canyonPhoto } from "./canyon.mjs";
 import { capePhoto } from "./capetown.mjs";
