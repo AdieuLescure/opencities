@@ -1,6 +1,5 @@
 // Rock faces from a laser scan, for hills whose cliffs are lost in the map's own ground, which has a height only every 13 m or so.
 // Every meter of the scan becomes a corner: bare rock where it is steep, grass or paving where it isn't, and bushes where something low stands on a slope. The way of working comes from St Vincent's Rocks in Bristol.
-import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { inside, METERS } from "../../../packages/opencities/src/builder/geo.mjs";
 import { EMPTY, levels } from "../../../packages/opencities/src/builder/scotland.mjs";
 import { cross, mix, shape, sub, unit } from "./tools.mjs";
@@ -28,6 +27,15 @@ export async function scanAround(home, half) {
   return { home, KX, ground, top, bushes, to: ([lat, lon]) => [(lon - home[1]) * KX, (lat - home[0]) * METERS], from: ([x, y]) => [home[0] + y / METERS, home[1] + x / KX] };
 }
 
+/** The corners of the map's ground that hold up a spot, and how much each counts. The site draws every square of its grid as two flat triangles, as `groundOf` in engine/hills.ts does. Next to a cliff they stand meters above a smooth surface through the same four corners, and stuck out of the rock as green teeth. */
+const cornersAt = (k, across, u, v) => (u + v <= 1 ? [[k, 1 - u - v], [k + 1, u], [k + across, v]] : [[k + across + 1, u + v - 1], [k + across, 1 - u], [k + 1, 1 - v]]);
+/** The height of the map's ground at a spot in half meters, above the map's zero. */
+export function groundFrom({ half, across, steps }) {
+  const up = new Float32Array(steps.length), cell = (2 * half) / (across - 1);
+  steps.reduce((s, v, i) => { up[i] = (s + v) / 10; return s + v; }, 0);
+  return ([x, y]) => { const c = min(across - 1.001, max(0, (x / 2 + half) / cell)), r = min(across - 1.001, max(0, (half - y / 2) / cell)), i = floor(c), j = floor(r); return cornersAt(j * across + i, across, c - i, r - j).reduce((sum, [q, w]) => sum + up[q] * w, 0); };
+}
+
 /** Lowers the map's ground under the patches until it is hidden, and only as far as needed. Ground near an outline stays, because people see it beyond. Buildings keep the height of their roofs, and their walls reach down to the new ground.
  * Each patch has an `edge`, and may say with `under` how far below the scan the map must be at a spot. */
 export function sink(scene, center, scan, patches) {
@@ -40,7 +48,7 @@ export function sink(scene, center, scan, patches) {
   const least = (k) => { if (!floors.has(k)) { const [x, y] = seat(k); let m = Infinity; for (let a = -16; a <= 16; a += 4) for (let b = -16; b <= 16; b += 4) m = min(m, scan.ground(x + a, y + b)); floors.set(k, m - 1 - low); } return floors.get(k); };
   for (const { edge, under = () => 0.4 } of patches) { const [x0, y0, x1, y1] = [min(...edge.map((q) => q[0])), min(...edge.map((q) => q[1])), max(...edge.map((q) => q[0])), max(...edge.map((q) => q[1]))]; for (let x = x0; x < x1; x += 2) for (let y = y0; y < y1; y += 2) if (inside([x, y], edge) && apart([x, y], edge) > 3) spots.push([x, y, scan.ground(x, y) - under([x, y]) - low]); }
   for (let turn = 0; turn < 60; turn++) for (const [x, y, most] of spots) {
-    const c = (x + ox + half) / cell, r = (half - y - oy) / cell, i = floor(c), j = floor(r), u = c - i, v = r - j, k = j * across + i, four = [[k, (1 - u) * (1 - v)], [k + 1, u * (1 - v)], [k + across, (1 - u) * v], [k + across + 1, u * v]], over = four.reduce((s, [q, w]) => s + up[q] * w, 0) - most;
+    const c = (x + ox + half) / cell, r = (half - y - oy) / cell, i = floor(c), j = floor(r), u = c - i, v = r - j, k = j * across + i, four = cornersAt(k, across, u, v), over = four.reduce((s, [q, w]) => s + up[q] * w, 0) - most;
     if (over <= 0.02) continue;
     const able = four.filter(([q]) => mayMove(q)), sum = able.reduce((s, [, w]) => s + w * w, 0);
     if (sum > 1e-4) for (const [q, w] of able) up[q] = max(min(up[q], least(q)), up[q] - (over * w) / sum);
