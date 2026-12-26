@@ -45,6 +45,7 @@ test("the header says how many buildings there are and what is known of each", (
 test("the index lists its root first and its leaves last", () => {
   assert.deepEqual(levelsOf(40, 16), [[4, 44], [1, 4], [0, 1]]);
   assert.deepEqual(levelsOf(1, 16), [[0, 1]]);
+  assert.throws(() => levelsOf(40, 1), /another form/);
 });
 
 test("pieces that are close together are asked for at once", () => {

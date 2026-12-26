@@ -23,6 +23,7 @@ export function readHeader(b, start = MAGIC) {
 
 /** The index is a tree, written from its root to its leaves. Gives the first and last node of each level, the leaves first. */
 export function levelsOf(count, size) {
+  if (!(size > 1 && count > 0)) throw new Error("The index of the state's buildings came back in another form.");
   const many = [count];
   while (many.at(-1) > 1) many.push(Math.ceil(many.at(-1) / size));
   let from = many.reduce((s, n) => s + n, 0);
