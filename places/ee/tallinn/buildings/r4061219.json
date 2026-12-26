@@ -12,9 +12,9 @@
  "shapeSources": [
   "https://www.openstreetmap.org/relation/4061219",
   "https://et.wikipedia.org/wiki/Tallinna_raekoda",
-  "https://commons.wikimedia.org/wiki/Category:Tallinn_Town_Hall"
+  "https://commons.wikimedia.org/wiki/File:14-08-00-Tallinn-WLM-RalfR-01.jpg"
  ],
- "notes": "The map gave the tower 46 m. Estonian Wikipedia gives 64 m to the top, the clock balcony at 34 m and a spire of 26 m, so the spire starts at 38 m. The outline of the hall is the map's, simplified to four corners, and the place of the tower comes from the map's own building parts. The ridge of the hall at 22.5 m is the map's value; the height of its eaves, the widths of the tower and the steps of the spire are estimated from photos on Wikimedia Commons. Colors are estimated.",
+ "notes": "The map gave the tower 46 m. Estonian Wikipedia gives 64 m to the top, the clock balcony at 34 m and a spire of 26 m, so the spire starts at 38 m. The outline of the hall is the map's, simplified to four corners, and the place of the tower comes from the map's own building parts. The ridge of the hall at 22.5 m is the map's value; the height of its eaves, the widths of the tower and the steps of the spire are estimated from a photo on Wikimedia Commons. Colors are estimated.",
  "sections": [
   {
    "outline": [
