@@ -52,8 +52,11 @@ test("a box finds the squares of the 3D model that it touches", () => {
 test("a roof is clay when its sunny side is red, and gray when only the light is warm", () => {
   // Half of a roof lies in blue shade.
   const shade = Array.from({ length: 20 }, () => [48, 56, 70]), sunny = (rgb) => [...shade, ...Array.from({ length: 20 }, () => rgb)];
-  assert.match(roofColor(sunny([200, 140, 115])), /^#(7a4636|8d5140|a05d48|b06b53)$/);
-  assert.match(roofColor(sunny([150, 142, 132])), /^#(54463f|69564c|80695c|988172)$/);
-  assert.equal(roofColor(sunny([160, 160, 158])), "#676a6d");
+  const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), warm = (c) => { const [r, , b] = rgb(c); return r / b; };
+  const clay = roofColor(sunny([200, 140, 115])), brown = roofColor(sunny([150, 142, 132]));
+  assert.ok(warm(clay) > 1.6 && warm(brown) > 1.15 && warm(brown) < 1.5, `${clay} ${brown}`);
+  assert.ok(warm(roofColor(sunny([160, 160, 158]))) < 1.05);
   assert.equal(roofColor([[230, 231, 228]]), "#bdbdb8");
+  // Two gray roofs, one a little darker, don't come out the same.
+  assert.notEqual(roofColor([[100, 100, 100]]), roofColor([[110, 110, 110]]));
 });

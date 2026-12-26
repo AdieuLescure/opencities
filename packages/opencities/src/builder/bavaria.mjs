@@ -97,6 +97,29 @@ export function facesOf(planes, ground) {
   });
 }
 
+/** The same outline drawn in by some meters on every side, so what stands under a roof never shares a wall with it. Corners are in meters. One too narrow for that stays as it is. */
+export function drawnIn(ring, by) {
+  const n = ring.length, turn = Math.sign(sizeOf(ring)) || 1, sides = ring.map((a, i) => { const b = ring[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; });
+  const out = ring.map((a, i) => {
+    const s = sides[(i + n - 1) % n], t = sides[i], cos = s[0] * t[0] + s[1] * t[1], k = by * turn / Math.max(0.3, 1 + cos);
+    return [a[0] - (s[1] + t[1]) * k, a[1] + (s[0] + t[0]) * k, ...a.slice(2)];
+  });
+  return Math.sign(sizeOf(out)) === turn && Math.abs(sizeOf(out)) > Math.abs(sizeOf(ring)) * 0.4 ? out : ring;
+}
+
+/** Whether a roof's name says enough to draw it. A gable needs its ridge in the middle and both gutters at one height, and a hip a house like a box. Any other is drawn slope by slope, or it looks folded. */
+function isPlain(shape, faces, floor) {
+  if (!shape || shape === "skillion" || faces.length < 2) return true;
+  const lows = faces.map((f) => f.m - (Number(f.roof["roof:height"]) || 0)), wide = faces.map((f) => f.wide);
+  if (Math.max(...lows) - Math.min(...lows) > 0.6) return false;
+  if (shape === "gabled") return faces.length === 2 && Math.max(...wide) < Math.min(...wide) * 1.25;
+  if (shape === "half-hipped" || faces.length !== 4) return false;
+  let long = [1, 0], most = 0;
+  floor.forEach((a, i) => { const b = floor[(i + 1) % floor.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > most) [most, long] = [l, [(b[0] - a[0]) / l, (b[1] - a[1]) / l]]; });
+  const span = (f) => { const all = floor.map(f); return Math.max(...all) - Math.min(...all); };
+  return Math.abs(sizeOf(floor)) / 2 > span(([x, y]) => x * long[0] + y * long[1]) * span(([x, y]) => y * long[0] - x * long[1]) * 0.93;
+}
+
 /** Typical clay tiles of the region, new and weathered. The survey doesn't record colors, so these are a guess, picked by the roof's place in the list. A state whose photos show them has them already. */
 const TILES = ["#a0523c", "#8a4836", "#b0634a", "#96503c", "#7a4a3c", "#6b5a52"];
 const painted = (roof, i) => (roof["roof:shape"] ? { "roof:colour": TILES[(i * 7919) % TILES.length], ...roof } : roof);
@@ -128,13 +151,15 @@ const standsIn = (ring, line) => { const c = middle(ring); return ring.filter(([
 export function addRoofs(houses, buildings) {
   const CELL = 0.0005, grid = new Map(), cells = ([a, b, c, d], on) => { for (let i = Math.floor(a / CELL); i <= Math.floor(c / CELL); i++) for (let j = Math.floor(b / CELL); j <= Math.floor(d / CELL); j++) on(i * 1e6 + j); };
   houses.forEach((h, i) => { const q = { ...h, i, box: boxOf(h.ring) }; cells(q.box, (k) => (grid.get(k) ?? grid.set(k, []).get(k)).push(q)); });
-  const out = [], N = 14;
+  const out = [];
   for (const b of buildings) {
     const line = (b.geometry ?? []).map((q) => [q.lon, q.lat]);
     // A roof that a mapper recorded wins.
     if (line.length < 4 || b.tags?.["roof:shape"]) continue;
     const box = boxOf(line), near = new Set(), share = new Map();
     cells(box, (k) => { for (const q of grid.get(k) ?? []) if (q.box[0] <= box[2] && q.box[2] >= box[0] && q.box[1] <= box[3] && q.box[3] >= box[1]) near.add(q); });
+    // Every 4 meters or closer, so a small house is not missed in a long row.
+    const kx = METERS * Math.cos((line[0][1] * Math.PI) / 180), sides = [(box[2] - box[0]) * kx, (box[3] - box[1]) * METERS], N = Math.min(60, Math.max(14, Math.ceil(Math.max(...sides) / 4))), one = (sides[0] / N) * (sides[1] / N);
     let all = 0;
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
       const p = [box[0] + ((i + 0.5) / N) * (box[2] - box[0]), box[1] + ((j + 0.5) / N) * (box[3] - box[1])];
@@ -146,11 +171,19 @@ export function addRoofs(houses, buildings) {
     if (!mine.length || covered < all * 0.65) continue;
     const [[main, most]] = mine, single = most >= all * 0.8;
     // A church has more than one roof, so it keeps its plain block when the survey has only one.
-    if (single && !main.faces && /^(church|chapel|cathedral)$/.test(b.tags?.building ?? "")) continue;
-    if (single && !main.faces) { Object.assign(b.tags, painted(main.roof, main.i)); continue; }
-    const rows = mine.filter(([, n]) => n >= all * 0.03).flatMap(([q, n]) => (q.faces ?? [q]).map((f) => ({ q: { ...q, ...f }, n: q.faces ? (n * f.wide) / q.wide : n, ring: fitted(f.ring, line) }))).filter(({ ring }) => standsIn(ring, line));
+    if (single && !(main.faces && main.mixed) && /^(church|chapel|cathedral)$/.test(b.tags?.building ?? "")) continue;
+    if (single && !main.faces) { Object.assign(b.tags, { "roof:shape": "flat" }, painted(main.roof, main.i)); continue; }
+    // Whatever covers a good part of the building, or as much as a small room.
+    const seen = ([, n]) => n >= all * 0.03 || n * one >= 9;
+    const rows = mine.filter(seen).flatMap(([q, n]) => (q.faces ?? [q]).map((f) => ({ q: { ...q, ...f }, n: q.faces ? (n * f.wide) / q.wide : n, ring: fitted(f.ring, line) }))).filter(({ ring }) => standsIn(ring, line));
     // The scene leaves out sections that cover too little of a building. The roof of its largest house is then the best guide to the rest.
     if (rows.reduce((s, r) => s + r.n, 0) < all * 0.68) { if (most >= all * 0.4) Object.assign(b.tags, painted(main.roof, main.i)); continue; }
+    // Where the survey has no house, such as in a new wing, the building goes on as high as its lowest gutter.
+    const stands = new Set(rows.map(({ q }) => q.i)), open = all - mine.reduce((s, [q, n]) => s + (stands.has(q.i) ? n : 0), 0), low = Math.max(2.5, Math.min(...rows.map(({ q }) => q.m - (Number(q.roof["roof:height"]) || 0))));
+    if (open > all * 0.06 && open * one > 12) {
+      const at = ([x, y]) => [(x - line[0][0]) * kx, (y - line[0][1]) * METERS], [x0, y0] = line[0], bare = line.at(-1).join() === line[0].join() ? line.slice(0, -1) : line;
+      rows.push({ q: { i: main.i, m: low, roof: {}, windows: low >= 5 }, ring: drawnIn(bare.map(at), 0.7).map(([x, y]) => [x0 + x / kx, y0 + y / METERS]) });
+    }
     for (const { q, ring } of rows) out.push({ type: "way", id: q.i + 1, tags: { "building:part": "yes", height: q.m.toFixed(1), ...painted(q.roof, q.i) }, geometry: [...ring, ring[0]].map(([lon, lat]) => ({ lon, lat })), windows: q.windows });
   }
   return out;
@@ -171,15 +204,16 @@ export function readHouses(text, { skip } = {}) {
     const planes = [...b.matchAll(/<bldg:RoofSurface[ >][\s\S]*?<gml:posList[^>]*>([^<]+)</g)].map(([, l]) => corners(l)).filter((r) => r.length > 2), type = b.match(/<bldg:roofType>(\d+)/)?.[1];
     // Anything lower is a garage or a shed.
     const one = { m, ring, roof: roofOf(type, floor, planes), windows: m >= 5 };
-    if (MIXED.test(type)) {
-      const ground = Math.min(...floor.map((c) => c[2])), faces = facesOf(planes, ground).sort((a, b) => b.wide - a.wide), wide = Math.abs(sizeOf(floor)) / 2, kept = faces.slice(0, FACES);
+    const mixed = MIXED.test(type), ground = Math.min(...floor.map((c) => c[2])), faces = facesOf(planes, ground).sort((a, b) => b.wide - a.wide);
+    if (mixed || !isPlain(one.roof["roof:shape"], faces, floor)) {
+      const wide = Math.abs(sizeOf(floor)) / 2, kept = faces.slice(0, FACES);
       if (faces.length === 1) one.roof = faces[0].roof;
       else if (faces.length) {
         const low = Math.min(...kept.map((f) => f.m - (Number(f.roof["roof:height"]) || 0)));
-        one.roof = m - low < 0.6 ? {} : { "roof:shape": "hipped", "roof:height": (m - low).toFixed(1) };
+        if (mixed) one.roof = m - low < 0.6 ? {} : { "roof:shape": "hipped", "roof:height": (m - low).toFixed(1) };
         // What the faces leave open is closed at the height of the lowest gutter.
-        if (kept.reduce((s, f) => s + f.wide, 0) < wide * 0.92 && low >= 2) kept.push({ ring: floor, m: low, wide: 0, roof: {} });
-        Object.assign(one, { wide, faces: kept.map((f) => ({ ...f, ring: place(f.ring) })) });
+        if (kept.reduce((s, f) => s + f.wide, 0) < wide * 0.92 && low >= 2) kept.push({ ring: drawnIn(floor, 0.7), m: low, wide: 0, roof: {} });
+        Object.assign(one, { wide, mixed, faces: kept.map((f) => ({ ...f, ring: place(f.ring) })) });
       }
     }
     // A survey by computer puts one steep roof over a whole hospital, whose blocks are flat. Its gutters are the better guide then. Churches really are that high.

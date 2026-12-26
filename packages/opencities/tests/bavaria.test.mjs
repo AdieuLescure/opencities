@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addRoofs, facesOf, filesFor, joinFlat, readHouses, roofOf } from "../src/builder/bavaria.mjs";
+import { addRoofs, drawnIn, facesOf, filesFor, joinFlat, readHouses, roofOf } from "../src/builder/bavaria.mjs";
 
 const house = (m) => `<bldg:Building gml:id="a"><bldg:measuredHeight uom="urn:adv:uom:m">${m}</bldg:measuredHeight><bldg:boundedBy><bldg:WallSurface gml:id="w"><gml:exterior><gml:LinearRing><gml:posList>1 1 1 2 2 2 3 3 3 1 1 1</gml:posList></gml:LinearRing></gml:exterior></bldg:WallSurface></bldg:boundedBy><bldg:boundedBy><bldg:GroundSurface gml:id="g"><gml:exterior>\n<gml:LinearRing><gml:posList>692000 5394000 386 692010 5394000 386 692010 5394010 386 692000 5394000 386</gml:posList></gml:LinearRing></gml:exterior></bldg:GroundSurface></bldg:boundedBy></bldg:Building>`;
 
@@ -75,4 +75,26 @@ test("one steep roof over a whole hospital is drawn flat, and a church keeps its
   const [hospital] = readHouses(inParts("31001_3051", part(0, 29, 3100, 40, 40))), [church] = readHouses(inParts("31001_3041", part(0, 29, 3100, 40, 40)));
   assert.deepEqual([hospital.m, hospital.roof], [25, {}]);
   assert.equal(church.roof["roof:shape"], "gabled");
+});
+
+test("a gable with its ridge off the middle is drawn slope by slope", () => {
+  const ridge = (at, low) => `<bldg:roofType>3100</bldg:roofType><bldg:measuredHeight uom="urn:adv:uom:m">9</bldg:measuredHeight>${surface("GroundSurface", [[0, 0, 100], [10, 0, 100], [10, 12, 100], [0, 12, 100]])}${surface("RoofSurface", [[0, 0, 105], [at, 0, 109], [at, 12, 109], [0, 12, 105]])}${surface("RoofSurface", [[at, 0, 109], [10, 0, low], [10, 12, low], [at, 12, 109]])}`;
+  const [even, off, low] = readHouses(inParts("31001_1000", ridge(5, 105), ridge(3, 105), ridge(5, 102)));
+  assert.equal(even.faces, undefined);
+  for (const q of [off, low]) assert.deepEqual([q.roof["roof:shape"], q.faces.length], ["gabled", 2]);
+});
+
+test("an outline drawn in stays inside, and a narrow one stays as it is", () => {
+  const near = (a, b) => a.flat().every((v, i) => Math.abs(v - b.flat()[i]) < 1e-9), ring = [[0, 0], [10, 0], [10, 6], [0, 6]], inner = [[1, 1], [9, 1], [9, 5], [1, 5]];
+  assert.ok(near(drawnIn(ring, 1), inner));
+  assert.ok(near(drawnIn([...ring].reverse(), 1), [...inner].reverse()));
+  const strip = [[0, 0], [10, 0], [10, 1], [0, 1]];
+  assert.equal(drawnIn(strip, 0.7), strip);
+});
+
+test("a wing that the survey lacks goes on as high as the lowest gutter", () => {
+  const M = 1e-5, box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]].map(([a, b]) => [11.6 + a * M, 48.68 + b * M]), whole = box(0, 0, 80, 20);
+  const mapped = { type: "way", id: 1, tags: { building: "yes" }, geometry: [...whole, whole[0]].map(([lon, lat]) => ({ lon, lat })) };
+  const sections = addRoofs([{ m: 9, ring: box(0, 0, 30, 20), roof: { "roof:shape": "gabled", "roof:height": "4.0" } }, { m: 7, ring: box(30, 0, 30, 20), roof: {} }], [mapped]);
+  assert.deepEqual(sections.map((s) => [s.tags.height, s.tags["roof:shape"]]), [["9.0", "gabled"], ["7.0", undefined], ["5.0", undefined]]);
 });

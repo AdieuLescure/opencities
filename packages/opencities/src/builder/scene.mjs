@@ -154,7 +154,7 @@ export function includeCompleted(map, ids) {
 }
 
 /** `canopy` says whether a spot is under a treetop in the aerial photo. Without one, trees fill the mapped woods evenly. `measured` is a survey of every tree there is, and then none are made up. */
-export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], measured = [], canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity }) {
+export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], measured = [], canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity, numbers = new Map() }) {
   const p = project(center), half = halfOf(reach), h = half * 2, far = reach * 2, known = knownBridges([...bridges, ...roadsOver(models)], p);
   const line = (g) => (g ?? []).filter(Boolean).map(p.to);
   // On a wide map people look from a few spots, given as [lat, lon], and not from the middle.
@@ -278,7 +278,10 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
 
   const replaced = replacedBy(models), wings = new Map(models.filter((m) => m.partly).map((m) => [m.building, coverOf(m, center)]));
   const buildings = [], parts = [], facts = {}, stadiums = [];
-  let group = 0;
+  // A building keeps its number when a place is built again, because the viewer picks its walls and windows by it. So new roofs or a new house never repaint the whole town.
+  const given = new Set(numbers.values());
+  let next = 0;
+  const numberFor = (id) => { if (numbers.has(id)) return numbers.get(id); do next++; while (given.has(next)); return next; };
   let recorded = 0, floors = 0;
   for (const b of found) {
     const { id, t, ring, box } = b;
@@ -299,7 +302,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     // Sections where a contributed model of one wing stands are left out.
     const wing = wings.get(id);
     if (wing) mine = mine.filter((q) => { const c = middle(q.ring); return [c, ...q.ring.map(([x, y]) => [(x + c[0]) / 2, (y + c[1]) / 2])].filter(wing).length < q.ring.length / 2; });
-    group++;
+    const group = numberFor(id);
     if (mine.length) {
       // The plain block goes only if its sections cover most of the ground it stood on.
       let all = 0, covered = 0;
@@ -317,8 +320,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (whole || wing) continue;
     if (b.pieces.length) { for (const q of b.pieces) parts.push([...(roofRow(q, joined, roll(b.n, 6)) ?? [Math.round(q.official.eaves * 2), 0, 0, 0, 0, 4, STONE, ""]), group, id, ...q.ring.flat()]); continue; }
     const under = b.how ? underside(t, b.height) : 0, row = under ? rowOf(t, ring, b.height, under) : b.row ?? rowOf(t, ring, b.height);
-    // A recorded roof or color is worth drawing even without sections.
-    if (under || row[2] || row[6] || row[7]) parts.push([...row, group, id, ...ring.flat()]);
+    // A recorded roof or color is worth drawing even without sections. So is a flat roof, or the viewer would give a small house a typical pitched one.
+    if (under || row[2] || row[6] || row[7] || t["roof:shape"] === "flat" || numbers.has(id)) parts.push([...row, group, id, ...ring.flat()]);
     else buildings.push([id, Math.round(b.height * 2), ...ring.flat()]);
   }
 

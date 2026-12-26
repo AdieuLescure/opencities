@@ -26,8 +26,8 @@ export const NRW_PHOTO = {
   source: { name: "Geobasis NRW, Digitale Orthophotos (DOP)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/luftbild-und-satellitenbildinformationen/aktuelle-luftbild-und-0" },
 };
 
-/** Square meters. The viewer gives no smaller house its photo as a roof, but a typical one with tiles. */
-const WIDE = 1100;
+/** Square meters. A flat roof this wide shows the photo itself, with its skylights and vents. On a smaller one the photo is only a blur. */
+const WIDE = 120;
 const MODEL = "https://www.opengeodata.nrw.de/produkte/geobasis/3dg/lod2_gml/lod2_gml";
 /** The squares of the state's 3D model that touch a box of [south, west, north, east]: the southwest corner of each, in kilometers east and north. */
 export function tilesFor([s, w, n, e]) {
@@ -52,17 +52,19 @@ export async function nrwHouses(box, say = () => {}) {
 }
 
 const CLAY = ["#7a4636", "#8d5140", "#a05d48", "#b06b53"], BROWN = ["#54463f", "#69564c", "#80695c", "#988172"], GRAY = ["#3d4146", "#505458", "#676a6d", "#808284", "#9c9c99", "#bdbdb8"];
-/** The color of a roof, from its pixels in the photo: clay tiles, brown ones, or gray, in a few calm shades. The sunny side shows what it is made of, because shade is blue. The whole roof shows how bright it is. */
+/** A color between those of a list, from its start at 0 to its end at 1, in a few dozen steps, so the houses of a street differ as much as they do in the photo. */
+const between = (list, t) => { const k = Math.round(Math.min(1, Math.max(0, t)) * (list.length - 1) * 6) / 6, i = Math.min(list.length - 2, Math.floor(k)), rgb = (c) => [1, 3, 5].map((j) => parseInt(c.slice(j, j + 2), 16)), b = rgb(list[i + 1]); return "#" + rgb(list[i]).map((v, j) => Math.round(v + (b[j] - v) * (k - i)).toString(16).padStart(2, "0")).join(""); };
+/** The color of a roof, from its pixels in the photo: clay tiles, brown ones, or gray, in calm shades. The sunny side shows what it is made of, because shade is blue. The whole roof shows how bright it is. */
 export function roofColor(pixels) {
   const light = (q) => (q[0] + q[1] + q[2]) / 3, seen = [...pixels].sort((a, b) => light(a) - light(b)), mean = (list) => [0, 1, 2].map((k) => list.reduce((s, q) => s + q[k], 0) / list.length);
   // Skylights and solar panels shine, so the very brightest are left out.
   const [r, g, b] = mean(seen.slice(Math.floor(seen.length * 0.55), Math.max(Math.floor(seen.length * 0.55) + 1, Math.ceil(seen.length * 0.95)))), all = light(mean(seen));
   const red = seen.filter((q) => light(q) > 60 && q[0] > q[1] * 1.15 && q[0] > q[2] * 1.2).length > seen.length * 0.3 || (r > g * 1.11 && r > b * 1.18);
   const [list, low, high] = red ? [CLAY, 65, 150] : r > g * 1.03 && r > b * 1.08 ? [BROWN, 55, 150] : [GRAY, 45, 200];
-  return list[Math.min(list.length - 1, Math.max(0, Math.floor(((all - low) / (high - low)) * list.length)))];
+  return between(list, (all - low) / (high - low));
 }
 
-/** Gives a house the color of its roof. A wide flat roof is left alone, because there the viewer shows the photo itself. */
+/** Gives a house the color of its roof, slope by slope. */
 function painted(q, photo, [w, s, e, n], size) {
   const ring = q.ring.map(([lon, lat]) => [((lon - w) / (e - w)) * size, ((n - lat) / (n - s)) * size]), [x0, y0, x1, y1] = boxOf(ring), all = [], seen = [];
   const at = (x, y) => { const k = (y * size + x) * 3; return [photo[k], photo[k + 1], photo[k + 2]]; };
@@ -73,9 +75,9 @@ function painted(q, photo, [w, s, e, n], size) {
     // Walls, gutters and the shade beside them are left out where there is enough else.
     if ([[1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => inside([p[0] + a, p[1] + b], ring))) seen.push(at(x, y));
   }
-  if (!all.length || (!q.roof["roof:shape"] && !q.faces && all.length > WIDE)) return q;
-  const paint = { "roof:colour": roofColor(seen.length >= 6 ? seen : all) };
-  return { ...q, roof: { ...q.roof, ...paint }, ...(q.faces && { faces: q.faces.map((f) => ({ ...f, roof: { ...f.roof, ...paint } })) }) };
+  if (!all.length) return q;
+  const paint = { "roof:colour": roofColor(seen.length >= 6 ? seen : all) }, on = (roof, wide) => (!roof["roof:shape"] && wide > WIDE ? roof : { ...roof, ...paint });
+  return { ...q, roof: on(q.roof, all.length), ...(q.faces && { faces: q.faces.map((f) => ({ ...f, roof: on(f.roof, f.wide || all.length) })) }) };
 }
 
 const REGISTER = "https://www.wfs.nrw.de/geobasis/wfs_nw_alkis_vereinfacht", PIECE = 4000;
