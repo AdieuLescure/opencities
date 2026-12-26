@@ -107,10 +107,8 @@ try {
     const m = MODELS[f], glb = join(OUT, `${f}.glb`), js = m.script ?? [`site/scripts/art/${f}.mjs`];
     console.log(run("node", [...js, glb]));
     const facts = readFileSync(`${W}facts.json`, "utf8");
-    console.log(run("npm", ["run", "-s", "landmark", "--", W.slice(0, -1), glb, "--building", m.building, "--name", m.name, "--by", "pablo-mano", "--at", run("node", [...js, "--at"]), "--license", "ODbL-1.0", "--source", m.source, "--notes", m.notes, ...(m.replaces ? ["--replaces", m.replaces] : []), ...(m.partly ? ["--partly"] : [])]));
+    console.log(run("npm", ["run", "-s", "landmark", "--", W.slice(0, -1), glb, "--building", m.building, "--name", m.name, "--by", "pablo-mano", "--at", run("node", [...js, "--at"]), "--license", "ODbL-1.0", "--source", m.source, "--notes", m.notes, ...(m.replaces ? ["--replaces", m.replaces] : []), ...(m.partly ? ["--partly"] : []), ...(f.startsWith("square-") ? ["--houses"] : [])]));
     if (m.road) openUp(f, m.road);
-    // A row of houses doesn't take the page of its first house.
-    if (f.startsWith("square-")) writeFileSync(`${W}facts.json`, readFileSync(`${W}facts.json`, "utf8").replace(new RegExp(`^"${m.building}":.*?(,?)$`, "m"), `"${m.building}":{"name":"${m.name}"}$1`));
     // A hidden pier doesn't give its name to the whole gate.
     if (m.partly) writeFileSync(`${W}facts.json`, facts);
   }
