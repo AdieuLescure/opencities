@@ -5,7 +5,7 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inside } from "../../../packages/opencities/src/builder/geo.mjs";
+import { inside, METERS } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { SRSP } from "../../../packages/opencities/src/builder/scotland.mjs";
 import { drawRock, landOf, scanAround, sink } from "./crags.mjs";
@@ -43,7 +43,28 @@ const WALLS = [
 const BOXES = [[-119, 92.4], [-158, 34], [-136, -8]];
 const STONE = "#887e6a", DARK = "#776e5d", PAVING = "concrete #77726a", TARMAC = "concrete #6a6866", BLACK = "metal #2b2c2d";
 
+/** Says whether the first corner of an outline from the map, in half meters from its center, lies on the rock. */
+const drawnIn = (home, middle, edge) => { const kx = METERS * cos((middle[0] * PI) / 180), [ox, oy] = [(home[1] - middle[1]) * kx, (home[0] - middle[0]) * METERS]; return ([x, y]) => inside([x / 2 - ox, y / 2 - oy], edge); };
+
 const scene = sink(read("scene.json"), center, scan, [{ edge: EDGE, under: (q) => (inside(q, COURTS) || inside(q, ESPLANADE) ? 0.1 : 0.5) }]), land = landOf(scene, center, scan), low = scene.hills.low ?? 0;
+// The map gives some of the castle's buildings no color, and the site then draws a modern front. All of them are stone, under slate or lead.
+{
+  const rock = drawnIn(HOME, center, EDGE);
+  for (const p of scene.parts) if (rock(p.slice(10))) { p[5] ||= 4; p[6] ||= "#9c8d71"; if (["#8c8f92", "#9aa3aa", ""].includes(p[7])) p[7] = "#6b6d6b"; }
+}
+// The map's ground lies up to 4 m under the Esplanade, because its spots are 13 m apart and the next ones are down the slope. So people stand on strips of road just under the paving, from one wall to the other.
+{
+  const kx = METERS * cos((center[0] * PI) / 180), [ox, oy] = [(HOME[1] - center[1]) * kx, (HOME[0] - center[0]) * METERS], decks = [];
+  /** Where a line from south to north meets the Esplanade's edges. */
+  const reach = (x) => { const ys = ESPLANADE.flatMap(([a, b], i) => { const [c, d] = ESPLANADE[(i + 1) % ESPLANADE.length]; return a <= x !== c <= x ? [b + ((d - b) * (x - a)) / (c - a)] : []; }); return [min(...ys), max(...ys)]; };
+  for (let x = 110; x < 201; x += 9) {
+    const [south, north] = reach(x), n = ceil((north - south) / 7), line = [];
+    for (let i = 0; i <= n; i++) { const y = mix(south, north, i / n), up = min(...[-4.5, 0, 4.5].map((d) => ground(x + d, y))) - low - 0.06; line.push(round(2 * (x + ox)), round(2 * (y + oy)), +(2 * up).toFixed(1)); }
+    decks.push([8.4, ...line]);
+  }
+  scene.deckColors.push(...decks.map(() => STONE));
+  scene.decks.push(...decks);
+}
 writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
 
 /** The drawbridge over the dry ditch, in meters above the sea. The rock's own zero is here too. */

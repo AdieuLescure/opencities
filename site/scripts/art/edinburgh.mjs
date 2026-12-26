@@ -3,7 +3,7 @@
 // Run with: node site/scripts/art/edinburgh.mjs places/gb/edinburgh
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { METERS } from "../../../packages/opencities/src/builder/geo.mjs";
+import { METERS, project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { SRSP } from "../../../packages/opencities/src/builder/scotland.mjs";
 
 const { cos, sin, PI } = Math, [folder] = process.argv.slice(2), checked = "2026-12-26", BUFF = "#b3a07d", PALE = "#c2b18e", SLATE = "#555b60", DOME = "#6f8078";
@@ -32,7 +32,7 @@ function balmoral() {
 function stephens() {
   const at = around([55.95857, -3.2035]), s = (outline, base, top, o = {}) => ({ outline: at(outline), ...(base && { base }), top, wall: "#a3947a", windows: "separate", ...o });
   const body = [[-21.7, -0.4], [-9, 19.5], [8.5, 13], [15.5, 14.4], [21.7, 9.7], [11.7, -5], [9, -9.5], [-0.8, -11.8]], [x, y, T] = [4.8, -13.6, 11], corner = (i, j, r) => { const c = cos((T * PI) / 180), d = sin((T * PI) / 180); return [x + i * r * c - j * r * d, y + i * r * d + j * r * c]; };
-  const out = [s(body, 0, 26, { roof: "pointed", roofHeight: 8.5, roofColor: "#6b7073" }), s([[-9, 19.5], [-5.2, 23.6], [3.2, 18.8], [8.5, 13]], 0, 13), s(square(x, y, 9.4, 9.4, T), 0, 26), s(square(x, y, 10, 10, T), 26, 26.8, { windows: "none", wall: "#b0a184" }), s(square(x, y, 8.8, 8.8, T), 26.8, 41, { windows: "none" })];
+  const out = [s(body, 0, 26, { roof: "pointed", roofHeight: 8.5, roofColor: "#6b7073" }), s([[-9, 19.5], [-5.2, 23.6], [3.2, 18.8], [8.5, 13]], 0, 13), s(square(x, y, 9.4, 9.4, T), 0, 26, { windows: "none" }), s(square(x, y, 10, 10, T), 26, 26.8, { windows: "none", wall: "#b0a184" }), s(square(x, y, 8.8, 8.8, T), 26.8, 41, { windows: "none" })];
   // Tall openings to the bells, then the balustrade with a pier at each corner.
   for (const [i, j] of [[0, 1], [1, 0], [0, -1], [-1, 0]]) out.push(s(square(...corner(i, j, 4.42), i ? 0.3 : 2.6, i ? 2.6 : 0.3, T), 29, 38, { wall: "#2c2925", windows: "none" }));
   out.push(s(square(x, y, 9.8, 9.8, T), 41, 42, { windows: "none", wall: "#b0a184" }));
@@ -54,3 +54,10 @@ for (const { id, name, height, sections } of [balmoral(), stephens(), martyrs()]
   writeFileSync(join(folder, "buildings", `${id}.json`), `${JSON.stringify({ id, name, by: "jasoncartwright", facts: { height: { value: height, source: SRSP.url, checked } }, shapeSources: [SRSP.url, `https://www.openstreetmap.org/${id[0] === "r" ? "relation" : "way"}/${id.slice(1)}`], notes: "Heights are measured in Scotland's laser scan (LiDAR for Scotland Phase 5, 2020 and 2021), at the highest point above the ground beside it. Windows, ornament and colors are estimated.", sections }, null, 1)}\n`);
   console.log(`${name}: ${sections.length} sections.`);
 }
+
+// The laser scan takes the thin monuments for trees, so the map plants trees on them.
+const CLEAR = [[55.95337, -3.185836, 6], [55.95434, -3.18254, 9], [55.95238, -3.19326, 14], [55.95418, -3.19334, 5]];
+const trees = join(folder, "trees.bin"), bytes = readFileSync(trees), list = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), { center } = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), to = project(center).to;
+const spots = CLEAR.map(([lat, lon, r]) => [...to({ lat, lon }), r]), kept = [];
+for (let i = 0; i < list.length; i += 3) if (!spots.some(([x, y, r]) => Math.hypot(list[i] - x, list[i + 1] - y) < 2 * r)) kept.push(list[i], list[i + 1], list[i + 2]);
+if (kept.length < list.length) { writeFileSync(trees, Buffer.from(Int16Array.from(kept).buffer)); console.log(`Trees taken away: ${(list.length - kept.length) / 3}`); }

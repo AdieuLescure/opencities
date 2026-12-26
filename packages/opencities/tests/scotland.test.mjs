@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { noSpikes } from "../src/builder/ground.mjs";
+import { buildScene } from "../src/builder/scene.mjs";
 import { quarterOf, roughness, unpack } from "../src/builder/scotland.mjs";
 
 test("each quarter of a 10 km square has its own file", () => {
@@ -40,4 +42,21 @@ test("a crown of leaves is rough, and a steep roof is not", () => {
   assert.equal(roughness(grid((c) => 60 + 12 * c), n, middle), 0);
   assert.ok(roughness(grid((c) => 100 - 10 * Math.abs(c - 10)), n, middle) < 3.5);
   assert.ok(roughness(grid((c, r) => 120 + ((c * 7 + r * 13) % 11) * 3), n, middle) > 3.5);
+});
+
+test("one wrong height is taken out, and a real hill stays", () => {
+  const flat = (k, tall) => Array.from({ length: 25 }, (_, i) => (i === k ? tall : 10));
+  assert.deepEqual(noSpikes(flat(12, 884), 5), flat(12, 10));
+  assert.deepEqual(noSpikes(flat(0, 884), 5), flat(0, 10));
+  assert.deepEqual(noSpikes(flat(12, 250), 5), flat(12, 250));
+});
+
+test("where the scan holds every tree, none are made up for a wood, and none stand on a railway", () => {
+  const at = ([lat, lon]) => ({ lat, lon }), build = ([lat, lon]) => {
+    const wood = { type: "way", id: 1, tags: { natural: "wood" }, geometry: [[lat, lon], [lat, lon + 0.004], [lat + 0.003, lon + 0.004], [lat + 0.003, lon], [lat, lon]].map(at) };
+    const rail = { type: "way", id: 2, tags: { railway: "rail" }, geometry: [[lat - 0.002, lon - 0.004], [lat - 0.002, lon + 0.004]].map(at) };
+    return buildScene({ center: [lat, lon], reach: 1000, kind: "city", map: { buildings: [], parts: [], ground: [wood, rail] }, planted: [-0.002, -0.004].map((d) => ({ lat: lat + d, lon, tall: 8, scanned: true })) }).counts.trees;
+  };
+  assert.equal(build([55.95, -3.19]), 1);
+  assert.ok(build([0, 0]) > 100);
 });
