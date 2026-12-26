@@ -1,5 +1,5 @@
 // Parts that Kraków's churches and houses share, on top of gothic.mjs: round windows, scrolls, vases, crosses and robed statues.
-import { gothic } from "./gothic.mjs";
+import { gothic, sides } from "./gothic.mjs";
 import { cross, plus, sub, unit } from "./tools.mjs";
 
 const { PI, cos, sin, max, min, abs, hypot } = Math;
@@ -13,6 +13,14 @@ export function parts() {
   };
   const p = {
     ...g,
+    /** The side of a building from one corner to another, seen from outside. It runs from `a` to `b`, and `u` turns an x (or a y, along the longer way) into meters along it. */
+    side(from, to) { const f = sides([from, to, [from[0] - (to[1] - from[1]), from[1] + to[0] - from[0]]])[0], i = abs(to[0] - from[0]) > abs(to[1] - from[1]) ? 0 : 1, k = f.long / (to[i] - from[i]); return { ...f, a: -f.long / 2, b: f.long / 2, u: (v) => (v - f.mid[i]) * k }; },
+    /** A flat piece of roof with three or more [x, y, height] corners, the first two on the eave, with raised seams that climb from it. */
+    deck(m, corners, { seam, pitch = 0.7, thick = 0.06 } = {}) {
+      const q = corners.map((c) => xyz(c, c[2])); for (let i = 1; i + 1 < q.length; i++) s.tri(m, q[0], q[i], q[i + 1]); if (!seam) return;
+      const [A, B] = corners, l = hypot(B[0] - A[0], B[1] - A[1]), e = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], along = ([x, y]) => (x - A[0]) * e[0] + (y - A[1]) * e[1], rest = [...corners.slice(1), A], n = max(2, Math.round(l / pitch));
+      for (let i = 1; i < n; i++) { const u = (i / n) * l; for (let j = 0; j + 1 < rest.length; j++) { const a = along(rest[j]), b = along(rest[j + 1]); if ((a - u) * (b - u) > 0 || abs(a - b) < 1e-6) continue; const t = (u - a) / (b - a), top = rest[j].map((v, k) => v + (rest[j + 1][k] - v) * t); s.bar(seam, xyz([A[0] + e[0] * u, A[1] + e[1] * u], A[2] + (B[2] - A[2]) * (u / l) + 0.02), xyz(top, top[2] + 0.02), thick); break; } }
+    },
     /** What `wall` needs to cut a round window. `r` is the opening's radius in the wall, `inner` that of the glass at the back of the splay. */
     porthole(m, f, u, y, r, inner, deep, fill, { tall = 1, n = 24, splay = m } = {}) {
       return { u0: u - r, u1: u + r, y0: y - r * tall, y1: y + r * tall, deep: 0, open: true, fill: (_, d) => {
