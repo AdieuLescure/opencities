@@ -61,3 +61,7 @@ const trees = join(folder, "trees.bin"), bytes = readFileSync(trees), list = new
 const spots = CLEAR.map(([lat, lon, r]) => [...to({ lat, lon }), r]), kept = [];
 for (let i = 0; i < list.length; i += 3) if (!spots.some(([x, y, r]) => Math.hypot(list[i] - x, list[i + 1] - y) < 2 * r)) kept.push(list[i], list[i + 1], list[i + 2]);
 if (kept.length < list.length) { writeFileSync(trees, Buffer.from(Int16Array.from(kept).buffer)); console.log(`Trees taken away: ${(list.length - kept.length) / 3}`); }
+
+// The castle's grounds aren't a building on the map, so the site knew only a name to look up. These are OpenStreetMap's own.
+const file = join(folder, "facts.json"), text = readFileSync(file, "utf8"), plain = '"w4301292":{"name":"Edinburgh Castle"}';
+if (text.includes(plain)) writeFileSync(file, text.replace(plain, '"w4301292":{"name":"Edinburgh Castle","use":"castle","website":"https://www.edinburghcastle.scot/","wikidata":"Q212065"}'));

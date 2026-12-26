@@ -108,7 +108,7 @@
     "recorded": 43691,
     "floors": 312,
     "guessed": 197,
-    "sections": 22576,
+    "sections": 22494,
     "bridges": 132,
     "trees": 90000,
     "mappedTrees": 125115,
@@ -127,40 +127,14 @@
     "distance": 800,
     "rise": 0.28
   },
-  "sources": [
-    {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/copyright",
-      "used": "Buildings, streets, water, parks"
-    },
-    {
-      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
-      "license": "Various open licenses",
-      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
-    },
-    {
-      "name": "Scottish Government and Fugro, LiDAR for Scotland Phase 5 (2020 and 2021), edited by OpenCities",
-      "license": "OGL-UK-3.0",
-      "url": "https://remotesensingdata.gov.scot/data",
-      "notice": "Crown copyright Scottish Government and Fugro (2020)",
-      "used": "Bare ground, and heights and shapes of roofs"
-    },
-    {
-      "name": "Scottish Government and Fugro, LiDAR for Scotland Phase 5 (2020 and 2021), edited by OpenCities",
-      "license": "OGL-UK-3.0",
-      "url": "https://remotesensingdata.gov.scot/data",
-      "notice": "Crown copyright Scottish Government and Fugro (2020)",
-      "used": "Positions and heights of trees"
-    },
-    {
-      "name": "Contains modified Copernicus Sentinel data 2026",
-      "license": "Copernicus Sentinel data terms (free, full and open)",
-      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
-      "used": "Aerial photos"
-    }
-  ],
+  "walk": {
+    "at": [
+      55.95105,
+      -3.1975
+    ],
+    "facing": 215,
+    "rise": 0.05
+  },
   "landmarks": [
     {
       "id": "w4301292",
@@ -549,12 +523,38 @@
       }
     }
   ],
-  "walk": {
-    "at": [
-      55.95105,
-      -3.1975
-    ],
-    "facing": 215,
-    "rise": 0.05
-  }
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Scottish Government and Fugro, LiDAR for Scotland Phase 5 (2020 and 2021), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://remotesensingdata.gov.scot/data",
+      "notice": "Crown copyright Scottish Government and Fugro (2020)",
+      "used": "Bare ground, and heights and shapes of roofs"
+    },
+    {
+      "name": "Scottish Government and Fugro, LiDAR for Scotland Phase 5 (2020 and 2021), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://remotesensingdata.gov.scot/data",
+      "notice": "Crown copyright Scottish Government and Fugro (2020)",
+      "used": "Positions and heights of trees"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Aerial photos"
+    }
+  ]
 }

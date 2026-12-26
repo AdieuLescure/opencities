@@ -69,7 +69,8 @@ export function drawRock(scan, land, { edge, at, rock, grass, scrub, paved = () 
     const x = low[0] + i, y = low[1] + j, q = [x, y];
     if (!inside(q, edge)) continue;
     const d = rim ? apart(q, rim, false) : apart(q, edge), steep = hypot(ground(x + 1, y) - ground(x - 1, y), ground(x, y + 1) - ground(x, y - 1)) / 2, floorOf = paved(q), wall = built.some((l) => apart(q, l, false) < 2.2), h = ground(x, y), green = floorOf || wall ? 0 : max(0, bushes(x, y) - max(0, steep - 0.8) * 0.9), stone = wall ? 0 : max(0, min(1, (steep - 0.8) / 0.5)) * (green > 1.4 ? 0.4 : 1);
-    let top = h + min(2.6, green * 0.8) * min(1, d / 6) + 0.12;
+    // A bush stands out on a cliff. On a slope that people walk over, one looks like a green spike, so it stays low.
+    let top = h + min(mix(0.5, 2.6, max(0, min(1, (steep - 0.7) / 0.5))), green * 0.8) * min(1, d / 6) + 0.12;
     // The outermost meters dive under the map's own ground, and nothing in between lets that ground through.
     const under = land(q);
     if (d > 2.5) top = max(top, under + 0.12);

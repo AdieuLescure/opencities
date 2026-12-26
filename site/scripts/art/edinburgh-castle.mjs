@@ -15,7 +15,7 @@ const { hypot, max, min, round, ceil, floor, PI, cos, sin } = Math;
 const [folder] = process.argv.slice(2), read = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), { center } = read("place.json");
 const HOME = [55.9486, -3.2], scan = await scanAround(HOME, 300), { ground, top } = scan;
 
-const EDGE = [[203, 0], [205, 22], [204, 43], [180, 42.5], [160, 41], [140, 40], [122, 38], [108, 33], [88, 28], [72, 31], [60, 38], [45, 47], [36, 57], [28, 68], [10, 80], [-5, 90], [-20, 95], [-40, 97], [-60, 105], [-75, 111], [-85, 113], [-100, 109], [-120, 109], [-140, 105], [-158, 93], [-168, 76], [-172, 56], [-178, 42], [-178, 20], [-186, 5], [-190, -10], [-185, -28], [-170, -40], [-150, -52], [-130, -68], [-115, -78], [-100, -82], [-80, -91], [-55, -97.5], [-20, -102.5], [10, -102.5], [30, -100.5], [50, -96], [62, -91], [72, -83], [82, -73], [92, -63], [104, -55], [130, -45], [160, -36.5], [186, -27], [198, -17], [203.5, -9]];
+const EDGE = [[203, 0], [205, 22], [204, 43], [180, 42.5], [160, 41], [140, 40], [122, 38], [108, 33], [88, 28], [72, 31], [60, 38], [45, 47], [36, 57], [28, 68], [10, 80], [-5, 90], [-20, 95], [-40, 97], [-58, 110], [-72, 119], [-88, 121], [-104, 118], [-122, 117], [-141, 111], [-165, 97], [-177, 76], [-181, 56], [-178, 42], [-178, 20], [-186, 5], [-190, -10], [-185, -28], [-170, -40], [-150, -52], [-130, -68], [-118, -82], [-100, -91], [-80, -100], [-55, -105], [-20, -106], [10, -105], [30, -100.5], [50, -96], [64, -96], [76, -88], [82, -73], [92, -63], [104, -55], [130, -45], [160, -36.5], [186, -27], [198, -17], [203.5, -9]];
 /** Where people walk: the courts and the road that winds up through the gates. */
 const COURTS = [[-127, 3], [-127, 38], [-133, 40], [-133, 54], [-126, 63.6], [-81, 69], [-77, 75.6], [-67, 75], [-61, 69], [-55, 69], [-45, 60.5], [-37, 52.4], [-3, 53.6], [2, 52], [20, 41], [38, 26], [66, 19], [88, 22], [109, 19], [102, 10], [103, -13], [116, -27], [89, -38], [64, -41], [54, -44], [54, -70], [-11, -75], [-28, -62], [-37, -65], [-49, -71.2], [-63, -74.6], [-75, -69.4], [-91, -58], [-118, -24], [-124, -23], [-136, -9], [-139, -3]];
 /** The Esplanade, where the Tattoo is held. */
@@ -52,18 +52,20 @@ const scene = sink(read("scene.json"), center, scan, [{ edge: EDGE, under: (q) =
   const rock = drawnIn(HOME, center, EDGE);
   for (const p of scene.parts) if (rock(p.slice(10))) { p[5] ||= 4; p[6] ||= "#9c8d71"; if (["#8c8f92", "#9aa3aa", ""].includes(p[7])) p[7] = "#6b6d6b"; }
 }
-// The map's ground lies up to 4 m under the Esplanade, because its spots are 13 m apart and the next ones are down the slope. So people stand on strips of road just under the paving, from one wall to the other.
+// The map's ground lies up to 4 m under the Esplanade, because its spots are 13 m apart and the next ones are down the slope. So people stand on strips of road just under the paving, which follow its slope from the gate to the street.
 {
-  const kx = METERS * cos((center[0] * PI) / 180), [ox, oy] = [(HOME[1] - center[1]) * kx, (HOME[0] - center[0]) * METERS], decks = [];
-  /** Where a line from south to north meets the Esplanade's edges. */
-  const reach = (x) => { const ys = ESPLANADE.flatMap(([a, b], i) => { const [c, d] = ESPLANADE[(i + 1) % ESPLANADE.length]; return a <= x !== c <= x ? [b + ((d - b) * (x - a)) / (c - a)] : []; }); return [min(...ys), max(...ys)]; };
-  for (let x = 110; x < 201; x += 9) {
-    const [south, north] = reach(x), n = ceil((north - south) / 7), line = [];
-    for (let i = 0; i <= n; i++) { const y = mix(south, north, i / n), up = min(...[-4.5, 0, 4.5].map((d) => ground(x + d, y))) - low - 0.06; line.push(round(2 * (x + ox)), round(2 * (y + oy)), +(2 * up).toFixed(1)); }
-    decks.push([8.4, ...line]);
+  const kx = METERS * cos((center[0] * PI) / 180), [ox, oy] = [(HOME[1] - center[1]) * kx, (HOME[0] - center[0]) * METERS], lines = [];
+  for (let y = -22.5; y < 38; y += 4) {
+    // The stretch of this line that lies on the Esplanade, a little inside its walls.
+    const on = Array.from({ length: 101 }, (_, i) => 102 + i).filter((x) => [-2.6, 2.6].every((d) => inside([x, y + d], ESPLANADE)));
+    if (on.length < 9) continue;
+    const n = ceil((on.at(-1) - on[0]) / 4), line = [];
+    for (let i = 0; i <= n; i++) { const x = mix(on[0], on.at(-1), i / n), up = min(...[-2, 0, 2].map((d) => ground(x, y + d))) - low + 0.06; line.push(round(2 * (x + ox)), round(2 * (y + oy)), +(2 * up).toFixed(1)); }
+    lines.push(line);
   }
-  scene.deckColors.push(...decks.map(() => STONE));
-  scene.decks.push(...decks);
+  // Each strip is there twice, because a raised road gets a low wall wherever no other road joins it, and those walls stuck out of the paving.
+  scene.decks.push(...[...lines, ...lines].map((line) => [3.4, ...line]));
+  scene.deckColors.push(...[...lines, ...lines].map(() => STONE));
 }
 writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
 
