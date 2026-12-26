@@ -2965,7 +2965,7 @@
 "r18794194":{"name":"Simpson Centre","height":16.8,"use":"hospital"},
 "r21059795":{"name":"Malala Building","height":11.9,"use":"school"},
 "r21236858":{"name":"Balfour Building","use":"office"},
-"w4301292":{"name":"Edinburgh Castle"},
+"w4301292":{"name":"Edinburgh Castle","use":"castle","website":"https://www.edinburghcastle.scot/","wikidata":"Q212065"},
 "w465938528":{"name":"Nelson Monument"},
 "w106629722":{"name":"Salisbury Crags"},
 "w26563941":{"name":"Salisbury Crags"},
