@@ -806,7 +806,7 @@
 "w152104759":{"name":"Aparthotel Spatz","use":"hotel","website":"https://www.spatz.pl/"},
 "w152104767":{"name":"Shalom Kazimierz","height":14.2,"use":"apartments"},
 "w152104774":{"name":"Hotel Warszauer","height":15.8,"use":"hotel"},
-"w152104775":{"name":"Old Synagogue","height":10.8,"use":"synagogue","website":"https://muzeumkrakowa.pl/oddzialy/stara-synagoga","wikidata":"Q3502453"},
+"w152104775":{"name":"Old Synagogue","use":"synagogue","website":"https://muzeumkrakowa.pl/oddzialy/stara-synagoga","wikidata":"Q3502453"},
 "w152104778":{"height":12.6,"wikidata":"Q30171553"},
 "w152104783":{"height":10.5,"use":"apartments","wikidata":"Q30171563"},
 "w152104785":{"name":"Hotel Estera","height":17.5,"use":"hotel","website":"https://hotelestera.pl/","wikidata":"Q112001029"},
