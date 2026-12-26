@@ -63,7 +63,7 @@ export async function addStreet(folder, say, { extract } = {}) {
   try {
     const shops = shopsFrom(await ask([`["name"]["amenity"~"^(${AMENITY})$"]`, '["name"]["shop"]'], "tags center"))
       // A mall can touch the edge of the map while its middle lies outside.
-      .filter((s) => Math.abs(s.at[0] - lat) <= dLat && Math.abs(s.at[1] - lon) <= dLon), drawn = new Set([...scene.buildings.map((b) => b[0]), ...(scene.parts ?? []).map((p) => p[9])]);
+      .filter((s) => !place.private?.includes(s.id) && Math.abs(s.at[0] - lat) <= dLat && Math.abs(s.at[1] - lon) <= dLon), drawn = new Set([...scene.buildings.map((b) => b[0]), ...(scene.parts ?? []).map((p) => p[9])]);
     const { raised, buried } = liftedFrom(await ask(['["building"]["layer"]', '["building"]["min_height"]', '["building"]["building:min_level"]', '["building"="bridge"]', '["building"]["bridge"]', '["building"]["location"="underground"]'], "tags"));
     let paths;
     const { drawsPaths } = await import("./records.mjs");
