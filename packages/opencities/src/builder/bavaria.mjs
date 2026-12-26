@@ -20,16 +20,24 @@ export function filesFor([s, w, n, e]) {
 
 /** The survey's roof types, as the map names them. Flat roofs and rare ones need no name. */
 const ROOF = { 2100: "skillion", 3100: "gabled", 3200: "hipped", 3300: "half-hipped", 3400: "mansard", 3500: "pyramidal", 3600: "cone" };
+/** A mix of shapes, a tower's roof, and any other. Those are drawn face by face. */
+const MIXED = /^(4000|5000|9999)$/;
 const corners = (list) => { const n = list.trim().split(/\s+/).map(Number), out = []; for (let i = 0; i + 5 < n.length; i += 3) out.push(n.slice(i, i + 3)); return out; };
+
+/** Twice the ground that an outline covers, in square meters. */
+const sizeOf = (r) => r.reduce((s, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return s + (x - r[0][0]) * (b - r[0][1]) - (a - r[0][0]) * (y - r[0][1]); }, 0);
+
+/** A roof that reaches the ground is a mistake in the survey, not a tent. */
+const buried = (low, top, ground) => low - ground < Math.min(2, (top - ground) / 4);
 
 /** How a roof is described on the map, from its planes: its shape, how much of the height it takes, and which way it runs or faces. `floor` and `planes` hold corners as [east, north, height], in meters. */
 export function roofOf(type, floor, planes) {
-  const shape = ROOF[type], top = Math.max(...planes.flat().map((c) => c[2])), size = (r) => Math.abs(r.reduce((s, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return s + (x - r[0][0]) * (b - r[0][1]) - (a - r[0][0]) * (y - r[0][1]); }, 0));
+  const shape = ROOF[type], top = Math.max(...planes.flat().map((c) => c[2])), size = (r) => Math.abs(sizeOf(r));
   // The largest plane that reaches the top belongs to the main roof, not to a porch or a dormer.
   const main = planes.filter((r) => r.some((c) => c[2] > top - 0.3)).sort((a, b) => size(b) - size(a))[0];
   if (!shape || !main) return {};
   const low = Math.min(...main.map((c) => c[2])), tags = { "roof:shape": shape, "roof:height": (top - low).toFixed(1) };
-  if (top - low < 0.6) return {};
+  if (top - low < 0.6 || buried(low, top, Math.min(...floor.map((c) => c[2])))) return {};
   if (shape === "skillion") {
     const mid = (r) => [0, 1].map((k) => r.reduce((s, c) => s + c[k], 0) / r.length), a = mid(main.filter((c) => c[2] > top - 0.3)), b = mid(main.filter((c) => c[2] < low + 0.3));
     tags["roof:direction"] = String(Math.round((Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI + 360) % 360);
@@ -46,9 +54,52 @@ export function roofOf(type, floor, planes) {
   return tags;
 }
 
-/** Typical clay tiles of the region, new and weathered. The survey doesn't record colors, so these are a guess, picked by the roof's place in the list. */
+/** Joins faces that lie in one plane and share whole sides, because a survey often cuts a slope into triangles. Corners are [east, north, height], in meters. */
+export function joinFlat(planes) {
+  const key = (q) => q.map((v) => Math.round(v * 100)).join(), same = (a, b) => { const d = Math.sign(a.n[2]) * Math.sign(b.n[2]); return a.n.reduce((s, v, i) => s + v * b.n[i], 0) * d > 0.9995; };
+  let all = planes.map((ring) => ({ ring, n: normalOf(ring) })).filter((f) => f.n);
+  for (let again = true; again; ) {
+    again = false;
+    search: for (const a of all) for (const b of all) {
+      if (a === b || !same(a, b)) continue;
+      const sides = new Set(a.ring.map((q, i) => `${key(q)} ${key(a.ring[(i + 1) % a.ring.length])}`)), i = b.ring.findIndex((q, i) => sides.has(`${key(b.ring[(i + 1) % b.ring.length])} ${key(q)}`));
+      if (i < 0) continue;
+      // Around the first face from the end of the shared side to its start, and then around the second.
+      const from = key(b.ring[i]), at = a.ring.findIndex((q, j) => key(a.ring[(j + 1) % a.ring.length]) === from && key(q) === key(b.ring[(i + 1) % b.ring.length]));
+      const turn = (r, k) => [...r.slice(k), ...r.slice(0, k)];
+      let ring = [...turn(a.ring, (at + 1) % a.ring.length), ...turn(b.ring, (i + 1) % b.ring.length).slice(1, -1)];
+      // More than one shared side leaves a corner that the outline walks to and back from.
+      for (let j = 0; ring.length > 3 && j < ring.length; j++) if (key(ring[j]) === key(ring[(j + 2) % ring.length])) { const k = (j + 1) % ring.length, l = (j + 2) % ring.length; ring = ring.filter((_, m) => m !== k && m !== l); j = -1; }
+      if (new Set(ring.map(key)).size < ring.length) continue;
+      all = [...all.filter((f) => f !== a && f !== b), { ring, n: normalOf(ring) ?? a.n }];
+      again = true;
+      break search;
+    }
+  }
+  return all.map((f) => f.ring);
+}
+/** Which way a face looks, as a direction one meter long, or null when it has no area. */
+function normalOf(r) {
+  const n = [0, 0, 0], o = r[0];
+  r.forEach((p, i) => { const q = r[(i + 1) % r.length]; for (let k = 0; k < 3; k++) { const [a, b] = [(k + 1) % 3, (k + 2) % 3]; n[k] += (p[a] - o[a]) * (q[b] - o[b]) - (p[b] - o[b]) * (q[a] - o[a]); } });
+  const long = Math.hypot(...n);
+  return long > 0.02 ? n.map((v) => v / long) : null;
+}
+
+/** A roof of several slopes, face by face: each is an outline, the height of its highest point above the ground, and how it falls. `ground` is the ground's height. Faces too small to see are left out. */
+export function facesOf(planes, ground) {
+  return joinFlat(planes).flatMap((ring) => {
+    const n = normalOf(ring), wide = Math.abs(sizeOf(ring)) / 2, up = ring.map((c) => c[2]), top = Math.max(...up), rise = top - Math.min(...up);
+    // A steep one is a wall, such as the side of a dormer.
+    if (!n || wide < 1.5 || Math.abs(n[2]) < 0.2 || buried(top - rise, top, ground)) return [];
+    const s = Math.sign(n[2]), roof = rise < 0.4 ? {} : { "roof:shape": "skillion", "roof:height": rise.toFixed(1), "roof:direction": String(Math.round((Math.atan2(n[0] * s, n[1] * s) * 180) / Math.PI + 360) % 360) };
+    return [{ ring, m: top - ground, wide, roof }];
+  });
+}
+
+/** Typical clay tiles of the region, new and weathered. The survey doesn't record colors, so these are a guess, picked by the roof's place in the list. A state whose photos show them has them already. */
 const TILES = ["#a0523c", "#8a4836", "#b0634a", "#96503c", "#7a4a3c", "#6b5a52"];
-const painted = (roof, i) => (roof["roof:shape"] ? { ...roof, "roof:colour": TILES[(i * 7919) % TILES.length] } : roof);
+const painted = (roof, i) => (roof["roof:shape"] ? { "roof:colour": TILES[(i * 7919) % TILES.length], ...roof } : roof);
 
 /** Moves the corners that lie a little outside an outline onto it, because the survey and the map never agree to the last meter. */
 function fitted(ring, line) {
@@ -73,15 +124,15 @@ function fitted(ring, line) {
 /** Whether the scene will count a section as part of a building: most of its corners are inside. */
 const standsIn = (ring, line) => { const c = middle(ring); return ring.filter(([x, y]) => inside([x + (c[0] - x) * 0.06, y + (c[1] - y) * 0.06], line)).length >= ring.length * 0.62; };
 
-/** Gives the map's buildings their measured roofs. One that is mostly a single house gets that roof itself. One that the map draws around several gets each of them as a section, which this returns. */
+/** Gives the map's buildings their measured roofs. One that is mostly a single house gets that roof itself. One that the map draws around several gets each of them as a section, which this returns, and so does a roof of several slopes, slope by slope. */
 export function addRoofs(houses, buildings) {
   const CELL = 0.0005, grid = new Map(), cells = ([a, b, c, d], on) => { for (let i = Math.floor(a / CELL); i <= Math.floor(c / CELL); i++) for (let j = Math.floor(b / CELL); j <= Math.floor(d / CELL); j++) on(i * 1e6 + j); };
   houses.forEach((h, i) => { const q = { ...h, i, box: boxOf(h.ring) }; cells(q.box, (k) => (grid.get(k) ?? grid.set(k, []).get(k)).push(q)); });
   const out = [], N = 14;
   for (const b of buildings) {
     const line = (b.geometry ?? []).map((q) => [q.lon, q.lat]);
-    // A roof that a mapper recorded wins. A church has more than one roof, so it keeps its plain block.
-    if (line.length < 4 || b.tags?.["roof:shape"] || /^(church|chapel|cathedral)$/.test(b.tags?.building ?? "")) continue;
+    // A roof that a mapper recorded wins.
+    if (line.length < 4 || b.tags?.["roof:shape"]) continue;
     const box = boxOf(line), near = new Set(), share = new Map();
     cells(box, (k) => { for (const q of grid.get(k) ?? []) if (q.box[0] <= box[2] && q.box[2] >= box[0] && q.box[1] <= box[3] && q.box[3] >= box[1]) near.add(q); });
     let all = 0;
@@ -93,28 +144,48 @@ export function addRoofs(houses, buildings) {
     }
     const mine = [...share].sort((x, y) => y[1] - x[1]), covered = mine.reduce((s, [, n]) => s + n, 0);
     if (!mine.length || covered < all * 0.65) continue;
-    const [[main, most]] = mine;
-    if (most >= all * 0.8) { Object.assign(b.tags, painted(main.roof, main.i)); continue; }
-    const rows = mine.filter(([, n]) => n >= all * 0.03).map(([q, n]) => ({ q, n, ring: fitted(q.ring, line) })).filter(({ ring }) => standsIn(ring, line));
+    const [[main, most]] = mine, single = most >= all * 0.8;
+    // A church has more than one roof, so it keeps its plain block when the survey has only one.
+    if (single && !main.faces && /^(church|chapel|cathedral)$/.test(b.tags?.building ?? "")) continue;
+    if (single && !main.faces) { Object.assign(b.tags, painted(main.roof, main.i)); continue; }
+    const rows = mine.filter(([, n]) => n >= all * 0.03).flatMap(([q, n]) => (q.faces ?? [q]).map((f) => ({ q: { ...q, ...f }, n: q.faces ? (n * f.wide) / q.wide : n, ring: fitted(f.ring, line) }))).filter(({ ring }) => standsIn(ring, line));
     // The scene leaves out sections that cover too little of a building. The roof of its largest house is then the best guide to the rest.
     if (rows.reduce((s, r) => s + r.n, 0) < all * 0.68) { if (most >= all * 0.4) Object.assign(b.tags, painted(main.roof, main.i)); continue; }
-    for (const { q, ring } of rows) out.push({ type: "way", id: q.i + 1, tags: { "building:part": "yes", height: q.m.toFixed(1), ...painted(q.roof, q.i) }, geometry: [...ring, ring[0]].map(([lon, lat]) => ({ lon, lat })) });
+    for (const { q, ring } of rows) out.push({ type: "way", id: q.i + 1, tags: { "building:part": "yes", height: q.m.toFixed(1), ...painted(q.roof, q.i) }, geometry: [...ring, ring[0]].map(([lon, lat]) => ({ lon, lat })), windows: q.windows });
   }
   return out;
 }
 
-/** Every building in one file: its height in meters above the ground, its outline, and its roof. */
-export function readHouses(text) {
+/** Most faces that one roof is drawn with. */
+const FACES = 14;
+/** Every building in one file: its height in meters above the ground, its outline, and its roof. A building in several parts gives each of them. `skip` leaves out kinds by the survey's number for their use. */
+export function readHouses(text, { skip } = {}) {
   const out = [];
-  for (const [b] of text.matchAll(/<bldg:Building [\s\S]*?<\/bldg:Building>/g)) {
-    const m = Number(b.match(/<bldg:measuredHeight[^>]*>([^<]+)</)?.[1]);
-    const list = b.match(/<bldg:GroundSurface [\s\S]*?<gml:exterior>\s*<gml:LinearRing>\s*<gml:posList[^>]*>([^<]+)</)?.[1];
-    if (!(m >= 2 && m <= 350) || !list) continue;
+  for (const [whole] of text.matchAll(/<bldg:Building [\s\S]*?<\/bldg:Building>/g)) for (const b of whole.match(/<bldg:BuildingPart [\s\S]*?<\/bldg:BuildingPart>/g) ?? [whole]) {
+    const m = Number(b.match(/<bldg:measuredHeight[^>]*>([^<]+)</)?.[1]), use = whole.match(/<bldg:function>([^<]+)/)?.[1] ?? "";
+    const list = b.match(/<bldg:GroundSurface[ >][\s\S]*?<gml:exterior>\s*<gml:LinearRing>\s*<gml:posList[^>]*>([^<]+)</)?.[1];
+    if (!(m >= 2 && m <= 350) || !list || skip?.test(use)) continue;
     // East, north and height, over and over. The last corner repeats the first.
-    const floor = corners(list), ring = floor.map(([x, y]) => fromGrid(x, y));
+    const floor = corners(list), place = (r) => r.map(([x, y]) => fromGrid(x, y)), ring = place(floor);
     if (ring.length < 3) continue;
-    const planes = [...b.matchAll(/<bldg:RoofSurface [\s\S]*?<gml:posList[^>]*>([^<]+)</g)].map(([, l]) => corners(l));
-    out.push({ m, ring, roof: roofOf(b.match(/<bldg:roofType>(\d+)/)?.[1], floor, planes) });
+    const planes = [...b.matchAll(/<bldg:RoofSurface[ >][\s\S]*?<gml:posList[^>]*>([^<]+)</g)].map(([, l]) => corners(l)).filter((r) => r.length > 2), type = b.match(/<bldg:roofType>(\d+)/)?.[1];
+    // Anything lower is a garage or a shed.
+    const one = { m, ring, roof: roofOf(type, floor, planes), windows: m >= 5 };
+    if (MIXED.test(type)) {
+      const ground = Math.min(...floor.map((c) => c[2])), faces = facesOf(planes, ground).sort((a, b) => b.wide - a.wide), wide = Math.abs(sizeOf(floor)) / 2, kept = faces.slice(0, FACES);
+      if (faces.length === 1) one.roof = faces[0].roof;
+      else if (faces.length) {
+        const low = Math.min(...kept.map((f) => f.m - (Number(f.roof["roof:height"]) || 0)));
+        one.roof = m - low < 0.6 ? {} : { "roof:shape": "hipped", "roof:height": (m - low).toFixed(1) };
+        // What the faces leave open is closed at the height of the lowest gutter.
+        if (kept.reduce((s, f) => s + f.wide, 0) < wide * 0.92 && low >= 2) kept.push({ ring: floor, m: low, wide: 0, roof: {} });
+        Object.assign(one, { wide, faces: kept.map((f) => ({ ...f, ring: place(f.ring) })) });
+      }
+    }
+    // A survey by computer puts one steep roof over a whole hospital, whose blocks are flat. Its gutters are the better guide then. Churches really are that high.
+    const rise = Number(one.roof["roof:height"]) || 0;
+    if (Math.abs(sizeOf(floor)) / 2 > 800 && m - rise > 12 && !/_304\d$/.test(use)) { one.m = m - rise; one.roof = {}; delete one.faces; }
+    out.push(one);
   }
   return out;
 }

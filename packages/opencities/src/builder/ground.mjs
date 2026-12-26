@@ -8,7 +8,7 @@ import { METERS } from "./geo.mjs";
 import { FUJI, FUJI_PHOTO, fujiPhoto } from "./japan.mjs";
 import { getBytes } from "./net.mjs";
 import { MILFORD, milfordPhoto, PHOTO } from "./newzealand.mjs";
-import { nrwPaths } from "./nrw.mjs";
+import { NRW_PHOTO, nrwPaths } from "./nrw.mjs";
 import { PRAGUE_PHOTO } from "./prague.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
 
@@ -168,8 +168,7 @@ export const PHOTOS = {
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
   nrw: {
     country: "de", area: [50.32, 5.86, 52.54, 9.47], fine: true, roads: true,
-    at: ([w, s, e, n], size) => `https://www.wms.nrw.de/geobasis/wms_nw_dop?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: "nw_dop_rgb", STYLES: "", CRS: "EPSG:4326", BBOX: [s, w, n, e].join(","), WIDTH: size, HEIGHT: size, FORMAT: "image/jpeg" })}`,
-    source: { name: "Geobasis NRW, Digitale Orthophotos (DOP)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/luftbild-und-satellitenbildinformationen/aktuelle-luftbild-und-0" },
+    ...NRW_PHOTO,
     paths: nrwPaths, pathsSource: { name: "Geobasis NRW, land register (ALKIS)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://ckan.open.nrw.de/dataset/alkis-nw-grundrissdaten-geo-nrw", used: "Paths painted into the aerial photos" },
   },
   // Only Turku's own.

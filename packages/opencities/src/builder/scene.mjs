@@ -264,7 +264,11 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     const t = e.tags ?? {}, whole = tidy(outers(e)[0] ?? []), yards = whole ? holes(e) : [], ring = whole && cut(whole, yards);
     if (!ring || area(ring) < 1.5 || t["building:part"] === "no" || isSupport(e)) return [];
     const [top, how] = heightOf(t, 0, home), base = number(t.min_height) ?? (number(t["building:min_level"]) ?? 0) * 3.4;
-    return how && top - base >= 0.4 ? [{ ring, box: boxOf(ring), size: area(ring), top, base, row: ring.length > whole.length ? yardRow(t, ring, top, base) : rowOf(t, ring, top, base), closed: closed(t), typical: e.typical, used: false }] : [];
+    if (!how || top - base < 0.4) return [];
+    const row = ring.length > whole.length ? yardRow(t, ring, top, base) : rowOf(t, ring, top, base);
+    // One slope of a house is as small as a chimney, but its walls still have windows.
+    if (e.windows && row[5] === 3) row[5] = 0;
+    return [{ ring, box: boxOf(ring), size: area(ring), top, base, row, closed: closed(t), typical: e.typical, used: false }];
   });
   // A section around a courtyard slopes on every side, which a plain hip roof can't show.
   const CELL = 400, grid = new Map();
