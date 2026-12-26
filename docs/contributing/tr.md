@@ -7,6 +7,7 @@ En kolay yol, hazırlığı yapay zekâna bırakmaktır. [opencities.dev](https:
 ## Beş ilkemiz
 
 1. **Açıklık.** Yasa dışı veya özel hiçbir şey ekleme. Yalnızca herkesin kullanabileceği şeyleri ekle: kendi çalışmanı ya da kaynağını belirterek açık lisanslı kaynakları. Google, Apple veya diğer kapalı haritalardan asla kopyalama. Haklardan emin değilsen ekleme.
+   - Sitede **[asla bir ülke gösterme](../../AGENTS.md#name-places-without-a-country)**: adını, kodunu, bayrağını veya sınırını değil, yalnızca şehri ve eyaletini ya da ilini göster.
 2. **Hız.** Her yer, telefonda da [hız sınırlarımızın](../../README.md#keep-every-place-fast) içinde kalır. Mümkün olan en hızlı olması gerekmez.
 3. **Gerçek yere sadakat.** Açıkça yanlış olan hiçbir şeyi gösterme ve kimseyi bilerek yanıltma. Küçük hatalar sorun değil, çünkü sonradan düzeltilebilir.
 4. **Sadelik.** Ekranı düğmeler, etiketler veya panellerle doldurmadığı ve insanları bunaltmadığı sürece daha fazlasını eklemek sorun değil.
@@ -18,7 +19,7 @@ En kolay yol, hazırlığı yapay zekâna bırakmaktır. [opencities.dev](https:
 2. **Bir kişi** sonuca 3D olarak bakar.
 3. Birleştirildikten sonra değişikliğin opencities.dev'de yayımlanır ve GitHub kullanıcı adın katkıda bulunanlar sayfasına eklenir.
 
-**Kişi başına günde en fazla 5 pull request inceliyoruz,** böylece herkese sıra geliyor. Daha fazlasını açabilirsin, kalanlar ertesi günü bekler.
+**Kişi başına günde en fazla 5 şehir, 5 bina ve 1 tüm uygulama pull requesti inceliyoruz,** böylece herkese sıra geliyor. Daha fazlasını açabilirsin, kalanlar ertesi günü bekler. Görüntüleyiciyi, siteyi veya bütün şehirlerin kullandığı başka bir kodu değiştiren her şey, bir şehirle birlikte gelse bile tüm uygulama sayılır.
 
 ## İyi ilk katkılar
 

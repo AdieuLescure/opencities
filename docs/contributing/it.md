@@ -7,6 +7,7 @@ Il modo più semplice è lasciare che la tua IA prepari tutto. Copia un prompt d
 ## I nostri cinque principi
 
 1. **Apertura.** Non aggiungere nulla di illegale o di privato. Aggiungi solo ciò che tutti possono usare: il tuo lavoro, oppure fonti con licenza aperta, citandole. Non copiare mai da Google, Apple o altre mappe chiuse. Se hai dubbi sui diritti, lascialo fuori.
+   - **[Non mostrare mai un paese](../../AGENTS.md#name-places-without-a-country)** sul sito: né nome, né codice, né bandiera, né confine, solo la città e il suo stato o la sua provincia.
 2. **Velocità.** Ogni luogo resta entro i nostri [limiti di velocità](../../README.md#keep-every-place-fast), anche sul telefono. Non deve essere il più veloce possibile.
 3. **Fedeltà al luogo reale.** Non mostrare nulla di palesemente falso e non ingannare nessuno di proposito. I piccoli errori vanno bene, perché si possono correggere in seguito.
 4. **Semplicità.** Aggiungere altro va bene, purché non riempia lo schermo di pulsanti, etichette o pannelli e non disorienti le persone.
@@ -18,7 +19,7 @@ Il modo più semplice è lasciare che la tua IA prepari tutto. Copia un prompt d
 2. **Una persona** guarda il risultato in 3D.
 3. Una volta accettata, appare su opencities.dev e il tuo nome utente GitHub compare nella pagina dei collaboratori.
 
-**Esaminiamo al massimo 5 pull request al giorno per persona,** così arriva il turno di tutti. Puoi aprirne di più, e le altre aspettano il giorno dopo.
+**Al giorno esaminiamo per persona al massimo 5 pull request di città, 5 di edifici e 1 per tutta l'app,** così arriva il turno di tutti. Puoi aprirne di più, e le altre aspettano il giorno dopo. Riguarda tutta l'app ciò che cambia il visualizzatore, il sito o altro codice usato da tutte le città, anche se arriva insieme a una città.
 
 ## Buoni primi contributi
 
