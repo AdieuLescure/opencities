@@ -102,7 +102,8 @@ for (let i = 0; i < 46; i++) { const x = -27 + chance() * 41, y = -24.4 + chance
 for (let i = 0; i < 24; i++) { const x = -44 + chance() * 84, y = i % 3 ? -40 + chance() * 11 : 11 + chance() * 4; box(ROOF2, x, x + 0.7, y, y + 0.7, TOP2, TOP2 + 0.7); }
 for (let i = 0; i < 12; i++) box("glass #5b6467", -32 + (i % 6) * 1.7, -30.9 + (i % 6) * 1.7, 18 + floor(i / 6) * 2.4, 19.1 + floor(i / 6) * 2.4, TOP2, TOP2 + 0.35);
 
-g.place(0, 0, TURN);
+// Poland's grid lies 0.64 degrees off true north here.
+g.place(0, 0, TURN - 0.64);
 writeFileSync(file, g.save());
 let n = 0, bad = 0; for (const q of s.sets.values()) { n += q.length / 9; for (const v of q) if (!Number.isFinite(v)) bad++; }
 console.log(`${file}: ${n} triangles, ${bad} bad numbers, zero at ${ZERO.toFixed(1)}`);

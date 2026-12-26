@@ -88,7 +88,8 @@ for (const k of [-1, 1]) {
   if (k < 0) { const n = 13, to = land(-81, 0) - 0.1; for (let i = 0; i < n; i++) box(i % 2 ? PAVE : CAP, 77, 77 + (n - i) * 0.32, -5.2, 5.2, to - 1, to + ((206.48 - to) * (i + 0.5)) / n); }
   else { const x1 = 86, z = min(land(x1, -5), land(x1, 0), land(x1, 5)) - 0.1, q = [[77, -5.2, 206.48], [x1, -5.2, z], [x1, 5.2, z], [77, 5.2, 206.48]]; s.quad(PAVE, ...q.map((c) => P(...c))); for (const e of [-1, 1]) { const c = [P(77, e * 5.2, 206.48), P(x1, e * 5.2, z), P(x1, e * 5.2, z - 2), P(77, e * 5.2, 200)]; s.quad(STONE, ...(e < 0 ? [...c].reverse() : c)); } }
 }
-g.place(0, 0, TURN);
+// Poland's grid lies 0.64 degrees off true north here.
+g.place(0, 0, TURN - 0.64);
 writeFileSync(file, g.save());
 let n = 0, bad = 0; for (const q of s.sets.values()) { n += q.length / 9; for (const v of q) if (!Number.isFinite(v)) bad++; }
 console.log(`${file}: ${n} triangles, ${bad} bad numbers, zero at ${ZERO.toFixed(1)}`);
