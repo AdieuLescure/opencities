@@ -141,11 +141,11 @@
       "name": "US Geological Survey 3DEP",
       "license": "Public domain",
       "url": "https://www.usgs.gov/3d-elevation-program",
-      "used": "Building heights and ground heights from the 2016 laser scan"
+      "used": "Building heights and ground heights from the 2013 laser scan"
     }
   ],
   "measured": "2026-12-26",
-  "heights": "Measured by the 2016 laser scan where possible, otherwise from OpenStreetMap or estimated",
+  "heights": "Measured by the 2013 laser scan where possible, otherwise from OpenStreetMap or estimated",
   "view": {
     "at": [
       40.7710305,
