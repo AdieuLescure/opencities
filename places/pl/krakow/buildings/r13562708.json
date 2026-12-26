@@ -20,5 +20,5 @@
     "https://commons.wikimedia.org/wiki/File:Barbakan-Wn%C4%99trze-POL,_Krak%C3%B3w.jpg",
     "https://commons.wikimedia.org/wiki/File:Barbakan-WidokWn%C4%99trzaWStron%C4%99Szyi-POL,_Krak%C3%B3w.jpg"
   ],
-  "notes": "The shape is the 3D model in models/barbican.json, drawn by site/scripts/art/barbican.mjs. The plan, roofs and turrets are measured in the survey office's laser surface model, and the height is its highest point, on a spire, above the court. The balls and flags reach about 2 to 3 m higher, estimated from photos. Loopholes, corbels and gates were measured in photos. The map has no moat here, so the model stands half a meter lower than in the laser data."
+  "notes": "The shape is the 3D model in models/barbican.json, drawn by site/scripts/art/krakow-barbican.mjs. The plan, roofs and turrets are measured in the survey office's laser surface model, and the height is its highest point, on a spire, above the court. The balls and flags reach about 2 to 3 m higher, estimated from photos. Loopholes, corbels and gates were measured in photos. The map has no moat here, so the model stands half a meter lower than in the laser data."
 }
