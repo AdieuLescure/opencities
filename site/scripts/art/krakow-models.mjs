@@ -37,6 +37,58 @@ const MODELS = {
   "wawel-dragon": { building: "n278057698", name: "Wawel Dragon", source: LASER, notes: `Drawn by site/scripts/art/wawel-dragon.mjs from photos in ${COMMONS}Wawel_Dragon_monument, not from any scan or model. A bronze statue by Bronisław Chromy, here since 1972. Its height of 6 m is from OpenStreetMap, and its spot from GUGiK's laser grid. The rest is by eye. The real one breathes fire every few minutes. Nothing here moves, so this flame always burns. Poland's article 33 lets people share copies of works in public places, for any use except the same one: see BUILDING.md` },
   "schindler-factory": { script: ["site/scripts/art/schindler.mjs"], building: "w136648568", name: "Schindler's Factory", source: LOD2, notes: `Drawn by site/scripts/art/schindler.mjs. The plan, eaves and roof boxes follow GUGiK's LoD2 model. The windows on the street were measured in a photo from ${COMMONS}Oskar_Schindler's_Emalia_factory_in_Kraków, whose camera was fitted to the plan. The windows on the yard and the colors are drawn by eye.` },
 };
+// The houses around the Main Square: number, outline, name and the Commons category with the photos it was read from, unless that is Old_Town_Market_Square_in_Kraków. One model stands for a whole row, because every open model takes its own shadow.
+const SQUARE = [
+  ["m9", "w138365335", "Kamienica Czyncielów", "Czyncielów_House_in_Kraków"],
+  ["5", "r3278345", "Kamienica Bidermanowska"],
+  ["6", "w39365375", "Szara Kamienica", "Szara_House_in_Kraków"],
+  ["7", "w39365376", "Dom Włoski", "Italian_House_in_Kraków"],
+  ["8", "w39365377", "Kamienica Pod Jaszczurką", "Pod_Jaszczurami_House_in_Kraków"],
+  ["9", "w39365378", "Kamienica Bonerowska", "Boner_House_in_Kraków"],
+  ["10", "w858335310", "Kamienica Pod Złotym Karpiem", "Pod_Złotym_Karpiem_House_in_Kraków"],
+  ["11", "w858335311", "Dom Wenecki", "11_Old_Town_Market_Square_in_Kraków"],
+  ["12", "w39365381", "Kamienica Fontanowska", "12_Old_Town_Market_Square_in_Kraków"],
+  ["13", "w39365382", "Kamienica Pod Złotą Głową", "13_Old_Town_Market_Square_in_Kraków"],
+  ["14", "w39365392", "Kamienica Pod Świętą Anną", "14_Old_Town_Market_Square_in_Kraków"],
+  ["15", "w39365391", "Kamienica Pinocińska", "15_Old_Town_Market_Square_in_Kraków"],
+  ["16", "w39365390", "Kamienica Morsztynowska", "Morsztynowska_House_in_Kraków"],
+  ["17", "w39365389", "Kamienica Hetmańska", "Hetmańska_House_in_Kraków"],
+  ["18", "w39365388", "Kamienica Amadejowska", "Amadei_House_in_Kraków"],
+  ["19", "w39365387", "Kamienica Pod Obrazem", "Wentzl_Hotel_and_Restaurant_in_Kraków"],
+  ["20", "r2702585", "Pałac Zbaraskich", "Zbaraski_Palace_in_Kraków"],
+  ["21", "w39365393", "Kamienica Pod Ewangelistami", "21_Old_Town_Market_Square_in_Kraków"],
+  ["22", "w39365394", "Kamienica Straszewska", "22_Old_Town_Market_Square_in_Kraków"],
+  ["23", "w39365395", "Kamienica Kromerowska", "23_Old_Town_Market_Square_in_Kraków"],
+  ["24", "w39365396", "Kamienica Pod Kanarkiem", "24_Old_Town_Market_Square_in_Kraków"],
+  ["25", "w39365397", "Kamienica Pod Krukami", "25_Old_Town_Market_Square_in_Kraków"],
+  ["26", "r4058520", "Kamienica Pod Świętym Janem Kapistranem"],
+  ["27", "r1207312", "Pałac Pod Baranami", "Pod_Baranami_Palace_in_Kraków"],
+  ["28", "r9676675", "Kamienica Pod Jagnięciem", "28_Old_Town_Market_Square_in_Kraków"],
+  ["29", "w39365402", "Kamienica Pod Blachą", "29_Old_Town_Market_Square_in_Kraków"],
+  ["30", "w39365403", "Pałac Małachowskich", "30_Old_Town_Market_Square_in_Kraków"],
+  ["31", "w39365404", "Main Square 31", "31_Old_Town_Market_Square_in_Kraków"],
+  ["32", "w39365405", "Kamienica Pod Trzema Gwiazdami", "32_Old_Town_Market_Square_in_Kraków"],
+  ["33", "w39365406", "Kamienica Ciemowiczowska", "33_Old_Town_Market_Square_in_Kraków"],
+  ["34", "r2066309", "Pałac Spiski", "Rynek_Główny_34_(Kraków)"],
+  ["35", "w39357572", "Pałac Pod Krzysztofory", "Krzysztofory_Palace_in_Kraków"],
+  ["36", "r2066315", "Kamienica Pod Jeleniem"],
+  ["37", "w39365409", "Kamienica Wosińska", "37_Old_Town_Market_Square_in_Kraków"],
+  ["38", "w39365410", "Kamienica Kencowska", "38_Old_Town_Market_Square_in_Kraków"],
+  ["39", "r2066316", "Kamienica Pod Konikiem"],
+  ["40", "w39365412", "Kamienica Januszowiczowska", "40_Old_Town_Market_Square_in_Kraków"],
+  ["41", "w154860067", "Budynek Feniksa", "Feniks_house_in_Kraków_(Old_Town_Market_Square)"],
+  ["42", "r2066319", "Kamienica Zacherlowska"],
+  ["43", "w39365415", "Kamienica Pod Słońcem", "43_Old_Town_Market_Square_in_Kraków"],
+  ["44", "w39365416", "Kamienica Betmanowska", "44_Old_Town_Market_Square_in_Kraków"],
+  ["45", "w39365417", "Kamienica Pod Orłem", "45_Old_Town_Market_Square_in_Kraków"],
+  ["46", "w39365418", "Kamienica Czerwona", "46_Old_Town_Market_Square_in_Kraków"],
+  ["47", "w39365419", "Kamienica Mennica", "Mennica_House_in_Kraków"],
+  ["s1", "w153065690", "Kamienica Pod Gruszką", "Pod_Gruszką_House_in_Kraków"],
+];
+for (const [n, keys] of [["4-13", "m9 5 6 7 8 9 10 11 12 13"], ["14-20", "14 15 16 17 18 19 20"], ["21-26", "21 22 23 24 25 26"], ["27-34", "27 28 29 30 31 32 33 34"], ["35-41", "35 s1 36 37 38 39 40 41"], ["42-47", "42 43 44 45 46 47"]]) {
+  const all = keys.split(" ").map((k) => SQUARE.find(([a]) => a === k)), [first, ...rest] = all.map(([, id]) => id);
+  MODELS[`square-${n}`] = { script: ["site/scripts/art/krakow-square.mjs", n], building: first, replaces: rest.join(","), name: `Main Square ${n.replace("-", "–")}`, source: LOD2, notes: `Drawn by site/scripts/art/krakow-square.mjs. Plans, walls and roofs follow GUGiK's LoD2 model. Floors, windows, doors, carving and colors are read by eye from the photos of each house on Wikimedia Commons, listed in SQUARE in site/scripts/art/krakow-models.mjs, and heights on the fronts are estimated against the eaves of that model. Chimneys and yard windows are guesses.` };
+}
 const place = readFileSync(`${W}place.json`, "utf8"), run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
 /** Lets people walk through a gate. `height` is how high the model stands over its spot, as for a bridge. */
 function openUp(id, { height, ...road }) {
@@ -51,6 +103,8 @@ try {
     const facts = readFileSync(`${W}facts.json`, "utf8");
     console.log(run("npm", ["run", "-s", "landmark", "--", W.slice(0, -1), glb, "--building", m.building, "--name", m.name, "--by", "pablo-mano", "--at", run("node", [...js, "--at"]), "--license", "ODbL-1.0", "--source", m.source, "--notes", m.notes, ...(m.replaces ? ["--replaces", m.replaces] : []), ...(m.partly ? ["--partly"] : [])]));
     if (m.road) openUp(f, m.road);
+    // A row of houses doesn't take the page of its first house.
+    if (f.startsWith("square-")) writeFileSync(`${W}facts.json`, readFileSync(`${W}facts.json`, "utf8").replace(new RegExp(`^"${m.building}":.*?(,?)$`, "m"), `"${m.building}":{"name":"${m.name}"}$1`));
     // A hidden pier doesn't give its name to the whole gate.
     if (m.partly) writeFileSync(`${W}facts.json`, facts);
   }
