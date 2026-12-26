@@ -10,7 +10,7 @@ import { type Heavy, lighten } from "./heavy.ts";
 /** What one square of the map holds. A building's number decides its colors and windows, so it stays the same whichever square it is in. */
 export type Rows = { b: [number: number, id: string | 0, height: number, ...ring: number[]][]; p: Part[]; /** Buildings that were given a pitched roof. */ t: Part[]; /** Light landmarks, each with its place in the whole list. */ m?: [number: number, model: Model][]; /** Contributed buildings that are here in their simple version. All of their detail is in a file of its own. */ x?: Heavy[]; /** Its smallest pieces are in a file of their own, `<key>-small`, which loads after the first view. */ s?: true; /** How much is known about each building, where that is more than nothing. */ k?: Record<string, number> };
 /** Where a square is: its name, which is its tile on the web map grid as `zoom_x_y`, then west, south, east and north in half meters, then how high it reaches in meters. `d` and `o` list its raised roads and their posts. */
-export type Spot = { key: string; box: [number, number, number, number]; high: number; d?: number[]; o?: number[]; integrity?: string; bytes?: number };
+export type Spot = { key: string; box: [number, number, number, number]; high: number; d?: number[]; o?: number[]; integrity?: string; bytes?: number; /** `<key>-packed.json` holds the same square in a smaller file. See pack.ts. */ packed?: true };
 export type Squares = { /** Changes whenever the map does, so an old and a new file are never mixed. */ made: string; spots: Spot[]; /** `base-packed.json` holds the same map in a smaller file. See pack.ts. */ packed?: boolean; stream?: boolean; scenery?: Scenery; baseIntegrity?: string; sceneIntegrity?: string };
 
 /** The zoom of the widest and the narrowest square, and how many numbers one may hold before it is divided. At 40 degrees north these are about 3.7 km and 470 m wide. */
@@ -80,7 +80,7 @@ export function cut(data: SceneData, center: [lat: number, lon: number], tiles?:
       spot.box = [Math.min(spot.box[0], t.box[0]), Math.min(spot.box[1], t.box[1]), Math.max(spot.box[2], t.box[2]), Math.max(spot.box[3], t.box[3])];
       spot.high = Math.ceil(Math.max(spot.high, t.high));
     }
-    for (const id of [...own.b.map((r) => r[1]), ...own.p.map((r) => r[9]), ...own.t.map((r) => r[9]), ...(own.m ?? []).map(([, m]) => m.id ?? 0)]) { const k = known(id); if (k) (own.k ??= {})[id] = k; }
+    for (const id of [...own.b.map((r) => r[1]), ...own.p.map((r) => r[9]), ...own.t.map((r) => r[9]), ...(own.m ?? []).flatMap(([, m]): (string | 0)[] => m.houses?.map(([id]) => id) ?? [m.id ?? 0])]) { const k = known(id); if (k) (own.k ??= {})[id] = k; }
     spots.push(spot);
     rows.set(spot.key, own);
   };
