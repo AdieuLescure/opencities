@@ -131,8 +131,10 @@ function draw({ edge, gallery }, land) {
       if (byBridge(x, y) && x > 58) return h - 3;
       const top = (covered ? max(h, GALLERY.road + 6) : h) + bush + (stone < 0.3 ? 0.12 : 0);
       return covered ? top : mix(min(under, h) - (flat ? 0.4 : 1.4), d > 2.5 ? max(top, under + 0.15) : top, min(1, d / (flat ? 4 : 2.5)));
-    }, top = topWith(covered ? 0 : min(steep > 0.6 ? 4.2 : 1.1, green * 0.8) * min(1, d / 6));
-    grid[j * wide + i] = { p: [x, y, top], walked: h > 70 ? [x, y, topWith(0)] : [x, y, top], stone, green, covered };
+    };
+    // On the cliff top, where people walk, bushes are only a darker green. Otherwise people would sink into them. On the steep rock below they are tall.
+    const up = max(0, min(1, (h - 68) / 6)), bush = covered ? 0 : min(mix(4.2, 0.25, up * max(0, min(1, (1.8 - steep) / 0.8))), min(steep > 0.6 ? 4.2 : 1.1, green * 0.8) * min(1, d / 6)), top = topWith(bush);
+    grid[j * wide + i] = { p: [x, y, top], walked: [x, y, topWith(bush * (1 - up))], stone, green, covered };
   }
   const spotIn = ({ at, base }) => ([x, y, h]) => [x - at[0], h - base, -(y - at[1])], at3 = spotIn({ at: [0, 0], base: 0 });
   let into;
