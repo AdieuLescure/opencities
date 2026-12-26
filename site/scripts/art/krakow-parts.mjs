@@ -1,0 +1,81 @@
+// Parts that Kraków's churches and houses share, on top of gothic.mjs: round windows, scrolls, vases, crosses and robed statues.
+import { gothic } from "./gothic.mjs";
+import { cross, plus, sub, unit } from "./tools.mjs";
+
+const { PI, cos, sin, max, min, abs, hypot } = Math;
+
+export function parts() {
+  const g = gothic(), { s, xyz } = g;
+  const p = {
+    ...g,
+    /** What `wall` needs to cut a round window. `r` is the opening's radius in the wall, `inner` that of the glass at the back of the splay. */
+    porthole(m, f, u, y, r, inner, deep, fill, { tall = 1, n = 24, splay = m } = {}) {
+      return { u0: u - r, u1: u + r, y0: y - r * tall, y1: y + r * tall, deep: 0, open: true, fill: (_, d) => {
+        const at = (q, i, e) => { const a = (i / n) * 2 * PI; return f.at(u + q * cos(a), y + q * tall * sin(a), e); }, edge = (i) => { const a = (i / n) * 2 * PI, k = r / max(abs(cos(a)), abs(sin(a))); return f.at(u + k * cos(a), y + k * tall * sin(a), d); };
+        for (let i = 0; i < n; i++) { s.quad(m, at(r, i, d), edge(i), edge(i + 1), at(r, i + 1, d)); s.quad(splay, at(inner, i, d - deep), at(r, i, d), at(r, i + 1, d), at(inner, i + 1, d - deep)); s.tri(fill ?? "glass #39444c", f.at(u, y, d - deep), at(inner, i, d - deep), at(inner, i + 1, d - deep)); }
+      } };
+    },
+    /** A ring of stones around a round window, long and short by turns. */
+    stones(m, f, u, y, r, [long, short], d, count = 20) {
+      for (let i = 0; i < count; i++) {
+        const R = r + (i % 2 ? short : long), a = ((i + 0.04) / count) * 2 * PI, b = ((i + 0.96) / count) * 2 * PI, at = (q, t, e) => f.at(u + q * cos(t), y + q * sin(t), e);
+        s.quad(m, at(r, a, d), at(R, a, d), at(R, b, d), at(r, b, d)); s.quad(m, at(R, a, d), at(R, a, 0), at(R, b, 0), at(R, b, d)); s.quad(m, at(r, a, 0), at(R, a, 0), at(R, a, d), at(r, a, d)); s.quad(m, at(r, b, d), at(R, b, d), at(R, b, 0), at(r, b, 0));
+      }
+    },
+    /** A flat band along a line of [right, up] points on a side, `wide` across. */
+    ribbon(m, f, points, wide, d0, d1) {
+      const w = (i) => (Array.isArray(wide) ? wide[0] + ((wide[1] - wide[0]) * i) / (points.length - 1) : wide), row = points.map((q, i) => { const a = points[max(0, i - 1)], b = points[min(points.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, x = (-(b[1] - a[1]) / l) * w(i) * 0.5, y = ((b[0] - a[0]) / l) * w(i) * 0.5; return [[q[0] + x, q[1] + y], [q[0] - x, q[1] - y]]; });
+      for (let i = 0; i + 1 < row.length; i++) { const [a, b] = row[i], [c, e] = row[i + 1]; s.quad(m, f.at(...b, d1), f.at(...e, d1), f.at(...c, d1), f.at(...a, d1)); s.quad(m, f.at(...a, d1), f.at(...c, d1), f.at(...c, d0), f.at(...a, d0)); s.quad(m, f.at(...b, d0), f.at(...e, d0), f.at(...e, d1), f.at(...b, d1)); }
+    },
+    /** A scroll: a spiral around [right, up] that starts at radius r and angle `from`, in turns. `turn` is 1 or -1. */
+    scroll(m, f, [u, y], r, d0, d1, { from = 0, turn = 1, turns = 1.4, wide = r * 0.34 } = {}) {
+      const n = 18, pts = Array.from({ length: n + 1 }, (_, i) => { const t = i / n, a = (from + turn * turns * t) * 2 * PI, q = r * (1 - 0.82 * t); return [u + q * cos(a), y + q * sin(a)]; }); p.ribbon(m, f, pts, [wide, wide * 0.6], d0, d1);
+      p.face(m, f, Array.from({ length: 8 }, (_, i) => [u + r * 0.26 * cos((i * PI) / 4), y + r * 0.26 * sin((i * PI) / 4)]), d1 + 0.02);
+      p.face(m, f, Array.from({ length: 14 }, (_, i) => [u + r * cos((i * PI) / 7), y + r * sin((i * PI) / 7)]), d0 + (d1 - d0) * 0.35);
+    },
+    /** A round limb from one point to another. */
+    limb(m, a, b, r, q = r, n = 6) { const d = unit(sub(b, a)), x = unit(cross(abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)), y = cross(d, x), ring = (c, e) => Array.from({ length: n }, (_, i) => plus(plus(c, x, e * cos((i / n) * 2 * PI)), y, e * sin((i / n) * 2 * PI))); s.skin(m, [ring(a, r), ring(b, q)], { base: true }); },
+    /** A stone vase, or with `flame` one that burns. */
+    vase(m, c, y, tall, turn = 12) { const h = tall; g.turned(m, ...c, [[0.2, 0], [0.2, 0.08], [0.1, 0.13], [0.09, 0.2], [0.24, 0.36], [0.28, 0.5], [0.24, 0.62], [0.15, 0.68], [0.18, 0.72], [0.1, 0.8], [0.13, 0.88], [0.02, 1]].map(([r, z]) => [r * h * 0.85, y + z * h]), turn); },
+    /** An iron cross with a ball under it. `along` is the way its arms point, in degrees from east. */
+    crossOn(c, y0, ball, tip, { r = 0.2, along = 0, arm = 0.28, thick = 0.05, iron = "metal #3a3d3f", gold = "gold #c29a45" } = {}) {
+      g.turned(iron, ...c, [[r * 0.7, y0], [r * 0.25, ball - r]], 6); g.turned(gold, ...c, [[0.02, ball - r], [r * 0.75, ball - r * 0.65], [r, ball], [r * 0.75, ball + r * 0.65], [0.02, ball + r]], 12);
+      const a = (along * PI) / 180, w = (tip - ball - r) * arm, h = ball + r + (tip - ball - r) * 0.64, at = (e, y) => xyz([c[0] + e * cos(a), c[1] + e * sin(a)], y); s.bar(iron, at(0, ball + r * 0.8), at(0, tip), thick); s.bar(iron, at(-w, h), at(w, h), thick);
+      for (const [e, y] of [[-w, h], [w, h], [0, tip]]) s.bar(iron, at(e - thick * 1.4, y), at(e + thick * 1.4, y), thick * 2.4, thick);
+    },
+    /**
+     * A robed statue, `tall` meters from its feet to the top of its head, looking `facing` degrees counterclockwise from east.
+     * `hold` is what it carries: staff, cross, slant (a slanted cross), sword, book, saw, club, spear or keys. `hat` is mitre or beard-only (none). `seed` changes its folds and stance.
+     */
+    figure(m, c, y0, tall, facing, { hold = "book", hat, seed = 0, arm = 1, wings, wide = 1 } = {}) {
+      const a = (facing * PI) / 180, F = [cos(a), sin(a)], R = [sin(a), -cos(a)], sway = (seed % 2 ? 1 : -1) * 0.022, lean = (h) => sway * sin(h * PI * 1.25);
+      // [right, up, forward] in parts of its height.
+      const at = (x, h, z) => xyz([c[0] + tall * (R[0] * (x + lean(h)) + F[0] * z), c[1] + tall * (R[1] * (x + lean(h)) + F[1] * z)], y0 + tall * h);
+      const N = 18, rings = [[0, 0.15, 0.12], [0.02, 0.165, 0.135], [0.16, 0.15, 0.12], [0.34, 0.142, 0.115], [0.48, 0.135, 0.1], [0.58, 0.128, 0.098], [0.68, 0.14, 0.1], [0.76, 0.15, 0.095], [0.81, 0.132, 0.08], [0.84, 0.075, 0.06], [0.855, 0.045, 0.048]];
+      s.skin(m, rings.map(([h, w, d]) => Array.from({ length: N }, (_, i) => { const t = (i / N) * 2 * PI, k = 1 + (h < 0.7 ? 0.13 * (1 - h) * cos(6 * t + seed * 1.7 + h * 5) + 0.06 * cos(3 * t - h * 9 + seed) : 0.02 * cos(5 * t)); return at(w * wide * k * cos(t), h, d * wide * k * sin(t)); })), { base: true });
+      const head = (h, w, d, z = 0.012) => Array.from({ length: 10 }, (_, i) => { const t = (i / 10) * 2 * PI; return at(w * cos(t), h, z + d * sin(t)); });
+      s.skin(m, [head(0.845, 0.036, 0.04), head(0.862, 0.042, 0.05, 0.02), head(0.89, 0.052, 0.062, 0.016), head(0.93, 0.056, 0.064), head(0.965, 0.05, 0.056), head(0.99, 0.03, 0.034), head(1, 0.008, 0.01)]);
+      // Hair and a beard.
+      s.skin(m, [head(0.8, 0.012, 0.012, 0.085), head(0.835, 0.03, 0.022, 0.075), head(0.87, 0.036, 0.026, 0.055)]);
+      if (hat === "mitre") { const e = (x, h, z) => at(x, h, z + 0.012); for (const z of [0.05, -0.05]) { const q = [e(-0.062, 0.955, z), e(0.062, 0.955, z), e(0.07, 1.03, z * 0.7), e(0, 1.13, z * 0.2), e(-0.07, 1.03, z * 0.7)]; for (let i = 1; i < 4; i++) { s.tri(m, q[0], q[i], q[i + 1]); s.tri(m, q[0], q[i + 1], q[i]); } } for (const x of [-1, 1]) { const q = [e(x * 0.062, 0.955, 0.05), e(x * 0.062, 0.955, -0.05), e(x * 0.07, 1.03, -0.035), e(x * 0.07, 1.03, 0.035)]; s.quad(m, ...(x < 0 ? q : q.reverse())); } }
+      // The mantle: a thick fold from one shoulder across the body, and its end hanging down.
+      const k = arm; p.limb(m, at(-k * 0.13, 0.78, 0.07), at(k * 0.1, 0.52, 0.12), tall * 0.032, tall * 0.045); p.limb(m, at(k * 0.1, 0.52, 0.12), at(k * 0.155, 0.22, 0.05), tall * 0.045, tall * 0.02); p.limb(m, at(-k * 0.13, 0.78, 0.07), at(-k * 0.1, 0.8, -0.06), tall * 0.032);
+      const limb = (side, elbow, hand) => { p.limb(m, at(side * 0.135, 0.775, 0), at(...elbow), tall * 0.042, tall * 0.038); p.limb(m, at(...elbow), at(...hand), tall * 0.037, tall * 0.022); p.limb(m, at(...hand), at(hand[0] * 0.97, hand[1] + 0.03, hand[2] + 0.02), tall * 0.022, tall * 0.014); };
+      const rod = (x0, h0, z0, x1, h1, z1, w) => s.bar(m, at(x0, h0, z0), at(x1, h1, z1), tall * w);
+      limb(-k, [-k * 0.2, 0.6, 0.04], hold === "book" ? [-k * 0.05, 0.64, 0.15] : [-k * 0.09, 0.68, 0.14]);
+      const reach = k * 0.21; limb(k, [k * 0.205, 0.61, 0.02], hold === "book" ? [k * 0.09, 0.6, 0.15] : [reach, 0.64, 0.13]);
+      if (hold === "staff" || hold === "spear" || hold === "cross" || hold === "crozier") rod(reach, 0, 0.14, reach, hold === "spear" ? 1.12 : 1.06, 0.14, 0.018);
+      if (hold === "spear") p.limb(m, at(reach, 1.1, 0.14), at(reach, 1.2, 0.14), tall * 0.022, tall * 0.002, 4);
+      if (hold === "cross") { rod(reach - 0.09, 0.96, 0.14, reach + 0.09, 0.96, 0.14, 0.02); }
+      if (hold === "crozier") for (let i = 0; i < 8; i++) { const q = (t) => { const b = (t / 8) * 2 * PI * 1.1; return [reach + k * 0.05 * (1 - cos(b) * (1 - t / 16)) - 0, 1.06 + 0.055 * sin(b), 0.14]; }; rod(...q(i), ...q(i + 1), 0.018); }
+      if (hold === "slant") { rod(-0.2, 0.02, 0.17, 0.24, 0.86, 0.13, 0.036); rod(0.2, 0.02, 0.17, -0.22, 0.8, 0.13, 0.036); }
+      if (hold === "sword") { rod(reach, 0.02, 0.14, reach, 0.66, 0.14, 0.02); rod(reach - 0.055, 0.6, 0.14, reach + 0.055, 0.6, 0.14, 0.018); }
+      if (hold === "saw") { const q = [at(reach - 0.03, 0.1, 0.14), at(reach + 0.045, 0.1, 0.14), at(reach + 0.03, 0.75, 0.14), at(reach - 0.02, 0.75, 0.14)]; s.quad(m, ...q); s.quad(m, ...[...q].reverse()); }
+      if (hold === "club") p.limb(m, at(reach, 0.08, 0.14), at(reach, 0.68, 0.13), tall * 0.035, tall * 0.016);
+      if (hold === "keys") { rod(-k * 0.09, 0.74, 0.17, -k * 0.09, 0.56, 0.17, 0.018); rod(-k * 0.09, 0.57, 0.17, -k * 0.04, 0.57, 0.17, 0.02); }
+      if (hold !== "keys" && hold !== "crozier") { const b = [[-0.05, 0.62], [0.05, 0.62], [0.05, 0.74], [-0.05, 0.74]].map(([x, h]) => [x + (hold === "book" ? 0.01 : -k * 0.1), h + 0.01]); const front = b.map(([x, h]) => at(x, h, 0.185)), back = b.map(([x, h]) => at(x, h, 0.15)); s.quad(m, ...[...front].reverse()); front.forEach((q, i) => { const n = (i + 1) % 4; s.quad(m, back[n], back[i], q, front[n]); }); }
+      if (wings) for (const e of [-1, 1]) { const q = [[0.08, 0.62], [0.34, 0.6], [0.42, 0.86], [0.26, 0.96], [0.1, 0.8]].map(([x, h]) => at(e * x, h, -0.07)); for (let i = 1; i < 4; i++) { s.tri(m, q[0], q[i], q[i + 1]); s.tri(m, q[0], q[i + 1], q[i]); } }
+    },
+  };
+  return p;
+}
