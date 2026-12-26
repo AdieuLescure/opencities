@@ -19,6 +19,8 @@ import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/
 import type { explorer, Passing, StreetLoading } from "./explore/index.ts";
 import type { PaintName, Way } from "./explore/kit.ts";
 import type { ShopFile } from "./explore/shops.ts";
+import type { Interior } from "./interior.ts";
+import type { RoomFile } from "./room.ts";
 import type { SmallMap } from "./explore/map.ts";
 import type { wear } from "./explore/vr.ts";
 import { highestOf } from "./hills.ts";
@@ -702,6 +704,9 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   };
   /** Waits for the next picture, to save it. */
   let shot: ((picture: Blob | null) => void) | null = null;
+  /** The inside of a building, while the person is in one. The city waits where they left it. */
+  let inside: Interior | null = null, entry = 0;
+  const comeOut = () => { entry++; inside?.leave(); inside = null; };
   /** The picture on the screen, with the credit that the map licenses require. It must be read right after it is drawn. */
   const keep = (done: (picture: Blob | null) => void) => {
     const out = document.createElement("canvas"), c = out.getContext("2d");
@@ -725,6 +730,14 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     frame = 0;
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
     before = now;
+    if (inside) {
+      inside.step(dt);
+      renderer.render(inside.scene, inside.camera);
+      for (const t of tags) t.node.style.visibility = "hidden";
+      if (shot) { const done = shot; shot = null; keep(done); }
+      if (visible && !resting && !frame && !gone()) frame = requestAnimationFrame(draw);
+      return;
+    }
     for (const k of ["angle", "rise", "distance", "x", "z"] as const) cam[k] += (goal[k] - cam[k]) * follow;
     if (framed && goal.distance > framed.distance * 1.4) framed = null;
     aloft += ((framed?.aloft ?? up) - aloft) * follow * 0.3;
@@ -1078,6 +1091,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     held.clear();
     coming?.stop();
     takeOff();
+    comeOut();
     person?.leave();
     vehicle?.remove();
     cancelAnimationFrame(frame);
@@ -1475,6 +1489,27 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     },
     /** The person roaming here, if there is one. */
     walker: () => person,
+    /** The building whose door the person is near, if it can be gone into. */
+    door() {
+      if (!person || inside || worn || gone()) return null;
+      const { x, z } = person.at;
+      return place.interiors?.find((d) => { const [e, n] = flat(d.door); return Math.hypot(e / 2 - x, -n / 2 - z) < d.reach; }) ?? null;
+    },
+    /** Takes the person inside a building. It gives null when they left the street, or came out again, before it had loaded. */
+    async enter(building: string, folderOfPeople: string, avatar: string) {
+      if (!person || inside || worn || gone()) return null;
+      const turn = ++entry, who = person, wanted = () => turn === entry && person === who && !gone();
+      const [{ interiorOf }, room] = await Promise.all([import("./interior.ts"), get<RoomFile>(`interiors/${building}.json`)]);
+      if (!wanted()) return null;
+      const made = await interiorOf(room, `${folder}/interiors/${room.model}`, folderOfPeople, avatar, renderer, city.light);
+      if (!wanted() || worn) { made.leave(); return null; }
+      who.held.clear(); who.push(0, 0); who.dive(false);
+      inside = made;
+      wake();
+      return made;
+    },
+    /** Back to the street, at the spot they went in from. */
+    exit() { comeOut(); wake(); },
     /** What other people at this map see of the person: where they are on Earth, and how they get around. */
     presence(): Presence | null {
       const p = this.pass();
@@ -1517,6 +1552,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       collisionSolids = [];
       Object.assign(goal, { x: person.at.x, z: person.at.z });
       takeOff();
+      comeOut();
       person.leave(); person = null;
       city.close(false);
       resize(); wake();

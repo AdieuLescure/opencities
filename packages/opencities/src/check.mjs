@@ -368,13 +368,32 @@ export function checkChristmas(plan, { center, reach }) {
   return bad;
 }
 
+/** The inside of one building. */
+const INSIDE = 2 * MB;
+export function checkInterior(x, file, known) {
+  const bad = [], say = (m) => bad.push(m), meters = (v, n) => Array.isArray(v) && v.length === n && v.every((q) => Number.isFinite(q) && Math.abs(q) < 500);
+  if (x.id !== file.replace(/\.json$/, "") || !ID.test(x.id ?? "")) say("\"id\" must be the building's map id, and match the file's name");
+  else if (!known.has(x.id)) say(`there is no building ${x.id} on this map`);
+  for (const k of ["name", "by", "license", "notes"]) if (!text(x[k], k === "notes" ? 1000 : 100)) say(`needs "${k}"`);
+  if (!spot(x.door) || !(x.reach >= 1 && x.reach <= 60)) say("needs \"door\" as [latitude, longitude], and \"reach\" from 1 to 60 meters");
+  if (!meters(x.start?.at, 2) || !Number.isFinite(x.start?.facing)) say("\"start\" needs \"at\" as [east, north] and \"facing\"");
+  if (!(x.outline?.length >= 3 && x.outline.every((q) => meters(q, 2)))) say("\"outline\" needs three or more [east, north] corners");
+  if (x.columns && !x.columns.every((q) => meters(q, 3) && q[2] > 0)) say("each of \"columns\" is [east, north, radius]");
+  if (!(x.ceiling?.wall >= 2)) say("\"ceiling\" needs a \"wall\" of 2 meters or more");
+  if (x.model !== `${x.id}.glb`) say("\"model\" must be the .glb file of the same name");
+  if (!DAY.test(x.checked ?? "")) say("needs \"checked\", the date you looked");
+  if (!x.sources?.length) say("needs \"sources\"");
+  for (const s of x.sources ?? []) { const m = link(s, "a source"); if (m) say(m); }
+  return bad;
+}
+
 /** Credits under other terms, and what was learned while building the place. */
 const NOTES = /^(SOURCES|LESSONS)\.md$/;
 export function checkPlace(folder) {
   const bad = [], say = (where, m) => bad.push(`${where}: ${m}`), read = (f) => JSON.parse(readFileSync(join(folder, f), "utf8"));
   let place, scene, size = 0;
   for (const f of readdirSync(folder)) {
-    if (f === "buildings" || f === "businesses" || f === "bridges" || f === "models" || f === "near" || f === ".DS_Store") continue;
+    if (f === "buildings" || f === "businesses" || f === "bridges" || f === "models" || f === "near" || f === "interiors" || f === ".DS_Store") continue;
     // Written for people, and never downloaded by the site.
     if (NOTES.test(f)) { if (statSync(join(folder, f)).size > 40_000) say(f, "is over 40 KB. Keep only what the next person needs"); continue; }
     if (!FILES.test(f)) say(f, "isn't a file we use. Places hold data only, never code");
@@ -418,6 +437,19 @@ export function checkPlace(folder) {
   // The site looks a building up by its name.
   for (const l of Array.isArray(place.landmarks) ? place.landmarks : []) if (known.has(l?.id) && !sights.includes(l.id) && !l.shape && !names[l.id]?.name) say("facts.json", `${l.name} (${l.id}) has no "name", so the site can't look it up. "npm run ready" adds it, or add "name" to that entry yourself`);
   let edits = 0;
+  const inside = join(folder, "interiors");
+  if (existsSync(inside)) for (const f of readdirSync(inside)) {
+    if (f === ".DS_Store") continue;
+    const where = `interiors/${f}`;
+    if (f.endsWith(".glb")) {
+      if (!existsSync(join(inside, f.replace(/glb$/, "json")))) say(where, "has no .json file of the same name");
+      if (statSync(join(inside, f)).size > INSIDE) say("size", `${where} is over its ${INSIDE / MB} MB limit`);
+      continue;
+    }
+    if (!f.endsWith(".json")) { say(where, "isn't a file we use"); continue; }
+    edits++;
+    try { for (const m of checkInterior(read(where), f, known)) say(where, m); if (!existsSync(join(inside, f.replace(/json$/, "glb")))) say(where, "has no .glb model"); } catch (e) { say(where, `can't be read: ${e.message}`); }
+  }
   for (const [kind, test] of [["buildings", checkBuilding], ["businesses", checkBusiness], ["bridges", checkBridge], ["models", checkModel]]) {
     if (!existsSync(join(folder, kind))) continue;
     for (const f of readdirSync(join(folder, kind))) {
