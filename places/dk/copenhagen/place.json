@@ -75,6 +75,10 @@
     "ne": {
       "name": "कोपनहेगन",
       "region": "Region Hovedstaden"
+    },
+    "th": {
+      "name": "โคเปนเฮเกน",
+      "region": "Region Hovedstaden"
     }
   },
   "kind": "city",
