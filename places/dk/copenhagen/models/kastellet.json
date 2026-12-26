@@ -8,6 +8,7 @@
     12.5940561
   ],
   "near": true,
+  "hollow": true,
   "license": "ODbL-1.0",
   "source": "https://www.openstreetmap.org/way/175208408",
   "notes": "Rampart paths, roads, hedges, Kirkepladsen and Paradeplads from OpenStreetMap, following the map terrain. Path widths are estimated. Proportions and colors estimated from https://en.wikipedia.org/wiki/Kastellet,_Copenhagen",

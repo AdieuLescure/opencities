@@ -66,6 +66,7 @@ async function save(k, id, building, name, [x,y], reference, notes, replaces) {
   const {full,small} = await packNear(soup,pictures);
   const model = {id, building, name, by:"martincollignon", at, near:true, license:"ODbL-1.0",
     ...(replaces && {replaces}),
+    ...(id==="kastellet" && {hollow:true}), // its church and barracks stand inside the ramparts, and open their own pages
     source:"https://www.openstreetmap.org/"+(building.startsWith("r")?"relation/":"way/")+building.slice(1),
     notes:notes+" Proportions and colors estimated from https://en.wikipedia.org/wiki/"+reference,
     ...await lightShape(soup)};
