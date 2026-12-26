@@ -228,6 +228,7 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 **Other options, and the fields in `models/<id>.json`**
 
 - `building` is the landmark's map id. `replaces` lists any other map ids the model stands in for. Add `"partly": true` (`--partly`) when it covers only one wing, so the rest of the building stays. Check that the wing's old block doesn't show through.
+- `houses` keeps a page for every house in a row that is one model. `--houses` writes it from the outlines on the map: each house's `building`, which is the model's own or in `replaces`, and its `outline`. A tap then opens the house under it. The houses keep their own names in `facts.json`, so `name` is only for the model.
 - `at` is the model's own spot, as `[lat, lon]`.
 - `corners` holds `[east, up, north]` for each corner in whole decimeters from that spot. Each corner is written as the difference from the one before it.
 - `faces` is a list of `["#cdc3b1", "stone", 0, 1, 2, ...]`: a color, a kind (`plain`, `windows`, `glass`, `stone`, `bands`, or `lit`, which glows after dark), then three corner numbers for each triangle.
