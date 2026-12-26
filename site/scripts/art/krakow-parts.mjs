@@ -6,6 +6,11 @@ const { PI, cos, sin, max, min, abs, hypot } = Math;
 
 export function parts() {
   const g = gothic(), { s, xyz } = g;
+  // A straight bar whose faces all look outward.
+  s.bar = (m, a, b, w, h = w) => {
+    const d = unit(sub(b, a)), side = unit(cross(d, abs(d[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0])), up = cross(side, d), k = [[-1, -1], [1, -1], [1, 1], [-1, 1]], at = (q, [i, j]) => plus(plus(q, side, (i * w) / 2), up, (j * h) / 2);
+    k.forEach((c, n) => { const e = k[(n + 1) % 4]; s.quad(m, at(a, c), at(b, c), at(b, e), at(a, e)); }); s.quad(m, ...[...k].reverse().map((c) => at(b, c))); s.quad(m, ...k.map((c) => at(a, c)));
+  };
   const p = {
     ...g,
     /** What `wall` needs to cut a round window. `r` is the opening's radius in the wall, `inner` that of the glass at the back of the splay. */
@@ -45,25 +50,39 @@ export function parts() {
     },
     /**
      * A robed statue, `tall` meters from its feet to the top of its head, looking `facing` degrees counterclockwise from east.
-     * `hold` is what it carries: staff, cross, slant (a slanted cross), sword, book, saw, club, spear or keys. `hat` is mitre or beard-only (none). `seed` changes its folds and stance.
+     * `hold` is what it carries: staff, cross, slant (a slanted cross), sword, book, saw, club, spear, keys, plank or chalice, or a gesture: raise, open or chest. `hat` is mitre or beard-only (none). `seed` changes its folds and stance.
      */
-    figure(m, c, y0, tall, facing, { hold = "book", hat, seed = 0, arm = 1, wings, wide = 1 } = {}) {
+    figure(m, c, y0, tall, facing, { hold = "book", hat, seed = 0, arm = 1, wings, wide = 1, fine = false } = {}) {
       const a = (facing * PI) / 180, F = [cos(a), sin(a)], R = [sin(a), -cos(a)], sway = (seed % 2 ? 1 : -1) * 0.022, lean = (h) => sway * sin(h * PI * 1.25);
       // [right, up, forward] in parts of its height.
       const at = (x, h, z) => xyz([c[0] + tall * (R[0] * (x + lean(h)) + F[0] * z), c[1] + tall * (R[1] * (x + lean(h)) + F[1] * z)], y0 + tall * h);
-      const N = 18, rings = [[0, 0.15, 0.12], [0.02, 0.165, 0.135], [0.16, 0.15, 0.12], [0.34, 0.142, 0.115], [0.48, 0.135, 0.1], [0.58, 0.128, 0.098], [0.68, 0.14, 0.1], [0.76, 0.15, 0.095], [0.81, 0.132, 0.08], [0.84, 0.075, 0.06], [0.855, 0.045, 0.048]];
-      s.skin(m, rings.map(([h, w, d]) => Array.from({ length: N }, (_, i) => { const t = (i / N) * 2 * PI, k = 1 + (h < 0.7 ? 0.13 * (1 - h) * cos(6 * t + seed * 1.7 + h * 5) + 0.06 * cos(3 * t - h * 9 + seed) : 0.02 * cos(5 * t)); return at(w * wide * k * cos(t), h, d * wide * k * sin(t)); })), { base: true });
+      const N = fine ? 28 : 18, k = arm, rings = [[0, 0.15, 0.12], [0.02, 0.165, 0.135], [0.16, 0.15, 0.12], [0.34, 0.142, 0.115], [0.48, 0.135, 0.1], [0.58, 0.128, 0.098], [0.68, 0.14, 0.1], [0.76, 0.15, 0.095], [0.81, 0.132, 0.08], [0.84, 0.075, 0.06], [0.855, 0.045, 0.048]];
+      if (fine) {
+        // Deep folds that fan out from the raised hip, a bent knee, and a mantle gathered across the waist.
+        const wd = (h, q) => { let i = 1; while (i < rings.length - 1 && rings[i][0] < h) i++; const [a0, a1, a2] = rings[i - 1], [b0, b1, b2] = rings[i], t = (h - a0) / (b0 - a0); return q ? a2 + (b2 - a2) * t : a1 + (b1 - a1) * t; }, R = 18;
+        const body = (h, t, more = 0) => { const lo = max(0, 1 - h / 0.72), x = cos(t), z = sin(t), fold = (0.12 * lo + 0.015) * (abs(sin(3.5 * t + seed + k * h * 3.2 + 0.5 * sin(9 * h + seed))) * 2 - 1.1), knee = 0.05 * Math.exp(-(((h - 0.33) / 0.12) ** 2)) * max(0, cos(t - PI / 2 + k * 0.6)) ** 3, hem = h < 0.03 ? 0.04 * cos(7 * t + seed) : 0; const q = wide * (1 + fold + hem); return at(wd(h) * q * x + more * x - k * knee * 0.4, h, wd(h, 1) * q * z + knee + more * z); };
+        s.skin(m, Array.from({ length: R + 1 }, (_, j) => { const h = (0.855 * j) / R; return Array.from({ length: N }, (_, i) => body(h, (i / N) * 2 * PI)); }), { base: true });
+        // The mantle runs from one shoulder, around the front, to the other hip, in ropes of cloth, and one end falls to the knee.
+        const rope = (from, to, h0, h1, r, sag = 0.05) => { const n = 9, ring = (i) => { const u = i / n, t = from + (to - from) * u, h = h0 + (h1 - h0) * u - sag * sin(PI * u), o = body(h, t, 0.006), x = body(h, t, 0.006 + r), y = sub(x, o), q = r * (0.55 + 0.45 * sin(PI * min(1, u * 1.15))), l = unit(y); return Array.from({ length: 6 }, (_, j) => { const b = (j / 6) * 2 * PI; return plus([o[0], o[1] + q * tall * sin(b) * 1.15, o[2]], l, q * tall * cos(b)); }); }; for (let i = 0; i < n; i++) { const a0 = ring(i), b0 = ring(i + 1); a0.forEach((v, j) => { const e = (j + 1) % 6; if (k < 0) s.quad(m, v, b0[j], b0[e], a0[e]); else s.quad(m, v, a0[e], b0[e], b0[j]); }); } };
+        const L = k > 0 ? PI * 0.98 : PI * 0.02, Q = k > 0 ? PI * 0.04 : PI * 0.96; for (let i = 0; i < 4; i++) rope(L, Q - k * 0.3 * (i % 2), 0.8 - i * 0.05, 0.6 - i * 0.055, 0.036 - i * 0.003, 0.02 + 0.025 * i + 0.012 * sin(seed + i * 2)); for (let i = 0; i < 2; i++) rope(Q - k * 0.2 * i, Q - k * (0.25 + 0.3 * i), 0.56, 0.2 + 0.08 * i, 0.034, 0); rope(k > 0 ? PI * 0.8 : PI * 0.2, k > 0 ? PI * 0.2 : PI * 0.8, 0.8, 0.8, 0.024, 0.06);
+      } else s.skin(m, rings.map(([h, w, d]) => Array.from({ length: N }, (_, i) => { const t = (i / N) * 2 * PI, k = 1 + (h < 0.7 ? 0.13 * (1 - h) * cos(6 * t + seed * 1.7 + h * 5) + 0.06 * cos(3 * t - h * 9 + seed) : 0.02 * cos(5 * t)); return at(w * wide * k * cos(t), h, d * wide * k * sin(t)); })), { base: true });
       const head = (h, w, d, z = 0.012) => Array.from({ length: 10 }, (_, i) => { const t = (i / 10) * 2 * PI; return at(w * cos(t), h, z + d * sin(t)); });
       s.skin(m, [head(0.845, 0.036, 0.04), head(0.862, 0.042, 0.05, 0.02), head(0.89, 0.052, 0.062, 0.016), head(0.93, 0.056, 0.064), head(0.965, 0.05, 0.056), head(0.99, 0.03, 0.034), head(1, 0.008, 0.01)]);
+      if (fine) for (let i = 0; i < 24; i++) { const t = i * 2.4 + seed, h = 0.89 + 0.105 * ((i * 0.4142) % 1), w = 0.056 * Math.sqrt(max(0.05, 1 - ((h - 0.93) / 0.078) ** 2)), x = w * cos(t), z = w * 1.1 * sin(t); if (z > 0.02 && h < 0.965) continue; const c0 = at(x, h, z), r0 = tall * 0.02; s.skin(m, [-1, 0.1, 1].map((v) => Array.from({ length: 5 }, (_, j) => { const b = (j / 5) * 2 * PI, q = r0 * Math.sqrt(max(0.02, 1 - v * v)); return [c0[0] + q * cos(b), c0[1] + r0 * v, c0[2] - q * sin(b)]; }))); }
       // Hair and a beard.
       s.skin(m, [head(0.8, 0.012, 0.012, 0.085), head(0.835, 0.03, 0.022, 0.075), head(0.87, 0.036, 0.026, 0.055)]);
       if (hat === "mitre") { const e = (x, h, z) => at(x, h, z + 0.012); for (const z of [0.05, -0.05]) { const q = [e(-0.062, 0.955, z), e(0.062, 0.955, z), e(0.07, 1.03, z * 0.7), e(0, 1.13, z * 0.2), e(-0.07, 1.03, z * 0.7)]; for (let i = 1; i < 4; i++) { s.tri(m, q[0], q[i], q[i + 1]); s.tri(m, q[0], q[i + 1], q[i]); } } for (const x of [-1, 1]) { const q = [e(x * 0.062, 0.955, 0.05), e(x * 0.062, 0.955, -0.05), e(x * 0.07, 1.03, -0.035), e(x * 0.07, 1.03, 0.035)]; s.quad(m, ...(x < 0 ? q : q.reverse())); } }
       // The mantle: a thick fold from one shoulder across the body, and its end hanging down.
-      const k = arm; p.limb(m, at(-k * 0.13, 0.78, 0.07), at(k * 0.1, 0.52, 0.12), tall * 0.032, tall * 0.045); p.limb(m, at(k * 0.1, 0.52, 0.12), at(k * 0.155, 0.22, 0.05), tall * 0.045, tall * 0.02); p.limb(m, at(-k * 0.13, 0.78, 0.07), at(-k * 0.1, 0.8, -0.06), tall * 0.032);
-      const limb = (side, elbow, hand) => { p.limb(m, at(side * 0.135, 0.775, 0), at(...elbow), tall * 0.042, tall * 0.038); p.limb(m, at(...elbow), at(...hand), tall * 0.037, tall * 0.022); p.limb(m, at(...hand), at(hand[0] * 0.97, hand[1] + 0.03, hand[2] + 0.02), tall * 0.022, tall * 0.014); };
+      if (!fine) { p.limb(m, at(-k * 0.13, 0.78, 0.07), at(k * 0.1, 0.52, 0.12), tall * 0.032, tall * 0.045); p.limb(m, at(k * 0.1, 0.52, 0.12), at(k * 0.155, 0.22, 0.05), tall * 0.045, tall * 0.02); p.limb(m, at(-k * 0.13, 0.78, 0.07), at(-k * 0.1, 0.8, -0.06), tall * 0.032); }
+      const limb = (side, elbow, hand) => { const o = fine ? 9 : 6; p.limb(m, at(side * 0.125, 0.775, 0), at(...elbow), tall * 0.046, tall * 0.046, o); if (fine) { p.limb(m, at(...elbow), at(elbow[0] * 0.4 + hand[0] * 0.6, elbow[1] * 0.4 + hand[1] * 0.6, elbow[2] * 0.4 + hand[2] * 0.6), tall * 0.045, tall * 0.05, o); p.limb(m, at(...elbow), at(elbow[0] * 0.92, elbow[1] - 0.13, elbow[2]), tall * 0.042, tall * 0.012, o); } p.limb(m, at(...elbow), at(...hand), tall * 0.037, tall * 0.022, o); p.limb(m, at(...hand), at(hand[0] * 0.97, hand[1] + 0.03, hand[2] + 0.02), tall * 0.022, tall * 0.014); };
       const rod = (x0, h0, z0, x1, h1, z1, w) => s.bar(m, at(x0, h0, z0), at(x1, h1, z1), tall * w);
       limb(-k, [-k * 0.2, 0.6, 0.04], hold === "book" ? [-k * 0.05, 0.64, 0.15] : [-k * 0.09, 0.68, 0.14]);
-      const reach = k * 0.21; limb(k, [k * 0.205, 0.61, 0.02], hold === "book" ? [k * 0.09, 0.6, 0.15] : [reach, 0.64, 0.13]);
+      const reach = k * 0.21, bare = ["raise", "open", "chalice", "plank", "chest"].includes(hold);
+      if (hold === "raise" || hold === "plank") limb(k, [k * 0.24, 0.8, 0.03], [k * 0.25, 1, 0.07]);
+      else if (hold === "open") limb(k, [k * 0.22, 0.64, 0.05], [k * 0.33, 0.66, 0.14]);
+      else limb(k, [k * 0.205, 0.61, 0.02], hold === "book" ? [k * 0.09, 0.6, 0.15] : [reach, 0.64, 0.13]);
+      if (hold === "plank") s.bar(m, at(k * 0.17, 0.5, 0.1), at(k * 0.27, 1.17, 0.06), tall * 0.07, tall * 0.025);
+      if (hold === "chalice") s.skin(m, [[0.03, 0.63], [0.01, 0.65], [0.01, 0.69], [0.036, 0.72], [0.04, 0.77]].map(([w, h]) => Array.from({ length: 8 }, (_, i) => at(reach + w * cos((i * PI) / 4), h, 0.15 + w * sin((i * PI) / 4)))));
       if (hold === "staff" || hold === "spear" || hold === "cross" || hold === "crozier") rod(reach, 0, 0.14, reach, hold === "spear" ? 1.12 : 1.06, 0.14, 0.018);
       if (hold === "spear") p.limb(m, at(reach, 1.1, 0.14), at(reach, 1.2, 0.14), tall * 0.022, tall * 0.002, 4);
       if (hold === "cross") { rod(reach - 0.09, 0.96, 0.14, reach + 0.09, 0.96, 0.14, 0.02); }
@@ -73,7 +92,7 @@ export function parts() {
       if (hold === "saw") { const q = [at(reach - 0.03, 0.1, 0.14), at(reach + 0.045, 0.1, 0.14), at(reach + 0.03, 0.75, 0.14), at(reach - 0.02, 0.75, 0.14)]; s.quad(m, ...q); s.quad(m, ...[...q].reverse()); }
       if (hold === "club") p.limb(m, at(reach, 0.08, 0.14), at(reach, 0.68, 0.13), tall * 0.035, tall * 0.016);
       if (hold === "keys") { rod(-k * 0.09, 0.74, 0.17, -k * 0.09, 0.56, 0.17, 0.018); rod(-k * 0.09, 0.57, 0.17, -k * 0.04, 0.57, 0.17, 0.02); }
-      if (hold !== "keys" && hold !== "crozier") { const b = [[-0.05, 0.62], [0.05, 0.62], [0.05, 0.74], [-0.05, 0.74]].map(([x, h]) => [x + (hold === "book" ? 0.01 : -k * 0.1), h + 0.01]); const front = b.map(([x, h]) => at(x, h, 0.185)), back = b.map(([x, h]) => at(x, h, 0.15)); s.quad(m, ...[...front].reverse()); front.forEach((q, i) => { const n = (i + 1) % 4; s.quad(m, back[n], back[i], q, front[n]); }); }
+      if (hold !== "keys" && hold !== "crozier" && !bare) { const b = [[-0.05, 0.62], [0.05, 0.62], [0.05, 0.74], [-0.05, 0.74]].map(([x, h]) => [x + (hold === "book" ? 0.01 : -k * 0.1), h + 0.01]); const front = b.map(([x, h]) => at(x, h, 0.185)), back = b.map(([x, h]) => at(x, h, 0.15)); s.quad(m, ...[...front].reverse()); front.forEach((q, i) => { const n = (i + 1) % 4; s.quad(m, back[n], back[i], q, front[n]); }); }
       if (wings) for (const e of [-1, 1]) { const q = [[0.08, 0.62], [0.34, 0.6], [0.42, 0.86], [0.26, 0.96], [0.1, 0.8]].map(([x, h]) => at(e * x, h, -0.07)); for (let i = 1; i < 4; i++) { s.tri(m, q[0], q[i], q[i + 1]); s.tri(m, q[0], q[i + 1], q[i]); } }
     },
   };
