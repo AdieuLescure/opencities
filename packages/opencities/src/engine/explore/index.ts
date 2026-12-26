@@ -222,8 +222,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   // Signs go up when the list arrives. Without it, the streets work as before.
   void file.then((f) => {
     if (!f || closed()) return;
-    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small);
     if (f.names) plates = platesOf(city.scene, walls, roads, f.names, surface, city.closeUp.small);
+    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small, plates?.around);
   });
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
@@ -518,8 +518,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       if (dt > 0) swift += (Math.min(1000, Math.hypot(at.x - wasX, at.z - wasZ) / dt) - swift) * Math.min(1, dt * 4);
       streets.follow(at.x, at.z);
       posts.follow(at.x, at.z, dt);
-      shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
+      shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);

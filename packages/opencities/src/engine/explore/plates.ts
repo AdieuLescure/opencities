@@ -8,11 +8,11 @@ export type StreetNames = { list: string[]; roads: [name: number, x0: number, y0
 type Road = [width: number, ...line: number[]];
 type Point = { x: number; z: number };
 /** One side of a street, just after a crossing. `line` leads away from the crossing. */
-export type Corner = { name: string; line: Point[]; /** Half the street's own width, and half that of the widest street it meets. */ half: number; from: number; side: 1 | -1 };
+export type Corner = { name: string; line: Point[]; /** Half the street's own width. */ half: number; side: 1 | -1 };
 export type Plate = { name: string; x: number; y: number; z: number; nx: number; nz: number; wide: number };
 
 // A little larger than the real ones, which are up to 1 m wide and 50 cm high, so they can be read from the middle of the street.
-const TALL = 0.56, UP = 3.1, SEEN = 60, ALONG = 14, CELL = 40, COLS = 4, W = 512, H = 168, LONG = 16;
+const TALL = 0.56, UP = 3.1, SEEN = 60, ALONG = 14, EDGE = 0.35, BACK = 8, CELL = 40, COLS = 4, W = 512, H = 168, LONG = 16;
 const KIND = /^(RUE|BOULEVARD|AVENUE|PLACE|PASSAGE|IMPASSE|QUAI|SQUARE|COUR|VILLA|ALLÉE|CITÉ|GALERIE|PONT|RUELLE|SENTIER|CHEMIN)\s+(.+)$/;
 /** The kind of street goes on its own line, over the name. A long name takes two lines, cut where they come out most alike. */
 export const wordsOf = (name: string) => {
@@ -26,10 +26,10 @@ const widthOf = (name: string) => { const [, ...lines] = wordsOf(name); return M
 /** Both sides of every street with a name, where it meets another one. */
 export function cornersOf(roads: Road[], { list, roads: named }: StreetNames): Corner[] {
   const called = new Map(named.map(([n, ...ends]) => [ends.join(), list[n]])), nameOf = (l: number[]) => called.get([l[0], l[1], l.at(-2), l.at(-1)].join());
-  const arms = new Map<string, { road: number; half: number; dx: number; dz: number; name?: string }[]>(), out: Corner[] = [];
+  const arms = new Map<string, { dx: number; dz: number; name?: string }[]>(), out: Corner[] = [];
   const lines = roads.map(([width, ...l]) => ({ half: width / 2, name: nameOf(l), line: Array.from({ length: l.length / 2 }, (_, i) => ({ x: l[i * 2] / 2, z: -l[i * 2 + 1] / 2 })) })), key = (p: Point) => `${p.x},${p.z}`;
   const toward = (a: Point, b: Point) => { const long = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { dx: (b.x - a.x) / long, dz: (b.z - a.z) / long }; };
-  lines.forEach(({ half, name, line }, road) => line.forEach((p, i) => { for (const q of [line[i - 1], line[i + 1]]) if (q) { const k = key(p), l = arms.get(k), arm = { road, half, name, ...toward(p, q) }; if (l) l.push(arm); else arms.set(k, [arm]); } }));
+  lines.forEach(({ name, line }) => line.forEach((p, i) => { for (const q of [line[i - 1], line[i + 1]]) if (q) { const k = key(p), l = arms.get(k), arm = { name, ...toward(p, q) }; if (l) l.push(arm); else arms.set(k, [arm]); } }));
   lines.forEach(({ half, name, line }) => {
     if (!name) return;
     line.forEach((p, i) => {
@@ -38,27 +38,50 @@ export function cornersOf(roads: Road[], { list, roads: named }: StreetNames): C
         const { dx, dz } = toward(away[0], away[1]);
         // The same street going on, or a bend in it, isn't a corner.
         const others = arms.get(key(p))!.filter((o) => o.name !== name && Math.abs(o.dx * dz - o.dz * dx) > 0.4);
-        if (others.length) for (const side of [1, -1] as const) out.push({ name, line: away, half, from: Math.max(...others.map((o) => o.half)), side });
+        if (others.length) for (const side of [1, -1] as const) out.push({ name, line: away, half, side });
       }
     });
   });
   return out;
 }
 
-/** The first piece of wall after a crossing that is flat and wide enough for the plate, or null. */
-export function mount(world: World, { name, line, half, from, side }: Corner): Plate | null {
-  const wide = widthOf(name), room = wide / 2 + 0.15, [first] = line, walls = world.near(first.x, first.z, 45).filter((s) => !s.rough && !s.open);
-  let i = 1, before = 0, long = Math.hypot(line[1].x - first.x, line[1].z - first.z);
-  for (let t = from + room; t < from + ALONG; t += 0.4) {
-    while (t > before + long) { if (++i >= line.length) return null; before += long; long = Math.hypot(line[i].x - line[i - 1].x, line[i].z - line[i - 1].z); }
-    const a = line[i - 1], b = line[i], dx = (b.x - a.x) / (long || 1), dz = (b.z - a.z) / (long || 1), nx = -dz * side, nz = dx * side, x = a.x + dx * (t - before), z = a.z + dz * (t - before), y = world.ground(x + nx * half, z + nz * half) + UP;
-    const [left, mid, right] = [-room, 0, room].map((o) => reach(walls, x + dx * o, y, z + dz * o, nx, nz));
-    if (!(Math.max(left, mid, right) < half + 9) || mid < 1 || Math.abs(left + right - 2 * mid) > 0.06 || Math.abs(right - left) > room) continue;
-    // The top of the plate needs the wall too.
-    if (Math.abs(reach(walls, x, y + TALL / 2 + 0.1, z, nx, nz) - mid) > 0.05) continue;
+/** The strip of bare wall over the shopfronts, or over the first row of windows that is high enough. It follows the floors that `shaders.ts` draws, so every plate on a building is on one line. */
+export function stripOf({ low, high }: Pick<Solid, "low" | "high">, ground: number) {
+  const tall = high - low, base = tall > 12 ? 4.6 : 0, span = Math.max(2.6, tall - base - (tall > 7 ? 1.2 : 0.3)), floor = span / Math.max(1, Math.floor(span / 3.5 + 0.5));
+  let y = base ? low + 4.1 : low + floor * 1.04;
+  for (let n = 1; y < ground + 2.4; n++) y = low + base + floor * (n + 0.04);
+  return Math.min(y, high - TALL / 2 - 0.15);
+}
+
+/** A place for the plate on the first flat wall after a crossing, the same short way from the building's corner each time, or null. */
+export function mount(world: World, { name, line, half, side }: Corner): Plate | null {
+  const wide = widthOf(name), room = wide / 2 + EDGE, [first] = line, walls = world.near(first.x, first.z, 45).filter((s) => !s.rough && !s.open);
+  const long = line.slice(1).map((p, i) => Math.hypot(p.x - line[i].x, p.z - line[i].z)), all = long.reduce((sum, l) => sum + l, 0);
+  const at = (t: number, on?: Solid): { plate: Plate; solid: Solid } | null => {
+    let i = 0, left = t;
+    while (i < long.length - 1 && left > long[i]) left -= long[i++];
+    const a = line[i], b = line[i + 1], dx = (b.x - a.x) / (long[i] || 1), dz = (b.z - a.z) / (long[i] || 1), nx = -dz * side, nz = dx * side, x = a.x + dx * left, z = a.z + dz * left, ground = world.ground(x + nx * half, z + nz * half);
+    let solid: Solid | undefined, mid = half + 9;
+    for (const s of walls) { const far = reach([s], x, ground + UP, z, nx, nz); if (far < mid) { mid = far; solid = s; } }
+    if (!solid || mid < 1 || (on && solid !== on)) return null;
+    const y = stripOf(solid, ground), across = [-room, -room / 2, room / 2, room].map((o) => reach(walls, x + dx * o, y, z + dz * o, nx, nz)), lean = (across[3] - across[0]) / (2 * room);
+    if (!(Math.abs(lean) < 0.5) || across.some((far, k) => !(Math.abs(far - mid - lean * [-room, -room / 2, room / 2, room][k]) < 0.05))) return null;
     // Along the wall itself, which may not run quite like the street.
-    const lean = (right - left) / (2 * room), size = Math.hypot(1, lean), ux = (dx + nx * lean) / size, uz = (dz + nz * lean) / size;
-    return { name, x: x + nx * mid, y, z: z + nz * mid, nx: uz * side, nz: -ux * side, wide };
+    const size = Math.hypot(1, lean), ux = (dx + nx * lean) / size, uz = (dz + nz * lean) / size;
+    return { solid, plate: { name, x: x + nx * mid, y, z: z + nz * mid, nx: uz * side, nz: -ux * side, wide } };
+  };
+  for (let t = 0; t < Math.min(all, ALONG + half); t += 0.4) {
+    const found = at(t);
+    if (!found) continue;
+    // Back to the building's corner, in large steps and then small ones, so both plates there are as close to it. It can be a little before the crossing. A wall that just goes on has no corner to go to.
+    let back = 0, best = found.plate;
+    for (const step of [0.4, 0.05]) for (;;) {
+      const closer = at(t - back - step, found.solid);
+      if (!closer) break;
+      back += step; best = closer.plate;
+      if (back > BACK) return found.plate;
+    }
+    return best;
   }
   return null;
 }
@@ -79,6 +102,12 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], names:
   scene.add(mesh);
   const shown: (Plate | null)[] = Array(slots).fill(null);
   let lastX = Infinity, lastZ = 0, lastWalls: Solid[] | undefined, todo: Corner[] = [], around: Corner[] = [], settled = true;
+
+  const placed = (c: Corner) => {
+    if (!found.has(c)) { const p = mount(world, c), old = before.get(c); found.set(c, p && old && Math.hypot(p.x - old.x, p.y - old.y, p.z - old.z) < 0.01 ? old : p); }
+    return found.get(c)!;
+  };
+  const near = (x: number, z: number, n: number) => { const out: Corner[] = [], cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) out.push(...(cells.get(`${cx + i},${cz + j}`) ?? [])); return out; };
 
   const paint = (renderer: THREE.WebGLRenderer, { name, wide }: Plate, k: number) => {
     const scale = H / TALL, w = wide * scale, [kind, ...lines] = wordsOf(name), font = (n: number) => (pen.font = `700 ${n}px "Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif`);
@@ -104,6 +133,8 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], names:
   };
 
   return {
+    /** The plates near a spot, whether they are up yet or not, so that shop signs leave them room. */
+    around: (x: number, z: number) => near(x, z, 1).map(placed).filter((p): p is Plate => Boolean(p)),
     /** Keeps the nearest plates up as someone moves. A little work each frame, so nothing stutters. `solids` are the walls when they come and go. */
     follow(renderer: THREE.WebGLRenderer, x: number, z: number, solids?: Solid[]) {
       const walls = solids !== lastWalls;
@@ -111,18 +142,13 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], names:
       if (walls) { lastWalls = solids; before = new Map([...before, ...found]); found.clear(); }
       if (walls || Math.hypot(x - lastX, z - lastZ) > 6) {
         lastX = x; lastZ = z; settled = false;
-        const n = Math.ceil((SEEN + ALONG) / CELL), cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-        around = [];
-        for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) around.push(...(cells.get(`${cx + i},${cz + j}`) ?? []));
+        around = near(x, z, Math.ceil((SEEN + ALONG) / CELL));
         const far = (c: Corner) => Math.hypot(c.line[0].x - x, c.line[0].z - z);
         todo = around.filter((c) => !found.has(c)).sort((a, b) => far(a) - far(b));
       }
       if (settled) return;
       const until = performance.now() + 2;
-      while (todo.length && performance.now() < until) {
-        const c = todo.shift()!, p = mount(world, c), old = before.get(c);
-        found.set(c, p && old && Math.hypot(p.x - old.x, p.y - old.y, p.z - old.z) < 0.01 ? old : p);
-      }
+      while (todo.length && performance.now() < until) placed(todo.shift()!);
       if (todo.length) return;
       const wanted: Plate[] = [], away = (p: Plate) => Math.hypot(p.x - x, p.z - z);
       for (const p of around.map((c) => found.get(c)).filter((p): p is Plate => Boolean(p) && away(p!) < SEEN + 6).sort((a, b) => away(a) - away(b))) {

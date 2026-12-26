@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
 import { nowIn, openNow, readHours, type State, type Week } from "./hours.ts";
-import type { StreetNames } from "./plates.ts";
+import type { Plate, StreetNames } from "./plates.ts";
 import type { Roads } from "./roads.ts";
 
 export type Shop = { id: string; name: string; kind: string; at: [lat: number, lon: number]; address?: string; website?: string; hours?: string; level?: string; checked?: string };
@@ -36,10 +36,10 @@ export const reach = (solids: Solid[], x: number, y: number, z: number, dx: numb
   return near;
 };
 
-/** Finds a shop's building, and a free stretch of its wall that faces the street. Signs already up are in `taken`. The way it chooses is by zhou-boxuan. */
-export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly [x: number, z: number], taken: Map<string, Sign[]>): Sign | null {
+/** Finds a shop's building, and a free stretch of its wall that faces the street. Signs already up are in `taken`, and `plates` gives the street names nearby. The way it chooses is by zhou-boxuan. */
+export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly [x: number, z: number], taken: Map<string, Sign[]>, plates?: (x: number, z: number) => Plate[]): Sign | null {
   if (!onStreet(shop)) return null;
-  const cell = (v: number) => Math.floor(v / 12), around = world.near(px, pz, 22), base = world.ground(px, pz);
+  const cell = (v: number) => Math.floor(v / 12), around = world.near(px, pz, 22), base = world.ground(px, pz), names = plates?.(px, pz) ?? [];
   const free = (s: Sign) => {
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(`${cell(s.x) + i},${cell(s.z) + j}`) ?? []) {
       const dx = o.x - s.x, dz = o.z - s.z, along = Math.abs(dx * s.nz - dz * s.nx), off = Math.abs(dx * s.nx + dz * s.nz);
@@ -47,7 +47,7 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
       // Around a corner, two signs only need to miss each other.
       if (Math.abs(o.nx * s.nx + o.nz * s.nz) < 0.9 && Math.hypot(dx, dz) < Math.max(o.wide, s.wide) / 2 + 0.3) return false;
     }
-    return true;
+    return !names.some((o) => o.nx * s.nx + o.nz * s.nz > 0.7 && Math.abs((o.x - s.x) * s.nx + (o.z - s.z) * s.nz) < 1.5 && Math.abs((o.x - s.x) * s.nz - (o.z - s.z) * s.nx) < (o.wide + s.wide) / 2 + 0.25);
   };
   // Rough outlines have gaps, so a sign on one could float.
   const close = around.filter((s) => !s.rough && s.low < base + 1.5 && s.high > base + 2.9).map((solid) => ({ solid, apart: inside(solid.ring, px, pz) ? 0 : Math.min(...solid.ring.map((a, i) => { const b = solid.ring[(i + 1) % solid.ring.length], dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((px - a.x) * dx + (-pz - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a.x + dx * t - px, a.y + dy * t + pz); })) })).filter((c) => c.apart < 15).sort((a, b) => a.apart - b.apart);
@@ -105,7 +105,7 @@ export const signFragment = (seen: number, glow: number) => /* glsl */ `
   }`;
 
 /** Signs over the shop doors. They go up as someone comes near, and share one picture. */
-export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: ShopFile, spot: (at: [number, number]) => readonly [x: number, z: number], uniforms: Record<string, THREE.IUniform>, small: boolean) {
+export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: ShopFile, spot: (at: [number, number]) => readonly [x: number, z: number], uniforms: Record<string, THREE.IUniform>, small: boolean, plates?: (x: number, z: number) => Plate[]) {
   const slots = small ? 48 : 96, rows = slots / COLS, waiting = new Map<string, Shop[]>(), taken = new Map<string, Sign[]>(), up = new Map<string, Sign[]>(), key = (x: number, z: number) => `${Math.floor(x / CELL)},${Math.floor(z / CELL)}`;
   const put = <T>(into: Map<string, T[]>, k: string, v: T) => { const l = into.get(k); if (l) l.push(v); else into.set(k, [v]); };
   const waitForWall = (shop: Shop) => put(waiting, key(...spot(shop.at)), shop);
@@ -184,7 +184,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       }
       const until = performance.now() + 2.5;
       while (todo.length && performance.now() < until) {
-        const shop = todo.shift()!, s = hang(world, roads, shop, spot(shop.at), taken);
+        const shop = todo.shift()!, s = hang(world, roads, shop, spot(shop.at), taken, plates);
         if (s) { put(up, key(s.x, s.z), s); fresh = true; }
         else if (solids) waitForWall(shop);
       }
