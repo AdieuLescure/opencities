@@ -24,7 +24,7 @@ Every pull request is merged under the newest rules. Main moves quickly, so if t
 
 | Principle | Ask yourself | If not |
 | --- | --- | --- |
-| **1. Openness** | Is it legal, free of anything private, and may everyone use it, with the right credit? | Leave it out, or use a simple shape |
+| **1. Openness** | Is it legal, free of anything private, and may everyone use it, with the right credit? Does the site [never show a country](../AGENTS.md#name-places-without-a-country): no name, code, flag or border, only the city and its state or province? | Leave it out, or use a simple shape |
 | **2. Speed** | Does it stay within every [speed limit](../README.md#keep-every-place-fast), and do the other cities too? It doesn't have to be as fast as possible | Make it lighter first |
 | **3. True to the real place** | Is it free of anything obviously false or misleading on purpose? | Fix what is obviously false. Leave small mistakes for later, and don't be strict about them |
 | **4. Simplicity** | Does the screen stay clear of extra buttons and panels that overwhelm people? | Find a simpler way, or leave it out |
@@ -41,6 +41,7 @@ The order matters: when two of them pull against each other, the higher one wins
 
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
 - **Never merge your own.** Ask one of the others.
+- **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies.
 - **Review at most 5 a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn. The rest wait for the next day, and that says nothing about their quality. This lists what somebody had merged today. Add the ones that we sent back with questions:
 
   ```sh
@@ -161,7 +162,7 @@ Don't repeat what the command already did:
 | The pictures in the report | Look once at the sheet, and at a single picture only when something on it looks odd. The command flies the tour, so open Chrome only if it fails, or the change touches the tour or the viewer |
 | Speed | Only for a city or the whole site, never for a building. The one run in the report. If it is over a limit, run it again when the computer is less busy, three runs at most, and without London |
 | Checks before the push | Skip them if they passed on a `main` from the last hour and the newest `main` merges without conflicts. GitHub runs them again on `main` |
-| Names of private people | Act on one you notice. Don't search the files for them. The command finds phone numbers and email addresses |
+| Names of private people | Act on one you notice: take out the name and address, and list the home's map id under `"private"` in `place.json`, so a rebuild keeps them out. Don't search the files for them. The command finds phone numbers and email addresses |
 | Tunes | No new ones before January 17, 2027. See step 7 |
 
 Never skip these: reading code before it runs, the automatic checks, and one look at the pictures.
@@ -172,7 +173,7 @@ Copy this into your notes for each review.
 
 **1. Read before you run**
 
-- [ ] Take the oldest open pull request first: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
+- [ ] Take first-time contributors first, then the oldest open pull request: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
 - [ ] Read the description, and every change outside `places/`. Read scripts before you run them, because they are someone else's code
 - [ ] See what changed in the rules since the branch started: `git diff $(git merge-base origin/main <branch>) origin/main -- AGENTS.md BUILDING.md`
 
