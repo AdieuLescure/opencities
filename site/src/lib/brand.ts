@@ -1,7 +1,7 @@
 import { countryNames } from "./countries.ts";
 
 export const NAME = "OpenCities";
-/** The people who run it, named equally on the About page. The Privacy page names the first three. */
+/** The people who run it, named equally on the About and Privacy pages. */
 const BUILDERS = [{ name: "William Zhu", linkedin: "https://www.linkedin.com/in/william-wei-zhu/" }, { name: "Boxuan Zhou", linkedin: "https://www.linkedin.com/in/boxuan-zhou" }, { name: "Ben Young", linkedin: "https://www.linkedin.com/in/obenyoung/" }, { name: "Rafael Kovashikawa", linkedin: "https://www.linkedin.com/in/rkovashikawa/" }];
 const [a, b, c, d] = BUILDERS;
 /** Their names and links, for a sentence with `<a>{a}</a>`, `<b>{b}</b>`, `<c>{c}</c>` and `<d>{d}</d>`. */
@@ -21,8 +21,8 @@ export const fullName = (p: Listed) => [p.name, where(p)].filter(Boolean).join("
 /** Letters only, without accents, so "sao paulo" finds São Paulo. */
 export const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const words = new WeakMap<Listed, string>();
-/** The country behind a place, in every language. Hong Kong is found by both of its names. */
-const countryOf = (p: Listed) => { const code = p.id.split("/")[0]; return [p.country, ...countryNames(code), ...(code === "hk" ? countryNames("cn") : [])].join(" "); };
+/** The country behind a place, in every language. Hong Kong and Jerusalem are found by both of their names. */
+const countryOf = (p: Listed) => { const code = p.id.split("/")[0]; return [p.country, ...countryNames(code), ...(code === "hk" ? countryNames("cn") : []), ...(p.id === "il/jerusalem" ? [...countryNames("ps"), ...countryNames("ps", "short")] : [])].join(" "); };
 const textOf = (p: Listed) => { let t = words.get(p); if (!t) words.set(p, (t = plain(`${p.name} ${p.english ?? ""} ${p.region ?? ""} ${p.state ?? ""} ${countryOf(p)} ${p.kind === "park" ? "park" : ""} ${Object.values(p.names ?? {}).map((n) => `${n.name} ${n.region ?? ""}`).join(" ")}`))); return t; };
 /** Places that match what was typed, names that start with it first. */
 export const search = (places: Listed[], query: string) => {

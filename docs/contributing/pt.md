@@ -4,11 +4,22 @@
 
 O jeito mais fácil é deixar sua IA preparar tudo. Copie um prompt de [opencities.dev](https://opencities.dev) ou peça ao seu agente de programação para ler [AGENTS.md](../../AGENTS.md). Esse arquivo está em inglês, mas seu agente pode conversar com você em português.
 
+## Nossos cinco princípios
+
+1. **Abertura.** Não adicione nada ilegal nem privado. Adicione só o que todos podem usar: seu próprio trabalho ou fontes com licença aberta, com os créditos. Nunca copie do Google, da Apple ou de outros mapas fechados. Se tiver dúvida sobre os direitos, deixe de fora.
+   - **[Nunca mostre um país](../../AGENTS.md#name-places-without-a-country)** no site: nem nome, código, bandeira ou fronteira, só a cidade e seu estado ou província.
+2. **Velocidade.** Cada lugar fica dentro dos nossos [limites de velocidade](../../README.md#keep-every-place-fast), também no celular. Não precisa ser o mais rápido possível.
+3. **Fiel ao lugar real.** Não mostre nada claramente falso nem engane ninguém de propósito. Erros pequenos não são problema, porque podem ser corrigidos depois.
+4. **Simplicidade.** Adicionar mais é bem-vindo, desde que não encha a tela de botões, rótulos ou painéis nem sobrecarregue as pessoas.
+5. **Encanto.** Com os quatro primeiros atendidos, ofereça tanto encanto quanto as fontes disponíveis permitirem: para quem desenvolve e para quem joga e só quer curtir o lugar, principalmente ao explorá-lo com um avatar.
+
 ## O que acontece com o seu pull request
 
 1. **Verificações automáticas** conferem o formato, a posição, o tamanho e as fontes.
 2. **Uma pessoa** olha o resultado em 3D.
 3. Depois de aceito, ele aparece no opencities.dev, e seu nome de usuário do GitHub entra na página de colaboradores.
+
+**Revisamos no máximo 5 pull requests por pessoa por dia,** para que todos tenham a sua vez. Você pode abrir mais, e o restante espera até o dia seguinte.
 
 ## Boas primeiras contribuições
 
