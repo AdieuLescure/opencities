@@ -123,6 +123,14 @@
     "distance": 440,
     "rise": 0.22
   },
+  "walk": {
+    "at": [
+      51.4565,
+      -2.627
+    ],
+    "facing": 199,
+    "rise": 0.12
+  },
   "landmarks": [
     {
       "id": "w511802239",
@@ -235,13 +243,5 @@
       "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
       "used": "Positions and heights of trees"
     }
-  ],
-  "walk": {
-    "at": [
-      51.4565,
-      -2.627
-    ],
-    "facing": 199,
-    "rise": 0.12
-  }
+  ]
 }
