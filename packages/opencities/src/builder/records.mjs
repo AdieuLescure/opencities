@@ -1,7 +1,6 @@
 // Building heights and trees that cities publish themselves. Heights are used only for buildings whose height the map doesn't have.
 import { AUSTRALIA, australiaGround } from "./australia.mjs";
 import { addRoofs, bavariaHouses } from "./bavaria.mjs";
-import { COPENHAGEN, copenhagenGround, copenhagenRoofs, DHM, DHM_GROUND } from "./copenhagen.mjs";
 import { addFrance } from "./france.mjs";
 import { boxOf, inside, METERS, middle } from "./geo.mjs";
 import { GEDTM, townGround } from "./gedtm.mjs";
@@ -116,8 +115,6 @@ export const CITIES = [
     source: { ...IPR, used: "Bare ground, heights, shapes and colors of roofs, and towers that the map has no sections for" },
     trees: { source: { ...IPR, used: "Positions of trees. Their heights are typical, not recorded" }, read: pragueTrees },
   },
-  // Copenhagen. The national height model has nearly every roof and the bare ground. Rebuilding needs a free key, and builder/copenhagen.mjs says how to get one.
-  { box: COPENHAGEN, hilly: true, whole: true, ground: copenhagenGround, groundSource: { ...DHM_GROUND, used: "Bare ground" }, roofs: copenhagenRoofs, source: { ...DHM, used: "Heights, shapes and colors of roofs" } },
   // Rome inside its ring road. The heights stop at the gutter, so `roof` puts a typical one on top, and the panel never shows the total.
   {
     box: [41.81, 12.36, 41.99, 12.65], outlines: (box, say) => lazioVolumes([374], box, say), sections: tiers, doubt: newer, wrong: tooTall, roof: roofOver, ground: (box, say) => lazioGround([374], box, say),
