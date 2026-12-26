@@ -58,6 +58,15 @@ test("people stand on the roof that is drawn: a flat one inside its edge, and a 
   assert.equal(roof.floor(0, 0, 0), 0);
 });
 
+test("someone who walks into the next step of a cliff stays there, and isn't put down at its foot", () => {
+  // Ten meters high in the west and twenty in the east, with a sheer wall between them.
+  const level = (x0, x1, y) => [x0, y, -10, x1, y, -10, x1, y, 10, x0, y, -10, x1, y, 10, x0, y, 10];
+  const world = worldOf([box(0, 20)], () => 0, [], roofsOf([[...level(-10, 0, 10), ...level(0, 10, 20)]])), at = { x: -4, y: 10, z: 0 };
+  for (let i = 0; i < 60; i++) { at.x += 0.25; world.push(at, 0.35, 1.8); at.y = world.floor(at.x, at.y, at.z); }
+  assert.equal(at.y, 10);
+  assert.ok(at.x > -1 && at.x <= 0 && Math.abs(at.z) < 9, `stands at ${at.x}, ${at.z}`);
+});
+
 test("roofs are only worked out around a person, and give the same height", () => {
   let made = 0;
   const slab = (x, up) => [x, up, 0, x + 40, up, 0, x + 40, up, 40, x, up, 0, x + 40, up, 40, x, up, 40], piece = (x, up) => ({ x0: x, z0: 0, x1: x + 40, z1: 40, corners: () => { made++; return slab(x, up); } });

@@ -8,6 +8,7 @@
   - **Neither map had Dunster's High Street.** Its terraces stand out clearly in the scan, so `ROWS` in the same file gives the line along each row's roofs and its depth, and the builder cuts them into houses. Adding them to OpenStreetMap would be better still.
   - **A wide map has a height every 37 m.** That turns a 100 m cliff into a smooth slope. `site/scripts/art/scan-ground.mjs` holds the tools to bring real ground along in a 3D model, and to lower the map's ground underneath. The Valley of Rocks, the river at Tarr Steps and the cutting of the Cliff Railway use them.
   - **Give a cliff model a spot at its foot.** From far away the map lays every corner lower than the model's own spot flat on the ground, which cut Castle Rock in half.
+  - **People stand on the light version of a model.** Simplified color by color, the cliffs had gaps that people fell through. The Bristol map showed the way out: make the light version in one color, then paint it.
   - **OpenStreetMap often has only the middle line of a river.** The Barle is 37 m wide at Tarr Steps, and the map drew 12 m. The scan shows where the water really is.
   - **The survey's server sometimes says that a file doesn't exist when it does.** Compare with the list that https://environment.data.gov.uk/survey gives for the area, and ask again.
   - **Trees scattered over a wood can hide a landmark.** `tarr-steps.mjs` puts them where the scan saw a crown instead.
