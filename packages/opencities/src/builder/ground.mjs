@@ -1,3 +1,4 @@
+import { SAO_PAULO_PHOTO } from "./cbers.mjs";
 // Ground heights and aerial photos from free public services.
 import { writeFileSync } from "node:fs";
 import sharp from "sharp";
@@ -140,6 +141,7 @@ const satellite = (items, { range = "1000,12500", gamma = 1.9, bands = ["B04", "
 
 /** Where open aerial photos come from, by country. `box` is for a photo of one city only, `[south, west, north, east]`, `area` is the same for photos that need no filling or brightening, `leaves` is for photos that show treetops, by infrared light or by sharp ones taken in summer, and `snowy` keeps the photo's own light, because evening it out turns snow gray and its shade yellow. Each answers with the address of one square photo between two corners, [west, south, east, north], or with several to lay over each other. With `read` it makes the photo itself instead, also of the country past the map's edge. */
 export const PHOTOS = {
+  saoPaulo: SAO_PAULO_PHOTO,
   us: {
     leaves: true,
     at: (box, size) => `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?${new URLSearchParams({ bbox: box.join(","), bboxSR: "4326", imageSR: "4326", size: `${size},${size}`, adjustAspectRatio: "false", format: "jpg", compressionQuality: "92", interpolation: "RSP_BilinearInterpolation", f: "image" })}`,
@@ -292,7 +294,8 @@ export async function photosFor([lat0, lon0], reach, folder, { country = "us", y
   const toned = async (png, across, even, off) => { const { data, info } = await raw(png); return sharp(even(data, info.width, across, off), { raw: { width: info.width, height: info.height, channels: 3 } }); };
   const saved = await Promise.all(shots.map(async ({ name, wide, lit: png }, k) => {
     const lit = tone ? await toned(png, widths[k] / widths[2], tone, [middles[k][0] / (2 * widths[2]), -middles[k][1] / (2 * widths[2])]) : sharp(png);
-    return [name, await lit.clone().resize({ width: 3584, withoutEnlargement: true }).webp({ quality: wide ? 60 : 68 }).toBuffer(), await lit.clone().resize({ width: wide ? 2048 : 1024, withoutEnlargement: true }).webp({ quality: 66 }).toBuffer()];
+    const [full, small] = (name === "far" && PHOTOS[country].farSize) || [3584, wide ? 2048 : 1024];
+    return [name, await lit.clone().resize({ width: full, withoutEnlargement: true }).webp({ quality: wide ? 60 : 68 }).toBuffer(), await lit.clone().resize({ width: small, withoutEnlargement: true }).webp({ quality: 66 }).toBuffer()];
   }));
   if (beyond && !endsAtBorder(PHOTOS[country])) {
     // As bright as the far photo, so the map's edge doesn't show.
