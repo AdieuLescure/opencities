@@ -16,3 +16,4 @@
 - **Close up, two cornices that meet at a corner leave a notch.** Cut the end of each at an angle, as `run` in `site/scripts/art/county-hall.mjs` does.
 - **A glass roof made of `glass` lights up in patches after dark,** because each pane is lit by itself, like a window. The curved roofs of the Royal Exchange use a tinted `metal` instead.
 - **A laser scan can place the camera of a photo.** Corners that the scan knows, such as eaves and chimneys, show where an open photo was taken from. Ledges, columns and clocks can then be measured in the photo. Photos from a high window gave better heights at the Royal Exchange than photos from the street.
+- **A scan can miss a thin spire, or a whole tower.** The 2020 scan of the St Pancras hotel has nothing for one of the two spired towers at the end of its west wing, and stops partway up the clock tower's spire. Fit a photo's camera to corners that the scan does show, and read the missing heights from the photo.
