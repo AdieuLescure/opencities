@@ -22,7 +22,7 @@ export type Lights = {
   beams?: { at: At; base: number; high: number; wide: number; color: string }[];
   /** Round buildings that are one big screen, by day too. They make the `faces` in turn, or let colors flow without any. */
   balls?: { at: At; middle: number; radius: number; colors: string[]; faces?: Face[] }[];
-  /** Names in lights, by day too. `board` is one picture with all of them in their own colors, and `cell` the part of it with this one: left, top, width and height, from 0 to 1. A name is seen from the side where `from` is on the left. */
+  /** Names in lights, by day too. `board` is one picture with all of them in their own colors, with a `-small` one beside it for phones, and `cell` the part of it with this one: left, top, width and height, from 0 to 1. A name is seen from the side where `from` is on the left. */
   board?: string;
   signs?: { from: At; to: At; low: number; high: number; cell: [number, number, number, number] }[];
   /** Marquees and other sign towers along the street, built of boxes: `x` and `y` are meters along and across, `w` and `d` how wide and deep. `turn` is the compass direction its front faces. `glow` is how brightly a box shines after dark. */
@@ -400,7 +400,7 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
   const shine = (to: typeof bulb, x: number, y: number, z: number, color: number[], next: number[], size: number, phase = 0) => { to.position[0].push(x, y, z); to.aColor[0].push(...color); to.aNext[0].push(...next); to.aSize[0].push(size, phase); };
 
   const daylight = city.sun ?? { uSun: { value: new THREE.Vector3(0, 1, 0) }, uBeam: { value: new THREE.Vector3(1, 1, 1) }, uShade: { value: new THREE.Vector3(1, 1, 1) } };
-  const board = lights.board ? pictureOf(lights.board) : new THREE.Texture();
+  const board = lights.board ? pictureOf(small ? lights.board.replace(".webp", "-small.webp") : lights.board) : new THREE.Texture();
 
   const screenings = player(board, shared.uTime), shownOn: ReturnType<typeof screenings.add>[] = [];
   own.push(screenings);
