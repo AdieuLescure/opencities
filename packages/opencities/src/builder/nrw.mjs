@@ -12,7 +12,7 @@ async function inTurn(list, work) {
 }
 
 /** The state's grid is UTM zone 32 (EPSG:25832), in meters east and north, as [longitude, latitude]. */
-const fromGrid = (east, north) => fromMercator(east - 500000, north, 9, 0.9996);
+export const fromGrid = (east, north) => fromMercator(east - 500000, north, 9, 0.9996);
 /** The other way round, by closing in on the spot. */
 export function toGrid([lon, lat]) {
   let at = [500000, 0];

@@ -115,8 +115,9 @@
     "guessed": 596,
     "sections": 34263,
     "bridges": 38,
-    "trees": 91297,
-    "mappedTrees": 1297
+    "trees": 88554,
+    "mappedTrees": 1297,
+    "surveyed": 527892
   },
   "relief": 74,
   "built": "2026-12-26",
@@ -210,6 +211,12 @@
       "license": "Datenlizenz Deutschland Zero 2.0",
       "url": "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle",
       "used": "Heights of buildings that the map has no height for, and the shapes of roofs. Their colors come from the aerial photos"
+    },
+    {
+      "name": "Geobasis NRW, 3D-Messdaten Laserscanning and normalisiertes Digitales Oberflächenmodell (nDOM50)",
+      "license": "Datenlizenz Deutschland Zero 2.0",
+      "url": "https://www.opengeodata.nrw.de/produkte/geobasis/hm/3dm_l_las/3dm_l_las/",
+      "used": "Positions and heights of trees"
     },
     {
       "name": "Geobasis NRW, Digitale Orthophotos (DOP)",

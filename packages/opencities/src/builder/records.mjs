@@ -7,6 +7,7 @@ import { GEDTM, townGround } from "./gedtm.mjs";
 import { COUNTRY, MILFORD, milfordGround, milfordRoofs, SCAN } from "./newzealand.mjs";
 import { DBGT, lazioGround, lazioTrees, lazioVolumes, newer, roofOver, tiers, tooTall } from "./lazio.mjs";
 import { getJson } from "./net.mjs";
+import { NRW_TREES, nrwTrees } from "./nrw-trees.mjs";
 import { nrwHouses } from "./nrw.mjs";
 import { overturePieces } from "./overture.mjs";
 import { plateau, plateauGround } from "./plateau.mjs";
@@ -115,6 +116,7 @@ export const CITIES = [
     box: [51.74, 8.0, 51.91, 8.29], outlines: nrwHouses, sections: addRoofs, ground: (box, say) => mapterhornGround(box, say, "North Rhine-Westphalia"), whole: true, step: 16,
     groundSource: { name: "Geobasis NRW, Digitales Geländemodell (DGM1), through Mapterhorn", license: "Datenlizenz Deutschland Zero 2.0", url: "https://mapterhorn.com/attribution/", used: "Ground heights" },
     source: { name: "Geobasis NRW, 3D building models LoD2, edited by OpenCities", license: "Datenlizenz Deutschland Zero 2.0", url: "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/3d-gebaeudemodelle", used: "Heights of buildings that the map has no height for, and the shapes of roofs. Their colors come from the aerial photos" },
+    trees: { source: NRW_TREES, read: nrwTrees, every: true },
   },
   // Prague. Every roof's gutter, ridge and color are measured, so roofs are drawn as they stand.
   {
@@ -144,10 +146,10 @@ export const CITIES = [
 ];
 const cityAt = ([lat, lon]) => CITIES.find(({ box: [s, w, n, e] }) => lat > s && lat < n && lon > w && lon < e);
 
-/** The city's own list of trees inside a box, or null if it doesn't publish one we know of. */
-export async function cityTrees(center, box) {
+/** The city's own list of trees inside a box, or null if it doesn't publish one we know of. `every` means that it holds all of them, in woods and gardens too, so none are made up. */
+export async function cityTrees(center, box, say) {
   const trees = cityAt(center)?.trees;
-  return trees ? { list: await trees.read(box), source: trees.source } : null;
+  return trees ? { list: await trees.read(box, say), source: trees.source, every: Boolean(trees.every) } : null;
 }
 
 /** Whether mountains stand inside this city, so it needs finer ground and the country around it. */
