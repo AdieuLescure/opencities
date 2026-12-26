@@ -134,6 +134,7 @@
     {"id":"w117590389","name":"St. Catherine's Church","names":{"de":"Katharinenkirche","pl":"Kościół św. Katarzyny w Warszawie"}},
     {"id":"w34505182","name":"Old Wilanów Railway Station","wikidata":"Q60862373","names":{"fr":"Ancienne gare de Wilanów","pl":"Dawna stacja kolejki wilanowskiej"}}
   ],
+  "private": ["w952088735"],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
