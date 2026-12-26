@@ -483,7 +483,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const weights = routes.map((points) => points.slice(1).map((p, i) => p.distanceTo(points[i])));
   const totals = weights.map((w) => w.reduce((a, b) => a + b, 0));
   // A car starts its route again at the end. On a one-way piece this short, that would look like jumping back and forth.
-  const room = totals.map((t, r) => (t < 60 && oneWay.has(routes[r]) ? 0 : t));
+  const room = totals.map((t, r) => (t < 100 && oneWay.has(routes[r]) ? 0 : t));
   const all = room.reduce((a, b) => a + b, 0);
   const wanted = Math.min(900, Math.round(all / 38));
   let random = 7;
