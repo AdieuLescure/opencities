@@ -29,6 +29,12 @@ export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 /** Whether small houses are joined into blocks as soon as there are more buildings than can be drawn, for a city where mappers drew every house of each terrace. Leaving the smallest out would empty those streets. */
 export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
 
+/** Whether a city's list of trees holds every tree there is, so none are made up for its parks and woods. */
+export const everyTreeIn = (center) => Boolean(cityAt(center)?.trees?.every);
+
+/** A city's own building stone: the usual colors for stone walls, and what to draw instead. Contributed buildings keep the colors that they give. */
+export const stonesIn = (center) => cityAt(center)?.stones ?? null;
+
 /** Arenas that the map calls stadiums, though they have a roof. Without this they are drawn as open bowls. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 

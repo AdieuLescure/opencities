@@ -9,7 +9,7 @@ import { cacheDir, getBytes } from "./net.mjs";
 import { fitRoofs } from "./prague.mjs";
 
 export const SRSP = { name: "Scottish Government and Fugro, LiDAR for Scotland Phase 5 (2020 and 2021), edited by OpenCities", license: "OGL-UK-3.0", url: "https://remotesensingdata.gov.scot/data", notice: "Crown copyright Scottish Government and Fugro (2020)" };
-const EMPTY = -32768, SIDE = 10_000, FILE = 5000, PIECE = 256;
+export const EMPTY = -32768, SIDE = 10_000, FILE = 5000, PIECE = 256;
 
 /** The survey's name for the 5 km square that holds a spot on the National Grid, such as NT27SE: a square of 10 km, and which quarter of it. */
 export function quarterOf(east, north) {

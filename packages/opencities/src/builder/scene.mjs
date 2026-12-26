@@ -4,7 +4,7 @@ import { area, boxOf, inside, insideOf, middle, project, simplify, tidy } from "
 import { groundFrom, knownBridges, shapeBridge } from "./bridges.mjs";
 import { readExtract } from "./extract.mjs";
 // What only some cities ask for is looked up here, so a new option never touches the long lines below.
-import { arcadesIn, joinsHouses, raisesRails, roofedIn } from "./records.mjs";
+import { arcadesIn, everyTreeIn, joinsHouses, raisesRails, roofedIn, stonesIn } from "./records.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
@@ -56,6 +56,8 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
     ...(trees ? [['node["natural"~"^(tree|peak)$"]', 'way["amenity"~"^(university|college)$"]', 'relation["amenity"~"^(university|college)$"]', 'node["amenity"~"^(university|college)$"]']] : []),
   ];
   if (raisesRails(center)) questions[2].push(RAILS);
+  // Where the laser scan's trees are all there are, the wires over a railway must not be taken for trees.
+  if (everyTreeIn(center)) questions[3].push('way["railway"="rail"]');
   // A downloaded map also shows the coast beyond the edge, so the city doesn't end in open sea.
   const c = p.from([-k * BEYOND, -k * BEYOND]), d = p.from([k * BEYOND, k * BEYOND]), answers = extract ? readExtract(extract, questions, box, [c.lat, c.lon, d.lat, d.lon]) : [];
   // One question at a time, as the free service asks.
@@ -357,6 +359,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Blocks of small houses have no map id, because each stands for several.
   const joinedFrom = buildings.length;
   for (const b of near) if (covered.has(b)) parts.push(...arcadeRows(b, covered.get(b), ++group, 0));
+  const stones = stonesIn(center);
+  if (stones) for (const p of parts) p[6] = stones[p[6]] ?? p[6];
   for (const b of blocks) if (!covered.has(b.from)) buildings.push([0, Math.round(b.height * 2), ...b.ring.flat()]);
 
   // Ground.
@@ -427,17 +431,19 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   for (const [w, ...l] of decks) if (w > 3) for (let i = 0; i + 5 < l.length; i += 3) { const d = Math.hypot(l[i + 3] - l[i], l[i + 4] - l[i + 1]); for (let s = 0; s <= d; s += 10) mark(l[i] + ((l[i + 3] - l[i]) * s) / (d || 1), l[i + 1] + ((l[i + 4] - l[i + 1]) * s) / (d || 1), w + 4); }
   // Nor do trees stand in a river that is only a line on the map.
   for (const [w, ...l] of rivers) for (let i = 0; i + 3 < l.length; i += 2) { const d = Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]); for (let s = 0; s <= d; s += 10) mark(l[i] + ((l[i + 2] - l[i]) * s) / (d || 1), l[i + 1] + ((l[i + 3] - l[i + 1]) * s) / (d || 1), w + 2); }
+  const everyTree = everyTreeIn(center);
   // Real trees near the center first, and never more than a phone can draw.
   const fromMap = mappedTrees.length;
   // The masts and wires over a raised railway look like leaves to a laser. Only railways and the cables of bridges are decks under 4 m wide.
   const wired = new Set(planted.some((t) => t.scanned) ? decks.filter(([w]) => w < 4).flatMap(([, ...l]) => { const out = []; for (let i = 0; i + 5 < l.length; i += 3) { const d = Math.hypot(l[i + 3] - l[i], l[i + 4] - l[i + 1]); for (let s = 0; s <= d; s += 6) for (const x of [-8, 0, 8]) for (const y of [-8, 0, 8]) out.push(spot(l[i] + ((l[i + 3] - l[i]) * s) / (d || 1) + x, l[i + 1] + ((l[i + 4] - l[i + 1]) * s) / (d || 1) + y)); } return out; }) : []);
+  if (everyTree) for (const e of map.ground.filter((e) => e.tags?.railway === "rail" && e.tags.tunnel !== "yes")) line(e.geometry).forEach(([x, y], i, l) => { const [u, v] = l[i + 1] ?? [x, y], d = Math.hypot(u - x, v - y); for (let s = 0; s <= d; s += 6) for (const a of [-8, 0, 8]) for (const b of [-8, 0, 8]) wired.add(spot(x + ((u - x) * s) / (d || 1) + a, y + ((v - y) * s) / (d || 1) + b)); });
   // A tree that only a laser scan saw may be a glass roof, a mast or a crane, so none is planted on a building or in a dock.
   const onRoof = planted.some((t) => t.scanned) ? withinAny([...found, ...blocks].map((b) => b.ring)) : () => false;
   for (const t of planted) { const at = p.to(t); if (Math.max(...at.map(Math.abs)) <= h && !(t.scanned && (onRoof(at) || wetAt(at) || wired.has(spot(...at))))) mappedTrees.push([...at, t.tall, t.shape]); }
   // The city's list and the map often hold the same tree.
   if (planted.length) { const seen = new Set(); for (let i = mappedTrees.length - 1; i >= 0; i--) { const k = spot(mappedTrees[i][0], mappedTrees[i][1]); if (i < fromMap && seen.has(k)) mappedTrees.splice(i, 1); else seen.add(k); } }
   if (planted.length) mappedTrees.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
-  const trees = (craggy && hills ? mappedTrees.filter((q) => !tooSteep(q, up)) : mappedTrees).slice(0, 40000);
+  const trees = (craggy && hills ? mappedTrees.filter((q) => !tooSteep(q, up)) : mappedTrees).slice(0, everyTree ? 90000 : 40000);
   for (const [x, y] of trees) taken.add(spot(x, y));
   const spread = (rings, apart, tall, room) => {
     const total = rings.reduce((s, r) => s + area(r), 0), step = Math.max(apart, Math.sqrt(total / Math.max(1, room))) * 2;
@@ -492,7 +498,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       }
     }
     for (const [, ...q] of [...spots.values()].sort((a, b) => a[0] - b[0]).slice(0, FOREST)) trees.push(q);
-  } else {
+  } else if (!everyTree) {
     spread(woods, 7, kind === "park" ? 19 : 12, 45000);
     if (kind !== "park") spread(green, 22, 9, 9000);
   }
