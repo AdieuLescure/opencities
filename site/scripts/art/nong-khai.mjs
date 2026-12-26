@@ -101,17 +101,12 @@ for (const half of ["north", "south"]) {
   m.save("w1415097352", "Chedi of Wat Pho Chai", `The outline is from OpenStreetMap. That it is the chedi on its square terrace is our best reading of the photos. The height of about 14 m and the colors are estimated from "Wat Pho Chai 6.jpg" and "Wat Pho Chai , Nongkhai - panoramio.jpg" on Wikimedia Commons.`);
 }
 
-// Phra That La Nong: the white chedi on the bank, a copy of the one that sank in the Mekong, with steps toward the southwest.
+// Phra That La Nong: a simple shape of the white chedi on the bank, a copy from 2005 of the one that sank in the Mekong. Its porches, windows and moldings are left out.
 {
-  const m = model([17.89925, 102.76901]), a = axis(m, [0, 0], deg(225)), Z = 6.4, T = a.turn;
-  a.box(-11.4, 11.4, -11.4, 11.4, -2, Z, STONE, SHADE); for (const s of [1, -1]) { a.box(-11.4, 11.4, s * 11.2 - 0.2, s * 11.2 + 0.2, Z, Z + 1.1, WHITE); a.box(-11.4, -11, -11.4, 11.4, Z, Z + 1.1, WHITE); a.box(11, 11.4, Math.min(s * 3.2, s * 11.4), Math.max(s * 3.2, s * 11.4), Z, Z + 1.1, WHITE); }
-  steps(a, 11.3, 20.5, 2.5, 0, Z, "#9a9a96", 10); for (const s of [1, -1]) a.prism([[s * 2.9 - 0.4, -1], [s * 2.9 + 0.4, -1], [s * 2.9 + 0.4, 1.4], [s * 2.9 - 0.4, 1.4]], 11.3, 21, STONE);
-  for (const s of [1, -1]) m.solid([a.flat(11.3, s * 2.9 - 0.4), a.flat(16, s * 2.9 - 0.4), a.flat(16, s * 2.9 + 0.4), a.flat(11.3, s * 2.9 + 0.4)], 0, [a.flat(11.3, s * 2.9 - 0.4), a.flat(11.7, s * 2.9 - 0.4), a.flat(11.7, s * 2.9 + 0.4), a.flat(11.3, s * 2.9 + 0.4)], Z + 1, STONE);
-  a.box(-7.45, 7.45, -7.45, 7.45, Z, 11.8, "#b9a994"); tower(m, [0, 0], 4, T, [[11.7, 7.8 * Q, WHITE], [12.4, 7.8 * Q, WHITE], [12.41, 6.6 * Q, WHITE], [13, 6.6 * Q, WHITE], [13.01, 5.4 * Q, WHITE], [13.6, 5.4 * Q, WHITE], [13.61, 4.3 * Q, WHITE], [14.2, 4.2 * Q, GOLD], [14.45, 3.9 * Q, WHITE], [15.6, 3 * Q, WHITE], [17.6, 2.4 * Q, WHITE], [18.2, 2.6 * Q, WHITE]]);
-  for (let i = 0; i < 5; i++) { const z = 18.2 + i * 0.98, r = 2.65 - i * 0.32; tower(m, [0, 0], 4, T, [[z, r * Q, GOLD], [z + 0.24, (r + 0.1) * Q, WHITE], [z + 0.5, (r - 0.25) * Q, WHITE], [z + 0.98, (r - 0.38) * Q, WHITE]]); }
-  tower(m, [0, 0], 4, T, [[23.1, 1.3 * Q, GOLD], [23.5, 1.2 * Q, GOLD], [24.6, 0.75 * Q, BRIGHT], [27.6, 0.12 * Q, BRIGHT], [28.5, 0.02, BRIGHT]]);
-  for (let k = 0; k < 4; k++) { const b = axis(m, [0, 0], T + (k * PI) / 2); for (const v of [-3.3, 3.3, 0]) { const w = v ? 1.4 : 2.1, h = v ? 4.2 : 6; b.prism([[v - w, Z], [v + w, Z], [v + w, Z + h * 0.6], [v, Z + h], [v - w, Z + h * 0.6]], 7.3, v ? 7.8 : 8.4, "#a08a72"); doorIn(b, v ? 7.8 : 8.4, v, Z, w * 0.9, h * 0.62, GOLD); } m.face([...Array(10)].map((_, i) => { const t = (i * PI) / 5, z = 16.6 + 0.55 * sin(t); return b.at(3 - (z - 15.6) * 0.3 + 0.08, 0.95 * cos(t), z); }), "#6d6a64"); }
-  m.save("w1415105526", "Phra That La Nong", `The outline and the height of 28.5 m are from OpenStreetMap. "Phra That Lanong.jpg" on Wikimedia Commons gives the same height when the outline sets the scale. The terrace, the steps, the parts and the colors are estimated from it and from "พระธาตุหล้าหนอง - panoramio.jpg".`);
+  const m = model([17.89925, 102.76901]), a = axis(m, [0, 0], deg(225)), Z = 6.4;
+  a.box(-11.4, 11.4, -11.4, 11.4, -2, Z, STONE, SHADE); steps(a, 11.3, 20.5, 2.5, 0, Z, "#9a9a96", 10);
+  a.box(-7.45, 7.45, -7.45, 7.45, Z, 11.8, "#b9a994"); tower(m, [0, 0], 4, a.turn, [[11.7, 7.6 * Q, WHITE], [13, 7.6 * Q, WHITE], [13.01, 5.2 * Q, WHITE], [14.4, 4.2 * Q, WHITE], [15.8, 3 * Q, WHITE], [23.1, 1.3 * Q, GOLD], [24.6, 0.75 * Q, BRIGHT], [27.6, 0.12 * Q, BRIGHT], [28.5, 0.02, BRIGHT]]);
+  m.save("w1415105526", "Phra That La Nong", `A simple shape, because the chedi is a copy from 2005 and its design may still be protected: the porches, windows and moldings are left out. The outline and the height of 28.5 m, with the terrace, are from OpenStreetMap. The town gives 10 x 10 m and 15 m (https://nongkhaimunicipality.go.th/travel/detail/22/data.html), which fits the white part above the lower floor. The terrace, the steps and the colors are estimated from "Phra That Lanong.jpg" and "พระธาตุหล้าหนอง - panoramio.jpg" on Wikimedia Commons.`);
 }
 
 // Wat Hai Sok: a tall narrow hall by the river, with its porch toward the east.
@@ -124,15 +119,11 @@ for (const half of ["north", "south"]) {
   m.save("w334828614", "Wat Hai Sok", `The outline is from OpenStreetMap. The roofs, the height of about 16 m to the tip and the colors are estimated from "Wat Hai Sok, Nong Khai.jpg" and "Wat Hai Sok - panoramio.jpg" on Wikimedia Commons, with the outline as the scale.`);
 }
 
-// The white pavilion of Sala Kaeo Ku, with a balcony around each floor and domes on its roof. The sculptures around it are left out, because their artist died in 1996 and they may still be protected.
+// A simple shape of the white pavilion of Sala Kaeo Ku: three plain floors and five domes. Its design and the sculptures around it are by an artist who died in 1996 and may still be protected, so the sculptures, windows and columns are left out.
 {
   const m = model([17.887604, 102.782377]), a = axis(m, [0, 0], deg(27)); a.box(-12.8, 12.8, -11.5, 11.5, -2, 0.5, SHADE);
-  for (let i = 0; i < 3; i++) {
-    const z = 0.5 + i * 4; a.box(-10.6, 10.6, -9.4, 9.4, z, z + 4, WHITE); a.box(-12.5, 12.5, -11.2, 11.2, z + 3.6, z + 4, SHADE, WHITE);
-    for (const s of [1, -1]) { a.box(-12.5, 12.5, s * 11.1 - 0.1, s * 11.1 + 0.1, z + 4, z + 5, WHITE); a.box(s * 12.4 - 0.1, s * 12.4 + 0.1, -11.2, 11.2, z + 4, z + 5, WHITE); for (let u = -12; u <= 12; u += 6) a.box(u - 0.3, u + 0.3, s * 10.9 - 0.3, s * 10.9 + 0.3, z, z + 3.6, WHITE); for (const v of [-5.4, 0, 5.4]) a.box(s * 12.1 - 0.3, s * 12.1 + 0.3, v - 0.3, v + 0.3, z, z + 3.6, WHITE); }
-    for (const u of [-7.5, -2.5, 2.5, 7.5]) for (const s of [9.4, -9.4]) windowIn(a, u, s, z + 0.7, 1.5, 2.6, SHADE); for (const v of [-6, -2, 2, 6]) for (const s of [10.6, -10.6]) doorIn(a, s, v, z + 0.3, 1.4, 2.4, SHADE);
-  }
-  const dome = (c, z, r) => tower(m, c, 20, 0, [[z - 0.2, r * 1.05, SHADE], [z + r * 0.15, r * 1.05, WHITE], [z + r * 0.4, r * 1.1, WHITE], [z + r * 0.75, r * 0.98, WHITE], [z + r * 1.05, r * 0.72, WHITE], [z + r * 1.25, r * 0.36, WHITE], [z + r * 1.3, r * 0.44, SHADE], [z + r * 1.4, r * 0.14, GOLD], [z + r * 1.9, 0.03, GOLD]]);
-  a.box(-4.6, 4.6, -4.6, 4.6, 12.5, 14.2, WHITE, SHADE); dome([0, 0], 14.2, 3.6); for (const u of [-9, 9]) for (const v of [-7.8, 7.8]) dome(a.flat(u, v), 12.5, 2.2);
-  m.save("n919885420", "Sala Kaeo Ku", `A simple shape of the park's white pavilion. The outline joins two from Overture, and which house it is comes from where "Sala Keoku 3.jpg" was taken. The floors, the domes, the height of about 21 m and the colors are estimated from that photo and "Entrance of Sala Keoku.jpg" on Wikimedia Commons. The park's sculptures are left out, because they may still be protected by copyright.`);
+  for (let i = 0; i < 3; i++) { const z = 0.5 + i * 4; a.box(-10.6, 10.6, -9.4, 9.4, z, z + 4, WHITE); a.box(-12.5, 12.5, -11.2, 11.2, z + 3.5, z + 4, SHADE, WHITE); }
+  const dome = (c, z, r) => tower(m, c, 12, 0, [[z - 0.2, r, WHITE], [z + r * 0.5, r * 0.95, WHITE], [z + r * 0.9, r * 0.65, WHITE], [z + r * 1.15, r * 0.2, GOLD], [z + r * 1.9, 0.03, GOLD]]);
+  a.box(-4.6, 4.6, -4.6, 4.6, 12.4, 14.2, WHITE, SHADE); dome([0, 0], 14.2, 3.6); for (const u of [-9, 9]) for (const v of [-7.8, 7.8]) dome(a.flat(u, v), 12.5, 2.2);
+  m.save("n919885420", "Sala Kaeo Ku", `A simple shape of the park's white pavilion. The outline joins two from Overture, and which house it is comes from where "Sala Keoku 3.jpg" was taken. The floors, the domes, the height of about 21 m and the colors are estimated from that photo and "Entrance of Sala Keoku.jpg" on Wikimedia Commons. The windows, the columns and all of the park's sculptures are left out, because they may still be protected by copyright.`);
 }

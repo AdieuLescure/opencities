@@ -68,6 +68,14 @@
     "distance": 420,
     "rise": 0.2
   },
+  "walk": {
+    "at": [
+      17.89885,
+      102.7686
+    ],
+    "facing": 45,
+    "rise": -0.1
+  },
   "landmarks": [
     {
       "id": "w1356957975",
@@ -164,6 +172,18 @@
       "license": "CC BY 4.0",
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Where there is farmland, and where wild trees stand"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
     },
     {
       "name": "OpenStreetMap contributors",
