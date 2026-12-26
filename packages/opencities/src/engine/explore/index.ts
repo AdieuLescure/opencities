@@ -16,6 +16,7 @@ import { worldOf } from "./collide.ts";
 import { roofsNear } from "./roofs.ts";
 import { driveOf } from "./drive.ts";
 import { ceilingOf, diveOf, FALL, hoverOf, launch } from "./jump.ts";
+import { platesOf } from "./plates.ts";
 import { postsOf } from "./posts.ts";
 import { FLYING, heldFor, ON_FOOT, rushOf, gearOf } from "./rush.ts";
 import { roadsOf } from "./roads.ts";
@@ -217,9 +218,13 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   // Traffic follows the same lights that people see.
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
-  let shops: ReturnType<typeof shopsOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
+  let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
-  void file.then((f) => { if (f && !closed()) shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small); });
+  void file.then((f) => {
+    if (!f || closed()) return;
+    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small);
+    if (f.names) plates = platesOf(city.scene, walls, roads, f.names, surface, city.closeUp.small);
+  });
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
     const ground = (o: number) => world.floor(at.x + Math.sin(turn) * o, at.y, at.z + Math.cos(turn) * o), rise = ground(drive.half) - ground(-drive.half);
@@ -514,6 +519,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       streets.follow(at.x, at.z);
       posts.follow(at.x, at.z, dt);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
+      plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
@@ -571,7 +577,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); },
   };
 }
 

@@ -3,6 +3,8 @@ import { getJson } from "../net.mjs";
 
 export default {
   box: [48.81, 2.22, 48.91, 2.47],
+  // Blue enamel plates with the street's name, on corners. The Marais first.
+  plates: { area: [48.853, 2.352, 48.866, 2.369] },
   trees: {
     source: { name: "Ville de Paris, Les arbres", license: "ODbL-1.0", url: "https://opendata.paris.fr/explore/dataset/les-arbres/", used: "Positions, heights and species of trees" },
     async read([s, w, n, e]) {

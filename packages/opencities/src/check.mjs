@@ -174,11 +174,12 @@ export function checkModel(m, file, { center, reach, outlines, low = 0 }) {
 
 const SHOP = ["id", "name", "kind", "at", "cuisine", "address", "website", "hours", "level", "checked"];
 /** `street.json` is made by a command, so only its shape is checked. */
-export function checkStreet({ source, read, shops, timeZone, raised, buried }, { center, reach }) {
+export function checkStreet({ source, read, shops, timeZone, raised, buried, names }, { center, reach }) {
   if (!/OpenStreetMap/.test(source ?? "") || !DAY.test(read ?? "") || !Array.isArray(shops)) return ["must be made with npm run street"];
   const bad = [], ids = new Set(), { to } = project(center);
   try { new Intl.DateTimeFormat("en", { timeZone }); } catch { bad.push(`"${timeZone}" isn't a time zone`); }
   if (![...Object.keys(raised ?? {}), ...(buried ?? [])].every((id) => ID.test(id)) || !Object.values(raised ?? {}).every((v) => v === "bridge" || v >= 0)) bad.push("raised and buried buildings need map ids");
+  if (names !== undefined && !(Array.isArray(names.list) && names.list.every((n) => text(n, 100)) && Array.isArray(names.roads) && names.roads.every((r) => r.length === 5 && r.every(Number.isInteger) && names.list[r[0]]))) bad.push("street names must be made with npm run street-names");
   for (const s of shops) {
     const say = (m) => m && bad.push(`${s.id}: ${m}`);
     if (!/^[nwr]\d+$/.test(s.id ?? "") || ids.has(s.id)) say("needs its own map id");

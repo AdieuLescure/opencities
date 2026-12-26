@@ -14,6 +14,7 @@
     "tree-shapes": "node packages/opencities/bin/opencities.mjs tree-shapes",
     "languages": "node packages/opencities/bin/opencities.mjs languages",
     "street": "node packages/opencities/bin/opencities.mjs street",
+    "street-names": "node packages/opencities/bin/opencities.mjs street-names",
     "landmark": "node packages/opencities/bin/opencities.mjs landmark",
     "border": "node packages/opencities/bin/opencities.mjs border",
     "elevation": "node packages/opencities/bin/opencities.mjs elevation",

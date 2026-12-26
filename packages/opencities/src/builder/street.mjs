@@ -1,10 +1,11 @@
 // Everything street level needs beyond the map itself. `npm run new` runs this, so no place needs work by hand.
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import timeZoneAt from "@photostructure/tz-lookup";
 import { CLOSED } from "../sources.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { number } from "./sections.mjs";
+import { addStreetNames, platesIn, writeStreet } from "./street-names.mjs";
 
 const AMENITY = "restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|pharmacy|bank|cinema|theatre|nightclub", ISSHOP = new RegExp(`^(${AMENITY})$`);
 /** Some places list a page this project can't link to. */
@@ -66,7 +67,8 @@ export async function addStreet(folder, say, { extract } = {}) {
       .filter((s) => Math.abs(s.at[0] - lat) <= dLat && Math.abs(s.at[1] - lon) <= dLon), drawn = new Set([...scene.buildings.map((b) => b[0]), ...(scene.parts ?? []).map((p) => p[9])]);
     const { raised, buried } = liftedFrom(await ask(['["building"]["layer"]', '["building"]["min_height"]', '["building"]["building:min_level"]', '["building"="bridge"]', '["building"]["bridge"]', '["building"]["location"="underground"]'], "tags"));
     const about = { source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone: timeZoneAt(lat, lon), raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
-    writeFileSync(join(folder, "street.json"), `${JSON.stringify(about).slice(0, -1)},"shops":[\n${shops.map((s) => JSON.stringify(s)).join(",\n")}\n]}\n`);
+    writeStreet(folder, { ...about, shops });
+    if (platesIn(place)) addStreetNames(folder, say);
     const up = Object.keys(about.raised).length;
     say(`Street level: ${shops.length} shops and restaurants, ${shops.filter((s) => s.hours).length} with opening hours, and ${up === 1 ? "1 building that stands" : `${up} buildings that stand`} above the street.`);
   } catch (e) { missing = true; say(`Shops for street level couldn't be read: ${e.message}`); }

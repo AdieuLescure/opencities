@@ -2,11 +2,12 @@ import * as THREE from "three";
 import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
 import { nowIn, openNow, readHours, type State, type Week } from "./hours.ts";
+import type { StreetNames } from "./plates.ts";
 import type { Roads } from "./roads.ts";
 
 export type Shop = { id: string; name: string; kind: string; at: [lat: number, lon: number]; address?: string; website?: string; hours?: string; level?: string; checked?: string };
 /** `street.json`, which the builder writes for every place. */
-export type ShopFile = { timeZone: string; shops: Shop[] };
+export type ShopFile = { timeZone: string; shops: Shop[]; /** Only where a city puts them on its corners. */ names?: StreetNames };
 /** What someone reads after choosing a sign. */
 export type ShopCard = Shop & { week: Week | null; now: State | null; /** The day there now, Monday first. */ day: number };
 type Sign = { shop: Shop; wall: Solid; x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number };
@@ -24,7 +25,7 @@ const wallCell = (x: number, z: number) => `${Math.floor(x / 12)},${Math.floor(z
 
 const inside = (ring: THREE.Vector2[], x: number, z: number) => { let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > -z !== b.y > -z && x < ((b.x - a.x) * (-z - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; };
 /** How far a level ray goes before it meets a wall. */
-const reach = (solids: Solid[], x: number, y: number, z: number, dx: number, dz: number) => {
+export const reach = (solids: Solid[], x: number, y: number, z: number, dx: number, dz: number) => {
   let near = Infinity;
   for (const s of solids) if (s.low <= y && s.high >= y) s.ring.forEach((a, i) => {
     const b = s.ring[(i + 1) % s.ring.length], ex = b.x - a.x, ez = a.y - b.y, det = dx * ez - dz * ex;
@@ -88,17 +89,18 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
   return null;
 }
 
-const vertex = /* glsl */ `
+export const signVertex = /* glsl */ `
   attribute vec2 aAt; attribute vec3 aOut; varying vec2 vAt; varying vec3 vOut; varying float vAway; varying float vDist;
   void main() { vAt = aAt; vOut = aOut; vAway = distance(cameraPosition, position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
-const fragment = /* glsl */ `
+/** `seen` is how far away a sign can be, and `glow` how bright it is after dark. */
+export const signFragment = (seen: number, glow: number) => /* glsl */ `
   uniform sampler2D uSheet; uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uNight, uStorm, uFar; varying vec2 vAt; varying vec3 vOut; varying float vAway; varying float vDist;
   void main() {
     // Far signs thin out dot by dot, so the skyline stays clean.
-    if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(${(SEEN * 0.72).toFixed(1)}, ${(SEEN - 3).toFixed(1)}, vAway)) discard;
+    if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(${(seen * 0.72).toFixed(1)}, ${(seen - 3).toFixed(1)}, vAway)) discard;
     vec3 c = texture2D(uSheet, vAt).rgb;
     vec3 lit = c * (uShade * 0.74 + uBeam * 0.36 * max(dot(vOut, uSun), 0.0) * (1.0 - uStorm * 0.75));
-    lit = mix(lit, c * 1.12 + 0.03, uNight * 0.85);
+    lit = mix(lit, c * 1.12 + 0.03, uNight * ${glow.toFixed(2)});
     gl_FragColor = vec4(mix(lit, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, vDist)), 1.0);
   }`;
 
@@ -114,7 +116,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   page.flipY = false;
   const at = new Float32Array(slots * 90), uv = new Float32Array(slots * 60), out = new Float32Array(slots * 90), g = new THREE.BufferGeometry();
   for (const [name, a, n] of [["position", at, 3], ["aAt", uv, 2], ["aOut", out, 3]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
-  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, uSheet: { value: sheet } }, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: signVertex, fragmentShader: signFragment(SEEN, 0.85), uniforms: { ...uniforms, uSheet: { value: sheet } }, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.renderOrder = 12;
   scene.add(mesh);
   let lastX = Infinity, lastZ = 0, wanted: Sign[] = [], todo: Shop[] = [], fresh = false;
