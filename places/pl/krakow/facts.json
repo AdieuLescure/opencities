@@ -36,7 +36,7 @@
 "w31766107":{"name":"Wydział Inżynierii Elektrycznej i Komputerowej","height":24.7,"use":"university"},
 "w31766199":{"name":"Wydział Biotechnologii i Ogrodnictwa","height":17.6,"use":"university","website":"http://wo.ur.krakow.pl"},
 "w31958964":{"name":"Lodowisko Cracovii","height":13.7,"use":"stadium"},
-"w33291026":{"name":"Bazylika Świętego Michała Archanioła i Świętego Stanisława Biskupa","use":"church","website":"https://skalka.paulini.pl/","wikidata":"Q1420580"},
+"w33291026":{"name":"Skałka Church","use":"church","website":"https://skalka.paulini.pl/","wikidata":"Q1420580"},
 "w33291029":{"name":"Corpus Christi Church","use":"church","website":"https://bozecialo.net/","wikidata":"Q2084317","height":45},
 "w33291034":{"name":"Remuh Synagogue","use":"synagogue","wikidata":"Q3618"},
 "w37636977":{"name":"DS CMUJ B","height":36,"use":"dormitory"},
@@ -2830,7 +2830,7 @@
 "r2072144":{"name":"Kamienica Czeczotki","height":20,"website":"https://palacczeczotka.pl/","wikidata":"Q11734030"},
 "r2174344":{"name":"Poczta Polska","height":17,"use":"office"},
 "r2270819":{"name":"Wawel Castle","height":38,"use":"castle","website":"https://wawel.krakow.pl/","wikidata":"Q18820"},
-"r2443345":{"name":"Klasztor Zakonu Paulinów","height":17.9,"use":"monastery"},
+"r2443345":{"name":"Pauline Monastery at Skałka","use":"monastery"},
 "r2702585":{"name":"Pałac Zbaraskich","height":22,"wikidata":"Q11814892"},
 "r3087303":{"name":"Oddział UDT w Krakowie","height":11.4,"use":"office"},
 "r3089680":{"name":"Collegium Wójcickiego","height":8.5,"use":"university"},
@@ -2910,5 +2910,6 @@
 "n278057698":{"name":"Wawel Dragon"},
 "w114713971":{"name":"Czerwieński Boulevard"},
 "w295295939":{"name":"Wawel Administration"},
-"w295295940":{"name":"Former Wawel Seminary"}
+"w295295940":{"name":"Former Wawel Seminary"},
+"w203558419":{"name":"Pond of Saint Stanislaus"}
 }
