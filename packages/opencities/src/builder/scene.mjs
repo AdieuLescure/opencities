@@ -113,6 +113,17 @@ export function parksIn(map, center) {
   const { to } = project(center);
   return map.ground.filter((e) => e.type !== "node" && isGreen(e.tags ?? {})).map((e) => boxOf((e.geometry ?? e.members.flatMap((m) => m.geometry ?? [])).filter(Boolean).map(to))).filter((b) => Number.isFinite(b[0]));
 }
+/** The stretches of a line, as [x, y, x, y, ...], whose corners lie on land, each ending at the coast to within half a meter. */
+export function ashore(l, onLand) {
+  const out = [], q = Array.from({ length: l.length / 2 }, (_, i) => [l[2 * i], l[2 * i + 1]]), dry = q.map(onLand);
+  const coast = (a, b) => { let [near, far] = [a, b]; while (Math.hypot(far[0] - near[0], far[1] - near[1]) > 1) { const m = [(near[0] + far[0]) / 2, (near[1] + far[1]) / 2]; if (onLand(m)) near = m; else far = m; } return near.map(Math.round); };
+  let run = [];
+  q.forEach((p, i) => {
+    if (dry[i]) { if (i && !dry[i - 1]) run.push(...coast(p, q[i - 1])); run.push(...p); }
+    if (dry[i] && !(i + 1 < q.length && dry[i + 1])) { if (i + 1 < q.length) run.push(...coast(p, q[i + 1])); if (run.length > 3) out.push(run); run = []; }
+  });
+  return out;
+}
 /** An indoor arena is often mapped as a stadium. Nobody plays these under the open sky in a large one. A stadium whose map entry gives a roof that only a covered one has, such as U.S. Bank Stadium's gable, is covered too, whatever the sport. */
 export const hasRoof = (t) => /^(dome|gabled|hipped|round)$/.test(t["roof:shape"] ?? "") || (/basketball|hockey|volleyball|handball/.test(t.sport ?? "") || (!t.sport && /\barena\b/i.test(t["name:en"] ?? t.name ?? ""))) && !/field_hockey|soccer|football|baseball|softball|athletics|rugby|cricket|tennis/.test(t.sport);
 /** One side of a stadium, drawn by itself on the map. The viewer would cut a field out of it. */
@@ -249,7 +260,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   }
   // Buildings with no recorded height get the usual one for their size here, never a made-up exact number.
   // A survey can count floors instead of measuring, and draw a house's true walls.
-  for (const b of houses) if (!b.id) { const { floors, own } = more[b.n]; b.own = own; if (floors) b.t = { "building:levels": String(floors), building: "house" }; }
+  for (const b of houses) if (!b.id) { const { floors, own, official } = more[b.n]; b.own = own; if (official) b.official = official; if (floors) b.t = { "building:levels": String(floors), building: "house" }; }
   // In a park, mappers count the floors of hotels first, so a few known heights say little about the rest.
   const bands = [[0, 250, 6.5], [250, 900, 9], [900, Infinity, 12]].map(([lo, hi, usual]) => {
     const these = [...found, ...houses].filter((b) => b.size >= lo && b.size < hi), known = these.map((b) => heightOf(b.t, 0, home)).filter(([, how]) => how).map(([v]) => v);
@@ -355,7 +366,10 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Blocks of small houses have no map id, because each stands for several.
   const joinedFrom = buildings.length;
   for (const b of near) if (covered.has(b)) parts.push(...arcadeRows(b, covered.get(b), ++group, 0));
-  for (const b of blocks) if (!covered.has(b.from)) buildings.push([0, Math.round(b.height * 2), ...b.ring.flat()]);
+  // A house that keeps its own outline keeps its measured roof too.
+  const roofed = new Set(single ? houses.filter((b) => b.official?.rise) : []);
+  for (const b of roofed) parts.push([...roofRow({ ...b, how: 0 }, joined, roll(b.n, 6)), ++group, 0, ...b.ring.flat()]);
+  for (const b of blocks) if (!covered.has(b.from) && !roofed.has(b.from)) buildings.push([0, Math.round(b.height * 2), ...b.ring.flat()]);
 
   // Ground.
   const roads = [], green = [], slopes = [], woods = [], water = [], islands = [], piers = [], drivable = [], mappedTrees = [], peaks = [], streams = [], flows = [];
@@ -391,7 +405,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   }
   // A river drawn as an area, or one that is part of the sea, doesn't also need its center line.
   const wet = water.map((r) => [boxOf(r), insideOf(r)]), isWet = (q) => wet.some(([b, r]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && r(q)), wetAt = (q) => isWet(q) || !onLand(q);
-  const rivers = streams.filter(([, ...l]) => { const m = Math.floor(l.length / 4) * 2; return !wetAt([l[m], l[m + 1]]); });
+  // A river that runs on into the sea ends at the coast.
+  const rivers = streams.flatMap(([w, ...l]) => (land ? ashore(l, onLand).map((q) => [w, ...q]) : [[w, ...l]])).filter(([, ...l]) => { const m = Math.floor(l.length / 4) * 2; return !wetAt([l[m], l[m + 1]]); });
 
   // Every road's height, worked out from what it crosses.
   const up = groundFrom(hills);
