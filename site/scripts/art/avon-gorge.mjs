@@ -34,20 +34,33 @@ const ROCK = ["#6d6a64", "#837f77", "#897d71", "#9a968d"], GRASS = ["#51703d", "
 
 /** The covered road: 80 m of concrete roof with grass on it, on columns toward the river. Its corners run from the northwest one, clockwise. */
 const GALLERY = { west: [[3.5, -59], [12, -95], [20, -122], [25.5, -138.5]], east: [[24, -56], [33, -85], [41, -112], [43.5, -137.5]], road: 8.1 };
+/** The riverside road beside the cliffs, along its middle. */
+const ROADS = [[[-128, 98], [-106, 72], [-74, 39], [-57, 27], [-53, 22], [-26, -9], [-17, -21], [-5, -39], [5, -56]], [[33, -137], [40, -180], [40, -246], [42, -266], [56, -336]]];
 const PATCHES = [
   {
-    id: "saint-vincents-rocks", building: "w104254010", name: "Saint Vincent's Rocks", at: [-58, 26],
-    edge: [[-128, 178], [-112, 130], [-99, 95], [-82, 71], [-64, 50], [-47, 30], [-30, 8], [-14, -11], [0, -33], [6, -52], [8, -57.5], [25, -55], [42, -62], [54, -76], [72, -74], [100, -53], [116, -41], [116, -26], [110, -5], [106, 10], [98, 24], [70, 30], [50, 33], [46, 50], [36, 74], [14, 98], [-6, 102], [-14, 112], [-14, 140], [-30, 150], [-60, 158], [-84, 176], [-104, 184]],
+    edge: [[-128, 178], [-112, 130], [-99, 95], [-82, 71], [-64, 50], [-47, 30], [-30, 8], [-14, -11], [1, -33], [7, -44], [11.5, -54], [12, -57.5], [25, -55], [42, -62], [54, -76], [72, -74], [100, -53], [116, -41], [116, -26], [110, -5], [106, 10], [98, 22], [70, 25], [50, 24], [38, 24], [31.5, 28], [30, 38], [33, 50], [33, 62], [36, 74], [14, 98], [-6, 102], [-14, 112], [-14, 140], [-30, 150], [-60, 158], [-84, 176], [-104, 184]],
   },
   {
-    id: "saint-vincents-rocks-south", building: "w104254009", name: "Saint Vincent's Rocks", at: [47, -250], gallery: true,
+    gallery: true,
     edge: [...GALLERY.west, [43.5, -138.5], [45, -160], [46.5, -200], [47, -240], [51, -270], [57, -297], [80, -302], [108, -290], [114, -250], [116, -215], [120, -185], [122, -160], [118, -142], [106, -124], [90, -112], [86, -98], [80, -86], [64, -82], [48, -70], [38, -58], [24, -54.5]],
   },
 ];
 
+/** The two cliffs become four models, each hung from a spot at its foot, because the site pulls down whatever is lower. The site walls off everything inside a model's widest outline, unless the model has a road. So the gallery is one of its own, with a road, and no other model reaches around it. */
+const MODELS = {
+  north: { id: "saint-vincents-rocks", building: "w104254010", at: [-58, 26] },
+  middle: { id: "saint-vincents-rocks-middle", building: "w104254010", partly: true, at: [36, -90] },
+  south: { id: "saint-vincents-rocks-south", building: "w104254009", at: [47, -250] },
+  gallery: { id: "portway-gallery", building: "w104254009", partly: true, at: [23, -100], road: true },
+};
+/** Along a seam, a meter belongs to both models, so no light comes through. */
+const modelAt = ([x, y], gallery) => (gallery ? (y > -112 ? "middle" : "south") : x > 24 && y < -55 ? "middle" : "north");
+
 /** How far a spot is from an outline, in meters. */
 const apart = ([x, y], ring) => ring.reduce((least, [ax, ay], i) => { const [bx, by] = ring[(i + 1) % ring.length], dx = bx - ax, dy = by - ay, t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return min(least, hypot(x - ax - t * dx, y - ay - t * dy)); }, Infinity);
 const COVER = [...GALLERY.west, ...[...GALLERY.east].reverse()];
+/** How far a spot is from the riverside road, and how high the road is there. */
+const roadBy = ([x, y]) => { let best = { off: Infinity }; for (const l of ROADS) for (let i = 0; i + 1 < l.length; i++) { const [[ax, ay], [bx, by]] = [l[i], l[i + 1]], dx = bx - ax, dy = by - ay, t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))), q = [ax + dx * t, ay + dy * t], off = hypot(x - q[0], y - q[1]); if (off < best.off) best = { off, up: ground(...q) }; } return best; };
 
 /** Lowers the map's ground under the cliffs until it is hidden, and only as far as needed. Ground near an outline stays, because people see it beyond. */
 function sink(scene) {
@@ -58,7 +71,17 @@ function sink(scene) {
   const low = hills.low ?? 0, spots = [], floors = new Map();
   /** Never lower than the lowest ground within a step of the map's own grid. */
   const least = (k) => { if (!floors.has(k)) { const [x, y] = seat(k); let m = Infinity; for (let a = -16; a <= 16; a += 4) for (let b = -16; b <= 16; b += 4) m = min(m, ground(x + a, y + b)); floors.set(k, m - 1 - low); } return floors.get(k); };
-  for (let k = 0; k < up.length; k++) { const q = seat(k); if (abs(q[0]) < 200 && abs(q[1]) < 330 && inside(q, COVER) && mayMove(k)) up[k] = min(up[k], GALLERY.road - 0.4 - low); }
+  // Beside the road, the slopes between two spots of the map's grid would tilt it. Every spot of the grid that a cliff hides, within one step of the road, comes down to the road's own height.
+  for (let k = 0; k < up.length; k++) {
+    const q = seat(k);
+    if (abs(q[0]) > 200 || abs(q[1]) > 350) continue;
+    const hidden = PATCHES.some(({ edge }) => inside(q, edge)), under = inside(q, COVER) ? 0 : apart(q, COVER), road = roadBy(q);
+    if (under < 19 && hidden) up[k] = min(up[k], GALLERY.road - low);
+    else if (under < 6) up[k] = GALLERY.road - low;
+    if (road.off < 25 && hidden) up[k] = min(up[k], road.up - low);
+    // The riverbank starts beyond the road's outer edge, not in its middle.
+    else if (road.off < 13 && !hidden) up[k] = max(up[k], road.up - 0.4 - low);
+  }
   for (const { edge } of PATCHES) for (let x = -130; x < 125; x += 2) for (let y = -302; y < 186; y += 2) if (inside([x, y], edge) && !inside([x, y], COVER) && apart([x, y], edge) > 3) spots.push([x, y, ground(x, y) - 0.4 - low]);
   for (let turn = 0; turn < 60; turn++) for (const [x, y, most] of spots) {
     const c = (x + ox + half) / cell, r = (half - y - oy) / cell, i = floor(c), j = floor(r), u = c - i, v = r - j, k = j * across + i, four = [[k, (1 - u) * (1 - v)], [k + 1, u * (1 - v)], [k + across, (1 - u) * v], [k + across + 1, u * v]], over = four.reduce((s, [q, w]) => s + up[q] * w, 0) - most;
@@ -70,21 +93,25 @@ function sink(scene) {
   return { ...scene, hills: { ...hills, steps: Array.from(up, (v) => { const now = round(v * 10), d = now - was; was = now; return d; }) } };
 }
 
-function draw({ edge, at, gallery }, land) {
-  const g = shape(), normals = new Map(), base = land(at), low = [edge.reduce((m, p) => min(m, p[0]), 1e9) - 2, edge.reduce((m, p) => min(m, p[1]), 1e9) - 2].map(floor), wide = 262, long = 495, grid = new Array(wide * long).fill(null);
+const drawn = Object.fromEntries(Object.entries(MODELS).map(([k, { at, road }]) => [k, { g: shape(), normals: new Map(), at, base: 0, road }]));
+function draw({ edge, gallery }, land) {
+  const low = [edge.reduce((m, p) => min(m, p[0]), 1e9) - 2, edge.reduce((m, p) => min(m, p[1]), 1e9) - 2].map(floor), wide = 262, long = 495, grid = new Array(wide * long).fill(null);
   for (let j = 0; j < long; j++) for (let i = 0; i < wide; i++) {
     const x = low[0] + i, y = low[1] + j;
     if (!inside([x, y], edge)) continue;
     const covered = gallery && inside([x, y], COVER), d = apart([x, y], edge), slope = [ground(x + 1, y) - ground(x - 1, y), ground(x, y + 1) - ground(x, y - 1)].map((v) => v / 2), steep = hypot(...slope), h = ground(x, y), green = max(0, leaves(x, y) - max(0, steep - 0.6) * 1.1), stone = max(0, min(1, (steep - 0.75) / 0.5)) * (green > 1.6 ? 0.35 : 1);
-    let top = h + (covered ? 0 : min(4.2, green * 0.8) * min(1, d / 6)) + (stone < 0.3 ? 0.12 : 0);
+    const h2 = covered ? max(h, GALLERY.road + 6) : h;
+    let top = h2 + (covered ? 0 : min(steep > 0.6 ? 4.2 : 1.1, green * 0.8) * min(1, d / 6)) + (stone < 0.3 ? 0.12 : 0);
     // The outermost meters dive under the map's own ground, and nothing in between lets that ground through.
     const under = land([x, y]);
-    if (!covered) { if (d > 2.5) top = max(top, under + 0.15); top = mix(under - 1.4, top, min(1, d / 2.5)); }
+    if (!covered) { if (d > 2.5) top = max(top, under + 0.15); top = mix(min(under, h) - 1.4, top, min(1, d / 2.5)); }
     // The bridge brings its own ground from its east abutment on.
     if (byBridge(x, y) && x > 58) top = h - 3;
-    grid[j * wide + i] = { p: [x, y, top], stone, green };
+    grid[j * wide + i] = { p: [x, y, top], stone, green, covered };
   }
-  const at3 = ([x, y, h]) => [x - at[0], h - base, -(y - at[1])], put = (mat, three, smooth) => { g.tri(mat, ...three.map((q) => at3(q.p))); if (smooth) { if (!normals.has(mat)) normals.set(mat, []); normals.get(mat).push(...three.flatMap((q) => q.n)); } };
+  const spotIn = ({ at, base }) => ([x, y, h]) => [x - at[0], h - base, -(y - at[1])], at3 = spotIn({ at: [0, 0], base: 0 });
+  let into;
+  const put = (mat, three, smooth) => { const { g, normals } = into; g.tri(mat, ...three.map((q) => spotIn(into)(q.p))); if (smooth) { if (!normals.has(mat)) normals.set(mat, []); normals.get(mat).push(...three.flatMap((q) => q.n)); } };
   for (let j = 0; j < long; j++) for (let i = 0; i < wide; i++) {
     const q = grid[j * wide + i];
     if (!q) continue;
@@ -108,15 +135,16 @@ function draw({ edge, at, gallery }, land) {
     const [a, b, c, d] = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => grid[(j + v) * wide + i + u]);
     // Cut along the shorter diagonal, so a ledge isn't sawn into teeth.
     const turn = a && b && c && d && abs(a.p[2] - c.p[2]) > abs(b.p[2] - d.p[2]);
-    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean)) paint(t);
+    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean)) { const [x, y] = [0, 1].map((k) => (t[0].p[k] + t[1].p[k] + t[2].p[k]) / 3); for (const k of new Set(t.every((q) => q.covered) ? ["gallery"] : [-1, 1].map((d) => modelAt([x + d, y + d], gallery)))) { into = drawn[k]; paint(t); } }
   }
   if (gallery) {
-    const CONCRETE = "concrete #a7a297", DIM = "concrete #6d6a64", TAR = "concrete #55575a", flat = ([x, y], h) => at3([x, y, h]), roof = ([x, y]) => ground(x, y) + 0.05, H = GALLERY.road, line = (l, n) => { const long = l.slice(1).map((q, i) => hypot(q[0] - l[i][0], q[1] - l[i][1])), all = long.reduce((s, v) => s + v, 0); return Array.from({ length: n + 1 }, (_, k) => { let s = (all * k) / n, i = 0; while (i < long.length - 1 && s > long[i]) s -= long[i++]; const t = min(1, s / long[i]); return [0, 1].map((j) => mix(l[i][j], l[i + 1][j], t)); }); };
+    const { g, at, base } = drawn.gallery;
+    const CONCRETE = "concrete #a7a297", DIM = "concrete #6d6a64", TAR = "concrete #55575a", flat = ([x, y], h) => spotIn(drawn.gallery)([x, y, h]), roof = ([x, y]) => ground(x, y) + 0.05, H = GALLERY.road, line = (l, n) => { const long = l.slice(1).map((q, i) => hypot(q[0] - l[i][0], q[1] - l[i][1])), all = long.reduce((s, v) => s + v, 0); return Array.from({ length: n + 1 }, (_, k) => { let s = (all * k) / n, i = 0; while (i < long.length - 1 && s > long[i]) s -= long[i++]; const t = min(1, s / long[i]); return [0, 1].map((j) => mix(l[i][j], l[i + 1][j], t)); }); };
     const n = 16, west = line(GALLERY.west, n), east = line(GALLERY.east, n), rim = west.map((q, i) => max(H + 6.4, min(H + 8.6, roof([mix(q[0], east[i][0], 0.35), mix(q[1], east[i][1], 0.35)]))));
     const face = (mat, a, b, l0, l1, h0, h1) => { g.quad(mat, flat(a, l0), flat(b, l1), flat(b, h1), flat(a, h0)); };
     for (let i = 0; i < n; i++) {
       const [a, b, c, d] = [west[i], west[i + 1], east[i + 1], east[i]];
-      g.quad(TAR, flat(a, H + 0.12), flat(b, H + 0.12), flat(c, H + 0.12), flat(d, H + 0.12));
+      g.quad(TAR, flat(a, H + 0.06), flat(b, H + 0.06), flat(c, H + 0.06), flat(d, H + 0.06));
       g.quad(DIM, flat(d, H + 5.4), flat(c, H + 5.4), flat(b, H + 5.4), flat(a, H + 5.4));
       face(DIM, d, c, H, H, H + 5.6, H + 5.6);
       face(CONCRETE, b, a, H + 5.2, H + 5.2, rim[i + 1] + 0.7, rim[i] + 0.7);
@@ -125,21 +153,26 @@ function draw({ edge, at, gallery }, land) {
       g.quad(`grass ${GRASS[1]}`, flat(a, rim[i] + 0.3), flat(b, rim[i + 1] + 0.3), flat(f, roof(f)), flat(e, roof(e)));
     }
     for (const [a, d] of [[west[0], east[0]], [east[n], west[n]]]) { const r = max(roof(a), roof(d), H + 7) + 0.6; face(CONCRETE, a, d, H + 5.2, H + 5.2, r, r); }
+    // The hill closes the north end, except where the road goes in.
+    { const a = [0, 1].map((j) => mix(west[0][j], east[0][j], 0.45)); face(DIM, a, east[0], H - 0.5, H - 0.5, H + 5.6, H + 5.6); face(DIM, east[0], a, H - 0.5, H - 0.5, H + 5.6, H + 5.6); }
     for (let i = 0; i <= n; i++) for (const [q, w] of i % n ? [[west[i], 0.7]] : [[west[i], 1.2], [east[i], 1.6]]) g.box(CONCRETE, q[0] - at[0], -(q[1] - at[1]), w, w, H - 1 - base, H + 5.4 - base);
   }
-  return { sets: g.sets, normals };
 }
 
 const scene = sink(read("scene.json")), low = scene.hills.low ?? 0, under = groundFrom(scene.hills), land = (q) => under(toMap(q)) + low;
 save("scene.json", scene);
+// A model with a road stands 0.2 m below it, and the others on the ground at their own spot.
+for (const m of Object.values(drawn)) m.base = m.road ? GALLERY.road - 0.2 : land(m.at);
+for (const patch of PATCHES) draw(patch, land);
 const dir = mkdtempSync(join(tmpdir(), "gorge-"));
 try {
-  for (const patch of PATCHES) {
-    const file = join(dir, `${patch.id}.glb`);
-    writeFileSync(file, glb(draw(patch, land)));
+  for (const [k, { id, building, partly, at, road }] of Object.entries(MODELS)) {
+    const file = join(dir, `${id}.glb`), { g, normals } = drawn[k];
+    writeFileSync(file, glb({ sets: g.sets, normals }));
     await addLandmark(folder, file, {
-      id: patch.id, name: patch.name, building: patch.building, at: spot(patch.at), by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
-      notes: `Drawn in code by site/scripts/art/avon-gorge.mjs. Every meter of the Environment Agency's laser scan is a corner, so ledges, gullies and bushes are where they really are. The beds in the rock and all colors are estimated from openly licensed photos.${patch.gallery ? " So are the columns of the gallery over the road, whose roof is in the scan." : ""}`,
+      id, name: "Saint Vincent's Rocks", building, partly, at: spot(at), by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      ...(road && { road: { height: GALLERY.road - low, width: 12, ends: [spot([7, -60]), spot([33, -137])] } }),
+      notes: `Drawn in code by site/scripts/art/avon-gorge.mjs. Every meter of the Environment Agency's laser scan is a corner, so ledges, gullies and bushes are where they really are. The beds in the rock and all colors are estimated from openly licensed photos.${road ? " So are the columns of this gallery over the road, whose roof is in the scan." : ""}`,
     }, console.log);
   }
 } finally { rmSync(dir, { recursive: true }); }

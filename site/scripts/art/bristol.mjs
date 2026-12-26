@@ -27,7 +27,8 @@ function windows(f, axis, at, out, from, to, count, wide, base, top, pane = "#4b
 }
 
 const MAKE = {
-  /** Only its height, because cabot-tower.mjs draws it. */
+  /** Only their heights, because clifton-bridge.mjs and cabot-tower.mjs draw them. */
+  w511802239: () => ({ name: "Clifton Suspension Bridge", height: 101, source: "https://en.wikipedia.org/wiki/Clifton_Suspension_Bridge", notes: "331 ft (101 m) from high water to the top of the towers, which stand 26 m above the road." }),
   w22751075: () => ({ name: "Cabot Tower", height: 32, source: "https://en.wikipedia.org/wiki/Cabot_Tower,_Bristol" }),
   /** Bristol's tallest church: a long clerestory between lower aisles, a cross-shaped middle, and a tower with a stone spire on its northwest corner. */
   w15718953() {
