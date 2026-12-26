@@ -9,7 +9,7 @@
 // the loop is found exactly, and gives way in this order: smoothness, neighbors, steepness, and a crossing only when nothing else is left.
 
 /** How wide each kind of road is drawn, in meters. */
-export const ROADS = { motorway: 16, trunk: 14, primary: 13, secondary: 11, tertiary: 9, residential: 6, unclassified: 6, living_street: 5, pedestrian: 5, motorway_link: 7, trunk_link: 7, primary_link: 7, secondary_link: 7, tertiary_link: 7 };
+export const ROADS = { motorway: 16, trunk: 14, primary: 13, secondary: 11, tertiary: 9, residential: 6, unclassified: 6, living_street: 5, pedestrian: 5, access: 5, motorway_link: 7, trunk_link: 7, primary_link: 7, secondary_link: 7, tertiary_link: 7 };
 /** Roads at least this wide have traffic, so the map keeps which of them are one-way. */
 export const BUSY = 9;
 /** Which way traffic goes on a road: 1 along its line, -1 against it, and 0 for both ways. A roundabout and a motorway are one-way unless the map says otherwise. */
