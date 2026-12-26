@@ -12,11 +12,16 @@ export type Corner = { name: string; line: Point[]; /** Half the street's own wi
 export type Plate = { name: string; x: number; y: number; z: number; nx: number; nz: number; wide: number };
 
 // A little larger than the real ones, which are up to 1 m wide and 50 cm high, so they can be read from the middle of the street.
-const TALL = 0.56, UP = 3.1, SEEN = 60, ALONG = 14, CELL = 40, COLS = 4, W = 512, H = 168;
+const TALL = 0.56, UP = 3.1, SEEN = 60, ALONG = 14, CELL = 40, COLS = 4, W = 512, H = 168, LONG = 16;
 const KIND = /^(RUE|BOULEVARD|AVENUE|PLACE|PASSAGE|IMPASSE|QUAI|SQUARE|COUR|VILLA|ALLÉE|CITÉ|GALERIE|PONT|RUELLE|SENTIER|CHEMIN)\s+(.+)$/;
-/** The kind of street goes on its own line, over the name. */
-export const wordsOf = (name: string) => { const all = name.toLocaleUpperCase("fr"), m = KIND.exec(all); return m ? [m[1], m[2]] : ["", all]; };
-const widthOf = (name: string) => Math.min(1.68, Math.max(0.95, 0.3 + wordsOf(name)[1].length * 0.085));
+/** The kind of street goes on its own line, over the name. A long name takes two lines, cut where they come out most alike. */
+export const wordsOf = (name: string) => {
+  const all = name.toLocaleUpperCase("fr"), m = KIND.exec(all), [kind, own] = m ? [m[1], m[2]] : ["", all];
+  if (own.length <= LONG) return [kind, own];
+  const longest = (i: number) => Math.max(i, own.length - i - 1), cut = [...own].reduce((best, c, i) => (c === " " && longest(i) < longest(best) ? i : best), 0);
+  return cut ? [kind, own.slice(0, cut), own.slice(cut + 1)] : [kind, own];
+};
+const widthOf = (name: string) => { const [, ...lines] = wordsOf(name); return Math.min(1.68, Math.max(0.95, 0.3 + Math.max(...lines.map((l) => l.length)) * (lines.length > 1 ? 0.07 : 0.085))); };
 
 /** Both sides of every street with a name, where it meets another one. */
 export function cornersOf(roads: Road[], { list, roads: named }: StreetNames): Corner[] {
@@ -76,15 +81,16 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], names:
   let lastX = Infinity, lastZ = 0, lastWalls: Solid[] | undefined, todo: Corner[] = [], around: Corner[] = [], settled = true;
 
   const paint = (renderer: THREE.WebGLRenderer, { name, wide }: Plate, k: number) => {
-    const scale = H / TALL, w = wide * scale, [kind, own] = wordsOf(name), font = (n: number) => (pen.font = `700 ${n}px "Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif`);
+    const scale = H / TALL, w = wide * scale, [kind, ...lines] = wordsOf(name), font = (n: number) => (pen.font = `700 ${n}px "Avenir Next Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif`);
     pen.fillStyle = "#1d5a3c"; pen.fillRect(0, 0, W, H);
     pen.fillStyle = "#f4f4ee"; pen.fillRect(11, 11, w - 22, H - 22);
     pen.fillStyle = "#17439b"; pen.fillRect(14, 14, w - 28, H - 28);
     pen.fillStyle = "#ffffff"; pen.textAlign = "center"; pen.textBaseline = "middle";
-    let size = 62;
-    while (size > 20 && (font(size), pen.measureText(own).width > w - 52)) size -= 2;
-    font(size); pen.fillText(own, w / 2, kind ? H * 0.64 : H / 2 + 3);
-    if (kind) { font(40); pen.fillText(kind, w / 2, H * 0.3); }
+    const two = lines.length > 1;
+    let size = two ? 48 : 62;
+    while (size > 20 && (font(size), Math.max(...lines.map((l) => pen.measureText(l).width)) > w - 52)) size -= 2;
+    font(size); lines.forEach((l, i) => pen.fillText(l, w / 2, two ? H * (kind ? [0.5, 0.79] : [0.33, 0.69])[i] : kind ? H * 0.64 : H / 2 + 3));
+    if (kind) { font(two ? 32 : 40); pen.fillText(kind, w / 2, H * (two ? 0.235 : 0.3)); }
     page.needsUpdate = true;
     renderer.initTexture(sheet);
     renderer.copyTextureToTexture(page, sheet, null, new THREE.Vector2((k % COLS) * W, Math.floor(k / COLS) * H));

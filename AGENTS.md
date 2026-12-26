@@ -63,7 +63,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run beaches -- places/us/honolulu` | Read a place's sandy beaches again. `npm run new` already does this |
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
-| `npm run street-names -- places/fr/paris` | Work out which street is which from the addresses on the map, for the plates on corners. Only for a city with `plates` in its file in `builder/cities/`. Run it again after `npm run roads` |
+| `npm run street-names -- places/fr/paris` | Read a place's street names again from the city's own register, for the plates on corners. Only for a city with `plates` in its file in `builder/cities/`. Run it again after `npm run roads` |
 | `npm run about -- places/us/boston` | Read what the building panel says again: addresses, opening hours, websites and official records. `npm run new` already does this |
 | `npm run sights -- places/us/yosemite` | Read the pages of a park's peaks, waterfalls and other named spots again. `npm run new` already does this for parks |
 | `npm run tree-shapes -- places/us/new-york` | Give each tree the shape of its species, such as a palm or a column, from the city's own list or OpenStreetMap, and change nothing else. `npm run new` already does this. Run it again after `npm run measure` |

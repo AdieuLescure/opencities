@@ -1,29 +1,30 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { namesOf, sameStreet, streetIn } from "../src/builder/street-names.mjs";
+import { namesOf } from "../src/builder/street-names.mjs";
 import { groundOf } from "../src/engine/hills.ts";
 import { solidsOf } from "../src/engine/pick.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { cornersOf, mount, wordsOf } from "../src/engine/explore/plates.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 
-test("the street in an address", () => {
-  assert.equal(streetIn("12 bis Rue des Rosiers"), "Rue des Rosiers");
-  assert.equal(streetIn("4-6 Rue de l’Hôtel Saint-Paul"), "Rue de l'Hôtel Saint-Paul");
-  for (const a of [undefined, "", "Voie B/4", "Simon le Franc", "12, Rue X, 75004 Paris"]) assert.equal(streetIn(a), null, a);
-  assert.equal(sameStreet("Rue des Blancs-Manteaux"), sameStreet("rue des blancs manteaux"));
-  assert.equal(sameStreet("Rue Jacques Cœur"), sameStreet("Rue Jacques Coeur"));
-});
-test("a street gets a name only when its addresses agree", () => {
-  // In half meters: one street in three pieces, and one across it.
-  const roads = [[6, 0, 0, 200, 0], [6, 200, 0, 400, 0], [6, 400, 0, 600, 0], [6, 200, -300, 200, 0]], on = (street, ...xs) => xs.map((x) => ({ at: [x, 14], street }));
-  const names = (list) => Object.fromEntries(namesOf(roads, list));
-  assert.deepEqual(names([...on("Rue A", 60, 80, 100), ...on("Rue A", 500, 520)]), { 0: "Rue A", 1: "Rue A", 2: "Rue A" }, "the piece between has it too");
-  assert.deepEqual(names(on("Rue A", 80)), {}, "one address isn't enough");
-  assert.deepEqual(names([...on("Rue A", 60, 80), ...on("Rue B", 90, 100)]), {}, "they disagree");
+test("a piece of street has the name of the ground it lies on", () => {
+  // In half meters: one street in two pieces, one across it, and a path beside them.
+  const roads = [[6, 0, 0, 200, 0], [6, 200, 0, 400, 0], [6, 200, -300, 200, 0], [3, 0, 100, 300, 100]], box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  const a = { name: "Rue A", areas: [[box(0, -12, 190, 12)], [box(210, -12, 400, 12)]] }, b = { name: "Rue B", areas: [[box(188, -300, 212, 12)]] };
+  const names = (streets, within) => Object.fromEntries(namesOf(roads, streets, within));
+  assert.deepEqual(names([a, b]), { 0: "Rue A", 1: "Rue A", 2: "Rue B" });
+  assert.deepEqual(names([a, b], (line) => line[0][0] === 0), { 0: "Rue A" }, "only the part of the city that has plates");
+  assert.deepEqual(names([{ name: "Rue C", areas: [[box(-10, -12, 60, 12)]] }]), {}, "a corner of it isn't enough");
+  assert.deepEqual(names([{ name: "Place D", areas: [[box(-50, -50, 450, 50), box(-10, -20, 410, 20)]] }]), {}, "a hole isn't part of the ground");
+  assert.deepEqual(names([a, { ...a, name: "Passage A" }]), {}, "two names for the same ground");
 });
 test("the kind of street has its own line", () => { assert.deepEqual(wordsOf("Rue des Écouffes"), ["RUE", "DES ÉCOUFFES"]); assert.deepEqual(wordsOf("Broadway"), ["", "BROADWAY"]); });
+test("a long name takes two lines", () => {
+  assert.deepEqual(wordsOf("Rue des Hospitalières Saint-Gervais"), ["RUE", "DES HOSPITALIÈRES", "SAINT-GERVAIS"]);
+  assert.deepEqual(wordsOf("Rue Vieille du Temple"), ["RUE", "VIEILLE", "DU TEMPLE"]);
+  assert.deepEqual(wordsOf("Rue Constantinopolitaine"), ["RUE", "CONSTANTINOPOLITAINE"], "one word stays whole");
+});
 test("no plates where nothing meets", () => {
   const names = { list: ["Rue A"], roads: [[0, 0, 0, 200, 0], [0, 200, 0, 400, 0]] };
   assert.equal(cornersOf([[6, 0, 0, 200, 0], [6, 200, 0, 400, 0]], names).length, 0);

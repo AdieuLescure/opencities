@@ -68,7 +68,7 @@ export async function addStreet(folder, say, { extract } = {}) {
     const { raised, buried } = liftedFrom(await ask(['["building"]["layer"]', '["building"]["min_height"]', '["building"]["building:min_level"]', '["building"="bridge"]', '["building"]["bridge"]', '["building"]["location"="underground"]'], "tags"));
     const about = { source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone: timeZoneAt(lat, lon), raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
     writeStreet(folder, { ...about, shops });
-    if (platesIn(place)) addStreetNames(folder, say);
+    if (platesIn(place)) await addStreetNames(folder, say);
     const up = Object.keys(about.raised).length;
     say(`Street level: ${shops.length} shops and restaurants, ${shops.filter((s) => s.hours).length} with opening hours, and ${up === 1 ? "1 building that stands" : `${up} buildings that stand`} above the street.`);
   } catch (e) { missing = true; say(`Shops for street level couldn't be read: ${e.message}`); }
