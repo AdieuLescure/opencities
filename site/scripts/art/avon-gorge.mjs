@@ -7,7 +7,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EMPTY, heights } from "../../../packages/opencities/src/builder/england.mjs";
 import { inside, METERS } from "../../../packages/opencities/src/builder/geo.mjs";
-import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
+import { lightShape } from "../../../packages/opencities/src/builder/detail.mjs";
+import { readGlb } from "../../../packages/opencities/src/builder/glb.mjs";
+import { addLandmark, addToScene, saveModel } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { cross, glb, mix, shape, sub, unit } from "./tools.mjs";
 
 const { PI, cos, sin, floor, hypot, max, min, round, abs } = Math;
@@ -54,6 +56,20 @@ const MODELS = {
 };
 /** Along a seam, a meter belongs to both models, so no light comes through. */
 const modelAt = ([x, y], gallery) => (gallery ? (y > -112 ? "middle" : "south") : x > 24 && y < -55 ? "middle" : "north");
+
+/** What covers a spot, seen from above: how steep it is, how high the bushes are, and how much of it is bare rock. */
+const coverAt = (x, y) => { const steep = hypot(ground(x + 1, y) - ground(x - 1, y), ground(x, y + 1) - ground(x, y - 1)) / 2, green = max(0, leaves(x, y) - max(0, steep - 0.6) * 1.1); return { steep, green, stone: max(0, min(1, (steep - 0.75) / 0.5)) * (green > 1.6 ? 0.35 : 1) }; };
+/** Limestone lies in beds that tilt toward the southeast. Harder ones stand out, and cracks run down between blocks. */
+const bedAt = ([x, y, h]) => h * 0.62 + x * 0.16 - y * 0.2;
+const colorAt = (mid, green, stone) => {
+  const [x, y, h] = mid, patchy = noise(x * 0.11, y * 0.11, h * 0.08);
+  if (green > 1.3 + 1.2 * patchy) return `grass ${SCRUB[round(noise(x * 0.16, y * 0.16, 9))]}`;
+  if (stone > 0.45 + 0.3 * (patchy - 0.5)) return `cliff ${ROCK[max(0, min(3, floor((noise(bedAt(mid) * 0.5, x * 0.03, y * 0.03) * 0.55 + noise(x * 0.1, y * 0.1, h * 0.1) * 0.45 - 0.24) * 7.5)))]}`;
+  return `grass ${GRASS[round(noise(x * 0.07, y * 0.07, 3))]}`;
+};
+
+/** The light version is made this many times too large and then shrunk, so it stays this much closer to the real ground. */
+const FINER = 2;
 
 /** How far a spot is from an outline, in meters. */
 const apart = ([x, y], ring) => ring.reduce((least, [ax, ay], i) => { const [bx, by] = ring[(i + 1) % ring.length], dx = bx - ax, dy = by - ay, t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))); return min(least, hypot(x - ax - t * dx, y - ay - t * dy)); }, Infinity);
@@ -103,21 +119,20 @@ function sink(scene) {
   return { ...scene, hills: { ...hills, steps: Array.from(up, (v) => { const now = round(v * 10), d = now - was; was = now; return d; }) } };
 }
 
-const drawn = Object.fromEntries(Object.entries(MODELS).map(([k, { at, road }]) => [k, { g: shape(), normals: new Map(), at, base: 0, road }]));
+const drawn = Object.fromEntries(Object.entries(MODELS).map(([k, { at, road }]) => [k, { g: shape(), plain: shape(), normals: new Map(), at, base: 0, road }]));
 function draw({ edge, gallery }, land) {
   const low = [edge.reduce((m, p) => min(m, p[0]), 1e9) - 2, edge.reduce((m, p) => min(m, p[1]), 1e9) - 2].map(floor), wide = 262, long = 495, grid = new Array(wide * long).fill(null);
   for (let j = 0; j < long; j++) for (let i = 0; i < wide; i++) {
     const x = low[0] + i, y = low[1] + j;
     if (!inside([x, y], edge)) continue;
-    const covered = gallery && inside([x, y], COVER), d = apart([x, y], edge), slope = [ground(x + 1, y) - ground(x - 1, y), ground(x, y + 1) - ground(x, y - 1)].map((v) => v / 2), steep = hypot(...slope), h = ground(x, y), green = max(0, leaves(x, y) - max(0, steep - 0.6) * 1.1), stone = max(0, min(1, (steep - 0.75) / 0.5)) * (green > 1.6 ? 0.35 : 1);
-    const h2 = covered ? max(h, GALLERY.road + 6) : h;
-    let top = h2 + (covered ? 0 : min(steep > 0.6 ? 4.2 : 1.1, green * 0.8) * min(1, d / 6)) + (stone < 0.3 ? 0.12 : 0);
-    // The outermost meters dive under the map's own ground, and nothing in between lets that ground through.
-    const under = land([x, y]);
-    if (!covered) { if (d > 2.5) top = max(top, under + 0.15); const flat = steep < 0.5; top = mix(min(under, h) - (flat ? 0.4 : 1.4), top, min(1, d / (flat ? 4 : 2.5))); }
-    // The bridge brings its own ground from its east abutment on.
-    if (byBridge(x, y) && x > 58) top = h - 3;
-    grid[j * wide + i] = { p: [x, y, top], stone, green, covered };
+    const covered = gallery && inside([x, y], COVER), d = apart([x, y], edge), { steep, green, stone } = coverAt(x, y), h = ground(x, y);
+    // The outermost meters dive under the map's own ground, and nothing in between lets that ground through. The bridge brings its own ground from its east abutment on.
+    const under = land([x, y]), flat = steep < 0.5, topWith = (bush) => {
+      if (byBridge(x, y) && x > 58) return h - 3;
+      const top = (covered ? max(h, GALLERY.road + 6) : h) + bush + (stone < 0.3 ? 0.12 : 0);
+      return covered ? top : mix(min(under, h) - (flat ? 0.4 : 1.4), d > 2.5 ? max(top, under + 0.15) : top, min(1, d / (flat ? 4 : 2.5)));
+    }, top = topWith(covered ? 0 : min(steep > 0.6 ? 4.2 : 1.1, green * 0.8) * min(1, d / 6));
+    grid[j * wide + i] = { p: [x, y, top], walked: h > 70 ? [x, y, topWith(0)] : [x, y, top], stone, green, covered };
   }
   const spotIn = ({ at, base }) => ([x, y, h]) => [x - at[0], h - base, -(y - at[1])], at3 = spotIn({ at: [0, 0], base: 0 });
   let into;
@@ -128,24 +143,20 @@ function draw({ edge, gallery }, land) {
     const near = (a, b) => grid[(j + b) * wide + i + a] ?? q, e = sub(at3(near(1, 0).p), at3(near(-1, 0).p)), n = sub(at3(near(0, 1).p), at3(near(0, -1).p));
     q.n = unit(cross(e, n));
   }
-  /** Limestone lies in beds that tilt toward the southeast. Harder ones stand out, and cracks run down between blocks. */
-  const bedAt = ([x, y, h]) => h * 0.62 + x * 0.16 - y * 0.2;
   const weathered = (q) => { const [x, y, h] = q.p, l = hypot(q.n[0], q.n[2]) || 1, bed = bedAt(q.p), out = q.stone * 1.9 * (noise(bed * 0.95, x * 0.06, y * 0.06) * 0.6 + noise(x * 0.31, y * 0.31, h * 0.16) * 0.4 - 0.42); return [x + (q.n[0] / l) * out, y - (q.n[2] / l) * out, h]; };
   const between = (a, b) => ({ p: a.p.map((v, k) => (v + b.p[k]) / 2), n: unit(a.n.map((v, k) => v + b.n[k])), stone: (a.stone + b.stone) / 2, green: (a.green + b.green) / 2 }), farApart = (a, b) => hypot(...sub(a.p, b.p));
   const paint = (t) => {
     // On a cliff, a meter of ground is several meters of rock. Long sides are halved, so ledges show there too.
     const sides = [0, 1, 2].map((k) => farApart(t[k], t[(k + 1) % 3])), k = sides.indexOf(max(...sides)), stony = (t[0].stone + t[1].stone + t[2].stone) / 3;
     if (sides[k] > 2.1) { const [a, b, c] = [t[k], t[(k + 1) % 3], t[(k + 2) % 3]], m = between(a, b); paint([a, m, c]); paint([m, b, c]); return; }
-    const mid = [0, 1, 2].map((j) => (t[0].p[j] + t[1].p[j] + t[2].p[j]) / 3), [x, y, h] = mid, green = (t[0].green + t[1].green + t[2].green) / 3, patchy = noise(x * 0.11, y * 0.11, h * 0.08), three = t.map((q) => ({ p: weathered(q), n: q.n }));
-    if (green > 1.3 + 1.2 * patchy) put(`grass ${SCRUB[round(noise(x * 0.16, y * 0.16, 9))]}`, three, true);
-    else if (stony > 0.45 + 0.3 * (patchy - 0.5)) put(`cliff ${ROCK[max(0, min(3, floor((noise(bedAt(mid) * 0.5, x * 0.03, y * 0.03) * 0.55 + noise(x * 0.1, y * 0.1, h * 0.1) * 0.45 - 0.24) * 7.5)))]}`, three);
-    else put(`grass ${GRASS[round(noise(x * 0.07, y * 0.07, 3))]}`, three, true);
+    const mid = [0, 1, 2].map((j) => (t[0].p[j] + t[1].p[j] + t[2].p[j]) / 3), mat = colorAt(mid, (t[0].green + t[1].green + t[2].green) / 3, stony);
+    put(mat, t.map((q) => ({ p: weathered(q), n: q.n })), mat.startsWith("grass"));
   };
   for (let j = 0; j + 1 < long; j++) for (let i = 0; i + 1 < wide; i++) {
     const [a, b, c, d] = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => grid[(j + v) * wide + i + u]);
     // Cut along the shorter diagonal, so a ledge isn't sawn into teeth.
     const turn = a && b && c && d && abs(a.p[2] - c.p[2]) > abs(b.p[2] - d.p[2]);
-    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean)) { const [x, y] = [0, 1].map((k) => (t[0].p[k] + t[1].p[k] + t[2].p[k]) / 3); for (const k of new Set(t.every((q) => q.covered) ? ["gallery"] : [-1, 1].map((d) => modelAt([x + d, y + d], gallery)))) { into = drawn[k]; paint(t); } }
+    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean)) { const [x, y] = [0, 1].map((k) => (t[0].p[k] + t[1].p[k] + t[2].p[k]) / 3); for (const k of new Set(t.every((q) => q.covered) ? ["gallery"] : [-1, 1].map((d) => modelAt([x + d, y + d], gallery)))) { into = drawn[k]; paint(t); if (k !== "gallery") into.plain.tri("grass #51703d", ...t.map((q) => spotIn(into)(q.walked).map((v) => v * FINER))); } }
   }
   if (gallery) {
     const { g, at, base } = drawn.gallery;
@@ -160,7 +171,7 @@ function draw({ edge, gallery }, land) {
       face(CONCRETE, b, a, H + 5.2, H + 5.2, rim[i + 1] + 0.7, rim[i] + 0.7);
       // A strip of roof between the edge and the scan's own grass.
       const [e, f] = [[a, d], [b, c]].map(([p, q]) => [0, 1].map((j) => mix(p[j], q[j], 0.16)));
-      g.quad(`grass ${GRASS[1]}`, flat(a, rim[i] + 0.3), flat(b, rim[i + 1] + 0.3), flat(f, roof(f)), flat(e, roof(e)));
+      g.quad(`grass ${GRASS[1]}`, flat(a, rim[i] + 0.3), flat(b, rim[i + 1] + 0.3), flat(f, max(H + 6, roof(f))), flat(e, max(H + 6, roof(e))));
     }
     for (const [a, d] of [[west[0], east[0]], [east[n], west[n]]]) { const r = max(roof(a), roof(d), H + 7) + 0.6; face(CONCRETE, a, d, H + 5.2, H + 5.2, r, r); }
     // The hill closes the north end, except where the road goes in.
@@ -183,10 +194,23 @@ try {
   for (const [k, { id, building, partly, at, road }] of Object.entries(MODELS)) {
     const file = join(dir, `${id}.glb`), { g, normals } = drawn[k];
     writeFileSync(file, glb({ sets: g.sets, normals }));
-    await addLandmark(folder, file, {
+    const model = await addLandmark(folder, file, {
       id, name: "Saint Vincent's Rocks", building, partly, at: spot(at), by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
       ...(road && { road: { height: GALLERY.road - low, width: 12, ends: [spot([7, -60]), spot([33, -137])] } }),
       notes: `Drawn in code by site/scripts/art/avon-gorge.mjs. Every meter of the Environment Agency's laser scan is a corner, so ledges, gullies and bushes are where they really are. The beds in the rock and all colors are estimated from openly licensed photos.${road ? " So are the columns of this gallery over the road, whose roof is in the scan." : ""}`,
     }, console.log);
+    if (road) continue;
+    // People stand on the light version, even while the detailed one shows. Made from many colors, it had gaps between them, and people fell through or were thrown off the cliff. So it is made in one color, without gaps, and painted afterward. On top it has no bushes, because people can't climb them.
+    writeFileSync(file, glb({ sets: drawn[k].plain.sets, normals: new Map() }));
+    const { corners: large, faces } = await lightShape((await readGlb(readFileSync(file))).soup), sum = [0, 0, 0], whole = large.map((v, i) => round((sum[i % 3] += v) / FINER)), corners = whole.map((v, i) => v - (whole[i - 3] ?? 0)), points = [], colors = new Map();
+    for (let i = 0; i < whole.length; i += 3) points.push([whole[i] / 10 + at[0], whole[i + 2] / 10 + at[1], whole[i + 1] / 10 + drawn[k].base]);
+    for (const [, , ...f] of faces) for (let i = 0; i < f.length; i += 3) {
+      const three = f.slice(i, i + 3), mid = [0, 1, 2].map((j) => three.reduce((v, q) => v + points[q][j], 0) / 3), { green, stone } = coverAt(mid[0], mid[1]), color = colorAt(mid, green, stone).split(" ")[1];
+      if (!colors.has(color)) colors.set(color, []);
+      colors.get(color).push(...three);
+    }
+    Object.assign(model, { corners, faces: [...colors].map(([color, list]) => [color, "plain", ...list]) });
+    saveModel(folder, model);
+    save("scene.json", addToScene(read("scene.json"), model, center));
   }
 } finally { rmSync(dir, { recursive: true }); }
