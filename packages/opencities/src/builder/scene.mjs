@@ -226,7 +226,7 @@ export function includeCompleted(map, ids) {
 export const treeHeight = (e) => Math.min(30, Math.max(3, number(e.tags.height) ?? 6 + 5 * roll(e.id, 2)));
 
 /** `canopy` says whether a spot is under a treetop in the aerial photo. Without one, trees fill the mapped woods evenly. */
-export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], dryTrees = false, measured = false, canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity, overhead }) {
+export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], dryTrees = false, neatTrees = false, treeless = [], measured = false, canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity, overhead }) {
   const p = project(center), half = halfOf(reach), h = half * 2, far = reach * 2, known = knownBridges([...bridges, ...roadsOver(models)], p);
   const line = (g) => (g ?? []).filter(Boolean).map(p.to);
   // On a wide map people look from a few spots, given as [lat, lon], and not from the middle.
@@ -527,7 +527,6 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const placeTrees = planted.length && treePlacementIn(center);
   const crowns = placeTrees && planted;
   if (crowns) planted = [];
-  const fromMap = mappedTrees.length;
   // The masts and wires over a raised railway look like leaves to a laser. Only railways and the cables of bridges are decks under 4 m wide.
   const wired = new Set(planted.some((t) => t.scanned) ? decks.filter(([w]) => w < 4).flatMap(([, ...l]) => { const out = []; for (let i = 0; i + 5 < l.length; i += 3) { const d = Math.hypot(l[i + 3] - l[i], l[i + 4] - l[i + 1]); for (let s = 0; s <= d; s += 6) for (const x of [-8, 0, 8]) for (const y of [-8, 0, 8]) out.push(spot(l[i] + ((l[i + 3] - l[i]) * s) / (d || 1) + x, l[i + 1] + ((l[i + 4] - l[i + 1]) * s) / (d || 1) + y)); } return out; }) : []);
   if (everyTree) for (const e of map.ground.filter((e) => e.tags?.railway === "rail" && e.tags.tunnel !== "yes")) line(e.geometry).forEach(([x, y], i, l) => { const [u, v] = l[i + 1] ?? [x, y], d = Math.hypot(u - x, v - y); for (let s = 0; s <= d; s += 6) for (const a of [-8, 0, 8]) for (const b of [-8, 0, 8]) wired.add(spot(x + ((u - x) * s) / (d || 1) + a, y + ((v - y) * s) / (d || 1) + b)); });
@@ -535,7 +534,15 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const onRoof = planted.some((t) => t.scanned) ? withinAny([...found, ...blocks].map((b) => b.ring)) : () => false;
   const survey = spreadsTrees(center) ? planted : [];
   if (survey.length) planted = [];
-  for (const t of planted) { const at = p.to(t); if (Math.max(...at.map(Math.abs)) <= h && !(t.scanned && (onRoof(at) || wetAt(at) || wired.has(spot(...at)))) && !(dryTrees && isWet(at))) mappedTrees.push([...at, t.tall, t.shape]); }
+  // Some lists put a tree of the bank in the water, because the map draws the shore a little differently. It moves up to 3 m onto dry land, or goes. None leans over the edge of the map.
+  const isles = neatTrees ? islands.map((r) => [boxOf(r), insideOf(r)]) : [], swims = (q) => isWet(q) && !isles.some(([b, r]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && r(q)), built = neatTrees ? withinAny([...found, ...blocks].map((b) => b.ring)) : () => false;
+  const ashoreAt = (q) => { if (!swims(q)) return q; for (const far of [2, 4, 6]) for (let i = 0; i < 16; i++) { const a = (i * Math.PI) / 8, o = [Math.round(q[0] + far * Math.cos(a)), Math.round(q[1] + far * Math.sin(a))]; if (!swims(o) && !built(o)) return o; } return null; };
+  // Squares that a city keeps free of trees, as [south, west, north, east] boxes.
+  const treeFree = treeless.map(([s, w, n, e]) => [p.to({ lat: s, lon: w }), p.to({ lat: n, lon: e })].flat()), isTreeFree = ([x, y]) => treeFree.some((b) => x > Math.min(b[0], b[2]) && x < Math.max(b[0], b[2]) && y > Math.min(b[1], b[3]) && y < Math.max(b[1], b[3]));
+  const neat = (q, tall) => { if (isTreeFree(q)) return null; const at = ashoreAt(q.map(Math.round)); return at && Math.max(...at.map(Math.abs)) <= h - 4 - tall * 0.7 ? at : null; };
+  if (neatTrees) { planted = planted.flatMap((t) => { const at = neat(p.to(t), t.tall); return at ? [{ ...t, at }] : []; }); const kept = mappedTrees.flatMap(([x, y, tall, ...more]) => { const at = neat([x, y], tall); return at ? [[...at, tall, ...more]] : []; }); mappedTrees.length = 0; for (const q of kept) mappedTrees.push(q); }
+  const fromMap = mappedTrees.length;
+  for (const t of planted) { const at = t.at ?? p.to(t); if (Math.max(...at.map(Math.abs)) <= h && !(t.scanned && (onRoof(at) || wetAt(at) || wired.has(spot(...at)))) && !(dryTrees && isWet(at))) mappedTrees.push([...at, t.tall, t.shape]); }
   // The city's list and the map often hold the same tree.
   if (planted.length) { const seen = new Set(); for (let i = mappedTrees.length - 1; i >= 0; i--) { const k = spot(mappedTrees[i][0], mappedTrees[i][1]); if (i < fromMap && seen.has(k)) mappedTrees.splice(i, 1); else seen.add(k); } }
   if (planted.length) mappedTrees.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
