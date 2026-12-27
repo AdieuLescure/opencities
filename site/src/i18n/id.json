@@ -357,6 +357,7 @@
   "about.open.code": "Semua kode dan data kota terbuka untuk umum <a>di GitHub</a>.",
   "about.open.free": "Gratis dipakai, termasuk untuk proyek komersial. Siapa pun bisa mengunduh petanya, tanpa kunci dan tanpa mendaftar.",
   "about.open.change": "Siapa pun bisa mengusulkan perubahan, dan setiap perubahan bersifat publik.",
+  "about.open.build": "Pengembang dapat membangun dunia 3D mereka sendiri di atas kota mana pun dengan <a>paket opencities</a>.",
   "about.real": "Apa yang nyata",
   "about.real.map": "Garis bangunan, jalan, dan perairan berasal dari OpenStreetMap.",
   "about.real.scan": "Banyak ketinggian di empat kota pertama diukur dengan pemindaian laser publik. Sisanya berasal dari peta atau perkiraan.",
