@@ -44,8 +44,8 @@ const ledges = (f, a, b, gap) => { mould(LEDGE, f, a, b, CORNICE, 0.6, 0.5); for
 /** The parapet: a round hole in every bay, and scrolls that climb to a pillar on both sides. */
 function parapet(f, a, b, n, ends = [true, true]) {
   const step = (b - a) / n, H = step / 2, line = 19.05, T = -0.42;
-  g.wall(TOP, f, a, b, BAND, line, 0, spread(a, b, n).map((u) => g.porthole(TOP, f, u, 18.1, 0.42, 0.3, 0.3, DARK, { n: 12, splay: STONE })));
-  g.pane(TOP, f, a, b, BAND, line, 0); s.quad(TOP, f.at(b, 17.6, T), f.at(a, 17.6, T), f.at(a, line, T), f.at(b, line, T)); mould(CAP, f, a, b, BAND + 0.06, 0.26, 0.2);
+  g.wall(TOP, f, a, b, BAND, line, 0, spread(a, b, n).map((u) => g.porthole(TOP, f, u, 18.1, 0.42, 0.3, 0.3, DARK, { n: 16, splay: STONE })));
+  s.quad(TOP, f.at(b, 17.6, T), f.at(a, 17.6, T), f.at(a, line, T), f.at(b, line, T)); mould(CAP, f, a, b, BAND + 0.06, 0.26, 0.2);
   const half = [[H, 20.55], [H - 0.42, 20.6], [H - 0.68, 20.42], [H - 0.7, 20.12], [H - 0.55, 19.85], [H - 0.72, 19.5], [H - 1.02, 19.42], [0.36, 19.55], [0.17, 19.72], [0, 19.76]];
   for (const u of spread(a, b, n)) {
     const line2 = [...half.map(([x, y]) => [u + x, y]), ...half.slice(0, -1).reverse().map(([x, y]) => [u - x, y])]; g.slab(TOP, f, [[u - H, line], [u + H, line], ...line2], T, 0); g.ribbon(CAP, f, [...line2].reverse(), 0.17, T - 0.05, 0.1);
