@@ -1,5 +1,6 @@
 // Five sights of Sukhothai, in Thailand: Wat Mahathat, Wat Si Chum, Wat Sa Si and the monument of King Ramkhamhaeng as sections, and the three towers of Wat Si Sawai as a light 3D model.
 // Outlines and places are from OpenStreetMap. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each file.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 // Run with: node site/scripts/art/sukhothai.mjs GITHUB_USERNAME
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -91,17 +92,13 @@ const seated = (d, u, v, base, tall, color) => {
   { const o = { u: -9.1, v: -16.4 }; for (const [half, a, b, c] of [[2, 0.6, 1.8, BRICK], [1.7, 1.8, 5, STUCCO], [2, 5, 5.5, BRICK]]) block(d, half, a, b, c, o); d.turned([[5.5, 1.5], [7, 1.2], [7.6, 0.7], [10.5, 0.15]], BRICK, { ...o, n: 10, step: 0.5 }); }
   save("w242167791", "Wat Sa Si", d, { shapeSources: [osm(242167791), photo("View of Wat Sa Si from the southeast.jpg"), photo("Sukhothai, Wat Sa Si 2, Thailand.jpg"), photo("Sukhothai - Wat Sa Si วัดสระศรี (2026) - img 03.jpg")], notes: "The outline is from OpenStreetMap. Thai Wikipedia gives the chedi's base as 17.2 m wide, and its height of about 28 m is estimated from that width in photos. The columns, the Buddha, the small chedi and the colors are estimated from photos too." });
 }
-// The monument of King Ramkhamhaeng: the bronze king on his stone throne.
+// The monument of King Ramkhamhaeng: only its plain stone steps. The statue is from 1975, so it isn't drawn.
 {
-  const d = draw([17.02, 99.70467], 7.6), STONE = "#a79f92", BRONZE = "#3b3936", o = { v: 1.2 };
-  d.box(-7, -1.6, 7.2, 4, 0, 0.7, STONE); d.box(-3.6, -5, 4.6, -1.6, 0, 0.7, STONE);
-  for (const [half, a, b, c] of [[2.75, 0.7, 1.2, STONE], [2.6, 1.2, 1.5, GRAY], [2.2, 1.5, 2.5, STONE], [2.55, 2.5, 2.8, GRAY], [2.7, 2.8, 3.2, STONE]]) block(d, half, a, b, c, o);
-  for (const u of [-1.6, 1.6]) for (const v of [1.2, 2.6]) d.box(u - 0.35, v - 0.35, u + 0.35, v + 0.35, 3.2, 4.2, "#4a4742"); d.box(-2, 0.5, 2, 3.3, 4.2, 4.7, "#55514a");
-  // Legs, lap, body, arms with the book, head and crown. The king looks south.
-  for (const k of [-1, 1]) { d.box(k * 0.5 - 0.3, -0.9, k * 0.5 + 0.3, 0, 3.2, 3.5, BRONZE); d.box(k * 0.5 - 0.27, -0.5, k * 0.5 + 0.27, 0.1, 3.5, 5, BRONZE); d.box(k * 0.5 - 0.35, -0.5, k * 0.5 + 0.35, 1.9, 4.7, 5.4, BRONZE); d.box(k * 1 - 0.25, 0.9, k * 1 + 0.25, 1.7, 5.7, 7.2, BRONZE); d.box(k * 0.8 - 0.2, -0.3, k * 0.8 + 0.2, 1.2, 5.6, 6, BRONZE); }
-  d.box(-0.7, -0.9, 0.7, -0.2, 5.9, 6.05, BRONZE); d.ring(0.7, 5.4, 6.2, BRONZE, { n: 10, v: 1.4, long: 1.1 }); d.ring(0.75, 6.2, 7.2, BRONZE, { n: 10, v: 1.4, long: 1.35 }); d.turned([[7.2, 0.35], [7.5, 0.3], [7.7, 0.45], [8.3, 0.5], [8.6, 0.48], [8.9, 0.3], [9.4, 0.1]], BRONZE, { n: 10, v: 1.3, step: 0.25 });
-  save("w242167786", "King Ramkhamhaeng Monument", d, { shapeSources: [osm(242167786), photo("201312131041a HL ps Sukothai, King Ramkhamhaeng Monument.jpg")], notes: "The outline is from OpenStreetMap, and Thai Wikipedia gives the throne as 4 by 2.88 m. The height of about 9 m, the shape and the colors are estimated from a photo with that throne as a measure. That the king looks south is an assumption." });
+  const d = draw([17.02, 99.70467], 7.6), STONE = "#a79f92", o = { v: 1.2 };
+  d.box(-7, -1.6, 7.2, 4, 0, 0.7, STONE); d.box(-3.6, -5, 4.6, -1.6, 0, 0.7, STONE); block(d, 2.75, 0.7, 1.5, STONE, o); block(d, 2.2, 1.5, 2.5, STONE, o);
+  save("w242167786", "King Ramkhamhaeng Monument", d, { shapeSources: [osm(242167786), photo("201312131041a HL ps Sukothai, King Ramkhamhaeng Monument.jpg")], notes: "The outline is from OpenStreetMap. The steps, about 2.5 m high, and the color are estimated from a photo. The bronze king on his throne is a modern statue, so it is left out." });
 }
+
 // The smaller ruins: a brick floor with columns where the outline is long, or a stepped stump of a chedi where it is about square. Only their outlines are known.
 const RUINS = [
   [242167788,"Temple ruin",17.018804,99.703879,17.018486,99.703946,17.018426,99.703637,17.018745,99.70357],
