@@ -173,6 +173,9 @@ export const DOCKS = [
   { name: "Hamilton Dock", quay: 3, floor: -4.2, ring: [[54.60584, -5.91163], [54.60684, -5.91021], [54.60698, -5.91030], [54.60697, -5.91055], [54.60600, -5.91190]] },
 ];
 
+/** The steps up to Parliament Buildings. */
+const STEPS = [[54.604804, -5.832474], [54.604691, -5.832086], [54.60445, -5.832295], [54.604563, -5.832683]];
+
 /** The bare ground, for `ground` in a city's file: the middle of nine spots 4 m apart, or undefined where nothing was scanned. */
 export async function belfastGround(box, say = () => {}) {
   say("Reading bare ground from Belfast's laser scans...");
@@ -254,7 +257,8 @@ export async function belfastTrees(box, { most = 38000, rough = 4 } = {}) {
     if (top && roughness(up, n, k) >= rough) tops.push({ x: c + 0.5 - half, y: half - r - 0.5, tall: Math.min(28, v / 10), lot: roll(k) });
   }
   // Dockside cranes, scaffolding and what lies in the docks are as uneven as a crown.
-  const open = (t) => { const at = [center[0] + t.y / METERS, center[1] + t.x / kx]; return !DOCKS.some(({ name, ring }) => within(at, ring, name === "Building Dock" ? 60 : 4)); };
+  // Nor does a bush that the scan saw beside the steps of Parliament Buildings stand on them.
+  const open = (t) => { const at = [center[0] + t.y / METERS, center[1] + t.x / kx]; return !DOCKS.some(({ name, ring }) => within(at, ring, name === "Building Dock" ? 60 : 4)) && !within(at, STEPS, 1); };
   const share = (t, by) => Math.min(1, by * (1.25 - Math.min(1, Math.hypot(t.x, t.y) / half)));
   let by = 4;
   while (by > 0.02 && tops.reduce((s, t) => s + share(t, by), 0) > most) by *= 0.95;

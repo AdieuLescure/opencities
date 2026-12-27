@@ -118,9 +118,9 @@
     "recorded": 40334,
     "floors": 218,
     "guessed": 3648,
-    "sections": 20418,
+    "sections": 20415,
     "bridges": 257,
-    "trees": 105219,
+    "trees": 114032,
     "mappedTrees": 70312,
     "joined": 103568,
     "blocks": 47304
@@ -130,37 +130,27 @@
   "added": "2026-12-27",
   "view": {
     "at": [
-      54.6072,
-      -5.9062
+      54.608,
+      -5.901
     ],
-    "facing": 322,
-    "distance": 900,
+    "facing": 238,
+    "distance": 640,
     "rise": 0.22
   },
+  "walk": {
+    "at": [
+      54.60738,
+      -5.90205
+    ],
+    "facing": 46,
+    "rise": -0.12
+  },
   "landmarks": [
-    {
-      "id": "w399604756",
-      "name": "Titanic Belfast"
-    },
-    {
-      "id": "r13361844",
-      "name": "Samson and Goliath",
-      "also": [
-        "r13361890"
-      ]
-    },
-    {
-      "id": "w539787113",
-      "name": "Belfast City Hall"
-    },
-    {
-      "id": "r6010674",
-      "name": "Parliament Buildings"
-    },
-    {
-      "id": "w14926876",
-      "name": "Belfast Castle"
-    }
+    {"id":"w399604756","name":"Titanic Belfast","wikidata":"Q924254","names":{"zh":"鐵達尼號紀念博物館","es":"Titanic Belfast","fr":"Titanic Belfast","ja":"タイタニック・ベルファスト","de":"Titanic Belfast Museum","it":"Titanic Belfast","ru":"Титаник Белфаст","fi":"Titanic Belfast"}},
+    {"id":"r13361844","name":"Samson and Goliath","wikidata":"Q7410411","also":["r13361890"],"names":{"zh":"参孙与歌利亚","fi":"Samson ja Goliath"}},
+    {"id":"w539787113","name":"Belfast City Hall","wikidata":"Q3351920","names":{"zh":"贝尔法斯特市政厅","es":"Ayuntamiento de Belfast","fr":"Hôtel de ville de Belfast","ja":"ベルファスト・シティホール","de":"Belfast City Hall","it":"Municipio di Belfast","pl":"Ratusz w Belfaście","ru":"Белфастская ратуша","fi":"Belfastin kaupungintalo","id":"Balai Kota Belfast","tr":"Belfast belediye binası"}},
+    {"id":"r6010674","name":"Parliament Buildings","wikidata":"Q3175922","names":{"zh":"議會大廈","es":"Palacio de Stormont","fr":"Palais de Stormont","ja":"政府庁舎","it":"Palazzo del Parlamento"}},
+    {"id":"w14926876","name":"Belfast Castle","wikidata":"Q2716995","names":{"zh":"貝爾法斯特城堡","es":"Castillo de Belfast","ja":"ベルファスト城","de":"Belfast Castle","it":"Castello di Belfast","pl":"Zamek w Belfaście","ru":"Замок Белфаст","tr":"Belfast Kalesi"}}
   ],
   "sources": [
     {
@@ -186,32 +176,7 @@
       "license": "OGL-UK-3.0",
       "url": "https://www.data.gov.uk/dataset/1af1f042-2934-4912-8548-9186303ddb5f/lidar-belfast-city-2006",
       "notice": "Belfast City LIDAR is provided by the Department for Infrastructure (Rivers) with the permission of the copyright owner, Cyient Europe Limited, and licensed under the Open Government Licence v3.0",
-      "used": "Bare ground, and heights and shapes of roofs, in the rest of the city"
-    },
-    {
-      "name": "Belfast City LIDAR (2006) and River Basin LIDAR (2013), edited by OpenCities",
-      "license": "OGL-UK-3.0",
-      "url": "https://www.data.gov.uk/dataset/1af1f042-2934-4912-8548-9186303ddb5f/lidar-belfast-city-2006",
-      "notice": "Belfast City LIDAR is provided by the Department for Infrastructure (Rivers) with the permission of the copyright owner, Cyient Europe Limited, and licensed under the Open Government Licence v3.0",
-      "used": "Positions and heights of trees"
-    },
-    {
-      "name": "Department of Agriculture, Environment and Rural Affairs (DAERA) and Bluesky, 2021 NI 3D Coastal Survey, edited by OpenCities",
-      "license": "OGL-UK-3.0",
-      "url": "https://www.arcgis.com/home/item.html?id=a8cc7cc1603443139e41b9c6ef5b67f1",
-      "used": "Bare ground, roofs and trees beside the river and the docks"
-    },
-    {
-      "name": "Department of Agriculture, Environment and Rural Affairs (DAERA) and Bluesky, 2021 NI 3D Coastal Survey, edited by OpenCities",
-      "license": "OGL-UK-3.0",
-      "url": "https://www.arcgis.com/home/item.html?id=a8cc7cc1603443139e41b9c6ef5b67f1",
-      "used": "Bare ground, roofs and trees beside the river and the docks"
-    },
-    {
-      "name": "Department of Agriculture, Environment and Rural Affairs (DAERA) and Bluesky, 2021 NI 3D Coastal Survey, edited by OpenCities",
-      "license": "OGL-UK-3.0",
-      "url": "https://www.arcgis.com/home/item.html?id=a8cc7cc1603443139e41b9c6ef5b67f1",
-      "used": "Bare ground, roofs and trees beside the river and the docks"
+      "used": "Bare ground, roofs and trees in the rest of the city"
     },
     {
       "name": "Department of Agriculture, Environment and Rural Affairs (DAERA) and Bluesky, 2021 NI 3D Coastal Survey. Away from the river and the docks, contains modified Copernicus Sentinel data 2019",

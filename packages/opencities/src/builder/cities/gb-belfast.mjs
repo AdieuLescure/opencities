@@ -4,8 +4,8 @@ import { BELFAST, CITY, COAST, belfastGround, belfastRoofs, belfastTrees } from 
 export default {
   box: BELFAST, ground: belfastGround, whole: true, mountains: true, step: 10, roofs: belfastRoofs, joins: true,
   groundSource: { ...COAST, used: "Bare ground, roofs and trees beside the river and the docks" },
-  source: { ...CITY, used: "Bare ground, and heights and shapes of roofs, in the rest of the city" },
-  trees: { source: { ...CITY, used: "Positions and heights of trees" }, read: (box) => belfastTrees(box, { most: 70000 }), every: true },
+  source: { ...CITY, used: "Bare ground, roofs and trees in the rest of the city" },
+  trees: { source: { ...CITY, used: "Bare ground, roofs and trees in the rest of the city" }, read: (box) => belfastTrees(box, { most: 70000 }), every: true },
   // HMS Caroline lies afloat in the Alexandra Dry Dock.
   flooded: ["w906862508"],
 };
