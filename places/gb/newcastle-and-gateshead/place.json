@@ -1,0 +1,145 @@
+{
+  "id": "gb/newcastle-and-gateshead",
+  "name": "Newcastle and Gateshead",
+  "region": "England",
+  "country": "United Kingdom",
+  "names": {
+    "zh": {
+      "name": "泰恩河畔纽卡斯尔",
+      "region": "英格兰"
+    },
+    "es": {
+      "name": "Newcastle upon Tyne",
+      "region": "Inglaterra"
+    },
+    "fr": {
+      "name": "Newcastle upon Tyne",
+      "region": "Angleterre"
+    },
+    "ja": {
+      "name": "ニューカッスル・アポン・タイン",
+      "region": "イングランド"
+    },
+    "de": {
+      "name": "Newcastle upon Tyne",
+      "region": "England"
+    },
+    "pt": {
+      "name": "Newcastle upon Tyne",
+      "region": "Inglaterra"
+    },
+    "it": {
+      "name": "Newcastle upon Tyne",
+      "region": "Inghilterra"
+    },
+    "ko": {
+      "name": "뉴캐슬어폰타인",
+      "region": "잉글랜드"
+    },
+    "hi": {
+      "name": "Newcastle upon Tyne",
+      "region": "England"
+    },
+    "pl": {
+      "name": "Newcastle upon Tyne",
+      "region": "Anglia"
+    },
+    "ru": {
+      "name": "Ньюкасл-апон-Тайн",
+      "region": "Англия"
+    },
+    "he": {
+      "name": "ניוקאסל",
+      "region": "אנגליה"
+    },
+    "fi": {
+      "name": "Newcastle upon Tyne",
+      "region": "Englanti"
+    },
+    "ar": {
+      "name": "نيوكاسل أبون تاين",
+      "region": "إنجلترا"
+    },
+    "id": {
+      "name": "Newcastle upon Tyne",
+      "region": "England"
+    },
+    "tr": {
+      "name": "Newcastle upon Tyne",
+      "region": "İngiltere"
+    },
+    "vi": {
+      "name": "Newcastle trên sông Tyne",
+      "region": "Anh"
+    },
+    "ne": {
+      "name": "Newcastle upon Tyne",
+      "region": "England"
+    },
+    "th": {
+      "name": "นิวคาสเซิลอะพอนไทน์",
+      "region": "England"
+    }
+  },
+  "kind": "city",
+  "center": [
+    54.9585,
+    -1.607
+  ],
+  "reach": 5500,
+  "population": 320605,
+  "populationSource": "https://www.openstreetmap.org/relation/142282",
+  "qualifies": "Newcastle and Gateshead has about 320,605 people.",
+  "osm": "relation/142282",
+  "wikidata": "Q1425428",
+  "style": "tyneside",
+  "maintainers": [
+    "jasoncartwright"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 92792,
+    "drawn": 44200,
+    "recorded": 43616,
+    "floors": 22,
+    "guessed": 562,
+    "sections": 19429,
+    "bridges": 610,
+    "trees": 87104,
+    "mappedTrees": 49360,
+    "joined": 48592,
+    "blocks": 25787
+  },
+  "relief": 180,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Bare ground, heights and shapes of roofs, and heights of raised roads and railways"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Positions and heights of trees"
+    }
+  ]
+}
