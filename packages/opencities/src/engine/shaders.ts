@@ -858,7 +858,7 @@ const wet = /* glsl */ `
   vec3 mirror(vec3 c, vec3 rain, float across, float along, float half_) {
     vec3 eye = normalize(cameraPosition - vPos), n = normalize(vec3(-vLie.x, 1.0, -vLie.y));
     float near = 1.0 - smoothstep(8.0, 26.0, vDist), damp = rain.x * (1.0 - rain.y);
-    n.xz += rings(vPos.xz) * 0.09 * rain.y * near;
+    n.xz += rings(vPos.xz) * 0.055 * rain.y * near;
     // Water runs down along the street, and changes sides at the top of a hill, where there is none of it.
     float fall = dot(vLie.xy, vec2(vWay.x, vWay.y)), thread = soft(vec2(across * 2.6, along * 0.35 + sign(fall) * uTime * 1.6)) * 0.6 + soft(vec2(across * 7.0, along * 0.9 + sign(fall) * uTime * 2.7)) * 0.4;
     float runs = rain.z * smoothstep(0.02, 0.06, abs(fall)) * smoothstep(0.5, 0.75, thread) * (1.0 - smoothstep(25.0, 80.0, vDist));
