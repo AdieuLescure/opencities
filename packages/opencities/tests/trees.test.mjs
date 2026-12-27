@@ -6,7 +6,8 @@ import * as THREE from "three";
 import { BANYAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, shapeFrom, shapeIn, shapeOf, speciesShape, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, tallOf, SHAPES, UMBRELLA, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
 import { shapeTrees } from "../src/builder/tree-shapes.mjs";
 import { treeGeometry, treeShapes } from "../src/engine/detail.ts";
-import { closest, leafy, leavesOf, MOST } from "../src/engine/explore/leaves.ts";
+import { middle } from "../src/engine/explore/grow.ts";
+import { closest, DESKTOP, leafy, leavesOf, MOST, PHONE, stand } from "../src/engine/explore/leaves.ts";
 import { levelsOf } from "../src/engine/explore/twigs.ts";
 import { compare, sheet } from "./crowns.mjs";
 
@@ -60,51 +61,70 @@ test("a surveyed trunk and a treetop must each be nearest to the other, then agr
 test("a walker sees only the nearest planted trees, with their exact ground and turn", () => {
   const group = (x, y, turn) => ({ geometry: { attributes: { aTree: new THREE.Float32BufferAttribute([x, 0, 11, turn], 4), aGround: new THREE.Float32BufferAttribute([y, 0.1, 0], 3) } } });
   const cells = new Set([{ middle: new THREE.Vector3(-400, 0, 400), near: [group(-1, 55, 0.25), group(-4, 20, 0.5)] }, { middle: new THREE.Vector3(400, 0, 400), near: [group(2, 21, 0.75), group(50, 20, 0)] }]);
-  const { found, edge } = closest({ cells }, new THREE.Vector3(0, 20, 0), 2);
-  assert.deepEqual(found.map(({ tree, ground, i }) => [tree.getX(i), ground.getX(i), tree.getW(i)]), [[2, 21, 0.75], [-4, 20, 0.5]]);
-  assert.equal(edge, Math.hypot(1, 35));
+  const list = stand(2);
+  for (const _ of closest({ cells, usual: ROUND }, new THREE.Vector3(0, 20, 0), list, 45)) {}
+  assert.deepEqual(list.rows.slice(0, 2).map(({ x, y, seed }) => [x, y, seed]), [[2, 21, 0.75], [-4, 20, 0.5]]);
+  assert.equal(list.rows[2].distance, Math.hypot(1, 35));
 });
 
-test("a phone grows only nearby kinds, keeping unfinished trees plain and both round variants stable", async (t) => {
+async function walk(t, spots, small) {
   const motion = { matches: false }, urls = [];
   globalThis.matchMedia = () => motion;
   globalThis.document = { createElement: () => ({ getContext: () => ({
     drawImage() {}, getImageData: (_x, _y, w, h) => ({ data: new Uint8Array(w * h * 4).fill(255) }),
   }) }) };
   t.after(() => { delete globalThis.matchMedia; delete globalThis.document; });
-  t.mock.method(performance, "now", () => 0);
+  const clock = t.mock.method(performance, "now", () => 0);
   t.mock.method(THREE.ImageLoader.prototype, "loadAsync", async (url) => {
     urls.push(url);
-    return url.includes("bark") ? { width: 128, height: 1024 } : { width: 512, height: 512 };
+    const size = small ? 512 : 1024;
+    return url.includes("bark") ? { width: size / 4, height: size * 2 } : { width: size, height: size };
   });
-  const spots = Array.from({ length: 17 }, (_, i) => [i + 1, 0, i === 16 ? 312 : i > 1 ? 212 : 12, i === 1 ? 0.135 : 0.137]);
-  const [near] = treeShapes().sort(Float32Array.from(spots.flat()), new Float32Array(51));
+  const [near] = treeShapes().sort(Float32Array.from(spots.flat()), new Float32Array(spots.length * 3));
   const cell = { middle: new THREE.Vector3(), near: near.map(({ spots, feet }) => ({ geometry: { attributes: { aTree: spots, aGround: feet } } })) };
   const uWalker = { value: new THREE.Vector4(0, 0, 0, 0) }, scene = new THREE.Scene(), grove = { cells: new Set([cell]), usual: ROUND, change: 0, uWalker };
-  const leaves = leavesOf({ scene, grove, skin: {}, closeUp: { small: true } }, { getContext: () => ({ getContextAttributes: () => ({ antialias: true }) }) });
-  const follow = () => leaves.follow(new THREE.Vector3(), 0.1);
+  const leaves = leavesOf({ scene, grove, skin: {}, closeUp: { small } }, { getContext: () => ({ getContextAttributes: () => ({ antialias: true }) }) });
+  const at = new THREE.Vector3(), follow = () => leaves.follow(at, 0.05);
   follow();
   assert.equal(uWalker.value.w, 0);
   await new Promise((go) => setImmediate(go));
-  assert.ok(urls.length === 3 && urls.every((url) => url.endsWith("-small.webp")));
+  assert.ok(urls.length === 3 && urls.every((url) => url.endsWith("-small.webp") === small));
+  return { motion, clock, cell, grove, scene, uWalker, leaves, follow, at };
+}
+
+test("a phone grows only nearby kinds, keeping unfinished trees plain and both round variants stable", async (t) => {
+  const spots = Array.from({ length: 17 }, (_, i) => [i + 1, 0, i === 16 ? 312 : i > 1 ? 212 : 12, i === 1 ? 0.135 : 0.137]);
+  const { motion, cell, grove, scene, uWalker, leaves, follow, clock } = await walk(t, spots, true);
   follow();
   assert.equal(scene.children.length, 1);
-  assert.ok(uWalker.value.w > 0 && uWalker.value.w < 2);
-  follow();
-  assert.equal(scene.children.length, 2);
-  const [first, second] = scene.children;
+  // Both round trees can use the same reduced model. The third tree is still plain.
+  assert.ok(uWalker.value.w > 0 && uWalker.value.w < 3);
+  for (let i = 0; i < 30; i++) follow();
+  const full = scene.children.filter((m) => !m.material.defines.MIDDLE);
+  const [first, second] = full;
   assert.notDeepEqual(first.geometry.attributes.position.array, second.geometry.attributes.position.array);
-  follow();
-  assert.deepEqual(scene.children.map((m) => m.geometry.instanceCount), [1, 1, 14]);
+  assert.deepEqual(full.map((m) => m.geometry.instanceCount), [1, 1, 14]);
+  assert.equal(scene.children.length, 6); // one more batch for each of round, cone and palm
   assert.ok(first.material.alphaToCoverage && first.material.uniforms.uWind.value > 0);
+  const buffers = scene.children.map((m) => m.geometry.attributes.aTree);
+  const versions = buffers.map((a) => a.version);
+  clock.mock.resetCalls();
+  const allocations = t.mock.method(globalThis, "Float32Array");
+  const cells = grove.cells;
+  grove.cells = { [Symbol.iterator]() { assert.fail("rescan without moving"); } };
+  for (let i = 0; i < 100; i++) follow();
+  assert.equal(allocations.mock.callCount(), 0);
+  assert.equal(clock.mock.callCount(), 0);
+  assert.deepEqual(buffers.map((a) => a.version), versions);
+  allocations.mock.restore(); grove.cells = cells;
   motion.matches = true;
   grove.cells.clear(); grove.change++;
   follow();
   assert.equal(first.material.uniforms.uWind.value, 0);
   assert.ok(scene.children.every((m) => !m.visible));
   grove.cells.add(cell); grove.change++;
-  follow();
-  assert.equal(scene.children.length, 3);
+  for (let i = 0; i < 30; i++) follow();
+  assert.equal(scene.children.length, 6);
   assert.equal(first.geometry.attributes.aTree.getX(0), 1);
   let freed = 0;
   for (const key of ["uTwigs", "uSlopes", "uBark"]) first.material.uniforms[key].value.addEventListener("dispose", () => freed++);
@@ -112,6 +132,99 @@ test("a phone grows only nearby kinds, keeping unfinished trees plain and both r
   assert.equal(freed, 3);
   assert.equal(scene.children.length, 0);
   assert.equal(uWalker.value.w, 0);
+});
+
+// Check the ranges actually sent to the shader. A pair of pages makes one half-detail tree.
+function checkRings(scene, walker, spots, limits) {
+  const ranges = new Map(), counts = [0, 0, 0];
+  let triangles = 0;
+  for (const { geometry: g, material } of scene.children) {
+    const { aTree, aBand } = g.attributes;
+    assert.ok(g.instanceCount <= aTree.count);
+    triangles += g.instanceCount * (g.index?.count ?? g.attributes.position.count) / 3;
+    for (let j = 0; j < g.instanceCount; j++) {
+      const x = aTree.getX(j), page = aBand.getX(j), low = aBand.getY(j), high = aBand.getZ(j);
+      if (material.defines.MIDDLE && page === 0) {
+        assert.equal(aBand.getX(j + 1), 1);
+        assert.deepEqual([aTree.getX(j + 1), aBand.getY(j + 1), aBand.getZ(j + 1)], [x, low, high]);
+        j++;
+      } else assert.notEqual(page, 1);
+      const level = material.defines.MIDDLE ? (page === 2 ? 2 : 1) : 0;
+      counts[level]++;
+      if (!ranges.has(x)) ranges.set(x, []);
+      ranges.get(x).push({ low, high, level });
+    }
+  }
+  assert.ok(counts[0] <= limits.full && counts[1] <= limits.half && counts[2] <= limits.few);
+  assert.ok(ranges.size <= limits.few);
+  assert.ok(triangles <= (limits === PHONE ? 60000 : 200000));
+  for (const [x, z] of spots) {
+    const d = Math.hypot(walker.x - x, walker.y, walker.z - z);
+    const outer = walker.w ? THREE.MathUtils.smoothstep(walker.w - d, 0, Math.min(14, walker.w * 0.22)) : 0;
+    const bands = (ranges.get(x) ?? []).sort((a, b) => a.level - b.level);
+    assert.ok(bands.length + (outer < 1 ? 1 : 0) <= 2, `triple overlap at ${x}`);
+    let end = 0;
+    for (const { low, high } of bands) {
+      assert.equal(low, end, `overlap or gap at ${x}`);
+      end = Math.min(high, outer);
+    }
+    assert.equal(end, outer, `no replacement at ${x}`);
+  }
+  return counts;
+}
+
+for (const limits of [DESKTOP, PHONE]) test(`crowded rings shrink and stay complementary in flight and after jumps (${limits.few} trees)`, async (t) => {
+  const spots = Array.from({ length: 1200 }, (_, i) => [(1200 - i) / 8, 0, 412, 0.25]);
+  const { scene, uWalker, at, follow, leaves, clock } = await walk(t, spots, limits === PHONE);
+  for (let i = 0; i < 32; i++) follow();
+  assert.equal(scene.children.length, 2);
+  const counts = checkRings(scene, uWalker.value, spots, limits);
+  assert.equal(counts[0], limits.full);
+  assert.ok(counts[1] && counts[2]);
+  assert.ok(uWalker.value.w > limits.few / 8 && uWalker.value.w < (limits.few + 1) / 8);
+  const versions = scene.children.map((m) => m.geometry.attributes.aBand.version);
+  at.x = 0.7; follow();
+  assert.deepEqual(scene.children.map((m) => m.geometry.attributes.aBand.version), versions);
+  let now = 0;
+  clock.mock.mockImplementation(() => now += 0.6);
+  for (const [x, y] of [[5, 0], [21, 9], [130, 0], [0, 220], [32, 0]]) {
+    at.set(x, y, 0);
+    for (let i = 0; i < 14; i++) {
+      follow();
+      checkRings(scene, uWalker.value, spots, limits);
+    }
+    if (y === 220) assert.ok(scene.children.every((m) => !m.visible));
+    else assert.ok(uWalker.value.w > 0);
+  }
+  leaves.dispose();
+});
+
+test("both reduced levels fit one extra draw and the combined triangle budget including padding", () => {
+  let full = 0, page = 0;
+  for (let shape = 1; shape < SHAPES.length; shape++) {
+    const g = leafy(shape), steps = middle(shape);
+    let result;
+    do { result = steps.next(); } while (!result.done);
+    const packed = result.value, count = packed.attributes.position.count;
+    full = Math.max(full, g.index.count / 3);
+    page = Math.max(page, count / 3);
+    for (const level of [1, 2]) {
+      const model = leafy(shape, 0, level), { position, aOffset, aLeaf } = model.attributes;
+      assert.ok(model.index.count <= count * (level === 1 ? 2 : 1));
+      for (let j = 0; j < model.index.count; j++) {
+        const i = model.index.getX(j), part = level === 2 ? 2 : Math.floor(j / count), k = j % count;
+        const p = packed.attributes[`position${part || ""}`], b = packed.attributes[`aBough${part || ""}`];
+        assert.equal(p.getY(k), Math.fround(position.getY(i) + aOffset.getY(i)));
+        assert.equal(b.getW(k) < 0, !!aLeaf.getX(i));
+      }
+      model.dispose();
+    }
+    packed.dispose(); g.dispose();
+  }
+  for (const limits of [DESKTOP, PHONE]) {
+    const triangles = full * limits.full + page * (2 * limits.half + limits.few);
+    assert.ok(triangles <= (limits === PHONE ? 60000 : 200000), `${triangles} triangles`);
+  }
 });
 
 test("leafy trees stay under the triangle budget even in a grove of the heaviest kind", () => {
@@ -196,6 +309,18 @@ test("up close on a phone, foliage has gaps but no bare crowns", async () => {
   for (const [shape, name] of SHAPES.entries()) {
     const { share } = compare(shape, levels, 0.137, 12, 320, 6);
     assert.ok(share > 0.5 && share < 0.98, `${name}: ${(100 * share).toFixed(1)}% leaves`);
+  }
+});
+
+test("the lighter crowns keep their gaps, base color and afternoon light down the block", async () => {
+  const pictures = await sheet();
+  for (let shape = 1; shape < SHAPES.length; shape++) for (const level of [1, 2]) {
+    const distance = level * 60, name = `${SHAPES[shape]} at ${distance} m`;
+    const full = compare(shape, pictures, 0.137, 12, 240, distance);
+    const { share, gain, lit } = compare(shape, pictures, 0.137, 12, 240, distance, level);
+    assert.ok(share > 0.55 && share < 0.94 && Math.abs(full.share - share) < 0.1, `${name}: ${full.share} to ${share}`);
+    assert.ok(Math.abs(gain - 1) < 0.04, `${name}: ${gain} times the base color`);
+    assert.ok(lit.every((n) => Math.abs(n - 1) < 0.07), `${name}: lit RGB ratios ${lit}`);
   }
 });
 

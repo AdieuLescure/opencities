@@ -672,13 +672,13 @@ export const treeTop = /* glsl */ `
   uniform vec4 uWalker;
   flat varying float vTwigs;
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist; varying float vLeaf; varying float vUp; varying float vSeed; varying float vShape;
-  void plant(vec3 p, vec3 offset) {
+  void plant(vec3 p, vec3 offset, vec3 direction, float leaf) {
     mat2 turn;
     vPos = stand(p, turn);
     vPos += vec3(turn * offset.xz, offset.y).xzy * uGrown;
-    vTwigs = uWalker.w > 0.0 ? smoothstep(0.0, 5.0, uWalker.w - distance(uWalker.xyz, vec3(aTree.x, aGround.x, aTree.y))) : 0.0;
-    vNormal2 = normal; vNormal2.xz = turn * normal.xz;
-    vLeaf = aLeaf; vUp = p.y; vShape = shapeOf(); vSeed = fract(aTree.w * 91.7);
+    vTwigs = uWalker.w > 0.0 ? smoothstep(0.0, min(14.0, uWalker.w * 0.22), uWalker.w - distance(uWalker.xyz, vec3(aTree.x, aGround.x, aTree.y))) : 0.0;
+    vNormal2 = direction; vNormal2.xz = turn * direction.xz;
+    vLeaf = leaf; vUp = p.y; vShape = shapeOf(); vSeed = fract(aTree.w * 91.7);
     vec4 mv = modelViewMatrix * vec4(vPos, 1.0);
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -688,14 +688,15 @@ export const treeTop = /* glsl */ `
 export const treeVertex = /* glsl */ `
   ${treeTop}
   uniform float uSimple;
-  void main() { plant(uSimple > 0.5 ? shaped(position) : position, vec3(0.0)); }
+  void main() { plant(uSimple > 0.5 ? shaped(position) : position, vec3(0.0), normal, aLeaf); }
 `;
 
 export const treeLight = /* glsl */ `
   ${fog}
   ${sunlight}
   flat varying float vTwigs;
-  bool twigsHere() { return vTwigs > 0.0 && fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < vTwigs; }
+  float treeGrain() { return fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); }
+  bool twigsHere() { return vTwigs > 0.0 && treeGrain() < vTwigs; }
   uniform float uStorm;
   #ifdef FESTIVE
   uniform float uFestive; uniform float uTime; uniform vec3 uMiddle;

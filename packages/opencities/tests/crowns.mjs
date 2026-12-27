@@ -1,6 +1,6 @@
 // node --experimental-strip-types packages/opencities/tests/crowns.mjs
 // Surface lighting adapted from Jetpack City, Copyright (c) 2026 dannomayernotabot, MIT (see DATA-LICENSE.md).
-// The same tree twice from the street. Count leaves inside the plain crown, not inside a box or just where the twigs reached.
+// The same tree at each level. Count leaves inside the plain crown, not inside a box or just where the twigs reached.
 import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -70,13 +70,14 @@ function wood(shape) {
   return [0.34, 0.29, 0.24];
 }
 
-export function compare(shape, levels, seed = 0.137, tall = 12, size = 320, distance = 15) {
+export function compare(shape, levels, seed = 0.137, tall = 12, size = 320, distance = 15, level = 0) {
   const angle = seed * 43, wide = 0.85 + 0.4 * (seed * 17.3 % 1), color = green(shape, seed * 91.7 % 1);
   const camera = new THREE.PerspectiveCamera(), bark = wood(shape);
   camera.position.set(0, 1.65, distance);
+  const across = THREE.MathUtils.smoothstep(camera.position.length(), 15, 42);
   camera.lookAt(0, distance === 6 && (shape === PALM || shape === PARASOL) ? tall * 0.72 : tall / 2, 0);
   camera.updateMatrixWorld();
-  const scale = distance === 6 ? size * 0.86 : size / (tall / 12) / (shape === UMBRELLA || shape === LIVEOAK ? 2.25 : shape === BANYAN ? 1.65 : 1.06);
+  const scale = distance === 6 ? size * 0.86 : size * (distance >= 30 ? 2.2 : 1) / (tall / 12) / (shape === UMBRELLA || shape === LIVEOAK ? 2.25 : shape === BANYAN ? 1.65 : 1.06);
   const draw = (g, cards) => {
     const { position, normal, aLeaf, aOffset, aBough, uv } = g.attributes, index = g.index?.array;
     const pixels = new Uint8ClampedArray(size * size * 3), depth = new Float32Array(size * size), leaves = new Float32Array(size * size);
@@ -84,6 +85,10 @@ export function compare(shape, levels, seed = 0.137, tall = 12, size = 320, dist
     const points = Array.from({ length: position.count }, (_, i) => {
       const p = new THREE.Vector3().fromBufferAttribute(position, i), n = new THREE.Vector3().fromBufferAttribute(normal, i);
       const off = cards ? new THREE.Vector3().fromBufferAttribute(aOffset, i) : new THREE.Vector3();
+      if (cards && aLeaf.getX(i) && (shape === UMBRELLA || shape === LIVEOAK || shape === BANYAN)) {
+        n.y += level ? -(1 - across) * 0.29 : across * (shape === UMBRELLA ? 0.2 : 0.32);
+        n.normalize();
+      }
       p.add(off).multiply(new THREE.Vector3(wide, 1, wide)).multiplyScalar(tall);
       p.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -angle);
       n.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -angle);
@@ -152,7 +157,7 @@ export function compare(shape, levels, seed = 0.137, tall = 12, size = 320, dist
     g.dispose();
     return { pixels, leaves, triangles: (index?.length ?? points.length) / 3 };
   };
-  const plain = draw(treeGeometry(true, shape || ROUND), false), near = draw(leafy(shape, variantOf(shape || ROUND, seed)), true);
+  const plain = draw(treeGeometry(true, shape || ROUND), false), near = draw(leafy(shape, level ? 0 : variantOf(shape || ROUND, seed), level), true);
   let crown = 0, hits = 0, total = 0, gain = 0;
   const plainRGB = [0, 0, 0], nearRGB = [0, 0, 0];
   for (let i = 0; i < plain.leaves.length; i++) {
@@ -180,4 +185,24 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   }
   mkdirSync(".cache", { recursive: true });
   await sharp({ create: { width, height, channels: 3, background: "#203340" } }).composite(tiles).png().toFile(".cache/crowns.png");
+  await street(levels);
+}
+
+export async function street(levels) {
+  const size = 240, width = size * 12, height = SHAPES.length * (size + 26), tiles = [];
+  for (const [shape, name] of SHAPES.entries()) {
+    const top = shape * (size + 26), seed = shape === ROUND ? 0.135 : 0.137;
+    for (const [i, distance] of [30, 60, 120].entries()) {
+      const views = [0, 1, 2].map((level) => compare(shape, levels, seed, 12, size, distance, level));
+      const shares = views.map((v) => (100 * v.share).toFixed(1)).join(" / ");
+      const label = `${name}    ${distance} m     plain / full / half / few     ${shares}%`;
+      console.log(label, " triangles", views.map((v) => v.triangles).join("/"), "lit", views.map((v) => v.lit[1].toFixed(2)).join("/"));
+      const left = i * size * 4;
+      tiles.push({ input: Buffer.from(`<svg width="${size * 4}" height="26"><text x="10" y="19" fill="white" font-family="sans-serif" font-size="16">${label}</text></svg>`), left, top });
+      for (const [j, pixels] of [views[0].plain, ...views.map((v) => v.near)].entries()) {
+        tiles.push({ input: Buffer.from(pixels), raw: { width: size, height: size, channels: 3 }, top: top + 26, left: left + j * size });
+      }
+    }
+  }
+  await sharp({ create: { width, height, channels: 3, background: "#203340" } }).composite(tiles).png().toFile(".cache/middle.png");
 }

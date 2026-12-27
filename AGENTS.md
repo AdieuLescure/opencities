@@ -69,7 +69,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run sights -- places/us/yosemite` | Read the pages of a park's peaks, waterfalls and other named spots again. `npm run new` already does this for parks |
 | `npm run tree-shapes -- places/us/new-york` | Give trees the shape of their species from a survey, the city's own list or OpenStreetMap. It keeps their positions and heights. Run it again after `npm run measure`, including in Honolulu |
 | `node site/scripts/art/leaves.mjs /path/to/jetpack-trees` | Pack the Jetpack City twigs, slopes and bark, including the tropical cards, for computers and phones |
-| `node --experimental-strip-types packages/opencities/tests/crowns.mjs` | Compare every plain tree with its leafy one from 6 and 15 m away, in `.cache/crowns.png`. No browser needed |
+| `node --experimental-strip-types packages/opencities/tests/crowns.mjs` | Compare trees at 6 and 15 m in `.cache/crowns.png` and all versions at 30, 60 and 120 m in `.cache/middle.png`. No browser needed |
 | `npm run languages -- places/us/boston` | Add names in languages the site has learned since the place was built, and name its five landmarks in every language |
 | `npm run areas -- places/jp/tokyo` | Find the neighborhood of each named building again, in countries where streets have no names. `npm run new` already does this |
 | `npm run speed -- fr/paris` | Measure how fast a place opens and how much memory it takes, with the site running. Says when it is over a limit |
