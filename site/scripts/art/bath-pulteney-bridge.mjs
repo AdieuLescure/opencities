@@ -46,11 +46,15 @@ await bath((d) => {
   // The street, with pavements along the shops.
   k.lid(M.pave, [[WEST, SOUTH.river], [EAST, SOUTH.river], [EAST, NORTH.river], [WEST, NORTH.river]], ROAD - 0.28);
   // The map's road is 6 m wide and turns a little on its way over. It lies 25.7 m above the sea in the west and 25.5 m in the east.
-  const road = (u) => mix(-3.6, -4.1, (u + 22.3) / 40.1), high = (u) => mix(25.77, 25.57, (u + 22.3) / 40.1);
+  const road = (u) => mix(-3.6, -4.1, (u + 22.3) / 40.1), high = (u) => mix(25.83, 25.63, (u + 22.3) / 40.1);
+  // It lies in deep shade between the shops, so its stone is paler than it looks, with a curb and two tones of slabs.
+  const SLABS = ["stone #ded0ab", "stone #cbbd9a"], CURB = "stone #f0e6ca";
   for (const [w, face] of [[-1, SOUTH.street], [1, NORTH.street]]) {
-    const a = -21.6, b = 17.8, [p, q] = [a, b].map((u) => road(u) + 3 * w);
-    d.face(M.pave, [0, 1, 0], up(a, p, high(a)), up(b, q, high(b)), up(b, face, high(b)), up(a, face, high(a)));
-    d.face(M.trim, [0, 0, w], up(a, p, high(a)), up(b, q, high(b)), up(b, q, high(b) - 0.2), up(a, p, high(a) - 0.2));
+    const n = 22, at = (i) => mix(-21.6, 17.8, i / n), flat = (m, a, b, p, q) => d.face(m, [0, 1, 0], up(a, p(a), high(a)), up(b, p(b), high(b)), up(b, q(b), high(b)), up(a, q(a), high(a)));
+    const edge = (u) => road(u) + 2.9 * w, back = (u) => road(u) + 3.12 * w;
+    for (let i = 0; i < n; i++) flat(SLABS[i % 2], at(i), at(i + 1), back, () => face);
+    flat(CURB, at(0), at(n), edge, back);
+    d.face(CURB, [0, 0, w], up(at(0), edge(at(0)), high(at(0))), up(at(n), edge(at(n)), high(at(n))), up(at(n), edge(at(n)), high(at(n)) - 0.25), up(at(0), edge(at(0)), high(at(0)) - 0.25));
   }
 
   // ---------- A row of shop fronts along the street ----------
