@@ -75,42 +75,11 @@
     "rise": -0.25
   },
   "landmarks": [
-    {
-      "id": "w657294990",
-      "name": "Maha Chedi Si Maha Sarakham",
-      "names": {
-        "th": "มหาเจดีย์ศรีมหาสารคาม"
-      }
-    },
-    {
-      "id": "w1441625211",
-      "name": "Wat Pa Wang Nam Yen",
-      "wikidata": "Q109584083",
-      "names": {
-        "th": "วัดป่าวังน้ำเย็น"
-      }
-    },
-    {
-      "id": "w670652797",
-      "name": "Maha Sarakham City Museum",
-      "names": {
-        "th": "พิพิธภัณฑ์เมืองมหาสารคาม"
-      }
-    },
-    {
-      "id": "w1437131664",
-      "name": "Maha Sarakham City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองมหาสารคาม"
-      }
-    },
-    {
-      "id": "w657117959",
-      "name": "Wat Mahachai Museum",
-      "names": {
-        "th": "พิพิธภัณฑ์วัดมหาชัย"
-      }
-    }
+    {"id":"w657294990","name":"Maha Chedi Si Maha Sarakham","names":{"th":"มหาเจดีย์ศรีมหาสารคาม"}},
+    {"id":"w1441625211","name":"Wat Pa Wang Nam Yen","wikidata":"Q109584083","names":{"de":"Wat Phuttha Wanaram","th":"วัดป่าวังน้ำเย็น"}},
+    {"id":"w670652797","name":"Maha Sarakham City Museum","names":{"th":"พิพิธภัณฑ์เมืองมหาสารคาม"}},
+    {"id":"w1437131664","name":"Maha Sarakham City Pillar Shrine","names":{"th":"ศาลหลักเมืองมหาสารคาม"}},
+    {"id":"w657117959","name":"Wat Mahachai Museum","names":{"th":"พิพิธภัณฑ์วัดมหาชัย"}}
   ],
   "sources": [
     {
