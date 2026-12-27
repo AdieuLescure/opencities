@@ -11,7 +11,7 @@ const stands = ({ TBOX_STAT: spot, CONDITION: health }) => health !== "Dead" && 
 
 export default {
   // The city's trees along its streets. The National Park Service looks after the Mall and the Tidal Basin, so their trees aren't on this list.
-  box: [38.79, -77.12, 39.0, -76.9], mostTrees: 140000,
+  box: [38.79, -77.12, 39.0, -76.9], mostTrees: 145000,
   trees: {
     source: { name: "DC Urban Forestry, Street Trees", license: "CC BY 4.0", url: LIST, used: "Positions, heights and species of street trees" },
     async read([s, w, n, e]) {

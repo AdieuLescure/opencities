@@ -3,11 +3,12 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import city from "../../../packages/opencities/src/builder/cities/us-washington.mjs";
 import { boxOf, insideOf, project } from "../../../packages/opencities/src/builder/geo.mjs";
+import { halfOf } from "../../../packages/opencities/src/builder/scene.mjs";
 import { shapeTrees } from "../../../packages/opencities/src/builder/tree-shapes.mjs";
 import { SHAPES, shapeIn, tallOf, USUAL, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 
 const folder = new URL("../../../places/us/washington/", import.meta.url), read = (f) => readFileSync(new URL(f, folder));
-const place = JSON.parse(read("place.json")), scene = JSON.parse(read("scene.json")), p = project(place.center), reach = scene.reach * 2, bytes = read("trees.bin");
+const place = JSON.parse(read("place.json")), scene = JSON.parse(read("scene.json")), p = project(place.center), reach = halfOf(scene.reach) * 2, bytes = read("trees.bin");
 const drawn = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
 const a = p.from([-reach, -reach]), b = p.from([reach, reach]);
 const list = (await city.trees.read([a.lat, a.lon, b.lat, b.lon].map((n) => Number(n.toFixed(5))))).map((t) => ({ ...t, at: p.to(t) })).filter((t) => Math.max(...t.at.map(Math.abs)) <= reach);
@@ -16,8 +17,9 @@ const list = (await city.trees.read([a.lat, a.lon, b.lat, b.lon].map((n) => Numb
 const CELL = 100, index = () => { const cells = new Map(); return { put([x0, y0, x1, y1], v) { for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++) for (let j = Math.floor(y0 / CELL); j <= Math.floor(y1 / CELL); j++) { const k = `${i},${j}`, l = cells.get(k); if (l) l.push(v); else cells.set(k, [v]); } }, at: ([x, y]) => cells.get(`${Math.floor(x / CELL)},${Math.floor(y / CELL)}`) ?? [] }; };
 const pairs = (l) => { const out = []; for (let i = 0; i + 1 < l.length; i += 2) out.push([l[i], l[i + 1]]); return out; };
 const solid = index(), roads = index(), taken = index();
-for (const ring of [...scene.buildings.map((x) => pairs(x.slice(2))), ...scene.water.map(pairs)]) solid.put(boxOf(ring), insideOf(ring));
-for (const [wide, ...l] of scene.roads) { const line = pairs(l); for (let i = 0; i + 1 < line.length; i++) { const [x0, y0, x1, y1] = boxOf([line[i], line[i + 1]]); roads.put([x0 - wide, y0 - wide, x1 + wide, y1 + wide], [line[i], line[i + 1], wide]); } }
+for (const ring of [...scene.buildings.map((x) => pairs(x.slice(2))), ...scene.parts.map((x) => pairs(x.slice(10))), ...scene.water.map(pairs)]) solid.put(boxOf(ring), insideOf(ring));
+// A bridge's points have a height too.
+for (const [wide, line] of [...scene.roads.map(([w, ...l]) => [w, pairs(l)]), ...scene.decks.map(([w, ...l]) => [w, l.flatMap((x, i) => (i % 3 ? [] : [[x, l[i + 1]]]))])]) { for (let i = 0; i + 1 < line.length; i++) { const [x0, y0, x1, y1] = boxOf([line[i], line[i + 1]]); roads.put([x0 - wide, y0 - wide, x1 + wide, y1 + wide], [line[i], line[i + 1], wide]); } }
 const take = ([x, y], i) => taken.put([x - 8, y - 8, x + 8, y + 8], [x, y, i]);
 for (let i = 0; i < drawn.length; i += 3) take([drawn[i], drawn[i + 1]], i);
 
