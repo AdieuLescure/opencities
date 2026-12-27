@@ -35,12 +35,12 @@ async function draw(name, { id, title, line, width, deck: [first, last], posts =
 // Over the railway beside Brayford Pool, with steep steps at both ends. The steps are drawn as ramps, straight on from the bridge.
 await draw("art", {
   id: "w836528671", title: "Art Bridge", width: 3, deck: [1, 3], posts: [[1, 0.06, 7.3], [1, 0.42, 7.2], [2, 0.5, 7.4]],
-  line: [[53.228676, -0.548603, 7.4], [53.2285894, -0.5486702, 13], [53.2281149, -0.5490368, 13.2], [53.2279924, -0.5491323, 13], [53.227894, -0.549147, 7.6]],
+  line: [[53.228676, -0.548603, 7.3], [53.2285894, -0.5486702, 13], [53.2281149, -0.5490368, 13.2], [53.2279924, -0.5491323, 13], [53.227894, -0.549147, 7.2]],
 });
 // A short arch over the Witham from Sincil Street, with a few steps at each end. The scan has its middle at 9.5 m, but the map's own path evens out so short a hump, so the railings follow the path.
 await draw("mayfield", {
   id: "w3713675", title: "Mayfield Bridge", width: 4, deck: [1, 5],
-  line: [[53.228426, -0.538362, 7.5], [53.228414, -0.538367, 8.6], [53.2283985, -0.538374, 8.8], [53.22836, -0.53839, 9], [53.228332, -0.538403, 8.9], [53.2283124, -0.538413, 8.7], [53.228287, -0.538425, 8.6], [53.228272, -0.538432, 7.7]],
+  line: [[53.228426, -0.538362, 7.2], [53.228414, -0.538367, 8.6], [53.2283985, -0.538374, 8.8], [53.22836, -0.53839, 9], [53.228332, -0.538403, 8.9], [53.2283124, -0.538413, 8.7], [53.228287, -0.538425, 8.6], [53.228272, -0.538432, 7.5]],
 });
 // Over the ditch in front of the castle's west gate
 await draw("westgate", {
@@ -50,5 +50,5 @@ await draw("westgate", {
 // Over the Eastern Bypass. The scan is from the time when it was being built, so it has the two ends and not the middle.
 await draw("hawthorn", {
   id: "w772550498", title: "Hawthorn Road", width: 3.5, deck: [1, 2], posts: [[1, 0.02, 33], [1, 0.98, 35]], notes: "Drawn in site/scripts/art/lincoln-footbridges.mjs as a simple shape. The line follows OpenStreetMap. The Environment Agency's laser scan shows the height of both ends, and the path between them is taken to be straight. Railings, girders, posts and colors are estimated.",
-  line: [[53.244428, -0.492316, 33.4], [53.2443793, -0.4921812, 37], [53.2444194, -0.4913618, 37.4], [53.244446, -0.491195, 35.8]],
+  line: [[53.244428, -0.492316, 33.2], [53.2443793, -0.4921812, 37], [53.2444194, -0.4913618, 37.4], [53.244446, -0.491195, 35.7]],
 });

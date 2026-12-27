@@ -156,6 +156,9 @@ test("a path that stands for a bridge closed to cars follows the line of its mod
   assert.deepEqual(east, [62, 50, 0, -50, -62]);
   assert.equal(over.tags.across, 8);
   assert.ok(street === ways[1] && other === ways[2], "streets and other bridges stay as the map has them");
+  // A line with ramps of its own starts and ends beyond the map's path, which must not fold back over them.
+  const [ramped] = overModels([path([[42, 1], [-42, 1]], { loose: true })], [{ road }], p);
+  assert.deepEqual(ramped.geometry.map((q) => Math.round(p.to(q)[0] / 2)), [50, 0, -50]);
 });
 
 test("a bridge's measured heights carry the map's road, and its own piers replace the map's posts", () => {

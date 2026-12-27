@@ -43,8 +43,10 @@ export const heightsAlong = (models, p) => onLines(models, p, (n) => n.up);
 /** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. */
 export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to);
 
-/** The map's own path over a bridge that is closed to cars follows the line that a model measured, as wide as the model says, so people can walk all of it. It still starts and ends where the map has it, on the street. */
+/** The map's own path over a bridge that is closed to cars follows the line that a model measured, as wide as the model says, so people can walk all of it. It still starts and ends where the map has it, on the street, unless the line goes on past that spot, down a ramp of its own. */
 export function overModels(ways, models, p) {
+  /** Whether a line that starts at `from` and goes toward `next` passes beside a spot. Going back to that spot would fold the path over itself. */
+  const passes = ([from, next], q) => { const [[a, b], [c, d], [x, y]] = [from, next, q].map(flat); return (x - a) * (c - a) + (y - b) * (d - b) > 0; };
   const flat = (q) => p.to(q).map((v) => v / 2), off = (a, b) => { const [x, y] = flat(a), [u, v] = flat(b); return Math.hypot(x - u, y - v); };
   for (const { road } of models) if (road?.along) {
     const line = road.along.map(([lat, lon]) => ({ lat, lon })), near = Math.max(12, road.width * 2);
@@ -52,7 +54,7 @@ export function overModels(ways, models, p) {
       const own = w.geometry?.filter(Boolean) ?? [];
       if (!w.tags.loose || own.length < 2) return w;
       const [a, b] = [own[0], own.at(-1)], way = off(a, line[0]) > off(a, line.at(-1)) ? line.toReversed() : line;
-      return off(a, way[0]) > near || off(b, way.at(-1)) > near ? w : { ...w, nodes: undefined, geometry: [a, ...way, b], tags: { ...w.tags, across: road.width } };
+      return off(a, way[0]) > near || off(b, way.at(-1)) > near ? w : { ...w, nodes: undefined, geometry: [...(passes(way, a) ? [] : [a]), ...way, ...(passes(way.toReversed(), b) ? [] : [b])], tags: { ...w.tags, across: road.width } };
     });
   }
   return ways;
