@@ -220,3 +220,9 @@ test("a wide hedge with sharp bends stays out of a building in its corner", () =
     for (const p of s.solid) assert.ok(room(p.x, p.z) >= p.r - 1e-6);
   }
 });
+test("a tall hedge doesn't grow into a building that starts above the ground, and a low one goes under it", () => {
+  const ring = [[-3, -3], [3, -3], [3, 3], [-3, 3]], world = { ...worldWith(), near: () => worldWith(ring).near().map((s) => ({ ...s, low: 2 })) }, room = roomOf(roadsOf([]), world);
+  const under = (height) => { const s = planted([hedge(1, [[-9, 0], [9, 0]], { height })], { room }); return Array.from({ length: s.corners }, (_, i) => s.place[i * 3]).some((x) => Math.abs(x) < 2.9) || s.solid.some((p) => Math.abs(p.x) < 3); };
+  assert.equal(under("3"), false);
+  assert.equal(under("1"), true);
+});

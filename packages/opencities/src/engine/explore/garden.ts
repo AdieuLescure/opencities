@@ -65,8 +65,8 @@ export function sidesOf(line: Spot[], wide: number) {
   return { left, right, closed };
 }
 type Tri = [Spot, Spot, Spot];
-/** How many meters a spot is from the nearest street or wall, up to `MOST`. Below zero, it is that far inside one. */
-export type Room = (x: number, z: number) => number;
+/** How many meters a spot is from the nearest street or wall, up to `MOST`. Below zero, it is that far inside one. Walls that start higher than `tall` above the ground don't count. */
+export type Room = (x: number, z: number, tall?: number) => number;
 const MOST = 9;
 const middle = ([a, b, c]: Tri): Spot => [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
 const longest = ([a, b, c]: Tri) => Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
@@ -106,7 +106,10 @@ export function sheetOf(limits: Limits) {
 export type Sheet = ReturnType<typeof sheetOf>;
 
 /** Plants everything around a person into a sheet, the nearest first. It stops after each small piece, so it can be spread over many frames. `room` keeps it out of streets and buildings. */
-export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, limits: Limits, ground: (x: number, z: number) => number, room: Room): Generator<void, void> {
+export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, limits: Limits, ground: (x: number, z: number) => number, roomAt: Room): Generator<void, void> {
+  /** How tall the plant is that is being planted. */
+  let tallest = 1;
+  const room: Room = (px, pz) => roomAt(px, pz, tallest);
   sheet.cards = sheet.corners = sheet.casts = 0; sheet.solid = [];
   const { at, face, tint, place, out, paint, cast } = sheet;
   const near = plants.map((p) => ({ p, d: awayFrom(p, x, z) })).filter((n) => n.d < limits.reach).sort((a, b) => a.d - b.d);
@@ -178,6 +181,7 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
   const PIECE = 60;
   for (const { p } of near) {
     const { line, high, wide, seed } = p;
+    tallest = p.kind === "bed" ? 0.6 : high + 0.2;
     if (p.kind === "shrub") {
       if (sheet.corners + PIECE > limits.corners) return;
       const [[px, pz]] = line;
@@ -275,7 +279,7 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
 export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "ground" | "floor" | "push" | "near">): Room {
   // Streets and buildings are found once for each square of 8 meters, from far enough for the widest street to reach it.
   let square = "", streets: Piece[] = [], solids: Solid[] = [];
-  return (x, z) => {
+  return (x, z, tall = 1) => {
     const i = Math.floor(x / 8), j = Math.floor(z / 8);
     if (square !== `${i},${j}`) {
       square = `${i},${j}`;
@@ -288,7 +292,7 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
     const y = world.ground(x, z);
     for (const s of solids) {
       // The outline of a 3D model also covers its courtyards, so only `push` below knows where its walls are.
-      if (s.rough || s.low > y + 1 || s.high < y + 0.6) continue;
+      if (s.rough || s.low > y + tall || s.high < y + 0.6) continue;
       let near = Infinity, inside = false;
       for (let k = 0, l = s.ring.length - 1; k < s.ring.length; l = k++) {
         const ax = s.ring[l].x, az = -s.ring[l].y, bx = s.ring[k].x, bz = -s.ring[k].y, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
@@ -297,7 +301,7 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
       }
       least = Math.min(least, inside ? -near : near);
     }
-    return least > 0 && (world.floor(x, y + 0.5, z) >= y + 0.45 || world.push({ x, y, z }, 0.05, 1)) ? 0 : least;
+    return least > 0 && (world.floor(x, y + 0.5, z) >= y + 0.45 || world.push({ x, y, z }, 0.05, tall)) ? 0 : least;
   };
 }
 
