@@ -344,6 +344,7 @@ What we have learned so far about building cities, towns and national parks, and
 - **A model stops people unless it is `open`.** The viewer turns a model into one solid block for walkers, so the canopy pushed everyone off its own street and onto a roof. Always start a walk under or inside a new model.
 - **`lamp` turns everything warm white after dark.** That suits an old tower and washes out a neon sign. `neon` keeps its own color. Give plain walls a dim `neon` color, or they shine like a sign.
 - **Which windows, lamps and crowns are lit is made up.** They aren't records of the real buildings.
+- **The sun's flare asks the graphics chip what stands in front.** `engine/flare.ts` draws eight invisible specks on the sun after the city and counts how many show. It must run while the city's depths are still in the picture, so draw nothing that clears them before it.
 - **Rain stands only where the ground is level or sunken.** `lieOf` in `engine/explore/puddles.ts` reads the slope around each spot, and `wet` in `engine/shaders.ts` lets a street steeper than about 4% shed all of its water. A still mirror on a hill looks wrong at once. The top of a rise is level too, but nothing gathers there.
 - **Puddles mirror a small picture of how high the buildings stand,** 512 m wide and drawn again as someone walks, so nothing is drawn twice. The outlines are real and the windows in them are made up. Damp asphalt gets only a blur, or a steep street looks like a lake. Dry and snowy streets skip all of it.
 
