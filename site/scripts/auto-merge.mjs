@@ -1,4 +1,4 @@
-// Merges small changes to one place by itself, once GitHub's checks have passed, and thanks people right after. People look at some of them afterwards. `docs/reviewing.md` has the rules.
+// Merges small changes to one place by itself, once GitHub's checks have passed, and thanks people right after. Nobody looks at them afterwards. `docs/reviewing.md` has the rules.
 //   node site/scripts/auto-merge.mjs          says what it would do with every open pull request
 //   node site/scripts/auto-merge.mjs --go     does it. Only the job in .github/workflows/auto-merge.yml runs this
 // It only reads the files of a pull request and never runs any of them.
@@ -41,8 +41,6 @@ export function reasonFor({ draft, conflicts, labels, touched, checks, review, f
   if (missing) return `the check "${missing}" hasn't passed`;
   return review === "SUCCESS" ? null : review === "FAILURE" ? "Claude found something to change" : "Claude hasn't passed it";
 }
-/** Whether a person looks at it after the merge: somebody's first two that go in by themselves, and one in five of the others. */
-export const looksAfter = (number, before) => before < 2 || number % 5 === 0;
 /** Two of the last ten taken back means that something is wrong with the rules, so everything waits for a person. */
 export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes("taken-back")).length >= 2;
 
@@ -110,7 +108,7 @@ async function thankRest(go, now) {
 }
 
 async function main(go, now) {
-  const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { author { login } labels(first: 20) { nodes { name } } } }`);
+  const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { labels(first: 20) { nodes { name } } } }`);
   if (stopped(merged.nodes.map((p) => names(p.labels)))) return console.log("Stopped: two of the last ten were taken back. A person has to look at the rules first.");
   const open = [];
   for (let after = "null"; after;) {
@@ -131,13 +129,12 @@ async function main(go, now) {
       review: commit.statusCheckRollup?.contexts.nodes.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
     });
     if (why) { console.log(`- #${pr.number} waits for a person: ${why}`); continue; }
-    const look = looksAfter(pr.number, merged.nodes.filter((p) => p.author?.login === login).length);
-    if (!go) { console.log(`✓ #${pr.number} would go in by itself${look ? ", and a person looks at it afterwards" : ""}`); continue; }
+    if (!go) { console.log(`✓ #${pr.number} would go in by itself`); continue; }
     // GitHub often doesn't know yet whether it joins main cleanly, because main changes all the time. Joining it here tells.
     let merge;
     try { merge = await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { if (/CONFLICT/.test(e.message)) { console.log(`- #${pr.number} waits for a person: it doesn't join main cleanly`); continue; } console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
-    console.log(`✓ #${pr.number} merged${look ? ", and a person looks at it afterwards" : ""}`);
-    await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", ["merged-by-itself", ...(look ? ["look-after-merge"] : [])].join(",")]);
+    console.log(`✓ #${pr.number} merged`);
+    await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", "merged-by-itself"]);
     now.add(pr.number);
     if (login !== OWNER) await thankFor(pr.number, login, merge, pr.headRefOid);
   }
