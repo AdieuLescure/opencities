@@ -130,11 +130,11 @@
   "added": "2026-12-27",
   "view": {
     "at": [
-      54.608,
-      -5.901
+      54.6092,
+      -5.899
     ],
-    "facing": 238,
-    "distance": 640,
+    "facing": 240,
+    "distance": 620,
     "rise": 0.22
   },
   "walk": {
@@ -146,11 +146,11 @@
     "rise": -0.12
   },
   "landmarks": [
-    {"id":"w399604756","name":"Titanic Belfast","wikidata":"Q924254","names":{"zh":"鐵達尼號紀念博物館","es":"Titanic Belfast","fr":"Titanic Belfast","ja":"タイタニック・ベルファスト","de":"Titanic Belfast Museum","it":"Titanic Belfast","ru":"Титаник Белфаст","fi":"Titanic Belfast"}},
-    {"id":"r13361844","name":"Samson and Goliath","wikidata":"Q7410411","also":["r13361890"],"names":{"zh":"参孙与歌利亚","fi":"Samson ja Goliath"}},
+    {"id":"w399604756","name":"Titanic Belfast","wikidata":"Q924254","names":{"zh":"泰坦尼克号纪念博物馆","es":"Titanic Belfast","fr":"Titanic Belfast","ja":"タイタニック・ベルファスト","de":"Titanic Belfast Museum","it":"Titanic Belfast","ru":"Титаник Белфаст","fi":"Titanic Belfast"}},
+    {"id":"r13361844","name":"Samson and Goliath","wikidata":"Q7410411","names":{"zh":"参孙与歌利亚","fi":"Samson ja Goliath"}},
     {"id":"w539787113","name":"Belfast City Hall","wikidata":"Q3351920","names":{"zh":"贝尔法斯特市政厅","es":"Ayuntamiento de Belfast","fr":"Hôtel de ville de Belfast","ja":"ベルファスト・シティホール","de":"Belfast City Hall","it":"Municipio di Belfast","pl":"Ratusz w Belfaście","ru":"Белфастская ратуша","fi":"Belfastin kaupungintalo","id":"Balai Kota Belfast","tr":"Belfast belediye binası"}},
-    {"id":"r6010674","name":"Parliament Buildings","wikidata":"Q3175922","names":{"zh":"議會大廈","es":"Palacio de Stormont","fr":"Palais de Stormont","ja":"政府庁舎","it":"Palazzo del Parlamento"}},
-    {"id":"w14926876","name":"Belfast Castle","wikidata":"Q2716995","names":{"zh":"貝爾法斯特城堡","es":"Castillo de Belfast","ja":"ベルファスト城","de":"Belfast Castle","it":"Castello di Belfast","pl":"Zamek w Belfaście","ru":"Замок Белфаст","tr":"Belfast Kalesi"}}
+    {"id":"r6010674","name":"Parliament Buildings","wikidata":"Q3175922","names":{"zh":"议会大厦","es":"Palacio de Stormont","fr":"Palais de Stormont","ja":"政府庁舎","it":"Palazzo del Parlamento"}},
+    {"id":"w14926876","name":"Belfast Castle","wikidata":"Q2716995","names":{"zh":"贝尔法斯特城堡","es":"Castillo de Belfast","ja":"ベルファスト城","de":"Belfast Castle","it":"Castello di Belfast","pl":"Zamek w Belfaście","ru":"Замок Белфаст","tr":"Belfast Kalesi"}}
   ],
   "sources": [
     {
