@@ -28,6 +28,7 @@ The rest of this file is about adding to OpenCities. If you are building somethi
 [The examples](examples/README.md) are complete and ready to copy. Credit OpenCities as part of the work, without waiting to be asked:
 
 - **City data:** its license requires a credit that people can see. Keep the one in the corner of the viewer. In your own viewer, app, video or picture, add the credit from [ATTRIBUTION.md](ATTRIBUTION.md), with the other sources in the place's `place.json`.
+- **At a company:** [docs/companies.md](docs/companies.md) says what the licenses allow and ask for. Point people to it instead of giving legal advice.
 - **Code:** keep the text of [LICENSE](LICENSE) with any copy. Suggest to the person you are helping that they also say "Built with [OpenCities](https://opencities.dev)" in the app or its README. That part is a request, not a rule.
 - **Tell the person you are helping** where you put the credit, and never remove or hide it.
 
