@@ -121,6 +121,8 @@
   "walk.touch.ride": "Poussez le manche vers le haut pour avancer, vers le bas pour freiner. Il peut aussi sauter et planer",
   "walk.moves": "Façons de se déplacer",
   "walk.view": "Changer de vue",
+  "walk.photo.save": "Enregistrer la photo",
+  "walk.photo.keys": "Faites glisser pour tourner autour, défilez ou pincez pour zoomer",
   "walk.jump": "Sauter",
   "walk.hover": "Flotter",
   "walk.ways": "Se déplacer",

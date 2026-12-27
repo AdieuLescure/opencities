@@ -121,6 +121,8 @@
   "walk.touch.ride": "スティックを上に倒すと進み、下でブレーキ。ジャンプもホバーもできます",
   "walk.moves": "移動の方法",
   "walk.view": "視点を切り替え",
+  "walk.photo.save": "写真を保存",
+  "walk.photo.keys": "ドラッグで周りを回り、スクロールかピンチで拡大縮小",
   "walk.jump": "ジャンプ",
   "walk.hover": "ホバー",
   "walk.ways": "移動手段",

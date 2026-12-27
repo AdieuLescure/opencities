@@ -121,6 +121,8 @@
   "walk.touch.ride": "Empuja la palanca hacia arriba para avanzar y hacia abajo para frenar. También puede saltar y flotar",
   "walk.moves": "Formas de moverte",
   "walk.view": "Cambiar vista",
+  "walk.photo.save": "Guardar foto",
+  "walk.photo.keys": "Arrastra para rodear, y desplaza o pellizca para acercar",
   "walk.jump": "Saltar",
   "walk.hover": "Flotar",
   "walk.ways": "Cómo moverte",

@@ -121,6 +121,8 @@
   "walk.touch.ride": "向上推摇杆前进，向下刹车。它也能跳跃和悬停",
   "walk.moves": "移动方式",
   "walk.view": "切换视角",
+  "walk.photo.save": "保存照片",
+  "walk.photo.keys": "拖动环绕，滚动或双指缩放",
   "walk.jump": "跳跃",
   "walk.hover": "悬停",
   "walk.ways": "出行方式",
