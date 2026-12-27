@@ -297,6 +297,10 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       const now = find();
       if (now && Math.hypot(now.x - to.x, now.z - to.z) < 40) to = now;
       refresh(to.x, to.z);
+      // Someone in the middle of a small jump is met on the ground.
+      const under = world.floor(to.x, to.y, to.z);
+      to = { ...to, air: to.air && to.y - under > 6 };
+      if (!to.air) to.y = under;
       const spot = besideOf(to, (p) => { world.push(p, RADIUS, TALL); p.x = Math.max(-reach, Math.min(reach, p.x)); p.z = Math.max(-reach, Math.min(reach, p.z)); return world.floor(p.x, p.y, p.z); });
       const facing = Math.atan2(to.x - spot.x, to.z - spot.z) - Math.PI;
       at.set(spot.x, spot.y, spot.z);
