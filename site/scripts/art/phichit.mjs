@@ -1,5 +1,6 @@
 // Draws the landmarks of Phichit as light 3D models. Run: node site/scripts/art/phichit.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each model's notes.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/phichit/", import.meta.url), out = new URL("buildings/", place);
@@ -35,7 +36,6 @@ function model([lat, lon]) {
 
 /** A tower with equal sides, from [height, radius, color] rings: each color runs up to the next ring. */
 const tower = (m, c, n, turn, rings) => { const ring = (r) => Array.from({ length: n }, (_, i) => { const a = turn + ((i + 0.5) * 2 * PI) / n; return [c[0] + r * cos(a), c[1] + r * sin(a)]; }); for (let i = 0; i + 1 < rings.length; i++) if (rings[i + 1][0] > rings[i][0]) m.solid(ring(rings[i][1]), rings[i][0], ring(rings[i + 1][1]), rings[i + 1][0], rings[i][2]); };
-const GOLD = "#d2a22c", BRIGHT = "#e2b843", DEEP = "#b58722";
 
 /** Things drawn along an axis: `u` runs along it, `v` to its left. */
 function axis(m, c, turn) {
@@ -67,8 +67,6 @@ function axis(m, c, turn) {
   };
   return a;
 }
-/** Rounded shapes along an axis, from [height, middle along, middle across, half length, half width] rings. */
-const round = (m, a, rings, color, n = 14) => { const ring = ([, u, v, ru, rv]) => Array.from({ length: n }, (_, i) => a.at(u + ru * cos((i * 2 * PI) / n), v + rv * sin((i * 2 * PI) / n)).slice(0, 2)); for (let i = 0; i + 1 < rings.length; i++) m.solid(ring(rings[i]), rings[i][0], ring(rings[i + 1]), rings[i + 1][0], color); };
 const spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
 
 const sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
@@ -82,27 +80,6 @@ const body = (m, a, path, n = 10) => {
   for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < n; k++) { const j = (k + 1) % n; m.face([rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]], path[i][5]); }
   m.face(rings.at(-1), path.at(-1)[5]); m.face([...rings[0]].reverse(), path[0][5]);
 };
-
-// Phaya Chalawan, the giant crocodile of the folk tale, on the shore of the lake Bueng Si Fai.
-{
-  const m = model([16.427209, 100.3431]), T = rad(-75), a = axis(m, [3, 3], T), PALE = "#ddd6d0", BAND = "#c3bab4", STRIPE = "#9b938e", BELLY = "#c6beb8", MOUTH = "#a8564f", TOOTH = "#f4f1ea";
-  body(m, a, [[-9.6, 0.2, 1.3, 0.7, 0.9, BAND], [-8.6, 0.2, 1.9, 1.7, 1.7, PALE], [-6.5, 0.1, 2.3, 2.3, 2.2, BAND], [-4.8, 0, 2.5, 2.5, 2.4, PALE], [-2.8, 0, 2.6, 2.6, 2.5, BAND], [-1, 0, 2.6, 2.5, 2.4, PALE], [1, 0, 2.6, 2.3, 2.2, BAND], [2.6, 0, 2.7, 1.8, 1.9, PALE], [3.8, 0, 2.9, 1.6, 1.7, PALE], [4.6, 0, 3, 1.5, 1.5, PALE]], 12);
-  // The head, with its jaws open.
-  body(m, a, [[3.8, 0, 3.1, 1.5, 1.3, PALE], [5, 0, 3.7, 1.55, 1.1, PALE], [6, 0, 4, 1.35, 0.8, PALE], [7.6, 0, 4.1, 0.95, 0.5, PALE], [9.4, 0, 4.25, 0.75, 0.42, PALE], [10.3, 0, 4.4, 0.7, 0.5, PALE], [10.8, 0, 4.4, 0.35, 0.3, PALE]]);
-  body(m, a, [[3.8, 0, 1.7, 1.4, 1, BELLY], [5.4, 0, 1.3, 1.35, 0.7, BELLY], [7.4, 0, 1.1, 0.95, 0.45, BELLY], [9.4, 0, 1.15, 0.65, 0.35, BELLY], [10.2, 0, 1.25, 0.3, 0.25, BELLY]]);
-  a.box(4.6, 5.4, -1.1, 1.1, 1.8, 3.4, MOUTH); m.solid([[5, -0.9], [9.2, -0.5], [9.2, 0.5], [5, 0.9]].map(([u, v]) => spot2(a, u, v)), 1.4, [[5, -0.8], [9.1, -0.4], [9.1, 0.4], [5, 0.8]].map(([u, v]) => spot2(a, u, v)), 1.75, MOUTH);
-  for (const s of [1, -1]) {
-    for (let i = 0; i < 8; i++) { const u = 6 + i * 0.56, w = 1.2 - i * 0.075, top = 3.55 + i * 0.05, t = [[u - 0.16, s * w - 0.14], [u + 0.16, s * w - 0.14], [u + 0.16, s * w + 0.14], [u - 0.16, s * w + 0.14]].map(([p, q]) => spot2(a, p, q)), tip = Array.from({ length: 4 }, () => spot2(a, u, s * w)); m.solid(tip, top - 0.65, t, top + 0.15, TOOTH); m.solid(t.map((q) => q), 1.45, tip, 2.1, TOOTH); }
-    tower(m, spot2(a, 5.3, s * 0.85), 8, 0, [[4.4, 0.42, PALE], [4.8, 0.4, "#c9a53a"], [5, 0.24, DARK], [5.08, 0.1, DARK], [5.09, 0.1, DARK]]);
-    for (const [u, d] of [[2, 1], [-6.4, -1]]) { body(m, a, [[u, s * 1.6, 1.9, 0.9, 1.1, PALE], [u - d * 0.4, s * 2.9, 1.5, 0.8, 0.9, BAND], [u + d * 0.5, s * 3.5, 0.7, 0.6, 0.7, PALE], [u + d * 1.6, s * 3.7, 0.35, 0.7, 0.35, PALE]], 8); }
-  }
-  // Two rows of scales along the back, and the tail that comes round on the side of the lake.
-  for (const s of [1, -1]) for (let i = 0; i < 13; i++) { const u = -8.2 + i * 0.95, z = 4.15 + 0.85 * sin(((i + 1) / 14) * PI) ** 0.7, c = [[u - 0.35, s * 0.75 - 0.16], [u + 0.35, s * 0.75 - 0.16], [u + 0.35, s * 0.75 + 0.16], [u - 0.35, s * 0.75 + 0.16]].map(([p, q]) => spot2(a, p, q)); m.solid(c, z - 1, Array.from({ length: 4 }, () => spot2(a, u - 0.2, s * 0.75)), z + 0.35, BAND); }
-  const tail = [[-5, -0.8, 1.6, 1.3, 1.5], [-2.6, -2.6, 1.5, 1.3, 1.45], [-2.4, -4.4, 1.4, 1.25, 1.4], [-4.4, -5.4, 1.35, 1.15, 1.35], [-6.6, -5.6, 1.3, 1.05, 1.3], [-8.8, -5.6, 1.25, 0.95, 1.2], [-11, -5.4, 1.2, 0.82, 1.1], [-13.2, -5, 1.2, 0.68, 1], [-15.4, -4.4, 1.3, 0.52, 0.9], [-17.4, -3.7, 1.6, 0.36, 0.75], [-19, -3, 2.1, 0.2, 0.55], [-19.9, -2.6, 2.5, 0.06, 0.2]];
-  body(m, a, tail.map((p, i) => [...p, i % 2 ? STRIPE : PALE])); for (let i = 3; i < 10; i++) { const [u, v, z, , h] = tail[i], c = [[u - 0.6, v - 0.12], [u + 0.6, v - 0.12], [u + 0.6, v + 0.12], [u - 0.6, v + 0.12]].map(([p, q]) => spot2(a, p, q)); m.solid(c, z + h - 0.25, Array.from({ length: 4 }, () => spot2(a, u - 0.4, v)), z + h + 0.55, PALE); }
-  a.box(-13, -11.8, -8.6, -7.4, -1, 1.3, WHITE); a.box(-12.6, -12.2, -9.1, -6.9, 1.3, 2.1, WHITE);
-  m.save("n13686486804", "Phaya Chalawan Crocodile", "The spot, the height of 5 m and the length of 38 m are OpenStreetMap's. The shape and colors are estimated from the open photo Skulptur Riesenkrokodil Pichit Thailand.jpg on Wikimedia Commons, taken from the lake in 2003. That it lies along the shore with its head to the south follows from that photo. How the tail joins the body is a guess.");
-}
 
 // Wat Pho Prathap Chang: the roofless ordination hall of brick, with its pointed front toward the west, in a low walled yard.
 {
@@ -176,7 +153,7 @@ const body = (m, a, path, n = 10) => {
 if (existsSync(new URL("trees.bin", place))) {
   const { center } = JSON.parse(readFileSync(new URL("place.json", place))), file = new URL("trees.bin", place), raw = readFileSync(file), list = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), KX = KY * cos((center[0] * PI) / 180), kept = [];
   // Each: a spot, a turn in degrees, and how far to clear along and across.
-  const CLEAR = [[[16.427209, 100.3431], -75, -24, 16, -14, 8], [[16.302826, 100.31576], 180, -17, 34, -21, 18], [[16.412316, 100.2949], 0, -9, 9, -9, 9], [[16.447755, 100.346425], -127.3, -20, 24, -28, 10]];
+  const CLEAR = [[[16.302826, 100.31576], 180, -17, 34, -21, 18], [[16.412316, 100.2949], 0, -9, 9, -9, 9], [[16.447755, 100.346425], -127.3, -20, 24, -28, 10]];
   for (let i = 0; i < list.length; i += 3) {
     const x = list[i] / 2, y = list[i + 1] / 2;
     if (!CLEAR.some(([[la, lo], deg, u0, u1, v0, v1]) => { const p = x - (lo - center[1]) * KX, q = y - (la - center[0]) * KY, t = rad(deg), u = p * cos(t) + q * sin(t), v = q * cos(t) - p * sin(t); return u > u0 && u < u1 && v > v0 && v < v1; })) kept.push(list[i], list[i + 1], list[i + 2]);
