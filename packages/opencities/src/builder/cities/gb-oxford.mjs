@@ -27,7 +27,7 @@ export function paintListed(buildings, points, center, sections = [], old = []) 
   for (const s of spots) { const k = s[0].map((v) => Math.floor(v / 50)).join(); if (cells.has(k)) cells.get(k).push(s); else cells.set(k, [s]); }
   for (const b of buildings) {
     const line = (b.geometry ?? b.members?.find((m) => m.role === "outer" && m.geometry)?.geometry ?? []).filter(Boolean).map((q) => to(q.lat, q.lon)), t = b.tags ?? (b.tags = {});
-    if (line.length < 4 || Math.abs(area(line)) * 4 < 40 || t["building:colour"] || t["building:material"]) continue; // `area` expects half meters.
+    if (line.length < 4 || Math.abs(area(line)) * 4 < (core.length && inside(line[0], core) ? 6 : 40) || t["building:colour"] || t["building:material"]) continue; // `area` expects half meters. Stair towers of colleges are small.
     const [x0, y0, x1, y1] = boxOf(line); let best = 8, kind = null;
     for (let i = Math.floor((x0 - 8) / 50); i <= Math.floor((x1 + 8) / 50); i++) for (let j = Math.floor((y0 - 8) / 50); j <= Math.floor((y1 + 8) / 50); j++) for (const [p, k] of cells.get(`${i},${j}`) ?? []) { const d = gap(p, line); if (d < best) [best, kind] = [d, k]; }
     if (!kind && core.length && inside(line[0], core)) kind = "infill";
