@@ -97,8 +97,14 @@ export const settles = (center) => cityAt(center)?.settle ?? null;
 /** Whether this city's hills are kept although they cover little of its map. */
 export const keepsHills = (center) => Boolean(cityAt(center)?.hilly);
 
+/** Whether nothing here lies below the sea, so the ground comes down to the water along the coast. */
+export const countsFromSea = (center) => Boolean(cityAt(center)?.fromSea);
+
 /** The bare ground's height, where a city publishes it. Satellite heights include the tops of tall buildings, which look like hills. */
 export async function cityGround(center, box, say, ways) { return (await cityAt(center)?.ground?.(box, say, ways)) ?? null; }
+
+/** What a scan saw from above, for the height of a city's bridges, as a function of latitude and longitude, or null. */
+export async function citySurface(center, box, say) { return (await cityAt(center)?.surface?.(box, say)) ?? null; }
 
 /** Whom to credit for the bare ground, where that isn't already the source of the building heights. */
 export const groundCredit = (center) => cityAt(center)?.groundSource ?? null;
