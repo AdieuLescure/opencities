@@ -18,6 +18,8 @@ export function mapGround([lat, lon]) {
   return groundFrom(hills)([(lon - b) * k * Math.cos((a * Math.PI) / 180) * 2, (lat - a) * k * 2]) + hills.low;
 }
 export const bath = (draw, options) => landmark(draw, { turn: 0, zero: mapGround(options.at), ...options });
+/** The place on Earth of a corner in a model's own meters, counted from `at` and turned by `turn` degrees. */
+export const spotIn = ([lat, lon], turn, [u, v]) => { const a = (turn * Math.PI) / 180, k = 111320; return [lat + (u * Math.sin(a) + v * Math.cos(a)) / k, lon + (u * Math.cos(a) - v * Math.sin(a)) / (k * Math.cos((lat * Math.PI) / 180))].map((n) => Math.round(n * 1e6) / 1e6); };
 /** Measured rows of houses, by name. */
 export const rows = JSON.parse(readFileSync(new URL("./bath-rows.json", import.meta.url), "utf8"));
 

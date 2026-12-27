@@ -11,9 +11,10 @@ export const waterIn = (list) => list.filter((e) => e.tags?.natural === "water")
  * Cuts the squares of `hills` around `spots`, each [latitude, longitude, meters], into 8 by 8 smaller ones wherever flat ground would miss the real one.
  * `read` takes a center and half a width in meters, and answers with a function that gives the bare ground there in meters above the sea, or undefined.
  * `roads` gives the road's height on a model of a bridge, above the map's zero, or undefined. Outside the water, the ground comes up to it, because a survey leaves a hole where the bridge meets the bank.
+ * `basins` are floors below the street that the survey blurs, such as an open-air bath: a list of { corners, up }, with [latitude, longitude] corners and the floor in meters above the sea.
  * Surveys often keep a bridge as ground, so water never stands more than 1.5 m above the lowest water within `across` meters.
  */
-export async function finerGround(hills, center, spots, read, { water = [], roads, across: wide = 14 } = {}) {
+export async function finerGround(hills, center, spots, read, { water = [], roads, basins = [], across: wide = 14 } = {}) {
   const { half, across, low = 0, steps } = hills, cell = (2 * half) / (across - 1), small = cell / SMALL, kx = METERS * Math.cos((center[0] * Math.PI) / 180), up = [];
   steps.reduce((s, v) => { up.push((s + v) / 10); return s + v; }, 0);
   const near = await Promise.all(spots.map(async ([lat, lon, r]) => ({ x: (lon - center[1]) * kx, y: (lat - center[0]) * METERS, r, ground: await read([lat, lon], r + cell + wide + 4) })));
@@ -28,7 +29,9 @@ export async function finerGround(hills, center, spots, read, { water = [], road
       for (let b = -n; b <= n; b++) for (let a = -n; a <= n; a++) if (Math.hypot(a, b) * small <= wide && isWet(i + a, j + b)) least = Math.min(least, raw(place(i + a, j + b)) ?? least);
       if (v > least + 1.5) v = least;
     }
-    const road = v === undefined ? undefined : roads?.(...place(i, j));
+    const [x, y] = place(i, j), basin = basins.find((b) => inside([center[1] + x / kx, center[0] + y / METERS], b.corners.map(([lat, lon]) => [lon, lat])));
+    if (basin) v = basin.up;
+    const road = v === undefined ? undefined : roads?.(x, y);
     if (road !== undefined && v < road + low && !isWet(i, j)) v = road + low;
     v = v === undefined ? undefined : Math.round((v - low) * 10) / 10; at.set(k, v); return v;
   };
