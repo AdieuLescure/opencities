@@ -156,18 +156,6 @@
       "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
       "url": "https://docs.overturemaps.org/attribution/",
       "used": "Houses that OpenStreetMap doesn't have"
-    },
-    {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/copyright",
-      "used": "Buildings, streets, water, parks"
-    },
-    {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/copyright",
-      "used": "Buildings, streets, water, parks"
     }
   ]
 }
