@@ -5,7 +5,7 @@ import { WALES } from "../../../packages/opencities/src/builder/wales.mjs";
 import { arc, around, box, landmark, M, mix, side } from "./london-kit.mjs";
 
 const { abs, cos, exp, max, min, PI, sin } = Math;
-const STEEL = "metal #c3c9cd", BRONZE = "copper #94633a", GLASS = "glass #4a5f6b", SLATES = ["slate #5b5864", "slate #6f6a72", "slate #4d5259", "slate #7b7478", "slate #5f6b66", "slate #67606b"], RED = "paint #a23b33", ROOF = "lead #8b9093", WOOD = "paint #a8713f";
+const STEEL = "metal #c3c9cd", BRONZE = "paint #5f4630", GLASS = "glass #4a5f6b", SLATES = ["slate #5b5864", "slate #6f6a72", "slate #4d5259", "slate #7b7478", "slate #5f6b66", "slate #67606b"], RED = "paint #a23b33", ROOF = "lead #8b9093", WOOD = "paint #a8713f";
 const more = { source: WALES.url, license: "ODbL-1.0", credit: "Welsh Government, LiDAR 1 m (2020 to 2023), Open Government Licence v3.0" };
 /** The same numbers every time, so a new run gives the same shape. */
 const some = (i) => { const v = sin(i * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };
@@ -44,7 +44,6 @@ function millennium(d) {
   // Three rows of windows in the front, where the words are.
   const spot = (v, t) => { const u = mix(lip(v), brow(v), t) - 0.08; return [u, mix(base, up(brow(v), v), t), -v]; };
   for (const [row, t] of [0.2, 0.44, 0.68].entries()) for (let v = -20.5, i = row * 31; v < 20; i++) { const w = 0.8 + some(i) * 1.1; if (some(i + 9) > 0.12) d.face("windows #45616b", [-1, 0, 0], spot(v, t), spot(v + w, t), spot(v + w, t + 0.17), spot(v, t + 0.17)); v += w + 0.55; }
-  for (let i = 0; i <= 24; i++) { const v = mix(-W, W, i / 24); d.bar("paint #7d5230", [lip(v) - 0.03, v, base], [brow(v) - 0.03, v, up(brow(v), v)], 0.08, 0.05); }
   // The glass entrance under it, behind a row of steel columns.
   { const f = side([-34, 26], [-34, -26]); k.pane(GLASS, f, 0, 52, 8, base, 0); for (let u = 0; u <= 52; u += 2) k.pane(STEEL, f, u - 0.06, u + 0.06, 8, base, 0.06); k.pane(STEEL, f, 0, 52, 12.2, 12.45, 0.08); for (let u = 3; u < 50; u += 6.5) { const [x, y] = f.plan(u, 5.5); k.turned(STEEL, x, y, [[0.4, 8], [0.4, base]], 12); } }
   for (const v of [-26, 26]) { const f = v < 0 ? side([-34, v], [44.2, v]) : side([44.2, v], [-34, v]); k.pane(SLATES[1], f, 0, 78.2, 8, base, 0); }

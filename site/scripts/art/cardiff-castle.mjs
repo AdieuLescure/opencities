@@ -86,7 +86,7 @@ function castle(d) {
   // The turret on the west wall.
   tower(RUBBLE, [[-107.8, 54.8], [-106.5, 49.1], [-99.6, 50.9], [-101, 56.4]], 7, 20.6, { holes: (f) => slits(f, [[0.5, 16.5]], { w: 0.6, tall: 1.4, cols: 1, rows: 1 }) });
   // The west gate beside the lodgings.
-  { const f = side([-92.4, -67.6], [-91.4, -62.2]); void f; tower(BROWN, [[-96.7, -66.7], [-91.4, -68], [-90.4, -61.8], [-95.6, -60.8]], 7, 18.4, { holes: (g, i) => (i === 3 ? [d.hole(g, g.long / 2, 2.8, 8, 14.6, { arch: true, rise: 1.9, cols: 1, rows: 1, deep: 1.2, side: TRIM })] : []) }); curtain([-90.6, -62.4], [-80, -58.6], 16, { m: BROWN, thick: 2, belt: false }); curtain([-110.7, -119.3], [-100.4, -71.9], 13.9, { m: BROWN, thick: 0.6, belt: false }); }
+  { tower(BROWN, [[-96.7, -66.7], [-91.4, -68], [-90.4, -61.8], [-95.6, -60.8]], 7, 18.4, { holes: (g, i) => (i === 3 ? [d.hole(g, g.long / 2, 2.8, 8, 14.6, { arch: true, rise: 1.9, cols: 1, rows: 1, deep: 1.2, side: TRIM })] : []) }); curtain([-90.6, -62.4], [-80, -58.6], 16, { m: BROWN, thick: 2, belt: false }); curtain([-110.7, -119.3], [-100.4, -71.9], 13.9, { m: BROWN, thick: 0.6, belt: false }); }
 
   // The wall between the clock tower and the gate has a covered walk on top, with red shutters between its battlements.
   { const f = side([-50.4, -108.1], [10.5, -96]), low = 20.4, deep = 4.6;
@@ -187,7 +187,9 @@ function castle(d) {
 }
 
 await landmark(castle, {
-  id: "cardiff-castle", name: "Cardiff Castle", building: "w1093259587", at: AT, zero: ZERO, turn: 0, open: true, source: WALES.url, license: "ODbL-1.0", credit: "Welsh Government, LiDAR 1 m (2020 to 2023), Open Government Licence v3.0",
+  id: "cardiff-castle", name: "Cardiff Castle", building: "w1093259587", at: AT, zero: ZERO, turn: 0, hollow: true, source: WALES.url, license: "ODbL-1.0", credit: "Welsh Government, LiDAR 1 m (2020 to 2023), Open Government Licence v3.0",
+  // The south gate, from the street to the green.
+  ways: [[3.6, 4.6, [28.7, -93.3], [26.6, -85]]],
   replaces: ["r1427689", "r17485246", "r17485247", "r17485248", "r17485249", "r17485250", "w809385316", "w809374612", "w809398965", "w810046741", "w810046742", "w810046747", "w810046756", "w810046763", "w810046764", "w810046765", "w810046766", "w810046767", "w810046771", "w1273567638", "w1273567642", "w1273567661", "w1286567581", "w1286567583", "w99789525"],
   notes: "Drawn in code by site/scripts/art/cardiff-castle.mjs. The mound, the banks and the heights of walls and towers are measured from the laser scan of November 2020, and the outlines come from OpenStreetMap. Windows, statues, animals, colors and the tips of the spires are estimated from photos.",
 });

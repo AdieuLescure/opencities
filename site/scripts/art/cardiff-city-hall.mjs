@@ -114,6 +114,6 @@ function cityHall(d) {
 }
 
 await landmark(cityHall, {
-  id: "city-hall", name: "Cardiff City Hall", building: "r11222910", at: [51.48527, -3.17879], zero: ZERO, turn: 36.7, source: WALES.url, license: "ODbL-1.0", credit: "Welsh Government, LiDAR 1 m (2020 to 2023), Open Government Licence v3.0",
+  id: "city-hall", name: "Cardiff City Hall", building: "r11222910", replaces: ["w810111820", "w817977682"], at: [51.48527, -3.17879], zero: ZERO, turn: 36.7, source: WALES.url, license: "ODbL-1.0", credit: "Welsh Government, LiDAR 1 m (2020 to 2023), Open Government Licence v3.0",
   notes: "Drawn in code by site/scripts/art/cardiff-city-hall.mjs. The plan and the heights are measured from the laser scan of November 2020. The windows, columns, sculptures and colors are estimated from photos.",
 });

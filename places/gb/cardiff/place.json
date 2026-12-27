@@ -104,16 +104,131 @@
     "recorded": 44004,
     "floors": 48,
     "guessed": 148,
-    "sections": 25405,
+    "sections": 25380,
     "bridges": 331,
-    "trees": 87660,
-    "mappedTrees": 41801,
-    "joined": 44969,
-    "blocks": 21506
+    "trees": 87658,
+    "mappedTrees": 41798,
+    "joined": 44968,
+    "blocks": 21504
   },
   "relief": 70,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "view": {
+    "at": [
+      51.4808,
+      -3.1822
+    ],
+    "facing": 190,
+    "distance": 900,
+    "rise": 0.36
+  },
+  "walk": {
+    "at": [
+      51.48175,
+      -3.1814
+    ],
+    "facing": 345,
+    "rise": 0.08
+  },
+  "landmarks": [
+    {
+      "id": "w1093259587",
+      "name": "Cardiff Castle",
+      "wikidata": "Q1035742",
+      "names": {
+        "zh": "加迪夫城",
+        "es": "Castillo de Cardiff",
+        "fr": "Château de Cardiff",
+        "ja": "カーディフ城",
+        "de": "Cardiff Castle",
+        "pt": "Castelo de Cardiff",
+        "it": "Castello di Cardiff",
+        "ko": "카디프성",
+        "pl": "Zamek w Cardiff",
+        "ru": "Замок Кардифф",
+        "he": "טירת קרדיף",
+        "fi": "Cardiffin linna",
+        "ar": "قلعة كارديف",
+        "tr": "Cardiff Kalesi",
+        "vi": "Cardiff Castle",
+        "th": "ปราสาทคาร์ดิฟฟ์"
+      }
+    },
+    {
+      "id": "w1287329038",
+      "name": "Principality Stadium",
+      "wikidata": "Q204496",
+      "names": {
+        "zh": "千年球场",
+        "es": "Millennium Stadium",
+        "fr": "Millennium Stadium",
+        "ja": "ミレニアム・スタジアム",
+        "de": "Millennium Stadium",
+        "pt": "Millennium Stadium",
+        "it": "Millennium Stadium",
+        "ko": "밀레니엄 스타디움",
+        "hi": "मिलेनियम स्टेडियम",
+        "pl": "Millennium Stadium",
+        "ru": "Миллениум",
+        "he": "אצטדיון המילניום",
+        "fi": "Millennium Stadium",
+        "ar": "ملعب الألفية",
+        "id": "Stadion Millennium",
+        "tr": "Millennium Stadyumu",
+        "vi": "Sân vận động Thiên niên kỷ",
+        "th": "มิลเลนเนียมสเตเดียม"
+      }
+    },
+    {
+      "id": "w987017194",
+      "name": "Wales Millennium Centre",
+      "names": {
+        "zh": "威尔士千年中心",
+        "es": "Centro del Milenio de Gales",
+        "ja": "ウェールズ・ミレニアム・センター",
+        "it": "Wales Millennium Centre",
+        "ko": "웨일스 밀레니엄 센터",
+        "ru": "Уэльский Миллениум-центр",
+        "he": "מרכז המילניום של ויילס"
+      }
+    },
+    {
+      "id": "r11230494",
+      "name": "National Museum Cardiff",
+      "names": {
+        "zh": "加迪夫國立博物館",
+        "es": "Museo y Galería Nacional de Cardiff",
+        "fr": "Musée national de Cardiff",
+        "ja": "ウェールズ国立博物館",
+        "de": "National Museum Cardiff",
+        "pt": "Museu Nacional de Cardiff",
+        "it": "National Museum of Wales",
+        "ko": "카디프 국립박물관",
+        "pl": "National Museum Cardiff",
+        "ru": "Национальный музей Кардиффа",
+        "ar": "متحف كارديف الوطني",
+        "tr": "Cardiff Ulusal Müzesi"
+      }
+    },
+    {
+      "id": "w38694157",
+      "name": "Llandaff Cathedral",
+      "names": {
+        "zh": "蘭達夫座堂",
+        "es": "Catedral de Llandaff",
+        "fr": "Cathédrale de Llandaff",
+        "ja": "ランダフ大聖堂",
+        "de": "Kathedrale von Llandaff",
+        "it": "Cattedrale di Llandaff",
+        "pl": "Katedra Llandaff",
+        "ru": "Лландаффский собор",
+        "fi": "Llandaffin tuomiokirkko",
+        "id": "Katedral Llandaff",
+        "tr": "Llandaff Katedrali"
+      }
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",

@@ -85,6 +85,6 @@ function museum(d) {
 }
 
 await landmark(museum, {
-  id: "national-museum", name: "National Museum Cardiff", building: "r11230494", at: [51.48597, -3.1776], zero: ZERO, turn: 36.5, source: WALES.url, license: "ODbL-1.0", credit: "Welsh Government, LiDAR 1 m (2020 to 2023), Open Government Licence v3.0",
+  id: "national-museum", name: "National Museum Cardiff", building: "r11230494", replaces: ["w1452854467"], at: [51.48597, -3.1776], zero: ZERO, turn: 36.5, source: WALES.url, license: "ODbL-1.0", credit: "Welsh Government, LiDAR 1 m (2020 to 2023), Open Government Licence v3.0",
   notes: "Drawn in code by site/scripts/art/cardiff-museum.mjs. The plan and the heights are measured from the laser scan of November 2020. The dome was under scaffolding then, so its height is estimated from a photo, like the windows, columns, sculptures and colors.",
 });

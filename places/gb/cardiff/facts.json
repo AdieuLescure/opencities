@@ -286,7 +286,7 @@
 "w90330500":{"name":"Imam Ali Centre","use":"place_of_worship"},
 "w90447171":{"name":"@Loudoun","height":12},
 "w90447183":{"name":"Tŷ Gobaith","height":7.3,"use":"social_facility","website":"http://www.tygobaiththesalvationarmy.co.uk/"},
-"w90484757":{"name":"St. John The Baptist Church","use":"church","website":"https://sites.google.com/site/stjohnscityparishcardiff/","wikidata":"Q7593750"},
+"w90484757":{"name":"St John the Baptist Church","use":"church","website":"https://sites.google.com/site/stjohnscityparishcardiff/","wikidata":"Q7593750"},
 "w90484764":{"name":"Ty Hafan"},
 "w90484779":{"name":"Little Welsh Company"},
 "w90484784":{"name":"Coral"},
@@ -1646,7 +1646,8 @@
 "r19687563":{"name":"St Mary's Church Hall and Institute","use":"church;yes"},
 "r20204001":{"name":"Market House"},
 "r21824695":{"name":"St Patrick's Primary School","year":"2020-03-23","use":"St Patrick's Primary School Rooftop Solar Array","website":"https://aat.cymru/our-sites/st-patricks-primary-school/"},
-"w1287329038":{"name":"Principality Stadium"},
 "w1093259587":{"name":"Cardiff Castle"},
-"w986664243":{"name":"Senedd"}
+"w1287329038":{"name":"Principality Stadium"},
+"w986664243":{"name":"Senedd"},
+"w68424396":{"name":"Cardiff City Stadium"}
 }

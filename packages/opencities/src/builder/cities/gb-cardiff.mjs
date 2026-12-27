@@ -13,11 +13,11 @@ async function ground(box, say) {
   return (lat, lon) => (inside(CASTLE, lat, lon) ? LEVEL : Math.max(LEVEL, known(lat, lon) ?? LEVEL));
 }
 
-/** The masts of the stadium and the walls of the keep look like trees to a laser. The trees on the castle's banks grow from up to 8 m above its green, and the map's ground is level there, so they are drawn that much taller. */
+/** The masts of the stadium and the walls of the keep look like trees to a laser, and its mound is in the model, so nothing can stand on it here. The trees on the castle's banks grow from up to 8 m above its green, and the map's ground is level there, so they are drawn that much taller. */
 const away = ([lat, lon], t) => Math.hypot((t.lat - lat) * 111320, (t.lon - lon) * 69340), GREEN = 12;
 async function trees(box, options) {
   const known = await walesGround(box);
-  return (await walesTrees(box, options)).filter((t) => away([51.47824, -3.18261], t) > 118 && away([51.48268, -3.1819], t) > 18).map((t) => (inside(CASTLE, t.lat, t.lon) ? { ...t, tall: t.tall + Math.max(0, (known(t.lat, t.lon) ?? GREEN) - GREEN) } : t));
+  return (await walesTrees(box, options)).filter((t) => away([51.47824, -3.18261], t) > 118 && away([51.48268, -3.1819], t) > 34).map((t) => (inside(CASTLE, t.lat, t.lon) ? { ...t, tall: t.tall + Math.max(0, (known(t.lat, t.lon) ?? GREEN) - GREEN) } : t));
 }
 
 export default {

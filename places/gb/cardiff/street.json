@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-27","timeZone":"Europe/London","raised":{"w980397926":0,"w1123423138":0},"buried":["w797516204","w797612455","w797612463","w801898729","w804889956","w805831474","w810046747","w1277674092","w1278935143","w1278935144","w1278935157","w1278948699","w1278948700","w1279262063","w1424415971","r17485247"],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-27","timeZone":"Europe/London","raised":{"w980397926":0,"w1123423138":0},"buried":["w797516204","w797612455","w797612463","w801898729","w804889956","w805831474","w1277674092","w1278935143","w1278935144","w1278935157","w1278948699","w1278948700","w1279262063","w1424415971"],"shops":[
 {"id":"n10004856784","name":"Aroma","kind":"cafe","at":[51.485,-3.16412],"cuisine":"coffee_shop","address":"Glossop Road","hours":"Mo-Fr 07:00-17:00"},
 {"id":"n1001118936","name":"The Codfather","kind":"fast_food","at":[51.48164,-3.19732],"cuisine":"fish_and_chips","address":"92 Cowbridge Road East"},
 {"id":"n1001118983","name":"Canton Cross Motors","kind":"car_repair","at":[51.48098,-3.2013]},

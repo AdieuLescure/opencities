@@ -7,7 +7,7 @@ import { arc, around, bays, box, landmark, mix, side } from "./london-kit.mjs";
 
 const { cos, PI, sin } = Math;
 /** Heights are above the sea, and the cathedral stands in a hollow 18.6 m up. The plan runs from the west front to the Lady Chapel. */
-const ZERO = 18.6, FOOT = 16, STONE = "stone #a2947c", OLD = "stone #958b7b", TRIM = "stone #c4b38f", GOLD = "stone #bb9f6c", SLATE = "slate #5b6068", LEAD = "lead #868c8e";
+const ZERO = 18.6, FOOT = 16, STONE = "stone #8f8676", OLD = "stone #857d70", TRIM = "stone #b1a68f", GOLD = "stone #a69577", SLATE = "slate #5b6068", LEAD = "lead #868c8e";
 
 function cathedral(d) {
   const { k, s } = d;
