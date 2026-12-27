@@ -10,7 +10,7 @@ import { treeFragment, treeShadowVertex, treeVertex } from "./shaders.ts";
 export type { Scenery } from "./scenery.ts";
 
 /** Where a place's photos and trees are, and half the width of each photo in meters. Null means the place has no photos. */
-export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** The days its trees flower, from place.json. */ blossoms?: Blossoms; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
+export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** The days its trees flower, from place.json. */ blossoms?: Blossoms; /** The address of `hours.json`, where the opening hours of enough shops are known to light the streets with. */ hours?: string; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
 /** How far around the center shadows also fall on other buildings, in meters. */
 const SHADED = 1750;
 /** The same for the wider map that hilly cities use. */
@@ -298,7 +298,7 @@ const UNPACKS = () => {
   return typeof createImageBitmap === "function" && safari >= 17 && firefox >= 98;
 };
 
-export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5 }: Extras & { town?: number; open?: number }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry) => THREE.Mesh) {
+export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5 }: Extras & { town?: number; open?: number }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry, uGrown: { value: number }) => THREE.Mesh) {
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   blank.needsUpdate = true;
   const small = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
@@ -355,7 +355,11 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   };
 
   const treeStyle = conifers ? "#define CONIFERS\n" : "";
-  let brush: { shapes: ReturnType<typeof treeShapes>; materials: THREE.ShaderMaterial[] } | undefined;
+  /** How trees are drawn close by and far away. Made at the first use, when everything the photos need is there. */
+  let bark: THREE.ShaderMaterial[] | undefined;
+  const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })))); return bark; };
+  const brushOf = () => { const shapes = treeShapes(conifers); owned.push(shapes); return { shapes, materials: barkOf() }; };
+  let brush: ReturnType<typeof brushOf> | undefined;
   /** Plants a list of trees in short steps, and says how to take them away again. */
   const planting = (list: Int16Array) => {
     const groups = new Map<string, number[]>(), own: Cell[] = [];
@@ -367,11 +371,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       const variation = scenery ? treeVariation(list[i], list[i + 1]) : (i * 0.137) % 1;
       groups.get(key)!.push(x, z, list[i + 2] / 10, variation);
     } };
-    if (!brush) {
-      brush = { shapes: treeShapes(conifers), materials: [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })) };
-      owned.push(brush.shapes, ...brush.materials);
-    }
-    const { shapes, materials } = brush;
+    const { shapes, materials } = (brush ??= brushOf());
     const grow = (key: string, numbers: number[]) => {
       const [cx, cz] = key.split(",").map((n) => (Number(n) + 0.5) * CELL), spots = new Float32Array(numbers);
       const under = new Float32Array((numbers.length / 4) * 3), middle = ground(cx, cz);
@@ -393,7 +393,8 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
         return m;
       }));
       for (const m of far) m.geometry.setDrawRange(0, m.userData.crown);
-      const shadow = far.map((m) => shadowOf(treeStyle + treeShadowVertex, m.geometry));
+      // A shadow grows with its tree, so none lies on the ground before the crowns show.
+      const shadow = far.map((m) => shadowOf(treeStyle + treeShadowVertex, m.geometry, trees));
       const cell = { middle: new THREE.Vector3(cx, middle + 10, cz), near, far, shadow };
       own.push(cell);
       cells.add(cell);
@@ -428,6 +429,8 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   return {
     uniforms,
     defines,
+    /** Trees and their shadows as a shape that shows nothing, so the graphics chip can prepare them before the first one is planted. */
+    sample(nothing: THREE.BufferGeometry) { const shadow = shadowOf(treeStyle + treeShadowVertex, nothing, trees); shadow.removeFromParent(); return [new THREE.Mesh(nothing, barkOf()[0]), shadow]; },
     small,
     grove,
     trees: () => streaming ? streaming.trees() : planted,
