@@ -1,4 +1,5 @@
 import { meaning } from "./gesture.ts";
+import { sunFlare } from "./flare.ts";
 import { carVertex } from "./shaders.ts";
 import { vehicleFrame, type VehiclePose } from "./vehicle.ts";
 import * as THREE from "three";
@@ -705,6 +706,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     looking = false;
     closeUp();
   };
+  const flare = sunFlare(renderer, city.pictures.uniforms);
   const draw = (now: number) => {
     frame = 0;
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
@@ -752,6 +754,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value);
     } else renderer.render(city.scene, camera);
     city.finish(renderer);
+    flare.draw(camera, city.sun(), dt, still, wake);
     placeTags();
     if ((!still || person) && visible && !resting && !worn && !frame && !gone()) frame = requestAnimationFrame(draw);
   };
@@ -1073,6 +1076,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     edge.material.dispose();
     close?.dispose();
     next?.dispose();
+    flare.dispose();
     city.pictures.dispose(renderer);
     city.dispose();
     disposeRenderer();
