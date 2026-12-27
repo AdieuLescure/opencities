@@ -61,7 +61,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run dev` | Open the site at http://localhost:3517. Run it again after changing files in `places/` |
 | `npm run new -- "Portland, Maine"` | Build a place from open map data |
 | `npm run measure -- places/us/boston` | Replace estimated heights with a public laser scan. In the US, Turku and central Dublin, and right after `npm run new` |
-| `npm run roads -- places/us/boston` | Read a place's roads again, with overpasses and interchanges at the right heights. `npm run new` already does this |
+| `npm run roads -- places/us/boston` | Read a place's roads again, with overpasses and interchanges at the right heights and one-way streets. `npm run new` already does this |
 | `npm run beaches -- places/us/honolulu` | Read a place's sandy beaches again. `npm run new` already does this |
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
@@ -439,7 +439,7 @@ Clean up as soon as your work is in `main` and its check on GitHub has passed. D
 4. **Remove the worktree,** if you made one, from another folder: `git worktree remove ../opencities-sydney`. If it refuses, find out why instead of forcing it.
 5. **Delete the branch** on your computer with `git branch -d your-branch`, and on GitHub with `git push origin --delete your-branch`. Use `-D` only after a squashed pull request that you checked in step 1.
 
-**Reviewing someone else's pull request?** Follow the checklist in [docs/reviewing.md](docs/reviewing.md). It starts with the three kinds of pull request: a building takes the fast lane and can be batched, a city gets the full review in one session at a time, and a change to the whole site needs William's approval and is never reviewed in a cloud session.
+**Reviewing someone else's pull request?** Follow the checklist in [docs/reviewing.md](docs/reviewing.md). It starts with the three kinds of pull request: a building takes the fast lane and can be batched, a city gets the full review in one session at a time, and a change to the whole site gets the full review, never in a cloud session. A clear go is merged without asking William, and "What you can decide yourself" there lists what still goes to him.
 
 **If you merged someone else's pull request for a maintainer,** finish these too, without waiting to be asked:
 
