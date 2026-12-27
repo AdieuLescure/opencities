@@ -6,7 +6,6 @@ import { franceGround, franceSurface } from "../../../packages/opencities/src/bu
 import { inside, project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addToScene } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { hillsFor } from "../../../packages/opencities/src/builder/ground.mjs";
-import { withClosed } from "../../../packages/opencities/src/builder/scene.mjs";
 import { widthOf } from "../../../packages/opencities/src/builder/roads.mjs";
 import { readStreets, roadsIn } from "../../../packages/opencities/src/builder/streets.mjs";
 import { finerOf } from "../../../packages/opencities/src/engine/fine.ts";
@@ -39,7 +38,7 @@ const low = round(hills.low * 10 + zero) / 10;
 const wanted = new Set();
 for (const [, ...f] of scene.roads) { const l = pairs(f); for (let i = 0; i + 1 < l.length; i++) { const [x, y] = l[i], [c, d] = l[i + 1], n = ceil(hypot(c - x, d - y) / 5) || 1; for (let t = 0; t <= n; t++) for (const e of [-EDGE, 0, EDGE]) for (const g of [-EDGE, 0, EDGE]) { const i = floor((x + ((c - x) * t) / n + e + half) / cell), j = floor((half - (y + ((d - y) * t) / n + g)) / cell); if (i >= 0 && j >= 0 && i < across - 1 && j < across - 1) wanted.add(j * across + i); } } }
 // The scan takes bridges away, and part of the street behind each one with them. There the street keeps the height the road has where the bridge starts.
-const extract = process.argv.indexOf("--extract"), { found, ask } = await readStreets(folder, place, extract > 0 ? roadsIn(process.argv[extract + 1]) : undefined), streets = await withClosed(found, ask, place.kind, p);
+const extract = process.argv.indexOf("--extract"), { found: streets } = await readStreets(folder, place, extract > 0 ? roadsIn(process.argv[extract + 1]) : undefined);
 const surface = await franceSurface([a.lat, a.lon, b.lat, b.lon], console.log), isBridge = (w) => Boolean(w.tags.bridge) && w.tags.bridge !== "no", from = new Map(), raised = new Map();
 for (const w of streets) if (!isBridge(w) && !w.tags.tunnel && !(Number(w.tags.layer) < 0)) for (const k of [0, w.nodes.length - 1]) from.set(w.nodes[k], [...(from.get(w.nodes[k]) ?? []), k ? { ...w, geometry: [...w.geometry].reverse() } : w]);
 const spot = (q) => p.to(q).map((v) => v / 2), over = (x, y) => { const q = where(x, y), v = surface(q.lat, q.lon); return v === undefined ? null : (v - low) * 10; };

@@ -15,7 +15,7 @@ export const spreadsTrees = (center) => Boolean(cityAt(center)?.trees?.spread);
 export async function cityTrees(center, box, shapesOnly = false, say) {
   const trees = cityAt(center)?.trees;
   if (!trees || (shapesOnly && trees.positionsOnly)) return null;
-  return { list: await trees.read(box, say), source: trees.source, shapeSource: trees.shapeSource, whole: Boolean(trees.whole), measured: Boolean(trees.measured) };
+  return { list: await trees.read(box, say), source: trees.source, shapeSource: trees.shapeSource, whole: Boolean(trees.whole), neat: Boolean(trees.neat), treeless: trees.treeless ?? [], measured: Boolean(trees.measured) };
 }
 
 /** A survey that names trees already on the map, without planting new ones. */
@@ -32,6 +32,9 @@ export const groundStep = (center) => cityAt(center)?.step ?? null;
 
 /** Whether raised railways are drawn as well as raised roads. */
 export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
+
+/** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
+export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
