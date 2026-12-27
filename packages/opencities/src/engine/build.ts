@@ -478,7 +478,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   // Street lamps on both sides of every street, nearest the center first. They are only drawn after dark.
   const spots: [x: number, y: number, z: number, wide: number][] = [], glow = { value: 0 };
-  for (const [wide, ...line] of (look.country ? [] : [...data.roads]).sort((a, b) => Math.hypot(a[1], a[2]) - Math.hypot(b[1], b[2]))) {
+  const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
+  for (const { road: [wide, ...line] } of nearest) {
     if (spots.length > (detail.small ? 7000 : 20000)) break;
     let next = 20, side = 1;
     for (let i = 0; i + 3 < line.length; i += 2) {
