@@ -265,7 +265,7 @@ export function* placeItem(item: Item, world: World, roads: Roads, things: Retur
   const pieces = roads.near(item.x, item.z, 16), lanes = paths?.net.near(item.x, item.z, 14);
   const fits = (x: number, z: number) => {
     const y = world.ground(x, z);
-    if (world.bridge(x, Infinity, z) >= y || !things.room(x, z)) return false;
+    if (world.bridge(x, Infinity, z) >= y || !things.clear(x, z, 0, true)) return false;
     let edge = Infinity, most = 0;
     for (const p of pieces) {
       const off = roads.away(p, x, z) - p.width / 2;

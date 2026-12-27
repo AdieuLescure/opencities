@@ -194,7 +194,7 @@ test("a mapped bench faces the closest path or street, tilts with a gentle hill 
   things.furnish([{ ...s, kind: "bench" }]);
   assert.ok(things.push({ x: 10, y: 0, z: 0.84 }, 0.1, 1.8));
   assert.ok(!things.push({ x: 10, y: 0.5, z: 0 }, 0.35, 1.8));
-  assert.ok(things.room(10, 0));
+  assert.ok(things.clear(10, 0, 0, true));
 });
 
 test("late New York street plates clear a hydrant and the end of a bench without moving the camera", () => {
@@ -227,7 +227,7 @@ test("a post that comes late moves only its neighbor, then gives the spot back. 
   assert.equal(near.count, 1); assert.equal(far.count, 1);
   const sign = { x: 0, z: 0, r: 0.04, tall: 3 };
   things.stand([sign]); follow();
-  assert.ok(!things.room(0, 0));
+  assert.ok(!things.clear(0, 0, 0, true));
   assert.ok(at() >= 1.2 && at() <= 3);
   assert.equal(far.instanceMatrix.version, version);
   things.stand([]); follow(); assert.equal(at(), 0);
@@ -365,4 +365,16 @@ test("the nearest things stand before the far ones, and someone who races off wa
     assert.deepEqual([Math.min(...xs()), Math.max(...xs())], [300, 500]);
     drawn.dispose();
   } finally { performance.now = real; }
+});
+
+test("furniture hears about postboxes and street signs, and keeps clear of them", () => {
+  const things = thingsOf(() => 0, roadsOf([])), at = (x) => ({ x, z: 0, r: 0.1, tall: 2 });
+  things.stand([at(0)]); things.box([at(10)]);
+  const seen = things.revision, before = things.changes;
+  things.stand([at(20)], true);
+  assert.equal(things.revision, seen, "signs don't have to look again because of themselves");
+  assert.ok(things.changes > before);
+  assert.deepEqual(things.standing.map((p) => p.x), [0, 10, 20]);
+  for (const x of [0, 10, 20]) assert.ok(!things.clear(x, 0.5, 0, true));
+  assert.ok(things.clear(20, 0.5) && things.clear(30, 0, 0, true));
 });
