@@ -25,7 +25,9 @@ export function steerOf({ turn, pace }: { turn: number; pace: number }, { yaw, a
   if (rising && !back) to = Math.min(to, Math.max(run, pace));
   // Up to a run at once, and faster than that little by little. Whoever turns or goes back loses the old speed quickly.
   const start = Math.min(to, run), brakes = pace > to && (ahead <= 0 || Math.abs(off) > 0.5);
-  pace += pace < start ? (start - pace) * Math.min(1, dt * QUICK) : (to - pace) * Math.min(1, dt * (brakes ? 8 : 2.5));
+  const slowly = (to - pace) * Math.min(1, dt * (brakes ? 8 : 2.5));
+  // `run` grows while someone holds on, so the slow part always counts too.
+  pace += pace < start ? Math.max(slowly, (start - pace) * Math.min(1, dt * QUICK)) : slowly;
   return { turn: turn + off * Math.min(1, dt * QUICK), pace };
 }
 

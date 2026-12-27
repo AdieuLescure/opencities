@@ -107,3 +107,8 @@ test("with nothing pressed someone glides to a stop, and a ride backs up without
   const ride = flight({ turn: Math.PI, pace: 20 }, { ahead: -1 }, 1, { ride: true });
   assert.ok(ride.pace < -14 && Math.abs(Math.cos(ride.turn) + 1) < 1e-9, `${ride.pace}`);
 });
+test("flying speeds up past a run that is still getting faster", () => {
+  let now = { turn: Math.PI, pace: 16 };
+  for (let t = 0; t < 1.6; t += 1 / 60) now = steerOf(now, { yaw: 0, ahead: 1, side: 0, run: 16 + 6 * t, top: 85, rising: false, ride: false }, 1 / 60);
+  assert.ok(now.pace > 75, `${now.pace}`);
+});
