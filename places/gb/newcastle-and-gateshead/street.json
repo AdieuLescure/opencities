@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-27","timeZone":"Europe/London","raised":{"w146297925":0,"w455303104":"bridge","w479524566":"bridge","w828479489":0,"w831360975":"bridge","w831360976":"bridge","w831360977":"bridge","w1217083887":"bridge","w1463859131":0},"buried":["w453750064","w1158744467","w1358889249"],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-27","timeZone":"Europe/London","raised":{"w146297925":0,"w455303104":"bridge","w479524566":"bridge","w828479489":0,"w831360976":"bridge","w831360977":"bridge","w1217083887":"bridge","w1463859131":0},"buried":["w453750064","w1158744467","w1358889249"],"shops":[
 {"id":"n10019555972","name":"T1 Barber","kind":"hairdresser","at":[54.99137,-1.53196]},
 {"id":"n10060734995","name":"Tan UK","kind":"beauty","at":[54.99821,-1.68853]},
 {"id":"n10068112587","name":"Ashburton Interiors","kind":"interior_decoration","at":[55.00252,-1.63484]},

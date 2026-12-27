@@ -2319,14 +2319,14 @@
 "r18314138":{"name":"The Manor House","use":"nursing_home","website":"https://www.hadrianhealthcare.co.uk/ourhomes/whickham/"},
 "r18326530":{"name":"Angel View Inn","use":"pub","website":"https://www.angelviewinn.com/"},
 "r19835757":{"name":"St. James' Stack","use":"commercial"},
-"w444370393":{"name":"Tyne Bridge"},
-"w560206595":{"name":"High Level Bridge"},
-"w560206594":{"name":"Swing Bridge"},
-"w560206601":{"name":"King Edward VII Bridge"},
-"w560206596":{"name":"Queen Elizabeth II Metro Bridge"},
+"w922533965":{"name":"Angel of the North"},
 "w560206588":{"name":"Gateshead Millennium Bridge"},
 "w694651296":{"name":"Grey's Monument"},
+"w560206595":{"name":"High Level Bridge"},
+"w560206601":{"name":"King Edward VII Bridge"},
 "w28872801":{"name":"Newcastle Central Station"},
+"w560206596":{"name":"Queen Elizabeth II Metro Bridge"},
 "w23381655":{"name":"St James' Park"},
-"w922533965":{"name":"Angel of the North"}
+"w560206594":{"name":"Swing Bridge"},
+"w444370393":{"name":"Tyne Bridge"}
 }

@@ -42,7 +42,7 @@ flat(STEP, bowl(4), 65.6); field(65.8, { long: 105, wide: 68, stripes: 20, edge:
   const [a, m, b] = [tall(1.5), tall(38), tall(65)], H = 107.6, under = 106.6;
   strip(CLEAR, lift(a, H), lift(m, H + 0.3), UP); strip(ROOF, lift(m, H + 0.3), lift(b, H), UP); strip(UNDER, lift(a, under), lift(b, under), DOWN);
   strip(STEEL, lift(a, under), lift(a, H), inward(a)); strip(STEEL, lift(b, under), lift(b, H), outward(b));
-  const w = tall(62); strip(BLOCK, lift(w, FOOT), lift(w, 71), outward(w)); strip(BOX, lift(w, 71), lift(w, 74), outward(w)); strip(CLAD, lift(w, 74), lift(w, 88), outward(w)); strip(GRAY, lift(w, 88), lift(w, 91), outward(w)); strip(CLAD, lift(w, 91), lift(w, under), outward(w)); strip(UNDER, lift(w, FOOT), lift(w, under), inward(w));
+  const w = tall(62); strip(BLOCK, lift(w, FOOT), lift(w, 71), outward(w)); strip(BOX, lift(w, 71), lift(w, 74), outward(w)); strip(CLAD, lift(w, 74), lift(w, 88), outward(w)); strip(GRAY, lift(w, 88), lift(w, 91), outward(w)); strip(CLAD, lift(w, 91), lift(w, under), outward(w)); { const q = tall(61.6); strip(UNDER, lift(q, 82), lift(q, under), inward(q)); }
   // The two ends, closed with a screen of glass and steel in front and a plain wall behind
   for (const [spot, n] of [[(d) => [-58, 38 + d], [-1, 0, 0]], [(d) => [62 + d, -40], [0, -1, 0]]]) {
     const q = (d, h) => [...spot(d), h], back = n.map((x) => -x), both = (m, pts) => { face(m, pts, n); face(m, pts.map((p) => p.map((x, i) => x + back[i] * 0.1)), back); };
@@ -65,7 +65,7 @@ flat(STEP, bowl(4), 65.6); field(65.8, { long: 105, wide: 68, stripes: 20, edge:
   const line = (d) => [...corner(1, d, 8), ...straight([62, -40 - d], [-60, -40 - d], 13).slice(1), ...corner(2, d, 8)], a = line(1), b = line(26.5), end = a.length - 1, mid = (i) => i >= 9 && i <= 19;
   for (let i = 0; i < end; i++) { const m = mid(i) ? CLEAR : ROOF; strip(m, [[...a[i], 87], [...a[i + 1], 87]], [[...b[i], 82.2], [...b[i + 1], 82.2]], UP); }
   strip(UNDER, lift(a, 86.4), lift(b, 81.6), DOWN); strip(STEEL, lift(a, 86.4), lift(a, 87), inward(a)); strip(STEEL, lift(b, 81.6), lift(b, 82.2), outward(b));
-  const w = line(25); strip(BLOCK, lift(w, FOOT), lift(w, 71), outward(w)); strip(CLAD, lift(w, 71), lift(w, 81.7), outward(w)); strip(UNDER, lift(w, 77), lift(w, 81.7), inward(w));
+  const w = line(25); strip(BLOCK, lift(w, FOOT), lift(w, 71), outward(w)); strip(CLAD, lift(w, 71), lift(w, 81.7), outward(w)); { const q = line(24.6); strip(UNDER, lift(q, 77), lift(q, 81.7), inward(q)); }
   // The north end of this roof meets the wall of the Leazes End, the south end runs under the roof of the Gallowgate
   for (let i = 0; i <= end; i += i < 8 || i > 20 ? 2 : 1) { const [p, q] = [line(30)[i], a[i]]; tube(GRAY, [...p, FOOT], [...p, 84], 0.3, 0.25, 6); tube(STEEL, [...p, 84], [mix(p[0], q[0], 0.35), mix(p[1], q[1], 0.35), 86], 0.16, 0.12, 4); tube(STEEL, [...b[i], 82.4], [...q, 87.4], 0.16, 0.16, 4); }
 }
@@ -79,7 +79,7 @@ flat(STEP, bowl(4), 65.6); field(65.8, { long: 105, wide: 68, stripes: 20, edge:
   for (let i = 0; i < 10; i++) { const v = -39 + i * 8.67, o = -110; for (const w of [-0.9, 0.9]) tube(STEEL, [o, v + w, FOOT], [o, v, 99.5], 0.3, 0.22, 5); for (const h of [66, 78, 90]) tube(STEEL, [o, v, h], [-102, v, h], 0.2, 0.2, 4); tube(STEEL, [o, v, 99.5], [-90, v, 97], 0.24, 0.2, 5); tube(STEEL, [-90, v, 97], [-70, v, 91.2], 0.2, 0.16, 4); tube(STEEL, [-90, v, 97], [-90, v, 93.2], 0.14, 0.14, 4); tube(STEEL, [-90, v, 97], [-104, v, 92], 0.14, 0.14, 4); if (i < 9) for (const h of [66, 78, 90, 99]) tube(STEEL, [o, v, h], [o, v + 8.67, h], 0.16, 0.16, 4); if (i === 0 || i === 8) for (const [lo, hi] of [[66, 78], [78, 90]]) { tube(STEEL, [o, v, lo], [o, v + 8.67, hi], 0.12, 0.12, 4); tube(STEEL, [o, v, hi], [o, v + 8.67, lo], 0.12, 0.12, 4); } }
   const c = (d, e) => corner(3, d, 10, e), a = c(1, 1), b = c(44, 41), m = c(24, 22);
   strip(ROOF, lift(a, 86.5), lift(m, 89.6), UP); strip(ROOF, lift(m, 89.6), lift(b, 84), UP); strip(UNDER, lift(a, 85.8), lift(m, 88.8), DOWN); strip(UNDER, lift(m, 88.8), lift(b, 83.2), DOWN); strip(STEEL, lift(a, 85.8), lift(a, 86.5), inward(a)); strip(STEEL, lift(b, 83.2), lift(b, 84), outward(b));
-  const w = c(41, 38); strip(BLOCK, lift(w, FOOT), lift(w, 68), outward(w)); strip(BOX, lift(w, 68), lift(w, 71), outward(w)); strip(CLAD, lift(w, 71), lift(w, 83.4), outward(w)); strip(UNDER, lift(w, 70), lift(w, 83.4), inward(w));
+  const w = c(41, 38); strip(BLOCK, lift(w, FOOT), lift(w, 68), outward(w)); strip(BOX, lift(w, 68), lift(w, 71), outward(w)); strip(CLAD, lift(w, 71), lift(w, 83.4), outward(w)); { const q = c(40.5, 37.5); strip(UNDER, lift(q, 70), lift(q, 83.4), inward(q)); }
   for (let i = 0; i < 11; i += 2) { const p = c(47, 44)[i]; tube(GRAY, [...p, FOOT], [...p, 87], 0.32, 0.25, 6); tube(STEEL, [...p, 87], [...m[i], 89.9], 0.16, 0.14, 4); }
 }
 // Floodlights along the edges of the roofs
