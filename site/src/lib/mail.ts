@@ -6,7 +6,7 @@ import type { Week } from "./week.ts";
 const safe = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 /** One short email in the visitor's language: a line, a button and a way off the list. No pictures, and nothing that reports whether it was opened. */
 export function letter({ t, language }: Text, kind: "confirm" | "live", city: string, go: string, stop: string) {
-  const weekly = kind === "confirm" && city === WEEKLY, says = weekly ? t("post.confirm.text") : t(`mail.${kind}.text`, { city }), button = t(`mail.${kind}.button`, { city }), off = t("mail.stop");
+  const weekly = kind === "confirm" && city === WEEKLY, says = weekly ? t("post.confirm.text") : t(`mail.${kind}.text`, { city }), button = weekly ? t("post.send") : t(`mail.${kind}.button`, { city }), off = t("mail.stop");
   return {
     subject: weekly ? t("post.confirm.subject") : t(`mail.${kind}.subject`, { city }),
     text: `${says}\n\n${button}: ${go}\n\n${off}: ${stop}\n\nOpenCities\n`,

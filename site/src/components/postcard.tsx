@@ -26,7 +26,7 @@ export function Postcard({ places }: { places: Listed[] }) {
         <span className="relative shrink-0" suppressHydrationWarning>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <span className="stamp block"><img src={`/places/${newest.id}/preview-small.webp`} alt="" loading="lazy" className="h-14 w-18 object-cover" /></span>
-          {state === "sent" && <svg viewBox="0 0 100 60" className="postmark absolute -start-9 -bottom-3 w-24 text-[#b3261e]" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><circle cx="30" cy="30" r="25" /><circle cx="30" cy="30" r="18" strokeWidth="1.500" /><path d="M58 20q8-6 16 0t16 0M58 30q8-6 16 0t16 0M58 40q8-6 16 0t16 0" /><text x="30" y="33.500" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" stroke="none">{day.format(new Date())}</text></svg>}
+          {state === "sent" && <svg viewBox="0 0 100 60" className="postmark absolute -start-3 -bottom-4 w-24 text-[#b3261e]" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden><circle cx="30" cy="30" r="25" /><circle cx="30" cy="30" r="18" strokeWidth="1.500" /><path d="M58 20q8-6 16 0t16 0M58 30q8-6 16 0t16 0M58 40q8-6 16 0t16 0" /><text x="30" y="33.500" textAnchor="middle" fontSize="9" fontWeight="700" fill="currentColor" stroke="none">{day.format(new Date())}</text></svg>}
         </span>
       </div>
       {state !== "sent" && (

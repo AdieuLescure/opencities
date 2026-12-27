@@ -21,7 +21,7 @@ export function WishAnswer() {
   return (
     <>
       <h1 className="text-[clamp(1.75rem,5vw,2.75rem)] leading-tight">{title}</h1>
-      <button onClick={send} disabled={state === "busy"} className="min-h-12 justify-self-start rounded-lg bg-[#0b5cad] px-6 font-semibold text-white hover:brightness-110 disabled:opacity-60">{t(stop ? "mail.stop" : "mail.confirm.button")}</button>
+      <button onClick={send} disabled={state === "busy"} className="min-h-12 justify-self-start rounded-lg bg-[#0b5cad] px-6 font-semibold text-white hover:brightness-110 disabled:opacity-60">{t(stop ? "mail.stop" : weekly ? "post.send" : "mail.confirm.button")}</button>
     </>
   );
 }
