@@ -135,12 +135,6 @@
     {
       "name": "maldoteth",
       "license": "MIT",
-      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/brighton_i360.py",
-      "used": "Shape of Brighton i360"
-    },
-    {
-      "name": "maldoteth",
-      "license": "MIT",
       "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/brighton_palace_pier.py",
       "used": "Shape of Brighton Palace Pier"
     },
