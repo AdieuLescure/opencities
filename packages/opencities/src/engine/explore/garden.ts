@@ -219,8 +219,10 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
         for (let m = 0, n = Math.max(1, Math.ceil(long / r)); m < n; m++) for (let q = 0; q < rows; q++) stand(...between(between(s.l, e.l, (m + 0.5) / n), between(s.r, e.r, (m + 0.5) / n), (q + 0.5) / rows), r, high);
         return true;
       }
-      /** How much of its width a piece has room for, from 0 to 1. At a corner of the line, its sides reach out up to one and a half times as far. */
-      const fits = (i: number, from: number, to: number, a: Spot, b: Spot) => Math.max(0, Math.min(1, along(a, b) / half / (from && to < 1 ? 1 : Math.max(1, ...(from ? [] : [Math.hypot(left[i - 1][0] - a[0], left[i - 1][1] - a[1]) / half]), ...(to < 1 ? [] : [Math.hypot(left[i][0] - b[0], left[i][1] - b[1]) / half])))));
+      /** How far the side of the hedge is from its middle, some way along one stretch. At a corner that is up to one and a half times as far. */
+      const out = (i: number, t: number, m: Spot) => { const l = between(left[i - 1], left[i], t); return Math.hypot(l[0] - m[0], l[1] - m[1]); };
+      /** How much of its width a piece has room for, from 0 to 1. */
+      const fits = (i: number, from: number, to: number, a: Spot, b: Spot) => Math.max(0, Math.min(1, along(a, b) / Math.max(half, out(i, from, a), out(i, to, b))));
       for (let i = 1; i < line.length; i++) {
         let last = 0;
         for (const [from, to] of parts(line[i - 1], line[i], x, z, limits.reach)) {

@@ -210,3 +210,13 @@ test("a hedge makes way when a building arrives later", (t) => {
   garden.dispose();
   assert.equal(scene.children.length + solid.length, 0);
 });
+test("a wide hedge with sharp bends stays out of a building in its corner", () => {
+  for (let k = -20; k <= 20; k++) {
+    const e = k * 0.15, room = roomOf(roadsOf([]), worldWith([[1.8 + e, -1], [6 + e, -1], [6 + e, 1.5], [1.8 + e, 1.5]])), s = planted([hedge(1, [[-14, 0], [0, 0], [0, 4], [14, 4]], { width: "5" })], { room });
+    for (let i = 0; i < s.corners; i += 3) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [0.5, 0], [0, 0.5], [0.5, 0.5], [0.33, 0.33], [0.2, 0.7]]) {
+      const at = (n) => s.place[i * 3 + n] + (s.place[i * 3 + 3 + n] - s.place[i * 3 + n]) * u + (s.place[i * 3 + 6 + n] - s.place[i * 3 + n]) * v;
+      assert.ok(room(at(0), at(2)) > -0.001, `${k} ${at(0)} ${at(2)} ${room(at(0), at(2))}`);
+    }
+    for (const p of s.solid) assert.ok(room(p.x, p.z) >= p.r - 1e-6);
+  }
+});

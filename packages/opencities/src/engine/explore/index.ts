@@ -621,7 +621,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
       mail?.follow(at.x, at.z, street ? contact : undefined);
-      garden?.follow(at.x, at.z, street ? contact : undefined);
+      garden?.follow(at.x, at.z, contact);
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
