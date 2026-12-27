@@ -1,0 +1,169 @@
+{
+  "id": "gb/bath",
+  "name": "Bath",
+  "region": "England",
+  "country": "United Kingdom",
+  "names": {
+    "zh": {
+      "name": "巴斯",
+      "region": "英格兰"
+    },
+    "es": {
+      "name": "Bath",
+      "region": "Inglaterra"
+    },
+    "fr": {
+      "name": "Bath",
+      "region": "Angleterre"
+    },
+    "ja": {
+      "name": "バース",
+      "region": "イングランド"
+    },
+    "de": {
+      "name": "Bath",
+      "region": "England"
+    },
+    "pt": {
+      "name": "Bath",
+      "region": "Inglaterra"
+    },
+    "it": {
+      "name": "Bath",
+      "region": "Inghilterra"
+    },
+    "ko": {
+      "name": "바스",
+      "region": "잉글랜드"
+    },
+    "hi": {
+      "name": "Bath",
+      "region": "England"
+    },
+    "pl": {
+      "name": "Bath",
+      "region": "Anglia"
+    },
+    "ru": {
+      "name": "Бат",
+      "region": "Англия"
+    },
+    "he": {
+      "name": "באת'",
+      "region": "אנגליה"
+    },
+    "fi": {
+      "name": "Bath",
+      "region": "Englanti"
+    },
+    "ar": {
+      "name": "باث",
+      "region": "إنجلترا"
+    },
+    "id": {
+      "name": "Bath",
+      "region": "England"
+    },
+    "tr": {
+      "name": "Bath",
+      "region": "İngiltere"
+    },
+    "vi": {
+      "name": "Bath",
+      "region": "Anh"
+    },
+    "ne": {
+      "name": "Bath",
+      "region": "England"
+    },
+    "th": {
+      "name": "บาธ",
+      "region": "England"
+    }
+  },
+  "kind": "city",
+  "center": [
+    51.3825,
+    -2.361
+  ],
+  "reach": 4500,
+  "population": 88859,
+  "populationSource": "https://www.openstreetmap.org/relation/5342409",
+  "qualifies": "Bath has about 88,859 people.",
+  "osm": "relation/5342409",
+  "wikidata": "Q22889",
+  "style": "bath",
+  "maintainers": [
+    "jasoncartwright"
+  ],
+  "photos": [
+    900,
+    2070,
+    4725
+  ],
+  "most": 44200,
+  "counts": {
+    "mapped": 36862,
+    "drawn": 36862,
+    "recorded": 34684,
+    "floors": 149,
+    "guessed": 2029,
+    "sections": 14563,
+    "bridges": 101,
+    "trees": 59617,
+    "mappedTrees": 59618,
+    "canopy": 0
+  },
+  "relief": 209,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "view": {
+    "at": [
+      51.3865,
+      -2.3672
+    ],
+    "facing": 330,
+    "distance": 650,
+    "rise": 0.35
+  },
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Bare ground, heights and shapes of roofs, and towers that the map has no sections for"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Positions and heights of trees"
+    },
+    {
+      "name": "ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Which ground is grass and farmland"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Aerial photos"
+    }
+  ]
+}
