@@ -319,6 +319,7 @@ What we have learned so far about building cities, towns and national parks, and
 - **Count sky textures separately.** `speed` counts shapes, not the two RGBA16F pictures. At 2048 by 512 they take 16 MiB together (4 MiB at 1024 by 256). Check frame time during the redraw, not just during the 40 seconds of rest. With reduced motion, draw one complete picture when ready and when the hour changes: there may be no next frame.
 - **See-through layers draw after solid ones, whatever their order number.** A glow on the ground needs the depth test, or it paints over whatever stands on it.
 - **Which windows, lamps and crowns are lit is made up.** They aren't records of the real buildings.
+- **The sun's flare asks the graphics chip what stands in front.** `engine/flare.ts` draws eight invisible specks on the sun after the city and counts how many show. It must run while the city's depths are still in the picture, so draw nothing that clears them before it.
 
 ## Speed
 
