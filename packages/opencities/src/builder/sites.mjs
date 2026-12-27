@@ -34,7 +34,7 @@ function passed(text, today) {
 export function whyNot({ timestamp, tags }, today) {
   const edited = fullDate(timestamp);
   if (!edited) return "undated";
-  const now = day(today), since = (Number(now.slice(0, 4)) - 3) + now.slice(4).replace("-02-29", "-02-28");
+  const now = day(today), since = (Number(now.slice(0, 4)) - 2) + now.slice(4).replace("-02-29", "-02-28");
   if (edited < since) return "old";
   return FINISH.some((key) => passed(tags?.[key], now)) ? "over" : null;
 }
@@ -68,7 +68,7 @@ export function saveSites(folder, place, scene, ways, say, today = new Date()) {
   const sites = vacant(place, scene, candidates), file = join(folder, "sites.json");
   if (sites.length) writeFileSync(file, JSON.stringify({ checked: day(today), sites }) + "\n");
   else rmSync(file, { force: true });
-  const { undated, old, over } = left, reasons = [undated && `${undated} undated`, old && `${old} last edited more than 3 years ago`, over && `${over} past their finish or opening date`].filter(Boolean);
+  const { undated, old, over } = left, reasons = [undated && `${undated} undated`, old && `${old} last edited more than 2 years ago`, over && `${over} past their finish or opening date`].filter(Boolean);
   say(`Kept ${sites.length} construction site${sites.length === 1 ? "" : "s"} in ${folder}.${reasons.length ? ` Left out ${reasons.join(", ")}.` : ""}`);
 }
 

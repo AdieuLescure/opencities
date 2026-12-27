@@ -18,7 +18,7 @@ const { addSites, refreshSites, saveSites, vacant, whyNot } = await import("../s
 const { buildScene } = await import("../src/builder/scene.mjs");
 if (cache === undefined) delete process.env.OPENCITIES_CACHE; else process.env.OPENCITIES_CACHE = cache;
 
-const today = "2026-05-01", timestamp = "2023-05-01T10:20:30Z";
+const today = "2026-05-01", timestamp = "2024-05-01T10:20:30Z";
 const place = { center: [51, 0], reach: 1000 }, p = project(place.center);
 const square = (r) => [[-r, -r], [r, -r], [r, r], [-r, r]];
 const way = (id, tags, r) => ({ type: "way", id, tags, timestamp, geometry: [...square(r), square(r)[0]].map(p.from) });
@@ -30,13 +30,13 @@ function emptyMap() {
   return dir;
 }
 
-test("a site needs an edit in the last three calendar years, including the first day in UTC", () => {
+test("a site needs an edit in the last two calendar years, including the first day in UTC", () => {
   const reason = (timestamp, date = today) => whyNot({ timestamp }, date);
-  assert.equal(reason("2023-05-02T00:00:00Z"), null);
-  assert.equal(reason("2023-05-01T00:00:00Z", new Date("2026-05-01T23:59:59Z")), null);
-  assert.equal(reason("2023-04-30T23:59:59Z"), "old");
-  assert.equal(reason("2021-02-28T00:00:00Z", "2024-02-29"), null);
-  assert.equal(reason("2021-02-27T23:59:59Z", "2024-02-29"), "old");
+  assert.equal(reason("2024-05-02T00:00:00Z"), null);
+  assert.equal(reason("2024-05-01T00:00:00Z", new Date("2026-05-01T23:59:59Z")), null);
+  assert.equal(reason("2024-04-30T23:59:59Z"), "old");
+  assert.equal(reason("2022-02-28T00:00:00Z", "2024-02-29"), null);
+  assert.equal(reason("2022-02-27T23:59:59Z", "2024-02-29"), "old");
   for (const bad of [undefined, "unknown", "2025-02-29T10:00:00Z"]) assert.equal(reason(bad), "undated");
 });
 
@@ -55,14 +55,14 @@ test("a year, month or quarter lasts through its last day", () => {
     ["2024", "2024-12-31", "2025-01-01"], ["2024-02", "2024-02-29", "2024-03-01"],
     ...["2024 Q3", "q3 2024", "2024-q3"].map((q) => [q, "2024-09-30", "2024-10-01"]),
   ]) {
-    const site = { timestamp, tags: { completion_date: text } };
+    const site = { timestamp: "2024-01-01", tags: { completion_date: text } };
     assert.equal(whyNot(site, last), null, text);
     assert.equal(whyNot(site, next), "over", text);
   }
 });
 
 test("an old yard can't hide a current building site, and only eligible outlines count as left out", () => {
-  const dir = folder(), messages = [], yard = { landuse: "construction" }, old = { ...way(1, yard, 60), timestamp: "2023-04-30T12:00:00Z" };
+  const dir = folder(), messages = [], yard = { landuse: "construction" }, old = { ...way(1, yard, 60), timestamp: "2024-04-30T12:00:00Z" };
   saveSites(dir, place, { buildings: [] }, [
     old, way(2, { building: "construction" }, 20), { ...way(3, yard, 40), timestamp: undefined },
     way(4, { ...yard, opening_date: "2024" }, 35), way(5, { ...yard, end_date: "2024" }, 45),
@@ -70,7 +70,7 @@ test("an old yard can't hide a current building site, and only eligible outlines
     { ...way(8, yard, 2), timestamp: undefined },
   ], (s) => messages.push(s), today);
   assert.deepEqual(JSON.parse(readFileSync(join(dir, "sites.json"))), { checked: today, sites: [["w2", square(20)]] });
-  assert.deepEqual(messages, [`Kept 1 construction site in ${dir}. Left out 1 undated, 1 last edited more than 3 years ago, 2 past their finish or opening date.`]);
+  assert.deepEqual(messages, [`Kept 1 construction site in ${dir}. Left out 1 undated, 1 last edited more than 2 years ago, 2 past their finish or opening date.`]);
 });
 
 test("a refused refresh keeps the old file, and a successful one asks for edit dates with the outlines", async (t) => {
@@ -96,7 +96,7 @@ test("a refused refresh keeps the old file, and a successful one asks for edit d
 });
 
 test("a downloaded map gives sites the same edit dates, in each block's own units", async () => {
-  const dir = emptyMap(), file = join(dir, "map.osm.pbf"), old = "2023-04-30T23:59:59Z";
+  const dir = emptyMap(), file = join(dir, "map.osm.pbf"), old = "2024-04-30T23:59:59Z";
   const int = (n) => n < 128 ? [n] : [128 + n % 128, ...int(Math.floor(n / 128))];
   const number = (k, n) => [...int(8 * k), ...int(n)];
   const bytes = (k, ...parts) => { const data = parts.flat(); return [...int(8 * k + 2), ...int(data.length), ...data]; };
