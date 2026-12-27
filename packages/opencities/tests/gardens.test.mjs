@@ -220,9 +220,9 @@ test("a wide hedge with sharp bends stays out of a building in its corner", () =
     for (const p of s.solid) assert.ok(room(p.x, p.z) >= p.r - 1e-6);
   }
 });
-test("a tall hedge doesn't grow into a building that starts above the ground, and a low one goes under it", () => {
-  const ring = [[-3, -3], [3, -3], [3, 3], [-3, 3]], world = { ...worldWith(), near: () => worldWith(ring).near().map((s) => ({ ...s, low: 2 })) }, room = roomOf(roadsOf([]), world);
-  const under = (height) => { const s = planted([hedge(1, [[-9, 0], [9, 0]], { height })], { room }); return Array.from({ length: s.corners }, (_, i) => s.place[i * 3]).some((x) => Math.abs(x) < 2.9) || s.solid.some((p) => Math.abs(p.x) < 3); };
-  assert.equal(under("3"), false);
-  assert.equal(under("1"), true);
+test("nothing grows under a low building or bridge, also on a slope", () => {
+  const ring = [[-3, -3], [3, -3], [3, 3], [-3, 3]], slope = (_, z) => z * 0.2;
+  const under = (world) => { const s = planted([hedge(1, [[-20, 0], [20, 0]], { height: "3", width: "5" })], { ground: slope, room: roomOf(roadsOf([]), { ...worldWith(), ground: slope, floor: (x, _, z) => slope(x, z), ...world }) }); assert.ok(s.corners > 100); return Array.from({ length: s.corners }, (_, i) => s.place[i * 3]).some((x) => Math.abs(x) < 2.9) || s.solid.some((p) => Math.abs(p.x) < 2.9); };
+  const building = (low) => ({ near: () => worldWith(ring).near().map((s) => ({ ...s, low, high: low + 10 })) }), bridge = (high) => ({ floor: (x, y, z) => (Math.abs(x) < 3 && y >= high ? high : slope(x, z)) });
+  assert.deepEqual([under(building(3.3)), under(building(20)), under(bridge(4)), under(bridge(20))], [false, true, false, true]);
 });
