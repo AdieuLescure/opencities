@@ -79,47 +79,11 @@
     "rise": -0.3
   },
   "landmarks": [
-    {
-      "id": "w1415663836",
-      "name": "Surin City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองสุรินทร์"
-      }
-    },
-    {
-      "id": "n4759247929",
-      "name": "Wat Burapharam",
-      "wikidata": "Q29509785",
-      "names": {
-        "de": "Wat Burapharam",
-        "th": "วัดบูรพาราม"
-      }
-    },
-    {
-      "id": "w483171858",
-      "name": "Surin City Hall",
-      "names": {
-        "th": "ศาลากลางจังหวัดสุรินทร์"
-      }
-    },
-    {
-      "id": "n6410547185",
-      "name": "Phraya Surin Phakdi Monument",
-      "names": {
-        "th": "อนุสาวรีย์พระยาสุรินทรภักดีศรีณรงค์จางวาง (ปุม)"
-      }
-    },
-    {
-      "id": "w542167536",
-      "name": "Surin Railway Station",
-      "wikidata": "Q6633430",
-      "names": {
-        "fr": "Surin",
-        "ja": "スリン駅",
-        "hi": "सुरिन रेलवे स्टेशन",
-        "th": "สถานีรถไฟสุรินทร์"
-      }
-    }
+    {"id":"w1415663836","name":"Surin City Pillar Shrine","names":{"th":"ศาลหลักเมืองสุรินทร์"}},
+    {"id":"n4759247929","name":"Wat Burapharam","wikidata":"Q29509785","names":{"de":"Wat Burapharam","th":"วัดบูรพาราม"}},
+    {"id":"w483171858","name":"Surin City Hall","names":{"th":"ศาลากลางจังหวัดสุรินทร์"}},
+    {"id":"n6410547185","name":"Phraya Surin Phakdi Monument","names":{"th":"อนุสาวรีย์พระยาสุรินทรภักดีศรีณรงค์จางวาง (ปุม)"}},
+    {"id":"w542167536","name":"Surin Railway Station","wikidata":"Q6633430","names":{"fr":"Surin","ja":"スリン駅","hi":"सुरिन रेलवे स्टेशन","th":"สถานีรถไฟสุรินทร์"}}
   ],
   "sources": [
     {
