@@ -60,7 +60,8 @@
    ],
    "top": 12,
    "wall": "#8f5d4c",
-   "roofColor": "#5b5552"
+   "roofColor": "#5b5552",
+   "windows": "none"
   },
   {
    "outline": [
@@ -116,7 +117,8 @@
    "base": 12,
    "top": 26,
    "wall": "#8f5d4c",
-   "roofColor": "#5b5552"
+   "roofColor": "#5b5552",
+   "windows": "none"
   },
   {
    "outline": [
@@ -172,7 +174,8 @@
    "base": 26,
    "top": 39.6,
    "wall": "#8f5d4c",
-   "roofColor": "#5b5552"
+   "roofColor": "#5b5552",
+   "windows": "none"
   }
  ],
  "notes": "The map has the whole base of about 7 by 7 meters as one block of 41 m. The laser scan AHN4 shows a slim chimney, about 3.2 m across at 19 m and 39.6 m tall. How it narrows and its brick color are estimated."

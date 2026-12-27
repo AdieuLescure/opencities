@@ -3,10 +3,12 @@
 ## Data
 
 - **The roofs come from the reader made for Amsterdam.** `builder/netherlands.mjs` reads 3DBAG for any Dutch town with a `box` in `builder/cities/`, and `nl-haarlem.mjs` is that file here. Read Amsterdam's `LESSONS.md` for how it matches buildings, trees and boats.
-- **Nearly every building has a recorded height.** Its 94 files matched 109,114 of the 113,012 buildings in the area. Of the 44,200 drawn, 43,759 have a recorded height, 7 come from their floors and 434 are estimated.
+- **Nearly every building has a recorded height.** Its 94 files matched 109,114 of the 113,012 buildings in the area. Of the 44,200 drawn, 43,764 have a recorded height, 7 come from their floors and 429 are estimated.
 - **The hills in the west are real.** The map has 31 m of relief, because the dunes near Overveen begin at its western edge.
+- **Count the clay roofs.** The photo of 2025 is a little green here, as in Delft, so 5% of the roof pieces in town came out as clay. The sunny slate of the Grote Kerk and the paving of the Grote Markt should be gray in it, and `cast: [1, 0.93, 0.97]` in the city's file makes them so. Now 18% are clay, which fits the orange roofs that can be seen in the photo.
+- **Supports of bridges can be buildings on the map.** Those of the bridges over the Spaarne have `building=service` with `bridge:support`, and they came out as brick houses of 8 m in the river. `nl-haarlem.mjs` leaves them out, because the builder makes its own supports.
 - **335 boats lie on the map.** 309 of them were measured above the water, 3.1 m high in the middle, and the rest get that height.
-- **Check slim towers against the scan.** The map drew the KPN-toren in the Waarderpolder as one thick block of 149 m, and a chimney east of the old town as a block of 7 by 7 m. `buildings/w106057791.json` and `buildings/w265190794.json` draw their real stages.
+- **Check slim towers against the scan.** The map drew the KPN-toren in the Waarderpolder as one thick block of 149 m, and a chimney east of the old town as a block of 7 by 7 m. `buildings/w106057791.json` and `buildings/w265190794.json` draw their real stages. A stand on the Grote Markt that is newer than the scan is low in `buildings/w1417622500.json`, and its height is estimated.
 - **The box stops short of Amsterdam's.** Haarlem's data is read west of 4.72° and Amsterdam's east of 4.73°, and the two maps don't touch.
 - **Building again takes the models off.** After `npm run new`, run `node site/scripts/art/haarlem.mjs FOLDER` once more.
 

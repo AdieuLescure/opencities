@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { roofColor } from "../src/builder/netherlands.mjs";
-import haarlem, { CAST } from "../src/builder/cities/nl-haarlem.mjs";
+import haarlem, { CAST, tidy } from "../src/builder/cities/nl-haarlem.mjs";
 
 test("Haarlem's greenish photo is evened out before clay and slate are told apart", () => {
   // Means in the photo of 2025: clay roofs in the old town, and the sunny slate of the Grote Kerk.
@@ -15,4 +15,9 @@ test("Haarlem's greenish photo is evened out before clay and slate are told apar
 test("Haarlem reads no data from Amsterdam's box", () => {
   const [, , , east] = haarlem.box;
   assert.ok(east < 4.73);
+});
+
+test("the supports of Haarlem's bridges are no houses in the river", () => {
+  const map = [{ type: "way", id: 1, tags: { building: "service", "bridge:support": "pier" } }, { type: "way", id: 2, tags: { building: "house" } }, { type: "way", id: 511867023, tags: { building: "yes" } }];
+  assert.deepEqual(tidy(map), [{ type: "way", id: 2, tags: { building: "house" } }, { type: "way", id: 511867023, tags: { building: "yes", height: "2" } }]);
 });

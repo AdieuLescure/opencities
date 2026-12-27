@@ -78,7 +78,8 @@
    ],
    "top": 112,
    "wall": "#e2dfd3",
-   "roofColor": "#b9b7ae"
+   "roofColor": "#b9b7ae",
+   "windows": "none"
   },
   {
    "outline": [
@@ -150,7 +151,8 @@
    "base": 81,
    "top": 83.4,
    "wall": "#e2dfd3",
-   "roofColor": "#b9b7ae"
+   "roofColor": "#b9b7ae",
+   "windows": "none"
   },
   {
    "outline": [
@@ -222,7 +224,8 @@
    "base": 87.4,
    "top": 89.4,
    "wall": "#e2dfd3",
-   "roofColor": "#b9b7ae"
+   "roofColor": "#b9b7ae",
+   "windows": "none"
   },
   {
    "outline": [
@@ -294,7 +297,8 @@
    "base": 93.4,
    "top": 95,
    "wall": "#e2dfd3",
-   "roofColor": "#b9b7ae"
+   "roofColor": "#b9b7ae",
+   "windows": "none"
   },
   {
    "outline": [
@@ -366,7 +370,8 @@
    "base": 95,
    "top": 99.4,
    "wall": "#4c555c",
-   "roofColor": "#b9b7ae"
+   "roofColor": "#b9b7ae",
+   "windows": "none"
   },
   {
    "outline": [
@@ -438,7 +443,8 @@
    "base": 99.4,
    "top": 102.6,
    "wall": "#e2dfd3",
-   "roofColor": "#b9b7ae"
+   "roofColor": "#b9b7ae",
+   "windows": "none"
   },
   {
    "outline": [
@@ -478,7 +484,8 @@
    "base": 112,
    "top": 137,
    "wall": "#9aa0a3",
-   "roofColor": "#9aa0a3"
+   "roofColor": "#9aa0a3",
+   "windows": "none"
   },
   {
    "outline": [
@@ -510,7 +517,8 @@
    "base": 137,
    "top": 149.2,
    "wall": "#d8d6cf",
-   "roofColor": "#d8d6cf"
+   "roofColor": "#d8d6cf",
+   "windows": "none"
   }
  ],
  "notes": "The map draws it as one block of 149.2 m. The concrete shaft is 10.8 m across and 112 m tall (Dutch Wikipedia, read on December 27, 2026), which fits the laser scan AHN4. The scan sees the mast up to 143 m, and the map gives 149.2 m. The five decks and the colors are estimated from a photo by Choinowski (CC BY-SA 4.0)."

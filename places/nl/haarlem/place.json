@@ -103,17 +103,17 @@
   ],
   "most": 44200,
   "counts": {
-    "mapped": 81050,
+    "mapped": 81038,
     "drawn": 44200,
-    "recorded": 43759,
+    "recorded": 43764,
     "floors": 7,
-    "guessed": 434,
-    "sections": 33706,
+    "guessed": 429,
+    "sections": 33709,
     "bridges": 160,
     "trees": 105311,
     "mappedTrees": 45311,
-    "joined": 36850,
-    "blocks": 16313,
+    "joined": 36838,
+    "blocks": 16309,
     "canopy": 157987
   },
   "relief": 31,
@@ -220,6 +220,12 @@
       "license": "CC BY 4.0",
       "url": "https://docs.3dbag.nl/en/copyright/",
       "used": "Heights, levels and shapes of roofs"
+    },
+    {
+      "name": "Actueel Hoogtebestand Nederland (AHN4), Rijkswaterstaat, edited by OpenCities",
+      "license": "CC0 1.0",
+      "url": "https://www.ahn.nl/",
+      "used": "Positions and heights of trees"
     },
     {
       "name": "Actueel Hoogtebestand Nederland (AHN4), Rijkswaterstaat, edited by OpenCities",
