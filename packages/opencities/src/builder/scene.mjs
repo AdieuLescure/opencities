@@ -37,6 +37,8 @@ const MAPPED = 40000;
 const CANOPY = 60000;
 /** Past this many times more buildings than can be drawn, leaving some out would empty whole districts, so small houses are joined into blocks instead. */
 const DENSE = 10;
+/** When outlines from elsewhere bring a map only this far over its limit, the smallest sheds and garages are left out, and every other house keeps its own shape. Much further over, those would be real homes, so they are joined into blocks. */
+const SPARE = 0.2;
 /** A mountain park has far more, on slopes that would look bare without them. */
 const FOREST = 90000;
 /** Maps that reach further than most may draw more, because they were asked for on purpose. */
@@ -138,7 +140,7 @@ export function ashore(l, onLand) {
   return out;
 }
 /** An indoor arena is often mapped as a stadium. Nobody plays these under the open sky in a large one. A stadium whose map entry gives a roof that only a covered one has, such as U.S. Bank Stadium's gable, is covered too, whatever the sport. */
-export const hasRoof = (t) => /^(dome|gabled|hipped|round)$/.test(t["roof:shape"] ?? "") || (/basketball|hockey|volleyball|handball/.test(t.sport ?? "") || (!t.sport && /\barena\b/i.test(t["name:en"] ?? t.name ?? ""))) && !/field_hockey|soccer|football|baseball|softball|athletics|rugby|cricket|tennis/.test(t.sport);
+export const hasRoof = (t) => /^(dome|gabled|hipped|round)$/.test(t["roof:shape"] ?? "") || (/basketball|hockey|volleyball|handball/.test(t.sport ?? "") || (!t.sport && /\b(arena|forum)\b/i.test(t["name:en"] ?? t.name ?? ""))) && !/field_hockey|soccer|football|baseball|softball|athletics|rugby|cricket|tennis/.test(t.sport);
 /** One side of a stadium, drawn by itself on the map. The viewer would cut a field out of it. */
 const isStand = (t) => /\b(grand)?stand\b/i.test(t["name:en"] ?? t.name ?? "");
 /** Whether a spot lies in any of many rings, which are looked up by squares of 64 m. */
@@ -276,6 +278,12 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     // A statue on a wide, low terrace covers little ground, so a house drawn around its spot goes too.
     const spots = models.filter((m) => !m.road).map(({ at: [lat, lon] }) => p.to({ lat, lon }));
     houses = houses.filter((b) => b.id || !spots.some((q) => inside(q, b.ring)));
+    const over = found.length + houses.length - most;
+    if (more.length && over > 0 && over <= most * SPARE) {
+      const drop = new Set([...found, ...houses].filter((b) => !b.t.name && !b.t.wikidata).sort((a, b) => a.size - b.size).slice(0, over));
+      found = found.filter((b) => !drop.has(b));
+      houses = houses.filter((b) => !drop.has(b));
+    }
   } else if (found.length > most) {
     // In a city split by water, the shore the map is centered on stays fullest. Elsewhere, small and far goes first.
     const home = land?.length > 1 ? land.find((r) => inside([0, 0], r)) : null, box = home && boxOf(home);
