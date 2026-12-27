@@ -246,7 +246,7 @@ function lights(count: number, scale: THREE.IUniform<number>, level: THREE.IUnif
 }
 
 /** The ground, the sky, the streets and the traffic. Buildings, landmarks and raised roads come after, a square at a time. `rest` lets the page answer between the longer steps. */
-export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean }, rest: () => Promise<void>, renderer?: THREE.WebGLRenderer) {
+export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean }, rest: () => Promise<void>, renderer?: THREE.WebGLRenderer, teach?: (object: THREE.Object3D) => void) {
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
@@ -309,7 +309,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   // The temporary mesh borrows geometry and never enters the scene or uploads vertices.
   if (renderer && district >= 0) {
     const materials = paintFor({});
-    renderer.compile(new THREE.Mesh(sky.geometry, materials), new THREE.PerspectiveCamera(), scene);
+    // Match the position-only attribute layout used for building program selection.
+    const geometry = new THREE.BufferGeometry().setAttribute("position", sky.geometry.getAttribute("position"));
+    const probe = new THREE.Mesh(geometry, materials);
+    teach?.(probe);
+    renderer.compile(probe, new THREE.PerspectiveCamera(), scene);
   }
 
   // Flat layers are painted in order without depth, so they never flicker against each other.

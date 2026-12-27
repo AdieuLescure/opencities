@@ -108,9 +108,9 @@ export function turnOf({ box }: Spot, { x, z, angle, half }: Eye) {
   return seen ? away - 1e6 : away;
 }
 
-type Loading = { firstDraw?: Promise<void>; focusFirst?: [number, number]; spots: Spot[]; load: (key: string) => Promise<Rows>; /** What to do with a square, in short steps. */ steps: (spot: Spot, rows: Rows) => (() => void)[]; /** What to do with its small pieces. */ small?: (rows: Rows, small: Rows) => (() => void)[]; /** What to build before any square. */ first?: (() => void)[]; eye: () => Eye; /** Whether the map was closed. */ gone?: () => boolean };
+type Loading = { openingReach?: number; firstDraw?: Promise<void>; focusFirst?: [number, number]; spots: Spot[]; load: (key: string) => Promise<Rows>; /** What to do with a square, in short steps. */ steps: (spot: Spot, rows: Rows) => (() => void)[]; /** What to do with its small pieces. */ small?: (rows: Rows, small: Rows) => (() => void)[]; /** What to build before any square. */ first?: (() => void)[]; eye: () => Eye; /** Whether the map was closed. */ gone?: () => boolean };
 /** Brings in the squares, those in view first. `opening` settles when the first view is whole, and `whole` when the map is. */
-export function bringIn({ firstDraw, focusFirst, spots, load, steps, small, first = [], eye, gone: closed = () => false }: Loading) {
+export function bringIn({ openingReach = Infinity, firstDraw, focusFirst, spots, load, steps, small, first = [], eye, gone: closed = () => false }: Loading) {
   const waiting = new Set(spots), coming = new Map<Spot, Promise<Rows | null>>();
   let stopped = false, running = true, opened = false;
   const over = () => stopped || closed();
@@ -140,6 +140,8 @@ export function bringIn({ firstDraw, focusFirst, spots, load, steps, small, firs
     const own = await load(`${spot.key}-small`).catch(() => null);
     if (own) for (const step of small!(rows, own)) { if (over()) return; step(); await breathe(6); }
   };
+  const pending: (readonly [number, Spot])[] = [];
+  let covered = false;
   const open = async () => {
     const seen = next().filter(([turn]) => turn < 0);
     fetchAhead(seen, seen.length);
@@ -147,7 +149,11 @@ export function bringIn({ firstDraw, focusFirst, spots, load, steps, small, firs
     for (const [i,s] of seen.entries()) {
       if (over()) return;
       const b=s[1].box;
-      if (focusFirst && i>=4 && (focusFirst[0]<b[0]/2-210 || focusFirst[0]>b[2]/2+210 || focusFirst[1]<-b[3]/2-210 || focusFirst[1]>-b[1]/2+210)) continue;
+      if (focusFirst && i>=4 && (focusFirst[0]<b[0]/2-210 || focusFirst[0]>b[2]/2+210 || focusFirst[1]<-b[3]/2-210 || focusFirst[1]>-b[1]/2+210)) {
+        // A tile intersecting the opening range counts even when its centre lies beyond it.
+        if (s[0]+1e6 <= openingReach + Math.hypot(b[2]-b[0], b[3]-b[1])/4) pending.push(s);
+        continue;
+      }
       await one(s);
     }
   };
@@ -155,6 +161,12 @@ export function bringIn({ firstDraw, focusFirst, spots, load, steps, small, firs
   const whole = opening.then(async () => {
     if (firstDraw) await firstDraw;
     opened = true;
+    // Finish initial visible blocks before fetching window panes.
+    for (const item of pending) {
+      if (over()) return missed;
+      await one(item);
+    }
+    covered = !missed.length;
     while ((late.length || waiting.size) && !over()) {
       if (late.length) { await finish(late.shift()!); continue; }
       const list = next(); fetchAhead(list, 6); await one(list[0]);
@@ -163,5 +175,5 @@ export function bringIn({ firstDraw, focusFirst, spots, load, steps, small, firs
     bell.port1.close();
     return missed;
   });
-  return { opening, whole, busy: () => running, stop() { stopped = true; } };
+  return { opening, whole, covered: () => covered, busy: () => running, stop() { stopped = true; } };
 }

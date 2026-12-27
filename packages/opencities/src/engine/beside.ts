@@ -99,7 +99,34 @@ const UNCUT = /* glsl */ `
 `;
 
 /** Draws the cities next to this one in the same picture, so a map has no end where another one begins. Each spot is drawn by one city only. */
-export function besides({ place, low, renderer, base, get, rest, gone, eye, wake, credit, sky }: {
+/** Use the same border uniforms for early compilation and the actual map. */
+export function borderMaterials() {
+  const mine = { value: new THREE.Vector4(0, 0, 0, 1) };
+  const shared = {
+    uCutMap: { value: null as THREE.Texture | null }, uCutBox: { value: new THREE.Vector4() },
+    uCutView: { value: new THREE.Matrix4() }, uCutEye: { value: new THREE.Vector3() }, uCutSize: { value: new THREE.Vector2(1, 1) }, uCutOn: { value: 0 },
+  };
+  const seen = new WeakSet<THREE.Material>();
+  /** Every surface learns to leave out what another city draws. */
+  const teach = (scene: THREE.Object3D, own = mine) => scene.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    if (!m || traveling.has(o)) return;
+    for (const material of [m].flat()) {
+      if (seen.has(material)) continue;
+      seen.add(material);
+      material.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, shared, { uCutMine: own });
+        shader.fragmentShader = shader.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, `${UNCUT}\nvoid main() { cutOut();`);
+      };
+      material.customProgramCacheKey = () => "cut";
+      material.needsUpdate = true;
+    }
+  });
+  return { shared, mine, teach };
+}
+
+export function besides({ border = borderMaterials(), place, low, renderer, base, get, rest, gone, eye, wake, credit, sky }: {
+  border?: ReturnType<typeof borderMaterials>;
   sky: City["pictures"]["uniforms"];
   place: Place & { beside: Neighbor[]; shapes?: number };
   /** How high the lowest ground is above the sea. */
@@ -120,28 +147,10 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
   const { x0, z0, dx, dz, cols, rows } = maskGrid(place.center, boxes);
   const whose = new Uint8Array(cols * rows);
   const owned = near.map(() => new THREE.Box3());
-  const shared = {
-    uCutMap: { value: null as THREE.Texture | null }, uCutBox: { value: new THREE.Vector4(x0, z0, cols * dx, rows * dz) },
-    uCutView: { value: new THREE.Matrix4() }, uCutEye: { value: new THREE.Vector3() }, uCutSize: { value: new THREE.Vector2(1, 1) }, uCutOn: { value: 0 },
-  };
+  const { shared, mine, teach } = border;
+  shared.uCutBox.value.set(x0, z0, cols * dx, rows * dz);
   type Open = { /** Which of the mask's colors is its own. */ slot: number; own: { value: THREE.Vector4 }; city: City; x: number; z: number; y: number; stop: () => void };
-  const open: (Open | null)[] = near.map(() => null), asked = near.map(() => 0), tries = near.map(() => 0), mine = { value: new THREE.Vector4(0, 0, 0, 1) };
-  const seen = new WeakSet<THREE.Material>();
-  /** Every surface learns to leave out what another city draws. */
-  const teach = (scene: THREE.Scene, own: typeof mine) => scene.traverse((o) => {
-    const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
-    if (!m || traveling.has(o)) return;
-    for (const material of [m].flat()) {
-      if (seen.has(material)) continue;
-      seen.add(material);
-      material.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, shared, { uCutMine: own });
-        shader.fragmentShader = shader.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, `${UNCUT}\nvoid main() { cutOut();`);
-      };
-      material.customProgramCacheKey = () => "cut";
-      material.needsUpdate = true;
-    }
-  });
+  const open: (Open | null)[] = near.map(() => null), asked = near.map(() => 0), tries = near.map(() => 0);
   let street = false, closed = false, ready = false, help = false, time: Parameters<City["setTime"]>[0] | null = null, weather: Parameters<City["setWeather"]>[0] = null;
   let calm = { key: "", since: 0 }, again: ReturnType<typeof setTimeout> | undefined;
   const over = () => closed || gone();
