@@ -38,6 +38,8 @@ export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
+/** Whether lawns that the map draws as a relation, with gaps for roads and buildings, are read too. */
+export const lawnsIn = (center) => Boolean(cityAt(center)?.lawns);
 
 /** Dry docks that stay full of water, such as one with a museum ship in it, by map id. */
 export const floodedIn = (center) => cityAt(center)?.flooded ?? [];
