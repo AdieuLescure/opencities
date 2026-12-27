@@ -1,0 +1,13 @@
+{
+ "id": "w84749524",
+ "name": "Parkinson Building",
+ "by": "jasoncartwright",
+ "facts": {
+  "height": {
+   "value": 57,
+   "source": "https://environment.data.gov.uk/survey",
+   "checked": "2026-12-27"
+  }
+ },
+ "notes": "The top of the clock tower in the laser scan of December 2019, 57 m above Woodhouse Lane."
+}

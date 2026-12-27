@@ -41,6 +41,6 @@ await landmark((d) => {
   // The south side is closed above the street.
   { const p = edge(F.south); for (let i = 0; i < 6; i++) { const f = side(p[i], p[i + 1]); k.block(S.panel, f, 0, f.long, DECK, 38.5, -0.3, 0.05); k.pane(S.glass, f, 0, f.long, 38.5, 45, 0); for (let j = 0; j < 5; j++) k.block(S.frame, f, (j * f.long) / 5 - 0.12, (j * f.long) / 5 + 0.12, 38.5, 45, 0, 0.15); k.block(S.frame, f, 0, f.long, 44.8, 45.5, -0.2, 0.2); } }
 }, {
-  zero: ZERO, turn: 25, building: "w27478966", open: true, id: "leeds-station-roof", name: "Leeds Railway Station", at: [53.7945, -1.5478],
+  zero: ZERO, turn: 25, building: "w27478966", id: "leeds-station-roof", name: "Leeds Railway Station", at: [53.7945, -1.5478],
   notes: "The roof over the platforms. Its plan, folds and heights are read from the Environment Agency's laser scan of 2019. The columns, the platforms under it, the tracks and the colors are estimated.",
 });
