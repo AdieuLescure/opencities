@@ -1,0 +1,141 @@
+{
+  "id": "gb/oxford",
+  "name": "Oxford",
+  "region": "England",
+  "country": "United Kingdom",
+  "names": {
+    "zh": {
+      "name": "牛津",
+      "region": "英格兰"
+    },
+    "es": {
+      "name": "Oxford",
+      "region": "Inglaterra"
+    },
+    "fr": {
+      "name": "Oxford",
+      "region": "Angleterre"
+    },
+    "ja": {
+      "name": "オックスフォード",
+      "region": "イングランド"
+    },
+    "de": {
+      "name": "Oxford",
+      "region": "England"
+    },
+    "pt": {
+      "name": "Oxford",
+      "region": "Inglaterra"
+    },
+    "it": {
+      "name": "Oxford",
+      "region": "Inghilterra"
+    },
+    "ko": {
+      "name": "옥스퍼드",
+      "region": "잉글랜드"
+    },
+    "hi": {
+      "name": "ऑक्सफ़ोर्ड",
+      "region": "England"
+    },
+    "pl": {
+      "name": "Oksford",
+      "region": "Anglia"
+    },
+    "ru": {
+      "name": "Оксфорд",
+      "region": "Англия"
+    },
+    "he": {
+      "name": "אוקספורד",
+      "region": "אנגליה"
+    },
+    "fi": {
+      "name": "Oxford",
+      "region": "Englanti"
+    },
+    "ar": {
+      "name": "أكسفورد",
+      "region": "إنجلترا"
+    },
+    "id": {
+      "name": "Oxford",
+      "region": "England"
+    },
+    "tr": {
+      "name": "Oxford",
+      "region": "İngiltere"
+    },
+    "vi": {
+      "name": "Oxford",
+      "region": "Anh"
+    },
+    "ne": {
+      "name": "Oxford",
+      "region": "England"
+    },
+    "th": {
+      "name": "ออกซฟอร์ด",
+      "region": "England"
+    }
+  },
+  "kind": "city",
+  "center": [
+    51.753,
+    -1.253
+  ],
+  "reach": 4500,
+  "population": 165940,
+  "populationSource": "https://www.openstreetmap.org/relation/394037",
+  "qualifies": "Oxford has about 165,940 people.",
+  "osm": "relation/394037",
+  "wikidata": "Q34217",
+  "style": "city",
+  "maintainers": [],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 42895,
+    "drawn": 42895,
+    "recorded": 42167,
+    "floors": 172,
+    "guessed": 556,
+    "sections": 17130,
+    "bridges": 200,
+    "trees": 88258,
+    "mappedTrees": 39546
+  },
+  "relief": 86,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Bare ground, and heights and shapes of roofs"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Positions and heights of trees"
+    }
+  ]
+}
