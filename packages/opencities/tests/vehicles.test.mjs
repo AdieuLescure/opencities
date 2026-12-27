@@ -104,6 +104,27 @@ test("the wheels and the lower nose face +z at all three distances", async (t) =
   fleet.dispose();
 });
 
+test("the saloon's light strip runs unbroken around the front corner", async (t) => {
+  files(t);
+  const scene = new THREE.Scene(), cars = [spotOf({ kind: 0, seed: 0.5 })];
+  const fleet = await vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
+  const { index, attributes: { position, part } } = scene.children[0].geometry;
+  const links = new Map();
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i);
+    if (part.getX(a) !== 7 || position.getZ(a) < 0 || position.getX(a) < 0) continue;
+    const face = [a, index.getX(i + 1), index.getX(i + 2)];
+    for (const v of face) {
+      if (!links.has(v)) links.set(v, []);
+      links.get(v).push(...face);
+    }
+  }
+  const strip = new Set([...links.keys()].filter((v) => position.getX(v) < 0.52 * 4000));
+  for (const v of strip) for (const next of links.get(v)) strip.add(next);
+  assert.ok([...strip].some((v) => position.getX(v) > 0.84 * 4000));
+  fleet.dispose();
+});
+
 test("every body is closed at all three distances, so nobody sees through a gap", async (t) => {
   files(t);
   const scene = new THREE.Scene(), cars = KINDS.map((_, kind) => spotOf({ kind, seed: 0.5 }));

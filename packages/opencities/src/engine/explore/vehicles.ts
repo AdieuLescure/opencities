@@ -137,8 +137,8 @@ function glowOf(light: Light, far: THREE.IUniform<number>, count: number, end: n
         vec4 lamp = mix(head, tail, corner.w);
         vec4 world = modelMatrix * instanceMatrix * vec4(lamp.x * corner.z, lamp.yz, 1.0);
         vec3 ahead = normalize((modelMatrix * instanceMatrix * vec4(0.0, 0.0, 1.0 - 2.0 * corner.w, 0.0)).xyz), ray = cameraPosition - world.xyz;
-        float away = length(ray), facing = dot(ahead, ray / away), beam = pow(max(facing, 0.0), 6.0);
-        float size = corner.w < 0.5 ? 0.42 + 0.75 * beam : 0.34 + 0.14 * lamp.w;
+        float away = max(length(ray), 0.001), facing = dot(ahead, ray / away), beam = pow(max(facing, 0.0), 6.0);
+        float size = corner.w < 0.5 ? 0.34 + 0.56 * beam : 0.34 + 0.14 * lamp.w;
         // Never so small that it flickers.
         size = max(size, away * 0.0035);
         float much = smoothstep(-0.05, 0.45, facing) * uNight * (1.0 - smoothstep(uEnd * 0.8, uEnd, away)) * (1.0 - smoothstep(uFar * 0.32, uFar * 1.25, away));
@@ -173,11 +173,11 @@ function beamOf(light: Light, far: THREE.IUniform<number>, count: number) {
     fragmentShader: /* glsl */ `
       ${fog} ${colors}
       varying vec2 vAt; varying float vDist;
-      float beam(float x) { float w = 0.4 + vAt.y * 0.16; return exp(-pow((vAt.x - x) / w, 2.0)) / (0.7 + w); }
+      float beam(float x) { float w = 0.4 + vAt.y * 0.16, dx = (vAt.x - x) / w; return exp(-dx * dx) / (0.7 + w); }
       void main() {
         float much = smoothstep(0.1, 2.2, vAt.y) * exp(-vAt.y / 6.5) * (1.0 - smoothstep(11.0, 17.0, vAt.y)) * (1.0 - smoothstep(3.4, 4.5, abs(vAt.x)));
         much *= (1.0 - smoothstep(95.0, 120.0, vDist)) * (1.0 - smoothstep(uFar * 0.32, uFar * 1.25, vDist));
-        gl_FragColor = vec4(HEADLIGHT, uNight * 0.42 * much * (beam(-0.62) + beam(0.62)));
+        gl_FragColor = vec4(HEADLIGHT, uNight * 0.35 * much * (beam(-0.62) + beam(0.62)));
       }`,
   });
   return batch(plane, material, count, 7);

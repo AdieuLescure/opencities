@@ -6,6 +6,10 @@ import { abs, both, box, clamp, curve, cut, exp, hypot, join, max, min, mix, out
 import { AMBER, DARK, GLASS, HEAD, HOUSING, METAL, PAINT, PLATE, RIM, SEAM, TAIL, TIRE, gather, reduce, seam, solid } from "./fleet-kit.mjs";
 
 const bump = (x, w) => exp(-((x / w) ** 2));
+// Separate only while sculpting, so thin frames and lamp inserts can merge at a distance.
+const FRAME = 12, REAR_CASE = 13, REVERSE = 14;
+const detail = { [FRAME]: DARK, [REAR_CASE]: HOUSING, [REVERSE]: HEAD };
+
 /** A rounded box seen from the front, for lamps, grilles and plates. */
 const pane = (u, v, u0, u1, v0, v1, r = 0.012) => { const p = abs(u - (u0 + u1) / 2) - (u1 - u0) / 2 + r, q = abs(v - (v0 + v1) / 2) - (v1 - v0) / 2 + r; return hypot(max(p, 0), max(q, 0)) + min(max(p, q), 0) - r; };
 
@@ -50,7 +54,7 @@ export function car(s) {
   const cabin = (x, y, z) => { const a = abs(x); return max(both((a - cabinHalf(y, z)) * 0.94, (y - roofAt(a, z) + 0.035 * (a / s.cabin) ** 2.5) / hypot(1, (s.roof(z + 0.03) - s.roof(z - 0.03)) / 0.06), s.roofSoft ?? 0.09), s.belt - 0.2 - y); };
   const wells = (x, y, z) => max(wheelAt(y, z) - radius - arch, half0 - 0.33 - abs(x));
   const intakes = s.grilles, zn = (y, a) => s.nose(y) - s.bow * (a / half0) ** 2.6;
-  const hollow = (x, y, z) => { let d = 9; for (const g of intakes) d = min(d, max(g(x, y), zn(y, abs(x)) - 0.022 - z)); return d; };
+  const hollow = (x, y, z) => { let d = 9; for (const g of intakes) d = min(d, both(g(x, y), zn(y, abs(x)) - 0.022 - z, 0.012)); return d; };
   const bars = (x, y, z) => { let d = 9; for (const b of s.bars) d = min(d, both(b(x, y), abs(z - zn(y, abs(x)) + 0.014) - 0.014, 0.012)); return d; };
   const shell = (x, y, z) => { let d = join(lower(x, y, z), cabin(x, y, z), 0.035); d = cut(d, wells(x, y, z), 0.02); return cut(d, hollow(x, y, z), 0.022); };
 
@@ -64,12 +68,12 @@ export function car(s) {
   const stains = [
     [(x, y, z) => max(wheelAt(y, z) - radius - arch + 0.004, abs(x) - side(y, z) + 0.02), DARK],
     [(x, y, z) => y - s.trim(z), DARK],
-    [(x, y, z) => max(light(z, y), flank(x, y, z)), DARK], ...panes.map((p) => [(x, y, z) => max(p(z, y), flank(x, y, z)), GLASS]),
-    [screen(0.022), DARK], [screen(0), GLASS], ...(s.rear === false ? [] : [[rear(s.rearEdge ?? 0.02), DARK], [rear(0), GLASS]]),
+    [(x, y, z) => max(light(z, y), flank(x, y, z)), FRAME], ...panes.map((p) => [(x, y, z) => max(p(z, y), flank(x, y, z)), GLASS]),
+    [screen(0.022), FRAME], [screen(0), GLASS], ...(s.rear === false ? [] : [[rear(s.rearEdge ?? 0.02), FRAME], [rear(0), GLASS]]),
     [headZone, HOUSING], ...s.beams.flatMap((b) => [[0, METAL], [s.bulb ?? 0.014, HEAD]].map(([inset, kind]) => [(x, y, z) => max(b(abs(x), y, z) + inset, headZone(x, y, z) + 0.008, front - z), kind])),
     // A line thinner than the grid is what stays between two cuts.
     ...(s.strip ? [[0.007, HEAD], [-0.007, HOUSING]].map(([up, kind]) => [(x, y, z) => max(s.strip(abs(x), y, z) - up, headZone(x, y, z) + 0.008), kind]) : []),
-    [tailZone, HOUSING], [(x, y, z) => max(tailZone(x, y, z) + 0.009, y - s.split + 0.004), TAIL], [(x, y, z) => max(tailZone(x, y, z) + 0.009, s.split + 0.004 - y), TAIL], [(x, y, z) => max(s.reverse(abs(x), y, z), tailZone(x, y, z) + 0.012), HEAD],
+    [tailZone, REAR_CASE], [(x, y, z) => max(tailZone(x, y, z) + 0.009, y - s.split + 0.004), TAIL], [(x, y, z) => max(tailZone(x, y, z) + 0.009, s.split + 0.004 - y), TAIL], [(x, y, z) => max(s.reverse(abs(x), y, z), tailZone(x, y, z) + 0.012), REVERSE],
     [(x, y, z) => max(min(...intakes.map((g) => g(x, y))), noseEnd - 0.33 - z), DARK],
     ...(s.chrome ? [[(x, y, z) => max(s.chrome(x, y), noseEnd - 0.33 - z), METAL]] : []),
     ...(s.sternDark ? [[(x, y, z) => max(s.sternDark(x, y), z - tailEnd - 0.3), DARK]] : []),
@@ -106,7 +110,9 @@ export const saloon = () => {
     grilles: [(x, y) => pane(x, y, -0.4, 0.4, 0.535, 0.635, 0.04), (x, y) => pane(x, y, -0.62, 0.62, 0.255, 0.375, 0.05)],
     barKind: METAL, bars: [(x, y) => pane(x, y, -0.38, 0.38, 0.577, 0.593, 0.006), (x, y) => pane(x, y, -0.59, 0.59, 0.307, 0.323, 0.006)],
     head: (a, y, z) => { const t = 2.3 - z; return max(0.47 - a, abs(y - 0.655 - 0.12 * t) - 0.055 + 0.045 * t, t - 0.55); },
-    beams: [(a, y) => hypot(a - 0.57, y - 0.672) - 0.03, (a, y) => hypot(a - 0.68, y - 0.68) - 0.03], strip: (a, y, z) => max(y - 0.618 - 0.12 * (2.3 - z), 0.5 - a, 1.95 - z), split: 0.87,
+    beams: [(a, y) => hypot(a - 0.57, y - 0.672) - 0.03, (a, y) => hypot(a - 0.68, y - 0.68) - 0.03],
+    // Follow the rising lower edge of the housing as it narrows around the corner.
+    strip: (a, y, z) => max(y - 0.621 - 0.165 * (2.3 - z), 0.5 - a, 1.95 - z), split: 0.87,
     rearLamp: (a, y, z) => max(0.42 - a, abs(y - 0.845) - 0.062, z + 1.95 + 0.4 * (0.9 - y)),
     reverse: (a, y) => pane(a, y, 0.45, 0.56, 0.8, 0.835, 0.01),
     trim: curve([[-2.35, 0.4], [-2.05, 0.36], [-1.8, 0.255], [1.8, 0.245], [2.0, 0.25], [2.35, 0.25]]),
@@ -314,16 +320,16 @@ const plainer = (m, drop, same) => {
   return out;
 };
 
-/** From far away only the paint, glass and lamps matter. */
-const FAR = { [METAL]: HEAD };
+const FAR = { [FRAME]: GLASS, [REAR_CASE]: TAIL, [REVERSE]: TAIL };
 
 /** The three sizes of a vehicle: beside you, down the street, and far away. */
 export async function levels(v, budget) {
   const own = gather([v.wheel.pieces], v.wheel.shape, false, 0.12), out = [];
+  const middle = await reduce(plainer(v.shell, [], { [METAL]: HEAD }), budget[1], 0.02);
   const bodies = [
-    [await reduce(plainer(v.shell, [], {}), budget[0], 0.0016, 0.12, [HEAD, METAL]), await reduce(plainer(v.trim, [], {}), budget[0] / 4, 0.0018)],
-    [await reduce(plainer(v.shell, [], { [METAL]: HEAD }), budget[1], 0.02), await reduce(plainer(v.trim, [SEAM], {}), budget[1] / 5, 0.03)],
-    [await reduce(plainer(v.shell, [], FAR), budget[2], 0.06)],
+    [await reduce(plainer(v.shell, [], detail), budget[0], 0.0016, 0.12, [HEAD, METAL]), await reduce(plainer(v.trim, [], {}), budget[0] / 4, 0.0018)],
+    [plainer(middle, [], detail), await reduce(plainer(v.trim, [SEAM], {}), budget[1] / 5, 0.03)],
+    [await reduce(plainer(middle, [], FAR), budget[2], 0.06)],
   ];
   const wheels = [await reduce(plainer(own, [], {}), 1900, 0.004, 0.08), hoop(v.radius, v.width, v.rim, v.spokes), hoop(v.radius, v.width, v.rim, 0, 8)];
   for (let i = 0; i < 3; i++) {
@@ -336,7 +342,7 @@ export async function levels(v, budget) {
 }
 
 export const MAKE = { saloon, hatchback, pickup, offroad, bus };
-export const BUDGET = [6800, 1000, 330];
+export const BUDGET = [6800, 1000, 490];
 if (process.argv[1]?.endsWith("traffic.mjs")) {
   const cars = [], chunks = [];
   let at = 0;
