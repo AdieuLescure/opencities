@@ -260,7 +260,7 @@ export const buildingFragment = /* glsl */ `
       #endif
       if (traced < 1.0) seen = mix(out2.y > 0.0 ? skyIn(out2) : streetIn(out2), seen, traced);
       // Coated glass keeps the reds for itself, less so when the light itself is red.
-      if (front) seen *= mix(vec3(1.0), vec3(0.80, 0.96, 1.12), 0.8 * smoothstep(0.1, 0.4, uDisc.y));
+      if (front) seen *= mix(vec3(1.0), vec3(0.80, 0.96, 1.12), 0.8 * uAir * smoothstep(0.1, 0.4, uDisc.y));
       gloss = (front ? 0.5 : 0.3) + (front ? 0.45 : 0.5) * graze + (odd - 0.5) * 0.1 * near;
       seen += uGlare * vec3(1.0, 0.965, 0.933) * pow(max(dot(reflect(-eye, n), normalize(uDisc * vec3(1.0, 0.8333, 1.0))), 0.0), 10.0) * 0.35 * (1.0 - uStorm);
       // The slab edge behind the glass, at every floor.
