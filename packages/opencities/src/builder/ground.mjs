@@ -249,6 +249,12 @@ export const PHOTOS = {
   },
   // Belfast's river and docks from a plane, and the rest from a satellite. June 27, 2019 had no clouds, and the hills were green.
   belfast: { country: "gb", area: BELFAST, read: belfastPhoto(satellite(["S2A_MSIL2A_20190627T113321_R080_T30UUF_20201006T065812"], { range: "1,3000", gamma: 1.6 })), source: BELFAST_PHOTO },
+  // Only around Marrakech, for the color of its gardens and palm groves. March 16, 2026 had no clouds, and the winter rains had turned the ground green.
+  ma: {
+    area: [31.55, -8.09, 31.7, -7.9],
+    at: satellite(["S2C_MSIL2A_20260316T110821_R137_T29SNR_20260316T143717"], { range: "1000,5000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Only around Exmoor. June 23, 2020 had no clouds, the fields were green and the heather was dark. In a dry August the fields are brown.
   exmoor: {
     country: "gb", area: [51.0, -3.9, 51.3, -3.4],
