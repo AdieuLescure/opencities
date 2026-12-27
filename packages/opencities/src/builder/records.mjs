@@ -33,9 +33,6 @@ export const groundStep = (center) => cityAt(center)?.step ?? null;
 /** Whether raised railways are drawn as well as raised roads. */
 export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 
-/** Measured heights of raised roads and railways, where a city's scan has them. `low` is the map's zero above the sea. */
-export const deckHeights = async (center, box, low, say) => (await cityAt(center)?.decks?.(box, { center, low, say })) ?? undefined;
-
 /** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
 export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 
@@ -106,8 +103,19 @@ export const keepsHills = (center) => Boolean(cityAt(center)?.hilly);
 /** Whether nothing here lies below the sea, so the ground comes down to the water along the coast. */
 export const countsFromSea = (center) => Boolean(cityAt(center)?.fromSea);
 
+/** A lake whose identified shore continues beyond the city's map. */
+export const lakeShoreIn = (center) => cityAt(center)?.lakeShore;
+
+/** Heights of surveyed sections of elevated roads, by OpenStreetMap way. */
+export const roadSurveyIn = (center, projection, low) => cityAt(center)?.roadSurvey?.(projection, low);
+
 /** The bare ground's height, where a city publishes it. Satellite heights include the tops of tall buildings, which look like hills. */
 export async function cityGround(center, box, say, ways) { return (await cityAt(center)?.ground?.(box, say, ways)) ?? null; }
+/** Measured heights of the roads on a city's bridges, as an answer for a point in meters east and north, in meters above the map's zero. Undefined where nobody measured them. `low` is how high that zero is above the sea. */
+export async function cityBridges(center, box, p, low, say) {
+  const at = await cityAt(center)?.bridges?.(box, say);
+  return at && Object.assign((x, y) => { const { lat, lon } = p.from([x * 2, y * 2]), up = at(lat, lon); return up === null ? null : up - low; }, { sure: true });
+}
 
 /** Whom to credit for the bare ground, where that isn't already the source of the building heights. */
 export const groundCredit = (center) => cityAt(center)?.groundSource ?? null;

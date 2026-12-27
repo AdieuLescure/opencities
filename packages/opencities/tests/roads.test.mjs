@@ -81,18 +81,11 @@ test("where a scan sees only the upper of two bridges, the upper one stays and t
   assert.ok(Math.abs(at(1) - 8) < 0.5, `${at(1)}`);
 });
 
-test("a scan that saw a gap, the road above or only the end of a bridge doesn't make a road steep", () => {
-  const steepest = (r) => Math.max(...r.lines.flatMap((l) => l.path.slice(1).map((v, i) => { const u = l.path[i]; return Math.abs(r.h[v] - r.h[u]) / Math.hypot(r.V[v].x - r.V[u].x, r.V[v].y - r.V[u].y); })));
-  const line = [way("primary", [[-400, 0], [-200, 0]]), bridge("primary", [[-200, 0], [200, 0]]), way("primary", [[200, 0], [400, 0]])], under = way("primary", [[0, -200], [0, 200]]);
-  const faults = { gap: (x) => (Math.abs(x - 60) < 7 ? 3 : 10), above: (x) => (Math.abs(x + 60) < 20 ? 18 : 10), end: (x, _, expected) => (Math.abs(x) > 180 ? (expected > 4 ? null : 0) : 10) };
-  for (const [name, seen] of Object.entries(faults)) {
-    const ways = [...line, under], doubted = solve(ways, { seen, doubt: () => true });
-    assert.ok(steepest(solve(ways, { seen })) > 0.3 || name === "end", name);
-    assert.ok(steepest(doubted) < 0.16, `${name}: ${steepest(doubted)}`);
-    assert.ok(Math.abs(heightNear(doubted, 0, 0) - 10) < 0.5, name);
-    // A height that somebody measured by hand, such as the road of a model, always stays.
-    if (name === "gap") assert.ok(steepest(solve(ways, { seen, doubt: () => false })) > 0.3);
-  }
+test("a survey sets a viaduct straight across the valley, even where half of it was being replaced or a tree hides it", () => {
+  const ways = [way("primary", [[-600, 0], [-100, 0]]), bridge("primary", [[-100, 0], [100, 0]]), way("primary", [[100, 0], [600, 0]])], ground = ([x]) => (Math.abs(x) > 90 ? 30 : 0);
+  const seen = Object.assign((x) => (x > 60 ? ground([x]) : Math.abs(x + 30) < 8 ? 48 : 31), { sure: true }), r = solve(ways, { ground, seen });
+  for (const x of [-90, -60, -30, 0, 30, 60]) assert.ok(Math.abs(heightNear(r, x, 0) - 31) < 0.3, `${x}: ${heightNear(r, x, 0)}`);
+  assert.ok(heightNear(r, 84, 0) > 29, `${heightNear(r, 84, 0)}`);
 });
 
 test("measured heights move a bridge, and its ramps follow", () => {
