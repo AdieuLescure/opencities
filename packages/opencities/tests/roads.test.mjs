@@ -113,11 +113,11 @@ test("a measured footbridge clears the road under it, and people can walk onto i
 });
 
 test("stairs go on past the end of a footbridge that is too short, but never into a wall or onto a road", () => {
-  const up = (x, y, more) => { const r = solve([bridge("pedestrian", [[-10, 0], [0, 0], [10, 0]], 1, { loose: true }), way("primary", [[1, -200], [1, 200]]), ...(more ?? [])], { seen: (a) => (Math.abs(a) <= 11 ? 5.5 : a > 14 && x ? 9 : 0), doubt: () => true }); return r.lines.filter((l) => l.loose).flatMap((l) => l.path.map((v) => [r.V[v].x, r.V[v].y, r.h[v]])).filter(([a]) => (y ? a < 0 : a > 0)); };
-  const open = up(false), wall = up(true), street = up(false, true, [way("primary", [[-20, -200], [-20, 200]])]);
-  for (const l of [open, wall, street]) assert.ok(Math.min(...l.map((q) => q[2])) < 0.1, "people get up from the ground");
+  const up = (x, y, more, built) => { const r = solve([bridge("pedestrian", [[-10, 0], [0, 0], [10, 0]], 1, { loose: true }), way("primary", [[1, -200], [1, 200]]), ...(more ?? [])], { seen: (a) => (Math.abs(a) <= 11 ? 5.5 : a > 14 && x ? 9 : 0), doubt: () => true, built }); return r.lines.filter((l) => l.loose).flatMap((l) => l.path.map((v) => [r.V[v].x, r.V[v].y, r.h[v]])).filter(([a]) => (y ? a < 0 : a > 0)); };
+  const open = up(false), wall = up(true), street = up(false, true, [way("primary", [[-20, -200], [-20, 200]])]), newer = up(false, false, [], ([a]) => a > 14);
+  for (const l of [open, wall, street, newer]) assert.ok(Math.min(...l.map((q) => q[2])) < 0.1, "people get up from the ground");
   assert.ok(Math.max(...open.map((q) => q[0])) > 19, "straight on");
-  assert.ok(Math.max(...wall.map((q) => q[0])) < 15, "beside the wall");
+  for (const l of [wall, newer]) assert.ok(Math.max(...l.map((q) => q[0])) < 15, "beside the wall");
   assert.ok(Math.min(...street.map((q) => q[0])) > -20 + 4, "clear of the street");
 });
 
