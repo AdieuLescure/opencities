@@ -58,7 +58,7 @@ function axis(m, c, turn) {
 {
   const m = model([15.79108, 104.155045]), ring = (r) => Array.from({ length: 16 }, (_, i) => [cos(i * PI / 8) * 10.4 * r, sin(i * PI / 8) * 8.9 * r]);
   m.solid(ring(1), -1, ring(1), 8, BROWN); m.solid(ring(1), 8, ring(0.9), 13, BROWN); m.solid(ring(0.82), 13, ring(0.82), 15.4, GLASS); m.solid(ring(0.9), 15.4, ring(0.78), 17.4, BROWN); m.solid(ring(0.78), 17.4, ring(0.4), 19, BROWN);
-  m.save("w1352434096", "Phaya Khan Khak Museum", "The real museum has the shape of a giant toad and opened in 2019, so this is a plain round tower without the figure. The outline is from OpenStreetMap. The year, the five floors and the height of 19 m are from https://www.matichon.co.th/region/news_1489325, and the band of windows marks its lookout.");
+  m.save("w1352434096", "Phaya Khan Khak Museum", "The real museum has the shape of a giant toad and was built in 2015, according to https://thesmartlocal.com/thailand/frog-museum-thailand, so this is a plain round tower without the figure. The outline is from OpenStreetMap. The five floors and the height of 19 m are from https://www.thaiholidayguide.com/attraction/phaya-khan-khak-museum/, and the band of windows marks its lookout.");
 }
 
 // The naga museum, as a plain long hall in three steps without the figure.
@@ -67,7 +67,7 @@ function axis(m, c, turn) {
   a.box(-34, 36, -6.5, 6.5, -1, 0.6, STONE); a.box(-32, -14, -5.5, 5.5, 0.6, 6, CREAM); a.box(-14, 16, -6, 6, 0.6, 8, CREAM); a.box(16, 34, -5.5, 5.5, 0.6, 6, CREAM);
   for (const [u0, u1, w] of [[-30.5, -15.5, 5.56], [-12.5, 14.5, 6.06], [17.5, 32.5, 5.56]]) a.box(u0, u1, -w, w, 2, 4.4, GLASS);
   a.gable(-32.4, -14, 5.9, 6, 7.4, STONE, CREAM); a.gable(-14.4, 16.4, 6.4, 8, 9.6, STONE, CREAM); a.gable(16, 34.4, 5.9, 6, 7.4, STONE, CREAM);
-  m.save("n13020850833", "Wiman Phaya Thaen", "The long building here is a museum in the shape of a naga. It opened in 2019, according to https://www.matichon.co.th/region/news_1489325, so this is a plain long hall without the figure. It stands on the Overture Maps outline beside the spot on OpenStreetMap. The height of about 10 m and the colors are guesses.", { source: "https://docs.overturemaps.org/attribution/" });
+  m.save("n13020850833", "Wiman Phaya Thaen", "The long building here is a museum in the shape of a naga, 29 m high, according to https://www.dailynews.co.th/news/4740996/. It is modern, so this is a plain long hall without the figure. It stands on the Overture Maps outline beside the spot on OpenStreetMap. The hall's height of about 10 m and its colors are guesses.", { source: "https://docs.overturemaps.org/attribution/" });
 }
 
 // The largest hall of Wat Si Thammaram.
