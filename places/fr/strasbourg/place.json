@@ -177,12 +177,9 @@
       "license": "Licence Ouverte 2.0",
       "url": "https://geoservices.ign.fr/bdortho",
       "used": "Aerial photos, and where trees stand in parks"
-    },
-    {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/relation/3541088",
-      "used": "Shape of Cathédrale Notre-Dame"
     }
+  ],
+  "private": [
+    "w45679481"
   ]
 }

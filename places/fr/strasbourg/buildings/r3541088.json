@@ -14,7 +14,7 @@
     "https://commons.wikimedia.org/wiki/File:Cath%C3%A9drale_de_Strasbourg_%C3%A9l%C3%A9vation_du_massif_occidental.jpg",
     "https://commons.wikimedia.org/wiki/File:11-2024_Cath%C3%A9drale_de_Strasbourg.jpg",
     "https://commons.wikimedia.org/wiki/File:Cathedral_Spire.jpg",
-    "https://geoservices.ign.fr/lidarhd"
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd"
   ],
   "notes": "The shape is the 3D model in models/cathedrale-notre-dame.json."
 }

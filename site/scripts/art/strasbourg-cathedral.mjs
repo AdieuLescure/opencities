@@ -1,6 +1,6 @@
 // Strasbourg Cathedral, drawn in code: its west front, tower and spire in detail, and plainer shapes toward the choir.
 //   node site/scripts/art/strasbourg-cathedral.mjs cathedral.glb
-//   npm run landmark -- places/fr/strasbourg cathedral.glb --building r3541088 --name "Cathédrale Notre-Dame" --at "48.5816139, 7.7503180" --by ThomasBuu --license ODbL-1.0 --source "https://www.openstreetmap.org/relation/3541088"
+//   npm run landmark -- places/fr/strasbourg cathedral.glb --building r3541088 --name "Cathédrale Notre-Dame" --at "48.5816139, 7.7503180" --by ThomasBuu --license ODbL-1.0 --source "https://www.openstreetmap.org/copyright"
 // The plan follows OpenStreetMap's, and the roofs were measured in IGN's laser scan (LiDAR HD). The levels of the front come from an elevation to scale:
 // https://commons.wikimedia.org/wiki/File:Cathédrale_de_Strasbourg_élévation_du_massif_occidental.jpg
 // The stonework follows open photos, with sizes estimated from them: https://commons.wikimedia.org/wiki/File:11-2024_Cathédrale_de_Strasbourg.jpg and File:Cathedral_Spire.jpg

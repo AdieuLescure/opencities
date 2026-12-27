@@ -758,7 +758,7 @@
 "w45423103":{"name":"Interoute Strasbourg","use":"service"},
 "w45440207":{"name":"237,R.D.L.WANTZENAU"},
 "w45512021":{"name":"Chapelle Sainte-Anne","use":"church","wikidata":"Q20006311"},
-"w45679481":{"name":"Dr. Ursula Hatt","use":"apartments"},
+"w45679481":{"use":"apartments"},
 "w45679632":{"name":"Amtsgericht Kehl","use":"civic","website":"https://amtsgericht-kehl.justiz-bw.de/pb/,Lde/Startseite","wikidata":"Q19259271"},
 "w45679647":{"name":"Falkenhausenschule","use":"school","wikidata":"Q21036924"},
 "w45683659":{"name":"MEGA Möbel","use":"retail","website":"https://www.megasb.de/standorte/mega-moebel-kehl/"},
