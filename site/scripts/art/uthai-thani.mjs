@@ -1,5 +1,6 @@
 // Draws the landmarks of Uthai Thani as light 3D models. Run: node site/scripts/art/uthai-thani.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each model's notes.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/uthai-thani/", import.meta.url), out = new URL("buildings/", place);
@@ -75,68 +76,32 @@ const sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
 /** Four sides of a square, each as an axis that points away from the middle. */
 const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2));
 
-const TILE = "#a59fc0", WALL = "#b38d58", INLAY = "#8a5a48", DARK = "#33291f";
 /** A slim spire on a gable or a roof, `k` high. */
 const spire = (m, p, z, k, r) => tower(m, p, 6, 0, [[z, r, DEEP], [z + k * 0.1, r * 0.95, GOLD], [z + k * 0.2, r * 0.6, DEEP], [z + k * 0.24, r * 0.66, BRIGHT], [z + k * 0.42, r * 0.3, GOLD], [z + k, 0.03, GOLD], [z + k + 0.01, 0.03, GOLD]]);
-/** A small golden gable that looks out of a roof at `u1`: two thick sloping edges, a carved field and a horn. */
-const gablet = (a, v, u0, u1, w, eave, ridge) => {
-  a.prism([[v - w, eave], [v + w, eave], [v, ridge]], u0, u1 - 0.3, TILE, DEEP);
-  for (const s of [1, -1]) { const q = [[v + s * (w + 0.25), eave - 0.1], [v, ridge + 0.4], [v, ridge - 0.35], [v + s * (w - 0.45), eave - 0.1]]; a.prism(s > 0 ? q : q.reverse(), u1 - 0.35, u1, BRIGHT); a.horn(u1 - 0.2, v + s * w, eave, 0.05, s * 0.3, 0.9, GOLD); }
-  a.horn(u1 - 0.2, v, ridge + 0.3, 0.3, 0, 1.1, GOLD);
-};
 
-// The Golden Castle of Wat Tha Sung: three square floors with rows of golden gables, and an open spire over a standing Buddha.
+// The Golden Castle of Wat Tha Sung, as plain blocks: three square floors, a tower and a tall point.
 {
-  const m = model([15.329346, 100.069214]), T = rad(6.5), S = sides(m, [0, 0], T), a = S[0];
-  for (let i = 0; i < 8; i++) a.box(-20.5 - (7 - i) * 0.8, 20.5 + (7 - i) * 0.8, -20.5 - (7 - i) * 0.8, 20.5 + (7 - i) * 0.8, i ? 0.32 + (i - 1) * 0.28 : -2, 0.32 + i * 0.28, "#9c8f86", "#b3a79c");
-  const floor = 2.3;
-  a.box(-16.8, 16.8, -16.8, 16.8, floor, 7.8, INLAY); a.box(-17.6, 17.6, -17.6, 17.6, 7.2, 8, DEEP, TILE);
-  a.box(-16.5, 16.5, -16.5, 16.5, 8, 13, WALL); a.box(-17.2, 17.2, -17.2, 17.2, 12.5, 13.3, GOLD, TILE);
-  a.box(-13.5, 13.5, -13.5, 13.5, 13.3, 15.4, WALL, TILE); a.box(-9.8, 9.8, -9.8, 9.8, 15.4, 20.9, WALL); a.box(-10.5, 10.5, -10.5, 10.5, 20.4, 21.2, GOLD, TILE);
-  a.box(-7.4, 7.4, -7.4, 7.4, 21.2, 27, "#d5d0dc"); a.box(-7.8, 7.8, -7.8, 7.8, 27, 27.7, GOLD, DEEP);
-  for (const [i, f] of S.entries()) {
-    // The porch: eight pointed doorways between golden pillars.
-    for (let k = 0; k < 8; k++) { const v = -15.75 + k * 4.5; gablet(f, v, 16.4, 20.4, 2.1, 6.2, 9); f.panel(16.86, 1, [[v - 1.15, floor], [v + 1.15, floor], [v + 1.15, 5], [v, 6.4], [v - 1.15, 5]], DARK); for (const s of [1, -1]) f.box(19.3, 19.8, v + s * 1.75 - 0.25, v + s * 1.75 + 0.25, floor, 6.3, GOLD); }
-    f.box(19.2, 20, -18, 18, 6, 6.5, DEEP, GOLD);
-    // The second floor: windows with golden frames, and seven gables with spires.
-    for (let k = 0; k < 13; k++) { const v = -14.7 + k * 2.45, big = k % 2 === 0; f.box(16.5, 16.62, v - (big ? 0.6 : 0.45), v + (big ? 0.6 : 0.45), 8.9, big ? 11.4 : 11.9, GOLD); f.panel(16.65, 1, [[v - 0.32, 9.2], [v + 0.32, 9.2], [v + 0.32, 10.8], [v - 0.32, 10.8]], DARK); }
-    for (let k = 0; k < 7; k++) { const v = -14.7 + k * 4.9; gablet(f, v, 13.4, 17.1, 1.75, 13.3, 16.7); if (k && k < 6) spire(m, spot2(f, 15.2, v), 15.6, 7, 1.05); }
-    // The third floor.
-    for (let k = 0; k < 7; k++) { const v = -8.1 + k * 2.7; f.box(9.8, 9.92, v - 0.55, v + 0.55, 16.4, 19.2, GOLD); f.panel(9.95, 1, [[v - 0.3, 16.8], [v + 0.3, 16.8], [v + 0.3, 18.6], [v - 0.3, 18.6]], DARK); }
-    for (let k = 0; k < 4; k++) { const v = -8.1 + k * 5.4; gablet(f, v, 7.4, 10.4, 1.8, 21.2, 24.7); if (k && k < 3) spire(m, spot2(f, 8.9, v), 23.6, 7.4, 1.05); }
-    const c = axis(m, [0, 0], T + PI / 4 + (i * PI) / 2); spire(m, spot2(c, 14.9 * Math.SQRT2, 0), 15.6, 7.6, 1.25); spire(m, spot2(c, 8.5 * Math.SQRT2, 0), 23.6, 8, 1.25);
-    // The steps under the open spire, with flames at the corners, and its pillars.
-    for (const [z, h] of [[27.7, 4.9], [29.4, 4.4], [31.1, 3.9]]) { if (!i) { a.box(-h, h, -h, h, z, z + 1.3, DEEP, GOLD); a.box(-h - 0.25, h + 0.25, -h - 0.25, h + 0.25, z + 1.3, z + 1.7, GOLD); } c.horn(h * Math.SQRT2 - 0.1, 0, z + 1.4, 0.9, 0, 1.6, BRIGHT); }
-    f.box(3.6, 5.1, -0.85, 0.85, 27.7, 32.8, BRIGHT, GOLD);
-    const p = spot2(c, 2.35 * Math.SQRT2, 0); tower(m, p, 4, T, [[32.8, 0.95, DEEP], [33.8, 0.75, GOLD], [37.4, 0.7, DEEP], [38.8, 1.35, GOLD], [38.81, 1.35, GOLD]]); f.prism([[-1.8, 38.8], [-1.3, 37.6], [0, 38.3], [1.3, 37.6], [1.8, 38.8]].reverse(), 2.2, 2.6, GOLD);
-  }
-  tower(m, [0, 0], 10, 0, [[32.8, 0.85, DEEP], [33.2, 0.6, BRIGHT], [35.2, 0.55, BRIGHT], [36.3, 0.75, BRIGHT], [36.7, 0.3, BRIGHT], [36.9, 0.36, BRIGHT], [37.6, 0.28, GOLD], [38, 0.03, GOLD], [38.01, 0.03, GOLD]]);
-  tower(m, [0, 0], 12, T, [[38.8, 3.7, DEEP], [39.4, 3.75, GOLD], [40, 3.1, DEEP], [40.05, 2.95, GOLD], [40.9, 2.5, DEEP], [40.95, 2.4, GOLD], [41.8, 1.95, DEEP], [41.85, 1.85, GOLD], [42.7, 1.4, DEEP], [42.75, 1.2, BRIGHT], [45, 0.6, GOLD], [45.6, 0.5, DEEP], [46.6, 0.42, GOLD], [48.6, 0.22, BRIGHT], [53.6, 0.08, GOLD], [53.8, 0.45, GOLD], [54.4, 0.3, GOLD], [55, 0.03, GOLD], [55.01, 0.03, GOLD]]);
-  m.save("w1425745439", "Golden Castle, Wat Tha Sung", "The square is OpenStreetMap's. The floors, gables, spires and colors, and the height of about 55 m, are estimated from the open photos (2023) วัดจันทาราม (วัดท่าซุง) อ.เมือง จ.อุทัยธานี (1), (22), (26) and (32).jpg on Wikimedia Commons. The four sides are drawn alike, which the photos of two corners support, but the real front has more carving.");
+  const m = model([15.329346, 100.069214]), T = rad(6.5), a = axis(m, [0, 0], T), block = (h, z0, z1, color = GOLD) => a.box(-h, h, -h, h, z0, z1, color);
+  block(26, -2, 0.7, "#9c8f86"); block(23.2, 0.7, 1.5, "#9c8f86"); block(20.5, 1.5, 2.3, "#9c8f86");
+  block(18, 2.3, 8); block(16.5, 8, 13.3); block(13.5, 13.3, 15.4); block(9.8, 15.4, 21.2); block(7.4, 21.2, 27.7); block(4.9, 27.7, 32.8); block(2.6, 32.8, 38.8);
+  tower(m, [0, 0], 12, T, [[38.8, 3.7, GOLD], [45, 0.6, GOLD], [55, 0.03, GOLD], [55.01, 0.03, GOLD]]);
+  m.save("w1425745439", "Golden Castle, Wat Tha Sung", "The square is OpenStreetMap's. The floors, the color and the height of about 55 m are estimated from the open photos (2023) วัดจันทาราม (วัดท่าซุง) อ.เมือง จ.อุทัยธานี (1), (22), (26) and (32).jpg on Wikimedia Commons. It is from 2018, so it is only a plain shape, without its gables, small spires and carvings.");
 }
 
-// The white hall that faces the Golden Castle, and the paved avenue with palms between them.
+// The white hall that faces the Golden Castle, as plain blocks, and the paved avenue with palms between them.
 {
   const m = model([15.331329, 100.068992]), T = rad(-83.2), a = axis(m, [0, 0], T), W = "#eef0f0", L = "#d6dadd", chances = chance(17);
-  a.box(-14, 14, -20.6, 20.6, -1, 1.6, L); a.box(-8.4, 12, -12.6, 12.6, 1.6, 9.6, W, "#c9ccce"); a.box(-8.6, 12.2, -12.6, 12.6, 9, 9.7, L, "#c9ccce"); a.box(8.6, 13.4, -12.6, 12.6, 1.6, 5.4, W);
-  for (const s of [1, -1]) {
-    const lo = Math.min(s * 12.4, s * 20.4), hi = Math.max(s * 12.4, s * 20.4); a.box(-13.8, 11, lo, hi, 1.6, 11.2, W, "#c9ccce"); a.box(-14.1, 11.3, lo - 0.3, hi + 0.3, 10.2, 11.4, L, "#c9ccce");
-    a.box(12.1, 12.15, Math.min(s * 6, s * 9), Math.max(s * 6, s * 9), 1.6, 1.61, L); a.panel(13.45, 1, [[s * 8.2 - 1.3, 1.7], [s * 8.2 + 1.3, 1.7], [s * 8.2 + 1.3, 4.5], [s * 8.2 - 1.3, 4.5]], "#a9b4ba"); for (let i = 0; i < 6; i++) a.box(13.4 + i * 0.55, 13.95 + i * 0.55, s * 8.2 - 1.6, s * 8.2 + 1.6, -1, 1.5 - i * 0.24, L, W);
-    const p = spot2(a, 13, s * 17); tower(m, p, 8, T, [[-1, 3.8, L], [1.6, 3.8, W], [1.61, 3.1, W], [6.2, 3.1, L], [6.6, 3.5, W], [6.61, 3, L], [7.3, 2.8, W], [7.31, 2.2, L], [8.2, 1.9, W], [8.9, 1.4, W], [11, 1, L], [11.2, 1.3, W], [12.2, 1.1, W], [13.2, 0.3, GOLD], [14.2, 0.04, GOLD], [14.21, 0.04, GOLD]]); a.panel(16.05, 1, [[s * 17 - 0.6, 1.9], [s * 17 + 0.6, 1.9], [s * 17 + 0.6, 4], [s * 17, 5.2], [s * 17 - 0.6, 4]], "#5b6167");
-    for (const [u, v] of [[17, 12.2], [11, 23.4]]) tower(m, spot2(a, u, s * v), 8, T, [[-1, 1.5, L], [1, 1.4, W], [1.8, 1, L], [2.6, 0.8, W], [3.6, 0.55, L], [3.7, 0.72, W], [4.6, 0.6, W], [5.4, 0.04, W], [5.41, 0.04, W]]);
-  }
-  // The tall gabled front with its window and the standing Buddha.
-  a.box(11, 27, -4.6, 4.6, -1, 1.6, L, W); a.box(11, 26, -4.3, 4.3, 1.6, 8.4, W); a.roof({ u0: 10, u1: 26.8, w: 5.7, ridge: 15.4, eave: 7, tile: W, trim: L, horn: "#d9ab2c", out: [0, 1] }); a.gable(26.05, 1, 5.4, 15.4, 7, W);
-  a.panel(26.1, 1, [[-0.95, 1.8], [0.95, 1.8], [0.95, 8], [0, 9.8], [-0.95, 8]], "#c79a2c"); a.panel(26.14, 1, [[-0.75, 2], [0.75, 2], [0.75, 7.8], [0, 9.2], [-0.75, 7.8]], "#5d7780"); for (const s of [1, -1]) a.panel(26.1, 1, [[s * 3 - 0.35, 2.6], [s * 3 + 0.35, 2.6], [s * 3 + 0.35, 5.2], [s * 3, 6], [s * 3 - 0.35, 5.2]], "#3f454a");
-  { const q = spot2(a, 27, 0); tower(m, q, 10, 0, [[1.6, 0.9, W], [2.5, 0.7, W], [2.51, 0.5, GOLD], [4.3, 0.36, BRIGHT], [5.4, 0.5, BRIGHT], [5.7, 0.2, BRIGHT], [5.85, 0.25, BRIGHT], [6.3, 0.2, GOLD], [6.8, 0.03, GOLD], [6.81, 0.03, GOLD]]); }
-  // The avenue: colored paving with round patterns, hedges and two rows of palms.
-  a.box(29, 195, -12, 12, -2, 0.36, "#d8a584"); for (let u = 44; u < 190; u += 29) { tower(m, spot2(a, u, 0), 20, 0, [[0.36, 7.5, "#8a4c40"], [0.42, 7.5, "#e8d3ac"], [0.43, 7.5, "#e8d3ac"]]); tower(m, spot2(a, u, 0), 16, 0, [[0.43, 4, "#a9685a"], [0.48, 4, "#a9685a"], [0.49, 4, "#a9685a"]]); }
+  a.box(-14, 14, -20.6, 20.6, -1, 1.6, L); a.box(-8.4, 12, -12.6, 12.6, 1.6, 9.7, W, "#c9ccce");
+  for (const s of [1, -1]) { a.box(-13.8, 11, Math.min(s * 12.4, s * 20.4), Math.max(s * 12.4, s * 20.4), 1.6, 11.4, W, "#c9ccce"); tower(m, spot2(a, 13, s * 17), 8, T, [[-1, 3.4, W], [7.3, 2.6, W], [14.2, 0.04, W], [14.21, 0.04, W]]); }
+  a.box(11, 27, -4.6, 4.6, -1, 1.6, L, W); a.box(11, 26, -4.3, 4.3, 1.6, 8.4, W); a.prism([[-5.7, 7], [5.7, 7], [0, 16.5]], 10, 26.6, L, W);
+  // The avenue, with hedges and two rows of palms.
+  a.box(29, 195, -12, 12, -2, 0.36, "#d8a584");
   for (const s of [1, -1]) for (let u = 34; u < 145; u += 11.5) {
     a.box(u, u + 8.5, s * 13.4 - 1, s * 13.4 + 1, -1, 0.95, "#5f8a3c", "#6d9a45");
     const p = spot2(a, u + 4, s * 16.5), k = 8 + chances() * 2.5; tower(m, p, 5, 0, [[-1, 0.25, "#8a7a66"], [k, 0.18, "#8a7a66"], [k + 0.01, 0.18, "#8a7a66"]]);
     for (let i = 0; i < 7; i++) { const f = axis(m, p, (i * 2 * PI) / 7 + chances()), g = (c) => { m.face(c, "#5d8436"); m.face([...c].reverse(), "#4f7330"); }; g([f.at(0.1, -0.2, k + 0.2), f.at(1.7, -0.75, k + 1), f.at(1.7, 0.75, k + 1), f.at(0.1, 0.2, k + 0.2)]); g([f.at(1.7, -0.75, k + 1), f.at(3, -0.3, k - 0.5), f.at(3, 0.3, k - 0.5), f.at(1.7, 0.75, k + 1)]); }
   }
-  m.save("w1425745440", "White hall and avenue, Wat Tha Sung", "The hall and its front stand on OpenStreetMap's outlines. The height, about 17 m, the parts, the avenue's width, patterns and palms, and the colors are estimated from the open photos (2023) วัดจันทาราม (วัดท่าซุง) อ.เมือง จ.อุทัยธานี (15), (17) and (20).jpg on Wikimedia Commons. Open Sentinel-2 pictures show the avenue between the hall and the Golden Castle.", ["w1425745441"]);
+  m.save("w1425745440", "White hall and avenue, Wat Tha Sung", "The hall and its front stand on OpenStreetMap's outlines. The height, about 17 m, the avenue's width and palms, and the colors are estimated from the open photos (2023) วัดจันทาราม (วัดท่าซุง) อ.เมือง จ.อุทัยธานี (15), (17) and (20).jpg on Wikimedia Commons. Open Sentinel-2 pictures show the avenue between the hall and the Golden Castle. No page was found that says how old they are, so they count as modern: the hall is only a plain shape, and the paving has no patterns.", ["w1425745441"]);
 }
 
 // Wat Uposatharam on the Sakae Krang River: two white halls, three old chedis in front of them, and the eight-sided pavilion.
@@ -171,22 +136,13 @@ const gablet = (a, v, u0, u1, w, eave, ridge) => {
   m.save("w1485650898", "Wat Uposatharam", "The spots and sizes of the two halls and three chedis are OpenStreetMap's, and the eight-sided pavilion stands on Overture's outline. Heights, about 13 m at most, parts and colors are estimated from the open photos Uposataram temple 1, 3 and 4.jpg, วัดอุโปสถาราม.JPG, วัดอุโปสถาราม1.jpg and วัดอุโปสถาราม อุทัยธานี02.jpg on Wikimedia Commons. The direction of the pavilion's porches and the edge of the terrace are guesses.", ["w1485650900", "w1485650901", "w1485650902", "w1485650903", "w1485650904"]);
 }
 
-// Wat Sangkat Rattana Khiri on Khao Sakae Krang: the pointed Mondop on the hilltop, with the standing and the laughing Buddha beside it.
+// Wat Sangkat Rattana Khiri on Khao Sakae Krang: the plain shape of the Mondop on the hilltop. The two statues beside it are modern, so they aren't drawn.
 const HILL = [15.37848, 100.01691];
 {
-  const m = model(HILL), T = rad(6.7), S = sides(m, [0, 0], T), a = S[0], CREAM = "#e3cf96", RED = "#7c2c33", BLUE = "#33557c";
-  a.box(-5.6, 5.6, -5.6, 5.6, -3, 0.45, "#55585c"); a.box(-5, 5, -5, 5, 0.45, 0.9, "#6b6e72"); a.box(-3, 3, -3, 3, 0.9, 7.6, CREAM);
-  for (const f of S) {
-    for (const v of [-3.9, -1.35, 1.35, 3.9]) { f.box(3.55, 4.25, v - 0.35, v + 0.35, 0.9, 7.6, CREAM); f.box(3.45, 4.35, v - 0.45, v + 0.45, 0.9, 1.7, GOLD); f.box(3.45, 4.35, v - 0.45, v + 0.45, 6.6, 7.6, GOLD); }
-    f.panel(3.03, 1, [[-0.9, 0.9], [0.9, 0.9], [0.9, 3.3], [0, 4.8], [-0.9, 3.3]], RED); f.panel(3.05, 1, [[-0.6, 0.9], [0.6, 0.9], [0.6, 3.1], [-0.6, 3.1]], DARK);
-  }
-  for (let i = 0; i < 7; i++) { const h = 4.75 - i * 0.6, z = 7.6 + i * 0.95; a.box(-h, h, -h, h, z, z + 0.4, RED, GOLD); a.box(-h + 0.2, h - 0.2, -h + 0.2, h - 0.2, z + 0.4, z + 0.95, DEEP, GOLD); for (const f of S) { const k = Math.max(1, 5 - i); for (let j = 0; j < k; j++) { const v = k === 1 ? 0 : -h * 0.8 + (j * h * 1.6) / (k - 1); f.prism([[v - 0.45, z + 0.4], [v + 0.45, z + 0.4], [v, z + 1.35]], h - 0.35, h, BRIGHT, GOLD); } f.horn(h - 0.1, h - 0.1, z + 0.4, 0.2, 0.2, 1, BRIGHT); } }
-  tower(m, [0, 0], 4, T, [[14.2, 1.15, BLUE], [15.8, 0.75, GOLD], [15.81, 1, DEEP], [16.1, 0.95, GOLD], [16.6, 0.6, DEEP], [17.6, 0.42, BRIGHT], [19.4, 0.2, GOLD], [21.3, 0.06, GOLD], [21.4, 0.4, GOLD], [21.7, 0.3, GOLD], [22.3, 0.03, GOLD], [22.31, 0.03, GOLD]]);
-  // The two statues on their stone blocks look east over the terrace.
-  const at = m.spot([15.378634, 100.016885]), E = axis(m, at, 0), F = axis(m, m.spot([15.378691, 100.016877]), 0), BRONZE = "#4b3a2e";
-  E.box(-2, 2, -2.6, 2.6, -3, 1.7, "#b9b7b0"); tower(m, at, 12, 0, [[1.7, 1.3, GOLD], [2.6, 1, DEEP], [2.61, 0.62, BRONZE], [5.2, 0.55, BRONZE], [6.9, 0.8, BRONZE], [7.3, 0.3, BRONZE], [7.5, 0.4, BRONZE], [8.2, 0.34, BRONZE], [8.6, 0.04, BRONZE], [8.61, 0.04, BRONZE]]);
-  F.box(-2.4, 2.4, -3.6, 3.6, -3, 1.7, "#b9b7b0"); round(m, F, [[1.7, 0, 0, 1.6, 2.3], [2.6, 0, 0, 1.5, 2.1], [3.4, 0, 0, 1.3, 1.5], [4.8, 0, 0, 1.1, 1.4], [5.2, 0, 0, 0.6, 0.7], [5.3, 0.1, 0, 0.7, 0.75], [6.2, 0.1, 0, 0.75, 0.8], [6.9, 0, 0, 0.35, 0.4]], GOLD, 12);
-  m.save("n14483086504", "Wat Sangkat Rattana Khiri", "The Mondop stands on OpenStreetMap's point, with the size of an outline in Overture. Its height, about 22 m, its parts and colors, and the two statues are estimated from the open photos (2023) วัดสังกัสรัตนคีรี อ.เมือง จ.อุทัยธานี (15) and (125).jpg, and the photo of the statues in the same category on Wikimedia Commons. That the statues look east is a guess from that photo.");
+  const m = model(HILL), T = rad(6.7), a = axis(m, [0, 0], T);
+  a.box(-5.6, 5.6, -5.6, 5.6, -3, 0.9, "#6b6e72"); a.box(-3.9, 3.9, -3.9, 3.9, 0.9, 7.6, "#e3cf96");
+  tower(m, [0, 0], 4, T, [[7.6, sq(4.75), GOLD], [14.2, sq(1), GOLD], [22.3, 0.03, GOLD], [22.31, 0.03, GOLD]]);
+  m.save("n14483086504", "Wat Sangkat Rattana Khiri", "The Mondop stands on OpenStreetMap's point, with the size of an outline in Overture. Its height, about 22 m, and its colors are estimated from the open photos (2023) วัดสังกัสรัตนคีรี อ.เมือง จ.อุทัยธานี (15) and (125).jpg on Wikimedia Commons. It is from 1968, so it is only a plain shape, and the two statues beside it are left out.");
 }
 
 // The long stairs up to it, on the map's ground.
