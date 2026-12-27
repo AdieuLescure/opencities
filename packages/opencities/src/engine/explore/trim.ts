@@ -5,6 +5,7 @@ import { holds, type Solid } from "../pick.ts";
 import { FACADE, type Look } from "../shaders.ts";
 import type { World } from "./collide.ts";
 import type { Roads } from "./roads.ts";
+import { reach } from "./shops.ts";
 
 const FADE = 64, STEP = 10;
 const vertex = /* glsl */ `
@@ -20,7 +21,7 @@ const fragment = /* glsl */ `
   uniform float uStorm, uSnow;
   varying vec3 vOut, vPaint, vPosition;
   void main() {
-    float fade = smoothstep(38.0, ${FADE.toFixed(1)}, distance(cameraPosition, vPosition));
+    float fade = smoothstep(50.0, ${FADE.toFixed(1)}, distance(cameraPosition, vPosition));
     if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < fade) discard;
     vec3 paint = mix(vPaint, vec3(1.14, 1.13, 1.12), uSnow * max(vOut.y, 0.0) * 0.92);
     vec3 light = uShade * (0.6 + 0.12 * vOut.y) + uBeam * 0.62 * max(dot(vOut, uSun), 0.0) * (1.0 - uStorm * 0.75);
@@ -43,6 +44,7 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
   const limit = small ? 192 : 384, material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms });
   const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(), material, limit), seat = new THREE.Object3D();
   const stone = new THREE.Color(0.73, 0.7, 0.64), metal = new THREE.Color(0.43, 0.45, 0.46);
+  const iron = new THREE.Color(0.19, 0.2, 0.21);
   mesh.setColorAt(0, stone);
   mesh.count = 0;
   mesh.frustumCulled = false;
@@ -59,6 +61,39 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
       mesh.setColorAt(mesh.count++, color);
     };
     return { box, length, x, z, nx, nz };
+  };
+  const balcony = ({ box, length, nx, nz, x, z }: ReturnType<typeof wall>, bay: number, foot: number, tall: number, ceiling: number) => {
+    if (!look.front?.balconies || tall < 14 || tall > 30 || length < 9 || length > 32 || Math.hypot(x - px, z - pz) > FADE + STEP) return;
+    // Match whole wall bays, not the unrounded spacing on a sloping roof.
+    const count = Math.round(length / bay), width = (2 + count % 2) * length / count - 0.6;
+    const span = tall - 5.8, floor = span / Math.round(span / 3.5);
+    const rows = Math.floor((ceiling - foot - 4.6 - 0.35) / floor + 0.18);
+    if (rows < 2) return;
+    const sill = THREE.MathUtils.lerp(look.front.sill, 0.28, THREE.MathUtils.smoothstep(tall, 24, 40));
+    const deck = foot + 4.6 + (rows - 1 + sill) * floor - 0.1;
+    // The whole slab, two front rails, two returns and every upright fit, or none go up.
+    const half = width / 2 - 0.08, gaps = Math.ceil(2 * half / 0.65);
+    if (mesh.count + 5 + gaps + 1 > limit) return;
+    // A broad boulevard can be far from the facade. Its center line must actually cross the outward ray.
+    let street = Infinity;
+    for (const r of roads.near(x, z, 40)) {
+      const parallel = nz * r.dx - nx * r.dz;
+      if (Math.abs(parallel) < 0.85) continue;
+      const t = ((x - r.ax) * nz - (z - r.az) * nx) / parallel;
+      if (t < 0 || t > r.long) continue;
+      const d = (r.ax + t * r.dx - x) * nx + (r.az + t * r.dz - z) * nz;
+      if (d > 1.2 && d <= Math.min(40, 10 + 2 * r.width)) street = Math.min(street, d);
+    }
+    if (!Number.isFinite(street)) return;
+    const walls = world.between(x, z, x + street * nx, z + street * nz);
+    for (const along of [-width / 2, 0, width / 2]) {
+      const ax = x + nz * along + 0.02 * nx, az = z - nx * along + 0.02 * nz;
+      if (walls.some((s) => s.low <= deck && s.high >= deck && holds(s.ring, ax, -az)) || reach(walls, ax, deck, az, nx, nz) < street) return;
+    }
+    box(0, deck - 0.1, 0.49, width, 0.2, 1.08);
+    for (const h of [0.28, 1]) box(0, deck + h, 0.94, half * 2 + 0.06, 0.07, 0.07, iron);
+    for (const side of [-1, 1]) box(side * half, deck + 1, 0.47, 0.07, 0.07, 0.94, iron);
+    for (let i = 0; i <= gaps; i++) box(half * (2 * i / gaps - 1), deck + 0.5, 0.94, 0.055, 1, 0.055, iron);
   };
   const attic = (ring: THREE.Vector2[], { part, group }: NonNullable<Solid["mansard"]>) => {
     const rise = part[3] / 2, top = group.sum / group.count + part[0] / 2, tall = top - group.foot, eave = top - rise;
@@ -77,11 +112,15 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
     for (let i = 0; i < ring.length && mesh.count + 2 <= limit; i++) {
       const j = (i + 1) % ring.length, a = ring[i], b = ring[j];
       if (!free[i] || a.distanceTo(b) < 5) continue;
-      const { box, length, nx, nz, x, z } = wall(a, b, 1);
+      const face = wall(a, b, 1), { box, length, nx, nz, x, z } = face;
+      // Reserve the batch for visible sides, with room for the chase camera and the next step.
+      if ((px - x) * nx + (pz - z) * nz < -STEP - 10) continue;
       if (Math.hypot(x - px, z - pz) > FADE + STEP + length / 2) continue;
       box(0, eave - 0.09, 0.14, length, 0.18, 0.34);
       box(0, eave - 0.26, 0.06, length, 0.16, 0.18);
-      if (facade !== FACADE.punched || sill < eave) continue;
+      if (facade !== FACADE.punched) continue;
+      balcony(face, bay, group.foot, tall, eave);
+      if (sill < eave) continue;
       // The two triangles share a diagonal from the start of the eave to the far deck corner.
       // Interpolate their actual bay coordinates, but skip creased or collapsed setbacks.
       const p = deck[i].clone().sub(a), q = deck[j].clone().sub(b);
@@ -133,7 +172,7 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
       }
     }
     if (front < 0) return;
-    const { box, length, nx, nz, x, z } = wall(ring[front], ring[(front + 1) % ring.length], turn);
+    const face = wall(ring[front], ring[(front + 1) % ring.length], turn), { box, length, nx, nz, x, z } = face;
     box(0, high - 0.18, 0.12, length, 0.24, 0.3);
     box(0, high - 0.39, 0.06, length, 0.18, 0.17);
     // Leave glazing open and stay below the signs, whose lower edge is 3.705 m above the street.
@@ -147,6 +186,7 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
       box(0, high - 0.72, -2.5, 1.2, 0.56, 0.8, metal);
       box(0, high - 0.39, -2.5, 1.38, 0.1, 0.98);
     }
+    balcony(face, bay, low, tall, high - 1.2);
   };
   let px = Infinity, pz = Infinity, previous: Solid[] | undefined;
   return {

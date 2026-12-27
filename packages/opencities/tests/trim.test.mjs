@@ -16,9 +16,9 @@ function house(height = 16, ring = [0, 0, 24, 0, 24, 20, 0, 20]) {
   const [solid] = solidsOf({ buildings: [row] }, ground, true, { flat: [[1, ...row]], ordinary: () => true });
   return solid;
 }
-function street(walls, small = false) {
+function street(walls, small = false, style = STYLES.chicago, roads = road) {
   const scene = new THREE.Scene(), world = worldOf(walls, ground, []);
-  const trim = trimOf(scene, world, road, STYLES.chicago, {}, small);
+  const trim = trimOf(scene, world, roads, style, {}, small);
   trim.follow(6, 8, walls);
   return { trim, scene, world, mesh: scene.children[0] };
 }
@@ -121,6 +121,54 @@ test("a tapered mansard follows the two sloping triangles without exceeding the 
   trim.dispose();
   for (const small of [true, false]) {
     const dense = street(roofWalls(Array.from({ length: 80 }, (_, i) => mansard(0, 9, i))), small);
+    assert.ok(dense.mesh.count <= (small ? 192 : 384));
+    dense.trim.dispose();
+  }
+});
+
+const balconies = (mesh) => bounds(mesh).filter((b) => b.max.z > 0.9 && b.min.y > 5);
+test("a balcony spans whole central bays under the highest complete row and leaves with the street", () => {
+  const walls = roofWalls([mansard()]), boulevard = roadsOf([[13, -200, -70, 200, -70]]);
+  const { mesh, trim } = street(walls, false, STYLES.paris, boulevard);
+  const [slab, lower, upper, ...rails] = balconies(mesh);
+  const floor = (22 - 5.8) / 5;
+  assert.ok(Math.abs(slab.max.y - (4.6 + (3 + STYLES.paris.front.sill) * floor - 0.1)) < 1e-5);
+  assert.ok(Math.abs(slab.min.x - 3.5) < 1e-5 && Math.abs(slab.max.x - 12.5) < 1e-5);
+  assert.ok(slab.min.z < 0 && slab.max.z > 1 && slab.max.z < 1.1);
+  assert.ok(lower.min.y > slab.max.y && upper.max.y < 17.5);
+  assert.ok(rails.some((b) => b.min.z <= 0.01));
+  assert.ok(rails.some((b) => Math.abs(b.min.y - slab.max.y) < 1e-5 && b.max.y >= upper.min.y));
+  trim.follow(120, 8, walls);
+  assert.equal(mesh.count, 0);
+  trim.dispose();
+});
+
+test("balconies require an opted-in facade, enough floors and a clear street ahead", () => {
+  const blocked = house(16, [0, -4, 32, -4, 32, -8, 0, -8]);
+  delete blocked.flat;
+  const ribbon = mansard();
+  ribbon[5] = 2;
+  for (const sample of [
+    street([house()], false, STYLES.edinburgh),
+    street([house(10)], false, STYLES.paris),
+    street(roofWalls([ribbon]), false, STYLES.paris),
+    street(roofWalls([mansard()]), false, STYLES.paris, roadsOf([[6, 0, -20, 0, 20]])),
+    street([...roofWalls([mansard()]), blocked], false, STYLES.paris),
+  ]) {
+    assert.equal(balconies(sample.mesh).length, 0);
+    sample.trim.dispose();
+  }
+});
+
+test("a nearly full batch never cuts a balcony off after the slab or midway through the rails", () => {
+  for (const small of [true, false]) {
+    const one = street([house()], small, STYLES.bordeaux), size = balconies(one.mesh).length;
+    assert.ok(size > 6);
+    one.trim.dispose();
+    const dense = street(Array.from({ length: 60 }, () => house()), small, STYLES.bordeaux);
+    const pieces = balconies(dense.mesh);
+    assert.ok(pieces.length > size);
+    assert.equal(pieces.length, size * pieces.filter((b) => b.min.z < -0.01).length);
     assert.ok(dense.mesh.count <= (small ? 192 : 384));
     dense.trim.dispose();
   }

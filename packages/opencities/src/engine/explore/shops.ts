@@ -25,7 +25,7 @@ const wallCell = (x: number, z: number) => `${Math.floor(x / 12)},${Math.floor(z
 
 const inside = (ring: THREE.Vector2[], x: number, z: number) => { let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > -z !== b.y > -z && x < ((b.x - a.x) * (-z - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; };
 /** How far a level ray goes before it meets a wall. */
-const reach = (solids: Solid[], x: number, y: number, z: number, dx: number, dz: number) => {
+export const reach = (solids: Solid[], x: number, y: number, z: number, dx: number, dz: number) => {
   let near = Infinity;
   for (const s of solids) if (s.low <= y && s.high >= y) s.ring.forEach((a, i) => {
     const b = s.ring[(i + 1) % s.ring.length], ex = b.x - a.x, ez = a.y - b.y, det = dx * ez - dz * ex;
