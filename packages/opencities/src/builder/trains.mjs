@@ -514,8 +514,8 @@ export async function addTrains(folder, say, { extract, read } = {}) {
 /** Puts the viaducts that a city describes into its `rails.json`, without reading the map again. Run it after the ground has changed. */
 export function addViaducts(folder, say) {
   const read = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), { center } = read("place.json"), about = viaductsIn(center); if (!about) return;
-  const scene = read("scene.json"), rails = layViaducts(read("rails.json"), about.lines, scene, center), ids = new Set(about.clear), drawn = scene.buildings.some(([id]) => ids.has(id)) || scene.parts?.some((p) => ids.has(p[9]));
+  const scene = read("scene.json"), rails = layViaducts(read("rails.json"), about.lines, scene, center), next = clearBlocks(scene, about.clear, about.low), before = JSON.stringify(scene), after = JSON.stringify(next);
   writeFileSync(join(folder, "rails.json"), `${JSON.stringify(rails)}\n`);
-  if (drawn) writeFileSync(join(folder, "scene.json"), JSON.stringify(clearBlocks(scene, about.clear)));
+  if (after !== before) writeFileSync(join(folder, "scene.json"), after);
   say(`${folder}: ${rails.viaducts.length} viaducts on ${rails.viaducts.reduce((n, v) => n + v.posts.length / 3, 0)} supports.`);
 }

@@ -17,7 +17,10 @@ export default {
   // `halls` are the stations, from one end to the other: whole halls on line 6, and on line 2 a roof over each platform. `bridge` is where a road bridge carries the viaduct, and `long` lists the spans over the railways to the Gare du Nord and the Gare de l'Est.
   // `clear` lists the blocks that the map draws for the stations.
   viaducts: {
-    clear: ["w78473241", "w78473243", "r2431017"],
+    // The stations as OpenStreetMap draws them, and the pieces of deck and platform roof beside them.
+    clear: ["w78473241", "w78473243", "r2431017", "w53944130", "w63201768", "w63203484"],
+    // Kiosks and other low buildings under or beside the rails. No source gives their height, and the scan sees the viaduct over them, so these meters are estimates. Without them they get the height of a block of flats.
+    low: { w1203310783: 3, w249012595: 3, w80292553: 3, w63203639: 4.5 },
     lines: [
       {
         name: "6",

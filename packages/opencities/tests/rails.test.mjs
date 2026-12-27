@@ -63,5 +63,5 @@ test("a viaduct carries its tracks on columns, follows the ground, and stays the
   const [v] = laid.viaducts, kinds = v.posts.filter((_, i) => i % 3 === 2); assert.ok(kinds.includes(0) && kinds.includes(3)); assert.equal(v.halls.length, 1);
   const drawn = await build(laid); drawn.dispose();
   assert.match(checkRails({ ...laid, viaducts: [] })[0], /needs a viaduct/);
-  assert.deepEqual(clearBlocks(flat(), ["w1"]).buildings, [["w2"]]);
+  assert.deepEqual(clearBlocks({ ...flat(), buildings: [["w1", 40, 0, 0], ["w2", 40, 0, 0]] }, ["w1"], { w2: 3 }).buildings, [["w2", 6, 0, 0]]);
 });

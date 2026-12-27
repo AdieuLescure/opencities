@@ -105,9 +105,9 @@ export function layViaducts(rails, list, scene, center) {
   };
 }
 
-/** Takes the plain blocks of buildings off a finished scene, where something else stands for them. The others keep their looks. */
-export function clearBlocks(scene, ids) {
+/** Takes the plain blocks of buildings off a finished scene, where something else stands for them, and gives those in `low` their height in meters. The others keep their looks. */
+export function clearBlocks(scene, ids, low = {}) {
   const away = new Set(ids), gone = [...(scene.gone ?? [])], old = new Set(gone); let at = -1;
   for (const [id] of scene.buildings) { do at++; while (old.has(at)); if (away.has(id)) gone.push(at); }
-  return { ...scene, buildings: scene.buildings.filter(([id]) => !away.has(id)), ...(scene.parts && { parts: scene.parts.filter((p) => !away.has(p[9])) }), ...(gone.length && { gone: gone.sort((a, b) => a - b) }) };
+  return { ...scene, buildings: scene.buildings.filter(([id]) => !away.has(id)).map((b) => (low[b[0]] ? [b[0], round(low[b[0]] * 2), ...b.slice(2)] : b)), ...(scene.parts && { parts: scene.parts.filter((p) => !away.has(p[9])) }), ...(gone.length && { gone: gone.sort((a, b) => a - b) }) };
 }
