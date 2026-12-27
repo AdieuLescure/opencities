@@ -1,5 +1,5 @@
 // Which stone the walls of an old building are, for a city built in two. Glasgow is the example: pale local sandstone until about 1890, and red sandstone that came by rail after that.
-// The list of protected buildings says it for some, and their neighbors usually match, so the rest follow the ones nearest to them.
+// The captions of photos say it for some, and their neighbors usually match, so the rest follow the ones nearest to them.
 import { area, boxOf, inside, METERS, middle } from "./geo.mjs";
 
 const lineOf = (b) => (b.geometry ?? b.members?.find((m) => m.role === "outer" && m.geometry)?.geometry ?? []).filter(Boolean);
@@ -15,8 +15,8 @@ class Near {
 const gap = ([x, y], ring) => { if (inside([x, y], ring)) return 0; let best = Infinity; ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); best = Math.min(best, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); }); return best; };
 
 /**
- * Says which stone each building is, as a map from the building to its stone. `listed` holds [stone, sure, [[lat, lon], ...]] for each protected building, where `sure` is false when only its date tells.
- * `far(tags, size, eaves, rise)` says how many meters away a listed building may tell about an unlisted one, and 0 for one that looks too new to be stone. Those that qualify take the stone of a neighbor they touch, or else one that is common close by. Only the kinds in `spread` are passed on. `known` gives the stone of a building by its map id, where a photo shows that this guess is wrong.
+ * Says which stone each building is, as a map from the building to its stone. `listed` holds [stone, sure, [[lat, lon], ...]] for each building that somebody described. Where `sure` is false, nobody named its stone, so it only counts half when its neighbors are guessed.
+ * `far(tags, size, eaves, rise)` says how many meters away a described building may tell about another one, and 0 for one that looks too new to be stone. Those that qualify take the stone of a neighbor they touch, or else one that is common close by. Only the kinds in `spread` are passed on. `known` gives the stone of a building by its map id, where a photo shows that this guess is wrong.
  */
 export function stonesOf(buildings, listed, center, far, spread, known = {}) {
   const kinds = new Set(spread);
@@ -28,14 +28,15 @@ export function stonesOf(buildings, listed, center, far, spread, known = {}) {
     one.far = far(b.tags ?? {}, one.size, eaves, b.official?.rise ?? 0);
     all.push(one); shapes.add(one.box, one);
   }
-  // What the list says about a building itself. A point can lie on the pavement in front of it.
+  // What a caption says about a building itself. A point can lie on the pavement in front of it.
   const spots = [];
   for (const [stone, sure, points] of listed) for (const p of points) {
     const at = to(...p);
-    if (kinds.has(stone)) spots.push([at, stone, sure ? 1 : 0.6]);
+    if (kinds.has(stone)) spots.push([at, stone, sure ? 1 : 0.5]);
+    if (!sure) continue;
     let best = 12, hit = null;
     for (const s of shapes.at([at[0] - 12, at[1] - 12, at[0] + 12, at[1] + 12])) { if (s.size < 40) continue; const d = gap(at, s.ring); if (d < best) [best, hit] = [d, s]; }
-    if (hit && (sure || !out.has(hit.b))) { out.set(hit.b, stone); hit.told = true; }
+    if (hit) { out.set(hit.b, stone); hit.told = true; }
   }
   for (const s of all) if (known[s.b.id]) { out.set(s.b, known[s.b.id]); s.told = true; }
   // A row was mostly built at once, so what touches it and is about as tall is the same stone. So is a stair tower that the map draws by itself.

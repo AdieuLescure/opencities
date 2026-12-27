@@ -104,7 +104,7 @@
     "recorded": 43652,
     "floors": 95,
     "guessed": 453,
-    "sections": 27575,
+    "sections": 27842,
     "bridges": 1112,
     "trees": 87522,
     "mappedTrees": 85655,
@@ -152,11 +152,11 @@
       "used": "Bare ground, and heights and shapes of roofs"
     },
     {
-      "name": "Historic Environment Scotland, listed buildings, edited by OpenCities",
-      "license": "OGL-UK-3.0",
-      "url": "https://portal.historicenvironment.scot",
-      "notice": "Contains Historic Environment Scotland and Ordnance Survey data © Historic Environment Scotland - Scottish Charity No. SC045925 © Crown copyright and database right 2026",
-      "used": "Which old buildings are blond, red or painted stone"
+      "name": "Geograph Project, captions of photos, edited by OpenCities",
+      "license": "CC-BY-SA-2.0",
+      "url": "https://data.geograph.org.uk/dumps/",
+      "notice": "© Copyright Geograph Project, licensed for reuse under CC BY-SA 2.0",
+      "used": "Which old buildings are blond or red stone"
     },
     {
       "name": "Scottish Government and Fugro, LiDAR for Scotland Phase 5 (2020 and 2021), edited by OpenCities",

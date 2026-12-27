@@ -8,20 +8,21 @@ const CENTER = [55.86, -4.26], KX = 111320 * Math.cos((CENTER[0] * Math.PI) / 18
 const house = (id, x, y, { size = 14, ...tags } = {}, official = { eaves: 14, rise: 3 }) => ({ id, tags: { building: "apartments", ...tags }, official: { ...official }, geometry: [[x, y], [x + size, y], [x + size, y + size], [x, y + size], [x, y]].map(([a, b]) => { const [lat, lon] = spot(a, b); return { lat, lon }; }) });
 const stones = (buildings, listed, known) => stonesOf(buildings, listed, CENTER, oldStone, ["blond", "red"], known);
 
-test("a listed building has its own stone, and passes it to the row it stands in", () => {
+test("a described building has its own stone, and passes it to the row it stands in", () => {
   const row = [house(1, 0, 0), house(2, 14, 0), house(3, 28, 0)], got = stones(row, [["red", true, [spot(7, -4)]], ["blond", true, [spot(200, 7)]]]);
   assert.deepEqual(row.map((b) => got.get(b)), ["red", "red", "red"]);
 });
 
-test("a tenement by itself follows the listed ones close by, and a new block doesn't", () => {
+test("a tenement by itself follows the described ones close by, and a new block doesn't", () => {
   const old = house(1, 60, 0), flats = house(2, 100, 0, { "building:levels": "5" }), dated = house(3, 140, 0, { start_date: "1998" }), got = stones([old, flats, dated], [["red", true, [spot(30, 0)]]]);
   assert.equal(got.get(old), "red");
   assert.equal(got.has(flats) || got.has(dated), false);
 });
 
-test("painted stone stays on the listed building", () => {
-  const row = [house(1, 0, 0), house(2, 14, 0)], got = stones(row, [["painted", true, [spot(7, 7)]]]);
-  assert.deepEqual(row.map((b) => got.get(b)), ["painted", undefined]);
+test("a tenement whose stone nobody named only counts half", () => {
+  const under = house(1, 0, 0), between = house(2, 60, 0), got = stones([under, between], [["blond", false, [spot(7, 7)]], ["red", true, [spot(100, 7)]]], { 1: "red" });
+  assert.equal(got.get(under), "red");
+  assert.equal(stones([house(3, 0, 0)], [["blond", false, [spot(7, 7)]]]).size, 1);
 });
 
 test("a photo wins over the guess", () => {
