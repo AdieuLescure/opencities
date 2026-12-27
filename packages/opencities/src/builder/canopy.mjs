@@ -1,7 +1,7 @@
 // Finds treetops in aerial photos. Leaves are bright in infrared light, and rougher than a lawn.
 import sharp from "sharp";
 import { METERS } from "./geo.mjs";
-import { PHOTOS } from "./ground.mjs";
+import { photoKey, PHOTOS } from "./ground.mjs";
 import { getBytes, getJson } from "./net.mjs";
 import { milfordTrees } from "./newzealand.mjs";
 import { holsteinTrees } from "./schleswigholstein.mjs";
@@ -44,6 +44,8 @@ export function leaves(photo, n, channels = 3) {
 /** Whether a spot, in half meters from the center, is under a treetop, or under what else `find` marks. Only the parts of the map that hold one of the `boxes` are read. */
 export async function canopyFor([lat0, lon0], half, boxes, { country = "us", year, find = treetops } = {}) {
   if (country === "nz") return milfordTrees([lat0, lon0], half);
+  // Cologne has infrared photos of its own.
+  if (photoKey(country, [lat0, lon0]) === "cologne") country = "cologne";
   // No infrared light there, but photos sharp enough to tell leaves by how rough they are.
   if (country === "de") return holsteinTrees([lat0, lon0], half);
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), size = TILE * PIXEL, across = Math.ceil((2 * half) / size), wanted = [], tiles = new Map();
