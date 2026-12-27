@@ -79,10 +79,10 @@
   },
   "kind": "city",
   "center": [
-    51.21516,
-    -0.79848
+    51.20857,
+    -0.78844
   ],
-  "reach": 3000,
+  "reach": 2300,
   "population": 25604,
   "populationSource": "https://www.wikidata.org/wiki/Q643160",
   "qualifies": "Farnham has about 25,604 people.",
@@ -95,22 +95,22 @@
   "photos": [
     600,
     1380,
-    3150
+    2415
   ],
   "counts": {
-    "mapped": 17696,
-    "drawn": 20265,
-    "sections": 50204,
+    "mapped": 8857,
+    "drawn": 10992,
+    "sections": 32957,
     "bridges": 23,
-    "trees": 90000,
-    "mappedTrees": 613,
-    "measured": 19086,
-    "notMeasured": 1032,
-    "scanned": 2569,
-    "chimneys": 21376,
-    "guessed": 1032
+    "trees": 66124,
+    "mappedTrees": 332,
+    "measured": 10432,
+    "notMeasured": 560,
+    "scanned": 2135,
+    "chimneys": 11595,
+    "guessed": 560
   },
-  "relief": 125,
+  "relief": 116,
   "built": "2026-12-26",
   "added": "2026-12-26",
   "sources": [
@@ -152,11 +152,40 @@
     }
   ],
   "landmarks": [
-    {"id":"w189966655","name":"Farnham Castle","names":{"zh":"法納姆城堡","fr":"Château de Farnham","de":"Farnham Castle","he":"טירת פרנהאם","tr":"Farnham Kalesi"}},
-    {"id":"w151696664","name":"St Andrew's Church","names":{"hi":"सेंट एंड्रयूज़ चर्च, फ़ार्नहम","he":"כנסיית סנט אנדרו בפרנהאם"}},
-    {"id":"w152124645","name":"Waverley Abbey House","names":{}},
-    {"id":"w527073234","name":"Farnham Pottery","names":{}},
-    {"id":"w151777040","name":"St Thomas on the Bourne","names":{}}
+    {
+      "id": "w189966655",
+      "name": "Farnham Castle",
+      "names": {
+        "zh": "法納姆城堡",
+        "fr": "Château de Farnham",
+        "de": "Farnham Castle",
+        "he": "טירת פרנהאם",
+        "tr": "Farnham Kalesi"
+      }
+    },
+    {
+      "id": "w151696664",
+      "name": "St Andrew's Church",
+      "names": {
+        "hi": "सेंट एंड्रयूज़ चर्च, फ़ार्नहम",
+        "he": "כנסיית סנט אנדרו בפרנהאם"
+      }
+    },
+    {
+      "id": "w152124645",
+      "name": "Waverley Abbey House",
+      "names": {}
+    },
+    {
+      "id": "w527073234",
+      "name": "Farnham Pottery",
+      "names": {}
+    },
+    {
+      "id": "w151777040",
+      "name": "St Thomas on the Bourne",
+      "names": {}
+    }
   ],
   "view": {
     "at": [
@@ -173,5 +202,15 @@
       -0.79959
     ],
     "facing": 331
+  },
+  "photoSpots": {
+    "near": [
+      51.21516,
+      -0.79848
+    ],
+    "mid": [
+      51.21516,
+      -0.79848
+    ]
   }
 }
