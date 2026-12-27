@@ -96,6 +96,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     if (!skis) return;
     const { run, ball, snow } = skis;
     skis = null;
+    // Whoever takes them off in midair flies on as fast as they were going, not as fast as before they put them on.
+    pace = !ball && run.air ? run.speed : 0;
     snow.dispose();
     if (ball) { run.air = ball.air; run.vy = ball.vy; avatar.group.visible = true; }
     turn = run.heading;
