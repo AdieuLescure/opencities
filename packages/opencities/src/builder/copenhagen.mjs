@@ -4,8 +4,8 @@ import sharp from "sharp";
 import { area, fromMercator, METERS, project, tidy } from "./geo.mjs";
 import { cells } from "./measure.mjs";
 import { getBytes } from "./net.mjs";
-import { scannedGround } from "./portugal.mjs";
-import { EMPTY, fitRoofs } from "./prague.mjs";
+import { mapterhornGround } from "./portugal.mjs";
+import { EMPTY, fitPhotoRoofs } from "./prague.mjs";
 
 /** The city and what lies around it, [south, west, north, east]. The same services cover all of Denmark, so another Danish city only needs its own box. */
 export const COPENHAGEN = [55.6, 12.44, 55.76, 12.74];
@@ -42,7 +42,7 @@ export const QUAY = 5;
 export const levelQuays = (known) => (lat, lon) => Math.max(QUAY, known(lat, lon) ?? QUAY);
 
 /** The bare ground in meters above the sea, without an account, from the copy that Mapterhorn shares. */
-export const copenhagenGround = async (box, say) => levelQuays(await scannedGround(box, say, "Denmark"));
+export const copenhagenGround = async (box, say) => levelQuays(await mapterhornGround(box, say, "Denmark"));
 
 /** Where each 1 m square of the map lies in one tile of Denmark's grid: calls `on` with the square's place in the map and in the tile. A tile is so small that the turn between the two grids is the same all over it. */
 export function eachIn([east, north], center, half, on, tile = TILE) {
@@ -80,7 +80,7 @@ export function dropTrees(buildings, { up, n, half }, center) {
 export async function copenhagenRoofs(buildings, box, { center, drawn = [], say = () => {} } = {}) {
   keyOf();
   const half = Math.ceil(((box[2] - box[0]) * METERS) / 2), n = half * 2, up = new Int16Array(n * n).fill(EMPTY), photo = new Uint8Array(n * n * 3), { from } = project(center);
-  const bare = await scannedGround(box, say, "Denmark"), STEP = 8, wide = Math.ceil(n / STEP) + 1, floor = new Float32Array(wide * wide);
+  const bare = await mapterhornGround(box, say, "Denmark"), STEP = 8, wide = Math.ceil(n / STEP) + 1, floor = new Float32Array(wide * wide);
   for (let r = 0; r < wide; r++) for (let c = 0; c < wide; c++) { const { lat, lon } = from([(c * STEP - half) * 2, (half - r * STEP) * 2]); floor[r * wide + c] = bare(lat, lon) ?? 0; }
   const ground = (k) => { const x = (k % n) / STEP, y = Math.floor(k / n) / STEP, i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, at = j * wide + i; return (floor[at] * (1 - u) + floor[at + 1] * u) * (1 - v) + (floor[at + wide] * (1 - u) + floor[at + wide + 1] * u) * v; };
   const edge = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => { const { lat, lon } = from([x * half * 2, y * half * 2]); return toGrid(lat, lon); }), [es, ns] = [0, 1].map((k) => edge.map((q) => q[k])), down = (v) => Math.floor(v / TILE) * TILE, jobs = [];
@@ -99,5 +99,5 @@ export async function copenhagenRoofs(buildings, box, { center, drawn = [], say 
     }
   }));
   say(`${dropTrees(buildings, { up, n, half }, center)} sheds under trees keep the height the map has.`);
-  return fitRoofs(buildings, { up, n, half, photo }, { center, drawn, say });
+  return fitPhotoRoofs(buildings, { up, n, half, photo }, { center, drawn, say });
 }

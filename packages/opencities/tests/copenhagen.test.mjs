@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { copenhagenRoofs, dropTrees, eachIn, fromGrid, levelQuays, QUAY, toGrid } from "../src/builder/copenhagen.mjs";
-import { EMPTY, fitRoofs } from "../src/builder/prague.mjs";
+import { EMPTY, fitPhotoRoofs } from "../src/builder/prague.mjs";
 
 const center = [55.679, 12.579];
 
@@ -48,6 +48,6 @@ test("a measured flat roof gives its building a height", () => {
   const half = 30, n = 60, up = new Int16Array(n * n).fill(EMPTY), photo = new Uint8Array(n * n * 3).fill(120), m = 1 / 111320, k = m / Math.cos((55.679 * Math.PI) / 180);
   for (let r = 20; r < 40; r++) for (let c = 20; c < 40; c++) up[r * n + c] = 150;
   const b = { type: "way", id: 1, tags: { building: "yes" }, geometry: [[-10, -10], [10, -10], [10, 10], [-10, 10], [-10, -10]].map(([x, y]) => ({ lat: center[0] + y * m, lon: center[1] + x * k })) };
-  assert.equal(fitRoofs([b], { up, n, half, photo }, { center }).added, 1);
+  assert.equal(fitPhotoRoofs([b], { up, n, half, photo }, { center }).added, 1);
   assert.equal(b.tags.height, "15.0");
 });
