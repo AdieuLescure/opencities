@@ -53,7 +53,15 @@ The order matters: when two of them pull against each other, the higher one wins
 
 - [ ] The speed in the report is within every [speed limit](../README.md#keep-every-place-fast)
 - [ ] Any speed test is two runs before and two after, on a computer that isn't busy. A new city has no before, so it gets two runs. If one is over a limit, say so in the report instead of measuring again
-- [ ] A normal city needs no speed test of your own when it changes nothing shared and the contributor's numbers, for the newest map, are about three quarters of each limit or less. A change to the whole site always gets one
+- [ ] A normal city needs no speed test of your own when it changes nothing shared, and both of these are about three quarters of each limit or less: the sizes that GitHub measured, and the contributor's own speed numbers for the newest map
+  - Find the sizes under **Sizes** in the pull request's checks. They only inform you and never block a merge. GitHub's computers have no graphics card, so they can't say how fast a place opens or whether it freezes
+  - If GitHub measured nothing, for example because the check still waits for an approval, the contributor's table is enough
+- [ ] A change to the whole site and a very big city, such as Paris or London, always get a speed test on a Mac, and it covers a first visit too:
+  - **No extra runs.** Of the two runs before, one is a normal visit and one a first visit, with `FIRST=1` in front of `npm run speed`. The same goes for the two runs after, in the same order. A new city has only the two after
+  - **Compare like with like:** the first visit before with the first visit after, and the normal one with the normal one. A first visit usually freezes for longer, so comparing it with a normal one says nothing. Measure before and after in one session on the Mac, one right after the other, because the same version can differ a lot from one hour to the next
+  - **The longest freeze stays under 200 ms on a first visit too.** The other limits are for a normal visit. The command checks all of them every time, so on a first visit look only at the freeze
+  - **After switching versions in a folder, run `npm run prepare-data -w site`** before you measure. The speed test loads the engine that it built, so without it "before" and "after" are the same code. The test warns when the built engine is older than the source
+  - One of the five cities we measured is over that today: Portsmouth with 213 and 229 ms (2026-12-27). Warsaw had 164 and 157, Paris 172 and 162, Oelde 111 and 106, and New York 76 and 77. First-visit numbers from before the correction of `FIRST=1` that day don't count. Until that is fixed, a change must not make its first visit worse. After that, the limit counts for it too, and this line goes
 - [ ] The place is within the size limits, which `npm run check` measures
 
 ### 4. True to the real place
@@ -85,7 +93,7 @@ The order matters: when two of them pull against each other, the higher one wins
 
 | Who | What they merge |
 | --- | --- |
-| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`) and **Rafael** (`kovashikawa`) | Buildings and cities, and shared changes when the recommendation is very clear |
+| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Buildings and cities, and shared changes when the recommendation is very clear |
 | **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, and so do close calls that the six principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
 
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
@@ -103,11 +111,18 @@ The order matters: when two of them pull against each other, the higher one wins
     ```sh
     gh pr list -R william-wei-zhu/opencities --state merged --author USERNAME --search "merged:>=$(date +%Y-%m-%dT00:00:00%z)"
     ```
+- **Nobody holds a big pile.** William's orchestrator checks about once an hour while it runs, and moves work to whoever has time:
+  - **How many you hold** follows your last 24 hours: about a sixth of what you merged, at least 2 and at most 8. What waits for its contributor doesn't count. The rest waits unassigned, and you get the next one when you finish one.
+  - **No sign from you on GitHub for 4 hours,** such as a merge, a comment or a push: you get nothing new until you are back. That's fine, and you don't have to explain it.
+  - **What you haven't started may move** to somebody else when you hold too many, or after 4 quiet hours. A comment or a commit from you shows that you started.
+  - **What you started stays yours,** unless the contributor has waited 24 hours for your answer. Then somebody else goes on from your notes.
+  - **To keep one,** comment "keeping this" on it.
+  - **Before you merge, check that it is still assigned to you.**
 - **Shared code, copyright and names** have rules of their own, in "What you can decide yourself" below.
 - **Read every line of code before you run or merge it.** Whatever is on `main` runs when the site is built, and that build can read the site's secrets.
 - **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. If a merge breaks something, revert it on `main`, and the site goes back.
 
-GitHub can't tell these kinds of change apart, so it lets all four push to `main`. Keeping to this is up to us.
+GitHub can't tell these kinds of change apart, so it lets everyone in this table push to `main`. Keeping to this is up to us.
 
 ## What you can decide yourself
 
@@ -241,11 +256,22 @@ Don't repeat what the command already did:
 | Step | How much |
 | --- | --- |
 | The pictures in the report | Look once at the sheet, and at a single picture only when something on it looks odd. The command flies the tour, so open Chrome only if it fails, or the change touches the tour or the viewer |
-| Speed | Only for a city or the whole site, never for a building. `npm run review` measures once, and a normal city whose own numbers are well within the limits needs no more. Any other speed test is two runs before and two after, as "Speed" above says |
+| Speed | Only for a city or the whole site, never for a building. `npm run review` measures once, and a normal city needs no more when GitHub's sizes and the contributor's numbers are well within the limits. Any other speed test is two runs before and two after. For the whole site or a very big city, one of each two is a first visit, as "Speed" above says |
 | Checks before the push | Skip them if they passed on a `main` from the last hour and the newest `main` merges without conflicts. GitHub runs them again on `main` |
 | Names of private people | Act on one you notice: take out the name and address, and list the home's map id under `"private"` in `place.json`, so a rebuild keeps them out. Don't search the files for them. The command finds phone numbers and email addresses |
 
 Never skip these: reading code before it runs, the automatic checks, and one look at the pictures.
+
+## Ask GitHub sparingly
+
+GitHub answers about 5,000 requests an hour for each account, and fewer when many come at once. Every session and script that uses your account shares that. On December 27, 2026, five sessions together asked so much that GitHub refused some of them, and merges had to wait.
+
+- **Don't use `gh run watch`.** It asks every 3 seconds. Look with `gh pr checks NUMBER`, and wait at least a minute between two looks
+- **Use `gh pr view`, `gh pr list` and `gh pr checks` before `gh api repos/...`.** They mostly use a second counter, which is nearly always free
+- **Ask for everything in one request,** such as `gh pr view NUMBER --json title,state,files,comments`, instead of one request for each thing
+- **Read files and history with git:** `git fetch` once, then `git show` and `git log`. That doesn't count
+- **When GitHub refuses,** do something else for 10 minutes. Don't try again in a loop. `gh api rate_limit` shows what is left and costs nothing
+- **A script that waits for something** asks at most once every 30 seconds, and stops after a set time
 
 ## The order of work
 

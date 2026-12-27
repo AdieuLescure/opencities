@@ -1,4 +1,5 @@
 import type { Vector2 } from "three";
+import type { Gate } from "./gates.ts";
 import { kindOf, KINDS } from "./fleet-kinds.ts";
 
 export type Road = [width: number, ...line: number[]];
@@ -128,22 +129,28 @@ export function fitBuses(cars: Car[], country: string) {
   }
 }
 
-/** Moves every car. With rules, they stop at red lights and behind each other. */
-export function moveCars(cars: Car[], dt: number, rules: Rules | null, lanes: Car[][]) {
-  if (!rules) for (const c of cars) c.now = Math.min(Math.abs(c.speed), c.now + FASTER * dt);
+/** Moves every car. With rules, they stop at red lights and behind each other. `gates` are where each route crosses tracks, and cars wait there for a train with or without rules. */
+export function moveCars(cars: Car[], dt: number, rules: Rules | null, lanes: Car[][], gates?: Gate[][] | null) {
+  if (!rules && !gates) for (const c of cars) c.now = Math.min(Math.abs(c.speed), c.now + FASTER * dt);
   else for (const lane of lanes) {
-    const { total, route } = lane[0], way = Math.sign(lane[0].speed), stops = rules.stops[route];
+    const { total, route } = lane[0], way = Math.sign(lane[0].speed), stops = rules?.stops[route], shut = gates?.[route]?.filter((g) => g.way === way && g.crossing.shut);
     // Too full to keep apart, on a very short street.
     const follow = lane.length > 1 && roomFor(lane);
     for (let i = 0; i < lane.length; i++) {
       const c = lane[i], speed = KINDS[c.kind]?.body === "bus" ? Math.min(11, Math.abs(c.speed)) : Math.abs(c.speed);
       let most = Math.min(speed, c.now + FASTER * dt);
       if (stops) for (const s of stops) {
+        // Cars start their route again at its end, so they also look past it.
         // The stops mark the middle of a 4.4 m car. Keep every front bumper there.
         const d = ((((s.at - c.at) * way + 2.2 - half(c)) % total) + total) % total;
-        if (s.way !== way || d > 60 || lightAt(rules.round.value, s.first) === "green") continue;
+        if (s.way !== way || d > 60 || lightAt(rules!.round.value, s.first) === "green") continue;
         // Too late to stop, so it drives on.
         if ((c.now * c.now) / (2 * HARD) > d) continue;
+        most = Math.min(most, d < 0.3 ? 0 : Math.sqrt(2 * BRAKE * d));
+      }
+      if (shut) for (const g of shut) {
+        const d = ((((g.at - c.at) * way + 2.2 - half(c)) % total) + total) % total;
+        if (d > 60 || (c.now * c.now) / (2 * HARD) > d) continue;
         most = Math.min(most, d < 0.3 ? 0 : Math.sqrt(2 * BRAKE * d));
       }
       if (c.clear !== undefined && c.clear < 45) most = Math.min(most, c.clear < 0.2 ? 0 : Math.sqrt(2 * BRAKE * c.clear));
