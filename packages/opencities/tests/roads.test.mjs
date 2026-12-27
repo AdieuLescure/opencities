@@ -95,6 +95,23 @@ test("a scan that saw a gap, the road above or only the end of a bridge doesn't 
   }
 });
 
+test("a path through a gatehouse isn't raised to the roof that a scan sees, nor one that crosses nothing to a tree", () => {
+  const up = (points, seen, more = {}) => heightNear(solve([bridge("pedestrian", points, 1, { loose: true })], { seen: () => seen, doubt: () => true, ...more }), 0, 0), short = [[-6, 0], [6, 0]];
+  assert.ok(up(short, 15, { wet: () => true }) < 6, "a roof");
+  assert.ok(up(short, 6) < 1, "a tree");
+  assert.ok(Math.abs(up(short, 4) - 4) < 0.3, "a footbridge over a railway that isn't drawn");
+  assert.ok(Math.abs(up(short, 6, { wet: () => true }) - 6) < 0.3, "a footbridge over a canal");
+});
+
+test("a measured footbridge clears the road under it, and people can walk onto it where there is room for stairs", () => {
+  const over = (reach, seen) => solve([bridge("pedestrian", [[-reach, 0], [0, 0], [reach, 0]], 1, { loose: true }), way("primary", [[1, -200], [1, 200]])], { seen: (x) => (Math.abs(x) <= reach + 1 ? seen : null), doubt: () => true });
+  const low = over(40, 2.5), high = over(40, 6), tight = over(10, 5.5);
+  assert.ok(heightNear(low, 0, 0) >= 4.6, `${heightNear(low, 0, 0)}`);
+  assert.ok(Math.abs(heightNear(high, 0, 0) - 6) < 0.3, "one that is high enough stays");
+  for (const x of [-40, 40]) assert.ok(heightNear(high, x, 0) < 0.1, "its ends come down");
+  assert.ok(heightNear(tight, 0, 0) >= 4.6);
+});
+
 test("measured heights move a bridge, and its ramps follow", () => {
   const decks = [[10, 0, 0, 0, 100, 0, 10], [10, 100, 0, 10, 200, 0, 12, 300, 0, 12], [10, 300, 0, 12, 500, 0, 0]];
   assert.equal(settle(decks, () => 0, (x) => (x >= 100 && x <= 300 ? 9 : null)), 1);
