@@ -1,0 +1,175 @@
+{
+  "id": "gb/lincoln",
+  "name": "Lincoln",
+  "region": "England",
+  "country": "United Kingdom",
+  "names": {
+    "zh": {
+      "name": "Lincoln",
+      "region": "英格兰"
+    },
+    "es": {
+      "name": "Lincoln",
+      "region": "Inglaterra"
+    },
+    "fr": {
+      "name": "Lincoln",
+      "region": "Angleterre"
+    },
+    "ja": {
+      "name": "Lincoln",
+      "region": "イングランド"
+    },
+    "de": {
+      "name": "Lincoln",
+      "region": "England"
+    },
+    "pt": {
+      "name": "Lincoln",
+      "region": "Inglaterra"
+    },
+    "it": {
+      "name": "Lincoln",
+      "region": "Inghilterra"
+    },
+    "ko": {
+      "name": "링컨",
+      "region": "잉글랜드"
+    },
+    "hi": {
+      "name": "Lincoln",
+      "region": "England"
+    },
+    "pl": {
+      "name": "Lincoln",
+      "region": "Anglia"
+    },
+    "ru": {
+      "name": "Линкольн",
+      "region": "Англия"
+    },
+    "he": {
+      "name": "לינקולן",
+      "region": "אנגליה"
+    },
+    "fi": {
+      "name": "Lincoln",
+      "region": "Englanti"
+    },
+    "ar": {
+      "name": "لينكن",
+      "region": "إنجلترا"
+    },
+    "id": {
+      "name": "Lincoln",
+      "region": "England"
+    },
+    "tr": {
+      "name": "Lincoln",
+      "region": "İngiltere"
+    },
+    "vi": {
+      "name": "Lincoln",
+      "region": "Anh"
+    },
+    "ne": {
+      "name": "Lincoln",
+      "region": "England"
+    },
+    "th": {
+      "name": "Lincoln",
+      "region": "England"
+    }
+  },
+  "kind": "city",
+  "center": [
+    53.229,
+    -0.54
+  ],
+  "reach": 4500,
+  "population": 97541,
+  "populationSource": "https://www.openstreetmap.org/node/10671639",
+  "qualifies": "Lincoln has about 97,541 people.",
+  "osm": "node/10671639",
+  "wikidata": "Q180057",
+  "style": "lincoln",
+  "maintainers": [
+    "jasoncartwright"
+  ],
+  "photos": [
+    900,
+    2070,
+    4725
+  ],
+  "most": 44200,
+  "counts": {
+    "mapped": 13256,
+    "drawn": 36076,
+    "recorded": 35611,
+    "floors": 45,
+    "guessed": 420,
+    "sections": 11266,
+    "bridges": 37,
+    "trees": 84765,
+    "mappedTrees": 58200
+  },
+  "relief": 66,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "view": {
+    "at": [
+      53.23431,
+      -0.5372
+    ],
+    "facing": 100,
+    "distance": 900,
+    "rise": 0.3
+  },
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Bare ground, and heights and shapes of roofs"
+    },
+    {
+      "name": "Historic England, National Heritage List for England, edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://historicengland.org.uk/listing/the-list/data-downloads/",
+      "notice": "© Historic England 2026. Contains Ordnance Survey data © Crown copyright and database right 2026",
+      "used": "Where old buildings stand, to paint them as stone, brick or render"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints",
+      "license": "ODbL-1.0",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Positions and heights of trees"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Aerial photos"
+    }
+  ]
+}

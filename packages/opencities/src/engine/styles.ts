@@ -121,4 +121,6 @@ export const STYLES: Record<string, Look> = {
   "grand-canyon": { walls: ["#6b5644", "#8a7058", "#a8957b", "#7d5f4a", "#b8a78c", "#5f5043"], roofs: ["#7b7168", "#8f8375", "#6a625b"], ground: "#ab9674", road: "#6f6b66", green: "#6b754c", tiles: ["#6f6257", "#7d6a59", "#5f5a55"], wild: "#a88f6e", conifers: true, country: true, rock: "#b27a58", clear: 34_000 },
   // Deep red pressed brick, with buff brick, limestone and gray granite downtown, under silver and white flat roofs, and gray, brown and slate shingles on the houses.
   "st-louis": { walls: ["#8a4a3a", "#9c5a45", "#743f33", "#b89f84", "#b9b3a6", "#a3705a"], roofs: ["#b3b1ac", "#8f8e8b", "#cfccc5"], ground: "#a39d8f", road: "#67676a", green: "#5e7a45", tiles: ["#6b6765", "#7a695c", "#565a5e", "#7d5346"], wild: "#5b7443", glass: 0.3 },
+  // Red and brown brick terraces, some buff brick and cream render, and the warm limestone of the ridge, under orange pantiles, slate and brown tiles.
+  lincoln: { walls: ["#93604c", "#a06a53", "#86574a", "#ab7a60", "#7f5346", "#b39a72", "#dccfb5", "#9a6650"], roofs: ["#8a8a88", "#9b9992", "#6f7276"], ground: "#a39e91", road: "#606265", green: "#5f8045", tiles: ["#5c6167", "#8d5a45", "#676b6f", "#7f5647", "#9c5f45", "#6f5d53"], wild: "#71804b", glass: 0.35, clear: 26_000 },
 };
