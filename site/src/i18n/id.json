@@ -428,6 +428,7 @@
   "privacy.wish.use": "Kami memakainya hanya untuk itu: satu email untuk konfirmasi, dan satu saat kota itu tersedia. Siapa pun bisa melihat berapa orang yang menunggu sebuah kota, tetapi tidak pernah siapa.",
   "privacy.wish.keep": "Setelah itu kami menghapus alamat Anda dari daftar. Jika Anda tidak mengonfirmasi, kami menghapusnya setelah 7 hari. Setiap email punya tautan yang langsung mengeluarkan Anda dari daftar.",
   "privacy.wish.week": "Jika Anda meminta OpenCities Weekly, kami menyimpan alamat dan bahasa Anda sampai Anda berhenti berlangganan. Setiap email punya tautan untuk itu. Minggu tanpa tempat baru tidak ada email.",
+  "privacy.wish.total": "Sekali sehari kami mengirim dua jumlah total ke PostHog: berapa orang yang menerima OpenCities Weekly, dan berapa yang menunggu sebuah kota. Tidak ada hal lain dari daftar yang dikirim ke sana.",
   "privacy.wish.host": "Daftar disimpan di Firestore, basis data milik Google. <a>Resend</a> mengirim email dan menyimpannya 30 hari. Untuk mencegah banjir permintaan, kami juga menyimpan kode yang dibuat dari alamat IP Anda selama sekitar satu hari.",
   "privacy.services": "Layanan yang kami pakai",
   "privacy.services.host": "Situs ini di-host oleh Vercel, yang memproses detail permintaan dasar, seperti alamat IP-mu, untuk menampilkan halaman dan menjaganya tetap aman. Cloudflare mengirimkan berkas peta dan memproses detail yang sama.",
