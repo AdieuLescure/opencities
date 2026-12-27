@@ -4,6 +4,14 @@ Checked 2026-12-27. Map geometry and recorded heights are from
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 via the [BBBike Seoul extract](https://download.bbbike.org/osm/bbbike/Seoul/).
 
+[G1 Seoul](../../../site/scripts/art/seoul-g1.mjs) uses the
+[mapped site boundary](https://www.openstreetmap.org/way/1136100460)
+and [Seoul's 104 m planning limit](https://news.seoul.go.kr/citybuild/archives/531439),
+not a measured roof height. The [north view](https://www.mk.co.kr/en/special-edition/12230015)
+and [Hyundai Engineering's evening photo](https://biz.chosun.com/en/en-realestate/2026/04/17/XSRUP2EAAVGUFEB5VTT6VWSXPU/)
+show the completed towers. Footprints, the lower tower's height, terrace
+levels and panel spacing are estimates. No photo or plan is embedded.
+
 The quarter outlines, house selection and roof palette adapt
 [Jetpack City’s hanok work](https://github.com/andyszy/jetpack-city/blob/7f5feb5fbf4e2d2fd9d2552577df54a4f7f09d66/src/worker/hanok.ts).
 [Ikseon-dong](https://www.openstreetmap.org/way/980200451) follows the mapped
