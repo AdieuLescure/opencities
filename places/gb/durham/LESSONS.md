@@ -7,8 +7,9 @@ npm run new -- "Durham, England" --at "54.7768,-1.5745" --reach 4000 --extract .
 ```
 
 1. That command sets `osm` in `place.json` to another border. Put `relation/8332101` back, then run `npm run border -- places/gb/durham`.
-2. Run the four scripts in `site/scripts/art/` with `places/gb/durham`: `durham-castle.mjs`, `durham-cathedral.mjs`, `durham-bridges.mjs` and `durham-churches.mjs`. The last one also draws the Town Hall and Crook Hall, and takes about three minutes. Edit those scripts, never the files in `models/`.
+2. Run the four scripts in `site/scripts/art/` with `places/gb/durham`: `durham-castle.mjs`, `durham-cathedral.mjs`, `durham-bridges.mjs` and `durham-churches.mjs`. The last also draws the Town Hall and Crook Hall, and takes about three minutes. Edit those scripts, never the files in `models/`.
 3. Run `npm run roads -- places/gb/durham --extract .cache/Durham.osm.pbf`, so the streets take the heights of the bridges.
+4. Run `node site/scripts/art/durham-rails.mjs places/gb/durham .cache/Durham.osm.pbf` for the railway.
 
 ## What we learned
 
@@ -16,7 +17,7 @@ npm run new -- "Durham, England" --at "54.7768,-1.5745" --reach 4000 --extract .
 - **The peninsula is steep.** The banks of the Wear climb about 25 m in 60 m. With a height every 10 m they look right, and the castle's walls run down the slope as far as the scan shows.
 - **Framwellgate Bridge lay in the river.** The map worked out that the street ran at ground level there, which is the river bed. The street now takes the height of the deck that the bridge's model measured, also where the map thinks there is no bridge.
 - **The map's road has low walls of its own.** They stood inside the stone walls of the three old bridges. `across` in the models widens the road until they hide in the stone, and moves it to the bridge's middle, because OpenStreetMap's line ran up to 1.4 m to one side.
-- **The railway's tracks stuck out of the viaduct.** OpenStreetMap's two lines run up to 3 m beside the measured deck. The viaduct's model has its own tracks, and `replaces` names the map's line, so it isn't drawn twice.
+- **Trains ran through the viaduct's arches.** The map doesn't say how high a viaduct is, so `npm run trains` lays the tracks 4 m too low. OpenStreetMap's two tracks also run up to 2.5 m to one side of the measured deck. `durham-rails.mjs` runs the command and moves the tracks, wires and trains onto the deck. Its `rails.json` has no `made`, so the command leaves it alone afterward.
 - **England has no open aerial photo that a browser can read as it is.** The ground's color comes from Sentinel-2, at 10 m in a pixel.
 
 ## Estimated

@@ -19,6 +19,8 @@ function bridge({ from, facing, ends: [first, last], bend = () => 0, half: [righ
   const plan = (u, v) => { const q = v + bend(u), a = u - middle; return [a * cos(t) - q * sin(t), a * sin(t) + q * cos(t)]; };
   const P = (u, v, y) => { const [e, n] = plan(u, v); return [e, y - zero, -n]; };
   const spot = (u, v = 0) => { const [e, n] = plan(u, v), [e0, n0] = plan(0, 0); return [from[0] + (n - n0) / 111320, from[1] + (e - e0) / (111320 * cos((from[0] * PI) / 180))].map((x) => round(x * 1e6) / 1e6); };
+  /** Where the model's own zero stands, and where a spot of the model is on the map. They differ for a bridge that bends, whose middle isn't on its straight line. */
+  const home = spot(middle), real = (u, v = 0) => { const [e, n] = plan(u, v); return [home[0] + n / 111320, home[1] + e / (111320 * cos((from[0] * PI) / 180))].map((x) => round(x * 1e6) / 1e6); };
   /** A flat piece that is seen from the side that `toward` points to, in the bridge's own directions [u, v, up]. */
   const flat = (m, corners, toward) => {
     const q = corners.map((c) => P(...c)), [a, b, c] = q, x = [0, 1, 2].map((i) => b[i] - a[i]), z = [0, 1, 2].map((i) => c[i] - a[i]), n = [x[1] * z[2] - x[2] * z[1], x[2] * z[0] - x[0] * z[2], x[0] * z[1] - x[1] * z[0]];
@@ -58,8 +60,8 @@ function bridge({ from, facing, ends: [first, last], bend = () => 0, half: [righ
     for (const [u, w] of [[a, 1], [b, -1]]) flat(stone, [[u, -right, base(u)], [u, left, base(u)], [u, left, y0], [u, -right, y0]], [w, 0, 0]);
   }
   /** The road's line for the map: [lat, lon, height above the map's lowest ground] at each spot. */
-  const road = (spots, width, { across, ends = [first - 0.5, last + 0.5] } = {}) => { const line = spots.map((q) => { const [u, y] = Array.isArray(q) ? q : [q, top(q)]; return [...spot(u, (left - right) / 2), +(y - hills.low).toFixed(2)]; }); return { height: +(top(middle) - hills.low).toFixed(2), width, ...(across && { across }), ends: ends.map((u) => spot(u, (left - right) / 2)), along: line }; };
-  return { ...k, s, flat, box, stack, along, faces, top, crest, ground, base, spot, road, middle, at: spot(middle), first, last, sink, right, left, zero };
+  const road = (spots, width, { across, ends = [first - 0.5, last + 0.5] } = {}) => { const line = spots.map((q) => { const [u, y] = Array.isArray(q) ? q : [q, top(q)]; return [...real(u, (left - right) / 2), +(y - hills.low).toFixed(2)]; }); return { height: +(top(middle) - hills.low).toFixed(2), width, ...(across && { across }), ends: ends.map((u) => real(u, (left - right) / 2)), along: line }; };
+  return { ...k, s, flat, box, stack, along, faces, top, crest, ground, base, road, middle, at: home, first, last, sink, right, left, zero };
 }
 /** A low wall on both sides, with its inner face, a coping and a ledge under it. The walls along the map's own road hide in it, so it is a little thicker than the real one. */
 function parapets(b, stone, cap, { thick = 0.4, ledge = 0.18, step = 6 } = {}) {
@@ -84,10 +86,9 @@ const BRIDGES = {
       b.along(b.first, b.last, 6, (p, q) => b.box(ring, p, q, ...[v - w * 0.5, v + w * 0.55].sort((x, y) => x - y), (u) => b.top(u) - 0.15, (u) => b.top(u) + 0.2));
       b.along(b.first, b.last, 2.35, (p, q) => { const u = (p + q) / 2, y = b.top(u), o = v + w * 0.42; b.stack(TRIM, [[[[u - 0.16, v], [u + 0.16, v], [u + 0.16, v + w * 0.1], [u - 0.16, v + w * 0.1]], y - 1.1], [[[u - 0.16, v], [u + 0.16, v], [u + 0.16, v + w * 0.5], [u - 0.16, v + w * 0.5]], y - 0.15]], false); b.box(METAL, u - 0.05, u + 0.05, ...[o, o + w * 0.08].sort((x, z) => x - z), () => y + 0.2, () => y + 1.35); for (const h of [0.55, 0.95, 1.3]) b.box(METAL, p, q, ...[o, o + w * 0.06].sort((x, z) => x - z), (n) => b.top(n) + h, (n) => b.top(n) + h + 0.07); });
     }
-    // The bed of the two tracks with their rails, and the masts of the overhead line beside every other pier
-    paving(b, "stone #7f776a", -0.02); for (const c of [-1.75, 1.75]) for (const r of [-0.74, 0.74]) b.along(b.first, b.last, 10, (p, q) => b.box("metal #7d6a5a", p, q, c + r - 0.05, c + r + 0.05, (u) => b.top(u), (u) => b.top(u) + 0.16));
-    for (const i of [0, 2, 4, 6, 8]) for (const [v, w] of b.faces) { const u = (piers[i][0] + piers[i][1]) / 2, y = b.top(u), o = v + w * 0.8; b.box("metal #9aa09e", u - 0.13, u + 0.13, ...[o - 0.13, o + 0.13], () => y - 2.6, () => y + 7.6); b.box("metal #9aa09e", u - 0.1, u + 0.1, ...[v, o].sort((x, z) => x - z), () => y - 2.4, () => y - 2.15); b.box("metal #9aa09e", u - 0.05, u + 0.05, ...[o, w * 1.75].sort((x, z) => x - z), () => y + 6.3, () => y + 6.4); }
-    return [b, "durham-viaduct", "Durham Viaduct", ["w23967914", "w111754147"], b.road([-14, -4, 30, 60, 100, 130, 160, 190, 215, 240, 250], 9.5), "The deck's line, width and height are measured from the scan, and the ten piers stand where OpenStreetMap has them. The arches, ledges, brackets, railing, masts and colors are estimated from two open photos."];
+    // The bed under the two tracks. The tracks themselves, their wires and the trains come from durham-rails.mjs.
+    paving(b, "stone #7f776a", -0.02);
+    return [b, "durham-viaduct", "Durham Viaduct", "w23967914", b.road([-14, -4, 30, 60, 100, 130, 160, 190, 215, 240, 250], 9.5), "The deck's line, width and height are measured from the scan, and the ten piers stand where OpenStreetMap has them. The arches, ledges, brackets, railing and colors are estimated from two open photos."];
   },
   /** The old bridge to Elvet: seven pointed cutwaters, and low arches that go on over the banks. */
   async elvet() {
