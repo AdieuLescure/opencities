@@ -60,7 +60,13 @@ GitHub can't tell these kinds of change apart, so it lets all four push to `main
 
 ## What you can decide yourself
 
-**Decide as much as you can, and go with your own recommendation.** When it is very clear, act on it without waiting for William, also for a change to the whole site. When it is a close call, bring it to him with what you suggest. Contributors shouldn't wait for an answer that you can give. These rules come from questions that reviewers asked William, so the same ones don't have to wait again.
+**A clear go is merged, without asking anyone.** When a pull request passes every check and your recommendation is clearly go, merge it right away with the usual credit and thank-you, also when it changes the whole site. Every check stays: this saves only the wait for a yes. Bring William only:
+
+- a no go. Ask the contributor right away for what they can fix, without waiting for him
+- a close call, with what you suggest
+- what "Always ask William" and "Flag these for William too" list below
+
+Contributors shouldn't wait for an answer that you can give. These rules come from questions that reviewers asked William, so the same ones don't have to wait again.
 
 **Shared code**
 
