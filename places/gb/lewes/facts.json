@@ -276,7 +276,7 @@
 "w1309894786":{"name":"Lewes Priory Ruins"},
 "w1309900755":{"name":"Kings Head"},
 "w1311021587":{"name":"Lewes Rowing Club"},
-"w1362979583":{"name":"24A","use":"outbuilding"},
+"w1362979583":{"use":"outbuilding"},
 "w1564057171":{"use":"house","wikidata":"Q26636055"},
 "w1571972413":{"height":14.2,"use":"house"},
 "w1580083550":{"name":"Cliffe Leas","use":"apartments"}
