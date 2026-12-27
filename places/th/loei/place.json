@@ -72,37 +72,11 @@
     "rise": 0.05
   },
   "landmarks": [
-    {
-      "id": "w1427324009",
-      "name": "City Pillar Shrine Loei",
-      "names": {
-        "th": "ศาลหลักเมืองจังหวัดเลย"
-      }
-    },
-    {
-      "id": "n13977151453",
-      "name": "Phu Bo Bit",
-      "wikidata": "Q31663633"
-    },
-    {
-      "id": "w664823500",
-      "name": "Wat Si Sutthawat",
-      "wikidata": "Q116441493"
-    },
-    {
-      "id": "w106747230",
-      "name": "Kut Pong Suspension Bridge",
-      "names": {
-        "th": "สะพานแขวนกุดป่อง"
-      }
-    },
-    {
-      "id": "w106751937",
-      "name": "Loei Palace Hotel",
-      "names": {
-        "th": "โรงแรมเลยพาเลซ"
-      }
-    }
+    {"id":"w1427324009","name":"City Pillar Shrine Loei","names":{"th":"ศาลหลักเมืองจังหวัดเลย"}},
+    {"id":"n13977151453","name":"Phu Bo Bit","wikidata":"Q31663633","names":{"th":"ภูบ่อบิด"}},
+    {"id":"w664823500","name":"Wat Si Sutthawat","wikidata":"Q116441493","names":{"th":"วัดศรีสุทธาวาส"}},
+    {"id":"w106747230","name":"Kut Pong Suspension Bridge","names":{"th":"สะพานแขวนกุดป่อง"}},
+    {"id":"w106751937","name":"Loei Palace Hotel","names":{"th":"โรงแรมเลยพาเลซ"}}
   ],
   "sources": [
     {
