@@ -9,7 +9,7 @@
 
 ## Roads
 
-- **On hills, the aerial photo can hide every street.** With all of the photo showing, pale asphalt in low sun looked like sand, and cars seemed to drive across fields. `photo: 0.35` in the style lets the drawn streets through.
+- **On hills, the aerial photo can hide every street.** With all of the photo showing, pale asphalt in low sun looked like sand, and cars seemed to drive across fields. The map's own picture of the streets has only about 2 m per pixel on hills, so showing less of the photo left them pale and blurred. `roads` in `HESSEN_PHOTO` paints them into the photo, which is much sharper, in the color of the bridges, and `photo: 0.7` in the style keeps the rest of it softer.
 - **Measure bridges in a valley.** The bare ground leaves bridges out, so roads worked out from it sagged into the valley: the A 45 viaducts were up to 13 m too low. The surface model (DOM1) keeps bridges, and `bridges` in the city's file gives their roads those heights. Uneven spots, such as treetops, don't count, and neither does the valley floor where half of a viaduct was being replaced on the day of the flight.
 
 ## Trees

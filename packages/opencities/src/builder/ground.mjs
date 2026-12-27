@@ -249,7 +249,7 @@ export const PHOTOS = {
   },
 };
 
-/** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. */
+/** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. A country asks for it with `roads` in `PHOTOS`: true, or its own `color` and `strength`. */
 export async function paintRoads(photo, roads, { half, middle: [mx, my] = [0, 0], color = "#6d6d6e", strength = 0.75, paths = [], pathColor = "#b8b0a2", pathStrength = 0.55 }) {
   const { width: size } = await sharp(photo).metadata(), k = size / (2 * half), n = (v) => Math.round(v * 10) / 10, lines = new Map();
   /** The line through some points, or nothing when all of it lies outside the photo. */
@@ -338,7 +338,7 @@ export async function photosFor([lat0, lon0], reach, folder, { country = "us", y
     if (name === "far") brighter = lift;
     const lit = own || snowy ? photo : photo.linear([lift * 1.03, lift, lift * 0.95], [4, 3, 0]);
     const plain = await lit.removeAlpha().png({ compressionLevel: 1 }).toBuffer();
-    return { name, wide, lit: PHOTOS[country].roads ? await paintRoads(plain, roads, { half: w, middle: [mx, my], paths }) : plain };
+    return { name, wide, lit: PHOTOS[country].roads ? await paintRoads(plain, roads, { half: w, middle: [mx, my], paths, ...PHOTOS[country].roads }) : plain };
   }));
   const EVEN = 40, raw = (b, size) => (size ? sharp(b).resize(size, size, { fit: "fill" }) : sharp(b)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const tone = beyond && !snowy && toneOf((await raw(shots[2].lit, EVEN)).data, EVEN);

@@ -196,4 +196,4 @@ export const middleOf = (at) => (lat, lon) => {
 /** Every tree of a box that the survey's surface model shows above the ground, with its real height. */
 export const hessenTrees = (box) => bavariaTrees(box, LAYERS, hessenHouses);
 
-export const HESSEN_PHOTO = { country: "de", area: HERBORN, fine: true, read: (box, size) => bavariaPhoto(box, size, LAYERS), source: { ...HVBG, name: `${HVBG.name}, aerial photo DOP20, edited by OpenCities` } };
+export const HESSEN_PHOTO = { country: "de", area: HERBORN, fine: true, roads: { color: "#54565a", strength: 0.88 }, read: (box, size) => bavariaPhoto(box, size, LAYERS), source: { ...HVBG, name: `${HVBG.name}, aerial photo DOP20, edited by OpenCities` } };
