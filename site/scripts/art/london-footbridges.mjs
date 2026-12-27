@@ -81,7 +81,7 @@ const BRIDGES = [
     const west = side > 0, f0 = frame([51.505359, -0.118406], [51.506653, -0.122574]), axis = west ? 0 : -49.6, V = (v) => axis + side * v, f = f0;
     const WHITE = "paint #eceeed", ROD = "metal #d3d7d9", GREY = "stone #aeaba3", LIFT = "metal #aab2b7", DECK = 12, TOP = 29, end = west ? 322 : 317, mid = 160, d = drawing(f, [mid, V(0)], DECK - 0.2);
     // A white edge under the deck
-    for (const v of [-2.1, 2.1]) for (const [a, b] of steps(0, end, 40).slice(1).map((u, i, l) => [i ? l[i - 1] : 0, u])) d.rod(WHITE, [a, V(v), DECK - 0.75], [b, V(v), DECK - 0.75], 0.3, 0.55);
+    for (const v of [-2.1, 2.1]) for (const [a, b] of steps(0, west ? end - 2.4 : end, 40).slice(1).map((u, i, l) => [i ? l[i - 1] : 0, u])) d.rod(WHITE, [a, V(v), DECK - 0.75], [b, V(v), DECK - 0.75], 0.3, 0.55);
     const SIZES = [[0, 0.5], [0.4, 0.95], [1, 0.4]];
     /** The rods from the top of a mast to both edges of the deck. */
     const fan = (u, tip) => { for (const v of [-2.2, 2.2]) for (const far of [7, 11.5, 16]) for (const w of [-1, 1]) d.rod(ROD, tip, [u + w * far, V(v), DECK - 0.5], 0.09); };
@@ -89,13 +89,13 @@ const BRIDGES = [
     for (const u of [23, 128, 179, 229]) {
       const tip = [u, V(2.3), TOP];
       d.pier(GREY, u, V(-5.6), [[-4, 1.6, 1.6], [5, 1.6, 1.6]]); d.pole(WHITE, [u, V(-5.6), 4.8], tip, SIZES); fan(u, tip);
-      for (const w of [-1, 1]) d.rod(ROD, tip, [u + w * 1.5, V(-7), 5.2], 0.12);
+      for (const w of [-1, 1]) d.rod(ROD, tip, [u + w * 0.7, V(-6.8), 4.9], 0.12);
     }
     // On the old brick pier two masts share a foot and lean the other way, toward the railway.
     d.pier(GREY, 76, V(9.3), [[-4, 1.8, 1.8], [6.7, 1.8, 1.8]]);
-    for (const w of [-1, 1]) { const tip = [76 + w * 6.8, V(2.1), TOP]; d.pole(WHITE, [76 + w * 0.5, V(9.3), 6.5], tip, SIZES); fan(76 + w * 6.8, tip); d.rod(ROD, tip, [76 + w * 3, V(13), 7], 0.12); }
+    for (const w of [-1, 1]) { const tip = [76 + w * 6.8, V(2.1), TOP]; d.pole(WHITE, [76 + w * 0.5, V(9.3), 6.5], tip, SIZES); fan(76 + w * 6.8, tip); d.rod(ROD, tip, [76 + w, V(10.5), 6.6], 0.12); }
     // On the Embankment, two legs meet at the top.
-    { const tip = [293, V(2.3), TOP]; for (const w of [-1, 1]) d.pole(WHITE, [293 + w * 4, V(-5.4), 1], tip, SIZES); fan(293, tip); d.rod(ROD, tip, [293, V(-7), 4], 0.12); }
+    { const tip = [293, V(2.3), TOP]; for (const w of [-1, 1]) d.pole(WHITE, [293 + w * 4, V(-5.4), 1], tip, SIZES); fan(293, tip); d.rod(ROD, tip, [293, V(-7), f.land(293, V(-7)) - 0.2], 0.12); }
     // The lifts beside the stairs
     d.block(LIFT, -2, 2, ...[V(-2.8), V(-6)].sort((a, b) => a - b), 1, 16.5); if (west) d.block(LIFT, 318, 322, V(-6), V(-2.8), 1, 16.5);
     // The round end of a raised path reaches on by half its width, so it stops that much before the stairs begin.
