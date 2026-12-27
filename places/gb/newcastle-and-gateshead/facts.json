@@ -62,7 +62,7 @@
 "w80330626":{"name":"Gatehouse Secutiry (RVI)","height":4.2},
 "w80330629":{"name":"Peacock Hall (RVI)","use":"hospital"},
 "w88875042":{"name":"Church of Saint Thomas the Martyr","use":"church","website":"https://www.achurchnearyou.com/church-of-saint-thomas-the-martyr-newcastle/","wikidata":"Q5117737"},
-"w91964590":{"name":"Newcastle Castle - Keep","height":24.4,"year":"1177"},
+"w91964590":{"name":"Newcastle Castle","year":"1177"},
 "w91964592":{"name":"The Black Gate","use":"museum","website":"https://www.newcastlecastle.co.uk/","wikidata":"Q17534032"},
 "w95510089":{"name":"Metro Bank","height":4.7,"use":"retail","website":"https://www.metrobankonline.co.uk/store-locator/stores/gateshead/"},
 "w95510114":{"name":"McDonald's","height":3.3,"use":"fast_food"},
@@ -311,7 +311,7 @@
 "w145626520":{"name":"Shieldfield House","height":77,"use":"apartments"},
 "w145628182":{"name":"Ouseburn Community Centre","use":"community_centre"},
 "w145633295":{"name":"Cathedral Hall","use":"community_centre"},
-"w145633296":{"name":"St Nicholas Cathedral","use":"cathedral","website":"https://newcastlecathedral.org.uk/","wikidata":"Q1736200"},
+"w145633296":{"name":"Newcastle Cathedral","use":"cathedral","website":"https://newcastlecathedral.org.uk/","wikidata":"Q1736200"},
 "w145633297":{"wikidata":"Q26638070"},
 "w145633298":{"wikidata":"Q26275737"},
 "w145633299":{"name":"No.2 Cathedral Square","height":15.5,"use":"yes"},
@@ -2318,5 +2318,14 @@
 "r16879716":{"name":"Newcastle Blood Donor Centre","height":10.3},
 "r18314138":{"name":"The Manor House","use":"nursing_home","website":"https://www.hadrianhealthcare.co.uk/ourhomes/whickham/"},
 "r18326530":{"name":"Angel View Inn","use":"pub","website":"https://www.angelviewinn.com/"},
-"r19835757":{"name":"St. James' Stack","use":"commercial"}
+"r19835757":{"name":"St. James' Stack","use":"commercial"},
+"w444370393":{"name":"Tyne Bridge"},
+"w560206595":{"name":"High Level Bridge"},
+"w560206594":{"name":"Swing Bridge"},
+"w560206601":{"name":"King Edward VII Bridge"},
+"w560206596":{"name":"Queen Elizabeth II Metro Bridge"},
+"w560206588":{"name":"Gateshead Millennium Bridge"},
+"w694651296":{"name":"Grey's Monument"},
+"w28872801":{"name":"Newcastle Central Station"},
+"w23381655":{"name":"St James' Park"}
 }
