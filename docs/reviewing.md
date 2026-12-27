@@ -93,7 +93,7 @@ The order matters: when two of them pull against each other, the higher one wins
 
 | Who | What they merge |
 | --- | --- |
-| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`) and **Rafael** (`kovashikawa`) | Buildings and cities, and shared changes when the recommendation is very clear |
+| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Buildings and cities, and shared changes when the recommendation is very clear |
 | **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, and so do close calls that the six principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
 
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
