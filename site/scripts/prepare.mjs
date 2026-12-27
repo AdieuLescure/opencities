@@ -144,7 +144,7 @@ for (const [id, folder] of source) {
   // Only what the search needs: roaming still reads the whole street.json.
   if (existsSync(join(folder, "street.json"))) writeFileSync(join(target, "shops.json"), JSON.stringify(shopList(json(join(folder, "street.json")).shops)));
   if (landmarks && !isLink(id)) stops[id] = landmarks;
-  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }) }));
+  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }) }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   mkdirSync(join(target, "about"), { recursive: true });
   piecesOf(folder).forEach((p, i) => writeFileSync(join(target, "about", `${i}.json`), JSON.stringify(p)));
@@ -162,10 +162,11 @@ for (const [id, folder] of source) {
     // The building they shaped in the most detail is named on their certificate.
     if (kind === "buildings" && sections > (p.best?.sections ?? 0)) p.best = { id: x.id, name: x.name, sections };
   }
+  for (const x of read("interiors")) credit(x.by, place.id, "buildings");
   // A landmark's 3D model counts as a building someone shaped. The most detailed one is named on their certificate.
   for (const m of read("models")) { const p = credit(m.by, place.id, "buildings"), sections = m.faces.reduce((n, f) => n + f.length, 0); if (sections > (p.best?.sections ?? 0)) p.best = { id: m.building, name: m.name, sections }; }
   known.push({ id: place.id, name: place.name, center: place.center, wikidata: place.wikidata, walk: place.walk });
-  list.push({ id: place.id, name: place.name, region: place.region, country: place.country, names: place.names, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], buildings: place.counts?.drawn ?? null, edits: own + edits.businesses.length });
+  list.push({ id: place.id, name: place.name, region: place.region, country: place.country, names: place.names, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], blossoms: place.blossoms, buildings: place.counts?.drawn ?? null, edits: own + edits.businesses.length });
 }
 const first = ["us/new-york", "us/chicago", "us/san-francisco", "us/washington", "us/scottsdale"], rank = (p) => { const i = first.indexOf(p.id); return i < 0 ? 99 : i; };
 if (!preview) {
