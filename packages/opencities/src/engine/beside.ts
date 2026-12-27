@@ -128,7 +128,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
   const open: (Open | null)[] = near.map(() => null), asked = near.map(() => 0), tries = near.map(() => 0), mine = { value: new THREE.Vector4(0, 0, 0, 1) };
   const seen = new WeakSet<THREE.Material>();
   /** Every surface learns to leave out what another city draws. */
-  const teach = (scene: THREE.Scene, own: typeof mine) => scene.traverse((o) => {
+  const teach = (scene: THREE.Object3D, own: typeof mine) => scene.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
     if (!m || traveling.has(o)) return;
     for (const material of [m].flat()) {
@@ -260,7 +260,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     },
     /** Whether every neighbor in view is there. */
     settled: () => ready && !asked.some(Boolean),
-    teach: (scene: THREE.Scene) => teach(scene, mine),
+    teach: (scene: THREE.Object3D) => teach(scene, mine),
     step(settle: number, dt: number, roaming = false) {
       street = roaming;
       each(({ city }) => { city.close(street); city.settle(settle); city.update(dt); });
