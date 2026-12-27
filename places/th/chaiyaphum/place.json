@@ -55,11 +55,11 @@
   "added": "2026-12-27",
   "view": {
     "at": [
-      15.80656,
-      102.0452
+      15.80668,
+      102.03143
     ],
-    "facing": 280,
-    "distance": 150,
+    "facing": 48,
+    "distance": 230,
     "rise": 0.3
   },
   "walk": {
@@ -98,6 +98,8 @@
       "name": "Chaiyaphum Province Stadium",
       "wikidata": "Q13021963",
       "names": {
+        "fr": "Chaiyaphum Province Stadium",
+        "de": "Chaiyaphum Province Stadium",
         "th": "สนามกีฬากลางจังหวัดชัยภูมิ"
       }
     },
