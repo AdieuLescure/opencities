@@ -24,6 +24,7 @@ import { type ShopFile, shopsOf } from "./shops.ts";
 import { thingsOf } from "./things.ts";
 import { streetNear } from "./street-near.ts";
 import { streetsOf } from "./streets.ts";
+import { trimOf } from "./trim.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
 
 export type StreetLoading = {
@@ -221,6 +222,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   // Traffic follows the same lights that people see.
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
+  const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
   let shops: ReturnType<typeof shopsOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
   void file.then((f) => {
@@ -523,6 +525,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       }
       if (dt > 0) swift += (Math.min(1000, Math.hypot(at.x - wasX, at.z - wasZ) / dt) - swift) * Math.min(1, dt * 4);
       streets.follow(at.x, at.z, contact);
+      trim.follow(at.x, at.z, contact);
       posts.follow(at.x, at.z, dt);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
       lens = camera;
@@ -585,7 +588,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); streets.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); },
   };
 }
 

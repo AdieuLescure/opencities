@@ -678,7 +678,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       },
     },
     spots,
-    country: Boolean(look.country),
+    look, country: Boolean(look.country),
     /** How far the air is clear, where the style says so. */
     clear: look.clear,
     /** The main streets in one piece each, as traffic follows them, and then all other streets. */

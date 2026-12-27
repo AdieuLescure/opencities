@@ -284,7 +284,19 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     if (heldVersion !== mapVersion) { mapVersion = heldVersion; mapSolids = Array.from(held.values()).flatMap(residentWalls); }
     return mapSolids;
   };
-  const flat = flatten(place.center), here: Rows[] = [], solidIn = (rows: Rows, all = false) => solidsOf({ ...data, ...listed(rows) }, city.ground, all);
+  const flat = flatten(place.center), here: Rows[] = [];
+  const landmarks = new Set(place.landmarks?.flatMap((l) => [l.id, ...(l.also ?? [])]));
+  const solidIn = (rows: Rows, all = false) => {
+    const ordinary = (i: number) => {
+      // listed() puts the original flat roofs first, before the ones given a pitched roof.
+      const row = rows.b[i];
+      if (!row || row[0] >= (data.joinedFrom ?? Infinity)) return;
+      const id = row[1];
+      if (id && (landmarks.has(id) || edits.buildings[id] || rows.k?.[id] === 3)) return;
+      return row;
+    };
+    return solidsOf({ ...data, ...listed(rows) }, city.ground, all, all ? ordinary : undefined);
+  };
   const blocks = blocksOf(place.landmarks, flat), known: Solid[] = [...blocks];
   let counted = 0, every: Solid[] | null = null;
   /** What can be tapped so far. Worked out when someone taps. */
