@@ -144,6 +144,6 @@ async function exchange() {
 const asked = process.argv.slice(2);
 for (const { id, name, houses } of ROWS) if (!asked.length || asked.includes(id)) {
   const first = house(HOUSES.find((q) => q.id === houses[0])); for (const h of houses.slice(1)) house(HOUSES.find((q) => q.id === h), first);
-  await first.save({ id, name, building: houses[0], replaces: houses.slice(1), source: SELF, credit: CREDIT, notes: "Drawn in code. Outlines are from OpenStreetMap. The heights, windows and colors of the fronts on the square are estimated from openly licensed photos, listed in SOURCES.md. The other sides are typical." });
+  await first.save({ id, name, building: houses[0], replaces: houses.slice(1), ...(houses.length > 1 && { houses: true }), source: SELF, credit: CREDIT, notes: "Drawn in code. Outlines are from OpenStreetMap. The heights, windows and colors of the fronts on the square are estimated from openly licensed photos, listed in SOURCES.md. The other sides are typical." });
 }
 if (!asked.length || asked.includes("stock-exchange")) await exchange();
