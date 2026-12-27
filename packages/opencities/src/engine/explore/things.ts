@@ -4,7 +4,7 @@ import { OPEN, shapeIn, PALM, SPREADING, tallOf } from "../tree-shapes.mjs";
 import type { Roads } from "./roads.ts";
 
 /** An upright post: a trunk, a lamp, a traffic light or a street sign. */
-export type Post = { x: number; z: number; r: number; tall: number; /** A plate at knee height reaches from this post to here. */ to?: { x: number; z: number } };
+export type Post = { x: number; z: number; r: number; tall: number };
 /** A car in traffic. `sin` and `cos` point where it goes. */
 export type Block = { x: number; y: number; z: number; sin: number; cos: number };
 type Spot = { x: number; y: number; z: number };
@@ -44,7 +44,7 @@ export function thingsOf(ground: Ground, roads: Roads) {
       for (const p of list) put(into, p);
     },
     get revision() { return revision; },
-    /** Leave room for the real lamp and signal positions, and for tree trunks. */
+    /** Leave room for lamps, signals, street plate posts and tree trunks. */
     clear(x: number, z: number, half = 0) {
       const room = 1.2 + half;
       for (let i = Math.floor((x - room) / CELL); i <= Math.floor((x + room) / CELL); i++) for (let j = Math.floor((z - room) / CELL); j <= Math.floor((z + room) / CELL); j++) for (const from of [trees, posts]) {
@@ -57,22 +57,13 @@ export function thingsOf(ground: Ground, roads: Roads) {
     /** Moves a round body out of anything it is in. Returns whether it touched something. */
     push(p: Spot, radius: number, tall: number) {
       let touched = false;
-      const reach = Math.max(2, radius + 1.3);
-      for (let i = Math.floor((p.x - reach) / CELL); i <= Math.floor((p.x + reach) / CELL); i++) for (let j = Math.floor((p.z - reach) / CELL); j <= Math.floor((p.z + reach) / CELL); j++) for (const from of [trees, posts, signs]) for (const t of from.get(square(i, j)) ?? []) {
-        let x = t.x, z = t.z;
-        // Nobody walks through the plate between two legs.
-        const ex = t.to ? t.to.x - x : 0, ez = t.to ? t.to.z - z : 0, long = Math.hypot(ex, ez);
-        if (long) {
-          const along = Math.max(0, Math.min(1, ((p.x - x) * ex + (p.z - z) * ez) / long ** 2));
-          x += along * ex; z += along * ez;
-        }
-        const dx = p.x - x, dz = p.z - z, far = Math.hypot(dx, dz), room = radius + t.r;
+      for (let i = Math.floor((p.x - 2) / CELL); i <= Math.floor((p.x + 2) / CELL); i++) for (let j = Math.floor((p.z - 2) / CELL); j <= Math.floor((p.z + 2) / CELL); j++) for (const from of [trees, posts, signs]) for (const t of from.get(square(i, j)) ?? []) {
+        const dx = p.x - t.x, dz = p.z - t.z, far = Math.hypot(dx, dz), room = radius + t.r;
         if (far >= room) continue;
         const base = ground(t.x, t.z);
         if (p.y > base + t.tall || p.y + tall < base || (from === trees && skip(t))) continue;
         const k = far > 1e-6 ? room / far : 0;
-        p.x = k ? x + dx * k : x + (long ? -ez / long : 1) * room;
-        p.z = k ? z + dz * k : z + (long ? ex / long : 0) * room;
+        p.x = k ? t.x + dx * k : t.x + room; p.z = k ? t.z + dz * k : t.z;
         touched = true;
       }
       for (const c of cars) {
