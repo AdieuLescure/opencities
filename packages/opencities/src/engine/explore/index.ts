@@ -528,7 +528,6 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       }
       if (dt > 0) swift += (Math.min(1000, Math.hypot(at.x - wasX, at.z - wasZ) / dt) - swift) * Math.min(1, dt * 4);
       streets.follow(at.x, at.z, contact);
-      trim.follow(at.x, at.z, contact);
       leaves.follow(at, dt);
       posts.follow(at.x, at.z, dt);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
@@ -536,6 +535,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
       if (roam) {
+        trim.follow(at, contact);
         avatar.group.visible = false;
         others?.step(dt, at, camera, 1);
         bubble.sprite.visible = label.sprite.visible = false;
@@ -586,6 +586,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       camera.updateProjectionMatrix();
       camera.lookAt(hit.copy(aim));
       camera.updateMatrixWorld();
+      trim.follow(camera, contact);
       others?.step(dt, at, camera, coupe ? 1.7 : 1, mine, guest);
       head.set(at.x, at.y + aboveHead(now), at.z);
       head.y += label.step(head, eye, away > 1.5, fits(camera));

@@ -7,7 +7,7 @@ import type { World } from "./collide.ts";
 import type { Roads } from "./roads.ts";
 import { reach } from "./shops.ts";
 
-const FADE = 64, STEP = 10;
+const FADE = 96, STEP = 10;
 const vertex = /* glsl */ `
   varying vec3 vOut, vPaint, vPosition;
   void main() {
@@ -21,7 +21,7 @@ const fragment = /* glsl */ `
   uniform float uStorm, uSnow;
   varying vec3 vOut, vPaint, vPosition;
   void main() {
-    float fade = smoothstep(50.0, ${FADE.toFixed(1)}, distance(cameraPosition, vPosition));
+    float fade = smoothstep(72.0, ${FADE.toFixed(1)}, distance(cameraPosition, vPosition));
     if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < fade) discard;
     vec3 paint = mix(vPaint, vec3(1.14, 1.13, 1.12), uSnow * max(vOut.y, 0.0) * 0.92);
     vec3 light = uShade * (0.6 + 0.12 * vOut.y) + uBeam * 0.62 * max(dot(vOut, uSun), 0.0) * (1.0 - uStorm * 0.75);
@@ -188,16 +188,30 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
     }
     balcony(face, bay, low, tall, high - 1.2);
   };
-  let px = Infinity, pz = Infinity, previous: Solid[] | undefined;
+  const frustum = new THREE.Frustum(), projection = new THREE.Matrix4(), forward = new THREE.Vector3(), facing = new THREE.Vector3();
+  let px = Infinity, py = Infinity, pz = Infinity, previous: Solid[] | undefined;
   return {
-    follow(x: number, z: number, contact: Solid[]) {
-      if (previous === contact && Math.hypot(x - px, z - pz) < STEP) return;
-      px = x; pz = z; previous = contact;
+    follow(view: THREE.PerspectiveCamera | THREE.Vector3, contact: Solid[]) {
+      // A chase camera sees past the avatar. Rank what it can see first, keeping all directions for a headset.
+      const camera = view instanceof THREE.PerspectiveCamera ? view : null;
+      const eye = view instanceof THREE.Vector3 ? view : view.position;
+      const { x, y, z } = eye;
+      if (camera) forward.set(0, 0, -1).applyQuaternion(camera.quaternion);
+      if (previous === contact && Math.hypot(x - px, y - py, z - pz) < STEP && (!camera || forward.dot(facing) > 0.97)) return;
+      px = x; py = y; pz = z; previous = contact;
+      if (camera) {
+        facing.copy(forward);
+        frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      }
       mesh.count = 0;
-      const distance = ({ box: { min, max } }: Solid) => Math.hypot(Math.max(min.x - x, x - max.x, 0), Math.max(min.z - z, z - max.z, 0));
-      const nearby = world.near(x, z, FADE + STEP).filter((s) => (s.mansard ? s.ring.length <= 50 : s.flat && s.ring.length <= 24) && distance(s) <= FADE + STEP);
-      nearby.sort((a, b) => distance(a) - distance(b));
-      for (const s of nearby.slice(0, small ? 64 : 128)) {
+      const nearby = [];
+      for (const s of world.near(x, z, FADE + STEP)) {
+        if (s.mansard ? s.ring.length > 50 : !s.flat || s.ring.length > 24) continue;
+        const distance = s.box.distanceToPoint(eye);
+        if (distance <= FADE + STEP) nearby.push({ s, rank: distance + (camera && !frustum.intersectsBox(s.box) ? FADE + STEP : 0) });
+      }
+      nearby.sort((a, b) => a.rank - b.rank);
+      for (const { s } of nearby.slice(0, small ? 64 : 128)) {
         if (mesh.count + 7 > limit) break;
         if (s.mansard) attic(s.ring, s.mansard);
         else draw(s);

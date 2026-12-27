@@ -19,7 +19,7 @@ function house(height = 16, ring = [0, 0, 24, 0, 24, 20, 0, 20]) {
 function street(walls, small = false, style = STYLES.chicago, roads = road) {
   const scene = new THREE.Scene(), world = worldOf(walls, ground, []);
   const trim = trimOf(scene, world, roads, style, {}, small);
-  trim.follow(6, 8, walls);
+  trim.follow(new THREE.Vector3(6, 0, 8), walls);
   return { trim, scene, world, mesh: scene.children[0] };
 }
 function bounds(mesh) {
@@ -64,12 +64,12 @@ test("one bounded batch follows movement and streamed wall replacement and leave
     const { scene, trim, mesh, world } = street(walls, small);
     assert.equal(scene.children.length, 1);
     assert.ok(mesh.count > 0 && mesh.count <= (small ? 192 : 384));
-    trim.follow(300, 0, walls);
+    trim.follow(new THREE.Vector3(300, 0, 0), walls);
     assert.equal(mesh.count, 0);
-    trim.follow(6, 8, walls);
+    trim.follow(new THREE.Vector3(6, 0, 8), walls);
     assert.ok(mesh.count > 0);
     world.setSolids([], () => 0);
-    trim.follow(6, 8, []);
+    trim.follow(new THREE.Vector3(6, 0, 8), []);
     assert.equal(mesh.count, 0);
     trim.dispose();
     assert.equal(scene.children.length, 0);
@@ -78,6 +78,42 @@ test("one bounded batch follows movement and streamed wall replacement and leave
 
 const mansard = (mask = 14, rise = 9, group = 1) => [44, 0, ROOF.mansard, rise, mask, 4, "", "", group, "w2", 0, 0, 32, 0, 32, 24, 0, 24];
 const roofWalls = (parts, terrain = ground, ordinary = () => true) => solidsOf({ buildings: [], parts }, terrain, true, { flat: [], ordinary });
+
+test("the hovering camera prioritizes visible eaves over a full batch behind it and refreshes on turns", () => {
+  const back = mansard(11);
+  back.splice(10, 8, 0, -60, 32, -60, 32, -36, 0, -36);
+  const front = mansard();
+  front.splice(10, 8, 0, 110, 32, 110, 32, 134, 0, 134);
+  const walls = [...Array.from({ length: 40 }, () => roofWalls([back])[0]), ...roofWalls([front])];
+  const { trim, mesh } = street(walls, true);
+  const camera = new THREE.PerspectiveCamera(55, 1.6, 1, 60000);
+  camera.position.set(8, 47, 7);
+  camera.lookAt(8, 45.5, 0);
+  camera.updateMatrixWorld();
+  trim.follow(camera, walls);
+  const roof = new THREE.Mesh(partGeometry([front], () => 0, ground, STYLES.chicago), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const ray = new THREE.Raycaster();
+  const heads = bounds(mesh).filter((b) => b.max.z < -55 && b.min.y > 17.5 && b.max.x - b.min.x > 1);
+  assert.ok(heads.length >= 3);
+  for (const head of heads) {
+    const center = head.getCenter(new THREE.Vector3());
+    assert.ok(Math.abs(center.clone().project(camera).y) < 1);
+    ray.set(camera.position, center.sub(camera.position).normalize());
+    const hit = ray.intersectObject(mesh)[0];
+    assert.ok(hit.distance > 64 && hit.distance < ray.intersectObject(roof)[0].distance);
+  }
+  camera.lookAt(8, 17.5, 18);
+  camera.updateMatrixWorld();
+  trim.follow(camera, walls);
+  assert.ok(mesh.count > 0 && bounds(mesh).every((b) => b.min.z > 0));
+  camera.position.y += 120;
+  camera.updateMatrixWorld();
+  trim.follow(camera, walls);
+  assert.equal(mesh.count, 0);
+  trim.dispose();
+  roof.geometry.dispose();
+  roof.material.dispose();
+});
 
 test("mansard eaves share the rendered group footing and dormers follow the actual attic bays", () => {
   const parts = [mansard(), [54, 0, 0, 0, 0, 4, "", "", 1, "w2", 32, 0, 64, 0, 64, 24, 32, 24]];
@@ -138,7 +174,7 @@ test("a balcony spans whole central bays under the highest complete row and leav
   assert.ok(lower.min.y > slab.max.y && upper.max.y < 17.5);
   assert.ok(rails.some((b) => b.min.z <= 0.01));
   assert.ok(rails.some((b) => Math.abs(b.min.y - slab.max.y) < 1e-5 && b.max.y >= upper.min.y));
-  trim.follow(120, 8, walls);
+  trim.follow(new THREE.Vector3(130, 0, 8), walls);
   assert.equal(mesh.count, 0);
   trim.dispose();
 });
