@@ -527,14 +527,17 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
 
   // The shops that are open now. Nobody downloads their hours before the first night.
-  let openNow: ReturnType<typeof import("./open.ts").openLights> | null = null, asked = 0, nudge = () => {};
+  let openNow: ReturnType<typeof import("./open.ts").openLights> | null = null, asked = 0, nudge = () => {}, getReady: (what: THREE.Object3D) => Promise<void> = async () => {};
   const lightUp = async () => {
     const [{ openLights }, r] = await Promise.all([import("./open.ts"), fetch(extras.hours!)]);
     if (!r.ok) throw new Error(`Opening hours: ${r.status}`);
     const file = (await r.json()) as import("./open.ts").Lights;
     if (closed) return;
-    openNow = openLights(file, ground, { uNight: light.uniforms.uNight, uFar, uScale: scale });
-    openNow.follow();
+    const lights = openLights(file, ground, { uNight: light.uniforms.uNight, uFar, uScale: scale });
+    lights.follow();
+    await getReady(lights.group);
+    if (closed) return lights.dispose();
+    openNow = lights;
     scene.add(openNow.group);
     nudge();
   };
@@ -644,8 +647,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** How buildings are drawn, to prepare before they stand: first the ones that stand there when the map opens, then the ones that fade in. */
     early, later,
     /** Brings in the photos and trees, where a city has them. */
-    async load(renderer: THREE.WebGLRenderer, done: () => void, rest: () => Promise<void>) {
-      nudge = done;
+    async load(renderer: THREE.WebGLRenderer, done: () => void, rest: () => Promise<void>, ready = getReady) {
+      nudge = done; getReady = ready;
       hills?.draw(renderer, detail.small);
       await rest();
       detail.load(renderer, done, rest);
