@@ -108,7 +108,7 @@
     "recorded": 43759,
     "floors": 7,
     "guessed": 434,
-    "sections": 33720,
+    "sections": 33706,
     "bridges": 160,
     "trees": 105311,
     "mappedTrees": 45311,
@@ -137,11 +137,70 @@
     "rise": -0.1
   },
   "landmarks": [
-    {"id":"w52908260","name":"Grote Kerk","names":{"zh":"圣巴弗教堂","es":"Iglesia de San Bavón","fr":"Église Saint-Bavon de Haarlem","ja":"聖バフォ教会","de":"St.-Bavo-Kirche","pt":"Sint-Bavokerk","it":"Chiesa Grande","hi":"ग्रोते केर्क","ru":"Церковь Святого Бавона","he":"כנסיית באוו הקדוש בהארלם","ar":"خروته كرك، هارلم"}},
-    {"id":"w52908761","name":"De Adriaan","names":{"zh":"阿德里安風車","de":"De Adriaan"}},
-    {"id":"w52913990","name":"Amsterdamse Poort","names":{"es":"Amsterdamse Poort","fr":"Amsterdamse Poort","de":"Amsterdamse Poort","it":"Porta di Amsterdam"}},
-    {"id":"w52911944","name":"Cathedral of Saint Bavo","names":{"zh":"聖巴夫主教座堂","es":"Catedral de San Bavón","fr":"Cathédrale Saint-Bavon de Haarlem","ja":"聖バーフ大聖堂","de":"St.-Bavo-Kathedrale","it":"Cattedrale di San Bavone","pl":"Bazylika św. Bawona w Haarlemie","ru":"Католический собор Святого Бавона","id":"Katedral Santo Bavo, Haarlem"}},
-    {"id":"w504617159","name":"Haarlem station","wikidata":"Q800863","names":{"zh":"哈勒姆車站","fr":"Haarlem","ja":"ハーレム鉄道駅","de":"Bahnhof Haarlem","it":"Stazione di Haarlem","pl":"Haarlem","id":"Stasiun Haarlem"}}
+    {
+      "id": "w52908260",
+      "name": "Grote Kerk",
+      "names": {
+        "zh": "圣巴弗教堂",
+        "es": "Iglesia de San Bavón",
+        "fr": "Église Saint-Bavon de Haarlem",
+        "ja": "聖バフォ教会",
+        "de": "St.-Bavo-Kirche",
+        "pt": "Sint-Bavokerk",
+        "it": "Chiesa Grande",
+        "hi": "ग्रोते केर्क",
+        "ru": "Церковь Святого Бавона",
+        "he": "כנסיית באוו הקדוש בהארלם",
+        "ar": "خروته كرك، هارلم"
+      }
+    },
+    {
+      "id": "w52908761",
+      "name": "De Adriaan",
+      "names": {
+        "zh": "阿德里安風車",
+        "de": "De Adriaan"
+      }
+    },
+    {
+      "id": "w52913990",
+      "name": "Amsterdamse Poort",
+      "names": {
+        "es": "Amsterdamse Poort",
+        "fr": "Amsterdamse Poort",
+        "de": "Amsterdamse Poort",
+        "it": "Porta di Amsterdam"
+      }
+    },
+    {
+      "id": "w52911944",
+      "name": "Cathedral of Saint Bavo",
+      "names": {
+        "zh": "聖巴夫主教座堂",
+        "es": "Catedral de San Bavón",
+        "fr": "Cathédrale Saint-Bavon de Haarlem",
+        "ja": "聖バーフ大聖堂",
+        "de": "St.-Bavo-Kathedrale",
+        "it": "Cattedrale di San Bavone",
+        "pl": "Bazylika św. Bawona w Haarlemie",
+        "ru": "Католический собор Святого Бавона",
+        "id": "Katedral Santo Bavo, Haarlem"
+      }
+    },
+    {
+      "id": "w504617159",
+      "name": "Haarlem station",
+      "wikidata": "Q800863",
+      "names": {
+        "zh": "哈勒姆車站",
+        "fr": "Haarlem",
+        "ja": "ハーレム鉄道駅",
+        "de": "Bahnhof Haarlem",
+        "it": "Stazione di Haarlem",
+        "pl": "Haarlem",
+        "id": "Stasiun Haarlem"
+      }
+    }
   ],
   "sources": [
     {
@@ -166,7 +225,7 @@
       "name": "Actueel Hoogtebestand Nederland (AHN4), Rijkswaterstaat, edited by OpenCities",
       "license": "CC0 1.0",
       "url": "https://www.ahn.nl/",
-      "used": "Positions and heights of trees"
+      "used": "Positions and heights of trees, and the plans and heights of the landmark models"
     },
     {
       "name": "Beeldmateriaal Nederland, Luchtfoto 2025, 25 cm, through PDOK",
