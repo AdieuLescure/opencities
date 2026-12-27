@@ -1,0 +1,13 @@
+{
+  "id": "w189855475",
+  "name": "Office tower in Kamitoba",
+  "by": "trxphxle",
+  "facts": {
+    "height": {
+      "value": 95.7,
+      "source": "https://www.mlit.go.jp/plateau/",
+      "checked": "2026-12-26"
+    }
+  },
+  "notes": "The map gives 20 m, which looks like its number of floors. The height here is what the city's 3D model measured."
+}

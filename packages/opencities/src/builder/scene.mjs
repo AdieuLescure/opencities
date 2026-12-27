@@ -314,10 +314,10 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (b.row && b.official.church) { b.row[5] = 3; b.row[6] ||= STONE; }
     if (b.row && b.typical) b.height = b.row[0] / 2;
   } else if (b.clay && ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
-    b.row = rowOf(b.t, b.ring, b.height); b.row[7] ||= b.clay.color;
-  } else if (b.clay?.whole && b.height >= 7 && b.size >= 60 && b.size < 3500 && !ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
-    // A typical tiled roof inside the building's height, whether that is recorded or a guess.
-    b.row = rowOf(b.t, b.ring, b.height); b.row[2] = 5; b.row[3] = Math.round(5 + roll(b.n, 6) * 2); b.row[4] = joined(b); b.row[7] = b.clay.color;
+    b.row = rowOf(b.t, b.ring, b.height, 0, b.clay.bare); b.row[7] ||= b.clay.color;
+  } else if (b.clay?.whole && b.height >= (b.clay.low ?? 7) && b.height <= (b.clay.high ?? Infinity) && b.size >= 60 && b.size < 3500 && !ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
+    // A typical tiled roof inside the building's height, whether that is recorded or a guess. A city can name the shape and its rise, for houses that stand apart.
+    b.row = rowOf(b.t, b.ring, b.height); b.row[2] = b.clay.shape ?? 5; b.row[3] = Math.round((b.clay.rise ?? 2.5) * 2 + roll(b.n, 6) * 2); b.row[4] = b.clay.shape ? 0 : joined(b); b.row[7] = b.clay.color;
   }
 
   // Where there is room for every house, each keeps its own outline.
