@@ -1,5 +1,5 @@
 # Lessons from Chanthaburi
 
+- **King Taksin's monument and the statue of Mary in front of the cathedral are left out,** because they are modern. Only the plain bases are drawn. King Taksin's shrine, the city pillar shrine and the two chedis in the pond of Wat Phlap are plain shapes. The maintainers [listed what is modern](https://github.com/william-wei-zhu/opencities/pull/104#issuecomment-8108201431) and asked for no modern statues, and for modern buildings as plain shapes. Please don't add that detail back.
 - **Compare the opening view with every landmark before choosing `lookUp`.** All landmark links share it. A low value framed the cathedral well but left the camera among the trees below the hilltop temple, and a high one cut off the foot of the cathedral. A larger `distance` with a middle `lookUp` showed both.
-- **A park photo's time can say which way a monument faces.** The open photos of King Taksin's monument were taken in the morning and show its front against the sun, so it faces about north.
 - **Make a paved square in front of a landmark only a little higher than the ground.** From the opening view a thick one looked fine, but its edge was a wall for someone who starts walking there.
