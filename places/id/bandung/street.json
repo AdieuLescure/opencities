@@ -2722,7 +2722,7 @@
 {"id":"w1059410362","name":"Bank Muamalat","kind":"bank","at":[-6.90491,107.62154],"hours":"Mo-Fr 09:00-14:00"},
 {"id":"w1059574583","name":"BNI","kind":"bank","at":[-6.89455,107.61649],"hours":"Mo-Fr 08:00-15:00"},
 {"id":"w1059592565","name":"Bank BTN","kind":"bank","at":[-6.9272,107.58623],"hours":"Mo-Fr 08:00-15:00"},
-{"id":"w1059592566","name":"Bank BCA I whatsapp 087788067328","kind":"bank","at":[-6.93329,107.59002],"hours":"Mo-Fr 08:00-15:00"},
+{"id":"w1059592566","name":"Bank BCA","kind":"bank","at":[-6.93329,107.59002],"hours":"Mo-Fr 08:00-15:00"},
 {"id":"w1059592567","name":"Bank Mega","kind":"bank","at":[-6.93312,107.58989],"hours":"Mo-Fr 08:00-15:00"},
 {"id":"w1059592568","name":"Maybank","kind":"bank","at":[-6.93469,107.58987],"hours":"Mo-Fr 08:00-15:00"},
 {"id":"w1059612444","name":"Indomaret","kind":"convenience","at":[-6.88858,107.61877],"website":"https://www.klikindomaret.com/","hours":"Mo-Su 07:00-22:00"},
