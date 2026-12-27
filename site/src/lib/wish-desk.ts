@@ -65,7 +65,7 @@ let week: { at: number; places: Listed[]; people: string[]; wanted: { city: stri
 async function weekNow({ store, now }: Pick<Desk, "store" | "now">) {
   if (week && now() - week.at < 3_600_000) return week;
   const pulls: Pull[] = [];
-  for (let page = 1; page <= 4; page++) { const more = await github<Pull[]>(`pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`, { cache: "no-store" }).catch(() => []); pulls.push(...more); if (more.length < 100) break; }
+  for (let page = 1; page <= 4; page++) { const more = await github<Pull[]>(`pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`, { cache: "no-store" }); pulls.push(...more); if (more.length < 100) break; }
   return week = { at: now(), places: newPlaces(await read<Listed[]>("index.json"), now()), people: topPeople(pulls, now(), REPO.split("/").at(-2)!), wanted: await wanted({ store }, 5) };
 }
 async function weekIn(language: string): Promise<Week> {
@@ -85,7 +85,8 @@ export async function round(d: Desk) {
   // On Mondays from 14:00 UTC, and later in the week for whoever is left. Off until the site's owner turns it on.
   let cards = 0;
   if (process.env.WEEKLY_POSTCARD === "1" && (d.now() - 4 * 86_400_000) % (7 * 86_400_000) >= 14 * 3_600_000) {
-    const { places } = await weekNow(d);
+    // When GitHub doesn't answer, a later round tries again, so no postcard goes out without its thank-you.
+    const places = await weekNow(d).then((w) => w.places, () => []);
     // A week without a new place has no postcard.
     if (places.length) cards = await postcards(d, { city: places[0].id, go: `${d.site}${pathOf(places[0].id)}` });
   }
