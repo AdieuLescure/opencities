@@ -26,6 +26,9 @@ test("in Kyoto the halls of temples and shrines are wood under a hipped roof", (
     assert.match(hall[6], /^#[0-9a-f]{6}$/);
     assert.match(hall[7], /^#[0-9a-f]{6}$/);
   }
+  const buddhist = { building: "shrine", religion: "buddhist" };
+  smoked(buddhist, box(24, 18));
+  assert.equal(buddhist.building, "temple");
   // A roof that the map knows stays.
   assert.equal(built({ building: "temple", height: "15", "roof:shape": "gabled" }, box(24, 18))[2], 3);
 });

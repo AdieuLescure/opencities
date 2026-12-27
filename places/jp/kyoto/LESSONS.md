@@ -9,3 +9,4 @@
 - **Kiyomizu-dera's model counts from the hall's floor.** Its south half and the stage stand on posts that go 16 m below that, so they always reach the slope.
 - **The ground survey ends at the city's border.** The builder reads a gap in it as water, so the hills in the east dropped 300 m, and the shadows of the trees along that cliff stood in the sky as gray stripes. `filled` puts the world's heights there and mixes the two along the seam.
 - **Measured heights of small halls catch the treetops.** A shed of 40 m² at Kiyomizu-dera came out 20 m tall. `plausible` leaves such heights out inside the temple grounds, and the builder's estimate takes over.
+- **Mappers call some Buddhist halls shrines.** Kiyomizu-dera's main hall was one, and its card said so. `smoked` calls them temples.

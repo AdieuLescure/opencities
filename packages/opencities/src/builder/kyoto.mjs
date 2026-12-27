@@ -65,6 +65,8 @@ export const plausible = (list) => list.filter((q) => !q.m || !inGrounds(q.ring[
 /** The roof of a building that the map has no roof for. Halls of temples and shrines are wood under a tall hipped roof, and low houses have a tiled gable. Taller and larger buildings are concrete, so they stay flat. */
 export function smoked(tags, line, id = 0) {
   if (!tags.building || line.length < 4) return null;
+  // Mappers called some Buddhist halls shrines, Kiyomizu-dera's too. In English those are temples.
+  if (tags.building === "shrine" && tags.religion === "buddhist") tags.building = "temple";
   const { size, full, wide } = formOf(line), color = SMOKED[(id * 7919) % SMOKED.length], given = tags["roof:shape"] || tags["roof:material"] || tags["roof:colour"], plain = /^(yes|house|detached|residential|terrace|semidetached_house)$/.test(tags.building);
   if (/^(temple|shrine|gatehouse|pagoda)$/.test(tags.building) || (plain && size < 3000 && inGrounds(line[0]))) {
     tags["building:colour"] ??= WOOD[(id * 7919) % WOOD.length];
