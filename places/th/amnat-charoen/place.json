@@ -74,39 +74,11 @@
     "rise": -0.1
   },
   "landmarks": [
-    {
-      "id": "n13001795506",
-      "name": "Phra Mongkhon Ming Mueang",
-      "names": {
-        "th": "พระมงคลมิ่งเมือง"
-      }
-    },
-    {
-      "id": "w707281256",
-      "name": "Amnat Charoen City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองอำนาจเจริญ"
-      }
-    },
-    {
-      "id": "w484304649",
-      "name": "Wat Samran Niwet",
-      "wikidata": "Q114856263",
-      "names": {
-        "th": "วัดสำราญนิเวศ"
-      }
-    },
-    {
-      "id": "w1585414965",
-      "name": "Amnat Charoen Clock Tower",
-      "names": {
-        "th": "หอนาฬิกาอำนาจเจริญ"
-      }
-    },
-    {
-      "id": "w856639540",
-      "name": "Wat Si Bun Yuen"
-    }
+    {"id":"n13001795506","name":"Phra Mongkhon Ming Mueang","names":{"th":"พระมงคลมิ่งเมือง"}},
+    {"id":"w707281256","name":"Amnat Charoen City Pillar Shrine","names":{"th":"ศาลหลักเมืองอำนาจเจริญ"}},
+    {"id":"w484304649","name":"Wat Samran Niwet","wikidata":"Q114856263","names":{"th":"วัดสำราญนิเวศ"}},
+    {"id":"w1585414965","name":"Amnat Charoen Clock Tower","names":{"th":"หอนาฬิกาอำนาจเจริญ"}},
+    {"id":"w856639540","name":"Wat Si Bun Yuen"}
   ],
   "sources": [
     {
