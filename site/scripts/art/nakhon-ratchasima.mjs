@@ -140,123 +140,47 @@ function drawGate() {
   return g;
 }
 
-/** The tower of the mall, made to look like a flight control tower. Sizes are read from the operator's own drawing, 110 m from the ground to the tip. */
+// The tower, the hall and the shrine are modern, so they get simple shapes: only their main parts, as plain forms in plain colors.
+
+/** A plain roof with two slopes, its ridge along x, and closed ends. */
+function plainRoof(g, m, x0, x1, half, low, high) {
+  const a = [[x0, low, half], [x1, low, half], [x1, low, -half], [x0, low, -half]], [p, q] = [[x0, high, 0], [x1, high, 0]];
+  g.quad(m, a[0], a[1], q, p); g.quad(m, a[2], a[3], p, q); g.tri(m, a[1], a[2], q); g.tri(m, a[3], a[0], p); g.quad(m, a[3], a[2], a[1], a[0]);
+}
+
+/** The tower of the mall: a round shaft, a wider round top, a cap and a mast, 110 m from the ground to the tip. */
 function drawTower() {
-  const g = shape(), CLAD = "metal #c7cbd0", TRIM = "metal #a9aeb5", GLASS = "glass #5d7788", N = 48;
-  // The shaft narrows to a waist and widens again.
-  const width = (y) => along([[-1.5, 8.1], [5, 7.9], [12, 7.2], [19, 6.75], [30, 6.25], [40, 6.05], [47, 6.1], [55, 6.6], [66, 7.7], [75.6, 8.4]], y);
-  for (let i = 0; i < 24; i++) { const a = -1.5 + i * 3.2125, b = a + 3.2125; turned(g, CLAD, [[a, width(a)], [b - 0.12, width(b - 0.12)]], N); turned(g, TRIM, [[b - 0.12, width(b) - 0.1], [b, width(b) - 0.1]], N); }
-  turned(g, TRIM, [[75.6, 6.2], [77.7, 6.4]], N);
-  // The lower deck, and the wide one above it. Both lean out.
-  const deck = (y0, r0, y1, r1, n) => { turned(g, GLASS, [[y0, r0], [y1, r1]], N); for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI, p = (r, y) => [cos(a) * r, y, sin(a) * r]; g.bar(CLAD, p(r0 + 0.05, y0), p(r1 + 0.05, y1), 0.28); } };
-  deck(77.7, 7.8, 81.5, 8.5, 24); turned(g, CLAD, [[77.5, 7.9], [77.9, 7.9]], N); turned(g, CLAD, [[81.4, 8.6], [81.8, 8.6]], N);
-  turned(g, TRIM, [[81.8, 7], [82.8, 7]], N);
-  deck(82.8, 9.7, 89.4, 11.8, 32); turned(g, CLAD, [[82.6, 9.8], [83, 9.8]], N); for (const [y, r] of [[85, 10.45], [87.2, 11.15]]) turned(g, CLAD, [[y - 0.12, r + 0.1], [y + 0.12, r + 0.1]], N);
-  turned(g, CLAD, [[89.4, 12], [90.6, 12.1]], N); deck(90.6, 11.9, 91.8, 12.1, 32); turned(g, CLAD, [[91.8, 12.4], [92.2, 12.4]], N);
-  deck(92.2, 12, 93.8, 12.6, 36); turned(g, CLAD, [[93.8, 12.9], [94.4, 12.9]], N);
-  // The open edge of the roof, a round cap and the mast.
-  for (let i = 0; i < 48; i++) { const a = (i / 48) * 2 * PI, b = ((i + 1) / 48) * 2 * PI; g.bar(TRIM, [cos(a) * 12.9, 94.4, sin(a) * 12.9], [cos(a) * 13.4, 95.7, sin(a) * 13.4], 0.12); g.bar(TRIM, [cos(a) * 13.4, 95.7, sin(a) * 13.4], [cos(b) * 13.4, 95.7, sin(b) * 13.4], 0.16); }
-  deck(94.4, 6.9, 99.3, 7.5, 20); turned(g, CLAD, [[99.3, 7.7], [99.7, 7.7]], N);
-  turned(g, TRIM, [[99.7, 1.8], [102, 1.8]], 24); turned(g, TRIM, [[102, 0.6], [104.8, 0.6]], 12); g.bar("metal #e4e6e8", [0, 104.8, 0], [0, 110, 0], 0.28);
-  // Colored lights ring the shaft after dark.
-  for (const [y, c] of [[28, "#f0c94a"], [38, "#58b8c9"], [48, "#3aa6c4"], [58, "#e0588c"], [68, "#e58bb0"]]) turned(g, `lamp ${c}`, [[y, width(y) + 0.06], [y + 0.35, width(y) + 0.06]], N);
+  const g = shape(), GRAY = "paint #c7cbd0", BLUE = "paint #8d9aa5";
+  turned(g, GRAY, [[-1.5, 7], [77.7, 7]], 32); turned(g, BLUE, [[77.7, 11.5], [94.4, 11.5]], 32);
+  turned(g, GRAY, [[94.4, 7], [99.7, 7]], 32); turned(g, GRAY, [[99.7, 0.6], [110, 0.6]], 12);
   return g;
 }
 
-/** The hall of Wat Sala Loi, like a boat with its high end to the west. Its long south side is drawn toward the south. */
+/** The hall of Wat Sala Loi: a base, four walls and one roof. */
 function drawHall() {
-  const g = shape(), TILE = "slate #b8683a", DARK = "paint #3b2c25", BRICK = "brick #6b3524", GRAY = "concrete #a49c90", RED = "paint #b52f38", GLASS = "glass #26303a";
-  g.skin(GRAY, [[-1.5, 13, 5.3], [1.5, 12.9, 5.2], [1.75, 13.1, 5.4], [2.1, 12.6, 4.9]].map(([y, a, b]) => rect(0, 0, a * 2, b * 2, y)));
-  // Brick walls with dark posts, and four pointed bay windows on each side.
-  block(g, BRICK, -8.1, 7.9, 2.1, 8.9, -4.1, 4.1);
-  for (const s of [0, 180]) {
-    const h = shape();
-    for (const x of [-8, -4.7, -1.8, 1.1, 4.5, 7.8]) { const q = s ? -x : x; block(h, GRAY, q - 0.17, q + 0.17, 2.1, 8.4, 4.1, 4.3); }
-    for (const x of [-6.4, -3.2, -0.3, 2.9]) {
-      const q = s ? -x : x, at = (list) => list.map(([a, b]) => [q + a, b]);
-      plate(h, WHITE, at([[-0.88, 3], [0.88, 3], [0.88, 5.5], [0, 6.5], [-0.88, 5.5]]), 4.75, 0.65);
-      plate(h, "paint #cfc9bd", at([[-0.72, 3.15], [0.72, 3.15], [0.72, 5.42], [0, 6.25], [-0.72, 5.42]]), 4.78, 0.03);
-      plate(h, GLASS, at([[-0.6, 3.2], [0.6, 3.2], [0.6, 4.95], [0, 5.35], [-0.6, 4.95]]), 4.81, 0.03); block(h, WHITE, q - 0.03, q + 0.03, 3.2, 5.3, 4.8, 4.85);
-      block(h, WHITE, q - 0.68, q + 0.68, 2.1, 3, 4.1, 4.35); for (const d of [-0.78, 0.78]) h.bar(DARK, [q + d, 2.6, 4.15], [q + d, 3, 4.7], 0.12);
-    }
-    // White flutes with tall windows at the west end.
-    for (let i = 0; i < 5; i++) { const x = -11.9 + i * 0.86, q = s ? -x : x; h.skin(WHITE, [2.1, 8.2].map((y) => (s ? [[q - 0.43, y, 3.8], [q + 0.43, y, 4.05], [q + 0.43, y, 3.2], [q - 0.43, y, 3.2]] : [[q - 0.43, y, 4.05], [q + 0.43, y, 3.8], [q + 0.43, y, 3.2], [q - 0.43, y, 3.2]])), { base: true }); if (i > 0 && i < 4) plate(h, GLASS, [[q - 0.2, 3.1], [q + 0.2, 3.1], [q + 0.2, 7.5], [q - 0.2, 7.5]], 4.06, 0.12); }
-    // A fence of red lotus buds.
-    for (let x = -8.5; x < 11.5; x += 1.12) { const q = s ? -x : x; h.skin(RED, [[0.35, 0.18], [0.85, 0.52], [1.15, 0.5], [1.75, 0.02]].map(([y, r]) => round(r, y, 6, q, 7)), { base: true }); }
-    block(h, WHITE, s ? -11.6 : -9, s ? 9 : 11.6, -1.5, 0.36, 6.6, 7.4);
-    for (const x of [-0.8]) { const q = s ? -x : x; h.skin(WHITE, [[1, 0.3], [1.35, 0.42], [1.8, 0.4], [2.7, 0.02]].map(([y, r]) => round(r, y, 10, q, 6)), { base: true }); block(h, "paint #c9b98f", q - 0.4, q + 0.4, -1.5, 1, 5.6, 6.4); }
-    h.turn(s); for (const [m, p] of h.sets) { if (!g.sets.has(m)) g.sets.set(m, []); const to = g.sets.get(m); for (const v of p) to.push(v); }
-  }
-  block(g, BRICK, -12.4, -12, 2.1, 8.8, -3.9, 3.9);
-  // The open porch at the east end.
-  for (const x of [10.6, 12.2]) for (const z of [-3.9, 3.9]) block(g, DARK, x - 0.2, x + 0.2, 2.1, 7.4, z - 0.2, z + 0.2);
-  for (const z of [-4.1, 4.1]) { block(g, BRICK, 7.9, 12.5, 2.1, 2.7, z - 0.12, z + 0.12); for (let x = 8.2; x < 12.4; x += 0.3) block(g, DARK, x - 0.04, x + 0.04, 2.7, 3.15, z - 0.04, z + 0.04); }
-  block(g, WHITE, 7.9, 12.4, 7.2, 7.35, -4, 4);
-  for (let i = 0; i < 6; i++) block(g, GRAY, 12.6 + i * 0.32, 12.92 + i * 0.32, -1.5, 1.85 - i * 0.32, -2, 2);
-  // Roofs in two steps, highest at the west, with a ridge that sags like a rope.
-  const t = (x, a, b) => (x - a) / (b - a), sag = (x, a, b, ya, yb, d) => { const k = t(x, a, b); return ya + (yb - ya) * k - d * 4 * k * (1 - k); };
-  for (const [a, b, eaveA, eaveB, ridgeA, ridgeB, dip] of [[-13, -7.9, 7.9, 7.5, 12.3, 11.9, 0.1], [-8.5, 8.2, 8.3, 7.8, 14, 11.5, 0.45], [7.8, 13, 7.2, 7.3, 10.3, 10.5, 0.1]]) {
-    const eave = (x) => sag(x, a, b, eaveA, eaveB, dip * 0.4), ridge = (x) => sag(x, a, b, ridgeA, ridgeB, dip);
-    pitch(g, TILE, DARK, a, b, (x) => [eave(x), 5.4], (x) => [eave(x) + 1.05, 3.7], 8);
-    pitch(g, TILE, DARK, a, b, (x) => [eave(x) + 1.35, 4], (x) => [ridge(x), 0], 8);
-    pitch(g, DARK, DARK, a + 0.05, b - 0.05, (x) => [eave(x) + 0.98, 3.75], (x) => [eave(x) + 1.35, 3.72], 8);
-    for (const [x, s] of [[a, -1], [b, 1]]) {
-      const inner = x - s * 0.35, p = [[eave(x) - 0.1, 4.6], [eave(x) + 1.2, 3.6], [ridge(x) - 0.15, 0]].map(([y, z]) => [[inner, y, z], [inner, y, -z]]);
-      for (const f of [[p[0][0], p[0][1], p[1][1]], [p[0][0], p[1][1], p[1][0]], [p[1][0], p[1][1], p[2][0]]]) { g.tri(s < 0 ? BRICK : DARK, ...f); g.tri(s < 0 ? BRICK : DARK, ...[...f].reverse()); }
-      for (const z of [-1, 1]) { g.bar(DARK, [x, eave(x) + 0.05, 5.45 * z], [x, eave(x) + 1.1, 3.7 * z], 0.2, 0.3); g.bar(DARK, [x, eave(x) + 1.4, 4.05 * z], [x, ridge(x) + 0.05, 0], 0.2, 0.3); }
-      if ((a < -8.6 && s > 0) || (b > 9 && s < 0)) continue;
-      const line = [[-0.3, -0.05, 0.36], [0.6, 0.2, 0.34], [1.2, 0.55, 0.22], [1.65, 0.95, 0.05]]; for (let i = 0; i + 1 < line.length; i++) g.bar(DARK, [x + s * line[i][0], ridge(x) + line[i][1], 0], [x + s * line[i + 1][0], ridge(x) + line[i + 1][1], 0], line[i][2]);
-    }
-  }
+  const g = shape();
+  block(g, "paint #a49c90", -13, 13, -1.5, 2.1, -5.3, 5.3); block(g, "paint #6b3524", -12, 12, 2.1, 8, -4.1, 4.1);
+  plainRoof(g, "paint #b8683a", -13, 13, 5.4, 7.9, 14.5);
   return g;
 }
 
-/** The shrine is a cross of pink pillars under white gables. All four sides are drawn alike. */
+/** The shrine: a base and walls in the shape of a cross, and two roofs that cross. */
 function drawShrine() {
-  const g = shape(), PINK = "stone #c08b8c", LOW = "stone #b3796c", TILE = "slate #c06a2b", EDGE = "slate #2f6b4a", DARK = "paint #4a1f1c", RED = "paint #a8261f";
+  const g = shape(), PINK = "paint #c08b8c", ROOF = "paint #c06a2b";
   const cross = (m, a, b, y0, y1) => { block(g, m, -a, a, y0, y1, -b, b); block(g, m, -b, b, y0, y1, -a, a); };
-  cross(LOW, 2.9, 4.5, -1.5, 0.25); cross(LOW, 2.7, 4.3, 0.25, 0.6);
-  block(g, DARK, -1.7, 1.7, 0.6, 3.7, -1.7, 1.7);
-  cross(WHITE, 2.75, 4.35, 3.6, 3.8); cross(WHITE, 2.95, 4.6, 3.8, 4.1);
-  sides(g, (s) => {
-    for (const [x, z] of [[-2.35, 3.95], [2.35, 3.95], [-2.35, 2.35], [2.35, 2.35], [-1, 3.95], [1, 3.95]]) {
-      s.box(PINK, x, z, 0.5, 0.5, 0.6, 3.62);
-      for (const d of [-1, 1]) s.bar(GOLD, [x + d * 0.2, 2.9, z + 0.28], [x + d * 0.5, 3.6, z + 0.5], 0.1);
-    }
-    // A low wall with red panels on both sides of the steps, a red cloth, lanterns and white globes.
-    for (const d of [-1, 1]) { const a = d < 0 ? -2.3 : 1, b = a + 1.3; block(s, LOW, a, b, 0.6, 1.3, 3.85, 4.05); block(s, RED, a + 0.3, b - 0.3, 0.75, 1.15, 3.83, 4.08); turned(s, "paint #c9312a", [[2.75, 0.1], [2.85, 0.24], [3.1, 0.27], [3.3, 0.22], [3.38, 0.1]], 12, d * 1.65, 4.2); turned(s, LAMP, [[3.05, 0.03], [3.12, 0.14], [3.25, 0.17], [3.38, 0.12], [3.45, 0.02]], 10, d * 2.35, 4.45); }
-    block(s, RED, -0.8, 0.8, 3.05, 3.55, 3.7, 3.76);
-    for (let i = 0; i < 3; i++) block(s, LOW, -0.9, 0.9, -1.5, 0.45 - i * 0.17, 4.3 + i * 0.3, 4.6 + i * 0.3);
-    // A short roof across the front, under the gable.
-    const hip = (m, k, y) => { const a = [[-3 + k, 4.12 + y + k * 0.4, 4.7 - k * 0.6], [3 - k, 4.12 + y + k * 0.4, 4.7 - k * 0.6], [2.45 - k * 0.8, 4.75 + y - k * 0.3, 3.75 + k * 0.4], [-2.45 + k * 0.8, 4.75 + y - k * 0.3, 3.75 + k * 0.4]]; s.quad(m, ...a); };
-    hip(EDGE, 0, 0); hip(TILE, 0.28, 0.03); block(s, WHITE, -2.5, 2.5, 4.1, 4.95, 0.5, 3.75);
-    // Two gables, one behind and above the other.
-    for (const [out, half, eave, top] of [[4, 2.5, 4.9, 7.2], [2.6, 2.7, 5.4, 8.1]]) {
-      for (const d of [-1, 1]) {
-        const slope = (m, k, y) => { const q = [[d * (half - k * 0.75), eave + y + k * 0.85, out - k], [d * (half - k * 0.75), eave + y + k * 0.85, 0.3], [d * k * 0.6, top + y - k * 0.6, 0.3], [d * k * 0.6, top + y - k * 0.6, out - k]]; s.quad(m, ...(d > 0 ? q : q.reverse())); };
-        slope(EDGE, 0, 0); slope(TILE, 0.3, 0.03);
-        s.bar(WHITE, [d * half, eave + 0.05, out], [0, top + 0.1, out], 0.3, 0.34);
-        for (let i = 0; i < 9; i++) { const k = (i + 0.5) / 9, x = d * half * (1 - k), y = eave + (top - eave) * k; s.tri(WHITE, [x - 0.14, y + 0.15, out], [x + 0.14, y + 0.15, out], [x + d * 0.12, y + 0.55, out]); s.tri(WHITE, [x + 0.14, y + 0.15, out], [x - 0.14, y + 0.15, out], [x + d * 0.12, y + 0.55, out]); }
-        s.skin(WHITE, [[0, 0.2], [0.5, 0.17], [1.1, 0.09], [1.6, 0.01]].map(([y, r]) => rect(d * (half + 0.1 + y * 0.14), out, r * 2, r * 2, eave - 0.1 + y)), { base: true });
-      }
-      plate(s, WHITE, [[-half + 0.1, eave - 0.1], [half - 0.1, eave - 0.1], [0, top - 0.05]], out - 0.12, 0.1);
-      s.skin(WHITE, [[-0.1, 0.24], [0.5, 0.2], [1.1, 0.1], [1.7, 0.01]].map(([y, r]) => rect(0, out + y * 0.05, r * 2, r * 2, top + y)), { base: true });
-    }
-    // A dark figure in the gable.
-    plate(s, "paint #37302c", [[-0.22, 5.3], [0.22, 5.3], [0.22, 6], [0, 6.35], [-0.22, 6]], 4, 0.1); for (const x of [-0.75, 0.75]) plate(s, "paint #37302c", [[x - 0.12, 5.35], [x + 0.12, 5.35], [x, 5.65]], 3.95, 0.05);
-  });
-  turned(g, GOLD, [[7.6, 0.6], [8.2, 0.6], [8.3, 0.75], [8.6, 0.55], [9, 0.3], [9.5, 0.02]], 14);
+  cross("paint #b3796c", 2.9, 4.5, -1.5, 0.6); cross(PINK, 2.5, 4, 0.6, 4.1);
+  for (const turn of [0, 90]) { const r = shape(); plainRoof(r, ROOF, -4.6, 4.6, 3, 4.1, 9.5); r.turn(turn); for (const [m, p] of r.sets) { if (!g.sets.has(m)) g.sets.set(m, []); const to = g.sets.get(m); for (const v of p) to.push(v); } }
   return g;
 }
 
 const DRAWN = "Drawn in code by site/scripts/art/nakhon-ratchasima.mjs.", OSM = "https://www.openstreetmap.org/way/", SEEN = "openly licensed photos on Wikimedia Commons";
 /** `facing` is the compass direction of the front, from the outline on the map. A model is solid unless a road runs through it, so the gate brings the footpath along, at the height of the ground. */
 const ALL = {
-  monument: { draw: drawMonument, facing: 266, o: { id: "thao-suranari-monument", name: "Thao Suranari Monument", building: "w549315244", at: [14.97473, 102.098117], source: `${OSM}549315244`, notes: `${DRAWN} The terrace is the outline on the map. No published height was found that could be opened, so the statue, the pedestal, about 7.4 m in all, the shape and the colors are estimated from ${SEEN}.` } },
+  monument: { draw: drawMonument, facing: 266, o: { id: "thao-suranari-monument", name: "Thao Suranari Monument", building: "w549315244", at: [14.97473, 102.098117], source: `${OSM}549315244`, notes: `${DRAWN} The terrace is the outline on the map. No published height was found that could be opened, so the statue, the pedestal, about 7.4 m in all, the shape and the colors are estimated from ${SEEN}. The monument was opened on 15 January 1934. Its sculptor, Silpa Bhirasri, died in 1962 (https://en.wikipedia.org/wiki/Silpa_Bhirasri), and Phra Thewaphinimmit, who designed it with him, in 1942 (https://en.wikipedia.org/wiki/Thao_Suranari).` } },
   gate: { draw: drawGate, facing: 266, o: { id: "chum-phon-gate", name: "Chum Phon Gate", building: "w549315243", replaces: ["w1445754369"], at: [14.974746, 102.098336], road: { height: 17.05, width: 2.6, ends: [[14.974721, 102.098287], [14.974729, 102.098389]], along: [[14.974721, 102.098287, 16.85], [14.974725, 102.098338, 17.05], [14.974729, 102.098389, 17.3]] }, source: `${OSM}549315243`, notes: `${DRAWN} The length and width are the outline on the map. No published height was found. The height of about 13 m, the shape and the colors are estimated from ${SEEN}.` } },
-  tower: { draw: drawTower, facing: 180, o: { id: "terminal-21-korat-tower", name: "Terminal 21 Korat Tower", building: "n7196558957", at: [14.981118, 102.090024], source: "https://www.openstreetmap.org/node/7196558957", notes: `${DRAWN} The height of 110 m is from https://www.terminal21.co.th/korat/en/sky-deck-en/, taken as the height above the street with the mast. The widths are estimated from the proportions of the simple drawing on that page, and the colors are estimated.` } },
-  hall: { draw: drawHall, facing: 183.7, o: { id: "wat-sala-loi", name: "Wat Sala Loi", building: "w460464456", at: [14.980707, 102.117124], source: `${OSM}460464456`, notes: `${DRAWN} The length and width are the outline on the map. No published height was found. The height of about 15 m, the shape and the colors are estimated from ${SEEN}. The north side is drawn like the south.` } },
-  shrine: { draw: drawShrine, facing: 180, o: { id: "korat-city-pillar-shrine", name: "City Pillar Shrine", building: "w549397530", at: [14.974994, 102.106006], source: `${OSM}549397530`, notes: `${DRAWN} The plan is the outline on the map. No published height was found. The height of about 10 m, the shape and the colors are estimated from ${SEEN}. All four sides are drawn like the front.` } },
+  tower: { draw: drawTower, facing: 180, o: { id: "terminal-21-korat-tower", name: "Terminal 21 Korat Tower", building: "n7196558957", at: [14.981118, 102.090024], source: "https://www.openstreetmap.org/node/7196558957", notes: `${DRAWN} The height of 110 m is from https://www.terminal21.co.th/korat/en/sky-deck-en/, taken as the height above the street with the mast. A simple shape on purpose, because the tower is modern: only its main parts, as plain forms. Their widths and colors are estimated.` } },
+  hall: { draw: drawHall, facing: 183.7, o: { id: "wat-sala-loi", name: "Wat Sala Loi", building: "w460464456", at: [14.980707, 102.117124], source: `${OSM}460464456`, notes: `${DRAWN} The length and width are the outline on the map. No published height was found. The height of about 15 m and the colors are estimated from ${SEEN}. A simple shape on purpose, because the hall is modern: only a base, walls and a roof, as plain forms.` } },
+  shrine: { draw: drawShrine, facing: 180, o: { id: "korat-city-pillar-shrine", name: "City Pillar Shrine", building: "w549397530", at: [14.974994, 102.106006], source: `${OSM}549397530`, notes: `${DRAWN} The plan is the outline on the map. No published height was found. The height of about 10 m and the colors are estimated from ${SEEN}. A simple shape on purpose, because the shrine is modern: only a base, walls and two roofs, as plain forms.` } },
 };
 
 const [folder, by, only] = process.argv.slice(2);
