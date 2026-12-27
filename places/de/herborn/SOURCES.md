@@ -3,3 +3,9 @@
 These parts of the map are under other terms than the rest of the city data. See [DATA-LICENSE.md](../../../DATA-LICENSE.md).
 
 - **Herborn:** heights and roof shapes of buildings from the 3D building models (LoD2), the ground from the ground model (DGM1), trees from the surface model (DOM1), and aerial photos (DOP20), all from the [open data](https://hvbg.hessen.de/geoinformation/open-data) of Hesse's survey office, Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG). We matched them to the map and changed their format.
+
+We drew the landmarks' windows, colors and small parts by eye while looking at these photos. No part of a photo is in the map.
+
+- **Herborn Castle:** "Herborn - Schloss Vorderseite 3.JPG" by Kurt + Else Dietrich, CC BY-SA 3.0, and "Herborn - Schloss Rückseite.jpg" by Oliver Abels, CC BY 2.5, both on Wikimedia Commons.
+- **Herborn Town Hall:** "Herborn - Rathaus.jpg" by Oliver Abels (SBT), CC BY 2.5, on Wikimedia Commons.
+- **Leonhardsturm:** a [photo on the town's website](https://www.herborn.de/fileadmin/bilder/tourismus/stadtteile/herborn/neue_pforte.jpg), only looked at.
