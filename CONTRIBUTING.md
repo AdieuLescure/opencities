@@ -22,7 +22,7 @@ They help you decide what to add, and help us decide what to merge. The most imp
 
 1. **Automatic checks** look at the format, position, size and sources.
 2. **A person** looks at the result in 3D. Small mistakes don't hold it up, because anyone can fix them later.
-   - **Small changes to one place merge by themselves,** such as a building, a bridge or a shop, as soon as the checks and Claude's review pass. We look at some of them afterwards. A person always looks at your first contribution first. [The exact rules](docs/reviewing.md#small-changes-merge-by-themselves)
+   - **Small changes to one place merge by themselves,** such as a building, a bridge or a shop, as soon as the checks and Claude's review pass. That goes for your first contribution too. We look at some of them afterwards. [The exact rules](docs/reviewing.md#small-changes-merge-by-themselves)
    - **Claude, an AI, reads every new version** and comments only when something is unclear or has to change. Fix it, and it reads the new version by itself. If it is wrong, say so in a comment, and a person decides
 3. Once it is merged, it goes live on opencities.dev, and your GitHub username goes on the contributors page.
 

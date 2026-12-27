@@ -7,7 +7,7 @@ import test from "node:test";
 import { joinMain, looksAfter, reasonFor, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
-const good = { draft: false, conflicts: false, knownAuthor: true, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
+const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
 const why = (more) => reasonFor({ ...good, ...more });
 
 test("a small change to one place goes in by itself", () => assert.equal(why({}), null));
@@ -39,9 +39,8 @@ test("Claude has to pass it too", () => {
   assert.match(why({ review: "FAILURE" }), /found something/);
   for (const review of [undefined, "PENDING", "ERROR"]) assert.match(why({ review }), /hasn't passed it/);
 });
-test("drafts, newcomers, held ones and ones that a person started wait", () => {
+test("drafts, held ones and ones that a person started wait", () => {
   assert.match(why({ draft: true }), /draft/);
-  assert.match(why({ knownAuthor: false }), /first/);
   assert.match(why({ labels: ["hold"] }), /hold/);
   assert.match(why({ touched: "Grimnoth" }), /Grimnoth/);
   assert.match(why({ conflicts: true }), /cleanly/);

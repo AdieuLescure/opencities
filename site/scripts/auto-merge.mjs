@@ -17,9 +17,8 @@ const OWNER = REPO.split("/")[0], MOST = 40, BYTES = 2_000_000, CHECKS = ["place
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 
 /** Why a person has to look at this pull request first, or null when it can go in by itself. `files` have a path, change, mode and text. */
-export function reasonFor({ draft, conflicts, knownAuthor, labels, touched, checks, review, files }) {
+export function reasonFor({ draft, conflicts, labels, touched, checks, review, files }) {
   if (draft) return "it is a draft";
-  if (!knownAuthor) return "it is the contributor's first one";
   if (labels.includes("hold")) return "it has the label hold";
   if (touched) return `${touched} has started on it`;
   if (!files.length || files.length > MOST) return `it changes ${files.length} files`;
@@ -48,7 +47,7 @@ export const looksAfter = (number, before) => before < 2 || number % 5 === 0;
 export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes("taken-back")).length >= 2;
 
 const names = (list) => (list?.nodes ?? []).map((l) => l.name);
-const FIELDS = `number title isDraft mergeable headRefOid authorAssociation author { login } labels(first: 20) { nodes { name } }
+const FIELDS = `number title isDraft mergeable headRefOid author { login } labels(first: 20) { nodes { name } }
   comments(last: 50) { nodes { author { login } authorAssociation } } reviews(last: 20) { nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes { ... on CheckRun { name conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } } } } } } }`;
@@ -126,7 +125,7 @@ async function main(go, now) {
     const { login } = pr.author, commit = pr.commits.nodes[0]?.commit, place = SMALL.exec(pr.files.nodes[0].path)[1];
     const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login);
     const why = commit?.oid !== pr.headRefOid ? "it has just changed" : !(await run("git", ["cat-file", "-e", `HEAD:places/${place}/place.json`])).ok ? "its place isn't on the map yet" : reasonFor({
-      draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", knownAuthor: /^(OWNER|MEMBER|COLLABORATOR|CONTRIBUTOR)$/.test(pr.authorAssociation), labels: names(pr.labels), touched: helper?.author?.login,
+      draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper?.author?.login,
       checks: (commit.statusCheckRollup?.contexts.nodes ?? []).filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug })), files: await readFiles(pr),
       // Only GitHub's own job may say so. See claude-review.mjs.
       review: commit.statusCheckRollup?.contexts.nodes.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
