@@ -135,80 +135,11 @@
     "rise": -0.2
   },
   "landmarks": [
-    {
-      "id": "r3541088",
-      "name": "Cathédrale Notre-Dame",
-      "names": {
-        "zh": "聖瑪麗教堂",
-        "es": "Catedral de Estrasburgo",
-        "fr": "Cathédrale Notre-Dame de Strasbourg",
-        "ja": "ストラスブール大聖堂",
-        "de": "Straßburger Münster",
-        "pt": "Catedral de Estrasburgo",
-        "it": "Cattedrale di Strasburgo",
-        "ko": "스트라스부르 대성당",
-        "hi": "स्त्रासबुर कैथेड्रल",
-        "pl": "Katedra Najświętszej Marii Panny w Strasburgu",
-        "ru": "Страсбургский собор",
-        "he": "קתדרלת שטרסבורג",
-        "fi": "Strasbourgin katedraali",
-        "ar": "كاتدرائية ستراسبورغ",
-        "id": "Katedral Strasbourg",
-        "tr": "Strazburg Notre Dame Katedrali",
-        "vi": "Nhà thờ lớn Strasbourg",
-        "th": "อาสนวิหารสทราซบูร์"
-      }
-    },
-    {
-      "id": "w40217747",
-      "name": "Barrage Vauban",
-      "wikidata": "Q2885001",
-      "names": {
-        "zh": "沃邦拦河坝",
-        "fr": "Barrage Vauban",
-        "ja": "バラージュ・ヴォーバン",
-        "it": "Barrage Vauban",
-        "hi": "बाराज वोबाँ"
-      }
-    },
-    {
-      "id": "r275451",
-      "name": "Parlement européen",
-      "names": {
-        "zh": "欧盟议会大厦",
-        "es": "Edificio Louise Weiss",
-        "fr": "Bâtiment Louise-Weiss",
-        "ja": "ルイーズ・ワイス",
-        "de": "Louise-Weiss-Gebäude",
-        "fi": "Louise Weiss",
-        "ar": "مقر البرلمان الأوروبي في ستراسبورغ"
-      }
-    },
-    {
-      "id": "w40457313",
-      "name": "Église Saint-Paul",
-      "names": {
-        "zh": "圣保罗教堂",
-        "es": "Iglesia San Pablo de Estrasburgo",
-        "fr": "Église Saint-Paul de Strasbourg",
-        "de": "Paulskirche",
-        "it": "Chiesa di San Paolo",
-        "hi": "सेंट पॉल्स चर्च, स्ट्रासबर्ग",
-        "ru": "Церковь Святого Павла"
-      }
-    },
-    {
-      "id": "r226986",
-      "name": "Palais du Rhin",
-      "names": {
-        "zh": "莱茵宫",
-        "fr": "Palais du Rhin",
-        "de": "Palais du Rhin",
-        "pt": "Palais du Rhin",
-        "it": "Palais du Rhin",
-        "hi": "पाले दु रैं"
-      }
-    }
+    {"id":"r3541088","name":"Cathédrale Notre-Dame","names":{"zh":"聖瑪麗教堂","es":"Catedral de Estrasburgo","fr":"Cathédrale Notre-Dame de Strasbourg","ja":"ストラスブール大聖堂","de":"Straßburger Münster","pt":"Catedral de Estrasburgo","it":"Cattedrale di Strasburgo","ko":"스트라스부르 대성당","hi":"स्त्रासबुर कैथेड्रल","pl":"Katedra Najświętszej Marii Panny w Strasburgu","ru":"Страсбургский собор","he":"קתדרלת שטרסבורג","fi":"Strasbourgin katedraali","ar":"كاتدرائية ستراسبورغ","id":"Katedral Strasbourg","tr":"Strazburg Notre Dame Katedrali","vi":"Nhà thờ lớn Strasbourg","th":"อาสนวิหารสทราซบูร์"}},
+    {"id":"w40217747","name":"Barrage Vauban","wikidata":"Q2885001","names":{"zh":"沃邦拦河坝","fr":"Barrage Vauban","ja":"バラージュ・ヴォーバン","it":"Barrage Vauban","hi":"बाराज वोबाँ"}},
+    {"id":"r275451","name":"Parlement européen","names":{"zh":"欧盟议会大厦","es":"Edificio Louise Weiss","fr":"Bâtiment Louise-Weiss","ja":"ルイーズ・ワイス","de":"Louise-Weiss-Gebäude","fi":"Louise Weiss","ar":"مقر البرلمان الأوروبي في ستراسبورغ"}},
+    {"id":"w40457313","name":"Église Saint-Paul","names":{"zh":"圣保罗教堂","es":"Iglesia San Pablo de Estrasburgo","fr":"Église Saint-Paul de Strasbourg","de":"Paulskirche","it":"Chiesa di San Paolo","hi":"सेंट पॉल्स चर्च, स्ट्रासबर्ग","ru":"Церковь Святого Павла"}},
+    {"id":"r226986","name":"Palais du Rhin","names":{"zh":"莱茵宫","fr":"Palais du Rhin","de":"Palais du Rhin","pt":"Palais du Rhin","it":"Palais du Rhin","hi":"पाले दु रैं"}}
   ],
   "sources": [
     {
