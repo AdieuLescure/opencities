@@ -3229,7 +3229,7 @@
 "r1207312":{"name":"Pałac Pod Baranami","wikidata":"Q11814833","height":20},
 "r1260211":{"height":15.6,"wikidata":"Q30169748"},
 "r1540809":{"name":"Klasztor Augustianów Eremitów","height":12.4,"use":"monastery","website":"https://www.augustianie.pl/","wikidata":"Q30162273"},
-"r1558814":{"name":"Budynek S","height":18.4,"use":"office"},
+"r1558814":{"name":"Steelworks Administration, Building S","height":18.4,"use":"office"},
 "r1700493":{"height":25.1,"year":"1925","architect":"Adolf Szyszko-Bohusz","use":"commercial","wikidata":"Q68698942"},
 "r1700574":{"name":"Pałac Szaniawskich w Krakowie","height":20.1,"use":"house","wikidata":"Q48867331"},
 "r1723393":{"name":"Męskie Liceum Ogólnokształcące św. Bernarda OO Cystersów","height":13.5,"use":"school"},
@@ -3340,5 +3340,8 @@
 "w203558419":{"name":"Pond of Saint Stanislaus"},
 "w295295939":{"name":"Wawel Administration"},
 "n278057698":{"name":"Wawel Dragon"},
-"n1271926784":{"name":"Wanda Mound"}
+"n1271926784":{"name":"Wanda Mound"},
+"w172479251":{"name":"Plac Centralny, Nowa Huta"},
+"w172718708":{"name":"Aleja Róż, Nowa Huta"},
+"r1558815":{"name":"Steelworks Administration, Building Z"}
 }
