@@ -5,7 +5,6 @@
   "home.anyone": "Открыто всем",
   "home.contribute": "Внести вклад",
   "home.use": "Применить",
-  "home.new": "Новое сегодня: {place}",
   "home.explorers": "человек исследовали «Открытые города»",
   "home.contributors_one": "<b>{count} человек</b> внёс вклад",
   "home.contributors_few": "<b>{count} человека</b> внесли вклад",
