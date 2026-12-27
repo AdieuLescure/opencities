@@ -13,6 +13,8 @@ import { BEACHES, sandIn } from "./sand.mjs";
 import { clipLine } from "./shapes.mjs";
 import { readStreets } from "./streets.mjs";
 
+/** How far beside a covered bridge the roads next to it are looked for, in meters. */
+const BESIDE = 8;
 const pairs = (f) => Array.from({ length: f.length / 2 }, (_, i) => [f[i * 2], f[i * 2 + 1]]);
 
 /** Reads beaches from a downloaded map file instead of asking the free service. */
@@ -39,7 +41,7 @@ export async function refreshRoads(folder, say = () => {}, read) {
   const all = paths ? found : await withClosed(found, ask, place.kind, p), ways = all.filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
   if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
   // Heights from a scan are better than worked out ones.
-  const old = scene.decks ?? [], seen = /scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : await scanned(citySurface, place, scene, p, say);
+  const old = scene.decks ?? [], seen = /scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : await scanned(citySurface, place, scene, p, say, ways);
   const { roads, decks, banks, posts, deckPaths, oneWay, counts } = roadsOf(ways, scene, p, { known, seen, along: heightsAlong(models, p), held: heldBy(models, p) }), thin = old.map((d, i) => [d, scene.deckColors?.[i] ?? ""]).filter(([d]) => d[0] < 2);
   if (paths) platforms(decks, deckPaths, models);
   // Some places leave the color of a bridge with cables to the viewer, which knows it. An empty color here would paint over that.
@@ -58,9 +60,25 @@ export async function refreshRoads(folder, say = () => {}, read) {
 }
 
 /** The heights of bridges that a city's own scan saw from above, for `levels`, or undefined. */
-async function scanned(citySurface, { center }, { reach, hills }, p, say) {
+async function scanned(citySurface, { center }, { reach, hills }, p, say, ways) {
   const k = Math.round(reach * 1.05) * 2, a = p.from([-k, -k]), b = p.from([k, k]), top = await citySurface(center, [a.lat, a.lon, b.lat, b.lon], say).catch((e) => (say(`The scan of the bridges couldn't be read, so their heights are estimated: ${e.message}`), null)), low = hills?.low ?? 0;
-  return top ? (x, y) => { const q = p.from([x * 2, y * 2]), v = top(q.lat, q.lon); return v === undefined ? null : v - low; } : undefined;
+  if (!top) return undefined;
+  const ground = groundFrom(hills), up = (x, y) => { const q = p.from([x * 2, y * 2]), v = top(q.lat, q.lon); return v === undefined ? null : v - low; };
+  return underCover(ways, p, up, (x, y) => ground([x * 2, y * 2]));
+}
+
+/** On a bridge with something over it, such as the path below the metro of the Pont de Bir-Hakeim, a scan sees only the roof. Its road is as high as the ones on both sides of it, or unknown without them. */
+export function underCover(ways, p, up, ground = () => 0) {
+  const roofed = ways.filter((w) => w.tags.covered === "yes" && w.tags.bridge && w.tags.bridge !== "no").flatMap((w) => { const l = w.geometry.filter(Boolean).map((q) => p.to(q).map((v) => v / 2)); return l.slice(1).map((q, i) => [l[i], q]); });
+  return (x, y) => {
+    for (const [[a, b], [c, d]] of roofed) {
+      const dx = c - a, dy = d - b, long = Math.hypot(dx, dy) || 1, t = Math.max(0, Math.min(1, ((x - a) * dx + (y - b) * dy) / long ** 2));
+      if (Math.hypot(a + dx * t - x, b + dy * t - y) > 2) continue;
+      const [left, right] = [BESIDE, -BESIDE].map((o) => { const e = x - (dy / long) * o, n = y + (dx / long) * o, v = up(e, n); return v !== null && v > ground(e, n) + 2 ? v : null; });
+      return left !== null && right !== null && Math.abs(left - right) < 1.5 ? Math.min(left, right) : null;
+    }
+    return up(x, y);
+  };
 }
 
 /** A scene's roads from the map's ways. */

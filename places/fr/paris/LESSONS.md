@@ -7,3 +7,4 @@
 - **The bare ground of the scan has no bridges, and lacks part of the street behind each one.** The script gives those streets the height that the surface scan shows where the bridge starts. Otherwise there is a dip in front of every bridge.
 - **Make it again in this order:** `seine-ground.mjs`, then `npm run roads`, then `npm run trains`, each with `--extract` and a map file of Paris from BBBike. After them come the scripts of whatever stands on the ground.
 - **Count the bridges before and after `npm run roads`,** and look at the river from above. It used to leave out the bridges closed to cars, such as the Pont des Arts and the Pont d'Iéna.
+- **A scan from above sees the metro, not the path below it.** On the Pont de Bir-Hakeim that path stood 7 m too high. `npm run roads` now gives a bridge that the map calls `covered` the height of the roads beside it.
