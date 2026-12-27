@@ -1106,7 +1106,7 @@
 "w153238404":{"name":"Punkt Obsługi Przedsiębiorcy","height":11.1,"use":"office","website":"https://www.bip.krakow.pl/?mmi=479"},
 "w153723637":{"name":"Pawilon H","height":8.6,"use":"warehouse"},
 "w153913108":{"name":"Kolegium Ojców Jezuitów","height":10.5,"use":"residential"},
-"w153942974":{"name":"Juliusz Słowacki Theatre","height":25.5,"use":"theatre","website":"https://teatrwkrakowie.pl/","wikidata":"Q3527492"},
+"w153942974":{"name":"Juliusz Słowacki Theatre","use":"theatre","website":"https://teatrwkrakowie.pl/","wikidata":"Q3527492"},
 "w153988919":{"name":"Medicina2000","height":18.3,"use":"apartments","website":"https://medicina2000.pl/"},
 "w154041570":{"height":9.8,"year":"2019"},
 "w154060272":{"name":"Dom Dziecka imienia Jana Brzechwy","height":10.8,"use":"residential"},
