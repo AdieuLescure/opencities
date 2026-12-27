@@ -1,4 +1,4 @@
-// Open Robotics on Gazebo Fuel (CC0), prepared by Danno Mayer's Jetpack City (MIT). See DATA-LICENSE.md.
+// Vehicles by Open Robotics (CC BY 3.0), prepared by Danno Mayer's Jetpack City (MIT). See DATA-LICENSE.md.
 import * as THREE from "three";
 import { KINDS, type Kind } from "../fleet-kinds.ts";
 import type { VehicleSpot } from "../lanes.ts";

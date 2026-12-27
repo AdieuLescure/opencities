@@ -27,7 +27,7 @@ A place with sources of its own lists them in `SOURCES.md` in its folder, such a
 - **Laser scans and US ground heights:** US Geological Survey, public domain.
 - **Ground heights in places made with `npm run new`:** [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), which combines several open sources.
 - **Landmark shapes** in San Francisco, Chicago, London, Itahari and Singapore come from the five MIT projects below, changed to fit this map.
-- **Street traffic:** Hatchback, Prius Hybrid, Pickup, SUV and Bus by Open Robotics on [Gazebo Fuel](https://app.gazebosim.org/fuel), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), prepared by Danno Mayer's Jetpack City (MIT).
+- **Street traffic:** Hatchback, Prius Hybrid, Pickup, SUV and Bus by Nate Koenig and Ian Chen of Open Robotics, from the [Gazebo model database](https://github.com/osrf/gazebo_models), Copyright 2012 Nathan Koenig, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Danno Mayer's Jetpack City (MIT) rounded them off, repainted them and removed the badges. OpenCities gave the saloon and the SUV plainer fronts. Jetpack City lists the same models as CC0 on [Gazebo Fuel](https://app.gazebosim.org/fuel).
 
 ## Jetpack City (github.com/dannomayernotabot/jetpack-city)
 
