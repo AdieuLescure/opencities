@@ -18511,7 +18511,7 @@
 "w632704373":{"name":"Gloucester House","use":"apartments"},
 "w633034128":{"name":"Royal Aeronautical Society","use":"association","website":"https://www.aerosociety.com/","wikidata":"Q2170942","height":21},
 "w633249239":{"name":"Medina House"},
-"w633369346":{"name":"Covent Garden Market","height":10.8,"use":"retail","website":"https://www.coventgarden.london/shop/markets/","wikidata":"Q10460918"},
+"w633369346":{"name":"Covent Garden Market","use":"retail","website":"https://www.coventgarden.london/shop/markets/","wikidata":"Q10460918"},
 "w633678718":{"name":"Park Lodge","height":21,"use":"apartments"},
 "w633852616":{"name":"Park Mansions","height":24.4,"use":"apartments"},
 "w633865298":{"name":"Paxton’s Head","use":"pub","website":"https://www.greeneking-pubs.co.uk/pubs/greater-london/paxtons-head/","wikidata":"Q17017445"},
