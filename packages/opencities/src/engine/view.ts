@@ -1520,11 +1520,14 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** Takes the headset off from the page. */
     unwear() { if (headset) takeOff(); },
     /** Draws a small map of the same city on a canvas while someone walks. A click on it takes them there. */
-    async map(canvas: HTMLCanvasElement, onGo?: () => void, /** Cities someone can go on to, named at the edge of the large map. */ next: { id: string; name: string; center: [number, number] }[] = [], /** Goes to another map: a city, or a spot past the edge of this one. */ onLeave?: (at: [lat: number, lon: number], city?: string) => void): Promise<SmallMap | null> {
+    async map(canvas: HTMLCanvasElement, onGo?: () => void, /** Cities someone can go on to, named at the edge of the large map. */ next: { id: string; name: string; center: [number, number] }[] = [], /** Goes to another map: a city, or a spot past the edge of this one. */ onLeave?: (at: [lat: number, lon: number], city?: string) => void, /** Someone chose the dot of another person. */ onPerson?: (id: string) => void): Promise<SmallMap | null> {
       const { smallMap } = await import("./explore/map.ts"), who = person;
       if (!who || gone()) return null;
       return smallMap(canvas, data, streaming ? walls : walls(), (b) => ({ name: edits.buildings[b]?.name ?? facts[b]?.name, known: Boolean(facts[b]?.wikidata) }), place.reach, {
         at: who.at, facing: who.facing,
+        // Whoever shares a ride with this person is where they are, so they need no dot.
+        others: () => (person === who && !gone() ? who.everybody().filter((o) => !o.mine) : []),
+        visit(id) { if (person === who && !gone()) onPerson?.(id); },
         leave(x, z, city) { if (person === who && !gone()) onLeave?.([place.center[0] - z / 111320, place.center[1] + x / (111320 * Math.cos((place.center[0] * Math.PI) / 180))], city); },
         go(x, z) {
           const go = () => {
@@ -1596,6 +1599,16 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     meet(id: string, avatar: string, { lat, lon, y, ...how }: Presence, car: string, name = "") {
       const [e, n] = flat([lat, lon]);
       person?.meet(id, avatar, { ...how, x: e / 2, y: y - zeroOf(data.hills, place), z: -n / 2 }, car, name);
+    },
+    /** Takes the person to someone else who is here, a few steps in front of them. */
+    async join(id: string) {
+      const who = person;
+      retryStreet = null;
+      const done = await who?.visit(id);
+      if (person !== who || gone()) return false;
+      wake();
+      if (done && !still) view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" });
+      return Boolean(done);
     },
     /** Puts the person on the street nearest to a spot, and turns them toward it if asked. */
     async visit(at: [lat: number, lon: number], look = false) {
