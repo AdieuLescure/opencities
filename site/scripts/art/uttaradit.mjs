@@ -95,7 +95,7 @@ const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring =
   const m = model([17.629695, 100.09627]), T = rad(-3), a = axis(m, [0, 0], T), TILE = "#a35a48";
   /** A wing from `u0` to `u1` along its own axis, two floors high. */
   const wing = (b, u0, u1, w, eave, ridge) => { b.box(u0, u1, -w, w, -2, eave + 0.4, WHITE); b.prism([[-w - 1.6, eave], [w + 1.6, eave], [0, ridge]], u0 - 0.8, u1 + 0.8, TILE, WHITE); };
-  wing(axis(m, spot2(a, 36, 0), T + PI / 2), -37.5, 37.5, 8.5, 7.8, 13.4); for (const s of [1, -1]) wing(axis(m, spot2(a, 0, s * 29.5), T), -46, 27.5, 7, 7.8, 12.4); wing(axis(m, spot2(a, -39, 0), T + PI / 2), -22, 22, 7, 7.8, 12.4);
+  wing(axis(m, spot2(a, 36, 0), T + PI / 2), -37.5, 37.5, 8.5, 7.8, 13.4); for (const s of [1, -1]) wing(axis(m, spot2(a, 0, s * 29.5), T), -46, 35, 7, 7.8, 12.4); wing(axis(m, spot2(a, -39, 0), T + PI / 2), -29, 29, 7, 7.8, 12.4);
   a.box(44, 52, -5.4, 5.4, -2, 7.4, WHITE); a.prism([[-6.6, 7.4], [6.6, 7.4], [0, 14.2]], 38, 52.4, TILE, WHITE);
   m.save("w1254653557", "Hall behind the monument", "The outline is OpenStreetMap's. The long front with its red roof, the height of about 14 m and the colors are estimated from the open photos PHRAYA PICHAI DAP HAK MONUMENT - panoramio.jpg and FRONT VIEW on Wikimedia Commons. The wings and the yard behind the front are a guess. No page was found that says how old it is, so it counts as modern and is only a plain shape.");
 }
