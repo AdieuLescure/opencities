@@ -158,7 +158,7 @@
       "name": "Jetpack City",
       "license": "MIT",
       "url": "https://github.com/andyszy/jetpack-city/tree/opencities-seoul-models",
-      "used": "Orakai Insadong Suites, Nakwon Arcade and Tapgol Park"
+      "used": "Tapgol Park"
     },
     {
       "name": "OpenStreetMap contributors",
@@ -237,6 +237,18 @@
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/way/1206228046",
       "used": "Shape of 종로타워"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/1214925482",
+      "used": "Shape of Orakai Insadong Suites"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/239346929",
+      "used": "Shape of Nakwon Arcade"
     }
   ]
 }

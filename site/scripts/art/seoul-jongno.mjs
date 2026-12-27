@@ -1,63 +1,50 @@
 // node --experimental-strip-types site/scripts/art/seoul-jongno.mjs
-import { install } from "./seoul.mjs";
+import { installPlain, prism } from "./seoul-plain.mjs";
 import { round, shape } from "./tools.mjs";
 
-const s = shape(), steel = "metal #bdc9cb", frame = "metal #788b93", glass = "glass #56838a";
-const dark = "glass #364f5a", light = "lamp #efdaa6";
+const s = shape(), at = [37.57073, 126.98361], wall = "paint #79939a", core = "concrete #abb6b8";
 
-// Rounded OSM part coordinates along the line between the two front cores.
-const front = [[31, 9], [21, 14], [15, 16], [8, 18], [1, 19], [-6, 19], [-14, 18], [-21, 16], [-26, 13], [-32, 9]];
-const base = [...front, [-30, -9], [-22, -16], [-9, -22], [1, -22], [13, -19], [25, -13], [29, -8]].reverse();
-const level = (y, scale = 1) => base.map(([x, z]) => [x * scale, y, z * scale]);
-s.skin(dark, [level(-1, 0.94), level(7, 0.94)]);
-s.skin(glass, [level(7), level(50)], { base: true });
-for (let y = 7; y <= 47; y += 4) s.skin(frame, [level(y, 1.012), level(y + 0.6, 1.012)], { cap: false });
-for (const [x, z] of front) s.bar(steel, [x, -1, z], [x, 50, z], 0.4);
-for (let i = 1; i < front.length; i++) {
-  const [x, z] = front[i], [u, v] = front[i - 1];
-  const a = [x, 50, z + 10], b = [u, 50, v + 10];
-  s.bar(steel, a, b, 0.55);
-  s.bar(steel, [x, 45, z], a, 0.45);
-  s.bar(frame, [x, 50, z], b, 0.35);
-}
-s.box(frame, 0, -1, 50, 14, 50, 57);
-s.box("glass #668b9e", 0, -1, 54, 15, 57, 90);
-for (let y = 57; y <= 89; y += 4) s.box(frame, 0, -1, 54.4, 15.4, y, y + 0.45);
-for (let x = -26; x <= 26; x += 2) s.box(steel, x, -1, 0.11, 15.25, 57, 90);
+// Only the slab needs a turn. The mapped parts below it are already oriented.
+const slab = (y) => round(1, y, 24).map(([x, h, z]) => [40 * x, h, 21 * z - 5]);
+s.skin(wall, [slab(120), slab(130)], { base: true });
+s.turn(-48);
 
-for (const [x, z, top] of [[-32, -0.5, 133], [31.5, -0.5, 133], [-1, -18, 120]]) {
-  const core = (y) => round(5.1, y, 20, x, z);
-  s.skin(dark, [core(-1), core(top)]);
-  const foot = round(5.5, 4, 8, x, z);
-  foot.forEach(([u, y, v], i) => {
-    const [a, , b] = foot[(i + 1) % foot.length];
-    s.bar(steel, [u, y, v], [u, top, v], 0.48);
-    for (let j = 0; j < 13; j++) {
-      const low = y + (top - y) * j / 13, high = y + (top - y) * (j + 1) / 13;
-      s.bar(steel, [u, low, v], [a, high, b], 0.26);
-      s.bar(steel, [a, low, b], [u, high, v], 0.26);
-    }
-  });
-}
+const w142096703 = [
+  [37.570893, 126.983330], [37.570951, 126.983415], [37.570981, 126.983454], [37.570975, 126.983576],
+  [37.570922, 126.983726], [37.570856, 126.983805], [37.570755, 126.983872], [37.570640, 126.983907],
+  [37.570582, 126.983896], [37.570546, 126.983876], [37.570500, 126.983820], [37.570468, 126.983764],
+  [37.570503, 126.983648], [37.570529, 126.983588], [37.570569, 126.983515], [37.570609, 126.983460],
+  [37.570657, 126.983406], [37.570715, 126.983356], [37.570778, 126.983319], [37.570827, 126.983299],
+  [37.570888, 126.983289],
+];
+const w1203371172 = [
+  [37.570892, 126.983364], [37.570879, 126.983380], [37.570868, 126.983366], [37.570526, 126.983737],
+  [37.570544, 126.983764], [37.570527, 126.983786], [37.570603, 126.983890], [37.570966, 126.983470],
+];
+const w1203368744 = [
+  [37.570473, 126.983847], [37.570475, 126.983867], [37.570481, 126.983885], [37.570492, 126.983900],
+  [37.570505, 126.983910], [37.570521, 126.983913], [37.570537, 126.983911], [37.570551, 126.983902],
+  [37.570562, 126.983888], [37.570569, 126.983870], [37.570571, 126.983850], [37.570569, 126.983831],
+  [37.570560, 126.983812], [37.570547, 126.983798], [37.570531, 126.983790], [37.570514, 126.983790],
+  [37.570498, 126.983797], [37.570485, 126.983811], [37.570477, 126.983828],
+];
+const w1203368745 = [
+  [37.570897, 126.983367], [37.570899, 126.983387], [37.570905, 126.983405], [37.570916, 126.983420],
+  [37.570930, 126.983430], [37.570945, 126.983434], [37.570961, 126.983431], [37.570975, 126.983422],
+  [37.570986, 126.983408], [37.570993, 126.983390], [37.570996, 126.983370], [37.570993, 126.983351],
+  [37.570984, 126.983332], [37.570972, 126.983318], [37.570956, 126.983311], [37.570939, 126.983310],
+  [37.570923, 126.983317], [37.570909, 126.983331], [37.570901, 126.983348],
+];
+const w1203371173 = [
+  [37.570919, 126.983768], [37.570854, 126.983661], [37.570779, 126.983745], [37.570842, 126.983848],
+];
+prism(s, wall, at, w142096703, 0, 50);
+prism(s, wall, at, w1203371172, 50, 90);
+prism(s, core, at, w1203368744, -1, 133);
+prism(s, core, at, w1203368745, -1, 133);
+prism(s, core, at, w1203371173, -1, 120);
 
-// Join outer and inner rims explicitly: neither roof nor soffit spans the hole.
-const rim = (y, inner = false) => round(1, y, 24).map(([x, h, z]) =>
-  inner ? [17.5 * x, h, 6 * z - 1] : [33 * x, h, 20 * z - 5]);
-const bottom = rim(120), top = rim(130), inside = rim(120, true), lip = rim(130, true);
-const mid = rim(125), ends = [bottom, mid, top, mid];
-bottom.forEach((p, i) => {
-  const j = (i + 1) % bottom.length;
-  s.quad(glass, p, bottom[j], top[j], top[i]);
-  s.quad(dark, inside[j], inside[i], lip[i], lip[j]);
-  s.quad(steel, top[i], top[j], lip[j], lip[i]);
-  s.quad(frame, bottom[j], p, inside[i], inside[j]);
-  s.bar(steel, p, bottom[j], 0.85);
-  s.bar(steel, top[i], top[j], 0.85);
-  s.bar(steel, p, top[i], 0.55);
-  s.bar(steel, p, inside[i], 0.5);
-  s.bar(light, inside[i], inside[j], 0.32);
-  s.bar(steel, ends[i % 4][i], ends[j % 4][j], 0.85);
+await installPlain(s, {
+  id: "jongno-tower", building: "w1206228046", name: "종로타워", at,
+  notes: "Plain shape only. Mapped outlines and heights. The top slab is an estimate.",
 });
-await install(s.turn(-48), "w1206228046", "종로타워", [37.57073, 126.98361],
-  "Mapped 133 m cores and 90–120 m opening. Oval rims, bracing, colors and glazing estimated from https://vinoly.com/works/jongno-tower/ (checked 2026-12-27).",
-  { id: "jongno-tower", script: "seoul-jongno.mjs" });
