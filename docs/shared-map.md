@@ -67,6 +67,8 @@ Every stage follows these, starting with the first two cities.
 
 **Not on the test page yet:** traffic, street lamps, weather, walking, driving, flying, tapping, search, credits, city names and music. They stay the same for visitors, and moving them over is the second half of stage 1. Positions count from where the view opens, so a trip of hundreds of kilometers also needs that point to move along (rule 2).
 
+**Facts about streets** (`road-facts.json`) aren't in the tiles yet either. They list a place's streets in the same order as its map, and `site/scripts/tiles.mjs` goes through that same list before it cuts a street at a tile's edge. So it can look each one up there, and write what it finds beside the piece.
+
 ## Will it hold 500 cities?
 
 The tiles will. What has to change on the way is where files are kept, and the generated ones have moved already.
@@ -131,7 +133,7 @@ Where a city exists, it replaces the light map inside its real border.
 
 For now, the site also keeps its own copy of every map file, in case something goes wrong. Step 6 below ends that.
 
-**How it works:** when `MAPS_URL` is set, `site/scripts/maps.mjs` sends each place's large files (squares, photos, trees, `street.json` and `scene.json`) to R2 as the site is built. They go in a folder named after what is in them, so only places that changed are sent. The place's `place.json` then says where they are, in `files`. The small files that the site's own pages read stay on the site. Forks and local copies need none of this.
+**How it works:** when `MAPS_URL` is set, `site/scripts/maps.mjs` sends each place's large files (squares, photos, trees, `street.json`, `road-facts.json` and `scene.json`) to R2 as the site is built. They go in a folder named after what is in them, so only places that changed are sent. The place's `place.json` then says where they are, in `files`. The small files that the site's own pages read stay on the site. Forks and local copies need none of this.
 
 **How it was set up,** and how to do the same for a copy of your own:
 
@@ -166,7 +168,7 @@ To go back, remove `MAPS_ONLY` and `MAPS_URL` and build the site again. `npm run
 **Add as much detail as you like. People see it up close, and a simple version from far away.** This works on today's map. The shared map's test page doesn't load detail up close yet, so its tiles hold each contributed building in full.
 
 - **Two versions of each building,** as two steps on the ladder of detail (rule 3). The simple one is in the map square and is seen from far away. The detailed one is a file of its own that loads within about 600 meters, and leaves memory when people move away.
-- **Nobody makes the simple version by hand.** `npm run landmark` makes it for a 3D model. For a building made of sections, the site makes it when it prepares the map, in `packages/opencities/src/engine/heavy.ts`.
+- **Nobody makes the simple version by hand.** `npm run landmark` makes it for a 3D model. For a building made of sections, the site makes it when it prepares the map, in `packages/opencities/src/engine/heavy.ts`. It tries a few ways, and keeps the one closest to the real shape.
 - **The nearest buildings get their detail first.** Only so much detail is open at once, set by `ROOM` in `packages/opencities/src/engine/near.ts`. A street full of detailed buildings shows the closest ones in full.
 
 | What | Limit |
@@ -174,7 +176,7 @@ To go back, remove `MAPS_ONLY` and `MAPS_URL` and build the site again. `npm run
 | 3D model up close, on computers | 1,200 KB and 260,000 triangles for each file |
 | 3D model up close, on phones | 600 KB and 130,000 triangles for each file. `npm run landmark` aims for 45,000 |
 | Light version of a 3D model, in `models/` | 600 KB |
-| Building made of sections, in `buildings/` | 2,000 sections and about 45,000 triangles. Above 5,000 it gets a simple version of about 4,000 |
+| Building made of sections, in `buildings/` | 2,000 sections and about 45,000 triangles. Above 5,000 it gets a simple version of about 4,000, or up to 5,000 for an open frame such as a Ferris wheel |
 | All detail open at once, on computers | 650,000 triangles and 250 MB of graphics memory |
 | All detail open at once, on phones | 140,000 triangles and 45 MB of graphics memory |
 | Whole place, without the detail up close | A 10 MB download, and 250 MB of graphics memory for shapes |
