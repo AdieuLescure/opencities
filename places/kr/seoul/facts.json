@@ -2178,7 +2178,7 @@
 "w1214921451":{"height":63,"year":"1999"},
 "w1214921457":{"height":60,"year":"1983"},
 "w1214921461":{"height":45,"year":"1998"},
-"w1214925482":{"name":"Orakai Insadong Suites","height":91,"year":"2002","use":"hotel"},
+"w1214925482":{"name":"Orakai Insadong Suites","year":"2002","use":"hotel"},
 "w1214925487":{"name":"경운학교","use":"school"},
 "w1214927464":{"name":"노무현시민센터","use":"cafe"},
 "w1214940241":{"name":"의약연구동"},
@@ -2754,5 +2754,6 @@
 "n1555198917":{"name":"Jonggak Station Exit 5"},
 "n1553878333":{"name":"Jonggak Station Exit 6"},
 "n3403195783":{"name":"Jongno 3-ga Station Exit 10"},
-"n3403195784":{"name":"Jongno 3-ga Station Exit 11"}
+"n3403195784":{"name":"Jongno 3-ga Station Exit 11"},
+"r11504980":{"name":"Tapgol Park"}
 }

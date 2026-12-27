@@ -15,15 +15,21 @@ rectangular, L- and U-shaped wings. The curved tile pitches, 30 cm eaves,
 timber bays and plaster panels are approximations. Irregular plots and
 other lanes retain simpler roofs.
 
-The [Tapgol Park pavilion](https://www.openstreetmap.org/way/320791145)
-comes from the painted pavilion alone in [Jetpack City](https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f89ba0c060c27da3c30a3e3db3/src/landmarks/seoul/tapgol.ts).
-Its center is the model anchor, not the bottom of the buried foundation.
-The [Nakwon podium](https://www.openstreetmap.org/way/239346929) and
-[upper block](https://www.openstreetmap.org/way/626418050) use mapped
-footprints and heights, with estimated clearances and pier locations
-from [Jetpack City](https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f89ba0c060c27da3c30a3e3db3/src/landmarks/seoul/nakwon.ts).
-Orakai uses the current hotel way, not the older site outline. No photographs,
-signs, modern sculptures or facade textures were imported.
+The [Jetpack City Seoul exports](https://github.com/andyszy/jetpack-city/tree/2672772388eb350dbbbdf2b2271e715d4c6752f1)
+credit OpenStreetMap contributors and Overture Maps. The MIT notice below
+applies to the models and adapted code. No photographs, commercial signs,
+flags, modern sculptures or reliefs were imported.
+
+- [Orakai](https://www.openstreetmap.org/way/1214925482) has a mapped
+  91 m roof. The mast reaching about 105 m is an estimate.
+- The [Nakwon podium](https://www.openstreetmap.org/way/239346929) and
+  [apartments](https://www.openstreetmap.org/way/626418050) share one
+  model. The shops, pier locations, equipment reaching about 62 m and
+  5.6 m headroom are estimates. The model is open over Samil-daero.
+- [Tapgol Park](https://www.openstreetmap.org/relation/11504980) uses the
+  architecture from [the source drawing](https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f89ba0c060c27da3c30a3e3db3/src/landmarks/seoul/tapgol.ts).
+  Its walls, gate, pavilion, pagoda, shelter, offices, benches and lamps
+  follow the local terrain. The map supplies trees and paving.
 
 The original [landmark drawings](../../../site/scripts/art/seoul.mjs) use
 OpenStreetMap footprints and the mapped roof heights for

@@ -204,10 +204,7 @@
       }
     },
     {
-      "id": "w320791145",
-      "also": [
-        "w320791141"
-      ],
+      "id": "r11504980",
       "name": "Tapgol Park",
       "wikidata": "Q483357",
       "names": {
@@ -260,14 +257,8 @@
     {
       "name": "Jetpack City",
       "license": "MIT",
-      "url": "https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f89ba0c060c27da3c30a3e3db3/src/landmarks/seoul/tapgol.ts",
-      "used": "Shape of Palgakjeong Pavilion"
-    },
-    {
-      "name": "Jetpack City",
-      "license": "MIT",
-      "url": "https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f89ba0c060c27da3c30a3e3db3/src/landmarks/seoul/nakwon.ts",
-      "used": "Shape of Nakwon Arcade"
+      "url": "https://github.com/andyszy/jetpack-city/tree/opencities-seoul-models",
+      "used": "Orakai Insadong Suites, Nakwon Arcade and Tapgol Park"
     },
     {
       "name": "OpenStreetMap contributors",

@@ -15,4 +15,4 @@ regenerates the station entrances from `.cache/Seoul.osm.pbf`.
 
 - The world terrain put Cheonggye Plaza on a false hill: the surface dropped over 20 m in 80 m near 37.56922, 126.97885. GEDTM30 with road settling brings the difference below 2 m. Check this again if a rebuild falls back to the coarse heights.
 - Samil-daero runs at grade beneath Nakwon Arcade. The map labels those carriageways as tunnels. Keep the raised model open, replace both overlapping blocks and include the surface roads on a road refresh too.
-- The Tapgol pavilion is mapped as a roof. Anchor its model at 37.571325, 126.988312 with the original way ID so it remains a tour stop.
+- Tapgol Park is relation 11504980. Anchor the whole park at 37.571206, 126.988295, not the pavilion center. Fit the park to local ground at each vertex before importing: a flat version floats at the west wall and sinks at the east. Keep `open` and `hollow` on the model, and `open` on Nakwon. Regenerate the scene after changing these flags, since the importer copies them into the scene.
