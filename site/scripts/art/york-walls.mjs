@@ -30,6 +30,10 @@ const KX = METERS * cos((center[0] * PI) / 180), east = (lon) => (lon - center[1
 /** Buildings of the map, so that a grass bank stops in front of them. Their corners are in half meters. */
 const HOUSES = [...scene.buildings.map((b) => b.slice(2)), ...scene.parts.map((p) => p.slice(10))].map((n) => { const ring = Array.from({ length: n.length / 2 }, (_, i) => [n[i * 2] / 2, n[i * 2 + 1] / 2]), xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]); return { ring, box: [min(...xs), min(...ys), max(...xs), max(...ys)] }; });
 
+/** Roads on a slope or a bridge, whose middle line a grass bank keeps 7 meters away from, so that it doesn't cover them. */
+const RAISED = scene.decks.flatMap(([, ...n]) => Array.from({ length: n.length / 3 - 1 }, (_, i) => [n[i * 3] / 2, n[i * 3 + 1] / 2, n[i * 3 + 3] / 2, n[i * 3 + 4] / 2]));
+const raised = (x, y) => RAISED.some(([a, b, c, d]) => { const l = (c - a) ** 2 + (d - b) ** 2 || 1, t = max(0, min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / l)); return hypot(x - a - t * (c - a), y - b - t * (d - b)) < 7; });
+
 const middle = (list, share = 0.5) => { const s = [...list].sort((a, b) => a - b); return s[min(s.length - 1, floor(s.length * share))]; };
 
 async function build(name, { line, from = 0, to = Infinity, way, arches, gaps = [], beside = [], abbey, low }) {
@@ -53,7 +57,7 @@ async function build(name, { line, from = 0, to = Infinity, way, arches, gaps = 
 
   const d = york(), { k } = d, { s: raw } = k, up = ([x, y], z) => [x, z, -y];
   // The grass banks, from the foot of the wall to where they meet the street, or a house.
-  const taken = (p) => HOUSES.some(({ ring, box }) => { const [x, y] = [p[0] + hx, p[1] + hy]; return x > box[0] - 0.6 && x < box[2] + 0.6 && y > box[1] - 0.6 && y < box[3] + 0.6 && inside([x, y], ring); });
+  const taken = (p) => raised(p[0] + hx, p[1] + hy) || HOUSES.some(({ ring, box }) => { const [x, y] = [p[0] + hx, p[1] + hy]; return x > box[0] - 0.6 && x < box[2] + 0.6 && y > box[1] - 0.6 && y < box[3] + 0.6 && inside([x, y], ring); });
   if (!abbey) for (const g of [1, -1]) {
     // A bank ends on the street, where the slope runs out, at a house, or where it meets the bank around a corner.
     const reach = stations.map((q, i) => { let o = 1; while (o < 34) { const p = spot(q, g * o), h = over(p), n = stations.indexOf(nearest(p)); if (abs(n - i) > 2) return [o, 2]; if (o > 2 && taken(p)) return [max(1, o - 1.2), 1]; if (h < 0.22 && (o > 7 || over(spot(q, g * 3.5)) < 0.3)) return [o, 0]; if (o > 9 && h < 1.3 && h - over(spot(q, g * (o + 3))) < 0.3) return [o, 0]; o += 0.75; } return [34, 0]; });

@@ -3,6 +3,7 @@
 // openly licensed photos on Geograph (7720574, 6817264, 7956253, 5262580). u runs across the river from the station's side, v upstream.
 // York's map is flat and its river lies at the height of the streets, so the arch is flatter than the real one. The road's rise
 // from the streets on both sides is the one that the Environment Agency's laser scan shows.
+import { readFileSync, writeFileSync } from "node:fs";
 import { M, side, york } from "./york-kit.mjs";
 
 const [folder] = process.argv.slice(2), { PI, abs, cos, sin, hypot, min } = Math;
@@ -52,3 +53,10 @@ await d.place(folder, {
   home: HOME, turn: TURN, id: "lendal-bridge", name: "Lendal Bridge", building: "w664287676", road: { height: H, width: 12, ends: [on(-29).slice(0, 2), on(29).slice(0, 2)], along: [...WEST.map(street), ...[-30, -20, -10, 0, 10, 20, 30].map(on), ...EAST.map(street)] },
   notes: "The line and the width are from OpenStreetMap, and the rise of the streets toward the bridge from the Environment Agency's laser scan. The map's river lies at the height of the streets, so the arch is flatter than the real one. The rings, railing, shields, lamps and piers are estimated from openly licensed photos on Geograph.",
 });
+
+// People walk on both footways too, which are wider than the map's road. `npm run new` leaves these out, so run this script again after it.
+if (!process.env.KEEP) {
+  const file = `${folder}/scene.json`, scene = JSON.parse(readFileSync(file, "utf8")), { center } = JSON.parse(readFileSync(`${folder}/place.json`, "utf8")), kx = 111320 * cos((center[0] * PI) / 180);
+  scene.floors = [-4.4, 4].map((v) => [2, ...[-30, -20, -10, 0, 10, 20, 30].flatMap((u) => { const [lat, lon] = spot(u * cos(a) - v * sin(a), u * sin(a) + v * cos(a)); return [Math.round((lon - center[1]) * kx * 2), Math.round((lat - center[0]) * 111320 * 2), +((road(u) - 0.25) * 2).toFixed(1)]; })]);
+  writeFileSync(file, JSON.stringify(scene));
+}
