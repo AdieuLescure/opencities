@@ -1,5 +1,5 @@
-import { shapeOf } from "../../engine/tree-shapes.mjs";
 import { getBytes } from "../net.mjs";
+import { shapeOf } from "../plants.mjs";
 
 const LIST = "https://data.london.gov.uk/download/2r45m/e62a6a1f-390d-4193-ae32-3aabd9846f36/Borough_tree_list_2025Nov.csv";
 

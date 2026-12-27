@@ -7,9 +7,10 @@ import london from "../../../packages/opencities/src/builder/cities/gb-london.mj
 import { boxOf, insideOf, project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { cornersOf, coverOf } from "../../../packages/opencities/src/builder/models.mjs";
 import { getBytes, overpass, RECENT } from "../../../packages/opencities/src/builder/net.mjs";
+import { shapeFrom } from "../../../packages/opencities/src/builder/plants.mjs";
 import { filesIn } from "../../../packages/opencities/src/builder/poland.mjs";
 import { halfOf } from "../../../packages/opencities/src/builder/scene.mjs";
-import { shapeFrom, SHAPES, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
+import { SHAPES, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 
 const folder = new URL("../../../places/gb/london/", import.meta.url).pathname, json = (f) => JSON.parse(readFileSync(folder + f, "utf8"));
 const place = json("place.json"), scene = json("scene.json"), p = project(place.center), h = halfOf(place.reach) * 2;
@@ -78,10 +79,20 @@ for (const s of streets) where.inside(s.square, (q) => {
   if (d >= s.w) return;
   if (s.w - d > 5 || moved.has(q)) wrong.add(q); else moved.set(q, [Math.round(q[0] + ox * (s.w - d + 1)), Math.round(q[1] + oy * (s.w - d + 1)), q[2], q[3]]);
 });
-// A moved tree may have landed in a building or on the next street.
+// A moved tree may have landed in a building, on the next street or on a railway.
 const landed = new Map([...moved].filter(([q]) => !wrong.has(q)).map(([q, m]) => [m, q])), again = spread([...landed.keys()]);
 for (const [square, holds] of solid) again.inside(square, (m) => { if (holds(m)) wrong.add(landed.get(m)); });
 for (const s of streets) again.inside(s.square, (m) => { if (off(s, m)[0] < s.w - 0.5) wrong.add(landed.get(m)); });
+// Tracks are in tenths of a meter, each point counted from the one before it, and their beds are 3.8 m wide.
+const rails = [];
+for (const [, ...l] of json("rails.json").tracks) for (let i = 0, x = 0, y = 0; i < l.length; i += 3) {
+  const [ax, ay] = [x, y];
+  x += l[i] / 5; y += l[i + 1] / 5;
+  if (i) rails.push({ ax, ay, dx: x - ax, dy: y - ay, square: [Math.min(ax, x) - 4, Math.min(ay, y) - 4, Math.max(ax, x) + 4, Math.max(ay, y) + 4] });
+}
+const onRails = (trees, tree = (q) => q) => { for (const r of rails) trees.inside(r.square, (q) => { if (off(r, q)[0] < 4) wrong.add(tree(q)); }); };
+onRails(where, (q) => (moved.has(q) ? null : q));
+onRails(again, (m) => landed.get(m));
 const good = all.filter((q) => !wrong.has(q)).map((q) => moved.get(q) ?? q).filter((q) => !underModel(q));
 
 // A phone can't draw them all. Near the center nearly every tree stays, and farther out they thin out little by little, the smallest first.
@@ -92,6 +103,7 @@ const file = `${folder}trees.bin`, bytes = readFileSync(file), old = new Int16Ar
 for (let i = (place.counts.listedTrees ?? Math.min(40000, place.counts.mappedTrees)) * 3; i < old.length; i += 3) typical.push([old[i], old[i + 1], old[i + 2]]);
 const bare = spread(typical);
 for (const [square, holds] of solid) bare.inside(square, (q) => { if (holds(q)) wrong.add(q); });
+onRails(bare);
 const kept = typical.filter((q) => !wrong.has(q) && plantAt(q) > SEEN && !full.near(q, 6) && !underModel(q));
 writeFileSync(file, Buffer.from(Int16Array.from([...real.map(([x, y, tall, shape]) => [x, y, withShape(tall, shape)]), ...kept].flat()).buffer));
 
