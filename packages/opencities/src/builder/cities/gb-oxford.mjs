@@ -41,8 +41,16 @@ export function paintListed(buildings, points, center, sections = [], old = []) 
   return done.size;
 }
 
+/** Huts under trees, such as the boathouse for punts at Magdalen Bridge. The scan reads the top of the tree over them, so they get the height of one floor. */
+const HUTS = new Set([993452213, 989024482, 860015915, 839828460]);
+export function lowerHuts(buildings, sections = []) {
+  for (const b of buildings) if (HUTS.has(b.id)) { delete b.official; b.tags = { ...b.tags, height: "3.5" }; }
+  return sections.filter((s) => !HUTS.has(Math.floor(s.id / 100)));
+}
+
 async function roofs(buildings, box, options) {
   const got = await englandRoofs(buildings, box, { ...options, scan: SCAN });
+  if (got.sections) got.sections = lowerHuts(buildings, got.sections); else lowerHuts(buildings);
   options.say?.(`Gave ${paintListed(buildings, listed(), options.center, got.sections, CENTER)} old buildings and their neighbors the color of stone, plaster or brick.`);
   return { ...got, also: [HE, { ...EA, used: "The same, and trees, west of the railway" }] };
 }

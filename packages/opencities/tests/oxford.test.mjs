@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { evened, paintListed } from "../src/builder/cities/gb-oxford.mjs";
+import { evened, lowerHuts, paintListed } from "../src/builder/cities/gb-oxford.mjs";
 
 const CENTER = [51.753, -1.253];
 const house = (id, lat, lon, tags = {}) => ({ type: "way", id, tags: { building: "house", ...tags }, geometry: [[0, 0], [0, 2e-4], [1e-4, 2e-4], [1e-4, 0], [0, 0]].map(([a, b]) => ({ lat: lat + a, lon: lon + b })) });
@@ -17,4 +17,10 @@ test("Oxford's listed buildings get the color of their kind, and nothing else ch
 test("Oxford's low ground is one level, and its hills keep their height without a step", () => {
   assert.equal(evened(55), evened(66)); assert.equal(evened(90), 90); assert.equal(evened(undefined), undefined);
   for (let z = 66; z < 78; z += 0.5) assert.ok(evened(z + 0.5) >= evened(z) && evened(z + 0.5) - evened(z) < 1.5);
+});
+
+test("A hut under a tree gets one floor instead of the height of the tree", () => {
+  const hut = { ...house(993452213, 51.7514, -1.2464), official: { eaves: 13 } }, other = { ...house(7, 51.7514, -1.2464), official: { eaves: 13 } };
+  assert.deepEqual(lowerHuts([hut, other], [{ id: 99345221301 }, { id: 701 }]), [{ id: 701 }]);
+  assert.equal(hut.tags.height, "3.5"); assert.equal(hut.official, undefined); assert.equal(other.official.eaves, 13);
 });
