@@ -9,14 +9,20 @@ export const STYLES: Record<string, Look> = {
   boston: { walls: ["#94523f", "#a5634d", "#7d4a3c", "#b9ada0", "#8f6a58", "#a9a7a3"], roofs: ["#6f6e6d", "#87857f", "#5b5d60"], ground: "#9c988c", road: "#646468", green: "#64794a" },
   chicago: { walls: ["#8d97a0", "#b9b2a4", "#6f7f8c", "#a4694f", "#cfc8ba", "#7c8790"], roofs: ["#a6a5a2", "#8a8987", "#c9c6c0"], ground: "#9f9d98", road: "#626266", green: "#66794c" },
   "new-york": { walls: ["#9a5f4a", "#c9bda6", "#8a6552", "#b7a88f", "#7d8a93", "#d3c8b4"], roofs: ["#9c9a96", "#827f7c", "#bdbab4"], ground: "#9e9b95", road: "#5f5f63", green: "#61774a", glass: 0.3 },
+  // Ochre, yellow, pink and pale plaster with some red brick, under black sheet metal and red clay roofs, on granite.
+  stockholm: { walls: ["#dcb878", "#d9a869", "#e3cfa6", "#cf9c7c", "#ded6c6", "#a8604a", "#c9b79a"], roofs: ["#55575a", "#6c6d6e", "#86857f"], ground: "#a09c93", road: "#636468", green: "#5f7b46", tiles: ["#46484b", "#55565a", "#9a5743", "#84503f"], wild: "#5d6f4c", glass: 0.4 },
   // Yellow stock brick, red brick, Portland stone and white stucco, with slate roofs.
   london: { walls: ["#a58d62", "#8f5a46", "#cfcabd", "#b39a6c", "#e2dccd", "#9a958a"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#a09c93", road: "#5f6064", green: "#5f7d47", tiles: ["#565c62", "#666a6d", "#7a5546", "#4d5358"], glass: 0.6 },
+  // Gray and buff Craigleith sandstone, much of it darkened by two centuries of coal smoke, a little red sandstone and pale harled render, under Scots and Welsh slate, below dark volcanic crags.
+  edinburgh: { walls: ["#a8977a", "#8d7f68", "#b8a481", "#756a59", "#b09b78", "#cbbd9c", "#9a8b6d", "#a17c5f", "#d2c7b0"], roofs: ["#8b8983", "#9b978d", "#706f6c"], ground: "#a09c91", road: "#5f6063", green: "#5f7f45", tiles: ["#565b61", "#62666a", "#4c5157", "#6a6662", "#86604f"], wild: "#75794a", rock: "#7f766b", glass: 0.35, photo: 0.3, clear: 30_000 },
   // Ochre, cream and gray plaster over limestone, with red-brown clay tiles and some dark slate.
   budapest: { walls: ["#d8c49c", "#cdb78e", "#ddd2ba", "#c4b299", "#bfb8a8", "#d4bfa3", "#b99f7f"], roofs: ["#98938b", "#827f7c", "#b1aca2"], ground: "#a19a8d", road: "#646467", green: "#5f7a46", tiles: ["#8f5743", "#9c614a", "#7c4e40", "#6d625c"], glass: 0.3, photo: 0.3 },
   // Red and brown Georgian brick, yellow brick, gray granite and limestone, painted render and some blue-gray glass, with slate roofs.
   dublin: { walls: ["#8f5745", "#a06a52", "#b39b78", "#a9a69d", "#cfc8b8", "#7e5648", "#c4b69c"], roofs: ["#83868a", "#979692", "#6a6f75"], ground: "#9e9b93", road: "#606165", green: "#5b7d45", tiles: ["#575c63", "#646a70", "#4d535a", "#73675f"], glass: 0.45 },
   // Pale tile, mortar and concrete, with gray roof decks, and dark or blue-gray tiles on small houses.
   tokyo: { walls: ["#dcd3c3", "#b8b2a7", "#c6a98a", "#e6e1d6", "#9c7a64", "#cdbb9e"], roofs: ["#b0aea6", "#8d938e", "#c9c5ba"], ground: "#a5a197", road: "#5f6165", green: "#5c7a47", tiles: ["#565b61", "#636a72", "#4e5a68", "#6e6a66"], glass: 0.5 },
+  // Low wooden houses in brown and gray, pale plaster and newer beige tile, under dark gray roof tiles, between green hills.
+  kyoto: { walls: ["#d5c9b4", "#9c8268", "#b9ae9d", "#e0d9ca", "#7f6652", "#c4b094", "#aaa399"], roofs: ["#a3a29d", "#85888a", "#bab7ae"], ground: "#a29e93", road: "#606266", green: "#57743f", tiles: ["#54595e", "#62676b", "#4a4f55", "#6b6a68"], wild: "#4f6a3b", glass: 0.35, photo: 0.35, clear: 30_000 },
   // Cream limestone and plaster, with gray zinc roofs.
   paris: { walls: ["#dccba8", "#d2c09b", "#e0d4b8", "#d6c5a2", "#c9b998", "#dccfb3"], roofs: ["#8f979d", "#7f888f", "#a3a8aa"], ground: "#aba292", road: "#6b6a69", green: "#5f7a48", glass: 0.2, photo: 0.35 },
   // Blond limestone, bright where it was cleaned and gray-brown where it wasn't, with pale render, under low roofs of faded clay tile.
@@ -25,6 +31,8 @@ export const STYLES: Record<string, Look> = {
   rio: { walls: ["#e6e1d6", "#d8cdb9", "#c9c3b7", "#efece4", "#c9ae93", "#b9b6ae"], roofs: ["#b5b0a6", "#9a968f", "#c4beb2"], ground: "#aea798", road: "#626367", green: "#4d6b3a", tiles: ["#a8674a", "#b0755a", "#94604a", "#a98068"], wild: "#5c6b4f", glass: 0.35 },
   // Pale tile and painted concrete, some blue-gray glass, gray roof decks and deep green hills.
   "hong-kong": { walls: ["#d9d2c5", "#c9b9a6", "#bfc4c3", "#e2ddd2", "#c4a898", "#a9b3b6"], roofs: ["#a3a29c", "#8b8d8a", "#bbb8af"], ground: "#a09d95", road: "#5e6064", green: "#4c6e40", wild: "#4c6b41", glass: 0.45 },
+  // Beige and pale tile, gray render and some brown-red brick and blue-gray glass, with dark gray clay tiles on old houses, under evergreen trees.
+  chengdu: { walls: ["#d8cfbf", "#c8bba6", "#bdbab2", "#e0dacd", "#b3937c", "#cbb79d", "#a9b1b4"], roofs: ["#a4a19a", "#8a8985", "#bab6ad"], ground: "#a09c91", road: "#5f6165", green: "#547842", tiles: ["#55585a", "#626463", "#4b4e50", "#6f6a64"], glass: 0.35 },
   // Whitewash and pale plaster under orange clay tiles, with golden limestone cliffs and dusty green pines.
   portugal: { walls: ["#efece4", "#e8e2d5", "#f0eeea", "#e3d6bd", "#dcd4c4", "#e6d3c3"], roofs: ["#b9aa9a", "#a39a8f", "#c9c0b3"], ground: "#aea594", road: "#66666a", green: "#66784a", tiles: ["#b0694c", "#a65f45", "#b97656", "#9a5a44"], wild: "#737a55", glass: 0.25, rock: "#a08f76" },
   // Pale painted concrete, white and pastel plaster and blue-gray glass, with clay tiles on shophouses and deep green trees.
@@ -43,12 +51,18 @@ export const STYLES: Record<string, Look> = {
   honolulu: { walls: ["#e8e3d8", "#d9cdb8", "#efece4", "#cdc6ba", "#dcc3ac", "#b7c2c3"], roofs: ["#b9b5ac", "#9b9b98", "#cfcac0"], ground: "#a8a190", road: "#636467", green: "#587a40", tiles: ["#7d7f7c", "#6d7a6c", "#8a7263", "#a08f80", "#94604c"], wild: "#54703f", glass: 0.35, photo: 0.45, clear: 30_000 },
   // Lagos: cream and ochre plaster, bare concrete, and sheet-metal roofs that the sea air has turned gray and rusty. The photo is from a satellite, too coarse for streets, so it only tints the ground.
   lagos: { walls: ["#d9cfba", "#c9b48e", "#e3ddd0", "#b9b2a5", "#cfa98a", "#c4c1b8", "#d8c39c"], roofs: ["#a49e94", "#8c8780", "#bdb7ab"], ground: "#a89d8a", road: "#656566", green: "#567840", tiles: ["#8d6350", "#7b746d", "#9a7563", "#6f5a50", "#a08f80"], glass: 0.35, photo: 0.35 },
+  // White and cream villas and low hotels, under terracotta, brown and gray tiles and pale metal roofs, between coconut palms, evergreen hills and gray granite.
+  samui: { walls: ["#ece7dc", "#ded3bf", "#f0ede6", "#d3cabb", "#e2cfb2", "#c8c6be"], roofs: ["#b6b1a6", "#9a9790", "#cbc6ba"], ground: "#a19c7e", road: "#66676a", green: "#50793d", tiles: ["#a8603f", "#925743", "#7d6a5c", "#7b7d7e", "#9c6f54"], wild: "#4b6e3a", glass: 0.25, rock: "#97918a", clear: 30_000 },
   // Buff and gray local stone, cream and pastel plaster stained by the monsoon, and pale concrete towers, with clay tiles on old houses.
   mumbai: { walls: ["#d8cbb2", "#c4b193", "#dcd6ca", "#b9a88f", "#cdb8a0", "#bfc0bb", "#d3bfa9"], roofs: ["#a39e95", "#8b8781", "#bbb5a9"], ground: "#a89f8f", road: "#646467", green: "#5b7a42", tiles: ["#9c5c46", "#8a5342", "#a66a50", "#7b6257"], glass: 0.3 },
   // Cream and pale stone-colored panels, sand plaster and blue-green glass, with gray and rust metal roofs on dry steppe ground.
   astana: { walls: ["#ddd3bf", "#cdbfa6", "#e6e0d3", "#c2a98c", "#b7bbb8", "#a98873", "#8fa6ac"], roofs: ["#a3a19c", "#87898a", "#c3c0b8"], ground: "#aca48f", road: "#646669", green: "#6c7f4c", tiles: ["#8a4f42", "#5f6f7a", "#6d7470", "#9a6550"], glass: 0.5 },
   // Pale and ocher plaster, light gray panel concrete and blue-gray glass, with gray roof decks, and clay tiles in the Old Town.
   warsaw: { walls: ["#d8cfbd", "#c9c5bc", "#dcc9a4", "#b9b8b3", "#cdb596", "#e2ddd1"], roofs: ["#9d9c98", "#86878a", "#b8b6b0"], ground: "#9d9b90", road: "#626468", green: "#5f7b45", tiles: ["#9a5a45", "#a9684e", "#84503f", "#77706b"], glass: 0.45 },
+  // Cream, ocher and faded pink plaster, some red brick, gray panel concrete farther out, and red clay tiles with some dark metal roofs.
+  krakow: { walls: ["#dccfb4", "#d3bd90", "#cbb9a0", "#c9c4b9", "#a9674f", "#d9b9a0", "#e3dccb"], roofs: ["#98938c", "#83817f", "#b3afa7"], ground: "#a09b8d", road: "#646467", green: "#5e7b45", tiles: ["#9c5542", "#ab644b", "#864b3c", "#6f6864"], glass: 0.35 },
+  // Dark brown and red brick with some cream and gray plaster and yellow brick, under orange-red and dark gray clay tiles, along canals lined with elms. The roof colors were measured in the open photo of the whole country.
+  amsterdam: { walls: ["#6e4a3e", "#8a5442", "#5b4038", "#9c6750", "#7a5748", "#cfc5b0", "#a5866a", "#8b7f74"], roofs: ["#8d8b87", "#77787a", "#a9a7a1"], ground: "#9b968c", road: "#6b625c", green: "#5a7843", tiles: ["#a3583f", "#8f4d3a", "#55565a", "#66625f", "#b0674a"], glass: 0.4, photo: 0.35 },
   // Red brick, plaster in cream, ocher, pink and gray-green, and gray panel concrete, under steep orange-red clay tiles, with some blue-gray glass.
   gdansk: { walls: ["#b0705a", "#d9ceb8", "#cfae7c", "#c9c5bc", "#c99a86", "#b4bda9", "#e2dccf"], roofs: ["#9d9c98", "#86878a", "#b8b6b0"], ground: "#9d9a8f", road: "#626468", green: "#5c7b46", tiles: ["#b5583b", "#a94d33", "#bf6542", "#9c4a34", "#84695e"], glass: 0.4 },
   // Ocher, apricot and faded red plaster with pale travertine, under clay tiles and light roof terraces.
@@ -59,10 +73,16 @@ export const STYLES: Record<string, Look> = {
   dallas: { walls: ["#bfa888", "#cfc7b8", "#a87a5e", "#b8aea0", "#d9d1c2", "#8f6a55"], roofs: ["#bdbab3", "#a3a19c", "#cfccc4"], ground: "#9f9f93", road: "#6a6a6b", green: "#66794a", tiles: ["#7d726a", "#8a7a6c", "#6d6762", "#957f6e"], photo: 0.92 },
   // White, cream and pastel plaster under red and brown clay tiles, in the hop country north of Munich.
   hallertau: { walls: ["#efeae0", "#e6dcc4", "#e9dfca", "#dccaa6", "#f0ede6", "#d9cbb8", "#d6d3c9"], roofs: ["#a5a29b", "#8b8985", "#bab6ae"], ground: "#959c78", road: "#636467", green: "#5f7d42", tiles: ["#a0523c", "#8a4836", "#b0634a", "#7a4a3c", "#6b5a52"], wild: "#6a7d4c", glass: 0.15 },
+  // Red and yellow brick, painted plaster in ochre and white, and roofs of clay tiles, slate and tar.
+  copenhagen: { walls: ["#a4604a", "#c9a877", "#d9cdb6", "#8f5646", "#d3b98c", "#b9b2a6", "#e2dccf"], roofs: ["#8b8a87", "#9f9d98", "#74767a"], ground: "#a09c93", road: "#636569", green: "#5f7c46", tiles: ["#a65f45", "#94553f", "#5f6468", "#b56b4e"], glass: 0.4 },
+  // Dark red and brown brick beside white and cream plaster, under red and dark gray clay tiles, among hedges and fields in the Münsterland.
+  munsterland: { walls: ["#96503f", "#a8634c", "#e6e1d6", "#7f473a", "#d9d0bf", "#efebe3", "#b07a5f"], roofs: ["#a19f9a", "#85868a", "#bab7b0"], ground: "#959c78", road: "#636467", green: "#5c7a42", tiles: ["#9a4f3b", "#8a4636", "#55585c", "#a65c45", "#6b4a40"], wild: "#667c49", glass: 0.15 },
   // Cream, ocher and pale pastel plaster with gray panel concrete farther out, under steep clay roofs. The roof colors were measured in the city's own photo.
   prague: { walls: ["#e0d2b4", "#d8c193", "#e6dcc8", "#d3b99a", "#cfc8b8", "#dfc9b0"], roofs: ["#9b9a96", "#83858a", "#b5b2ab"], ground: "#a09a8f", road: "#67676a", green: "#5f7a46", tiles: ["#a65f45", "#94553f", "#b56b4e", "#7d4a3a"], glass: 0.35, photo: 0.45 },
   washington: { walls: ["#8e5344", "#a56c57", "#cdc3b1", "#b6aca0", "#a5a29c", "#7b8d98"], roofs: ["#bbb9b4", "#908e8b", "#d3d1cc"], ground: "#a5a198", road: "#66666a", green: "#637a48" },
   "san-francisco": { walls: ["#e4dccf", "#d6c6ad", "#c7cdcc", "#d3b7a1", "#b5a491", "#ece6dc"], roofs: ["#aaa59d", "#8d8984", "#cbc6be"], ground: "#a19d96", road: "#67676b", green: "#647b4c" },
+  // White and cream stucco, warm tan and pale concrete, with blue-gray glass downtown and red clay tiles on the houses, over dry coastal ground.
+  "san-diego": { walls: ["#ebe4d6", "#d9c9ae", "#c9c6be", "#e3d6c1", "#b9a58c", "#a9b5bb"], roofs: ["#b9b5ac", "#98968f", "#d2cec5"], ground: "#aaa18d", road: "#67676a", green: "#6c7d4b", tiles: ["#a65f47", "#b4735a", "#8f7767", "#94938c", "#7d7a74"], glass: 0.5 },
   // Gray-blue glass, pale concrete and old red brick, under dark firs.
   seattle: { walls: ["#8f9ea8", "#c9c5bb", "#7f8f9a", "#9a5d4a", "#b3bcc0", "#d7d2c6"], roofs: ["#9b9e9f", "#83888b", "#bcbfbd"], ground: "#a09e97", road: "#616569", green: "#4f7048", tiles: ["#5f6468", "#52595d", "#7a5a4c"] },
   // Honey sandstone, red-brown brick, pale render and blue-gray glass, with terracotta tiles on the houses.
@@ -80,6 +100,8 @@ export const STYLES: Record<string, Look> = {
   // Red and brown brick and pale plaster, with clay and dark gray tiles, as in towns on the lower Elbe.
   wedel: { walls: ["#9a5a45", "#d9d2c4", "#8a5342", "#e6e1d6", "#b0705a", "#bcb3a4"], roofs: ["#a3a19c", "#87868a", "#bbb7ae"], ground: "#a09d92", road: "#636468", green: "#647f4b", tiles: ["#a4583f", "#8f4c3a", "#5a5c60", "#b0664a", "#6a4f46"], glass: 0.2, photo: 0.35 },
   desert: { walls: ["#cdb496", "#b99a7b", "#dccbb3", "#a98a70", "#c4ab8e", "#e3d8c7"], roofs: ["#d9d4ca", "#c0b7a9", "#a97c5c"], ground: "#b3a288", road: "#6d6a68", green: "#73824f", tiles: ["#a8674a", "#b4785a", "#94614c", "#b08a6c", "#bfa184"] },
+  // Sand and cream stucco, pale concrete and some bronze and blue-gray glass, with white flat roofs, and clay and tan tiles on the houses, on dry desert ground.
+  "las-vegas": { walls: ["#d9c7aa", "#e4dac8", "#c2a582", "#cfc3b2", "#b8977a", "#a98f73", "#d3cdc3"], roofs: ["#dedad2", "#c8c1b5", "#aca69b"], ground: "#b5a68f", road: "#6a6867", green: "#6f7f4c", tiles: ["#a8765a", "#b58a6c", "#98694f", "#b99f84", "#8f7a68"], glass: 0.45 },
   // Warm Mesopotamian buff brick, sandstone and pale plaster with flat sand roofs and date-palm green parks.
   baghdad: { walls: ["#d4c09e", "#c4ab85", "#dfd3be", "#b89b78", "#cbb694", "#e5ddd0"], roofs: ["#c8bfae", "#b3aa9a", "#d6cfc2"], ground: "#b5a68c", road: "#6b6865", green: "#5c7544", glass: 0.2 },
   // Warm Karbala buff brick, sandstone and cream plaster with flat desert roofs and date-palm oasis greens.
@@ -94,9 +116,13 @@ export const STYLES: Record<string, Look> = {
   fiordland: { walls: ["#7d6a57", "#8d8f8a", "#a39a88", "#6a6f6b", "#5f6f62", "#b0a995"], roofs: ["#5d6664", "#747a79", "#4f5f55"], ground: "#8d8f80", road: "#6d6e6c", green: "#4c6640", tiles: ["#54625a", "#666b6b", "#5a5650"], wild: "#4a6040", country: true },
   // The Lake District's central fells, whose photo is from a satellite, so little of it shows by the roads: gray-green slate and whitewashed render under slate roofs, dark volcanic crags, and grass and bracken in summer.
   lakeland: { walls: ["#8b8d88", "#e4e1d8", "#7c7f7b", "#9c9a90", "#d8d4c8", "#6f736f"], roofs: ["#5d6468", "#6d7375", "#50575b"], ground: "#8a8e72", road: "#5e5f61", green: "#5b7a3f", tiles: ["#565f63", "#626b6c", "#4c5458"], wild: "#667347", country: true, rock: "#77756d", clear: 30_000, photo: 0.45 },
+  // Exmoor, whose photo is from a satellite, so little of it shows by the roads: cream, white and ochre limewash, brown and pink sandstone rubble, under slate, clay tiles and thatch, below grass and heather moor and dark gray-brown sandstone cliffs.
+  exmoor: { walls: ["#e8e2d2", "#a08c7a", "#e6d6ac", "#8f7a6b", "#dcd3c2", "#9c8f83"], roofs: ["#666a6c", "#7a736b", "#565b5e"], ground: "#8b8c6b", road: "#605f60", green: "#5a7a3c", tiles: ["#5b6064", "#6b6a67", "#8d5f4a", "#8a7859", "#50565a"], wild: "#6e7048", country: true, rock: "#7d7167", clear: 34_000, photo: 0.45 },
   park: { walls: ["#8a6b50", "#7a5f49", "#a08a70", "#93765a", "#b3a48e", "#6d5a48"], roofs: ["#6b6d70", "#5c6b58", "#7a6a5a"], ground: "#a39f92", road: "#77756f", green: "#6d7f4d", tiles: ["#5c6b58", "#6b5d50", "#565b5e"], wild: "#6d7857", conifers: true, country: true },
   // Gray stone lodges with blue, green and rust metal roofs, on brown and gray moraine under dark rock and snow.
   himalaya: { walls: ["#8f897f", "#a39c90", "#7d776e", "#b5aea1", "#94836f", "#c4beb2"], roofs: ["#5f7f96", "#6c8a76", "#8d8f90"], ground: "#8d8479", road: "#a59a8a", green: "#7c7a58", tiles: ["#4f7391", "#5d8570", "#8c5a48", "#7f8487"], wild: "#a9a7a4", conifers: true, country: true, rock: "#6f675d", clear: 30_000 },
   // Brown log and board siding, buff Kaibab limestone and red sandstone, under brown and gray shingles, among pinyon, juniper and ponderosa. The cliffs are red and buff sandstone, limestone and shale.
   "grand-canyon": { walls: ["#6b5644", "#8a7058", "#a8957b", "#7d5f4a", "#b8a78c", "#5f5043"], roofs: ["#7b7168", "#8f8375", "#6a625b"], ground: "#ab9674", road: "#6f6b66", green: "#6b754c", tiles: ["#6f6257", "#7d6a59", "#5f5a55"], wild: "#a88f6e", conifers: true, country: true, rock: "#b27a58", clear: 34_000 },
+  // Deep red pressed brick, with buff brick, limestone and gray granite downtown, under silver and white flat roofs, and gray, brown and slate shingles on the houses.
+  "st-louis": { walls: ["#8a4a3a", "#9c5a45", "#743f33", "#b89f84", "#b9b3a6", "#a3705a"], roofs: ["#b3b1ac", "#8f8e8b", "#cfccc5"], ground: "#a39d8f", road: "#67676a", green: "#5e7a45", tiles: ["#6b6765", "#7a695c", "#565a5e", "#7d5346"], wild: "#5b7443", glass: 0.3 },
 };

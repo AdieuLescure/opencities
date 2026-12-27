@@ -10,10 +10,10 @@ export const replacedBy = (models) => new Set(models.flatMap((m) => [...(m.partl
 /** Where a model's own spot is from the map's center, in decimeters east and north. */
 const spotOf = (m, center) => [(m.at[1] - center[1]) * 1113200 * Math.cos((center[0] * Math.PI) / 180), (m.at[0] - center[0]) * 1113200];
 
-/** Whether a model covers a point, given in half meters from the map's center. Paving and railings don't count, unless `paved` asks for them. */
-export function coverOf(m, center, paved = false) {
+/** Whether a model covers a point, given in half meters from the map's center. Paving and railings don't count, unless `paved` asks for them or `low` says from how many decimeters up. */
+export function coverOf(m, center, paved = false, low = 40) {
   const [east, north] = spotOf(m, center), c = cornersOf(m), flat = ([x, , y]) => [(x + east) / 5, (y + north) / 5], tops = [];
-  for (const [, , ...f] of m.faces) for (let i = 0; i < f.length; i += 3) { const t = [c[f[i]], c[f[i + 1]], c[f[i + 2]]]; if (paved || Math.max(...t.map((q) => q[1])) > 40) tops.push(t.map(flat)); }
+  for (const [, , ...f] of m.faces) for (let i = 0; i < f.length; i += 3) { const t = [c[f[i]], c[f[i + 1]], c[f[i + 2]]]; if (paved || Math.max(...t.map((q) => q[1])) > low) tops.push(t.map(flat)); }
   return Object.assign((q) => tops.some((t) => inside(q, t)), { box: boxOf(tops.flat()) });
 }
 
@@ -46,6 +46,15 @@ export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from 
 /** Whether a road is drawn. Tunnels aren't, except where a road runs through the towers of a contributed bridge. `known` comes from knownBridges. */
 export const isOpen = (way, known, p) => !way.tags.tunnel || (way.tags.tunnel === "building_passage" && known.some((b) => b.whole && way.geometry.every((q) => q && b.near(p.to(q).map((v) => v / 2)))));
 
+/** The houses of a row drawn as one model, each with its own map id, so each keeps its own page: how high it is, then its outline, all in decimeters. */
+function housesOf(m, center, foot) {
+  const c = cornersOf(m), [east, north] = spotOf(m, center), roofs = m.faces.flatMap(([, , ...f]) => Array.from({ length: f.length / 3 }, (_, i) => { const t = f.slice(i * 3, i * 3 + 3).map((k) => c[k]); return { at: [0, 2].map((j) => (t[0][j] + t[1][j] + t[2][j]) / 3), up: Math.max(...t.map((q) => q[1])) }; }));
+  return m.houses.map(({ building, outline }) => {
+    const ring = outline.map((at) => spotOf({ at }, center)), own = ring.map(([x, y]) => [x - east, y - north]), ups = roofs.filter((r) => inside(r.at, own)).map((r) => r.up);
+    return [building, foot + (ups.length ? Math.max(...ups) : Math.max(...c.map((q) => q[1]))), ...ring.flat().map(Math.round)];
+  });
+}
+
 /** A contributed model as the viewer draws it: counted from the map's center and standing on its ground. `ground` takes a point in half meters and gives meters. */
 export function placeModel(m, center, ground) {
   const gates = m.gates?.map(({ width, height, ends }) => [width * 10, height * 10, ...ends.flatMap((at) => spotOf({ at }, center))].map(Math.round));
@@ -61,5 +70,5 @@ function standing(m, center, ground) {
     const z = up <= low ? Math.min(foot + up, Math.round(10 * ground([px / 5, py / 5])) - 3) : foot + up;
     return [px, z, py].map((v, j) => { const d = v - last[j]; last[j] = v; return d; });
   });
-  return { name: m.id, id: m.building, ...(m.near && { near: [Math.round(east), Math.round(north)] }), ...((m.road || m.open) && { open: true }), ...(m.hollow && { hollow: true }), foot, corners, faces: m.faces };
+  return { name: m.id, id: m.building, ...(m.near && { near: [Math.round(east), Math.round(north)] }), ...((m.road || m.open) && { open: true }), ...(m.hollow && { hollow: true }), ...(m.houses && { houses: housesOf(m, center, foot) }), foot, corners, faces: m.faces };
 }
