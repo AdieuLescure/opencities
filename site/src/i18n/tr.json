@@ -366,7 +366,7 @@
   "privacy.count.never": "Tarayıcına hiçbir şey kaydetmez, ekranını kaydetmez ve ne aradığını asla almaz.",
   "privacy.count.once": "Açık Şehirler'i kaç kişinin keşfettiğini bilmek için her tarayıcıyı yalnızca bir kez, ilk ziyaretinde sayarız. Tarayıcın, sayıldığına dair bir not saklar. Bu not herkeste aynıdır, bu yüzden bize kim olduğunu söyleyemez.",
   "privacy.live": "Şehirdeki diğer kişiler",
-  "privacy.live.see": "Siz gezerken aynı şehirdeki diğer kişiler avatarınızı, onun için seçtiğiniz ismi, 3D şehirdeki yerini, neyle gezdiğinizi ve gönderdiğiniz emojileri görebilir. Siz de onlarınkini görürsünüz.",
+  "privacy.live.see": "Siz gezerken aynı şehirdeki diğer kişiler avatarınızı, onun için seçtiğiniz ismi, 3D şehirdeki yerini, neyle gezdiğinizi ve gönderdiğiniz emojileri görebilir. Siz de onlarınkini görürsünüz. Kayak yaptığını veya bir kartopunun içinde yuvarlandığını da görürler.",
   "privacy.live.far": "İsminiz şehrin her yerinden görünür ve başkalarının görüş alanının dışındayken bir ok sizin yönünüzü gösterebilir.",
   "privacy.live.rooms": "Gizli'de kendi odanızdasınız. Yalnızca davet bağlantınızı açanlar katılabilir ve bağlantıya sahip olan herkes onu başkalarına iletebilir. Bağlantıda oda için rastgele bir kod ve 3D şehirde durduğunuz nokta bulunur. Tarayıcınız kendi odanızın kodunu saklar. Her davet bağlantısı 10 dakika boyunca yeni kişileri içeri alır, içeride olanlar kalabilir.",
   "privacy.live.rides": "Birinden sizi götürmesini isteyebilir veya yolculuk teklif edebilirsiniz, ikinizin de kabul etmesi gerekir. Diğerleri o zaman kiminle gittiğinizi görür.",

@@ -1460,8 +1460,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     walker: () => person,
     /** What other people at this map see of the person: where they are on Earth, and how they get around. */
     presence(): Presence | null {
-      const p = this.pass();
-      return p && { lat: p.at[0], lon: p.at[1], y: p.y, turn: p.turn, air: p.air, hover: p.air && p.pack, way: p.way, coat: p.coat };
+      const p = this.pass(), snow = person?.snow();
+      return p && { lat: p.at[0], lon: p.at[1], y: p.y, turn: p.turn, air: p.air, hover: p.air && p.pack, way: snow ?? p.way, coat: p.coat };
     },
     /** Shows another person who roams this map, or moves them. `car` is the file of the car. */
     meet(id: string, avatar: string, { lat, lon, y, ...how }: Presence, car: string, name = "") {

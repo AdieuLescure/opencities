@@ -40,8 +40,6 @@ export type Start = { x: number; z: number; facing: number; /** Stands right the
 export type Route = { x: number; z: number; high: number; cx: number; cz: number; cy: number; over: number; peak: number; left: number };
 /** Where someone with a headset can put themselves down. */
 export type Landing = { x: number; y: number; z: number };
-/** How long someone takes to climb up out of a broken snowball, in seconds. */
-const CLIMB_OUT = 0.8;
 const RADIUS = 0.35, TALL = 1.8, WALK = 16, RUN = 45, HAND = 1.5;
 /** What someone is doing, for the buttons on the screen. */
 export type Doing = { driving: boolean; hovering: boolean; /** On skis. */ skiing: boolean; /** Well above the ground. */ high: boolean; /** Coming down fast. */ diving: boolean };
@@ -387,6 +385,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       skis = { kit, run, gear, hop: false, lean: 0, ball: null, out: false, climb: 0, snow };
       say();
     },
+    /** What others see of someone on skis: skiing, or rolling in a snowball. */
+    snow: (): "ski" | "snowball" | null => (!skis ? null : skis.ball ? "snowball" : "ski"),
     /** How fast someone on skis goes, in meters per second, and how far they have come. `out` is true when they can break out of a snowball. */
     skiRun: () => (!skis ? null : skis.ball ? { speed: skis.kit.pace(skis.ball), meters: skis.ball.meters, out: skis.ball.age > skis.kit.ESCAPE } : { speed: skis.run.speed, meters: skis.run.meters, out: false }),
     /** What they are doing right now, for the next map. */
@@ -534,7 +534,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
             s.snow.burst(b);
             s.run = s.kit.start(at.x, at.y, at.z, turn);
             s.run.meters = b.meters; s.run.air = b.air; s.run.vy = b.air ? b.vy : 0;
-            s.ball = null; s.climb = CLIMB_OUT;
+            s.ball = null; s.climb = s.kit.CLIMB_OUT;
           }
         } else if (s.climb > 0) {
           s.climb = Math.max(0, s.climb - dt);
@@ -559,7 +559,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
         avatar.play(spray ? "run" : "idle", spray ? spray * 1.8 : 1);
         poseAvatar(dt);
         // Up out of the snow.
-        if (s.climb > 0) avatar.group.position.y -= (s.climb / CLIMB_OUT) * 1.3;
+        if (s.climb > 0) avatar.group.position.y -= (s.climb / s.kit.CLIMB_OUT) * 1.3;
         // The view swings behind them, unless someone has just looked around.
         alone = Math.max(0, alone - dt);
         if (!alone) { const off = turn - Math.PI - yaw; yaw += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * (s.ball ? 1.5 : 3)); }

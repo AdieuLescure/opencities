@@ -12,8 +12,13 @@ export type Worn = GearName | "jetpack";
 export const SEATS = { coupe: 4, bike: 2, carpet: 2, duck: 2, tub: 2, cloud: 2 } as const;
 /** Whether others can come along on it. */
 export const shared = (way: unknown): way is keyof typeof SEATS => typeof way === "string" && Object.hasOwn(SEATS, way);
-/** Every way to get around, in one list. */
-export const WAYS = ["walk", ...RIDES, ...GEAR] as const;
+/** Every way to get around that someone can choose from the list. */
+export const CHOICES = ["walk", ...RIDES, ...GEAR] as const;
+export type Choice = (typeof CHOICES)[number];
+/** What others can also see them do, in a park under snow: ski, or roll along in a snowball after a fall. */
+export const SNOW = ["ski", "snowball"] as const;
+/** Every way someone can be seen to get around, in one list. */
+export const WAYS = [...CHOICES, ...SNOW] as const;
 export type Way = (typeof WAYS)[number];
 
 export const isRide = (way: Way): way is RideName => (RIDES as readonly string[]).includes(way);

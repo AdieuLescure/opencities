@@ -24,7 +24,8 @@ function figure() {
 const triangles = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; }); return n; };
 
 test("every way to get around is on foot, a ride or flying gear, and only one of them", () => {
-  assert.equal(new Set(WAYS).size, 1 + RIDES.length + GEAR.length);
+  // And the two that only skiing leads to.
+  assert.equal(new Set(WAYS).size, 1 + RIDES.length + GEAR.length + 2);
   assert.ok(!isRide("walk") && !isGear("walk"));
   for (const r of RIDES) assert.ok(isRide(r) && !isGear(r), r);
   for (const g of GEAR) assert.ok(isGear(g) && !isRide(g), g);

@@ -28,12 +28,12 @@ export type Slope = {
   push(p: { x: number; y: number; z: number }, radius?: number): boolean;
 };
 
-const G = 9.81, FRICTION = 0.04, /** Air drag, standing and tucked. */ DRAG = 0.0045, TUCKED = 0.0025, BRAKE = 8, EDGE = 0.12;
-export const TOP = 36, HOP = 4.4;
+const G = 9.81, FRICTION = 0.04, /** Air drag, standing and tucked. */ DRAG = 0.0038, TUCKED = 0.0021, BRAKE = 8, EDGE = 0.12;
+export const TOP = 42, HOP = 4.4;
 /** Hitting the snow or a tree harder than this throws them down. */
-const HARD = 12, BUMP = 9;
-/** So does turning nearly as far as the skis go, for this long, above this speed: about 70 km/h. */
-const SHARP = 0.85, CARELESS = 0.4, FAST = 19.5;
+const HARD = 14, BUMP = 11;
+/** So does turning nearly as far as the skis go, for this long, above this speed: about 80 km/h. */
+const SHARP = 0.85, CARELESS = 0.7, FAST = 22;
 
 export const start = (x: number, y: number, z: number, heading: number): Run => ({ x, y, z, heading, speed: 0, vy: 0, air: false, edging: 0, meters: 0 });
 /** How fast the skis can be turned, in radians a second. Less the faster they go. */
@@ -125,6 +125,10 @@ export const BREAKS = 5 / 3.6;
 /** How soon it can break by itself, and how soon they can break out. */
 export const SOONEST = 1, ESCAPE = 3;
 export const pace = (b: Pick<Ball, "vx" | "vz">) => Math.hypot(b.vx, b.vz);
+/** How big it is after rolling so far. */
+export const radiusOf = (rolled: number) => Math.min(BIG, SMALL + rolled * GROWTH);
+/** How long someone takes to climb up out of a broken snowball, in seconds. */
+export const CLIMB_OUT = 0.8;
 
 export const startBall = (r: Run): Ball => ({ x: r.x, y: r.y, z: r.z, vx: Math.sin(r.heading) * r.speed, vy: r.air ? r.vy : 0, vz: Math.cos(r.heading) * r.speed, air: r.air, age: 0, meters: r.meters, rolled: 0, radius: SMALL });
 
@@ -138,7 +142,7 @@ export function rollStep(b: Ball, world: Slope, out: boolean, dt: number): boole
     // A solid ball rolls down a slope at five sevenths of what would slide down it.
     const [gx, gz] = tilt(world, b), pull = (-5 / 7) * G / (1 + gx * gx + gz * gz);
     b.vx += gx * pull * dt; b.vz += gz * pull * dt;
-    const s = pace(b), left = Math.min(40, Math.max(0, s - (0.06 * G + 0.002 * s * s) * dt)), keep = s ? left / s : 0;
+    const s = pace(b), left = Math.min(44, Math.max(0, s - (0.06 * G + 0.002 * s * s) * dt)), keep = s ? left / s : 0;
     b.vx *= keep; b.vz *= keep;
   }
   const n = Math.max(1, Math.ceil((pace(b) * dt) / 0.25));
@@ -153,7 +157,7 @@ export function rollStep(b: Ball, world: Slope, out: boolean, dt: number): boole
     if (into < 0) { b.vx = (b.vx - (nx / long) * into * 1.4) * 0.7; b.vz = (b.vz - (nz / long) * into * 1.4) * 0.7; }
     break;
   }
-  b.radius = Math.min(BIG, SMALL + b.rolled * GROWTH);
+  b.radius = radiusOf(b.rolled);
   const [gx, gz] = tilt(world, b), along = gx * b.vx + gz * b.vz;
   if (b.air) {
     b.vy -= G * dt;
@@ -272,7 +276,7 @@ export function snowOf(renderer: THREE.WebGLRenderer, light: ReturnType<typeof b
   ball.frustumCulled = false;
   ball.renderOrder = 12;
   const axis = new THREE.Vector3(), turn = new THREE.Quaternion(), from = new THREE.Vector3(), way = new THREE.Vector3(), feet = new THREE.Vector3();
-  const throwSnow = (b: Ball, many: number, big: number, speed: number) => {
+  const throwSnow = (b: Pick<Ball, "x" | "y" | "z" | "radius">, many: number, big: number, speed: number) => {
     for (let i = 0; i < many; i++) {
       way.set(Math.random() - 0.5, Math.random() * 0.6, Math.random() - 0.5).normalize();
       jets.puff(from.set(b.x, b.y + b.radius * (speed > 3 ? 0.8 : 0.1), b.z).addScaledVector(way, b.radius * 0.6), way, big, speed);
@@ -282,7 +286,7 @@ export function snowOf(renderer: THREE.WebGLRenderer, light: ReturnType<typeof b
     ball,
     puffs: jets.points,
     /** Puts the ball where it is, turned as far as it has rolled. */
-    roll(b: Ball, dt: number) {
+    roll(b: Pick<Ball, "x" | "y" | "z" | "vx" | "vz" | "air" | "radius">, dt: number) {
       const s = pace(b);
       ball.visible = true;
       ball.scale.setScalar(b.radius);
@@ -290,7 +294,7 @@ export function snowOf(renderer: THREE.WebGLRenderer, light: ReturnType<typeof b
       if (s > 0.01) ball.quaternion.premultiply(turn.setFromAxisAngle(axis.set(b.vz / s, 0, -b.vx / s), (s * dt) / b.radius));
       if (!b.air && s > 3) throwSnow(b, 1, b.radius * 0.6, 2);
     },
-    burst(b: Ball) { ball.visible = false; throwSnow(b, 70, 0.7, 9); },
+    burst(b: Pick<Ball, "x" | "y" | "z" | "radius">) { ball.visible = false; throwSnow(b, 70, 0.7, 9); },
     /** Moves the loose snow. `at` is on the ground. */
     step(dt: number, at: THREE.Vector3) { jets.step(dt, feet.copy(at), 0.1); },
     hide() { ball.visible = false; },

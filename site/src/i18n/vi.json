@@ -366,7 +366,7 @@
   "privacy.count.never": "Dịch vụ không lưu gì trong trình duyệt của bạn, không ghi lại màn hình và không bao giờ nhận nội dung bạn tìm kiếm.",
   "privacy.count.once": "Để biết có bao nhiêu người đã khám phá Thành phố Mở, chúng tôi đếm mỗi trình duyệt một lần, ở lần truy cập đầu tiên. Trình duyệt của bạn giữ một ghi chú rằng nó đã được đếm. Ghi chú này giống nhau với mọi người nên không thể cho chúng tôi biết bạn là ai.",
   "privacy.live": "Những người khác trong thành phố",
-  "privacy.live.see": "Khi bạn dạo chơi, những người khác trong cùng thành phố có thể thấy avatar của bạn, tên bạn chọn cho nó, vị trí của nó trong thành phố 3D, phương tiện bạn dùng và emoji bạn gửi. Bạn cũng thấy của họ.",
+  "privacy.live.see": "Khi bạn dạo chơi, những người khác trong cùng thành phố có thể thấy avatar của bạn, tên bạn chọn cho nó, vị trí của nó trong thành phố 3D, phương tiện bạn dùng và emoji bạn gửi. Bạn cũng thấy của họ. Họ cũng thấy khi bạn trượt tuyết hoặc lăn trong quả cầu tuyết.",
   "privacy.live.far": "Tên của bạn hiện ra từ mọi nơi trong thành phố, và một mũi tên có thể chỉ về phía bạn khi bạn nằm ngoài tầm nhìn của người khác.",
   "privacy.live.rooms": "Ở chế độ Riêng tư, bạn ở trong phòng của riêng mình. Chỉ người mở liên kết mời của bạn mới vào được, và ai có liên kết cũng có thể chuyển tiếp nó. Liên kết chứa một mã ngẫu nhiên của phòng và vị trí trong thành phố 3D nơi bạn đã đứng. Trình duyệt của bạn lưu mã phòng của riêng bạn. Mỗi liên kết mời cho người mới vào trong 10 phút, và ai đã ở trong phòng thì có thể ở lại.",
   "privacy.live.rides": "Bạn có thể xin đi nhờ hoặc mời người khác đi cùng, và cả hai phải đồng ý. Khi đó người khác thấy bạn đang đi cùng ai.",
