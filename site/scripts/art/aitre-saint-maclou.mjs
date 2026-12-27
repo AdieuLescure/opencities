@@ -1,6 +1,6 @@
 // node site/scripts/art/aitre-saint-maclou.mjs
 // Each gallery follows the bend of the old courtyard in the OSM footprint.
-// The west gallery ends short of the south range, leaving the passage open.
+// The covered alley runs below the west range and turns into the court.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { gothic, sides } from "./gothic.mjs";
@@ -82,11 +82,14 @@ function dormer(f, u, w) {
 }
 // Paired lights, a narrow band of vertical studs and alternating braces
 // above stone posts. The larger south range has dormers facing the court.
-function elevation(f, n, inner, south) {
+function elevation(f, n, inner, south, opening) {
   const l = f.long / 2,
     p = f.long / n;
-  k.pane(ashlar, f, -l, l, 0, 0.67, 0.011);
-  for (const h of [0.72, 3.01, 3.31, 4.21, 6.14, 6.44]) k.block(h < 1 ? cap : oak, f, -l, l, h - 0.15, h, 0.013, 0.16);
+  const left = opening === "start" ? -l + p : -l,
+    right = opening === "end" ? l - p : l;
+  k.pane(ashlar, f, left, right, 0, 0.67, 0.011);
+  k.block(cap, f, left, right, 0.57, 0.72, 0.013, 0.16);
+  for (const h of [3.01, 3.31, 4.21, 6.14, 6.44]) k.block(oak, f, -l, l, h - 0.15, h, 0.013, 0.16);
   for (let i = 0; i <= n; i++) {
     const u = i * p - l;
     post(f, oak, u, 0.137, 0.61, 6.41, 0.2);
@@ -113,27 +116,59 @@ function elevation(f, n, inner, south) {
     }
     if (i === n) continue;
     const c = u + p / 2;
+    const clear = c < left || c > right;
     for (let j = 1; j < 8; j++) post(f, oak, u + (p * j) / 8, 0.042, 3.28, 4.15, 0.09);
     for (const sign of both) {
       const x = c + sign * p * 0.25;
       beam(oak, f.at(c, 3.24, 0.146), f.at(c + sign * p * 0.49, 4.13, 0.146), 0.119);
       if (inner || i % 2 === 0) light(f, x, 4.29, p * 0.42, 1.59, 0.094, inner ? sash : oak);
       else post(f, oak, x, 0.068, 4.21, 6.13, 0.144);
+      if (clear) continue;
       const entrance = inner && i % 4 === 1 && sign === 1;
       if (entrance) k.block(oak, f, x - 0.61, x + 0.61, 0, 2.83, 0.07, 0.111);
       if (inner || i % 3 !== 1) light(f, x, entrance ? 0.28 : 0.78, p * 0.395, entrance ? 2.36 : 1.88, 0.127, sash, inner);
     }
-    post(f, oak, c, 0.09, 0.63, 6.24, 0.172);
+    post(f, oak, c, 0.09, clear ? 3 : 0.63, 6.24, 0.172);
     if (inner && south && i % 2 === 1 && i < n - 1) dormer(f, c, 1.83);
   }
   beam(lead, f.at(-l, 6.39, 0.29), f.at(l, 6.39, 0.29), 0.14);
 }
-function gallery(a, b, c, d, n, top, south = false) {
+function gallery(a, b, c, d, n, top, range) {
   const plan = [a, b, c, d],
     faces = sides(plan);
-  s.skin(plaster, [lift(plan, 0), lift(plan, 6.49)]);
-  elevation(faces[0], n, true, south);
-  elevation(faces[2], n, false, false);
+  const passage = range === "passage",
+    north = range === "north",
+    west = range === "west";
+  const opening = passage ? "end" : west ? "end" : north ? "start" : null;
+  // Leave the short ends of the passage clear at ground level. In the
+  // north range it cuts across a corner, emerging in the first bay.
+  s.skin(plaster, [lift(plan, 2.88), lift(plan, 6.49)], { base: true });
+  for (const [i, f] of faces.entries()) {
+    if (((passage || west) && (i === 1 || i === 3)) || (north && i === 3)) continue;
+    const cut = i === 0 ? opening : north && i === 2 ? "end" : null;
+    const l = f.long / 2,
+      left = cut === "start" ? -l + f.long / n : -l,
+      right = cut === "end" ? l - f.long / n : l;
+    k.slab(
+      ashlar,
+      f,
+      [
+        [left, 0],
+        [right, 0],
+        [right, 2.9],
+        [left, 2.9],
+      ],
+      -0.15,
+      0,
+    );
+  }
+  elevation(faces[0], n, true, range === "south", opening);
+  elevation(faces[2], n, false, false, north ? "end" : null);
+  if (west || passage)
+    for (let i = 1; i < n; i++) {
+      const u = i / n - 0.5;
+      beam(oak, faces[0].at(u * faces[0].long, 2.83), faces[2].at(-u * faces[2].long, 2.83), 0.17);
+    }
   const ends = [faces[3].mid, faces[1].mid];
   for (const i of [0, 2]) {
     const f = faces[i],
@@ -161,10 +196,11 @@ function gallery(a, b, c, d, n, top, south = false) {
   }
   beam(lead, ...ends.map(([x, z]) => [x, top, -z]), 0.2);
 }
-gallery([-18, -14], [-16.1, 21.8], [-19.6, 28.2], [-22.6, -14.5], 10, 10.3);
-gallery([-16.1, 21.8], [15, 19], [19.2, 24.4], [-19.6, 28.2], 9, 10.3);
+gallery([-15.8, -31.3], [-18, -14], [-22.6, -14.5], [-20.4, -31.5], 4, 10.3, "passage");
+gallery([-18, -14], [-16.1, 21.8], [-19.6, 28.2], [-22.6, -14.5], 10, 10.3, "west");
+gallery([-16.1, 21.8], [15, 19], [19.2, 24.4], [-19.6, 28.2], 9, 10.3, "north");
 gallery([15, 19], [14.5, -22.5], [18.55, -31.86], [19.2, 24.4], 11, 10.3);
-gallery([14.5, -22.5], [-16.8, -22.3], [-15.8, -31.3], [18.55, -31.86], 10, 12.25, true);
+gallery([14.5, -22.5], [-16.8, -22.3], [-15.8, -31.3], [18.55, -31.86], 10, 12.25, "south");
 k.turn(-21);
 mkdirSync(".cache", { recursive: true });
 const file = ".cache/aitre-saint-maclou.glb";
@@ -179,6 +215,19 @@ await addLandmark(
     by: "omartineau",
     at: [49.440275, 1.099918],
     hollow: true,
+    replaces: ["w64201601"],
+    // OpenStreetMap footways 459453082 and 779616287, with short overlaps
+    // at the turns and spurs into the court. Widths and clearance estimated.
+    gates: [
+      // Test the two short exits first so the side of the long passage
+      // does not form an invisible step at either turn.
+      { width: 2.55, height: 2.74, ends: [[49.440182, 1.099587], [49.440164, 1.099681]] },
+      { width: 3.9, height: 2.74, ends: [[49.440521, 1.09981], [49.44051, 1.099853]] },
+      { width: 2.55, height: 2.74, ends: [[49.440051, 1.099522], [49.440194, 1.099583]] },
+      { width: 2.55, height: 2.74, ends: [[49.440174, 1.099573], [49.44032, 1.099659]] },
+      { width: 2.55, height: 2.74, ends: [[49.4403, 1.099646], [49.440432, 1.099732]] },
+      { width: 2.55, height: 2.74, ends: [[49.440412, 1.099718], [49.44058, 1.099847]] },
+    ],
     source: "https://www.data.gouv.fr/datasets/mns-lidar-hd",
     license: "CC-BY-4.0",
     credit: "IGN, LiDAR HD",

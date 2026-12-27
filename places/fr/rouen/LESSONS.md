@@ -19,7 +19,7 @@
 - **Check all three silhouettes.** The cathedral's first iron lattice lost its thin gilded tip in the distant view. Extending the central shaft all the way to the tip keeps the 151 m silhouette in the light model too.
 - **A recent church stays plain.** The church of St Joan of Arc was finished in 1979, and its architect died in 1991, so its design is protected in France until the end of 2061 (see "A building can be protected by its architect's copyright" in `BUILDING.md`). It has a pale base up to the eaves at 7.5 m and seven plain slate slopes above, which follow the scan: a low slope from the west, a crest, and a fall toward the east. The Archives tower is two plain blocks for the same reason.
 
-- **Measure the ridges around the courtyard.** At the Aître Saint-Maclou, the highest returns in the middle are trees. Following each range separately gives ridges of about 10 m on three sides and 12 m on the south side. The break in the southwest corner lets visitors reach the court.
+- **Measure the ridges around the courtyard.** At the Aître Saint-Maclou, the highest returns in the middle are trees. Following each range separately gives ridges of about 10 m on three sides and 12 m on the south side. OpenStreetMap puts the south entrance in an adjacent building. Follow the footways below both buildings and put the two short turns into the courtyard first in the model’s gates. The first matching gate decides whether a visitor can turn.
 
 ## Tour
 
