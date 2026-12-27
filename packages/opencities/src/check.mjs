@@ -437,6 +437,13 @@ export function checkRails(rails) {
   if (!Array.isArray(tracks) || !tracks.every((t) => whole(t) && [0, 1, 2, 3, 4, 5].includes(t[0]) && line(t.slice(1), 2))) return ["tracks must be lists of whole numbers: what kind it is, then east, north and up for each point"];
   if (![platforms, roofs].every((list) => Array.isArray(list) && list.every((r) => line(r, 3)))) say("platforms and roofs need at least three points each, as whole numbers");
   if (!whole(masts) || masts.length % 4) say("masts need four whole numbers each");
+  if (rails.gondolas !== undefined) {
+    const valid = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) && [0, 1].includes(p[2]);
+    if (!Array.isArray(rails.gondolas) || !rails.gondolas.every((g) => Number.isSafeInteger(g?.id) &&
+      Array.isArray(g.points) && g.points.length >= 2 && g.points.every(valid) &&
+      g.points.every(([x, y], i, a) => Math.abs(x) <= 100000 && Math.abs(y) <= 100000 && (!i || x !== a[i - 1][0] || y !== a[i - 1][1]))))
+      say("gondolas need a way id and distinct consecutive supports [east, north, station flag]");
+  }
   if (!trips.length) return out;
   if (!(period >= 60 && period <= 3600)) say("period must be 60 to 3600 seconds");
   for (const [name, c] of Object.entries(cars ?? {})) if (!(c.long >= 5 && c.long <= 40) || !(Array.isArray(c.paint) && c.paint.length === 4 && [...c.paint, ...[c.low, c.doors, c.front].filter(Boolean)].every(color)) || (c.look && !["loco", "wagon"].includes(c.look)) || (c.nose ?? 0) > c.long / 2) say(`car ${name} needs a length of 5 to 40 meters and colors such as #1f4f9e`);
