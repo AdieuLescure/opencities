@@ -18,7 +18,7 @@ import { STYLES } from "./styles.ts";
 import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/street-stream.ts";
 import type { explorer, Passing, StreetLoading } from "./explore/index.ts";
 import type { PaintName, Way } from "./explore/kit.ts";
-import type { ShopFile } from "./explore/shops.ts";
+import type { Shop, ShopCard, ShopFile } from "./explore/shops.ts";
 import type { SmallMap } from "./explore/map.ts";
 import type { wear } from "./explore/vr.ts";
 import { highestOf } from "./hills.ts";
@@ -183,6 +183,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let streetsAsked: Promise<ReturnType<typeof import("./road-facts.ts").roadFactsOf>> | null = null;
   // Only a missing file means that there is nothing to know. Anything else may work next time.
   const readStreets = async () => { const [{ roadFactsOf }, r] = await Promise.all([import("./road-facts.ts"), fetch(`${files}/road-facts.json`, { signal: life.signal })]); if (!r.ok && r.status !== 404) throw new Error(`road-facts.json could not be loaded (${r.status}).`); return roadFactsOf(r.ok ? await r.json() : null, data); };
+  const roadFacts = () => (streetsAsked ??= readStreets().catch((error) => { streetsAsked = null; throw error; }));
   // The files of the first view are asked for along with the streets and the ground, not after them.
   const early = new Map<string, Promise<Rows>>(), square = squaresFrom(plan?.spots ?? [], (name) => large<Rows>(`${within}/${name}.json`));
   if (plan && !plan.stream) for (const { key } of plan.spots.filter((s) => turnOf(s, eyeOf(initialPose ? viewOf(place, initialPose) : homeOf(place), Math.max(1, el.clientWidth), Math.max(1, el.clientHeight))) < 0)) { const file = square(key); file.catch(() => {}); early.set(key, file); }
@@ -656,6 +657,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     }
   };
   let coming: ReturnType<typeof bringIn> | null = null, person: Awaited<ReturnType<typeof explorer>> | null = null, shops: Promise<ShopFile | null> | null = null;
+  /** The shops, for whoever walks past them or looks one up. */
+  const shopsLoaded = () => (shops ??= large<ShopFile | null>("street.json", null).catch(() => null));
   // Landmarks with a detailed version show it when the view comes close.
   let close: ReturnType<typeof import("./near.ts").nearby> | null = null;
   const sights: import("./near.ts").Spot[] = [];
@@ -1153,7 +1156,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
      * What the map says about each street: its name, direction, lanes, speed limit, sidewalks and bike lanes. Null when this place doesn't have it.
      * The file is downloaded the first time someone asks, never while the place opens. A failed download can be tried again.
      */
-    roadFacts: () => (streetsAsked ??= readStreets().catch((error) => { streetsAsked = null; throw error; })),
+    roadFacts,
     /** Which streamed squares are mounted, waiting, or need a retry. */
     tileStatus: () => buildingStream?.status() ?? null,
     /** Trees and aerial tiles currently held by the camera. */
@@ -1199,6 +1202,44 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     joined: () => next?.settled() ?? true,
     /** Moves the view to a latitude and longitude, from this many meters away. */
     goTo(at: [lat: number, lon: number], distance = 800) { const [x, y] = flat(at); Object.assign(goal, { x: x / 2, z: -y / 2, distance }); nudge(); },
+    /** Moves the view close to a spot and puts a name there, for something without a page such as a shop or a street. */
+    point(name: string, at: [lat: number, lon: number], distance = 260) {
+      select(null);
+      const [e, n] = flat(at), x = e / 2, z = -n / 2, wall = solids().filter((o) => !o.open && apart(o.ring, x, -z) < 8);
+      chosen = tagAt(name, new THREE.Vector3(x, Math.max(city.ground(x, z) + 10, ...wall.map((o) => o.high + 6)), z), "#ffffff");
+      Object.assign(goal, { x, z, distance: Math.min(goal.distance, distance) });
+      nudge();
+    },
+    /** Where a building or a sight stands, or null while the map doesn't have it. */
+    spotOf(id: string): [lat: number, lon: number] | null {
+      if (parkSights[id]) return parkSights[id].at;
+      const mine = solids().filter((o) => o.id === id);
+      if (!mine.length) return null;
+      const c = mine.reduce((o, m) => o.union(m.box), new THREE.Box3()).getCenter(new THREE.Vector3());
+      return [place.center[0] - c.z / 111320, place.center[1] + c.x / (111320 * Math.cos((place.center[0] * Math.PI) / 180))];
+    },
+    /** What the map records about a shop, by its name and about where it is. Null when there is none. */
+    async shop(name: string, at: [lat: number, lon: number]): Promise<ShopCard | null> {
+      const [file, { cardOf }] = await Promise.all([shopsLoaded(), import("./explore/hours.ts")]), [x, y] = flat(at), far = (s: Shop) => { const [a, b] = flat(s.at); return Math.hypot(a - x, b - y); };
+      const found = file?.shops.filter((s) => s.name === name).sort((a, b) => far(a) - far(b))[0];
+      return found ? cardOf(found, file!.timeZone) : null;
+    },
+    /** Every street with a name, and a spot on each of its stretches. Empty where the map's streets have no names yet. Downloads what `roadFacts` does. */
+    async namedStreets(): Promise<{ name: string; spots: [lat: number, lon: number][] }[]> {
+      const known = await this.roadFacts(), streets = new Map<string, [number, number][]>(), wide = 111320 * Math.cos((place.center[0] * Math.PI) / 180);
+      if (!known) return [];
+      const add = (line: number[], name: string | undefined, step: number) => {
+        if (!name) return;
+        // The middle of the stretch in the middle, so the spot is on the street.
+        const i = 1 + step * Math.max(0, Math.floor(((line.length - 1) / step - 1) / 2)), x = (line[i] + line[i + step]) / 4, y = (line[i + 1] + line[i + step + 1]) / 4;
+        const spots = streets.get(name) ?? [];
+        spots.push([place.center[0] + y / 111320, place.center[1] + x / wide]);
+        streets.set(name, spots);
+      };
+      known.roads.forEach((r, i) => add(r, known.road(i)?.name, 2));
+      known.decks.forEach((d, i) => add(d, known.deck(i)?.name, 3));
+      return [...streets].map(([name, spots]) => ({ name, spots }));
+    },
     /** Highlights a building, or a peak or waterfall with a page, by its map id and moves to it. */
     select: (building: string | null) => select(building, true),
     /** Chooses whatever is at a spot on the screen, from -1 to 1 each way, while someone walks. It leaves them where they are. */
@@ -1368,7 +1409,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         const own = !at && place.walk && Math.hypot(goal.x - home.x, goal.z - home.z) < 1 ? place.walk : null, start = at ?? own?.at, spot = start && flat(start), way = own?.facing ?? facing;
         select(null);
         const high = stop && approach(stop);
-        const next = await explorer({ tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), shops: (shops ??= large<ShopFile | null>("street.json", null).catch(() => null)), spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
+        const next = await explorer({ tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), id: place.id, roadFacts, shops: shopsLoaded(), spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
         if (cancelled()) { next?.leave(); return null; }
         if (!next) return null;
         person = next;
@@ -1469,9 +1510,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       const [e, n] = flat([lat, lon]);
       person?.meet(id, avatar, { ...how, x: e / 2, y: y - zeroOf(data.hills, place), z: -n / 2 }, car, name);
     },
-    /** Puts the person on the street nearest to a spot. */
-    async visit(at: [lat: number, lon: number]) {
+    /** Puts the person on the street nearest to a spot, and turns them toward it if asked. */
+    async visit(at: [lat: number, lon: number], look = false) {
       const [x, y] = flat(at), done = await person?.go(x / 2, -y / 2);
+      if (done && look) person?.face(x / 2, -y / 2);
       wake();
       return Boolean(done);
     },
