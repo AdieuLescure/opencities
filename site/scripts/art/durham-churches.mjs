@@ -1,7 +1,7 @@
-// The churches in the middle of Durham and the Town Hall, drawn for the map of Durham.
+// The churches in the middle of Durham, the Town Hall and Crook Hall, drawn for the map of Durham.
 // Usage, from the main folder: node site/scripts/art/durham-churches.mjs places/gb/durham [nicholas|hall|godric|margaret|oswald|...]
 // Roofs, towers and heights are measured from the Environment Agency's 1 m laser scans of December 2017 and 2021. Fronts are read from open photos on Geograph by Raymond Knapman, JThomas,
-// Des Blenkinsopp, wfmillar, David Robinson, John Sutton and David Dixon. The five churches without a photo have plain, estimated windows.
+// Des Blenkinsopp, wfmillar, David Robinson, John Sutton, David Dixon and Humphrey Bolton. The five churches without a photo have plain, estimated windows.
 import { readFileSync } from "node:fs";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
@@ -167,6 +167,18 @@ const CHURCHES = {
     { const plan = [[-8.2, 4], [-1.4, 4], [-1.4, 17.6], [-8.2, 17.6]]; for (const g of sides(plan)) k.wall(DULL, g, -g.long / 2, g.long / 2, foot, 53.8, 0, []); k.lid("slate #7d7b76", plan, 53.7); }
     k.tower({ c: [4.9, -15.6], half: 2.35, foot, top: 64.2, belfry: [1, 1.4, 59, 62.8, 2], rows: [52, 58], posts: 57, teeth: false }); k.spire([4.9, -15.6], 2.1, 64.2, 80.2);
     return [k, "christchurch-claypath", "Christchurch", "w81536958", [], [54.778379, -1.57302], 17.1, "The windows are estimated."];
+  },
+  /** Crook Hall: a medieval hall to the east, and three gables of rough stone with sash windows toward the garden. Not a church, but it is built from the same parts. */
+  crook() {
+    const RUBBLE = "ashlar #a58a62", SLABS = "slate #746c62", BRICK = "brick #8f5a45", k = church(RUBBLE), foot = 39, half = (a, c, w, eave, ridge) => k.hall({ a, c, half: w, axis: "y", foot, eave, ridge, roof: SLABS, cope: false, over: 0.1 });
+    k.hall({ a: [-0.5, 10.8], c: -0.2, half: 4.4, foot, eave: 46.2, ridge: 50.1, roof: SLABS, lane: [3, 1.3, 43.6, 45.7, 2], cope: false, over: 0.25 }); half([-6.4, 6.3], -3.4, 3, 46.6, 50.2); half([-6.1, 1.6], -8, 1.65, 46.7, 49.6); half([-6.2, -1], 1.2, 1.6, 46.4, 48.9);
+    /** A sash window in a white frame, or a small dark one with stone around it. */
+    const sash = (f, u, w, a, b, frame = "paint #e4e0d6", n = 2) => { k.pane(GLASS, f, u - w / 2, u + w / 2, a, b, 0.05); for (let j = 0; j <= n; j++) k.block(frame, f, u - w / 2 + (w * j) / n - 0.05, u - w / 2 + (w * j) / n + 0.05, a, b, 0, 0.11); for (let j = 0; j <= 3; j++) k.block(frame, f, u - w / 2 - 0.05, u + w / 2 + 0.05, a + ((b - a) * j) / 3 - 0.04, a + ((b - a) * j) / 3 + 0.04, 0, 0.11); k.block(TRIM, f, u - w / 2 - 0.2, u + w / 2 + 0.2, a - 0.2, a - 0.05, 0, 0.16); };
+    const main = South(-6.4), left = South(-6.1), right = South(-6.2), back = North(6.3);
+    for (const u of [-4.6, -2.2]) { sash(main, u, 1.15, 45, 46.7); sash(main, u, 1.15, 42.7, 44.1); sash(back, -u, 1, 44.9, 46.4); } sash(main, -3.4, 0.9, 47.9, 48.9, TRIM); sash(left, -8, 0.9, 45.1, 46.1); sash(left, -8, 0.9, 42.8, 44); sash(right, 1.2, 0.9, 45, 46, TRIM);
+    k.hoop(TRIM, right, [1.2, 44.4], [[0.5, 0.03], [0.5, 0.12], [0.36, 0.12], [0.34, 0.04]], 16); k.ring(right, 1.2, 44.4, 0, 0.35, 0.06); k.block(DOOR, right, 0.65, 1.75, foot, 43.8, 0, 0.05); k.block(TRIM, right, 0.4, 2, 43.8, 44, 0, 0.14);
+    for (const [x, y, top] of [[-6.1, -2.5, 52.6], [2.5, -1.9, 51.6]]) { k.s.box(BRICK, x, -y, 0.95, 0.95, 46, top); k.s.box(BRICK, x, -y, 1.15, 1.15, top - 0.35, top - 0.1); for (const e of [-0.22, 0.22]) k.square("paint #a8654a", x + e, y, [[0.13, top], [0.1, top + 0.45]]); }
+    return [k, "crook-hall", "Crook Hall", "w658207931", [], [54.782555, -1.57464], -18.32, "The garden front follows an open photo. The windows of the medieval hall are estimated."];
   },
 };
 for (const name of process.argv[3] ? process.argv[3].split(",") : Object.keys(CHURCHES)) {

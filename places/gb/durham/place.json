@@ -107,14 +107,104 @@
     "recorded": 18842,
     "floors": 16,
     "guessed": 314,
-    "sections": 5020,
-    "bridges": 58,
-    "trees": 86891,
-    "mappedTrees": 57444
+    "sections": 4890,
+    "bridges": 62,
+    "trees": 86869,
+    "mappedTrees": 57451
   },
   "relief": 111,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "view": {
+    "at": [
+      54.7738,
+      -1.5765
+    ],
+    "facing": 115,
+    "distance": 520,
+    "rise": 0.2
+  },
+  "walk": {
+    "at": [
+      54.77435,
+      -1.57575
+    ],
+    "facing": 200,
+    "rise": 0.12
+  },
+  "landmarks": [
+    {
+      "id": "r3584722",
+      "name": "Durham Cathedral",
+      "wikidata": "Q746207",
+      "names": {
+        "zh": "达勒姆座堂",
+        "es": "Catedral de Durham",
+        "fr": "Cathédrale de Durham",
+        "ja": "ダラム大聖堂",
+        "de": "Durham Cathedral",
+        "pt": "Catedral de Durham",
+        "it": "Cattedrale di Durham",
+        "ko": "더럼 대성당",
+        "hi": "डरहम कैथेड्रल",
+        "pl": "Katedra w Durham",
+        "ru": "Даремский собор",
+        "he": "קתדרלת דרהאם",
+        "fi": "Durhamin katedraali",
+        "ar": "كاتدرائية دورهام",
+        "id": "Katedral Durham",
+        "tr": "Durham Katedrali",
+        "vi": "Nhà thờ chính tòa Durham",
+        "th": "มหาวิหารเดอรัม"
+      }
+    },
+    {
+      "id": "w81522967",
+      "name": "Durham Castle",
+      "wikidata": "Q752266",
+      "names": {
+        "zh": "达勒姆城堡",
+        "es": "Castillo de Durham",
+        "fr": "Château de Durham",
+        "ja": "ダラム城",
+        "de": "Durham Castle",
+        "pt": "Durham Castle",
+        "it": "Castello di Durham",
+        "ko": "더럼성",
+        "pl": "Zamek w Durham",
+        "ru": "Даремский замок",
+        "he": "טירת דרהאם",
+        "fi": "Durhamin linna",
+        "ar": "قلعة دورهام",
+        "id": "Kastil Durham",
+        "tr": "Durham Kalesi",
+        "vi": "Lâu đài Durham",
+        "th": "ปราสาทเดอรัม"
+      }
+    },
+    {
+      "id": "w543404121",
+      "name": "Elvet Bridge",
+      "wikidata": "Q5368037",
+      "names": {
+        "zh": "阿爾維特橋",
+        "ru": "Мост Элвет",
+        "tr": "Elvet Köprüsü"
+      }
+    },
+    {
+      "id": "w23967914",
+      "name": "Durham Viaduct",
+      "wikidata": "Q17536853",
+      "names": {}
+    },
+    {
+      "id": "w658207931",
+      "name": "Crook Hall Gardens",
+      "wikidata": "Q17529795",
+      "names": {}
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
