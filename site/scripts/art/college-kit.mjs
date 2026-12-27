@@ -163,8 +163,9 @@ const label = (d, m, f, h, o) => { const { k } = d, a = h.u0 - 0.16, b = h.u1 + 
 export const KINDS = {
   tudor: { bay: 3.6, floor: 3.3, first: 1.0, tall: 1.55, w: 1.45, lights: 2, top: "battlements", string: true, windows: "mullions" },
   jacobean: { bay: 3.8, floor: 3.4, first: 1.0, tall: 1.8, w: 1.9, lights: 3, transom: 0.6, top: "eaves", string: true, windows: "mullions" },
-  hall: { dormers: false, bay: 4.6, w: 2.2, lights: 3, top: "battlements", windows: "tracery", from: 0.3, to: 0.9, buttress: 0.7, tall: 0, string: false },
-  chapel: { dormers: false, bay: 5.2, w: 2.8, lights: 3, top: "parapet", windows: "tracery", from: 0.2, to: 0.9, buttress: 1, pinnacle: true, string: false },
+  hall: { dormers: false, chimneys: false, bay: 4.6, w: 2.2, lights: 3, top: "battlements", windows: "tracery", from: 0.3, to: 0.9, buttress: 0.7, tall: 0, string: false },
+  chapel: { dormers: false, chimneys: false, bay: 5.2, w: 2.8, lights: 3, top: "parapet", windows: "tracery", from: 0.2, to: 0.9, buttress: 1, pinnacle: true, string: false },
+  cloister: { dormers: false, chimneys: false, bay: 4.2, w: 2.7, lights: 4, top: "eaves", windows: "tracery", from: 0.22, to: 0.92, point: 0.55, wheel: false, buttress: 0.6, string: false },
   georgian: { bay: 3.3, floor: 3.6, first: 1.0, tall: 2.1, w: 1.15, cols: 3, rows: 4, top: "cornice", string: true, windows: "sash" },
   victorian: { bay: 3.6, floor: 3.6, first: 1.1, tall: 2.0, w: 1.6, lights: 2, top: "eaves", string: true, windows: "pointed" },
   plain: { bay: 4, floor: 3.2, first: 1, tall: 1.5, w: 1.2, cols: 2, rows: 2, top: "eaves", string: false, windows: "sash" },
@@ -182,25 +183,27 @@ function freed(f, others, scan) {
  * More of `style`: `wall`, `trim`, `dark` and `roof` materials, `doors` (every how many bays a court has one), `fronts` (other styles for the walls near a spot), `skip` (spots whose walls stay plain), `rise` (height of the parapet), `chimneys`, `dormers`, `floors`, `adjust` (a function that may change the strips that were found), `avoid` (spots without chimneys or dormers), `quoins`, `arcade` (arches on the ground floor), `pilasters` ("plain", "ionic" or "leaf") and `extra` (a function that adds to a wall).
  */
 export function range(d, plan, scan, others, style) {
-  const { k } = d, st = { ...KINDS[style.kind ?? "tudor"], wall: M.block, trim: M.trim, dark: M.dark, roof: M.slate, rise: 1, chimneys: true, dormers: KINDS[style.kind ?? "tudor"].dormers ?? true, ...style }, list = strips(plan, scan, st.strips);
+  const { k } = d, st = { ...KINDS[style.kind ?? "tudor"], wall: M.block, trim: M.trim, dark: M.dark, roof: M.slate, rise: 1, chimneys: KINDS[style.kind ?? "tudor"].chimneys ?? true, dormers: KINDS[style.kind ?? "tudor"].dormers ?? true, ...style }, list = strips(plan, scan, st.strips);
   st.adjust?.(list);
   if (!list.length) { const z = ranked(plan[0].map((_, i) => { const f = side(plan[0][i], plan[0][(i + 1) % plan[0].length]); return scan.top(...f.plan(f.long / 2, -1.5)); }), 0.5); list.push({ o: [0, 0], t: [1, 0], n: [0, 1], long: 0, wide: 0, eave: z, ridge: z, flat: true, ends: ["flat", "flat"], spot: () => [1e6, 1e6], none: true }); }
   const parapet = st.top !== "eaves", low = min(...list.map((r) => r.eave)), stand = (p) => { const over = list.filter((r) => roofAt(r, p) > -Infinity); return over.length ? max(...over.map((r) => r.eave)) : low; };
+  // A flat roof can't have eaves, so its walls end in a low parapet.
+  const level = (p) => { const over = list.filter((r) => roofAt(r, p) > -Infinity).sort((a, b) => b.eave - a.eave); return over[0]?.flat ?? true; };
   const ground = (f, s) => { const z = scan.ground(...f.plan(s, 1.5)); return Number.isFinite(z) ? z : ranked(plan[0].map((p) => scan.ground(...p)), 0.5); };
   // A flat roof under everything, then the slopes.
   for (const ring of plan.filter((r) => areaOf(r) > 0)) d.deck(M.lead, grow(ring, -0.46), plan.filter((r) => areaOf(r) < 0 && within(r[0], ring)).map((r) => grow(r, -0.46)), low - 0.15);
   for (const r of list) if (!r.none) slopes(d, r, st, plan, list);
   for (const ring of plan) ring.forEach((p, i) => {
     const f = side(p, ring[(i + 1) % ring.length]); if (f.long < 0.25) return;
-    const court = areaOf(ring) < 0, own = st.fronts?.find((q) => { const m = f.plan(f.long / 2); return hypot(m[0] - q.near[0], m[1] - q.near[1]) < (q.reach ?? 6); }), w = own ? { ...st, ...(own.kind && KINDS[own.kind]), wall: st.wall, trim: st.trim, dark: st.dark, ...own } : st;
-    const stands = [0.25, 0.5, 0.75].map((q) => stand(f.plan(f.long * q, -0.9))), top = max(...stands), cap = top + (w.top === "eaves" ? 0 : w.top === "battlements" || w.top === "open" ? 0.1 : w.top === "cornice" ? 0.3 : w.rise);
+    const court = areaOf(ring) < 0, own = st.fronts?.find((q) => { const m = f.plan(f.long / 2); return hypot(m[0] - q.near[0], m[1] - q.near[1]) < (q.reach ?? 6); }), like = own ? { ...st, ...(own.kind && KINDS[own.kind]), wall: st.wall, trim: st.trim, dark: st.dark, ...own } : st, w = like.top === "eaves" && level(f.plan(f.long / 2, -0.9)) ? { ...like, top: "parapet", rise: 0.7 } : like;
+    const top = max(...[0.25, 0.5, 0.75].map((q) => stand(f.plan(f.long * q, -0.9)))), cap = top + (w.top === "eaves" ? 0 : w.top === "battlements" || w.top === "open" ? 0.1 : w.top === "cornice" ? 0.3 : w.rise);
     for (const [a, b, over] of freed(f, others, scan)) {
       if (b - a < 0.3) continue;
       const foot = ground(f, (a + b) / 2), base = foot - 1.5;
       // The back of a wall that stands over its roof. Another building hides the front of the wall as far up as it goes.
       if (w.top !== "eaves" || over !== null) inner(d, f, a, b, top - 0.35, cap, w);
       if (over !== null) { k.pane(w.wall, f, a, b, max(base, min(over, top) - 1), cap, 0); if (w.top !== "eaves") d.curb(w.trim, f, a, b, cap, cap + 0.12, -0.4, 0.04); continue; }
-      facade(d, f, a, b, foot, base, cap, w, { roofline: min(...stands), court, blank: b - a < 1.7 || w.skip?.some((q) => { const m = f.plan((a + b) / 2); return hypot(m[0] - q[0], m[1] - q[1]) < 4; }) });
+      facade(d, f, a, b, foot, base, cap, w, { roofline: top, court, blank: b - a < 1.7 || w.skip?.some((q) => { const m = f.plan((a + b) / 2); return hypot(m[0] - q[0], m[1] - q[1]) < 4; }) });
       crown(d, f, a, b, cap, w);
     }
   });
@@ -217,7 +220,7 @@ export function range(d, plan, scan, others, style) {
 function slopes(d, r, st, plan, list) {
   const { k } = d, inset = st.top === "eaves" ? 0 : 0.35, at = (s, w, z) => [...r.spot(s, w), z], roof = (...p) => d.roof(st.roof, ...p), low = min(...list.map((q) => q.eave));
   // The wall under a roof that stands higher than the one beside it.
-  const skirt = (a, b, c, e, z) => { if (z < low + 0.3) return; const q = [[a, c], [b, c], [b, e], [a, e]].map(([s, w]) => r.spot(s, w)); for (const f of around(areaOf(q) < 0 ? q.reverse() : q)) k.pane(st.wall, f, 0, f.long, low - 0.3, z, 0); };
+  const skirt = (a, b, c, e, z) => { if (z < low + 0.3) return; const q = [[a, c], [b, c], [b, e], [a, e]].map(([s, w]) => r.spot(s, w)); for (const f of around(areaOf(q) < 0 ? q.reverse() : q)) { const n = ceil(f.long), w = f.long / n; let from = null; for (let i = 0; i <= n; i++) { const free = i < n && inPlan(f.plan((i + 0.5) * w, 0.42), plan); if (free && from === null) from = i; if (!free && from !== null) { k.pane(st.wall, f, from * w, i * w, low - 0.3, z, 0); from = null; } } } };
   if (r.flat) { const z = r.eave + 0.02; skirt(0.5, r.long - 0.5, 0.5, r.wide - 0.5, z); d.roof(M.lead, at(0.2, 0.2, z), at(r.long - 0.2, 0.2, z), at(r.long - 0.2, r.wide - 0.2, z), at(0.2, r.wide - 0.2, z)); return; }
   const half = r.wide / 2, over = st.top === "eaves" ? 0.35 : 0, drop = (over * (r.ridge - r.eave)) / half, e = r.eave + (inset * (r.ridge - r.eave)) / half - drop, hip = r.ends.map((v) => (v === "hip" ? min(half, r.long / 2 - 0.05) : 0)), s0 = hip[0] ? inset - over : 0, s1 = r.long - (hip[1] ? inset - over : 0), a = inset - over, b = r.wide - a;
   roof(at(s0, a, e), at(s1, a, e), at(r.long - hip[1], half, r.ridge), at(hip[0], half, r.ridge)); roof(at(s1, b, e), at(s0, b, e), at(hip[0], half, r.ridge), at(r.long - hip[1], half, r.ridge));
@@ -228,7 +231,7 @@ function slopes(d, r, st, plan, list) {
   // The gables, with a stone edge that stands a little over the roof.
   r.ends.forEach((v, i) => {
     if (v !== "gable") return;
-    const f = i ? side(r.spot(r.long, 0), r.spot(r.long, r.wide)) : side(r.spot(0, r.wide), r.spot(0, 0)), g = f.long / 2, lip = st.top === "eaves" ? 0.25 : 0.45, z0 = r.eave - 0.4, hidden = inPlan(f.plan(g, 0.8), plan);
+    const f = i ? side(r.spot(r.long, 0), r.spot(r.long, r.wide)) : side(r.spot(0, r.wide), r.spot(0, 0)), g = f.long / 2, lip = st.top === "eaves" ? 0.25 : 0.45, z0 = r.eave - 0.05, hidden = inPlan(f.plan(g, 0.8), plan);
     if (hidden && others.some((q) => roofAt(q, f.plan(g, 0.8)) > r.ridge - 0.5)) return;
     k.slab(st.wall, f, [[0, z0], [f.long, z0], [f.long, r.eave + lip], [g, r.ridge + lip + 0.15], [0, r.eave + lip]], -0.4, 0.004);
     d.face(st.wall, [-f.out[0], 0, f.out[1]], ...[[0, z0], [f.long, z0], [f.long, r.eave + lip], [g, r.ridge + lip + 0.15], [0, r.eave + lip]].map(([u, z]) => f.at(u, z, -0.4)));
@@ -244,7 +247,7 @@ function facade(d, f, a, b, foot, base, cap, w, { court, blank, roofline = cap }
   const { k } = d, long = b - a, tall = cap - foot, holes = [], put = [];
   if (!blank && w.windows !== "none" && tall > 2.6) {
     const n = max(1, Math.round((long - 0.6) / w.bay)), at = bays(a + 0.3, b - 0.3, n), wide = min(w.w, (long / n) * 0.72);
-    if (w.windows === "tracery") at.forEach((u) => { const y0 = foot + tall * w.from, y1 = min(foot + tall * w.to, roofline - 0.45), rise = min(wide * (w.point ?? 0.8), (y1 - y0) * 0.6), lights = max(1, Math.round((w.lights * wide) / w.w)), h = { u0: u - wide / 2, u1: u + wide / 2, y0, y1, deep: 0.45, arch: true, rise, fill: tracery(d, f, { lights, m: w.trim, transom: w.transom }) }; holes.push(h); put.push(() => { k.block(w.trim, f, h.u0 - 0.12, h.u1 + 0.12, y0 - 0.22, y0, 0, 0.14); const r = wide / 2, o = 0.14; for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((j) => { const [x, y] = bow(r + o, rise + o * 1.2, j / 8); return [u + x, y1 - rise + y]; }); k.s.quad(w.trim, f.at(...p, 0.12), f.at(...q, 0.12), f.at(q[0], q[1] + 0.16, 0.12), f.at(p[0], p[1] + 0.16, 0.12)); k.s.quad(w.trim, f.at(p[0], p[1] + 0.16, 0.12), f.at(q[0], q[1] + 0.16, 0.12), f.at(q[0], q[1] + 0.16, 0), f.at(p[0], p[1] + 0.16, 0)); } }); });
+    if (w.windows === "tracery") at.forEach((u) => { const y0 = foot + tall * w.from, y1 = min(foot + tall * w.to, roofline - 0.45), rise = min(wide * (w.point ?? 0.8), (y1 - y0) * 0.6), lights = max(1, Math.round((w.lights * wide) / w.w)), h = { u0: u - wide / 2, u1: u + wide / 2, y0, y1, deep: 0.45, arch: true, rise, fill: tracery(d, f, { lights, m: w.trim, transom: w.transom, wheel: w.wheel }) }; holes.push(h); put.push(() => { k.block(w.trim, f, h.u0 - 0.12, h.u1 + 0.12, y0 - 0.22, y0, 0, 0.14); const r = wide / 2, o = 0.14; for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((j) => { const [x, y] = bow(r + o, rise + o * 1.2, j / 8); return [u + x, y1 - rise + y]; }); k.s.quad(w.trim, f.at(...p, 0.12), f.at(...q, 0.12), f.at(q[0], q[1] + 0.16, 0.12), f.at(p[0], p[1] + 0.16, 0.12)); k.s.quad(w.trim, f.at(p[0], p[1] + 0.16, 0.12), f.at(q[0], q[1] + 0.16, 0.12), f.at(q[0], q[1] + 0.16, 0), f.at(p[0], p[1] + 0.16, 0)); } }); });
     else {
       const floors = w.floors ?? max(1, Math.round((tall - (w.top === "eaves" ? 0.2 : w.top === "battlements" ? 0.2 : w.rise)) / w.floor)), step = (tall - (w.top === "battlements" || w.top === "eaves" ? 0.1 : w.rise * 0.8)) / floors;
       for (let j = 0; j < floors; j++) at.forEach((u, i) => {
