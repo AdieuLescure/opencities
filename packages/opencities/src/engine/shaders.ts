@@ -233,7 +233,7 @@ export const buildingFragment = /* glsl */ `
         pane = shop;
         glass = mix(vec3(0.17, 0.20, 0.23), vec3(0.80, 0.66, 0.46), 0.42 * hash(vec3(floor(vWall.x * 0.5), seed, 2.0)) * near);
         // Where the hours of real shops are known, this made-up light steps back, so the open ones stand out.
-        lamp = (0.3 + 0.6 * hash(vec3(floor(vWall.x * 0.5), seed, 2.0))) * (1.0 - 0.72 * uHours);
+        lamp = (0.3 + 0.6 * hash(vec3(floor(vWall.x * 0.5), seed, 2.0))) * (1.0 - 0.6 * uHours);
       }
       // A cap along the top, with its shadow just below.
       float w = fwidth(vWall.y), cap = smoothstep(tall - top - w, tall - top + w, vWall.y);

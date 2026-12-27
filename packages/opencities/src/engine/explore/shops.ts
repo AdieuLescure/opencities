@@ -4,6 +4,7 @@ import type { World } from "./collide.ts";
 import { nowIn, openNow, readHours, type State, type Week } from "./hours.ts";
 import type { Paths } from "./streets.ts";
 import type { Roads } from "./roads.ts";
+import { COLORS, LONG, OUT, sortOf } from "../open.ts";
 
 export type Shop = { id: string; name: string; kind: string; at: [lat: number, lon: number]; address?: string; website?: string; hours?: string; level?: string; checked?: string };
 /** `street.json`, which the builder writes for every place. */
@@ -104,15 +105,21 @@ const fragment = /* glsl */ `
     gl_FragColor = vec4(mix(lit, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, vDist)), 1.0);
   }`;
 
-/** The window under a sign, lit from inside while the shop is open and dark while it is closed. Nothing is drawn by day, or where nobody knows the hours. */
+/** The window under a sign, lit from inside while the shop is open and dark while it is closed, and its light on the pavement. Nothing is drawn by day, or where nobody knows the hours. */
 const paneVertex = /* glsl */ `
-  attribute vec2 aAt; attribute float aOpen; varying vec2 vAt; varying float vOpen; varying float vAway; varying float vDist;
-  void main() { vAt = aAt; vOpen = aOpen; vAway = distance(cameraPosition, position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  attribute vec2 aAt; attribute float aOpen; attribute vec3 aGlow; varying vec2 vAt; varying float vOpen; varying vec3 vGlow; varying float vAway; varying float vDist;
+  void main() { vAt = aAt; vOpen = aOpen; vGlow = aGlow; vAway = distance(cameraPosition, position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
 const paneFragment = /* glsl */ `
-  uniform vec3 uHorizon; uniform float uNight, uFar; varying vec2 vAt; varying float vOpen; varying float vAway; varying float vDist;
+  uniform vec3 uHorizon; uniform float uNight, uFar; varying vec2 vAt; varying float vOpen; varying vec3 vGlow; varying float vAway; varying float vDist;
   void main() {
     if (abs(vOpen - 0.5) < 0.25 || uNight < 0.02) discard;
     float seen = uNight * (1.0 - smoothstep(${(SEEN * 0.72).toFixed(1)}, ${(SEEN - 3).toFixed(1)}, vAway)), x = vAt.x / 1.5, w = fwidth(x);
+    // On the pavement, how far out from the wall is written as 2 to 3.
+    if (vAt.y > 1.5) {
+      float side = 1.0 - vAt.x * vAt.x, far = 3.0 - vAt.y;
+      if (vOpen < 0.75) discard;
+      gl_FragColor = vec4(vGlow, seen * side * side * far * far * 0.6); return;
+    }
     // Meters along the window and up it: posts every meter and a half, a frame around it, and ceiling lights above a darker floor.
     float post = smoothstep(0.03 + w, 0.03, abs(fract(x + 0.5) - 0.5)), up = vAt.y;
     vec3 inside = mix(vec3(0.62, 0.40, 0.20), vec3(1.0, 0.80, 0.52), smoothstep(0.0, 1.0, up)) * (0.85 + 0.15 * sin(floor(x) * 5.1));
@@ -135,8 +142,8 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, uSheet: { value: sheet } }, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.renderOrder = 12;
   scene.add(mesh);
-  const paneAt = new Float32Array(slots * 18), paneUv = new Float32Array(slots * 12), paneOpen = new Float32Array(slots * 6), glass = new THREE.BufferGeometry();
-  for (const [name, a, n] of [["position", paneAt, 3], ["aAt", paneUv, 2], ["aOpen", paneOpen, 1]] as const) glass.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
+  const paneAt = new Float32Array(slots * 36), paneUv = new Float32Array(slots * 24), paneOpen = new Float32Array(slots * 12), paneGlow = new Float32Array(slots * 36), glass = new THREE.BufferGeometry();
+  for (const [name, a, n] of [["position", paneAt, 3], ["aAt", paneUv, 2], ["aOpen", paneOpen, 1], ["aGlow", paneGlow, 3]] as const) glass.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
   const panes = new THREE.Mesh(glass, new THREE.ShaderMaterial({ vertexShader: paneVertex, fragmentShader: paneFragment, uniforms, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide }));
   panes.frustumCulled = false; panes.renderOrder = 13;
   scene.add(panes);
@@ -144,7 +151,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   /** The time there, asked again every few seconds. */
   let clock = nowIn(file.timeZone), asked = performance.now();
   /** 1 while it is open, 0 while it is closed, and a half when its hours aren't known. */
-  const tell = (k: number) => { const week = shown[k] && weekOf(shown[k].shop), on = week ? Number(openNow(week, clock).open) : 0.5; if (open[k * 30] === on && paneOpen[k * 6] === on) return false; open.fill(on, k * 30, (k + 1) * 30); paneOpen.fill(on, k * 6, (k + 1) * 6); return true; };
+  const tell = (k: number) => { const week = shown[k] && weekOf(shown[k].shop), on = week ? Number(openNow(week, clock).open) : 0.5; if (open[k * 30] === on && paneOpen[k * 12] === on) return false; open.fill(on, k * 30, (k + 1) * 30); paneOpen.fill(on, k * 12, (k + 1) * 12); return true; };
   let lastX = Infinity, lastZ = 0, wanted: Sign[] = [], todo: Shop[] = [], fresh = false;
   let lastWalls: Solid[] | undefined, mounted = new Set<Solid>();
 
@@ -163,7 +170,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     let removed = false;
     for (const [i, s] of shown.entries()) if (s && !wall.has(s.wall)) {
       shown[i] = null;
-      at.fill(0, i * 90, (i + 1) * 90); paneAt.fill(0, i * 18, (i + 1) * 18);
+      at.fill(0, i * 90, (i + 1) * 90); paneAt.fill(0, i * 36, (i + 1) * 36);
       removed = true;
     }
     return removed;
@@ -182,7 +189,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     renderer.initTexture(sheet);
     renderer.copyTextureToTexture(page, sheet, null, new THREE.Vector2((k % COLS) * W, Math.floor(k / COLS) * H));
   };
-  const build = ({ x, y, z, nx, nz, wide }: Sign, k: number) => {
+  const build = ({ shop, x, y, z, nx, nz, wide }: Sign, k: number) => {
     const u0 = (k % COLS) / COLS, v0 = Math.floor(k / COLS) / rows, u1 = u0 + ((wide / TALL) * H) / (COLS * W), v1 = v0 + 1 / rows, rx = nz, rz = -nx, h = TALL / 2, edge = [u0 + 2 / (COLS * W), v0 + 2 / (rows * H)];
     // From the street, the left end is where the text starts.
     const p = (along: number, high: number, off: number) => [x + rx * along * (wide / 2) + nx * off, y + high * h, z + rz * along * (wide / 2) + nz * off];
@@ -191,7 +198,11 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     faces.forEach(([c, t, n], f) => [0, 1, 2, 0, 2, 3].forEach((q, i) => { const o = k * 30 + f * 6 + i; at.set(c[q], o * 3); uv.set(t[q], o * 2); out.set(n, o * 3); }));
     // The window reaches from just above the pavement to just under the sign.
     const foot = world.ground(x + nx, z + nz) + 0.35, head = Math.max(foot + 0.5, y - h - 0.12), half = wide / 2 - 0.1;
-    [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach(([a, b], i) => { paneAt.set([x + rx * a * half + nx * 0.05, b ? head : foot, z + rz * a * half + nz * 0.05], (k * 6 + i) * 3); paneUv.set([(a + 1) * half, b], (k * 6 + i) * 2); });
+    [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach(([a, b], i) => {
+      const at = k * 12 + i, px = x + rx * a * LONG + nx * b * OUT, pz = z + rz * a * LONG + nz * b * OUT;
+      paneAt.set([x + rx * a * half + nx * 0.05, b ? head : foot, z + rz * a * half + nz * 0.05], at * 3); paneUv.set([(a + 1) * half, b], at * 2);
+      paneAt.set([px, world.ground(px + nx * 0.3, pz + nz * 0.3) + 0.1, pz], (at + 6) * 3); paneUv.set([a, 2 + b], (at + 6) * 2); paneGlow.set(COLORS[sortOf(shop.kind)], (at + 6) * 3);
+    });
   };
 
   return {

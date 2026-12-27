@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { openNow, readHours } from "../src/engine/explore/hours.ts";
-import { EACH, isOpen, minuteIn, openLights } from "../src/engine/open.ts";
-import { ENOUGH, planLights, sortOf, spansOf } from "../src/engine/open-plan.ts";
+import { EACH, isOpen, minuteIn, openLights, sortOf } from "../src/engine/open.ts";
+import { ENOUGH, planLights, spansOf } from "../src/engine/open-plan.ts";
 
 const HOURS = ["Mo-Fr 08:00-20:00; Sa 09:00-18:30; Su off", "Mo-Th 17:00-02:00; Fr,Sa 17:00-03:00", "Su 20:00-02:00; Mo 02:00-04:00", "11:00-14:00,17:00-22:00", "00:00-12:00,12:00-24:00", "24/7", "Su 22:00-06:00", "Sa 10:30-15:00, 15:00-16:00, 16:00-23:00"];
 test("a light is on exactly while its shop's page says it is open", () => {

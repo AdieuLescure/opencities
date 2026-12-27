@@ -334,7 +334,7 @@ What we have learned so far about building cities, towns and national parks, and
 - **Shops that are open right now light the street** (`engine/open.ts`), by the real clock of the place, whatever time of day someone chose. White is a shop, amber somewhere to eat, and pink a night out.
   - The hours come from `street.json`. `prepare.mjs` makes a small `hours.json` for each place, so a place needs no work and no new file. It is downloaded only when someone first chooses Night.
   - From the street, the sign and the window under it are bright while a shop is open and dark while it is closed. A shop whose hours aren't known, or aren't fully understood, has a half-lit sign and no window of its own.
-  - The made-up light of ground floors is dimmed to a quarter there, or nobody could tell which shops are open.
+  - The made-up light of ground floors is dimmed to less than half there, or nobody could tell which shops are open.
   - A place with fewer than 50 shops with known hours keeps the light it always had. To light it up, add opening hours on OpenStreetMap and run `npm run street`.
   - The glow in the air is tested as if it hung up to 60 m nearer than its door. With the real distance, the roofs of a narrow street hid nearly all of it.
 - **Rain stands only where the ground is level or sunken.** `lieOf` in `engine/explore/puddles.ts` reads the slope around each spot, and `wet` in `engine/shaders.ts` lets a street steeper than about 4% shed all of its water. A still mirror on a hill looks wrong at once. The top of a rise is level too, but nothing gathers there.

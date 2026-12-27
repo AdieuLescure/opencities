@@ -14,8 +14,12 @@ export const isOpen = (week: number[], minute: number) => { for (let i = 0; i < 
 /** Minutes since Monday began there. */
 export const minuteIn = (zone: string, date?: Date) => { const [day, minute] = nowIn(zone, date); return day * 1440 + minute; };
 
+/** 0 for a shop, 1 for somewhere to eat, 2 for a night out. */
+export const sortOf = (kind: string) => (/^(bar|pub|nightclub|cinema|theatre)$/.test(kind) ? 2 : /^(restaurant|fast_food|food_court|cafe|coffee|tea|ice_cream|bakery|pastry|deli)$/.test(kind) ? 1 : 0);
 /** White for a shop, amber for somewhere to eat, pink for a night out, so each stands out from the street lamps. */
-const COLORS = [[0.80, 0.92, 1.0], [1.0, 0.62, 0.20], [1.0, 0.26, 0.78]], LONG = 3.6, OUT = 5.5;
+export const COLORS = [[0.80, 0.92, 1.0], [1.0, 0.62, 0.20], [1.0, 0.26, 0.78]];
+/** Half the width of the light on the pavement, and how far it reaches, in meters. */
+export const LONG = 3.6, OUT = 5.5;
 
 /** Drawn twice: the lamp itself, and with AIR the glow that it gives the air over its street. */
 const pointVertex = /* glsl */ `
@@ -72,6 +76,9 @@ const poolVertex = /* glsl */ `
     #ifdef STAND
     // Someone in the street sees the window that belongs to each sign, in explore/shops.ts.
     vColor *= smoothstep(8.0, 40.0, cameraPosition.y - aSpot.y);
+    #else
+    // The nearest signs also bring their own light on the pavement, exactly under them.
+    vColor *= mix(smoothstep(66.0, 92.0, d), 1.0, smoothstep(8.0, 40.0, cameraPosition.y - aSpot.y));
     #endif
     gl_Position = projectionMatrix * mv; gl_Position.z -= 0.0002 * gl_Position.w;
     if (aHow.x < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);

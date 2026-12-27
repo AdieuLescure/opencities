@@ -5,7 +5,7 @@ import { readHours, type Week } from "./explore/hours.ts";
 import { roadsOf } from "./explore/roads.ts";
 import { hang, type Shop } from "./explore/shops.ts";
 import { groundOf } from "./hills.ts";
-import { type Lights, WEEK } from "./open.ts";
+import { type Lights, sortOf, WEEK } from "./open.ts";
 import { solidsOf } from "./pick.ts";
 
 /** Below this many shops with known hours, a town would only lose light, so it keeps the light it always had. */
@@ -20,8 +20,6 @@ export function spansOf(week: Week): number[] {
   // Nothing needs more than a full week.
   return out.length === 2 && out[1] - out[0] >= WEEK ? [0, WEEK] : out;
 }
-/** 0 for a shop, 1 for somewhere to eat, 2 for a night out. */
-export const sortOf = (kind: string) => (/^(bar|pub|nightclub|cinema|theatre)$/.test(kind) ? 2 : /^(restaurant|fast_food|food_court|cafe|coffee|tea|ice_cream|bakery|pastry|deli)$/.test(kind) ? 1 : 0);
 
 /**
  * Where every shop with known hours lights the street, and when. The site works this out once for each place, from its map and `street.json`.
