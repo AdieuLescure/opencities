@@ -15,7 +15,7 @@ const shade = (c, k) => `#${[1, 3, 5].map((i) => min(255, max(0, round(parseInt(
 
 // c walls, t frames, e long ledges if unlike the frames, s window sashes, b ground floor, r roof. H eaves in meters, if the photo shows them elsewhere than the roof's edge. g top of the ground floor.
 // x: where windows stand, left to right. w: their width in meters. rows: [foot, head, crown, more] for each floor from the top. Crowns: l ledge, p pointed, c curved, e waved, a round-headed, m stone cross, o round, n nothing.
-// d: what is on the ground floor, left to right: A arch, D arched door, G great door, R shop window, W window. lines: ledges. pil: pilasters between [low, high]. top: what stands on the eaves.
+// storey: [material, top] of a first floor in another material. d: what is on the ground floor, left to right: A arch, D arched door, G great door, R shop window, W window. lines: ledges. pil: pilasters between [low, high]. top: what stands on the eaves.
 const even = (n, m = 0.5) => Array.from({ length: n }, (_, i) => (i + m) / (n - 1 + 2 * m));
 const HOUSES = {
   m9: { c: "#d8c8ae", t: "#cdb999", s: "#6d5a3a", b: "#cbb795", g: 0.19, x: [0.27, 0.73], w: 1.35, rows: [[0.77, 0.89, "n"], [0.53, 0.66, "n"], [0.215, 0.4, "a", { w: 2.9, lights: 3 }]], d: "AA", top: "waves", band: ["#b98d5f", 0.425, 0.485], side: { m9b: { x: even(7), d: "AAAAAAA" } } },
@@ -124,6 +124,10 @@ function opening(f, u, kind, room, h, H, side) {
 
 /** What stands above the eaves. */
 const TOPS = {
+  // A flat gable over the middle windows. `gable` is [left, right, height in meters, a bird of plaster or not].
+  pediment(f, W, H, h) { const [a, b, tall, bird] = h.gable, m = stone(h.t), p = a * W, q = b * W, u = (p + q) / 2, y = H + 0.12; g.slab(plaster(h.c), f, [[p, H], [q, H], [u, y + tall]], -1.6, 0.05); g.ribbon(m, f, [[q + 0.2, y], [u, y + tall + 0.1], [p - 0.2, y]], 0.24, -1.6, 0.42); if (bird) for (const e of [-1, 1]) { const w = [[0, 0.3], [0.3, 0.42], [0.75, 0.5], [1.5, 0.12], [1.05, 0.2], [0.55, 0.16], [0.2, 0.05]].map(([c, d]) => [u + e * c, y + 0.12 + d]); g.slab(plaster("#e3e0d8"), f, e > 0 ? [...w].reverse() : w, 0.05, 0.12); } if (bird) oval(plaster("#e3e0d8"), f, u, y + 0.5, 0.17, 0.16, 1.9, 9); },
+  // Low walls with sunk panels over the ends and the middle. `attics` lists [left, right].
+  attics(f, W, H, h) { const m = stone(h.t), c = plaster(h.c); for (const [a, b] of h.attics) { const p = a * W, q = b * W; g.block(c, f, p, q, H, H + 1.5, -0.7, 0.05); ledge(m, f, p - 0.1, q + 0.1, H + 1.62, 0.22, 0.18); g.block(m, f, p + 0.55, q - 0.55, H + 0.45, H + 1.15, 0.05, 0.1); for (const u of [p + 0.28, q - 0.28]) g.block(m, f, u - 0.24, u + 0.24, H, H + 1.5, 0.05, 0.14); } },
   parapet(f, W, H, h) { g.block(plaster(shade(h.c, 1.03)), f, 0, W, H, H + 1.35, -0.35, -0.05); ledge(stone(h.t), f, 0, W, H + 1.45, 0.2, 0.12); },
   panel(f, W, H, h) { const c = plaster(h.c), T = 2.75; g.block(c, f, 0.1, W - 0.1, H, H + T, -0.4, -0.05); ledge(stone(h.t), f, 0, W, H + T + 0.15, 0.3, 0.15); for (const u of [0.19, 0.81]) g.face(`paint ${DARK}`, f, g.arched(W * u, 1.9, H + 0.12, H + 0.62, 0.45, 8), 0); g.block(stone(h.t), f, W * 0.39, W * 0.63, H + 0.75, H + 2.2, -0.05, 0.04); for (let i = 0; i < 9; i++) oval(stone(shade(h.t, i % 2 ? 1.05 : 0.86)), f, W * (0.42 + 0.0225 * i), H + 1.45 + 0.35 * sin(i * 2), 0.26, 0.07 + 0.01 * (i % 3), 1, 8); },
   crest(f, W, H, h) { const m = stone(h.t); TOPS.parapet(f, W, H, h); const p = Array.from({ length: 11 }, (_, i) => [W / 2 + 2 * cos((i * PI) / 10), H + 1.4 + 1.7 * sin((i * PI) / 10)]); g.slab(plaster(h.c), f, p, -0.4, 0); g.ribbon(m, f, p, 0.24, -0.1, 0.18); oval(m, f, W / 2, H + 2.1, 0.55, 0.05); for (const e of [-1, 1]) g.scroll(m, f, [W / 2 + e * 2.6, H + 1.75], 0.5, -0.2, 0.1, { turn: e, from: e > 0 ? 0.5 : 0 }); for (const u of [0.3, W - 0.3]) { const q = f.at(u, 0, -0.2); g.vase(m, [q[0], -q[2]], H + 1.4, 1.3, 8); } },
@@ -216,7 +220,7 @@ function front(a, b, H, h) {
       crown(trim, f, u, w, y1 + (o.garland ? 0.35 : kind === "m" ? 0.02 : 0), { a: "n", m: "l", g: "n" }[kind] ?? kind);
     });
   }
-  g.wall(low, f, 0, W, LOW, G, 0, floor1); g.wall(wall, f, 0, W, G, H, 0, holes);
+  g.wall(low, f, 0, W, LOW, G, 0, floor1); if (h.storey) { const y = Y(h.storey[1]); g.wall(h.storey[0], f, 0, W, G, y, 0, holes.filter((o) => o.y1 < y)); g.wall(wall, f, 0, W, y, H, 0, holes.filter((o) => o.y1 >= y)); } else g.wall(wall, f, 0, W, G, H, 0, holes);
   // The ends and the back of the front, where it stands above a neighbor.
   s.quad(wall, f.at(W, LOW, 0), f.at(W, LOW, -1), f.at(W, H, -1), f.at(W, H, 0)); s.quad(wall, f.at(0, LOW, -1), f.at(0, LOW, 0), f.at(0, H, 0), f.at(0, H, -1)); s.quad(wall, f.at(0, H, 0), f.at(W, H, 0), f.at(W, H, -1), f.at(0, H, -1));
   g.block(stone(shade(h.b ?? h.c, 0.78)), f, 0, W, LOW, 0.5, 0, 0.07);
