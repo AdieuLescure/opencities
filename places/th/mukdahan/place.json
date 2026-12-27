@@ -30,7 +30,7 @@
     16.54,
     104.727
   ],
-  "reach": 3600,
+  "reach": 3000,
   "population": 35654,
   "populationSource": "https://www.openstreetmap.org/relation/21436054",
   "qualifies": "Mukdahan has about 35,654 people.",
@@ -42,20 +42,18 @@
   ],
   "photos": null,
   "counts": {
-    "mapped": 13124,
-    "drawn": 13124,
+    "mapped": 10209,
+    "drawn": 25285,
     "recorded": 1,
-    "floors": 34,
-    "guessed": 13089,
-    "sections": 30,
+    "floors": 28,
+    "guessed": 25256,
+    "sections": 24,
     "bridges": 10,
-    "trees": 60422,
-    "mappedTrees": 422,
-    "joined": 22646,
-    "blocks": 13251,
-    "canopy": 201165
+    "trees": 60277,
+    "mappedTrees": 277,
+    "canopy": 132357
   },
-  "relief": 34,
+  "relief": 31,
   "built": "2026-12-27",
   "added": "2026-12-27",
   "view": {
@@ -76,42 +74,11 @@
     "rise": -0.4
   },
   "landmarks": [
-    {
-      "id": "w1453436087",
-      "name": "Mukdahan Tower",
-      "names": {
-        "th": "หอแก้วมุกดาหาร"
-      }
-    },
-    {
-      "id": "w1454653906",
-      "name": "Wat Si Bun Rueang",
-      "names": {
-        "th": "วัดศรีบุญเรือง"
-      }
-    },
-    {
-      "id": "w1452159194",
-      "name": "Wat Si Mongkhon Tai",
-      "wikidata": "Q18643604",
-      "names": {
-        "th": "วัดศรีมงคลใต้"
-      }
-    },
-    {
-      "id": "w1442313264",
-      "name": "Mukdahan City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองมุกดาหาร"
-      }
-    },
-    {
-      "id": "w1454401242",
-      "name": "Saint Peter's Church",
-      "names": {
-        "th": "วัดนักบุญเปโตร มุกดาหาร"
-      }
-    }
+    {"id":"w1453436087","name":"Mukdahan Tower","names":{"th":"หอแก้วมุกดาหาร"}},
+    {"id":"w1454653906","name":"Wat Si Bun Rueang","names":{"th":"วัดศรีบุญเรือง"}},
+    {"id":"w1452159194","name":"Wat Si Mongkhon Tai","wikidata":"Q18643604","names":{"de":"Wat Si Mongkhon Tai","th":"วัดศรีมงคลใต้"}},
+    {"id":"w1442313264","name":"Mukdahan City Pillar Shrine","names":{"th":"ศาลหลักเมืองมุกดาหาร"}},
+    {"id":"w1454401242","name":"Saint Peter's Church","names":{"th":"วัดนักบุญเปโตร มุกดาหาร"}}
   ],
   "sources": [
     {
