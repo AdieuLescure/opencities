@@ -25,4 +25,4 @@
 
 ## Walking
 
-- **The square in front of the cathedral is too narrow to start in.** The avatar stood beside a dark wall. The walk starts on the Quai des Bateliers instead, with the river in front and nothing before the spire.
+- **The square in front of the cathedral is too narrow to start in.** The avatar stood beside a dark wall. The walk starts on the Quai des Bateliers instead, with the river in front and no building before the spire.
