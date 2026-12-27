@@ -40,6 +40,8 @@ export const STYLES: Record<string, Look> = {
   // White, cream and pastel painted walls, under clay orange, rust, gray and faded blue or green roofs, with deep green forest on the hills.
   phuket: { walls: ["#ece8dd", "#e2d8c4", "#f0ece4", "#dcc9a6", "#d9b9a4", "#c9d0c8", "#cfc9bd"], roofs: ["#b0aca2", "#969591", "#c6c0b4"], ground: "#aaa38f", road: "#636467", green: "#4c7439", tiles: ["#b0633f", "#a0563c", "#8a5443", "#8b8c89", "#6f8a86", "#b87a52"], wild: "#486b38", glass: 0.25, rock: "#94826b" },
   // Whitewash and pale plaster under orange clay tiles, with golden limestone cliffs and dusty green pines.
+  // Cream, ocher and pale pink stucco and sandstone, some brown brick on newer homes, under flat terraces of red-brown tile.
+  barcelona: { walls: ["#dccbaa", "#d3b88c", "#e2d6bf", "#cfae8c", "#d8c3a8", "#c9a28a", "#b58a6a", "#d5cfc2"], roofs: ["#b08a74", "#a67f6a", "#b9a592", "#a9a59c"], ground: "#a9a194", road: "#646468", green: "#64794a", tiles: ["#b0694c", "#a5654c", "#b97a5a", "#96604a"], wild: "#6b7750", glass: 0.25 },
   portugal: { walls: ["#efece4", "#e8e2d5", "#f0eeea", "#e3d6bd", "#dcd4c4", "#e6d3c3"], roofs: ["#b9aa9a", "#a39a8f", "#c9c0b3"], ground: "#aea594", road: "#66666a", green: "#66784a", tiles: ["#b0694c", "#a65f45", "#b97656", "#9a5a44"], wild: "#737a55", glass: 0.25, rock: "#a08f76" },
   // Pale painted concrete, white and pastel plaster and blue-gray glass, with clay tiles on shophouses and deep green trees.
   singapore: { walls: ["#e4dfd3", "#cfd3d2", "#d9c9ae", "#ece8de", "#c4b5a3", "#a9b6bb"], roofs: ["#b3b0a8", "#94979a", "#cbc7bd"], ground: "#a6a297", road: "#606266", green: "#4f7a3f", tiles: ["#a5634a", "#b0705a", "#8f5a47", "#96705c"], glass: 0.5 },
