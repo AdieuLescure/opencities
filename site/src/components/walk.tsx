@@ -2,7 +2,7 @@
 import { useHere } from "./here";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { isGear, isRide, type Landmark, nextView, type PaintName, PAINTS, type View, type Way, WAYS } from "opencities/engine";
+import { isGear, isRide, type Landmark, type PaintName, PAINTS, type View, type Way, WAYS } from "opencities/engine";
 import { type CityView, type Options, neighborsOf, type Region, regions, type ShopCard, type Shown } from "opencities/engine";
 import { fullName, type Listed } from "@/lib/brand";
 import { type Key, localeOf, unitsOf } from "@/lib/language";
@@ -200,9 +200,11 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
     if (to === "orbit") { setTray(false); setEmoji(false); setCrowd(false); setShop(null); setBig(false); setShared(null); setHelp(false); onClose(); }
     area.current?.focus({ preventScroll: true });
   };
-  const turnView = () => see(nextView(viewNow.current));
-  /** What the next press on the eye does, for its label. */
-  const nextLook = t(({ behind: "walk.view.first", first: "walk.view.photo", orbit: "walk.close" } as const)[view]);
+  /** The view to go back to after taking pictures. */
+  const beforePhoto = useRef<View>("behind");
+  const takePhoto = () => { if (viewNow.current === "orbit") return see(beforePhoto.current); beforePhoto.current = viewNow.current; see("orbit"); };
+  /** Through their eyes, or from behind. Pictures have a button of their own. */
+  const turnView = () => { if (viewNow.current === "orbit") return takePhoto(); see(viewNow.current === "first" ? "behind" : "first"); };
   const [saving, setSaving] = useState<"idle" | "busy" | "failed">("idle");
   const goIn = async () => {
     const view = city.current;
@@ -381,6 +383,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       // Space still presses a button someone has moved to.
       if (e.code === "Space" && e.target instanceof HTMLButtonElement) return;
       if (e.code === "KeyV") { e.preventDefault(); if (!e.repeat) eyes.current(); return; }
+      if (e.code === "KeyP") { e.preventDefault(); if (!e.repeat) camera.current(); return; }
       // While the camera circles them, nothing moves them.
       if (viewNow.current === "orbit") return;
       if (room.current) { if (KEYS[e.code]) { e.preventDefault(); room.current.held.add(KEYS[e.code]); } return; }
@@ -397,13 +400,13 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
     return () => { removeEventListener("keydown", leave); removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", stop); };
   }, [step]);
 
-  const eyes = useRef(turnView);
-  eyes.current = turnView;
+  const eyes = useRef(turnView), camera = useRef(takePhoto);
+  eyes.current = turnView; camera.current = takePhoto;
   /** Closes what is open, one thing at a time. It never ends avatar mode. */
   const escape = useRef(() => {});
   escape.current = () => {
     if (paused) return;
-    if (viewNow.current === "orbit") return see("behind");
+    if (viewNow.current === "orbit") return takePhoto();
     if (room.current) return inside.current.goOut();
     const what = closes({ avatars: dressing !== null, invitation: shared !== null, people: crowd, emoji, rides: tray, shop: shop !== null, page: reading, map: big, full: filled });
     if (what) ({ avatars: undress, invitation: () => setShared(null), people: () => { setCrowd(false); area.current?.focus({ preventScroll: true }); }, emoji: () => setEmoji(false), rides: () => setTray(false), shop: () => setShop(null), page: onClose, map: () => setBig(false), full: onFull })[what]();
@@ -519,8 +522,13 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       {/* On a phone inside a building they stand in a column, clear of the stick. */}
       <div className={`absolute right-3 bottom-12 z-30 flex gap-2 max-lg:bottom-16 ${indoors && !photo ? "max-lg:flex-col max-lg:items-end" : ""}`}>
         {indoors && !photo && <button onClick={goOut} title="Esc" className={round}><Back />{t("walk.exit")}</button>}
-        <button onClick={turnView} title={photo ? "Esc" : "V"} className={round}><Icon path={photo ? CROSS : EYE} />{nextLook}</button>
-        <button onClick={() => void save()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.save")}</button>
+        {photo ? <>
+          <button onClick={takePhoto} title="Esc" className={round}><Icon path={CROSS} />{t("walk.close")}</button>
+          <button onClick={() => void save()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.save")}</button>
+        </> : <>
+          <button onClick={turnView} aria-pressed={view === "first"} title="V" className={`${round} ${view === "first" ? "text-[#f3c56b]" : ""}`}><Icon path={EYE} />{t("walk.view.first")}</button>
+          <button onClick={takePhoto} title="P" className={round}><Icon path={CAMERA} />{t("walk.view.photo")}</button>
+        </>}
       </div>
       {saving === "failed" && <p role="alert" className="absolute inset-x-6 top-1/3 mx-auto w-fit glass rounded-lg px-4 py-2 text-[15px]">{t("walk.failed")}</p>}
     </>
@@ -572,9 +580,10 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         {card.buttons.map(([label, press, main]) => <button key={label} onClick={() => { press(); area.current?.focus({ preventScroll: true }); }} onMouseDown={(e) => e.preventDefault()} className={`min-h-11 rounded-lg px-3 font-semibold ${main ? "bg-[#f3c56b] text-black hover:brightness-105" : "bg-white/20 hover:bg-white/30"}`}>{label}</button>)}
       </div>}
       {/* Among the small buttons with the weather, so the buttons for moving stay few. */}
-      {vrSlot && createPortal(<button onClick={turnView} onMouseDown={(e) => e.preventDefault()} aria-label={nextLook} title={`${nextLook} (V)`} className={`grid size-11 touch-manipulation place-items-center ${view === "first" ? "text-[#f3c56b]" : ""}`}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={EYE} /></svg>
-      </button>, vrSlot)}
+      {vrSlot && createPortal(<>
+        <button onClick={turnView} onMouseDown={(e) => e.preventDefault()} aria-pressed={view === "first"} aria-label={t("walk.view.first")} title={`${t("walk.view.first")} (V)`} className={`grid size-11 touch-manipulation place-items-center ${view === "first" ? "text-[#f3c56b]" : ""}`}><Icon path={EYE} /></button>
+        <button onClick={takePhoto} onMouseDown={(e) => e.preventDefault()} aria-label={t("walk.view.photo")} title={`${t("walk.view.photo")} (P)`} className="grid size-11 touch-manipulation place-items-center"><Icon path={CAMERA} /></button>
+      </>, vrSlot)}
       {vr !== "none" && vrSlot && createPortal(<button onClick={() => void wear()} disabled={vr === "loading"} aria-label={t(vr === "loading" ? "walk.vr.loading" : "walk.vr")} title={t("walk.vr")} className="grid size-11 place-items-center">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={vr === "loading" ? "animate-pulse" : ""} aria-hidden><path d={VR} /></svg>
       </button>, vrSlot)}
