@@ -181,6 +181,8 @@ export function rollStep(b: Ball, world: Slope, out: boolean, dt: number): boole
 const paint = (hex: number) => new THREE.MeshLambertMaterial({ color: new THREE.Color().setHex(hex, THREE.LinearSRGBColorSpace) });
 /** From the ankle down to the snow. */
 const SKI = 0.03;
+/** The drawn snow can stand a little over the ground that is skied on, so the long skis ride this much higher. */
+const FLOAT = 0.05;
 
 export type Skis = Gear & {
   /** How far they are tucked, from 0 to 1. */
@@ -233,7 +235,7 @@ export function skisOf(body: THREE.Object3D): Skis {
     tuck: 0,
     roll: 0,
     // Crouching lifts the feet, so the whole body comes down as far.
-    get glide() { return rest - THREE.MathUtils.lerp(easy.at("LeftFoot").y, tight.at("LeftFoot").y, shown) + SKI; },
+    get glide() { return rest - THREE.MathUtils.lerp(easy.at("LeftFoot").y, tight.at("LeftFoot").y, shown) + SKI + FLOAT; },
     lean: 0.06,
     trail: { color: [0.97, 0.985, 1], big: 0.32, fast: 4, many: 2 },
     before() { tight.before(); easy.before(); },
