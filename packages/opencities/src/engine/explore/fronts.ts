@@ -189,31 +189,6 @@ const fragment = /* glsl */ `
       : k < .77 ? vec3(.26,.08,.05) : k < .88 ? vec3(.38,.23,.12) : vec3(.54,.48,.38);
   }
   #define PUT(colour, much) o = mix(o, vec4(colour, 1.), much)
-  #ifndef SMALL
-  // A seated guest, or someone standing behind a counter.
-  void guest_(inout vec4 o, vec2 p, float k, float s, bool staff) {
-    if (abs(p.x - .1) > .5 + s || p.y > 1.6 + s) return;
-    float a = fract(k * 13.), b = fract(k * 9.), pose = fract(k * 31.);
-    vec3 top = cloth_(k) * .58, skin = mix(vec3(.4,.23,.14), vec3(.11,.06,.04), b), hair = mix(vec3(.018,.012,.01), vec3(.18,.09,.045), a * a);
-    if (p.y < .7 + s && !staff) {
-      vec2 knee = vec2(.36,.52), foot = vec2(.22 + .27 * b,.07);
-      PUT(vec3(.038,.045,.06), limb_(p, vec2(0.,.54), knee, .078, s));
-      PUT(vec3(.03), max(limb_(p, knee, foot, .055, s), limb_(p, foot, foot + vec2(.14,-.03), .04, s)));
-    }
-    if (p.y < .4 - s) return;
-    vec2 shoulder = vec2(.28 * a - .1, 1. + .14 * b), head = shoulder + vec2(.035 + .09 * a,.23 - .055 * a);
-    vec2 elbow = vec2(.06 + .17 * pose,.81), hand = pose > .72 ? head + vec2(.1,-.085) : vec2(.4,.805 + .08 * pose);
-    PUT(skin, limb_(p, shoulder, head, .058, s));
-    PUT(top, limb_(p, vec2(-.025,.61), shoulder, .125 + .03 * b, s));
-    vec2 h = p - head; h.x += h.y * (.23 - a * .48);
-    PUT(skin, max(oval_(h, vec2(.092,.123), s), oval_(h - vec2(.084,-.014), vec2(.036,.023), s)));
-    PUT(hair, max(oval_(h - vec2(-.016,.064), vec2(.109,.083), s), oval_(h + vec2(.077,.024), vec2(.057, b < .4 ? .19 : .082), s)));
-    if (a > .74) PUT(hair, oval_(h + vec2(.13,-.08), vec2(.063,.067), s));
-    PUT(top * 1.45, max(limb_(p, shoulder, elbow, .062, s), limb_(p, elbow, hand, .041, s)));
-    PUT(skin, oval_(p - hand, vec2(.046,.036), s));
-    o *= 1. - smoothstep(21., 30., vAway);
-  }
-  #endif
 
   // Books, jars and cartons on shelves. From across the street only the case shows.
   vec3 goods_(vec2 p, float k, float s, bool books, bool bottles) {
@@ -276,15 +251,6 @@ const fragment = /* glsl */ `
       }
       y -= rise;
     }
-    #ifndef SMALL
-    if (vAway < 30.) {
-      if (counter && b > .17) guest_(o, vec2(.47 - x,y - .41), a,s,true);
-      else if (dining && !counter) {
-        float guest = solo || x < 0. ? k : fract(k * 7.7);
-        if (guest > .24 + .26 * a) guest_(o, vec2(dx,y), fract(guest * 13.7),s,false);
-      } else if (kind == 8. && !rear && k > .27) guest_(o,vec2(x,y - .11),j,s,false);
-    }
-    #endif
     if (counter) {
       vec2 q = vec2(x + .35, y - 1.025);
       if (kind == 5.) {
