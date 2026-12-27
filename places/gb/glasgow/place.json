@@ -106,13 +106,13 @@
     "guessed": 453,
     "sections": 27575,
     "bridges": 1112,
-    "trees": 87580,
+    "trees": 87522,
     "mappedTrees": 85655,
     "joined": 21011,
     "blocks": 11052
   },
   "relief": 87,
-  "built": "2026-12-26",
+  "built": "2026-12-27",
   "added": "2026-12-26",
   "view": {
     "at": [
@@ -125,96 +125,11 @@
   },
   "walk": { "at": [55.86768, -4.29077], "facing": 7, "rise": -0.12 },
   "landmarks": [
-    {
-      "id": "w26605473",
-      "name": "Kelvingrove Art Gallery",
-      "names": {
-        "zh": "开尔文格罗夫美术馆和博物馆",
-        "es": "Museo Kelvingrove",
-        "fr": "Kelvingrove Art Gallery and Museum",
-        "ja": "ケルビングローブ美術館・博物館",
-        "de": "Kelvingrove Art Gallery and Museum",
-        "pt": "Museu e Galeria de Arte de Kelvingrove",
-        "it": "Kelvingrove Art Gallery and Museum",
-        "ko": "켈빈그로브 미술관 및 박물관",
-        "pl": "Kelvingrove Art Gallery and Museum",
-        "ru": "Художественная галерея и музей Келвингроув",
-        "he": "המוזיאון לאומנות קלווינגרוב",
-        "fi": "Kelvingrove Art Gallery and Museum",
-        "ar": "معرض ومتحف فنون كيلفينغروف",
-        "id": "Galeri dan Museum Seni Kelvingrove",
-        "tr": "Kelvingrove Sanat Galerisi ve Müzesi"
-      }
-    },
-    {
-      "id": "r11951",
-      "name": "University of Glasgow",
-      "wikidata": "Q192775",
-      "names": {
-        "zh": "格拉斯哥大学",
-        "es": "Universidad de Glasgow",
-        "fr": "Université de Glasgow",
-        "ja": "グラスゴー大学",
-        "de": "Universität Glasgow",
-        "pt": "Universidade de Glasgow",
-        "it": "Università di Glasgow",
-        "ko": "글래스고 대학교",
-        "hi": "ग्लासगो विश्वविद्यालय",
-        "pl": "University of Glasgow",
-        "ru": "Университет Глазго",
-        "he": "אוניברסיטת גלאזגו",
-        "fi": "Glasgow’n yliopisto",
-        "ar": "جامعة غلاسكو",
-        "id": "Universitas Glasgow",
-        "tr": "Glasgow Üniversitesi",
-        "vi": "Đại học Glasgow",
-        "ne": "ग्लासगो विश्वविद्यालय",
-        "th": "มหาวิทยาลัยกลาสโกว์"
-      }
-    },
-    {
-      "id": "w10759864",
-      "name": "SEC Armadillo",
-      "names": {
-        "zh": "克萊德音樂廳",
-        "es": "Auditorio Clyde",
-        "fr": "Clyde Auditorium",
-        "de": "Clyde Auditorium",
-        "it": "SEC Armadillo",
-        "pl": "Clyde Auditorium",
-        "ru": "SEC Armadillo",
-        "he": "אודיטוריום קלייד"
-      }
-    },
-    {
-      "id": "r900378",
-      "name": "Glasgow City Chambers",
-      "names": {
-        "zh": "格拉斯哥市政厅",
-        "es": "Municipio de Glasgow",
-        "fr": "Hôtel de ville de Glasgow",
-        "de": "Glasgow City Chambers",
-        "it": "Municipio di Glasgow"
-      }
-    },
-    {
-      "id": "w102152591",
-      "name": "Glasgow Cathedral",
-      "names": {
-        "zh": "格拉斯哥大教堂",
-        "es": "Catedral de Glasgow",
-        "fr": "Cathédrale Saint-Mungo de Glasgow",
-        "ja": "グラスゴー大聖堂",
-        "de": "St. Mungo’s Cathedral",
-        "it": "Cattedrale di Glasgow",
-        "ko": "글래스고 대성당",
-        "pl": "Katedra w Glasgow",
-        "ru": "Кафедральный собор Глазго",
-        "he": "קתדרלת מנגו הקדוש",
-        "ar": "كاتدرائية غلاسكو",
-        "id": "Katedral Glasgow"
-      }
-    }
+    {"id":"w26605473","name":"Kelvingrove Art Gallery","names":{"zh":"开尔文格罗夫美术馆和博物馆","es":"Museo Kelvingrove","fr":"Kelvingrove Art Gallery and Museum","ja":"ケルビングローブ美術館・博物館","de":"Kelvingrove Art Gallery and Museum","pt":"Museu e Galeria de Arte de Kelvingrove","it":"Kelvingrove Art Gallery and Museum","ko":"켈빈그로브 미술관 및 박물관","pl":"Kelvingrove Art Gallery and Museum","ru":"Художественная галерея и музей Келвингроув","he":"המוזיאון לאומנות קלווינגרוב","fi":"Kelvingrove Art Gallery and Museum","ar":"معرض ومتحف فنون كيلفينغروف","id":"Galeri dan Museum Seni Kelvingrove","tr":"Kelvingrove Sanat Galerisi ve Müzesi"}},
+    {"id":"r11951","name":"University of Glasgow","wikidata":"Q192775","names":{"zh":"格拉斯哥大学","es":"Universidad de Glasgow","fr":"Université de Glasgow","ja":"グラスゴー大学","de":"Universität Glasgow","pt":"Universidade de Glasgow","it":"Università di Glasgow","ko":"글래스고 대학교","hi":"ग्लासगो विश्वविद्यालय","pl":"University of Glasgow","ru":"Университет Глазго","he":"אוניברסיטת גלאזגו","fi":"Glasgow’n yliopisto","ar":"جامعة غلاسكو","id":"Universitas Glasgow","tr":"Glasgow Üniversitesi","vi":"Đại học Glasgow","ne":"ग्लासगो विश्वविद्यालय","th":"มหาวิทยาลัยกลาสโกว์"}},
+    {"id":"w10759864","name":"SEC Armadillo","names":{"zh":"克萊德音樂廳","es":"Auditorio Clyde","fr":"Clyde Auditorium","de":"Clyde Auditorium","it":"SEC Armadillo","pl":"Clyde Auditorium","ru":"SEC Armadillo","he":"אודיטוריום קלייד"}},
+    {"id":"r900378","name":"Glasgow City Chambers","names":{"zh":"格拉斯哥市政厅","es":"Municipio de Glasgow","fr":"Hôtel de ville de Glasgow","de":"Glasgow City Chambers","it":"Municipio di Glasgow"}},
+    {"id":"w102152591","name":"Glasgow Cathedral","names":{"zh":"格拉斯哥大教堂","es":"Catedral de Glasgow","fr":"Cathédrale Saint-Mungo de Glasgow","ja":"グラスゴー大聖堂","de":"St. Mungo’s Cathedral","it":"Cattedrale di Glasgow","ko":"글래스고 대성당","pl":"Katedra w Glasgow","ru":"Кафедральный собор Глазго","he":"קתדרלת מנגו הקדוש","ar":"كاتدرائية غلاسكو","id":"Katedral Glasgow"}}
   ],
   "sources": [
     {
