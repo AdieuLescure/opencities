@@ -30,7 +30,7 @@ A place with sources of its own lists them in `SOURCES.md` in its folder, such a
 
 ## Jetpack City (github.com/dannomayernotabot/jetpack-city)
 
-The trees seen while roaming adapt Jetpack City's `src/scene/flora` geometry, growth, light and wind, including the lighter trees in `grow.ts` and the changes between levels in `index.ts`. The pictures in `site/public/drive` are repacked from its flora cards and bark, including the tropical additions in the `jetpack-trees` fork.
+The trees seen while roaming adapt Jetpack City's `src/scene/flora` geometry, growth, light and wind, including the lighter trees in `grow.ts` and the changes between levels in `index.ts`. The pictures in `site/public/drive` are repacked from its flora cards and bark, including the tropical additions in the `claude/project-thread-koliwq` branch of [andyszy/jetpack-city](https://github.com/andyszy/jetpack-city/tree/claude/project-thread-koliwq).
 
 - [Poly Haven](https://polyhaven.com/) (CC0): `fir_tree_01` twigs for the fir and hemlock boughs; `bark_brown_02`, `japanese_cedar_bark`, `bark_platanus` and `sakura_bark` for the four barks, including slopes and heights.
 - [ambientCG](https://ambientcg.com/) (CC0): `LeafSet010` for both sizes of lobed leaf, `LeafSet024` for the oval leaves and `LeafSet022` for the glossy leaves.
