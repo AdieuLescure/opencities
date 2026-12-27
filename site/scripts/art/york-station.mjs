@@ -1,13 +1,13 @@
 // York station: the curved roof over its platforms and the building in front, drawn in code. Run: node site/scripts/art/york-station.mjs places/gb/york
 // The curve, the four arches and the heights are read from the Environment Agency's laser scan.
 // The columns, ribs, glass and brick follow openly licensed photos on Geograph (https://www.geograph.org.uk/photo/5398361, /5716781, /8445341 and /7654885).
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
 import { METERS } from "../../../packages/opencities/src/builder/geo.mjs";
 import { M, around, bays, mix, side, york } from "./york-kit.mjs";
 
-const { PI, ceil, cos, hypot, max, min, round, sin } = Math, d = york(), { k } = d, { s: set } = k;
-const BUFF = "brick #c0a26f", PALE = "stone #cdb78a", ROOF = "slate #6d7276", GLAZED = "paint #bcc6ca", UNDER = "paint #55524e", SKY = "paint #cfd8dc", RIB = "paint #8c877b", WHITE = "paint #e6e2d6", BLUE = "paint #2c3b50", FLOOR = "stone #a39c90", BED = "stone #665f56", GLASS = "slate #46525a", GLOW = "lamp #d9b472";
+const { PI, abs, ceil, cos, hypot, max, min, round, sin } = Math, d = york(), { k } = d, { s: set } = k;
+const BUFF = "brick #c0a26f", PALE = "stone #cdb78a", ROOF = "slate #6d7276", GLAZED = "paint #bcc6ca", UNDER = "paint #55524e", SKY = "paint #cfd8dc", RIB = "paint #8c877b", WHITE = "paint #e6e2d6", BLUE = "paint #2c3b50", GLASS = "slate #46525a", GLOW = "lamp #d9b472";
 
 const HOME = [53.958, -1.0932], UPSTAIRS = "w1546597011";
 /** A plan with its corners running to the left, as its walls need them. */
@@ -44,13 +44,7 @@ for (const e of [17.5, 42, 60]) for (let j = 0; j < T.length; j++) {
   if (j + 1 < T.length) for (const [o, z] of [[-0.45, -1], [0.45, 1]]) d.face(RIB, [z, 0, 0], up(at(T[j], e + o), 7.5), up(at(T[j + 1], e + o), 7.5), up(at(T[j + 1], e + o), FOOT + 0.2), up(at(T[j], e + o), FOOT + 0.2));
   if (j + 1 < T.length) d.face(RIB, [0, -1, 0], up(at(T[j], e - 0.45), 7.5), up(at(T[j + 1], e - 0.45), 7.5), up(at(T[j + 1], e + 0.45), 7.5), up(at(T[j], e + 0.45), 7.5));
 }
-// The gravel under the tracks, and the brick walls along both sides, with round windows over the arches. The tracks and platforms themselves are in rails.json.
-for (let j = 0; j + 1 < T.length; j++) d.face(BED, [0, 1, 0], ...[at(T[j], 0), at(T[j], 71.5), at(T[j + 1], 71.5), at(T[j + 1], 0)].map((q) => up(q, 0.05)));
-// Paving between the ends of the tracks and the front building, level with the platforms, and lower beside the short tracks at both ends. How far it goes is a guess.
-for (const [t0, t1, e0, e1, y] of [[-136.5, -10, 36, 71.5, 1], [-91, -62.5, 0.2, 14, 1], [-187, -136.5, 49.6, 71.5, 0.2], [-10, 41, 52.9, 71.5, 0.2]]) {
-  const n = ceil((t1 - t0) / 8), t = Array.from({ length: n + 1 }, (_, q) => mix(t0, t1, q / n)); for (let q = 0; q < n; q++) d.face(FLOOR, [0, 1, 0], up(at(t[q], e0), y), up(at(t[q], e1), y), up(at(t[q + 1], e1), y), up(at(t[q + 1], e0), y));
-  for (const q of [t0, t1]) for (const w of [1, -1]) d.face(PALE, [0, 0, w], up(at(q, e0), 0.02), up(at(q, e1), 0.02), up(at(q, e1), y), up(at(q, e0), y));
-}
+// The brick walls along both sides, with round windows over the arches. The tracks are in rails.json.
 for (let j = 0; j + 1 < T.length; j++) for (const [e, out] of [[0, false], [71.5, true]]) {
   if (out && T[j] > -122 && T[j] < -20) continue; // The front building stands here.
   const ends = [at(T[j], e), at(T[j + 1], e)];
@@ -82,16 +76,27 @@ for (const plan of Object.values(roofs)) {
   for (const f of around(plan)) { k.pane(WHITE, f, 0, f.long, 5.1, 5.7, 0); d.back(WHITE, f, 0, f.long, 5.1, 5.7, -0.05); if (f.long > 20) for (const c of bays(0, f.long, round(f.long / 11))) k.square(WHITE, ...f.plan(c, -2.2), [[0.16, 0.3], [0.16, 5.7]]); }
 }
 
-// Platforms that `npm run trains` leaves out, because their outlines come too close to a track. Here each edge moves back to where the trains have room, and the top follows the track beside it.
-const { center } = JSON.parse(readFileSync(`${process.argv[2]}/place.json`, "utf8")), rails = JSON.parse(readFileSync(`${process.argv[2]}/rails.json`, "utf8")), KX = METERS * cos((center[0] * PI) / 180), ROOM = 1.8, TOP = 0.74;
+// The platforms, and the paving between the ends of the tracks and the front building, which goes as far as a guess. `npm run trains` leaves out nine platforms, because their outlines come too close to a track. Here each edge moves back to where the trains have room, and the top follows the track beside it.
+// They go into rails.json, which draws them in daylight, because a model's own floor is nearly black under its roof.
+const { center } = JSON.parse(readFileSync(`${process.argv[2]}/place.json`, "utf8")), rails = JSON.parse(readFileSync(`${process.argv[2]}/rails.json`, "utf8")), KX = METERS * cos((center[0] * PI) / 180), ROOM = 1.8, TOP = 0.8, floors = [];
 const tracks = rails.tracks.flatMap(([, ...n]) => { const p = [0, 0, 0], line = []; for (let i = 0; i < n.length; i += 3) { for (const j of [0, 1, 2]) p[j] += n[i + j]; line.push([p[0] / 10 - (HOME[1] - center[1]) * KX, p[1] / 10 - (HOME[0] - center[0]) * METERS, p[2] / 10]); } return line.slice(1).map((q, i) => [line[i], q]); }).filter(([a]) => hypot(a[0], a[1]) < 700);
 const beside = ([x, y]) => { let best = [Infinity]; for (const [a, b] of tracks) { const l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = max(0, min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l)), q = a.map((v, i) => mix(v, b[i], t)), d = hypot(x - q[0], y - q[1]); if (d < best[0]) best = [d, q]; } return best; };
 for (const plan of Object.values(platforms)) {
   const edge = plan.flatMap((p, i) => { const q = plan[(i + 1) % plan.length], n = max(1, ceil(hypot(q[0] - p[0], q[1] - p[1]) / 4)); return Array.from({ length: n }, (_, j) => [mix(p[0], q[0], j / n), mix(p[1], q[1], j / n)]); });
   const moved = edge.map((p) => { for (let i = 0; i < 4; i++) { const [d, q] = beside(p); if (d >= ROOM) break; p = q.slice(0, 2).map((v, j) => v + ((p[j] - v) / (d || 1)) * (ROOM + 0.01)); } return p; }), high = moved.map((p) => beside(p)[1][2] + TOP);
-  for (const t of ShapeUtils.triangulateShape(moved.map(([x, y]) => new Vector2(x, y)), [])) d.face(FLOOR, [0, 1, 0], ...t.map((i) => up(moved[i], high[i])));
-  moved.forEach((p, i) => { const j = (i + 1) % moved.length, q = moved[j], l = hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.05) return; for (const w of [1, -1]) d.face(PALE, [((q[1] - p[1]) / l) * w, 0, ((q[0] - p[0]) / l) * w], up(p, 0.02), up(q, 0.02), up(q, high[j]), up(p, high[i])); });
+  // Corners that hardly bend go out again, because the viewer paints its yellow line only along sides of 9 m or more.
+  const all = moved.map((p, i) => [...p, high[i]]), few = [all[0]];
+  for (let i = 0; i < all.length;) { let j = i + 1; for (let n = j + 1; n <= all.length && n - i < 12; n++) { const a = all[i], b = all[n % all.length], l = hypot(b[0] - a[0], b[1] - a[1]) || 1; if (all.slice(i + 1, n).every((p, m) => abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) / l < 0.12 && abs(mix(a[2], b[2], (m + 1) / (n - i)) - p[2]) < 0.12)) j = n; else break; } if (j < all.length) few.push(all[j]); i = j; }
+  floors.push(few);
 }
+const kept = rails.platforms.filter(([x, y]) => !floors.some((f) => f.some((p) => hypot(p[0] + (HOME[1] - center[1]) * KX - x / 10, p[1] + (HOME[0] - center[0]) * METERS - y / 10) < 20)));
+// Each side of the paving is shorter than 9 m, because the viewer paints a yellow line along longer ones.
+for (const [t0, t1, e0, e1, y] of [[-136.5, -10, 36, 71.5, 1.1], [-91, -62.5, 0.2, 14, 1.1], [-187, -136.5, 49.6, 71.5, 0.2], [-10, 41, 52.9, 71.5, 0.2]]) {
+  const go = (a, b) => { const n = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 7); return Array.from({ length: n }, (_, i) => [...at(mix(a[0], b[0], i / n), mix(a[1], b[1], i / n)), y]); };
+  floors.push([...go([t0, e0], [t0, e1]), ...go([t0, e1], [t1, e1]), ...go([t1, e1], [t1, e0]), ...go([t1, e0], [t0, e0])]);
+}
+const packed = (f) => { let last = [0, 0, 0]; return f.flatMap(([x, y, z]) => { const now = [x + (HOME[1] - center[1]) * KX, y + (HOME[0] - center[0]) * METERS, z].map((v) => round(v * 10)), step = now.map((v, i) => v - last[i]); last = now; return step; }); };
+writeFileSync(`${process.argv[2]}/rails.json`, JSON.stringify({ ...rails, platforms: [...kept, ...floors.map(packed)] }) + "\n");
 // Kiosks stand on the platforms. The scan sees only the roof above them, so their height is a guess. The café on the footbridge is over the newsagent.
 for (const [id, plan] of Object.entries(kiosks)) { const base = id === UPSTAIRS ? 4.3 : 0.3, high = id === UPSTAIRS ? 7.4 : 4.3; d.prism(id === UPSTAIRS ? WHITE : BUFF, M.lead, turned(plan), base, high); for (const f of around(turned(plan))) { k.block(BLUE, f, 0, f.long, high - 0.7, high - 0.15, 0, 0.12); if (f.long > 3) k.pane(GLOW, f, 0.6, f.long - 0.6, id === UPSTAIRS ? 5 : 1.9, high - 0.9, 0.03); } }
 
