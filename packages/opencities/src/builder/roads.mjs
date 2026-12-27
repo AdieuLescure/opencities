@@ -24,6 +24,8 @@ const OVER = [[400, 34], [150, 11], [0, 5]];
 const LONG = 160;
 /** Roads farther than this from any bridge stay on the ground. */
 const AROUND = 500;
+/** An end of a footbridge that is measured higher above the ground than this, in meters, is a building's roof. */
+const ROOF = 10;
 /** The radius of a rounded hilltop and dip, in meters, and how far each way a dip is looked at. */
 const CREST = 700, DIP = 1100, SPAN = 36;
 /** A typical height for a bridge over a river inland, above the ground heights around it. */
@@ -71,7 +73,7 @@ function crossingsOf(segs) {
 
 /**
  * Heights for a map's roads. `ways` are OpenStreetMap ways with their `nodes`, `to` turns a position into meters east and north, `ground` and `wet` answer for such a point,
- * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, null where there is none, or undefined outside the map, and is told what was expected.
+ * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, also of a bridge closed to cars that crosses no road, null where there is none, or undefined outside the map, and is told what was expected.
  */
 export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen }) {
   const V = [], ids = new Map(), all = [];
@@ -206,8 +208,10 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
     // Where two raised roads cross, the higher answer belongs to the upper one, whatever was worked out so far.
     const expect = (v) => (upper.has(v) === lower.has(v) ? h[v] : upper.has(v) ? 1e4 : -1e4);
     for (const l of lines) if (l.bridge) {
-      const found = l.path.map((v) => (h[v] > V[v].g + 0.3 ? seen(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
+      const found = l.path.map((v) => (l.loose || h[v] > V[v].g + 0.3 ? seen(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
       if (known.length < 2 || known.length < asked * 0.4) continue;
+      // A path through a gatehouse is a bridge on some maps, and a scan sees the roof. No footbridge starts that far above the ground.
+      if (l.loose && [0, l.path.length - 1].some((i) => found[i] > V[l.path[i]].g + ROOF)) continue;
       // A sign or a lamp over the road stands out from what is around it.
       const even = found.map((up, i) => { const near = found.slice(Math.max(0, i - 2), i + 3).filter((v) => v != null).sort((a, b) => a - b); return up != null && near.length > 1 ? Math.min(up, near[near.length >> 1]) : up; });
       const far = [0];
