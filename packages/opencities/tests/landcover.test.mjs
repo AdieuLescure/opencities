@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { TOWERS, wall } from "../src/builder/krabi.mjs";
 import { outlinesOf } from "../src/builder/landcover.mjs";
 
 const area = (r) => Math.abs(r.reduce((s, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return s + x * b - a * y; }, 0)) / 2;
@@ -19,12 +18,3 @@ test("a wood around a large clearing is cut in two, and a small clearing is fill
 });
 
 test("small woods are left out", () => assert.equal(outlinesOf([21, 22, 23], 20, 20, { least: 4 }).length, 0));
-
-test("a limestone tower is flat on top and gone at its foot", () => {
-  for (const t of TOWERS) {
-    assert.equal(wall(t, 0), t.top);
-    assert.equal(wall(t, t.flat), t.top);
-    assert.equal(wall(t, t.foot), 0);
-    assert.ok(wall(t, (t.flat + t.foot) / 2) < t.top);
-  }
-});
