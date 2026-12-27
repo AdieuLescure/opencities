@@ -2,6 +2,7 @@
 
 - **The castle stands on a rock with cliffs on three sides,** 40 m over the street. A height every 10 m still turns that into a slope, so `site/scripts/art/nottingham-castle.mjs` draws the rock from the laser scan as a 3D model, with `crags.mjs` from Edinburgh, and lowers the map's ground under it.
 - **Put the palace on the map before the rock.** A model that isn't `partly` removes every earlier model of the same building.
+- **A rock model with a `road` is open, so people sink into it** down to the lowered ground. Without one it holds them, on its light version. That is made in one color and painted afterward, as in Bristol and the Valley of Rocks, because colors simplified one by one leave gaps. `crags.mjs` now returns what this needs, as `plain` and `coverAt`.
 - **Some houses have their house number as their number of floors,** so a terrace had homes 40 floors tall. `cities/gb-nottingham.mjs` ignores more than six floors on a house. Two sheds of 30 m were probably 30 feet.
 - **A tower on a podium is one outline on the map.** The usual reader gave the whole outline either the tower's height or the podium's. The Queen's Medical Centre, the Victoria Centre and Nottingham One came out wrong that way. `roofs` in the same file compares what is drawn with the scan, and adds a section wherever the scan stands 6 m higher.
 - **A chimney is narrow,** so it disappears when small buildings are joined into blocks. `clay` with `keep` in the same file leaves chimneys alone.
