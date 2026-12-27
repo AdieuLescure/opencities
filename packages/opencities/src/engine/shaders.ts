@@ -1,7 +1,7 @@
 import { PHOTO_ATLAS_GRID, PHOTO_PAD, PHOTO_SIZE } from "./scenery-format.mjs";
 
 /** Late afternoon light, shared by every city. */
-export const LIGHT = { sky: "#4a80b4", mid: "#9dbfd6", horizon: "#ecdcc6", storm: "#a3abb4", water: "#3d6278" };
+export const LIGHT = { sky: "#4a80b4", mid: "#9dbfd6", horizon: "#ecdcc6", storm: "#a3abb4", water: "#3d6278", sand: "#e0d3b5" };
 /** Where the sun is: east, up, south. Shadows on the ground use the same direction. */
 export const SUN = [-0.62, 0.6, 0.5] as const;
 
@@ -286,14 +286,32 @@ const water = /* glsl */ `
   }
 `;
 
+/** Sand in its own color, with the light and dark of the photo: footpaths, shade and the wet edge. */
+const sand = /* glsl */ `
+  vec3 sandy(vec3 color, vec3 real) { return color * clamp(0.62 + 0.6 * dot(real, vec3(0.3, 0.5, 0.2)), 0.7, 1.04); }
+`;
+
 export const flatFragment = /* glsl */ `
   ${fog}
   ${water}
   ${photo}
+  #ifdef LEVEL
+  ${sunlight}
+  uniform float uStorm;
+  #endif
   uniform vec3 uColor; uniform float uWater; uniform float uLamp; uniform float uTime;
   varying vec3 vPos; varying float vDist;
+  #ifdef SHORE
+  uniform sampler2D uPaint; uniform float uHalf; uniform vec3 uSandColor;
+  #endif
+  ${sand}
   void main() {
     vec3 c = uColor;
+    #ifdef SHORE
+    // Where the picture on the hills has a beach. Its edge fades into the empty sea, which is taken out.
+    vec4 plain = texture2D(uPaint, vec2(vPos.x, -vPos.z) / (2.0 * uHalf) + 0.5);
+    float beach = plain.a < 0.1 ? 0.0 : 1.0 - smoothstep(0.05, 0.15, distance(plain.rgb / plain.a, uSandColor));
+    #endif
     if (uWater > 0.5) {
       float w = sin(vPos.x * 0.055 + uTime * 0.5) * sin(vPos.z * 0.11 - uTime * 0.7) + 0.6 * sin(vPos.x * 0.021 - vPos.z * 0.05 + uTime * 0.35);
       float fade = 1.0 - smoothstep(300.0, 1400.0, vDist);
@@ -307,11 +325,25 @@ export const flatFragment = /* glsl */ `
       // Fine grain up close, where the photo runs out of detail.
       float grain = fract(sin(dot(floor(vPos.xz * 2.5), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
       real *= 1.0 + 0.07 * grain * (1.0 - smoothstep(150.0, 420.0, vDist));
-      c = mix(c, real, seen * (uColor.g > uColor.r * 1.05 ? 1.0 : uTown));
+      #ifdef SAND
+      real = sandy(uColor, real);
+      #endif
+      float worn = uColor.g > uColor.r * 1.05 ? 1.0 : uTown;
+      #ifdef SHORE
+      c = mix(c, uSandColor, beach);
+      real = mix(real, sandy(uSandColor, real), beach);
+      worn = mix(worn, 1.0, beach);
+      #endif
+      c = mix(c, real, seen * worn);
     }
     #endif
     if (uWater < 0.5) {
-      c = mix(c, vec3(0.90, 0.92, 0.95), uSnow * 0.8) * uGround;
+      c = mix(c, vec3(0.90, 0.92, 0.95), uSnow * 0.8);
+      #ifdef LEVEL
+      // The same shade as on the slopes beside it.
+      c = mix(c, vec3(0.13, 0.16, 0.24), uDark * (1.0 - uStorm * 0.8) * (1.0 - reached(vPos, vec3(0.0, 1.0, 0.0))));
+      #endif
+      c *= uGround;
       c += uLamp * uNight * vec3(0.30, 0.17, 0.07);
     } else {
       // Broad, faint variation, so open ground doesn't look like one sheet of paper.
@@ -344,12 +376,16 @@ export const terrainFragment = /* glsl */ `
   uniform vec4 uEntry[TUNNELS], uExit[TUNNELS];
   #endif
   #ifdef PITS
-  uniform vec4 uPit[PITS], uPitBox;
+  uniform vec4 uPit[PITS], uPitBox[PIT_BOXES]; uniform int uPitEnd[PIT_BOXES];
   #endif
   uniform sampler2D uPaint; uniform vec3 uWaterColor; uniform vec3 uRoadColor; uniform float uHalf; uniform float uStorm;
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist;
   #ifdef ROCK
   uniform vec3 uRock;
+  #endif
+  #ifdef SAND
+  uniform vec3 uSandColor;
+  ${sand}
   #endif
   #ifdef CLIFFS
   float dots(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -365,20 +401,26 @@ export const terrainFragment = /* glsl */ `
   }
   #endif
   void main() {
+    #ifdef LEVEL
+    // The flat layers show here, which are sharper than this picture.
+    if (vPos.y < 0.03) discard;
+    #endif
     #ifdef TUNNELS
     for (int i = 0; i < TUNNELS; i++) {
       vec4 a = uEntry[i], b = uExit[i];
       vec2 axis = b.xy - a.xy, p = vPos.xz - a.xy;
       float len = length(axis), t = dot(p, axis) / (len * len);
       float height = vPos.y - mix(a.z, b.z, t);
-      if (t * len > -APPROACH && (t - 1.0) * len < APPROACH &&
-          abs(dot(p, vec2(axis.y, -axis.x))) < a.w * len && height > -1.0 && height < b.w) discard;
+      if (t * len > -b.w && (t - 1.0) * len < b.w &&
+          abs(dot(p, vec2(axis.y, -axis.x))) < a.w * len && height > -1.0 && height < CLEARANCE) discard;
     }
     #endif
     #ifdef PITS
-    if (vPos.x > uPitBox.x && vPos.z > uPitBox.y && vPos.x < uPitBox.z && vPos.z < uPitBox.w) {
+    for (int b = 0; b < PIT_BOXES; b++) {
+      vec4 box = uPitBox[b];
+      if (vPos.x < box.x || vPos.z < box.y || vPos.x > box.z || vPos.z > box.w) continue;
       bool open = false;
-      for (int i = 0; i < PITS; i++) {
+      for (int i = b > 0 ? uPitEnd[b - 1] : 0; i < uPitEnd[b]; i++) {
         vec4 s = uPit[i];
         if ((s.y > vPos.z) != (s.w > vPos.z) && vPos.x < (s.z - s.x) * (vPos.z - s.y) / (s.w - s.y) + s.x) open = !open;
       }
@@ -391,9 +433,18 @@ export const terrainFragment = /* glsl */ `
     vec4 plain = texture2D(uPaint, vec2(vPos.x, -vPos.z) / (2.0 * uHalf) + 0.5);
     #endif
     if (plain.a < 0.5) discard;
+    #ifdef SAND
+    // Along the shore the picture fades into the empty sea, which darkens it, so that part is taken out first. See paintFlat.
+    plain.rgb /= plain.a;
+    #endif
     vec3 n = normalize(vNormal2), c = plain.rgb;
     vec3 real = fromAbove(vPos.xz);
     float grain = fract(sin(dot(floor(vPos.xz * 2.5), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
+    #ifdef SAND
+    // Beaches are painted in one color too. Wet sand in a photo can look as green as a lawn, so it keeps only the light and dark.
+    float beach = 1.0 - smoothstep(0.05, 0.15, distance(plain.rgb, uSandColor));
+    real = mix(real, sandy(uSandColor, real), beach);
+    #endif
     #ifndef CLIFFS
     real *= 1.0 + 0.07 * grain * (1.0 - smoothstep(150.0, 420.0, vDist));
     #else
@@ -410,6 +461,10 @@ export const terrainFragment = /* glsl */ `
     vec3 snowy = real;
     wild = 1.0 - 0.85 * white;
     #endif
+    #ifdef SAND
+    // No grass grows on a beach.
+    wild *= 1.0 - beach;
+    #endif
     // Blades and clumps of grass, close up.
     real *= 1.0 + wild * (0.55 * (rough(vPos.xz * 3.0) - 0.5) + 0.3 * (rough(vPos.xz * 0.7) - 0.5)) * (1.0 - smoothstep(20.0, 160.0, vDist));
     // A photo from above is only a smear on a wall, so steep rock is drawn, in the color the photo has around it.
@@ -419,6 +474,10 @@ export const terrainFragment = /* glsl */ `
     steep += 0.34 * (rough(vPos.xz / 14.0) - 0.5);
     #endif
     float wall = 1.0 - smoothstep(0.42, 0.66, steep);
+    #ifdef SAND
+    // The ground drops steeply into the sea, and that edge of a beach is sand, not rock.
+    wall *= 1.0 - beach;
+    #endif
     // Brush, stones and grass, where the photo runs out of detail.
     real *= 1.0 + wild * (0.42 * (rough(vPos.xz / 3.5) - 0.5) + 0.34 * (rough(vPos.xz / 16.0 + 9.0) - 0.5)) * (1.0 - smoothstep(700.0, 3200.0, vDist));
     if (wall > 0.0) {
@@ -441,7 +500,15 @@ export const terrainFragment = /* glsl */ `
     float town = mix(uTown, 1.0, dry * smoothstep(uOpen, uOpen + 60.0, vPos.y));
     c = mix(c, mix(mix(real, uWaterColor, 0.6), real, dry), uPhoto * mix(town, 0.4 + 0.6 * town, max(1.0 - dry, smoothstep(1.02, 1.12, plain.g / max(plain.r, 0.001)))));
     // Snow settles on land.
+    #ifdef FESTIVE
+    // Plowed streets show through, yards and lawns keep a trace of what lies under the snow, and drifts give it some shape.
+    float plowed = 1.0 - smoothstep(0.015, 0.06, distance(plain.rgb, uRoadColor)), under = dot(c, vec3(0.3, 0.59, 0.11));
+    float drift = sin(vPos.x * 0.083 + 2.0 * sin(vPos.z * 0.041)) * sin(vPos.z * 0.071 + sin(vPos.x * 0.053)) * 0.5 + 0.5;
+    vec3 white2 = vec3(0.90, 0.925, 0.965) * (0.93 + 0.07 * drift) * mix(0.86, 1.02, smoothstep(0.12, 0.6, under));
+    c = mix(c, mix(white2, vec3(0.36, 0.37, 0.40), plowed * 0.72), uSnow * 0.93 * dry);
+    #else
     c = mix(c, vec3(0.90, 0.92, 0.95), uSnow * 0.8 * dry);
+    #endif
     // Slopes that face the sun are brighter, which is what makes a hill look like one.
     float facing = dot(n, uSun) / uSun.y;
     c *= mix(1.0, clamp(facing, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6));
@@ -614,6 +681,9 @@ export const treeFragment = /* glsl */ `
   ${fog}
   ${sunlight}
   uniform float uStorm;
+  #ifdef FESTIVE
+  uniform float uFestive; uniform float uTime; uniform vec3 uMiddle;
+  #endif
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist; varying float vLeaf; varying float vUp; varying float vSeed; varying float vShape;
   bool is(float shape) { return abs(vShape - shape) < 0.5; }
   float hash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
@@ -642,6 +712,25 @@ export const treeFragment = /* glsl */ `
     float sun = max(dot(n, uSun) * 0.75 + 0.25, 0.0) * (1.0 - uStorm * 0.75) * reached(vPos, n);
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;
     c *= mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp));
+    #ifdef FESTIVE
+    // Christmas lights: every tree around the middle of town is wrapped, and most others. A tree has one color, and some have all of them.
+    if (uFestive > 0.01 && vLeaf > 0.5) {
+      float pick = fract(vSeed * 13.7), hue = fract(vSeed * 47.3); bool town = distance(vPos.xz, uMiddle.xy) < uMiddle.z;
+      if (pick < (town ? 0.97 : 0.66)) {
+        vec3 q = vPos * 2.3, cell = floor(q), off = (fract(q) - 0.5 - 0.5 * (vec3(hash(cell), hash(cell + 7.0), hash(cell + 13.0)) - 0.5)) / 2.3;
+        off -= n * dot(off, n);
+        float px = max(length(dFdx(vPos)), length(dFdy(vPos))), near = 1.0 - smoothstep(0.10, 0.42, px), d = length(off), one = hash(cell + 3.0);
+        float which = hue < 0.10 ? floor(one * 6.0) : hue < 0.36 ? 0.0 : hue < 0.62 ? 1.0 : hue < 0.76 ? 2.0 : hue < 0.86 ? 3.0 : hue < 0.95 ? 4.0 : 5.0;
+        vec3 light = which < 0.5 ? vec3(1.0, 0.13, 0.10) : which < 1.5 ? vec3(1.0, 0.66, 0.26) : which < 2.5 ? vec3(0.88, 0.93, 1.0) : which < 3.5 ? vec3(0.16, 0.38, 1.0) : which < 4.5 ? vec3(0.10, 0.86, 0.34) : vec3(0.72, 0.26, 1.0);
+        // Real bulbs beside someone, and larger ones from the air, where they would be too small to see.
+        float tight = mix(2600.0, 260.0, smoothstep(4.0, 95.0, vDist)), bulb = exp(-d * d * tight) * 2.4 + exp(-d * d * tight * 0.17) * 0.8, blink = 0.82 + 0.18 * sin(uTime * (1.0 + 2.0 * one) + one * 40.0);
+        // From afar the bulbs melt into a glow that is brightest where the crown faces the eye and thin at its edge.
+        float body = 0.46 + 0.42 * clump, dim = mix(0.62, 1.0, exp(-vDist / 1500.0));
+        c = mix(c, c * 0.45 + light * 0.09, uFestive) + light * uFestive * mix(body * dim, bulb * blink, near);
+        c += vec3(0.8) * uFestive * near * exp(-d * d * tight * 5.0);
+      }
+    }
+    #endif
     gl_FragColor = vec4(haze(c, vDist), 1.0);
   }
 `;
@@ -690,11 +779,39 @@ export const streetFragment = /* glsl */ `
   float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
   // 1 between a and b, with edges one pixel soft.
   float within(float x, float a, float b) { float w = max(fwidth(x), 0.001); return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
+  float stroke(vec2 p, vec2 a, vec2 b) {
+    vec2 d = b - a;
+    return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0));
+  }
+  // White bicycle stencil with the wheels along the path.
+  float bicycle(vec2 p) {
+    vec2 a = vec2(-0.49, 0.17), b = vec2(0.49, 0.17), c = vec2(-0.13, 0.17);
+    vec2 d = vec2(-0.33, -0.21), e = vec2(0.26, -0.21);
+    float r = abs(length(vec2(abs(p.x), p.y) - b) - 0.27);
+    r = min(r, min(stroke(p,a,c), stroke(p,a,d)));
+    r = min(r, min(stroke(p,c,e), stroke(p,d,e)));
+    r = min(r, min(stroke(p,c,vec2(-0.4,-0.35)), stroke(p,b,vec2(0.21,-0.36))));
+    r = min(r, min(stroke(p,vec2(-0.5,-0.35),vec2(-0.3,-0.35)), stroke(p,vec2(0.21,-0.36),vec2(0.42,-0.36))));
+    float aa = max(fwidth(p.x), fwidth(p.y));
+    return 1.0 - smoothstep(0.032 - aa, 0.032 + aa, r);
+  }
   void main() {
     float across = vRoad.x, free = vRoad.y, half_ = vRoad.z, along = vRoad.w, off = abs(across), close = 1.0 - smoothstep(25.0, 90.0, vDist);
     float grain = (soft(vPos.xz * 9.0) - 0.5) * close + (soft(vPos.xz * 0.35) - 0.5) * 0.9;
     vec3 c;
-    if (uWalk > 0.5) {
+    if (uWalk > 2.5) {
+      bool crossing = uWalk > 3.5;
+      c = (crossing ? vec3(0.18, 0.45, 0.63) : vec3(0.31, 0.326, 0.335)) * (1.0 + 0.14 * grain);
+      float rim = within(half_ - off, 0.06, 0.16);
+      if (crossing) rim *= within(fract(along / 1.6), 0.0, 0.6);
+      float mark = bicycle(vec2(mod(along + 24.0, 29.0) - 0.5, across)) * close;
+      c = mix(c, vec3(0.90, 0.89, 0.84), max(rim, mark));
+    } else if (uWalk > 1.5) {
+      vec2 block = vPos.xz / vec2(0.65, 0.36);
+      block.x += 0.5 * mod(floor(block.y), 2.0);
+      float grout = max(within(fract(block.x), 0.0, 0.025), within(fract(block.y), 0.0, 0.045));
+      c = vec3(0.64, 0.612, 0.567) * (1.0 + 0.10 * grain + close * (0.13 * (hash(floor(block)) - 0.5) - 0.24 * grout));
+    } else if (uWalk > 0.5) {
       c = vec3(0.60, 0.59, 0.57) * (1.0 + 0.10 * grain);
       // Slabs, and a lighter curb along the road.
       vec2 slab = vec2(off - half_, along) / 1.8;
