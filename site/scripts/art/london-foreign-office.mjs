@@ -9,7 +9,7 @@ const LOW = STREET - 2, ONE = 13.1, TWO = 21, TOP = 29.5, RAIL = 30.8;
 
 await landmark((d) => {
   const { k } = d;
-  const crown = (f, e = [0, 0], top = TOP) => { d.cornice(f, 0, f.long, top, { out: 0.85, h: 0.95, m: B.trim, teeth: 0.6, ends: e }); d.balustrade(f, 0, f.long, top, top + 1.3, { every: 4.4 }); };
+  const crown = (f, e = [0, 0], top = TOP) => { d.cornice(f, 0, f.long, top, { out: 0.85, h: 0.95, m: B.trim, teeth: 0.8, ends: e }); d.balustrade(f, 0, f.long, top, top + 1.3, { every: 4.4 }); };
   /** The rich front: arches below, and two floors of arched windows between paired columns. */
   const rich = (f, { n = Math.round(f.long / 4.7), pairs = true, e = [0, 0], door } = {}) => {
     const at = bays(0, f.long, n), step = f.long / n;
@@ -19,8 +19,8 @@ await landmark((d) => {
     d.cornice(f, 0, f.long, ONE, { out: 0.45, h: 0.7, m: B.trim, teeth: 0.4, ends: e });
     for (const [y, top] of [[ONE, TWO], [TWO, TOP]]) {
       const holes = at.map((u) => d.hole(f, u, 2.1, y + 1.3, top - 2.1, { arch: true, cols: 2, rows: 3, deep: 0.55 })); k.wall(B.stone, f, 0, f.long, y, top - 0.6, 0, holes);
-      for (const u of at) { k.hoop(B.trim, f, [u, top - 3.15], [[1.4, 0], [1.4, 0.15], [1.06, 0.15], [1.06, 0]], 12, 0, 0.5); k.block(B.trim, f, u - 1.45, u + 1.45, top - 3.35, top - 3.1, -0.3, 0.14); for (const g of [-0.42, 0.42]) k.turned(B.red, f.at(u + g, 0, -0.25)[0], -f.at(u + g, 0, -0.25)[2], [[0.13, y + 1.3], [0.11, top - 3.4]], 7); d.balustrade(f, u - 1.2, u + 1.2, y, y + 1.15, { every: 9, d0: 0, d1: 0.28 }); }
-      if (pairs) for (let i = 0; i <= n; i++) for (const g of i === 0 ? [0.5] : i === n ? [-0.5] : [-0.42, 0.42]) { const u = i * step + g; k.block(B.trim, f, u - 0.4, u + 0.4, y, y + 1.2, 0, 0.62); d.column(f, u, 0.3, y + 1.2, top - 1.4, 0.27, { cap: "leaf", m: B.stone, trim: B.trim, n: 10, plinth: false }); k.block(B.trim, f, u - 0.36, u + 0.36, top - 1.4, top - 0.65, 0, 0.55); }
+      for (const u of at) { k.hoop(B.trim, f, [u, top - 3.15], [[1.4, 0], [1.4, 0.15], [1.06, 0.15], [1.06, 0]], 9, 0, 0.5); k.block(B.trim, f, u - 1.45, u + 1.45, top - 3.35, top - 3.1, -0.3, 0.14); for (const g of [-0.42, 0.42]) k.turned(B.red, f.at(u + g, 0, -0.25)[0], -f.at(u + g, 0, -0.25)[2], [[0.13, y + 1.3], [0.11, top - 3.4]], 6); d.balustrade(f, u - 1.2, u + 1.2, y, y + 1.15, { every: 9, d0: 0, d1: 0.28 }); }
+      if (pairs) for (let i = 0; i <= n; i++) for (const g of i === 0 ? [0.5] : i === n ? [-0.5] : [-0.42, 0.42]) { const u = i * step + g; k.block(B.trim, f, u - 0.4, u + 0.4, y, y + 1.2, 0, 0.62); d.column(f, u, 0.3, y + 1.2, top - 1.4, 0.27, { cap: "leaf", m: B.stone, trim: B.trim, n: 9, plinth: false }); k.block(B.trim, f, u - 0.36, u + 0.36, top - 1.4, top - 0.65, 0, 0.55); }
       if (top === TWO) d.cornice(f, 0, f.long, TWO, { out: 0.65, h: 0.65, m: B.trim, teeth: 0.45, ends: e });
     }
     crown(f, e);
@@ -51,7 +51,7 @@ await landmark((d) => {
   const plan = [[-103.6, -17], [-103.6, -40], [-102.3, -50.3], [103.2, -51.2], [93.4, 46], [52.5, 43], [47, 46.3], [-58, 46], [-73, 35.6], [-73.3, 0], [-79, 0], [-102.3, -5]];
   d.deck(B.lead, plan, [main, ...courts], TOP + 0.02);
   for (const f of within(main)) rich(f, { pairs: false }); k.lid(B.dark, main, STREET + 0.05);
-  for (const c of courts) { for (const f of within(c)) { d.front(f, 0, f.long, LOW, TOP, [[8.5, 11.4], [14.5, 17.6], [21.8, 24.6]].map((y) => ({ y, w: 1.4, at: bays(0, f.long, Math.round(f.long / 4)), cols: 2, rows: 3, m: B.trim, frame: 0 })), { m: B.stone }); d.band(f, 0, f.long, TOP - 0.3, TOP + 0.3, 0.2, B.trim); } k.lid(B.lead, c, c === courts[0] ? 8 : c === courts[1] ? 12 : 13.5); }
+  for (const c of courts) { for (const f of within(c)) { d.front(f, 0, f.long, LOW, TOP, [[8.5, 11.4], [14.5, 17.6], [21.8, 24.6]].map((y) => ({ y, w: 1.4, at: bays(0, f.long, Math.round(f.long / 4.6)), cols: 2, rows: 2, m: B.trim, frame: 0 })), { m: B.stone }); d.band(f, 0, f.long, TOP - 0.3, TOP + 0.3, 0.2, B.trim); } k.lid(B.lead, c, c === courts[0] ? 8 : c === courts[1] ? 12 : 13.5); }
   for (const [p, u0, u1, v0, v1] of [["u", -72, 46, -48.5, -38.5], ["u", 50, 86, -49, -38.5], ["u", -57, 46, 33.5, 44.5], ["u", 54, 91, 30, 41.5], ["v", -72, -61.5, 2, 34], ["v", -38.5, -28, -26, 22], ["v", 49, 59, -28, 22], ["v", 88, 96, -47, 40]]) d.ridged(B.slate, u0, u1, v0, v1, TOP + 0.3, 32.6, { along: p, hip: 4, cap: B.lead });
   d.ridged(B.slate, 61, 86, -11, 5.5, TOP + 0.3, 34.2, { hip: 4, cap: B.lead }); d.prism(B.sky, null, box(-80, -44, -37, -17), TOP, 31.4); d.ridged(B.sky, -80, -44, -37, -17, 31.4, 35.2, { hip: 6, cap: B.lead }); d.prism(B.stone, B.lead, box(-43, -35, -40, -33), TOP, 36);
   for (let u = -68; u < 90; u += 11.6) for (const v of [-43.5, 38.5]) if (!(v > 0 && u < -58)) d.chimney(u, v, 1.5, 3.4, 31, 35.2, { m: B.stone, cap: B.trim, pots: 5 });

@@ -5,7 +5,7 @@ import { M, arc, around, bays, box, landmark, side, within } from "./london-kit.
 
 const ZERO = 11.78, STREET = 12.6, LOW = 10.5, CAP = 20.4, LEDGE = 22.4, RAIL = 23.9; // The map's ground, the street, the top of the outer wall's columns, its cornice, and its railing.
 const CORNICE = 35.6, EAVES = 40, ROOF = 47.8; // The tall building's main cornice, the edge of its roof, and the flat top.
-const B = { ...M, stone: "stone #cbc4b4", trim: "stone #d8d1c2", old: "stone #b5ad9d", block: "ashlar #aca493", slate: "slate #4b5057", copper: "copper #6f9d8a", sky: "glass #56636a" };
+const B = { ...M, stone: "stone #cbc4b4", trim: "stone #d8d1c2", old: "stone #b5ad9d", block: "ashlar #aca493", slate: "slate #4b5057", copper: "copper #6f9d8a", sky: "metal #8fa0a8" };
 
 await landmark((d) => {
   const { k } = d;

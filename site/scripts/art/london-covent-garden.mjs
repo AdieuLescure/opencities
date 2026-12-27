@@ -4,7 +4,7 @@
 import { M, around, bays, box, landmark, side } from "./london-kit.mjs";
 
 const ZERO = 21.28, STREET = 23.4, LOW = 22, CAP = 26.1, LEDGE = 27, RAIL = 27.9; // The map's ground, the square, the top of the columns, and the beam and railing over them.
-const B = { ...M, stone: "stone #c0a987", trim: "stone #c9b594", granite: "stone #aaa69d", brick: "brick #a88d62", iron: "metal #41635d", slate: "slate #6a6e70", white: "paint #e9e6dc", sky: "glass #5b6a70", floor: "stone #8f8b83" };
+const B = { ...M, stone: "stone #c0a987", trim: "stone #c9b594", granite: "stone #aaa69d", brick: "brick #a88d62", iron: "metal #41635d", slate: "slate #6a6e70", white: "paint #e9e6dc", sky: "metal #5b6a70", floor: "lamp #b9b3a6" };
 
 await landmark((d) => {
   const { k } = d;
