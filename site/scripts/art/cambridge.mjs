@@ -12,7 +12,7 @@ import { C } from "./cambridge-kit.mjs";
 const { atan2, ceil, cos, hypot, max, min, PI, round, sin } = Math, CENTER = [52.201, 0.125], METERS = 111320, EAST = METERS * cos((CENTER[0] * PI) / 180);
 /** Every outline that the drawings need, in decimeters: outer rings run counterclockwise and courts clockwise. */
 const shapes = new Map(Object.entries(JSON.parse(readFileSync(new URL("cambridge.json", import.meta.url), "utf8")).outlines).map(([id, rings]) => [id, rings.map((r) => Array.from({ length: r.length / 2 }, (_, i) => [r[i * 2] / 10, r[i * 2 + 1] / 10]))]));
-export const outline = (id) => shapes.get(id) ?? (() => { throw new Error(`cambridge.json has no outline of ${id}.`); })();
+export const outline = (id) => (Array.isArray(id) ? [id] : null) ?? shapes.get(id) ?? (() => { throw new Error(`cambridge.json has no outline of ${id}.`); })();
 
 /** What walls are made of. Few colors each, because the version for far away keeps only 18. */
 export const STONE = { wall: C.cream, trim: C.trim, dark: C.worn, roof: "slate #77756f", stack: "brick #b39c79" };
@@ -38,12 +38,12 @@ function leveled(scan, [x0, y0, x1, y1]) {
 }
 
 /**
- * Puts one landmark on the map. `building` is the map id that opens its page, `parts` lists [style, ids] for whatever the kit can draw by itself, and `draw(d, at, scan)` adds the rest by hand, where `at(x, y)` turns a spot in the scan into one on the map.
+ * Puts one landmark on the map. `building` is the map id that opens its page, `parts` lists [style, ids] for whatever the kit can draw by itself, where a list of corners can stand in for an id, and `draw(d, at, scan)` adds the rest by hand, where `at(x, y)` turns a spot in the scan into one on the map.
  * `reach` is how far the map's outlines may be off, in meters.
  * `also` lists map ids that `draw` covers, and `ways` the arches that people can walk through: [width, height, one end, the other end].
  */
-export async function build({ building, name, notes, parts = [], also = [], draw, ways, step, reach = 1.5, open, hollow, id, partly }, places, tell) {
-  const ids = [...new Set([...parts.flatMap(([, list]) => list), ...also])], all = [building, ...ids].filter((q) => shapes.has(q)).flatMap(outline).flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+export async function build({ building, name, notes, parts = [], also = [], draw, ways, step, reach = 1.5, open, hollow, id, partly, road }, places, tell) {
+  const ids = [...new Set([...parts.flatMap(([, list]) => list), ...also])], all = [building, ...ids].filter((q) => Array.isArray(q) || shapes.has(q)).flatMap(outline).flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const mid = [(min(...xs) + max(...xs)) / 2, (min(...ys) + max(...ys)) / 2].map(round), at = [CENTER[0] + mid[1] / METERS, CENTER[1] + mid[0] / EAST], half = ceil(max(max(...xs) - mid[0], max(...ys) - mid[1])) + 25;
   const raw = leveled(seenFrom(await surveyed(at, half, flight(2023)), -mid[0], -mid[1]), [min(...xs) - 8, min(...ys) - 8, max(...xs) + 8, max(...ys) + 8]), groups = parts.map(([style, list]) => ({ style, list, plan: joined(list.map(outline)) }));
   // The step between the map and the scan, from the walls that are easy to see.
@@ -58,7 +58,7 @@ export async function build({ building, name, notes, parts = [], also = [], draw
   if (!places) return { file: d.save(), mid, step: [dx, dy], groups, low: raw.low };
   const dir = mkdtempSync(join(tmpdir(), "cambridge-")), path = join(dir, "model.glb"), spot = ([x, y]) => [CENTER[0] + y / METERS, CENTER[1] + x / EAST].map((v) => round(v * 1e6) / 1e6);
   writeFileSync(path, d.save());
-  await addLandmark(places, path, { id, building, name, at, by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, National LIDAR Programme", replaces: ids.filter((q) => q !== building), notes, open, hollow, partly, ...(ways && { gates: ways.map(([width, height, ...ends]) => ({ width, height, ends: ends.map(spot) })) }) }, console.log);
+  await addLandmark(places, path, { id, building, name, at, by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, National LIDAR Programme", replaces: ids.filter((q) => q !== building && !Array.isArray(q)), notes, open, hollow, partly, road, ...(ways && { gates: ways.map(([width, height, ...ends]) => ({ width, height, ends: ends.map(spot) })) }) }, console.log);
   rmSync(dir, { recursive: true });
 }
 
@@ -74,4 +74,4 @@ export async function run(list) {
     for (const line of lines) console.log(line);
   }
 }
-export { areaOf, inPlan };
+export { CENTER, EAST, METERS, areaOf, inPlan };
