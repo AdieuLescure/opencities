@@ -11,3 +11,4 @@ We drew the landmarks' windows, colors and small parts by eye while looking at t
 - **Herborn Town Church:** "Herborn - Stadtkirche.jpg" and "Herborn - Stadtkirche 2.jpg" by Oliver Abels, CC BY 2.5, both on Wikimedia Commons.
 - **Hohe Schule:** "Herborn, Hof der Hohen Schule Herborn.jpg" by Karsten Ratzke, CC0, on Wikimedia Commons.
 - **Leonhardsturm:** a [photo on the town's website](https://www.herborn.de/fileadmin/bilder/tourismus/stadtteile/herborn/neue_pforte.jpg), only looked at.
+- **Pfarrkirche St. Petrus:** a photo of the street side from the [parish's website](https://katholischanderdill.de/), only looked at.

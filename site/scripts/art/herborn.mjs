@@ -1,4 +1,4 @@
-// Draws Herborn's five landmarks and puts them on the map, each at its own height on the slope.
+// Draws Herborn's five landmarks and the church of St. Peter, and puts them on the map, each at its own height on the slope.
 // Run with: node site/scripts/art/herborn.mjs places/de/herborn
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -18,6 +18,7 @@ const LIST = [
   { key: "kirche", script: "church", name: "Herborn Town Church", building: "w145582141", notes: "Walls, roofs and heights are measured. Windows, buttresses, dormers and the clock stage are drawn by eye from two photos. The south windows behind the trees are estimated." },
   { key: "hoheschule", script: "high-school", name: "Hohe Schule", building: "w145465801", notes: "Walls, roofs and heights are measured. The yard side is drawn by eye from a photo, and the windows of the street sides are estimated." },
   { key: "leonhardsturm", script: "tower", name: "Leonhardsturm", building: "w1005279367", notes: "Outline and heights are measured. The arch, its timber framing and the ivy are drawn by eye from a photo. The foot of the arch, behind a tree there, and the two sides it doesn't show are estimated." },
+  { key: "petrus", script: "petrus", name: "Pfarrkirche St. Petrus", building: "w145793313", notes: "Walls, roofs and heights are measured. The windows and bell openings of the street side and the cross are drawn by eye from a photo. The other bell openings and the windows of the south wing are estimated. The relief on the round wall and the design of the round window are left out, because they are works of art." },
 ];
 for (const { key, script, ...o } of LIST) {
   const file = join(out, `${script}.glb`), { at, ground: spots } = data[key], [x, y] = p.to({ lat: at[0], lon: at[1] }), up = (e, n) => ground([x + e * 2, y + n * 2]);
