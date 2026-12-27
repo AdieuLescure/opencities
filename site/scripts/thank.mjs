@@ -12,8 +12,8 @@ export const certificateOf = (user, number) => `contributors/${user}/${number}`;
 const plain = (s) => String(s).replace(/[@<>[\]`*\\]/g, "").replace(/\s+/g, " ").trim();
 const list = (names) => new Intl.ListFormat("en", { type: "conjunction" }).format(names);
 
-/** The words, from what the pull request changed: `places` with their name, address, whether they are new, their landmarks, and what was added or improved in them. */
-export function thanksOf({ user, number, places }) {
+/** The words, from what the pull request changed: `places` with their name, address, whether they are new, their landmarks, and what was added or improved in them. With `soon` the change was only just merged and isn't live yet. */
+export function thanksOf({ user, number, places, soon }) {
   const fresh = places.filter((p) => p.added), works = places.flatMap((p) => p.works.map((w) => ({ ...w, place: p }))), link = (p) => `${SITE}/${p.slug}`, end = [`Would you like to add more? Start here: ${SITE}/contribute`], certificate = `${SITE}/${certificateOf(user, number)}`;
   const hello = `Thank you, @${user}!`;
   if (fresh.length) {
@@ -21,11 +21,12 @@ export function thanksOf({ user, number, places }) {
     return [`${hello} ${list(fresh.map((p) => plain(p.full)))} ${fresh.length > 1 ? "are" : "is"} live now: ${fresh.map(link).join(" ")}`, ...(sights.length ? [`Anyone can now explore it in 3D, and tour landmarks such as ${list(sights)}.`] : []), `You now have a certificate for putting ${names} on the map in 3D. Feel free to share it: ${certificate}`, ...end].join("\n\n");
   }
   const share = `You now have a certificate for this work. Feel free to share it: ${certificate}`;
+  if (soon) end.unshift("The links work as soon as your change is live, usually within the hour.");
   if (works.length) {
     const lines = works.slice(0, 10).map((w) => `- ${plain(w.name)}, ${plain(w.place.name)}: ${link(w.place)}${w.building ? `?building=${w.building}` : ""}`), more = works.length - lines.length;
-    return [`${hello} Your work is live on the map now:`, [...lines, ...(more ? [`- and ${more} more`] : [])].join("\n"), share, ...end].join("\n\n");
+    return [`${hello} Your work is ${soon ? "on its way to" : "live on"} the map now:`, [...lines, ...(more ? [`- and ${more} more`] : [])].join("\n"), share, ...end].join("\n\n");
   }
-  if (places.length) return [`${hello} Your improvements to ${list(places.map((p) => plain(p.name)))} are live now: ${places.map(link).join(" ")}`, share, ...end].join("\n\n");
+  if (places.length) return [`${hello} Your improvements to ${list(places.map((p) => plain(p.name)))} are ${soon ? "on their way to the map" : "live"} now: ${places.map(link).join(" ")}`, share, ...end].join("\n\n");
   return [`${hello} Your work is part of OpenCities now: ${SITE}`, share, ...end].join("\n\n");
 }
 
@@ -49,25 +50,25 @@ async function placesOf(commit, cwd, head) {
   }
   return [...out.values()].filter(Boolean);
 }
-export const wordsFor = async (user, number, commit, cwd, head) => thanksOf({ user, number, places: await placesOf(commit, cwd, head) });
+export const wordsFor = async (user, number, commit, cwd, head, soon) => thanksOf({ user, number, places: await placesOf(commit, cwd, head), soon });
 
 /** Whether somebody already sent this person their certificate, or these same words. */
 export const thanked = (comments, user, number, words) => comments.some((c) => c.body.trim() === words || (c.author?.login !== user && new RegExp(`${certificateOf(user, number)}(?!\\d)`, "i").test(c.body)));
 
-/** Posts a comment, unless it is there already. `head` is the pull request's newest commit, `own` is a text that somebody wrote for it instead of the usual words, and `me` is who posts. */
-export async function thank({ number, user, commit, head, cwd, own, me }) {
+/** Posts a comment, unless it is there already. `head` is the pull request's newest commit, `own` is a text that somebody wrote for it instead of the usual words, `me` is who posts, and `soon` says that it isn't live yet. */
+export async function thank({ number, user, commit, head, cwd, own, me, soon }) {
   me ??= await must("gh", ["api", "user", "--jq", ".login"], { cwd });
   if (me === user && !own) return "✓ your own pull request, so nobody to thank";
-  const words = own ?? (await wordsFor(user, number, commit, cwd, head)), { comments } = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
+  const words = own ?? (await wordsFor(user, number, commit, cwd, head, soon)), { comments } = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
   if (own ? comments.some((c) => c.author?.login === me && c.body.trim() === own) : thanked(comments, user, number, words)) return "✓ already thanked";
   return `✓ thanked: ${await must("gh", ["pr", "comment", number, "-R", REPO, "--body", words], { cwd })}`;
 }
 
-/** Waits for the certificate, which works once the site knows about the merge. With 0 minutes it looks once. */
-export async function certified(user, number, minutes = 8) {
-  for (const end = Date.now() + minutes * 60_000; ;) {
+/** Waits for the certificate, which works once the site knows about the merge. */
+async function certified(user, number) {
+  for (const end = Date.now() + 8 * 60_000; ;) {
     const ok = await fetch(`${SITE}/${certificateOf(user, number)}`, { signal: AbortSignal.timeout(20_000), headers: { "cache-control": "no-cache" } }).then(async (r) => r.ok && (await r.text()).includes(user), () => false);
-    if (ok || Date.now() >= end) return ok;
+    if (ok || Date.now() > end) return ok;
     await new Promise((r) => setTimeout(r, 6000));
   }
 }

@@ -71,6 +71,9 @@ test("a thank-you links the work and the certificate, once", () => {
   assert.match(city, /Texas State Capitol, Congress Avenue Bridge, and UT Tower\./);
   const building = of([{ ...place, added: false, works: [{ name: "Frost @bob [Tower](x)", building: "w12" }] }]);
   assert.match(building, /- Frost bob Tower\(x\), Austin: https:\/\/opencities\.dev\/austin\?building=w12\n/);
+  assert.match(building, /live on the map now/); assert.doesNotMatch(building, /within the hour/);
+  const soon = thanksOf({ user: "ann", number: "7", places: [{ ...place, added: false, works: [{ name: "Frost Tower", building: "w12" }] }], soon: true });
+  assert.match(soon, /on its way to the map now:[\s\S]*contributors\/ann\/7\n\nThe links work as soon as your change is live, usually within the hour\./); assert.doesNotMatch(soon, /is live on/);
   assert.match(of([{ ...place, added: false }]), /improvements to Austin are live/);
   for (const words of [city, building, of([])]) assert.match(words, /https:\/\/opencities\.dev\/contributors\/ann\/7\n/);
   const by = (login, body) => [{ author: { login }, body }];
