@@ -72,7 +72,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   said.current = t("map.label", { place: place.name });
   /** They pressed the headset button on the map, so roaming starts right in VR. */
   const [intoVr, setIntoVr] = useState(false);
-  const stroll = (to: "walk" | null) => { setIntoVr(false); if (!to) { setAgain(false); setStop(null); setArrive(null); setAim(null); setCheer(null); setBoarding(false); } if (to) track("roam started", { place: id });
+  const stroll = (to: "walk" | null) => { setIntoVr(false); if (!to) { setFound(null); setAgain(false); setStop(null); setArrive(null); setAim(null); setCheer(null); setBoarding(false); } if (to) track("roam started", { place: id });
     setWalk(to);
   };
   // The first hints: the roam button, then jumping, then a building, then the city is theirs.
@@ -155,7 +155,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   if (!away && !seen) setSeen(true);
 
   /** Where a search leads: what is still to be reached, the latest one, whether someone is on their way to its city, and the page of a shop. */
-  const sought = useRef<Target | null>(null), seek = useRef(0), sailing = useRef(false), [moored, setMoored] = useState(0), [found, setFound] = useState<ShopCard | null>(null);
+  const sought = useRef<Target | null>(null), seek = useRef(0), sailing = useRef<object | null>(null), [moored, setMoored] = useState(0), [found, setFound] = useState<ShopCard | null>(null);
   const listenNow = useRef<(node: HTMLElement) => Partial<Options>>(() => ({})), dressNow = useRef<(c: CityView) => void>(() => {});
   /** The map of the city next door, while it opens behind the one on the screen. */
   const ahead = useRef<{ id: string; stop: () => void } | null>(null), crossNow = useRef<(to: Region, shown: Shown) => void>(() => {});
@@ -279,10 +279,10 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     if (passed.current === id) { passed.current = null; return close; }
     // Someone in avatar mode goes there from the map on the screen, which stays until they arrive.
     const way = courseNow.current(id);
-    if (way === "stay") { voyage.current?.stay(); return close; }
+    if (way === "stay") { sailing.current = null; voyage.current?.stay(); return close; }
     if (way === "travel") {
-      sailing.current = true;
-      void voyage.current!.go(id).then((there) => { sailing.current = false; if (there) setMoored((n) => n + 1); else if (landed.current !== id) sought.current = null; if (!there && strolling.current && idNow.current === id && landed.current !== id) changed.current(landed.current, { replace: true }); });
+      const trip = (sailing.current = {});
+      void voyage.current!.go(id).then((there) => { if (sailing.current === trip) { sailing.current = null; if (there) setMoored((n) => n + 1); else if (landed.current !== id) sought.current = null; } if (!there && strolling.current && idNow.current === id && landed.current !== id) changed.current(landed.current, { replace: true }); });
       return close;
     }
     setLoad({ id, state: "loading", tileError: false });
@@ -388,6 +388,8 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     setPicked(null); had.current = null;
     onGo(to.place, { building: to.kind === "page" ? to.id : undefined });
   }, [id, away, onGo]);
+  // A shop's page belongs to its city.
+  useEffect(() => { seek.current++; setFound(null); }, [id]);
   // What someone searched for waits until its city is on the screen, and until they have landed there.
   useEffect(() => {
     const to = sought.current;
