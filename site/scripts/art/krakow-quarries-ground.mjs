@@ -1,6 +1,6 @@
 // The real ground of Kraków's old quarries and of Krakus Mound: Zakrzówek with its cliffs and lake, Liban quarry, Krakus Mound and the Płaszów camp's site beside them, and Bednarski Park.
 // The map's ground has a corner only every 32 m. Every corner is right, but a cliff between two corners became one slant, up to 26 m off, and Krakus Mound stood 9 m too low.
-// Run with: node site/scripts/art/krakow-quarries-ground.mjs, after krakow-rebuild.mjs. It only adds `fine` to `hills` in scene.json, and does nothing when the finer ground is already there. Heights are the survey office's (GUGiK) open 1 m ground of 2025.
+// Run with: node site/scripts/art/krakow-quarries-ground.mjs. It only adds `fine` to `hills` in scene.json, and does nothing when the finer ground is already there. Heights are the survey office's (GUGiK) open 1 m ground of 2025.
 import { readFileSync, writeFileSync } from "node:fs";
 import { polandGround, toGrid } from "../../../packages/opencities/src/builder/poland.mjs";
 
