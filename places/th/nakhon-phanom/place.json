@@ -80,43 +80,11 @@
     "rise": -0.3
   },
   "landmarks": [
-    {
-      "id": "w1444104565",
-      "name": "Phra That Nakhon",
-      "wikidata": "Q110900684",
-      "names": {
-        "th": "พระธาตุนคร"
-      }
-    },
-    {
-      "id": "n5813049354",
-      "name": "Phaya Si Satta Nakharat",
-      "names": {
-        "th": "พญาศรีสัตตนาคราช"
-      }
-    },
-    {
-      "id": "w867191443",
-      "name": "Vietnamese Memorial Clock Tower",
-      "names": {
-        "th": "หอนาฬิกาเวียดนามอนุสรณ์"
-      }
-    },
-    {
-      "id": "w1445687503",
-      "name": "Governor's Residence Museum",
-      "names": {
-        "th": "พิพิธภัณฑ์จวนผู้ว่าราชการจังหวัดนครพนม (หลังเก่า)"
-      }
-    },
-    {
-      "id": "n11212240099",
-      "name": "Saint Anna's Church",
-      "wikidata": "Q19899598",
-      "names": {
-        "th": "รองอาสนวิหารนักบุญอันนา หนองแสง"
-      }
-    }
+    {"id":"w1444104565","name":"Phra That Nakhon","wikidata":"Q110900684","names":{"zh":"瑪哈泰寺","de":"Phra That Nakhon","th":"พระธาตุนคร"}},
+    {"id":"n5813049354","name":"Phaya Si Satta Nakharat","names":{"th":"พญาศรีสัตตนาคราช"}},
+    {"id":"w867191443","name":"Vietnamese Memorial Clock Tower","names":{"th":"หอนาฬิกาเวียดนามอนุสรณ์"}},
+    {"id":"w1445687503","name":"Governor's Residence Museum","names":{"th":"พิพิธภัณฑ์จวนผู้ว่าราชการจังหวัดนครพนม (หลังเก่า)"}},
+    {"id":"n11212240099","name":"Saint Anna's Church","wikidata":"Q19899598","names":{"id":"Kon-Katedral Nakhon Phanom","th":"รองอาสนวิหารนักบุญอันนา หนองแสง"}}
   ],
   "sources": [
     {
