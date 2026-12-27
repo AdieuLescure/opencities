@@ -1107,6 +1107,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         here.push(rows);
         closeUp(rows);
         if (!shown) return;
+        city.send();
         if (performance.now() - shadedAt > 2500) { city.shade(); shadedAt = performance.now(); }
         wake();
       }];
