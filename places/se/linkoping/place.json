@@ -121,77 +121,11 @@
     "rise": 0.26
   },
   "landmarks": [
-    {
-      "id": "w28178610",
-      "name": "Linköping Cathedral",
-      "names": {
-        "zh": "林雪坪主教座堂",
-        "es": "Catedral de Linköping",
-        "fr": "Cathédrale de Linköping",
-        "ja": "リンショーピング大聖堂",
-        "de": "Dom zu Linköping",
-        "pt": "Catedral de Linköping",
-        "it": "Cattedrale di Linköping",
-        "pl": "Katedra w Linköping",
-        "ru": "Кафедральный собор Линчёпинга",
-        "fi": "Linköpingin tuomiokirkko"
-      }
-    },
-    {
-      "id": "w150565551",
-      "name": "Gamla Linköping",
-      "wikidata": "Q1493142",
-      "names": {
-        "fr": "Musée en plein air du vieux Linköping",
-        "de": "Das Freilichtmuseum Altes Linköping",
-        "pl": "Muzeum na świeżym powietrzu",
-        "ru": "Музей под открытым небом Старый Линчёпинг",
-        "fi": "Ulkomuseo Vanha Linköping"
-      }
-    },
-    {
-      "id": "w192498113",
-      "name": "Swedish Air Force Museum",
-      "names": {
-        "es": "Museo de la Fuerza Aérea Sueca",
-        "fr": "Musée de l'armée de l'air suédoise",
-        "ja": "スウェーデン空軍博物館",
-        "de": "Flygvapenmuseum",
-        "pt": "Museu da Força Aérea",
-        "it": "Flygvapenmuseum",
-        "pl": "Flygvapenmuseum",
-        "ru": "Музей ВВС Швеции",
-        "fi": "Ruotsin ilmavoimien museo",
-        "th": "พิพิธภัณฑ์กองทัพอากาศสวีเดน"
-      }
-    },
-    {
-      "id": "w30656203",
-      "name": "Linköping Castle",
-      "names": {
-        "zh": "林雪坪城堡",
-        "es": "Castillo de Linköping",
-        "fr": "Château de Linköping",
-        "ja": "リンショーピング城",
-        "pt": "Palácio de Linköping",
-        "it": "Castello di Linköping",
-        "ru": "Линчёпингский замок",
-        "fi": "Linköpingin linna"
-      }
-    },
-    {
-      "id": "w38556618",
-      "name": "Saab Arena",
-      "names": {
-        "es": "Saab Arena",
-        "fr": "Saab Arena",
-        "ja": "サーブ・アリーナ",
-        "de": "Saab Arena",
-        "pt": "Cloetta Center",
-        "pl": "Cloetta Center",
-        "fi": "Saab Arena"
-      }
-    }
+    {"id":"w28178610","name":"Linköping Cathedral","names":{"zh":"林雪坪主教座堂","es":"Catedral de Linköping","fr":"Cathédrale de Linköping","ja":"リンショーピング大聖堂","de":"Dom zu Linköping","pt":"Catedral de Linköping","it":"Cattedrale di Linköping","pl":"Katedra w Linköping","ru":"Кафедральный собор Линчёпинга","fi":"Linköpingin tuomiokirkko"}},
+    {"id":"w150565551","name":"Gamla Linköping","wikidata":"Q1493142","names":{"fr":"Musée en plein air du vieux Linköping","de":"Das Freilichtmuseum Altes Linköping","pl":"Muzeum na świeżym powietrzu","ru":"Музей под открытым небом Старый Линчёпинг","fi":"Ulkomuseo Vanha Linköping"}},
+    {"id":"w192498113","name":"Swedish Air Force Museum","names":{"es":"Museo de la Fuerza Aérea Sueca","fr":"Musée de l'armée de l'air suédoise","ja":"スウェーデン空軍博物館","de":"Flygvapenmuseum","pt":"Museu da Força Aérea","it":"Flygvapenmuseum","pl":"Flygvapenmuseum","ru":"Музей ВВС Швеции","fi":"Ruotsin ilmavoimien museo","th":"พิพิธภัณฑ์กองทัพอากาศสวีเดน"}},
+    {"id":"w30656203","name":"Linköping Castle","names":{"zh":"林雪坪城堡","es":"Castillo de Linköping","fr":"Château de Linköping","ja":"リンショーピング城","pt":"Palácio de Linköping","it":"Castello di Linköping","ru":"Линчёпингский замок","fi":"Linköpingin linna"}},
+    {"id":"w38556618","name":"Saab Arena","names":{"es":"Saab Arena","fr":"Saab Arena","ja":"サーブ・アリーナ","de":"Saab Arena","pt":"Cloetta Center","pl":"Cloetta Center","fi":"Saab Arena"}}
   ],
   "private": [
     "w128816527"
