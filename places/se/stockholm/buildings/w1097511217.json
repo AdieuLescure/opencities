@@ -6,7 +6,7 @@
   "https://www.openstreetmap.org/way/1097511217",
   "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
  ],
- "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo. Cornices, the stone foot, the ground floor, doors, dormers and chimneys are typical for the old town, not measured.",
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo. Cornices, doors, dormers and chimneys are typical for the old town, not measured.",
  "sections": [
   {
    "outline": [
@@ -49,96 +49,22 @@
      18.0741889
     ],
     [
-     59.3237174,
+     59.3237176,
      18.0741885
     ],
     [
-     59.323713,
-     18.0743374
+     59.3237131,
+     18.0743375
     ],
     [
      59.3237166,
      18.0743379
     ]
    ],
-   "base": 16.08,
+   "base": 15.95,
    "top": 16.48,
    "wall": "#e4dccf",
    "roofColor": "#3a3c3e",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3237211,
-     18.0741889
-    ],
-    [
-     59.3237189,
-     18.0741886
-    ],
-    [
-     59.3237144,
-     18.0743376
-    ],
-    [
-     59.3237166,
-     18.0743379
-    ]
-   ],
-   "base": 15.75,
-   "top": 16.08,
-   "wall": "#e4dccf",
-   "roofColor": "#e4dccf",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3237211,
-     18.0741889
-    ],
-    [
-     59.3237194,
-     18.0741887
-    ],
-    [
-     59.3237149,
-     18.0743377
-    ],
-    [
-     59.3237166,
-     18.0743379
-    ]
-   ],
-   "top": 0.7,
-   "wall": "#9c958b",
-   "roofColor": "#9c958b",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3237211,
-     18.0741889
-    ],
-    [
-     59.3237192,
-     18.0741887
-    ],
-    [
-     59.3237147,
-     18.0743376
-    ],
-    [
-     59.3237166,
-     18.0743379
-    ]
-   ],
-   "base": 3.35,
-   "top": 3.6,
-   "wall": "#e4dccf",
-   "roofColor": "#e4dccf",
    "windows": "none"
   },
   {
@@ -148,96 +74,22 @@
      18.0743817
     ],
     [
-     59.3239529,
+     59.3239528,
      18.0743829
     ],
     [
-     59.3239664,
-     18.074234
+     59.3239662,
+     18.0742339
     ],
     [
      59.3239627,
      18.0742327
     ]
    ],
-   "base": 16.08,
+   "base": 15.95,
    "top": 16.48,
    "wall": "#e4dccf",
    "roofColor": "#3a3c3e",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3239493,
-     18.0743817
-    ],
-    [
-     59.3239515,
-     18.0743825
-    ],
-    [
-     59.3239649,
-     18.0742335
-    ],
-    [
-     59.3239627,
-     18.0742327
-    ]
-   ],
-   "base": 15.75,
-   "top": 16.08,
-   "wall": "#e4dccf",
-   "roofColor": "#e4dccf",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3239493,
-     18.0743817
-    ],
-    [
-     59.323951,
-     18.0743823
-    ],
-    [
-     59.3239644,
-     18.0742333
-    ],
-    [
-     59.3239627,
-     18.0742327
-    ]
-   ],
-   "top": 0.7,
-   "wall": "#9c958b",
-   "roofColor": "#9c958b",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3239493,
-     18.0743817
-    ],
-    [
-     59.3239512,
-     18.0743823
-    ],
-    [
-     59.3239646,
-     18.0742333
-    ],
-    [
-     59.3239627,
-     18.0742327
-    ]
-   ],
-   "base": 3.35,
-   "top": 3.6,
-   "wall": "#e4dccf",
-   "roofColor": "#e4dccf",
    "windows": "none"
   },
   {
@@ -318,47 +170,23 @@
   {
    "outline": [
     [
-     59.323952,
-     18.0743515
+     59.3239524,
+     18.0743471
     ],
     [
-     59.3239551,
-     18.0743525
+     59.3239546,
+     18.0743479
     ],
     [
-     59.3239583,
-     18.0743179
+     59.323957,
+     18.0743219
     ],
-    [
-     59.3239552,
-     18.0743168
-    ]
-   ],
-   "top": 3.1,
-   "wall": "#bdb19c",
-   "roofColor": "#bdb19c",
-   "windows": "none"
-  },
-  {
-   "outline": [
     [
      59.3239548,
-     18.0743462
-    ],
-    [
-     59.3239562,
-     18.0743467
-    ],
-    [
-     59.3239582,
-     18.0743241
-    ],
-    [
-     59.3239568,
-     18.0743236
+     18.0743211
     ]
    ],
-   "top": 2.6,
+   "top": 2.8,
    "wall": "#4b3526",
    "roofColor": "#4b3526",
    "windows": "none"

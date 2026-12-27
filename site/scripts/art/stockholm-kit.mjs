@@ -3,10 +3,13 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MeshoptSimplifier as M } from "meshoptimizer";
 import * as THREE from "three";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
-import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
+import { lightShape } from "../../../packages/opencities/src/builder/detail.mjs";
+import { readGlb } from "../../../packages/opencities/src/builder/glb.mjs";
+import { addLandmark, addToScene, saveModel } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { glb, shape } from "./tools.mjs";
 
 
@@ -20,6 +23,35 @@ export const spread = (n, t0, t1) => Array.from({ length: n }, (_, i) => t0 + ((
 /** A standing figure, `tall` meters high. */
 export function figure(f, t, out, z, tall, m) { const k = tall / 2.5; f.lathe(m, t, out, [[z, 0.42 * k], [z + 0.25 * k, 0.4 * k], [z + 0.3 * k, 0.3 * k], [z + 1.2 * k, 0.26 * k], [z + 1.75 * k, 0.36 * k], [z + 2 * k, 0.3 * k], [z + 2.08 * k, 0.1 * k], [z + 2.2 * k, 0.17 * k], [z + 2.42 * k, 0.15 * k], [z + 2.5 * k, 0.04 * k]], 8); }
 export const fluted = (f, t, out, r, z0, z1, m) => f.lathe(m, t, out, [[z0, r * 1.3], [z0 + 0.35, r * 1.3], [z0 + 0.4, r * 1.05], [z0 + (z1 - z0) * 0.4, r], [z1 - r * 1.8, r * 0.86], [z1 - r * 1.7, r * 1.05], [z1 - 0.25, r * 1.4], [z1, r * 1.45]], 14);
+
+/** What a building looks like from far away: walls, roofs and towers, without windows, cornices, columns and railings. Every light shape loads with the city, so these must be small.
+ * Loose pieces go when they are thin or little, unless they stand tall like a mast or a spire. The rest is simplified to about `most` triangles. */
+export async function farShape(s, most = 700) {
+  await M.ready; M.useExperimentalFeatures = true;
+  const groups = new Map(), out = { position: [], normal: [], uv: [], color: [], kind: [], picture: [], flat: [], under: [] };
+  s.kind.forEach((kind, t) => {
+    const key = `${kind},${s.color[t * 3]}`; if (!groups.has(key)) groups.set(key, { kind, color: s.color[t * 3], at: new Map(), place: [], index: [] });
+    const g = groups.get(key); for (let c = 0; c < 3; c++) { const q = [0, 1, 2].map((j) => round(s.position[t * 9 + c * 3 + j] * 20) / 20), k = q.join(); if (!g.at.has(k)) { g.at.set(k, g.place.length / 3); g.place.push(...q); } g.index.push(g.at.get(k)); }
+  });
+  const kept = [...groups.values()].map((g) => {
+    const up = g.place.map((_, i) => i).slice(0, g.place.length / 3), root = (v) => { while (up[v] !== v) v = up[v] = up[up[v]]; return v; }; for (let i = 0; i < g.index.length; i += 3) { up[root(g.index[i])] = root(g.index[i + 1]); up[root(g.index[i + 1])] = root(g.index[i + 2]); }
+    const pieces = new Map(); up.forEach((_, v) => { const k = root(v), p = g.place.slice(v * 3, v * 3 + 3); if (!pieces.has(k)) pieces.set(k, { low: [...p], high: [...p], area: 0 }); const b = pieces.get(k); p.forEach((n, j) => { b.low[j] = Math.min(b.low[j], n); b.high[j] = Math.max(b.high[j], n); }); });
+    const corner = (i) => g.place.slice(g.index[i] * 3, g.index[i] * 3 + 3); for (let i = 0; i < g.index.length; i += 3) { const [a, b, c] = [corner(i), corner(i + 1), corner(i + 2)], u = b.map((n, j) => n - a[j]), v = c.map((n, j) => n - a[j]); pieces.get(root(g.index[i])).area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }
+    // The widest a piece can be is its area shared out along its length.
+    const stays = (b) => { const [x, y, z] = b.high.map((n, j) => n - b.low[j]), long = Math.hypot(x, y, z); return y > 14 && y > 3 * Math.hypot(x, z) ? true : b.area > 14 && b.area / long > 1.8; }, index = [];
+    for (let i = 0; i < g.index.length; i += 3) if (stays(pieces.get(root(g.index[i])))) index.push(...g.index.slice(i, i + 3)); return { ...g, place: new Float32Array(g.place), index };
+  }).filter((g) => g.index.length);
+  let made = kept; for (let e = 0.1; e < 1.6 && made.reduce((n, g) => n + g.index.length / 3, 0) > most; e *= 1.25) made = kept.map((g) => ({ ...g, index: M.simplify(new Uint32Array(g.index), g.place, 3, 0, e, ["ErrorAbsolute", "Prune"])[0] }));
+  for (const g of made) for (let i = 0; i < g.index.length; i += 3) { for (let c = 0; c < 3; c++) { out.position.push(...g.place.slice(g.index[i + c] * 3, g.index[i + c] * 3 + 3)); out.normal.push(0, 1, 0); out.uv.push(0, 0); out.color.push(g.color); out.flat.push(g.color); } out.kind.push(g.kind); out.under.push(g.kind); out.picture.push(0); }
+  return out;
+}
+
+/** Swaps the light shape of a saved model for a plain one of about `most` triangles. */
+export async function saveFar(id, data, most) {
+  const { soup } = await readGlb(data), light = await lightShape(await farShape(soup, most)), model = { ...read(`models/${id}.json`), ...light };
+  saveModel(folder, model); writeFileSync(`${folder}scene.json`, JSON.stringify(addToScene(read("scene.json"), model, read("place.json").center)));
+  console.log(`${id}: ${light.faces.reduce((n, f) => n + (f.length - 2) / 3, 0)} triangles from far away.`);
+}
 
 /** A building with its own axes: `o` is its middle in meters east and north of the map's center, and `u` points along its front. v points left of u, and heights count from the street at `o`. */
 export function kit({ o: O, u: U, trim: TRIM, pane: PANE, bars: BARS, into }) {
@@ -94,10 +126,11 @@ export function kit({ o: O, u: U, trim: TRIM, pane: PANE, bars: BARS, into }) {
     };
     return f;
   }
-  /** Saves the shape as a model and puts it on the map. */
-  const save = async (o) => {
-    const out = mkdtempSync(join(tmpdir(), "stockholm-")), file = join(out, "model.glb");
-    try { writeFileSync(file, glb(s)); await addLandmark(folder, file, { at: latLon(0, 0), by: "jgerell", license: "ODbL-1.0", ...o }, console.log); } finally { rmSync(out, { recursive: true }); }
+  /** Saves the shape as a model and puts it on the map, with a light shape of about `far` triangles. With FAR=1 in front of the command, only the light shape is drawn again. */
+  const save = async ({ far, ...o }) => {
+    const out = mkdtempSync(join(tmpdir(), "stockholm-")), file = join(out, "model.glb"), data = glb(s);
+    try { if (!process.env.FAR) { writeFileSync(file, data); await addLandmark(folder, file, { at: latLon(0, 0), by: "jgerell", license: "ODbL-1.0", ...o }, console.log); } } finally { rmSync(out, { recursive: true }); }
+    await saveFar(o.id, data, far);
   };
   return { s, o: O, P, land, latLon, local, front, save };
 }
