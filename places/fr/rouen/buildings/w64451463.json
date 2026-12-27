@@ -1,0 +1,13 @@
+{
+  "id": "w64451463",
+  "name": "Abbatiale Saint-Ouen",
+  "by": "omartineau",
+  "facts": {
+    "height": {
+      "value": 80,
+      "source": "https://rouen.fr/Restaurons-SaintOuen",
+      "checked": "2026-12-27"
+    }
+  },
+  "notes": "The city gives 80 m above the ground for the crowned tower over the crossing. IGN's laser scan (LiDAR HD) measures 78.6 m, and the map draws 79 m."
+}
