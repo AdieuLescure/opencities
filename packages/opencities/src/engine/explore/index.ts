@@ -394,7 +394,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       if (!shops || !lens) return null;
       caster.setFromCamera(new THREE.Vector2(x, y), lens);
       const r = caster.ray, o = r.origin, d = r.direction;
-      return shops.under(r, (far) => { const wall = pick(r, world.between(o.x, o.z, o.x + d.x * far, o.z + d.z * far)); return Boolean(wall) && distanceTo(r, wall!) < far; });
+      return shops.under(r, (far) => { const wall = pick(r, world.between(o.x, o.z, o.x + d.x * far, o.z + d.z * far).filter((s) => !s.site)); return Boolean(wall) && distanceTo(r, wall!) < far; });
     },
     /** Hands the person to someone with a headset, or back to the keys. They go on foot, and whoever is in the air stays there. */
     embody(asks: Roam | null) {
@@ -545,7 +545,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       const far = ((driving && drive.cycling ? 6.2 : sitting ? 7.4 + (driving ? Math.max(0, drive.along(turn)) * 0.022 : 0) : 4.6) + 5 * Math.sqrt(above)) * (1 - 0.4 * close), down = Math.min(1.2, pitch + above * 0.12);
       const back = new THREE.Vector3(Math.sin(yaw) * Math.cos(down), Math.sin(down), Math.cos(yaw) * Math.cos(down));
       ray.set(aim, back);
-      const wall = pick(ray, world.between(at.x, at.z, at.x + back.x * (far + 0.5), at.z + back.z * (far + 0.5))), hit = new THREE.Vector3();
+      const wall = pick(ray, world.between(at.x, at.z, at.x + back.x * (far + 0.5), at.z + back.z * (far + 0.5)).filter((s) => !s.site)), hit = new THREE.Vector3();
       let room = far;
       if (wall) { const d = distanceTo(ray, wall); if (d < room + 0.4) room = Math.max(0.15, d - 0.4); }
       // The camera stops at the inside of a tunnel wall unless the ray goes out a portal.

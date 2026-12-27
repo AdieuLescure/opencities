@@ -6,6 +6,7 @@ import { test } from "node:test";
 import { project } from "../src/builder/geo.mjs";
 import { cornersOf } from "../src/builder/models.mjs";
 import { buildScene, parksIn } from "../src/builder/scene.mjs";
+import { siteModel } from "../src/builder/site-model.mjs";
 import { addSites, saveSites, vacant } from "../src/builder/sites.mjs";
 import { groundOf } from "../src/engine/hills.ts";
 import { modelGeometry } from "../src/engine/models.ts";
@@ -13,6 +14,24 @@ import { modelGeometry } from "../src/engine/models.ts";
 const place = { center: [51, 0], reach: 1000 }, p = project(place.center);
 const square = (r) => [[-r, -r], [r, -r], [r, r], [-r, r]];
 const way = (id, tags, r) => ({ type: "way", id, tags, geometry: [...square(r), square(r)[0]].map(p.from) });
+
+test("flat ground keeps the same triangles, and dirt folds over a ridge without cracks", () => {
+  const make = (ground) => siteModel("w2", square(60), ground), flat = make(() => 0);
+  assert.equal(flat.faces.reduce((n, f) => n + (f.length - 2) / 3, 0), 852);
+  const model = make((x) => 6 - 0.45 * Math.abs(x - 3.2)), points = cornersOf(model), edges = new Map();
+  const dirt = model.faces.find(([color]) => color === "#b39a79").slice(2);
+  for (let i = 0; i < dirt.length; i += 3) for (let j = 0; j < 3; j++) {
+    const a = dirt[i + j], b = dirt[i + (j + 1) % 3], key = a < b ? `${a},${b}` : `${b},${a}`;
+    edges.set(key, (edges.get(key) ?? 0) + 1);
+    // Corners are in decimeters. Check the exact crossing, not just the vertices.
+    const [x, h] = points[a], [u, v] = points[b];
+    if (x <= 32 && u > 32) assert.ok(h + (v - h) * (32 - x) / (u - x) >= 60);
+  }
+  for (const [key, count] of edges) {
+    const [a, b] = key.split(",").map((i) => points[i]);
+    assert.equal(count, [0, 2].some((i) => a[i] === b[i] && Math.abs(a[i]) === 300) ? 1 : 2, key);
+  }
+});
 
 test("an empty construction lot supersedes its nested tower, not at the planned height", (t) => {
   const dir = mkdtempSync(join(tmpdir(), "sites-"));

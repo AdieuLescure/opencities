@@ -29,7 +29,7 @@ export type Presence = { lat: number; lon: number; y: number; turn: number; /** 
 /** How near someone roaming must come for a stop of the tour to count, in meters: from a building's walls, or from the spot itself in a park. */
 const THERE = { building: 150, peak: 900, fall: 400, camp: 400, icefall: 700 };
 
-export type Picked = { type: "building"; id: string; known: number; facts: Facts; edit?: Edits["buildings"][string]; at: [lat: number, lon: number] } | { type: "business"; business: Business } | { type: "sight"; id: string; sight: Sight };
+export type Picked = { type: "building"; id: string; site?: boolean; known: number; facts: Facts; edit?: Edits["buildings"][string]; at: [lat: number, lon: number] } | { type: "business"; business: Business } | { type: "sight"; id: string; sight: Sight };
 export type CameraPose = {
   at: [lat: number, lon: number];
   /** Degrees clockwise from north. */
@@ -294,6 +294,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   };
   /** Street taps need unnamed walls too. Only a whole map can keep the same walls forever. */
   const walls = streaming ? mapWalls : () => (every ??= here.flatMap((rows) => solidIn(rows, true)));
+  // The site's own triangles already include its fence.
+  const obstacles = () => [...solids(), ...walls().filter((s) => !s.site)];
   type VehicleFrame = ReturnType<typeof vehicleFrame>;
   let vehicle: { frame: VehicleFrame | null; remove: () => void } | null = null, loadingVehicle = false;
   const camera = new THREE.PerspectiveCamera(38, 1, 4, 60_000), look = new THREE.Vector3();
@@ -383,7 +385,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   /** The nearest direction that shows a landmark, turning and climbing only as far as the buildings around it ask for. */
   const clearView = (mine: Solid[], c: THREE.Vector3, distance: number, /** Looks from about level with it, starting from this direction. */ from?: number) => {
     // Only what stands between the landmark and the farthest place to look from can hide it.
-    const nearby = new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(distance * 2, 4000, distance * 2)), all = [...solids(), ...(streaming ? mapWalls() : walls())].filter((o) => o.box.intersectsBox(nearby)), spots = [...mine].sort((a, b) => b.high - a.high).slice(0, 5).flatMap((o) => { const m = o.box.getCenter(new THREE.Vector3()); return [0.3, 0.6, 0.95].map((k) => new THREE.Vector3(m.x, o.low + (o.high - o.low) * k, m.z)); });
+    const nearby = new THREE.Box3().setFromCenterAndSize(c, new THREE.Vector3(distance * 2, 4000, distance * 2)), all = obstacles().filter((o) => o.box.intersectsBox(nearby)), spots = [...mine].sort((a, b) => b.high - a.high).slice(0, 5).flatMap((o) => { const m = o.box.getCenter(new THREE.Vector3()); return [0.3, 0.6, 0.95].map((k) => new THREE.Vector3(m.x, o.low + (o.high - o.low) * k, m.z)); });
     const start = from ?? goal.angle, first = from === undefined ? Math.min(1, Math.max(0.25, goal.rise)) : 0.25, ids = new Set(mine.map((o) => o.id));
     let best = { angle: start, rise: first }, score = -Infinity;
     for (const rise of [first, 0.6, 0.95].filter((r, i) => !i || (r > first && from === undefined))) for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
@@ -402,7 +404,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const clearOf = (x0: number, z0: number, x1: number, z1: number, least: number, skip: Solid[] = []) => {
     const way = new THREE.Box3(new THREE.Vector3(Math.min(x0, x1) - 15, -1e4, Math.min(z0, z1) - 15), new THREE.Vector3(Math.max(x0, x1) + 15, 1e4, Math.max(z0, z1) + 15)), long = Math.hypot(x1 - x0, z1 - z0) || 1;
     let clear = least;
-    for (const o of [...solids(), ...(streaming ? mapWalls() : walls())]) {
+    for (const o of obstacles()) {
       if (o.high + 15 <= clear || !o.box.intersectsBox(way) || skip.some((m) => m.id === o.id)) continue;
       for (let k = 0; k < 1; k += 15 / long) if (apart(o.ring, x0 + (x1 - x0) * k, -(z0 + (z1 - z0) * k)) < 12) { clear = o.high + 15; break; }
     }
@@ -490,7 +492,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       if (name) chosen = tagAt(name, new THREE.Vector3(c.x, all.max.y + 6, c.z), "#ffffff");
       if (fly) Object.assign(goal, { x: c.x, z: c.z, distance: Math.min(goal.distance, Math.max(150, all.getSize(new THREE.Vector3()).length() * 2)) });
       const lat = place.center[0] - c.z / 111320, lon = place.center[1] + c.x / (111320 * Math.cos((place.center[0] * Math.PI) / 180));
-      onPick?.({ type: "building", id: b, known: howKnown(b, facts, edits), facts: facts[b] ?? {}, edit: edits.buildings[b], at: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6] }, { tapped });
+      onPick?.({ type: "building", id: b, ...(mine.some((s) => s.site) && { site: true }), known: howKnown(b, facts, edits), facts: facts[b] ?? {}, edit: edits.buildings[b], at: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6] }, { tapped });
     } else if (b && named) {
       const s = parkSights[b], spot = s.kind === "camp" || s.kind === "icefall", distance = s.kind === "peak" ? 2500 : spot ? 3200 : Math.min(2600, Math.max(900, (s.height ?? 0) * 3.2));
       const { x, y, z } = named.at, angle = facing(x, z, distance), drop = s.height ? s.height * 0.35 : 220;

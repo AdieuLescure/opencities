@@ -1,4 +1,5 @@
 import { ShapeUtils, Vector2, Vector3 } from "three";
+import { fenceOf, FENCE_HEIGHT } from "../engine/fence.mjs";
 import { boxOf, inside } from "./geo.mjs";
 
 const beacon = "#ef4232";
@@ -53,44 +54,57 @@ export function siteModel(id, outline, level) {
     for (let i = 0; i < 4; i++) quad(color, a[i], a[(i + 1) % 4], b[(i + 1) % 4], b[i]);
   };
 
-  // Short triangles keep the dirt close to the terrain instead of bridging an entire sloping block.
-  const dirt = new Map();
+  const dirt = new Map(), splits = new Map();
   const onGround = ([x, y]) => {
     const key = `${x},${y}`;
     if (!dirt.has(key)) dirt.set(key, point([x, y, ground(x, y) + 0.15]));
     return dirt.get(key);
   };
+  // Both triangles must split their shared edge at the same spot.
+  const split = (a, b) => {
+    if (a.x > b.x || (a.x === b.x && a.y > b.y)) [a, b] = [b, a];
+    const key = `${a.x},${a.y},${b.x},${b.y}`;
+    if (splits.has(key)) return splits.get(key);
+    const length = a.distanceTo(b);
+    let at = length >= 16 ? 0.5 : 0;
+    if (!at && length > 0.5) {
+      const start = ground(a.x, a.y), rise = ground(b.x, b.y) - start, n = Math.ceil(length * 2);
+      let highest = 0.1;
+      for (let i = 1; i < n; i++) {
+        const t = i / n, above = ground(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) - start - rise * t;
+        if (above > highest) { highest = above; at = t; }
+      }
+    }
+    const edge = at ? { length, mid: a.clone().lerp(b, at) } : { length: 0 };
+    splits.set(key, edge);
+    return edge;
+  };
   const fill = (a, b, c) => {
-    const ab = a.distanceTo(b), bc = b.distanceTo(c), ca = c.distanceTo(a);
-    if (Math.max(ab, bc, ca) < 16) return face("#b39a79", onGround(a), onGround(b), onGround(c));
-    if (bc > ab && bc >= ca) return fill(b, c, a);
-    if (ca > ab) return fill(c, a, b);
-    const mid = a.clone().lerp(b, 0.5);
+    const ab = split(a, b), bc = split(b, c), ca = split(c, a);
+    if (!ab.length && !bc.length && !ca.length) return face("#b39a79", onGround(a), onGround(b), onGround(c));
+    if (bc.length > ab.length && bc.length >= ca.length) return fill(b, c, a);
+    if (ca.length > ab.length) return fill(c, a, b);
+    const mid = ab.mid;
     fill(a, mid, c);
     fill(mid, b, c);
   };
   const boundary = ring.map(([x, y]) => new Vector2(x, y));
   for (const [a, b, c] of ShapeUtils.triangulateShape(boundary, [])) fill(boundary[a], boundary[b], boundary[c]);
-  // Follow the slope in short panels. Leave a truck gate in the longest side.
-  const lengths = ring.map(([x, y], i) => Math.hypot(x - ring.at(i - 1)[0], y - ring.at(i - 1)[1]));
-  const gate = lengths.indexOf(Math.max(...lengths));
-  ring.forEach(([x, y], i) => {
-    const [a, b] = ring.at(i - 1), count = Math.ceil(lengths[i] / 5);
-    const at = (j, h) => {
-      const u = a + (x - a) * j / count, v = b + (y - b) * j / count;
-      return [u, v, ground(u, v) + h];
+  for (const { count, at, gate } of fenceOf(ring)) {
+    const post = (j) => {
+      const [u, v] = at(j), base = ground(u, v);
+      return [-0.2, 2.1, FENCE_HEIGHT].map((h) => point([u, v, base + h]));
     };
-    const post = (j) => [-0.2, 2.1, 2.3].map((h) => point(at(j, h)));
     let left = post(0);
     for (let j = 0; j < count; j++) {
       const right = post(j + 1), prev = left;
       left = right;
-      if (i === gate && count > 2 && j === Math.floor(count / 2)) continue;
+      if (j === gate) continue;
       // The material is double-sided. A panel and its pale stripe need no hidden end faces.
       quad(j % 2 ? "#688487" : "#587478", prev[0], right[0], right[1], prev[1]);
       quad("#dcd7c7", prev[1], right[1], right[2], prev[2]);
     }
-  });
+  }
 
   const angle = Number(id.slice(1)) % 180 * Math.PI / 180, cos = Math.cos(angle), sin = Math.sin(angle);
   const at = (x, y, z) => [cx + x * cos - y * sin, cy + x * sin + y * cos, floor + z];
