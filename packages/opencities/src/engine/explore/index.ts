@@ -19,6 +19,7 @@ import { ceilingOf, diveOf, FALL, hoverOf, launch, liftOf } from "./jump.ts";
 import { clearSight } from "./sight.ts";
 import { PLATED } from "./plate-styles.ts";
 import { outsideOf, platesOf } from "./plates.ts";
+import { type GardenFile, gardenOf } from "./garden.ts";
 import { type BoxFile, postboxesOf } from "./postboxes.ts";
 import { postsOf } from "./posts.ts";
 import { FLYING, heldFor, ON_FOOT, rushOf, gearOf } from "./rush.ts";
@@ -251,6 +252,9 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   });
   let mail: ReturnType<typeof postboxesOf> | null = null;
   void postboxes?.then((f) => { if (f && !closed()) mail = postboxesOf(city.scene, net, walls, surface, id, f, spot, things.box); });
+  // ponytail: the test reads its file directly. The real one goes through the builder and place.json.
+  let garden: ReturnType<typeof gardenOf> | null = null;
+  void fetch(`/places/${id}/garden.json`).then((r) => (r.ok ? (r.json() as Promise<GardenFile>) : null)).then((f) => { if (f && !closed()) garden = gardenOf(city.scene, walls, surface, f, spot); }).catch(() => {});
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
     const ground = (o: number) => world.floor(at.x + Math.sin(turn) * o, at.y, at.z + Math.cos(turn) * o), rise = ground(drive.half) - ground(-drive.half);
@@ -582,6 +586,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
       mail?.follow(at.x, at.z, street ? contact : undefined);
+      garden?.follow(at.x, at.z);
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
@@ -659,7 +664,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); streets.dispose(); garden?.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); },
   };
 }
 
