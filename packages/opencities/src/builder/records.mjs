@@ -64,6 +64,10 @@ export const groundCredit = (center) => cityAt(center)?.groundSource ?? null;
 export const wholeGround = (center) => Boolean(cityAt(center)?.whole);
 /** Whether wide rivers and lakes must be leveled although the bare ground is known, because its survey took ships for land. */
 export const needsCalm = (center) => Boolean(cityAt(center)?.calm);
+/** Whether a city's low ground is one even level, which is then drawn as sharply as a flat map. */
+export const isLevel = (center) => Boolean(cityAt(center)?.level);
+/** Whether streets for walking and cycling, and the bridges that carry them, are drawn. */
+export const drawsPaths = (center) => Boolean(cityAt(center)?.paths);
 /** Whether a coastal plain should stay flat so streets stay sharp instead of blurring across a wide terrain grid. */
 export const isFlat = (center) => Boolean(cityAt(center)?.flat);
 /** Whether tall buildings must be taken out of the world's ground heights here. A number is how tall they must be, in meters, for a city with ordinary houses on a real slope. */
