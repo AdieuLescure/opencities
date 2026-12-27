@@ -119,6 +119,16 @@ for (const [n, keys] of [["4-13", "m9 5 6 7 8 9 10 11 12 13"], ["14-20", "14 15 
   const all = keys.split(" ").map((k) => SQUARE.find(([a]) => a === k)), [first, ...rest] = all.map(([, id]) => id);
   MODELS[`square-${n}`] = { script: ["site/scripts/art/krakow-square.mjs", n], building: first, replaces: rest.join(","), name: `Main Square ${n.replace("-", "–")}`, source: LOD2, notes: `Drawn by site/scripts/art/krakow-square.mjs. Plans, walls and roofs follow GUGiK's LoD2 model. Floors, windows, doors, carving and colors are read by eye from the photos of each house on Wikimedia Commons, listed in SQUARE in site/scripts/art/krakow-models.mjs, and heights on the fronts are estimated against the eaves of that model. Chimneys and yard windows are guesses.` };
 }
+// Rows of houses on smaller squares, drawn by krakow-rows.mjs: row, name, outlines from left to right, what is guessed. Their photos are in the Commons category named last.
+const LATER = [
+  ["wolnica-north", "Plac Wolnica, north side", "w151901713 w151901700 w151901726 w151901701 w151901733", "Doors and shop windows behind trees and the long side on the side street are guesses.", "Wolnica_Square_in_Kraków"],
+  ["wolnica-east", "Plac Wolnica, east side", "w152137690 w152137749 w152137656 w152137827 w152137769", "The last house, hidden by trees, is mostly a guess.", "Wolnica_Square_in_Kraków"],
+  ["wolnica-south", "Plac Wolnica, south side", "w199493815 w152137786 w152137629 w152137634", "The sides on the side streets are guesses.", "Wolnica_Square_in_Kraków"],
+];
+for (const [row, name, ids, guessed, photos] of LATER) {
+  const [first, ...rest] = ids.split(" ");
+  MODELS[row] = { script: ["site/scripts/art/krakow-square.mjs", row], building: first, replaces: rest.join(","), name, source: LOD2, houses: true, notes: `Drawn by site/scripts/art/krakow-square.mjs from the table in krakow-rows.mjs. Plans, walls and roofs follow GUGiK's LoD2 model. Floors, windows, doors and colors are read by eye from https://commons.wikimedia.org/wiki/Category:${photos}, and heights on the fronts are estimated against the eaves of that model. ${guessed} Chimneys and yard windows are guesses. Signs are left out.` };
+}
 const place = readFileSync(`${W}place.json`, "utf8"), run = (cmd, args) => execFileSync(cmd, args, { encoding: "utf8" }).trim();
 /** Lets people walk through a gate. `height` is how high the model stands over its spot, as for a bridge. */
 function openUp(id, { height, ...road }) {

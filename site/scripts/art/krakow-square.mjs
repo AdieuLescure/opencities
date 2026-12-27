@@ -1,4 +1,4 @@
-// The houses around Kraków's Main Square, one model for each row.
+// The houses around Kraków's Main Square, one model for each row. Smaller squares have their houses in krakow-rows.mjs.
 // Walls and roofs follow GUGiK's open LoD2 model, kept in krakow-square.json in meters on Poland's grid, less 567100 east and 244100 north, with heights above the sea.
 // Floors, windows, doors, colors and what stands on the roof edge are read by eye from open photos on Wikimedia Commons, house by house, in HOUSES. Heights there are parts of the height of the eaves.
 //   node site/scripts/art/krakow-square.mjs <row> out.glb
@@ -6,6 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
 import { fromGrid } from "../../../packages/opencities/src/builder/poland.mjs";
 import { parts } from "./krakow-parts.mjs";
+import { HOUSES as MORE, ROWS as LATER } from "./krakow-rows.mjs";
 import { groundAt } from "./lod2.mjs";
 
 const { min, max, round, hypot, abs, PI, sin, cos, floor } = Math, E0 = 567100, N0 = 244100;
@@ -66,7 +67,8 @@ const HOUSES = {
 
 /** Rows of neighbors, clockwise from the houses beside St. Mary's. There are only six, because the engine keeps about eleven detailed models open at once. */
 const ROWS = { "4-13": ["m9", 5, 6, 7, 8, 9, 10, 11, 12, 13], "14-20": [14, 15, 16, 17, 18, 19, 20], "21-26": [21, 22, 23, 24, 25, 26], "27-34": [27, 28, 29, 30, 31, 32, 33, 34], "35-41": [35, "s1", 36, 37, 38, 39, 40, 41], "42-47": [42, 43, 44, 45, 46, 47] };
-const DATA = JSON.parse(readFileSync(new URL("krakow-square.json", import.meta.url), "utf8")), row = ROWS[process.argv[2]];
+Object.assign(HOUSES, MORE); Object.assign(ROWS, LATER);
+const read = (name) => JSON.parse(readFileSync(new URL(name, import.meta.url), "utf8")), row = ROWS[process.argv[2]], DATA = { ...read("krakow-square.json"), ...read("krakow-rows.json") };
 if (!row) { console.error(`Name one of: ${Object.keys(ROWS).join(" ")}`); process.exit(1); }
 const ground = groundAt("pl/krakow"), middle = (e) => [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], level = ([x, y]) => ground(E0 + x, N0 + y), SPOT = middle(DATA[row[row.length >> 1]].fronts[row[row.length >> 1]]);
 if (process.argv[3] === "--at") { const [lon, lat] = fromGrid(E0 + SPOT[0], N0 + SPOT[1]); console.log(`${lat.toFixed(6)}, ${lon.toFixed(6)}`); process.exit(); }
@@ -251,11 +253,12 @@ for (const name of row) {
   const lines = Object.values(data.fronts).map((e) => edge(e.a, e.b)), beside = (l, x, y) => { const [ox, , oz] = l.at(0, 0), [tx, , tz] = l.at(1, 0), [nx, , nz] = l.at(0, 0, 1); return [(x - ox) * (tx - ox) + (-y - oz) * (tz - oz), (x - ox) * (nx - ox) + (-y - oz) * (nz - oz)]; };
   const clear = ([x, y, z]) => { for (const l of lines) { const [u, d] = beside(l, x, y), n = [0, 1].map((k) => l.at(0, 0, 1)[k * 2] - l.at(0, 0)[k * 2]); if (u > -1 && u < l.long + 1 && d > -0.4 && d < 1.5) { x -= n[0] * (d + 0.4); y += n[1] * (d + 0.4); } } return [x, y, z]; };
   for (const r of data.roofs.map((r) => r.map(clear))) for (const t of ShapeUtils.triangulateShape(r.map((p) => new Vector2(p[0], p[1])), [])) { const [a, b, c] = t.map((i) => r[i]), left = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; s.tri(ROOF, ...(left ? [a, b, c] : [a, c, b]).map((p) => xyz(p, p[2] - Z))); }
-  for (const [ax, ay, az, bx, by, bz, low] of data.walls) {
-    const a = [ax, ay], b = [bx, by];
+  for (const [ax, ay, az, bx, by, bz, low, gable] of data.walls) {
+    // A gable over a front stands right under the end of its roof.
+    const [a, b] = [[ax, ay], [bx, by]].map((p) => (gable ? clear([...p, 0]).slice(0, 2) : p));
     // A front takes the place of the wall behind it.
     if (low === null && [a, b].every(([x, y]) => lines.some((l) => { const [u, d] = beside(l, x, y); return u > -0.4 && u < l.long + 0.4 && abs(d) < 1.1; }))) continue;
-    const y = low === null ? LOW : low - Z - 0.25, f = edge(a, b), m = low === null ? BACK : SIDE; s.quad(m, xyz(a, y), xyz(b, y), xyz(b, bz - Z), xyz(a, az - Z));
+    const y = low === null ? LOW : low - Z - 0.25, f = edge(a, b), m = low === null || gable ? BACK : SIDE; s.quad(m, xyz(a, y), xyz(b, y), xyz(b, bz - Z), xyz(a, az - Z));
     const tall = min(az, bz) - Z; if (low !== null || f.long < 2.6 || tall < 5) continue;
     const n = max(1, floor(f.long / 2.9)), k = max(1, round((tall - 1) / 3.9)), step = (tall - 0.7) / k; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const u = (f.long * (i + 0.5)) / n, y0 = 0.9 + step * j; g.pane(GLASS, f, u - 0.5, u + 0.5, y0, y0 + 1.75, 0.055); g.pane(`paint ${WHITE}`, f, u - 0.04, u + 0.04, y0, y0 + 1.75, 0.11); }
   }
