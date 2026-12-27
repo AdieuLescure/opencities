@@ -1,5 +1,6 @@
 // Landmarks of Kamphaeng Phet, in Thailand, as light 3D models: the ruins of Wat Phra Kaeo, Wat Phra That, Wat Chang Rop and Wat Phra Si Iriyabot, and the golden chedi of Wat Phra Borommathat.
 // Spots are from OpenStreetMap, and from an open Sentinel-2 picture for the golden chedi. Layouts follow the plans on the temples' own signs. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each file.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 // Run after "npm run new": node site/scripts/art/kamphaeng-phet.mjs GITHUB_USERNAME
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -39,7 +40,7 @@ const tower = (m, c, n, turn, rings) => { const ring = (r) => Array.from({ lengt
 /** A ball with eight sides. */
 const ball = (m, c, up, r, color) => { const R = [[-1, 0.3], [-0.6, 0.8], [0, 1], [0.6, 0.8], [1, 0.3]]; for (let i = 0; i < 4; i++) m.solid(m.circle(c, r * R[i][1], 8), up + r * R[i][0], m.circle(c, r * R[i + 1][1], 8), up + r * R[i + 1][0], color); };
 
-const GOLD = "#d2a22c", BRIGHT = "#e2b843", DEEP = "#b58722", WHITE = "#ece9e2", SHADE = "#d6d2c9", TILE = "#b5633a", DARK = "#7c3f28";
+const GOLD = "#d2a22c", BRIGHT = "#e2b843", DEEP = "#b58722", WHITE = "#ece9e2", SHADE = "#d6d2c9";
 
 /** Things drawn along an axis: `u` runs along it, `v` to its left. */
 function axis(m, c, turn) {
@@ -188,7 +189,7 @@ const line = (m, at, deg) => { const a = axis(m, at, (deg * PI) / 180); a.m = m;
   m.save("n739818593", "Wat Phra Si Iriyabot", `Drawn in code by site/scripts/art/kamphaeng-phet.mjs. The layout follows the plan on the temple's own sign, in "Wat Phra Si Iriyabot (Kamphaeng Phet) 03.JPG" on Wikimedia Commons, set on OpenStreetMap's paths. The heights, about 13 m for the walls and 9 m for the Buddha, are estimated from "Wat Phra Si lriyabot5.jpg", "Kamphaeng Phet12.JPG" and "วัดพระสี่อิริยาบถด้านหลัง.jpg" there. How the other three sides look is partly made up.`);
 }
 
-// Wat Phra Borommathat at Nakhon Chum, across the river: a golden Burmese chedi on a white foot, between two halls with red roofs.
+// Wat Phra Borommathat at Nakhon Chum, across the river: a golden Burmese chedi on a white foot, between two plain halls with red roofs.
 {
   const m = model([16.479681, 99.510475]), a = line(m, [0, 0], -7), T = a.turn;
   const sq = (rings) => tower(m, [0, 0], 4, T, rings.map(([z, r, color]) => [z, r * Q, color]));
@@ -202,12 +203,11 @@ const line = (m, at, deg) => { const a = axis(m, at, (deg * PI) / 180); a.m = m;
   }
   tower(m, [0, 0], 24, T, [[13.4, 6.6, BRIGHT], [14.2, 6.4, GOLD], [14.3, 5.9, BRIGHT], [15.2, 5.7, DEEP], [15.3, 5.3, GOLD], [16.4, 4.9, "#e8d28a"], [17.7, 4.5, "#e8d28a"], [17.8, 4.4, GOLD], [19.2, 3.6, DEEP], [19.3, 3.5, BRIGHT], [19.9, 3.2, DEEP], [20, 3.05, GOLD], [20.7, 2.75, DEEP], [20.8, 2.6, BRIGHT], [21.5, 2.3, DEEP], [21.6, 2.2, GOLD], [22.4, 1.9, DEEP], [22.5, 1.8, BRIGHT], [23.4, 1.5, DEEP], [23.5, 1.4, GOLD], [25, 1.05, BRIGHT], [27, 0.95, GOLD], [28.6, 0.8, GOLD]]);
   tower(m, [0, 0], 10, 0, [[28.4, 0.9, BRIGHT], [29, 1.7, GOLD], [29.4, 1.4, BRIGHT], [30.2, 1.35, GOLD], [30.6, 0.9, BRIGHT], [31.6, 0.6, GOLD], [32.6, 0.3, BRIGHT], [34.8, 0.03, GOLD]]);
-  // The two halls beside it, the pillar with a golden bird, and pots of trees along the fence.
-  const red = { tile: TILES, trim: "#7e2f24", horn: GOLD, white: "#efe6d2", front: "#4d6f8f", door: "#7a2420" };
-  { const e = line(m, [29, -4.4], 83); hall(e, { ...red, half: 13.5, w: 5.4, base: 1, steps: [[15.4, 7.2, 5], [11, 8.4, 6.4]] }); const w = line(m, [-36.6, 7.6], 83); hall(w, { ...red, half: 14, w: 3.4, base: 0.6, steps: [[15.4, 4.4, 3.6]] }); }
+  // The two halls beside it, as plain shapes, two pillars, and pots of trees along the fence.
+  for (const [c, half, w, base, eave, ridge] of [[[29, -4.4], 13.5, 5.4, 1, 5, 8.4], [[-36.6, 7.6], 14, 3.4, 0.6, 3.6, 4.4]]) { const h = line(m, c, 83); h.box(-half - 1.2, half + 1.2, -w - 0.6, w + 0.6, -1, base, "#e4e3de"); h.box(-half, half, -w * 0.8, w * 0.8, base, eave + 0.4, "#efe6d2"); h.prism([[-w, eave], [w, eave], [0, ridge]], -half - 1, half + 1, TILES, "#efe6d2"); }
   for (const s of [1, -1]) { const c = a.at(s * 23, -23).slice(0, 2); tower(m, c, 6, 0, [[-1, 0.8, "#e4e3de"], [1.4, 0.7, "#e4e3de"], [1.5, 0.3, GOLD], [8.4, 0.24, GOLD], [8.5, 0.6, BRIGHT], [8.8, 0.5, BRIGHT]]); ball(m, c, 9.4, 0.55, GOLD); }
   for (const [u, v] of [[-14, 25], [0, 26], [14, 25], [-15, -26], [15, -27], [-24, 22], [-25, -12]]) shade(m, a.at(u, v).slice(0, 2), 1.6 + chances() * 0.7);
-  m.save("w530434055", "Wat Phra Borommathat", `Drawn in code by site/scripts/art/kamphaeng-phet.mjs. The map lacks the chedi, so its spot and width of about 28 m are from an open Sentinel-2 satellite picture, which is only good to a few meters. The halls follow outlines from the Overture Maps Foundation. The height of about 35 m, the shapes and the colors are estimated from "วัดพระบรมธาตุนครชุม.jpg", "พระบรมธาตุนครชุม.jpg" and "Phra Nakhon Chum.jpg" on Wikimedia Commons.`);
+  m.save("w530434055", "Wat Phra Borommathat", `Drawn in code by site/scripts/art/kamphaeng-phet.mjs. The map lacks the chedi, so its spot and width of about 28 m are from an open Sentinel-2 satellite picture, which is only good to a few meters. The halls follow outlines from the Overture Maps Foundation. The height of about 35 m, the shapes and the colors are estimated from "วัดพระบรมธาตุนครชุม.jpg", "พระบรมธาตุนครชุม.jpg" and "Phra Nakhon Chum.jpg" on Wikimedia Commons. No page was found that says how old the halls are, so they count as modern and are only plain shapes.`);
 }
 
 // The map fills the forest with trees and doesn't know the ruins, so the trees that would grow through them go. Each piece is [middle, turn, west, east, south, north] in meters. This needs the finished map, so run the script again after "npm run new".
