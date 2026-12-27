@@ -54,10 +54,10 @@ if (preview) for (const file of [join(example, "index.html"), join(example, "tri
 rmSync(preview ? output : to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 // The viewer's own code divides a map into squares, so the site and the viewer always agree.
-const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { STYLES } from "./styles.ts";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
-const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, STYLES } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
+const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { STYLES } from "./styles.ts"; export { sizeOf } from "../weight.mjs";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
+const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, STYLES, sizeOf } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
 const integrity = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
-const list = [], credits = {}, works = {};
+const list = [], credits = {}, works = {}, sizes = {};
 // GitHub usernames ignore capitals, so the same person always lands on one line.
 const credit = (user, place, kind) => { const u = (credits[user.toLowerCase()] ??= { user, places: {} }), p = (u.places[place] ??= {}); p[kind] = (p[kind] ?? 0) + 1; return p; };
 /** Every contributed building and where its map is. A building on two maps, such as a bridge tower, looks the same on both. */
@@ -146,6 +146,8 @@ for (const [id, folder] of source) {
   // A border is sent only where another map is close enough to matter.
   const border = join(folder, "border.json"), met = shaped.some((s) => s.id !== id && !isLink(s.id) && touch(s, place));
   areas.push({ ...areaInfo, names: place.names, ...(place.walk && { start: place.walk.at }), ...(met && existsSync(border) && { border: json(border).rings }) });
+  // The viewer draws as many neighbors as fit into its memory limit, so it has to know their sizes before it loads them.
+  if (shaped.some((s) => s.id !== id && touch(s, place))) sizes[id] = await sizeOf(drawn, place.center, STYLES[place.style] ?? STYLES.city, stream);
   if (isLink(id)) continue;
   for (const who of place.maintainers ?? []) credit(who, place.id, "added");
   for (const kind of ["buildings", "bridges", "businesses"]) for (const x of read(kind)) {
@@ -167,8 +169,8 @@ if (!preview) {
   for (const own of areas) {
     const beside = areas.filter((a) => a !== own && touch(a, own));
     if (!beside.length) continue;
-    const file = join(to, own.id, "place.json"), small = ({ id, name, center, reach, border, link, preferred }) => ({ id, name, center, reach, border, link, preferred });
-    writeFileSync(file, JSON.stringify({ ...json(file), beside: beside.map(small), border: own.border, link: own.link }));
+    const file = join(to, own.id, "place.json"), small = ({ id, name, center, reach, border, link, preferred }) => ({ id, name, center, reach, border, link, preferred, shapes: sizes[id] });
+    writeFileSync(file, JSON.stringify({ ...json(file), beside: beside.map(small), shapes: sizes[own.id], border: own.border, link: own.link }));
   }
   writeFileSync(join(to, "credits.json"), JSON.stringify(Object.values(credits)));
   writeFileSync(join(to, "works.json"), JSON.stringify(works));

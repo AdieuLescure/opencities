@@ -466,7 +466,7 @@ In December 2026, nobody could drag the map from Philadelphia to Camden, though 
 
 **When you add a neighbor, or change how maps join:**
 
-1. Let the two maps overlap by at least a kilometer around the border, and run `npm run neighbors`. It also says when a place has more than three neighbors close to one spot. A place can have any number, and the three closest in view are drawn, so the farthest may be missing there until someone comes closer.
+1. Let the two maps overlap by at least a kilometer around the border, and run `npm run neighbors`. It also says when a place has more than three neighbors close to one spot. A place can have any number. The closest in view are drawn, at most three, and only as many as fit into 250 MB of shapes together with the open map, so the farthest may be missing there until someone comes closer. The closest one always comes, however large. `prepare.mjs` works out each map's size with `sizeOf` in `weight.mjs` and writes it as `shapes` into `place.json`, so the viewer knows it before it loads a neighbor.
 2. With the site running, run `node site/scripts/check-regions.mjs`. Add a "drag the map" line for the new pair. Each trip must start where a visitor does and use real clicks and drags.
 3. Try it by hand both ways: drag the ordinary map across, then roam across.
 4. Try the live site in a browser that visited before the change, not only in a new one.
