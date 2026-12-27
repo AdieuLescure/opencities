@@ -281,19 +281,32 @@ The map draws a tree by its species. The catalog of plants says how each one loo
   "id": "prunus-kanzan",
   "name": "Kanzan cherry",
   "scientific": "Prunus 'Kanzan'",
-  "parent": "prunus",
-  "alsoCalled": ["Prunus serrulata 'Kanzan'", "Prunus serrulata 'Kwanzan'"]
+  "parent": "flowering-cherry",
+  "alsoCalled": ["Prunus serrulata 'Kanzan'", "Prunus serrulata 'Kwanzan'"],
+  "shape": "kanzan"
 }
 ```
 
-- **A genus, a species and a garden variety are all one kind of entry.** `parent` is the `id` of the wider one, such as `prunus` for the genus. Leave it out at the top.
-- `shape` is `round`, `cone`, `palm`, `column`, `slender`, `spreading`, `oval`, `layered` or `open`, and `leaves` is `green` or `red`. A plant takes what it doesn't say from its parent, so add them only when it looks different. Without any, it is round and green. Red leaves are drawn only on a round tree.
+- **A genus, a species and a garden variety are all one kind of entry.** `parent` is the `id` of the wider one: a Kanzan is a `flowering-cherry`, and that is a `prunus`. Leave it out at the top.
+- `shape` is `round`, `cone`, `palm`, `column`, `slender`, `spreading`, `oval`, `layered`, `open`, `cherry` or `kanzan`, and `leaves` is `green` or `red`. A plant takes what it doesn't say from its parent, so add them only when it looks different. Without any, it is round and green. Red leaves are drawn only on a round tree. The last two shapes flower in spring, `cherry` nearly white and `kanzan` pink.
 - `alsoCalled` lists other names that cities use, as they write them. Capital letters, quotes, `x` and `var.` make no difference. The longest name that matches wins, so "Prunus 'Kanzan' Select" finds this entry, and a cherry that the catalog doesn't know finds `prunus`.
 - **Add a plant when it looks different from its parent, or when a list uses a name that the catalog misses.** A tree without an entry is drawn round, so nothing breaks.
 - Never change an `id`, even when botanists rename the plant. Put the new name in `scientific` and the old one in `alsoCalled`.
 - `npm run check` names a broken entry, a missing parent and a name that two entries claim.
 - **A change shows on the map only after the trees are made again,** with `npm run tree-shapes -- places/us/new-york` for each place it matters to. Washington uses `node site/scripts/art/washington-trees.mjs` instead.
 - **To connect a city's own tree list,** add `trees` to its file in `packages/opencities/src/builder/cities/`, and give each tree `shape: shapeOf(name)` from `builder/plants.mjs`. `us-washington.mjs` is a short example.
+
+### Let the cherry trees flower
+
+A place whose trees include `cherry` or `kanzan` can say when they flower. Add this to its `place.json`:
+
+```json
+"blossoms": { "from": "03-22", "to": "04-14", "source": "https://example.org/the-exact-page", "checked": "2026-12-26" }
+```
+
+- `from` and `to` are the first and the last day of an ordinary spring, as month and day, from a page that says so. A season can run over New Year, for places in the south.
+- On those days the trees flower by themselves. The place also gets a flower button, so people can see them at any time of the year. Without `blossoms` there is no button.
+- Look at it from the air, on foot and at night. `places/us/washington` is the example.
 
 ## Add a place
 
