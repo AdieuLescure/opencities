@@ -13,6 +13,7 @@ writeFileSync(`${W}place.json`, text.replace(/ {2}"sources": \[/, `  "pits": ${J
 console.log(run("site/scripts/art/kosciuszko-mound.mjs", "--ground"));
 console.log(run("site/scripts/art/kurlandzki-ground.mjs"));
 console.log(run("site/scripts/art/krakow-light.mjs"));
+if (process.argv[2]) console.log(run("site/scripts/art/krakow-green.mjs", process.argv[2]));
 
 const facts = read("facts.json"), rows = new Set(readdirSync(`${W}models`).map((f) => read(`models/${f}`)).filter((m) => m.houses).map((m) => m.building));
 for (const [id, old] of Object.entries(before)) {
