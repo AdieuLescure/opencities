@@ -357,6 +357,7 @@
   "about.open.code": "Tüm kod ve şehir verileri <a>GitHub'da</a> herkese açık.",
   "about.open.free": "Ticari projeler dahil, kullanımı ücretsiz. Haritaları herkes anahtar olmadan ve kaydolmadan indirebilir.",
   "about.open.change": "Herkes değişiklik önerebilir ve her değişiklik herkese açıktır.",
+  "about.open.build": "Geliştiriciler, <a>opencities paketi</a> ile herhangi bir şehrin üzerine kendi 3D dünyalarını kurabilir.",
   "about.real": "Neler gerçek",
   "about.real.map": "Bina hatları, sokaklar ve sular OpenStreetMap'ten geliyor.",
   "about.real.scan": "İlk dört şehirdeki yüksekliklerin çoğu halka açık lazer taramalarıyla ölçüldü. Diğerleri haritadan geliyor veya tahmini.",

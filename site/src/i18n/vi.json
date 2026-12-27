@@ -357,6 +357,7 @@
   "about.open.code": "Toàn bộ mã nguồn và dữ liệu thành phố đều công khai <a>trên GitHub</a>.",
   "about.open.free": "Miễn phí sử dụng, kể cả trong dự án thương mại. Ai cũng có thể tải bản đồ về, không cần khóa và không cần đăng ký.",
   "about.open.change": "Ai cũng có thể đề xuất thay đổi, và mọi thay đổi đều công khai.",
+  "about.open.build": "Nhà phát triển có thể xây dựng thế giới 3D của riêng mình trên bất kỳ thành phố nào bằng <a>gói opencities</a>.",
   "about.real": "Điều gì là thật",
   "about.real.map": "Đường viền tòa nhà, đường phố và mặt nước lấy từ OpenStreetMap.",
   "about.real.scan": "Nhiều độ cao ở bốn thành phố đầu tiên được đo bằng dữ liệu quét laser công khai. Phần còn lại lấy từ bản đồ hoặc được ước tính.",

@@ -357,6 +357,7 @@
   "about.open.code": "Tutto il codice e i dati delle città sono pubblici <a>su GitHub</a>.",
   "about.open.free": "È gratis, anche per i progetti commerciali. Chiunque può scaricare le mappe, senza chiave e senza registrarsi.",
   "about.open.change": "Chiunque può proporre una modifica, e ogni modifica è pubblica.",
+  "about.open.build": "Gli sviluppatori possono creare il proprio mondo in 3D su qualsiasi città, con il <a>pacchetto opencities</a>.",
   "about.real": "Cosa è reale",
   "about.real.map": "I contorni degli edifici, le strade e l'acqua vengono da OpenStreetMap.",
   "about.real.scan": "Molte altezze delle prime quattro città sono state misurate con scansioni laser pubbliche. Le altre vengono dalla mappa o sono stimate.",

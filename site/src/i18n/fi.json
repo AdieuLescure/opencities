@@ -357,6 +357,7 @@
   "about.open.code": "Kaikki koodi ja kaupunkidata on julkisesti <a>GitHubissa</a>.",
   "about.open.free": "Käyttö on ilmaista, myös kaupallisissa projekteissa. Kuka tahansa voi ladata kartat ilman avainta ja rekisteröitymistä.",
   "about.open.change": "Kuka tahansa voi ehdottaa muutosta, ja jokainen muutos on julkinen.",
+  "about.open.build": "Kehittäjät voivat rakentaa oman 3D-maailmansa minkä tahansa kaupungin pohjalle <a>opencities-paketilla</a>.",
   "about.real": "Mikä on todellista",
   "about.real.map": "Rakennusten ääriviivat, kadut ja vesistöt ovat peräisin OpenStreetMapista.",
   "about.real.scan": "Monet korkeudet neljässä ensimmäisessä kaupungissa on mitattu julkisilla laserkeilauksilla. Muut ovat peräisin kartasta tai arvioita.",
