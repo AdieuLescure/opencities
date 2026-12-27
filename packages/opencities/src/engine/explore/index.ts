@@ -40,6 +40,8 @@ export type Start = { x: number; z: number; facing: number; /** Stands right the
 export type Route = { x: number; z: number; high: number; cx: number; cz: number; cy: number; over: number; peak: number; left: number };
 /** Where someone with a headset can put themselves down. */
 export type Landing = { x: number; y: number; z: number };
+/** How long someone takes to climb up out of a broken snowball, in seconds. */
+const CLIMB_OUT = 0.8;
 const RADIUS = 0.35, TALL = 1.8, WALK = 16, RUN = 45, HAND = 1.5;
 /** What someone is doing, for the buttons on the screen. */
 export type Doing = { driving: boolean; hovering: boolean; /** On skis. */ skiing: boolean; /** Well above the ground. */ high: boolean; /** Coming down fast. */ diving: boolean };
@@ -79,12 +81,14 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   let drive = driveOf(world);
   const say = () => tell({ driving, hovering: pack, skiing: Boolean(skis), high, diving });
   /** Skis, while someone wears them. Their code loads the first time. */
-  let skis: { kit: typeof import("./ski.ts"); run: import("./ski.ts").Run; gear: import("./ski.ts").Skis; hop: boolean; lean: number } | null = null;
+  let skis: { kit: typeof import("./ski.ts"); run: import("./ski.ts").Run; gear: import("./ski.ts").Skis; hop: boolean; lean: number; /** After a fall, the snowball they are in, whether they asked to get out, and how long they still take to climb up out of it. */ ball: import("./ski.ts").Ball | null; out: boolean; climb: number; snow: ReturnType<typeof import("./ski.ts").snowOf> } | null = null;
   /** Takes the skis off. Whoever is in the air falls from there. */
   const unski = () => {
     if (!skis) return;
-    const { run } = skis;
+    const { run, ball, snow } = skis;
     skis = null;
+    snow.dispose();
+    if (ball) { run.air = ball.air; run.vy = ball.vy; avatar.group.visible = true; }
     turn = run.heading;
     avatar.group.rotation.set(0, turn, 0);
     avatar.wear("jetpack");
@@ -109,7 +113,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     if (side) { at.set(side.x, side.y ?? world.ground(side.x, side.z), side.z); yaw = Math.cos(side.along - facing) < 0 ? side.along + Math.PI : side.along; }
     else at.set(px, world.ground(px, pz), pz);
     if (!driving) world.push(at, RADIUS, TALL);
-    if (skis) skis.run = skis.kit.start(at.x, at.y, at.z, yaw + Math.PI);
+    if (skis) { skis.run = skis.kit.start(at.x, at.y, at.z, yaw + Math.PI); skis.ball = null; skis.climb = 0; skis.snow.hide(); }
     // Looking down the street, whichever way is closer to where they looked before.
     pitch = 0.12; turn = yaw + Math.PI; away = driving ? 8 : 4.6; rising = 0; above = 0; air = false;
     drive.set(0, turn);
@@ -178,7 +182,13 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   const jump = () => {
     if (roam || aboard || !ready()) return false;
     finish(false);
-    if (skis) { if (!skis.run.air) skis.hop = true; return !skis.run.air; }
+    if (skis) {
+      // In a snowball, the jump button asks to get out.
+      if (skis.ball) { skis.out = true; return false; }
+      if (skis.climb > 0) return false;
+      if (!skis.run.air) skis.hop = true;
+      return !skis.run.air;
+    }
     if (!air) { from = at.y; jumps = 0; }
     jumps++;
     diving = false;
@@ -372,11 +382,13 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       avatar.wear((body) => (gear = kit.skisOf(body)));
       const run = kit.start(at.x, at.y, at.z, turn);
       run.air = air; run.vy = air ? rising : 0;
-      skis = { kit, run, gear, hop: false, lean: 0 };
+      const snow = kit.snowOf(renderer, city.light);
+      addTraveler(city.scene, snow.ball, snow.puffs);
+      skis = { kit, run, gear, hop: false, lean: 0, ball: null, out: false, climb: 0, snow };
       say();
     },
-    /** How fast someone on skis goes, in meters per second, and how far they have skied. */
-    skiRun: () => (skis ? { speed: skis.run.speed, meters: skis.run.meters } : null),
+    /** How fast someone on skis goes, in meters per second, and how far they have come. `out` is true when they can break out of a snowball. */
+    skiRun: () => (!skis ? null : skis.ball ? { speed: skis.kit.pace(skis.ball), meters: skis.ball.meters, out: skis.ball.age > skis.kit.ESCAPE } : { speed: skis.run.speed, meters: skis.run.meters, out: false }),
     /** What they are doing right now, for the next map. */
     pass: (): Passing => {
       const decks = air ? [] : world.levels(at.x, at.z), level = decks.findIndex((d) => Math.abs(d - at.y) < 1.5);
@@ -510,27 +522,49 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
         who.length = 0;
       } else if (skis && safe && dt > 0) {
         const s = skis, r = s.run, tuck = ahead > 0.3, brake = ahead < -0.3, steer = Math.max(-1, Math.min(1, side));
-        r.x = at.x; r.y = at.y; r.z = at.z;
-        const fell = s.kit.skiStep(r, { steer, tuck, brake, hop: s.hop }, { floor: (x, y, z) => world.floor(x, y, z), push: (p) => Boolean(world.push(p, RADIUS, TALL)) }, dt);
-        s.hop = false;
-        if (Math.abs(r.x) > reach || Math.abs(r.z) > reach) r.speed = 0;
-        at.set(Math.max(-reach, Math.min(reach, r.x)), r.y, Math.max(-reach, Math.min(reach, r.z)));
-        turn = r.heading;
-        if (fell) avatar.flip();
+        const slope = { floor: (x: number, y: number, z: number) => world.floor(x, y, z), push: (p: { x: number; y: number; z: number }, radius = RADIUS) => Boolean(world.push(p, radius, TALL)) };
+        let spray = 0;
+        if (s.ball) {
+          const b = s.ball, broke = s.kit.rollStep(b, slope, s.out, dt) || Math.abs(b.x) > reach || Math.abs(b.z) > reach;
+          at.set(Math.max(-reach, Math.min(reach, b.x)), b.y, Math.max(-reach, Math.min(reach, b.z)));
+          if (s.kit.pace(b) > 0.3) turn = Math.atan2(b.vx, b.vz);
+          s.snow.roll(b, dt);
+          air = b.air; rising = b.vy;
+          if (broke) {
+            s.snow.burst(b);
+            s.run = s.kit.start(at.x, at.y, at.z, turn);
+            s.run.meters = b.meters; s.run.air = b.air; s.run.vy = b.air ? b.vy : 0;
+            s.ball = null; s.climb = CLIMB_OUT;
+          }
+        } else if (s.climb > 0) {
+          s.climb = Math.max(0, s.climb - dt);
+          air = false; rising = 0;
+        } else {
+          r.x = at.x; r.y = at.y; r.z = at.z;
+          const fell = s.kit.skiStep(r, { steer, tuck, brake, hop: s.hop }, slope, dt);
+          if (Math.abs(r.x) > reach || Math.abs(r.z) > reach) r.speed = 0;
+          at.set(Math.max(-reach, Math.min(reach, r.x)), r.y, Math.max(-reach, Math.min(reach, r.z)));
+          turn = r.heading;
+          if (fell) s.ball = s.kit.startBall(r);
+          s.gear.tuck = Number(tuck && r.speed >= 6);
+          s.lean += ((r.air ? 0 : steer * Math.min(1, r.speed / 12)) - s.lean) * Math.min(1, dt * 6);
+          // Snow flies from turning and braking, and a little from going fast.
+          spray = r.air || fell ? 0 : Math.min(1, r.speed / 10) * Math.min(1, (brake ? 1 : 0) + Math.abs(steer) * 0.9 + Math.max(0, r.speed - 15) / 25);
+          air = r.air; rising = r.vy;
+        }
+        s.out = s.hop = false;
+        s.snow.step(dt, at);
         floor = world.floor(at.x, at.y + 1.5, at.z);
-        s.gear.tuck = Number(tuck && !r.down && r.speed >= 6);
-        s.lean += ((r.air || r.down ? 0 : steer * Math.min(1, r.speed / 12)) - s.lean) * Math.min(1, dt * 6);
-        // Snow flies from turning and braking, and a little from going fast.
-        const spray = r.air ? 0 : Math.min(1, r.speed / 10) * Math.min(1, (brake ? 1 : 0) + Math.abs(steer) * 0.9 + Math.max(0, r.speed - 15) / 25);
         avatar.hover(true, true, s.lean, 0, 0);
-        avatar.play("run", spray * 1.8);
-        air = r.air; rising = r.vy;
+        avatar.play(spray ? "run" : "idle", spray ? spray * 1.8 : 1);
         poseAvatar(dt);
+        // Up out of the snow.
+        if (s.climb > 0) avatar.group.position.y -= (s.climb / CLIMB_OUT) * 1.3;
         // The view swings behind them, unless someone has just looked around.
         alone = Math.max(0, alone - dt);
-        if (!alone) { const off = turn - Math.PI - yaw; yaw += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 3); }
+        if (!alone) { const off = turn - Math.PI - yaw; yaw += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * (s.ball ? 1.5 : 3)); }
         who.length = 0;
-        who.push({ x: at.x, y: at.y, z: at.z, r: RADIUS });
+        who.push({ x: at.x, y: at.y, z: at.z, r: s.ball?.radius ?? RADIUS });
       } else if (safe && dt > 0) {
         // A ride that a wall has stopped builds up its speed again.
         onward = heldFor(driving && !hovering && drive.along(turn) < 5 ? Math.min(onward, 0.5) : onward, ahead > 0.5, dt);
@@ -618,7 +652,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       close += (Number(hovering) - close) * Math.min(1, dt * 2);
       // On skis the camera falls back with speed, and looks down the slope.
       const steep = skis ? Math.max(0, -Math.atan(skis.kit.gradeOf(world, at, turn))) : 0;
-      const far = ((driving && drive.cycling ? 6.2 : sitting ? 7.4 + (driving ? Math.max(0, drive.along(turn)) * 0.022 : 0) : 4.6 + (skis ? 0.8 + skis.run.speed * 0.09 : 0)) + 5 * Math.sqrt(above)) * (1 - 0.4 * close), down = Math.min(1.2, pitch + above * 0.12 + steep * 0.8);
+      const far = ((driving && drive.cycling ? 6.2 : sitting ? 7.4 + (driving ? Math.max(0, drive.along(turn)) * 0.022 : 0) : 4.6 + (!skis ? 0 : skis.ball ? 1.5 + skis.ball.radius * 2 + skis.kit.pace(skis.ball) * 0.09 : 0.8 + skis.run.speed * 0.09)) + 5 * Math.sqrt(above)) * (1 - 0.4 * close), down = Math.min(1.2, pitch + above * 0.12 + steep * 0.8);
       const back = new THREE.Vector3(Math.sin(yaw) * Math.cos(down), Math.sin(down), Math.cos(yaw) * Math.cos(down));
       ray.set(aim, back);
       const wall = pick(ray, world.between(at.x, at.z, at.x + back.x * (far + 0.5), at.z + back.z * (far + 0.5))), hit = new THREE.Vector3();
@@ -641,7 +675,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       // In quickly, so a wall never fills the view, and out slowly.
       away += (room - away) * Math.min(1, dt * (room < away ? 30 : 3));
       // With no room behind, the person would fill the view.
-      avatar.group.visible = (!driving || Boolean(car?.seat)) && away > 1.5;
+      avatar.group.visible = (!driving || Boolean(car?.seat)) && away > 1.5 && !skis?.ball;
       if (car) car.group.visible = driving && away > (drive.cycling ? 1.5 : 3);
       eye.copy(aim).addScaledVector(back, away);
       const level = tunnels.length ? tunnelLevel(tunnels, eye.x, at.y, eye.z) : null;
@@ -657,12 +691,12 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       camera.lookAt(hit.copy(aim));
       camera.updateMatrixWorld();
       others?.step(dt, at, camera, coupe ? 1.7 : 1, mine, guest);
-      head.set(at.x, at.y + aboveHead(now), at.z);
+      head.set(at.x, at.y + Math.max(aboveHead(now), skis?.ball ? skis.ball.radius * 2 + 0.4 : 0), at.z);
       head.y += label.step(head, eye, away > 1.5, fits(camera));
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); },
   };
 }
 

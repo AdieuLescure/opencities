@@ -113,7 +113,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
   const [driving, setDriving] = useState(false), [hovering, setHovering] = useState(false), [high, setHigh] = useState(false), [diving, setDiving] = useState(false), [car, setCar] = useState<"idle" | "loading" | "failed">("idle");
   /** Skiing is for parks under snow. `run` is what the readout shows. */
   const canSki = snowy && at?.kind === "park";
-  const [skiing, setSkiing] = useState(false), [run, setRun] = useState({ kmh: 0, meters: 0 });
+  const [skiing, setSkiing] = useState(false), [run, setRun] = useState({ kmh: 0, meters: 0, out: false });
   const [vr, setVr] = useState<"none" | "ready" | "loading" | "on" | "failed" | "ask">("none"), vrNow = useRef(vr);
   vrNow.current = vr;
   /** The pretend headset has keys instead of controllers, so it brings its own list. */
@@ -298,7 +298,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
   useEffect(() => { if (skiing && !canSki) void me.current?.ski(false); }, [skiing, canSki]);
   useEffect(() => {
     if (!skiing) return;
-    const read = () => { const now = me.current?.skiRun(); if (now) setRun({ kmh: Math.round(now.speed * 3.6), meters: Math.round(now.meters) }); };
+    const read = () => { const now = me.current?.skiRun(); if (now) setRun({ kmh: Math.round(now.speed * 3.6), meters: Math.round(now.meters), out: now.out }); };
     read();
     const every = setInterval(read, 200);
     return () => clearInterval(every);
@@ -470,6 +470,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
       </div>}
       {vr === "failed" && <p role="alert" className="absolute inset-x-6 top-1/3 mx-auto w-fit glass rounded-lg px-4 py-2 text-[15px]">{t("walk.failed")}</p>}
       {skiing && !big && <p className="pointer-events-none absolute bottom-10 left-1/2 z-20 -translate-x-1/2 glass rounded-lg px-4 py-2 text-center text-xl font-semibold whitespace-nowrap tabular-nums max-lg:bottom-auto max-lg:top-32 max-lg:text-base" dir="ltr">{run.kmh} km/h · {run.meters} m</p>}
+      {skiing && run.out && !big && <p role="status" className="pointer-events-none absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-lg bg-[#f3c56b] px-4 py-2 text-center text-[15px] font-semibold whitespace-nowrap text-black max-lg:top-44 max-lg:bottom-auto"><span className="pointer-coarse:hidden">{t("walk.ski.break")}</span><span className="hidden pointer-coarse:inline">{t("walk.ski.break.tap")}</span></p>}
       {help && !guided && !shop && !card && <p role="note" className={`pointer-events-none absolute inset-x-3 mx-auto w-fit ${LIVE ? "top-32 max-w-[max(17rem,calc(100%-24rem))] max-lg:top-48 max-lg:max-w-full" : "top-3 max-w-[calc(100%-30rem)]"} glass rounded-lg px-4 py-2 text-center text-[15px] pointer-coarse:hidden`}>{t(skiing ? "walk.keys.ski" : driving ? (way === "coupe" ? "walk.keys.drive" : "walk.keys.ride") : "walk.keys")}</p>}
       {help && !guided && !big && !shop && !card && <p role="note" className={`pointer-events-none absolute inset-x-6 top-48 mx-auto hidden w-fit landscape:max-lg:top-17 landscape:max-lg:right-3 ${starred ? "landscape:max-lg:left-94" : "landscape:max-lg:left-76"} lg:landscape:top-32 lg:landscape:max-w-[calc(100%-25rem)] glass rounded-lg px-4 py-2 text-center text-[15px] pointer-coarse:block`}>{t(driving ? (way === "coupe" ? "walk.touch.drive" : "walk.touch.ride") : "walk.touch")}</p>}
       <SmallMap key={`${areaId} ${areas.length}`} next={neighborsOf(areas, areaId).map((a) => ({ id: a.id, name: places.find((p) => p.id === a.id)?.name ?? a.name, center: a.center }))} onLeave={leave} city={city} big={big} onBig={(to) => { setBig(to); if (!to) area.current?.focus({ preventScroll: true }); }} />

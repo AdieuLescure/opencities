@@ -120,6 +120,8 @@
   "walk.way.ski": "Sukset",
   "walk.keys.ride": "W liikkuu, S jarruttaa, A ja D ohjaavat, Shift kiihdyttää. Voit myös hypätä ja leijua",
   "walk.keys.ski": "Vasen ja oikea kääntävät, ylös kyykkyyn tai vauhtiin, alas jarruttaa, välilyönti hyppää",
+  "walk.ski.break": "Murtaudu ulos välilyönnillä",
+  "walk.ski.break.tap": "Murtaudu ulos napauttamalla Hyppää",
   "walk.touch.ride": "Liiku työntämällä ohjainta ylös, jarruta vetämällä alas. Voit myös hypätä ja leijua",
   "walk.moves": "Liikkumistavat",
   "walk.jump": "Hyppää",

@@ -120,6 +120,8 @@
   "walk.way.ski": "Esquís",
   "walk.keys.ride": "W para avanzar, S para frenar, A y D para girar, Mayús para acelerar. También puede saltar y flotar",
   "walk.keys.ski": "Izquierda y derecha para girar, arriba para agacharte o impulsarte, abajo para frenar, Espacio para saltar",
+  "walk.ski.break": "Pulsa Espacio para salir",
+  "walk.ski.break.tap": "Toca Saltar para salir",
   "walk.touch.ride": "Empuja la palanca hacia arriba para avanzar y hacia abajo para frenar. También puede saltar y flotar",
   "walk.moves": "Formas de moverte",
   "walk.jump": "Saltar",

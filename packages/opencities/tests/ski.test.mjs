@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { skiStep, start, TOP } from "../src/engine/explore/ski.ts";
+import { BREAKS, ESCAPE, pace, rollStep, skiStep, start, startBall, TOP } from "../src/engine/explore/ski.ts";
 
 /** Ground that drops `down` meters for each meter toward +z, with a cliff at `edge` if there is one. */
 const slope = (down, edge = Infinity, drop = 0) => ({ floor: (x, y, z) => -z * down - (z > edge ? drop : 0), push: () => false });
@@ -22,6 +22,7 @@ test("they speed up downhill, and faster when tucked", () => {
 });
 
 test("braking and hard turns take speed away", () => {
+  // Below the speed where a sharp turn throws them.
   const straight = skier(), braking = skier(), turned = skier();
   for (const r of [straight, braking, turned]) r.speed = 20;
   run(straight, slope(0), 1);
@@ -82,4 +83,45 @@ test("skiing into a tree fast throws them down, and slowly only stops them", () 
   assert.equal(run(fast, tree, 1), true);
   assert.equal(run(slow, tree, 3), false);
   assert.ok(fast.z <= 5 && slow.z <= 5);
+});
+
+test("a sharp turn throws them down when fast, but not a gentle one or a slow one", () => {
+  const at = (speed) => Object.assign(skier(), { speed });
+  assert.equal(run(at(26), slope(0.1), 1, { steer: 1 }), true);
+  assert.equal(run(at(26), slope(0.1), 1, { steer: 0.5 }), false);
+  assert.equal(run(at(12), slope(0), 1, { steer: 1 }), false);
+});
+
+/** Rolls a ball for up to some seconds, and tells when it broke. */
+const roll = (b, world, seconds, out = false) => {
+  for (let t = 0; t < seconds; t += 1 / 60) if (rollStep(b, world, out, 1 / 60)) return t;
+  return null;
+};
+const ball = (speed = 0) => startBall(Object.assign(skier(), { speed }));
+
+test("a snowball rolls downhill whichever way the skis pointed, and grows", () => {
+  const b = startBall(Object.assign(start(0, 0, 0, Math.PI / 2), { speed: 6 }));
+  assert.equal(roll(b, slope(0.4), 20), null);
+  assert.ok(b.z > 100 && b.vz > 10, `${b.z} ${b.vz}`);
+  assert.equal(b.radius, 1.8);
+});
+
+test("on flat ground it slows and breaks, but not at once", () => {
+  const moving = ball(8), stopped = ball(0);
+  const after = roll(moving, slope(0), 30);
+  assert.ok(after > 4 && pace(moving) < BREAKS);
+  assert.ok(roll(stopped, slope(0), 5) > 0.9);
+});
+
+test("someone can break out, but only after a while", () => {
+  const b = ball(10);
+  assert.equal(roll(b, slope(0.4), ESCAPE - 0.5, true), null);
+  assert.ok(roll(b, slope(0.4), 1, true) !== null);
+});
+
+test("a snowball bounces off a wall, and loses speed", () => {
+  const wall = { floor: () => 0, push: (p, r) => (p.z > 5 - r ? ((p.z = 5 - r), true) : false) };
+  const b = ball(15);
+  roll(b, wall, 0.5);
+  assert.ok(b.vz < 0 && pace(b) < 8 && b.z < 4.2, `${b.vz} ${b.z}`);
 });

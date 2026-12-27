@@ -120,6 +120,8 @@
   "walk.way.ski": "Ski",
   "walk.keys.ride": "W to go, S to brake, A and D to steer, Shift for a boost. It can jump and hover too",
   "walk.keys.ski": "Left and right to carve, up to tuck or push off, down to brake, Space to hop",
+  "walk.ski.break": "Press Space to break out",
+  "walk.ski.break.tap": "Tap Jump to break out",
   "walk.touch.ride": "Push the stick up to go, down to brake. It can jump and hover too",
   "walk.moves": "Ways to move",
   "walk.jump": "Jump",

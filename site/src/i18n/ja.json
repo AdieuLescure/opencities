@@ -120,6 +120,8 @@
   "walk.way.ski": "スキー",
   "walk.keys.ride": "W で進み、S でブレーキ、A と D で曲がり、Shift で加速。ジャンプもホバーもできます",
   "walk.keys.ski": "左右でターン、上でクラウチングか蹴り出し、下でブレーキ、スペースで小ジャンプ",
+  "walk.ski.break": "スペースキーで雪玉から脱出",
+  "walk.ski.break.tap": "「ジャンプ」をタップして脱出",
   "walk.touch.ride": "スティックを上に倒すと進み、下でブレーキ。ジャンプもホバーもできます",
   "walk.moves": "移動の方法",
   "walk.jump": "ジャンプ",

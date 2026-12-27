@@ -120,6 +120,8 @@
   "walk.way.ski": "Kayak",
   "walk.keys.ride": "Gitmek için W, fren için S, dönmek için A ve D, hızlanmak için Shift. Zıplayabilir ve havada süzülebilirsin",
   "walk.keys.ski": "Dönmek için sol ve sağ, çömelmek veya itmek için yukarı, fren için aşağı, zıplamak için Boşluk",
+  "walk.ski.break": "Çıkmak için Boşluk tuşuna bas",
+  "walk.ski.break.tap": "Çıkmak için Zıpla’ya dokun",
   "walk.touch.ride": "Gitmek için kolu yukarı, fren için aşağı it. Zıplayabilir ve havada süzülebilirsin",
   "walk.moves": "Hareket yolları",
   "walk.jump": "Zıpla",

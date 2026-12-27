@@ -124,6 +124,8 @@
   "walk.way.ski": "Narty",
   "walk.keys.ride": "W, aby ruszyć, S, aby hamować, A i D, aby skręcać, Shift, aby przyspieszyć. Można też skakać i unosić się w powietrzu",
   "walk.keys.ski": "Lewo i prawo skręcają, góra to przysiad lub odepchnięcie, dół hamuje, Spacja to podskok",
+  "walk.ski.break": "Naciśnij spację, aby się wydostać",
+  "walk.ski.break.tap": "Dotknij „Skok”, aby się wydostać",
   "walk.touch.ride": "Wychyl drążek w górę, aby ruszyć, w dół, aby hamować. Można też skakać i unosić się w powietrzu",
   "walk.moves": "Sposoby poruszania się",
   "walk.jump": "Skok",
