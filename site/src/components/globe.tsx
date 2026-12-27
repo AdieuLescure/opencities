@@ -88,7 +88,7 @@ export function Globe(props: Props) {
     /** How many pixels one unit covers at a place. */
     const scale = (i: number) => height / (2 * Math.tan((camera.fov * D) / 2) * spots[i].distanceTo(camera.position));
     /** A dot's radius on screen, in pixels. Dots with close neighbors are smaller, and grow to full size as people zoom in and they move apart. */
-    const wide = (i: number) => { const small = width < 700, least = small ? 7.5 : 9, most = small ? 11 : 13; return Math.max(least, Math.min(most, apart[i] * scale(i) * 0.5)); };
+    const wide = (i: number) => { const small = width < 700, least = small ? 6 : 9, most = small ? 11 : 13; return Math.max(least, Math.min(most, apart[i] * scale(i) * 0.5)); };
     /** Where a place is on screen, or null behind the globe. */
     const screen = (i: number): [number, number] | null => { if (spots[i].dot(camera.position) < 1.02) return null; flat.copy(spots[i]).project(camera); return [(flat.x * 0.5 + 0.5) * width, (-flat.y * 0.5 + 0.5) * height]; };
 
