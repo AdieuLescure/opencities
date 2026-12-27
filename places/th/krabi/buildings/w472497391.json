@@ -7,7 +7,7 @@
   "https://commons.wikimedia.org/wiki/File:Krabi_-_Wat_Kaeo_Korawaram_-_0015-Pano.jpg",
   "https://commons.wikimedia.org/wiki/File:2016-04-09_Wat_Kaew_Korawaram_temple_2.jpg"
  ],
- "notes": "The height, the columns, the roof and the colors are estimated from photos.",
+ "notes": "The height, the roof and the colors are estimated from photos. No page was found that says how old it is, so it counts as modern and is only a plain shape.",
  "sections": [
   {
    "outline": [
@@ -118,170 +118,6 @@
   {
    "outline": [
     [
-     8.0633653,
-     98.9138759
-    ],
-    [
-     8.0633671,
-     98.9138757
-    ],
-    [
-     8.0633682,
-     98.9138743
-    ],
-    [
-     8.0633681,
-     98.9138725
-    ],
-    [
-     8.0633667,
-     98.9138714
-    ],
-    [
-     8.0633649,
-     98.9138715
-    ],
-    [
-     8.0633638,
-     98.9138729
-    ],
-    [
-     8.0633639,
-     98.9138747
-    ]
-   ],
-   "base": 1,
-   "top": 4.2,
-   "windows": "none",
-   "wall": "#eceae4",
-   "roofColor": "#eceae4"
-  },
-  {
-   "outline": [
-    [
-     8.0633988,
-     98.9138864
-    ],
-    [
-     8.0634006,
-     98.9138862
-    ],
-    [
-     8.0634017,
-     98.9138848
-    ],
-    [
-     8.0634015,
-     98.913883
-    ],
-    [
-     8.0634002,
-     98.9138819
-    ],
-    [
-     8.0633984,
-     98.913882
-    ],
-    [
-     8.0633972,
-     98.9138834
-    ],
-    [
-     8.0633974,
-     98.9138852
-    ]
-   ],
-   "base": 1,
-   "top": 4.2,
-   "windows": "none",
-   "wall": "#eceae4",
-   "roofColor": "#eceae4"
-  },
-  {
-   "outline": [
-    [
-     8.0633578,
-     98.9139001
-    ],
-    [
-     8.0633596,
-     98.9139
-    ],
-    [
-     8.0633608,
-     98.9138986
-    ],
-    [
-     8.0633606,
-     98.9138968
-    ],
-    [
-     8.0633592,
-     98.9138956
-    ],
-    [
-     8.0633574,
-     98.9138958
-    ],
-    [
-     8.0633563,
-     98.9138972
-    ],
-    [
-     8.0633565,
-     98.913899
-    ]
-   ],
-   "base": 1,
-   "top": 4.2,
-   "windows": "none",
-   "wall": "#eceae4",
-   "roofColor": "#eceae4"
-  },
-  {
-   "outline": [
-    [
-     8.0633913,
-     98.9139106
-    ],
-    [
-     8.0633931,
-     98.9139105
-    ],
-    [
-     8.0633942,
-     98.9139091
-    ],
-    [
-     8.0633941,
-     98.9139073
-    ],
-    [
-     8.0633927,
-     98.9139061
-    ],
-    [
-     8.0633909,
-     98.9139063
-    ],
-    [
-     8.0633898,
-     98.9139077
-    ],
-    [
-     8.0633899,
-     98.9139095
-    ]
-   ],
-   "base": 1,
-   "top": 4.2,
-   "windows": "none",
-   "wall": "#eceae4",
-   "roofColor": "#eceae4"
-  },
-  {
-   "outline": [
-    [
      8.0633504,
      98.9139244
     ],
@@ -381,93 +217,12 @@
     ]
    ],
    "base": 4.1,
-   "top": 6.4,
-   "windows": "none",
-   "wall": "#eceae4",
-   "roofColor": "#3d4a72",
-   "roof": "gable",
-   "roofHeight": 2
-  },
-  {
-   "outline": [
-    [
-     8.0633723,
-     98.9138547
-    ],
-    [
-     8.0633531,
-     98.9139171
-    ],
-    [
-     8.0633857,
-     98.9139273
-    ],
-    [
-     8.0634049,
-     98.9138649
-    ]
-   ],
-   "base": 5.2,
    "top": 7.6,
    "windows": "none",
    "wall": "#eceae4",
    "roofColor": "#3d4a72",
    "roof": "gable",
-   "roofHeight": 2.1
-  },
-  {
-   "outline": [
-    [
-     8.0633879,
-     98.9138585
-    ],
-    [
-     8.0633873,
-     98.9138605
-    ],
-    [
-     8.0633893,
-     98.9138612
-    ],
-    [
-     8.06339,
-     98.9138591
-    ]
-   ],
-   "base": 7.5,
-   "top": 8.4,
-   "windows": "none",
-   "wall": "#eceae4",
-   "roofColor": "#eceae4",
-   "roof": "pointed",
-   "roofHeight": 0.6
-  },
-  {
-   "outline": [
-    [
-     8.0633687,
-     98.9139208
-    ],
-    [
-     8.063368,
-     98.9139229
-    ],
-    [
-     8.0633701,
-     98.9139235
-    ],
-    [
-     8.0633707,
-     98.9139215
-    ]
-   ],
-   "base": 7.5,
-   "top": 8.4,
-   "windows": "none",
-   "wall": "#eceae4",
-   "roofColor": "#eceae4",
-   "roof": "pointed",
-   "roofHeight": 0.6
+   "roofHeight": 3.2
   }
  ]
 }

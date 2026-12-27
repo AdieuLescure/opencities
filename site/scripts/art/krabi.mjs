@@ -1,5 +1,6 @@
 // The temples of Krabi, in Thailand, as sections: the white hall of Wat Kaew Korawaram, and the summit and the great chedi of the Tiger Cave Temple.
 // The outlines are from OpenStreetMap. Everything else is estimated from openly licensed photos on Wikimedia Commons, apart from the heights named in `facts`.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 // Run with: node site/scripts/art/krabi.mjs GITHUB_USERNAME
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -27,93 +28,48 @@ const r2 = (n) => Math.round(n * 100) / 100;
 mkdirSync(out, { recursive: true });
 const save = (id, name, d, { height, ...more }) => writeFileSync(new URL(`${id}.json`, out), JSON.stringify({ id, name, by, ...(height && { facts: { height: { ...height, checked: TODAY } } }), ...more, sections: d.list }, null, 1) + "\n");
 
-const WHITE = "#eceae4", SHADE = "#d9d7d0", TILE = "#3d4a72", GOLD = "#d2a63f", DEEP = "#b88a2f", GRAY = "#c9c4b8";
+const WHITE = "#eceae4", TILE = "#3d4a72", GOLD = "#d2a63f", GRAY = "#c9c4b8";
 
-// Wat Kaew Korawaram. `u` runs along the hall, and `v` across it.
+// Wat Kaew Korawaram: a plain white hall with a blue roof in two steps. `u` runs along the hall, and `v` across it.
 {
-  const d = draw([8.0632110, 98.9141030], -17.3), roof = (u0, v0, u1, v1, eave, ridge, more = {}) => { d.box(u0, v0, u1, v1, eave, ridge, WHITE, { roof: "gable", roofHeight: r2(ridge - eave - 0.35), roofColor: TILE, ...more }); };
-  const M = 0.35;
-  d.box(-12.2, M - 8, 11.4, M + 8, 0, 2.2, WHITE);
-  d.box(-16.2, M - 3.4, 14.8, M + 3.4, 0, 2.2, WHITE);
-  // The steps at both ends, between low walls.
-  for (const end of [-1, 1]) for (let k = 0; k < 6; k++) { const a = end > 0 ? 14.8 : -16.2, from = a + end * k * 0.38, to = a + end * (k + 1) * 0.38; d.box(Math.min(from, to), M - 2.3, Math.max(from, to), M + 2.3, 0, 1.9 - k * 0.32, SHADE); }
-  // The walls behind the columns, with dark windows.
-  d.box(-9.4, M - 4.4, 8.6, M + 4.4, 2.2, 9.4, WHITE);
-  for (let k = 0; k < 6; k++) for (const side of [-1, 1]) { const u = -7.9 + k * 3; d.box(u - 0.55, M + side * 4.42 - 0.06, u + 0.55, M + side * 4.42 + 0.06, 3.6, 6.4, "#4a4038"); }
-  for (const u of [-9.42, 8.62]) d.box(u - 0.06, M - 0.9, u + 0.06, M + 0.9, 2.2, 5.8, "#5a3a2c");
-  const column = (u, v, top) => { d.ring(0.62, 2.2, 2.8, WHITE, { u, v }); d.ring(0.46, 2.8, top - 0.7, WHITE, { u, v }); d.ring(0.64, top - 0.7, top, WHITE, { u, v }); };
-  for (let k = 0; k < 8; k++) for (const side of [-1, 1]) column(-11.3 + k * 3.11, M + side * 7.1, 7.6);
-  for (const u of [-11.3, 10.47]) for (const v of [-3.1, 3.1]) column(u, M + v, 7.6);
-  for (const u of [-15.4, 14]) for (const v of [-2.4, 2.4]) column(u, M + v, 8.4);
-  // A beam over the columns, then roofs in tiers, the highest over the middle.
-  for (const side of [-1, 1]) d.box(-11.9, M + side * 7.1 - 0.35, 11.1, M + side * 7.1 + 0.35, 7.3, 7.9, WHITE);
-  roof(-12.4, M - 8.3, 11.6, M + 8.3, 7.7, 12.6);
-  roof(-11.2, M - 5.9, 10.4, M + 5.9, 9.9, 14.4);
-  roof(-9.6, M - 4.1, 8.8, M + 4.1, 11.6, 17);
-  for (const [a, b] of [[-16.6, -11], [10.2, 15.2]]) { roof(a, M - 3.7, b, M + 3.7, 8.3, 12.9, { ridge: "short" }); d.box(a, M - 0.14, b, M + 0.14, 12.6, 13.15, WHITE); }
-  d.box(-9.8, M - 0.16, 9, M + 0.16, 16.6, 17.3, WHITE);
-  d.box(-11.4, M - 0.14, 10.6, M + 0.14, 14, 14.6, WHITE);
-  // The curved horns at the ends of each ridge.
-  for (const [u, h] of [[-16.6, 13.1], [15.2, 13.1], [-11.4, 14.5], [10.6, 14.5], [-9.8, 17.2], [9, 17.2]]) for (const [k, w] of [[0, 0.22], [0.5, 0.17], [1, 0.12]]) d.box(u - w, M - w, u + w, M + w, h + k - 0.1, h + k + 0.5, WHITE, k === 1 ? { roof: "pointed", roofHeight: 0.5 } : {});
+  const d = draw([8.0632110, 98.9141030], -17.3), M = 0.35;
+  d.box(-16.2, M - 3.4, 14.8, M + 3.4, 0, 2.2, WHITE); d.box(-12.2, M - 8, 11.4, M + 8, 0, 2.2, WHITE); d.box(-9.4, M - 6, 8.6, M + 6, 2.2, 9.4, WHITE);
+  d.box(-16.4, M - 3.7, 15, M + 3.7, 7.7, 12.6, WHITE, { roof: "gable", roofHeight: 4.6, roofColor: TILE });
+  d.box(-12.4, M - 8.3, 11.6, M + 8.3, 7.7, 13, WHITE, { roof: "gable", roofHeight: 5, roofColor: TILE });
+  d.box(-9.8, M - 4.4, 9, M + 4.4, 9.4, 17, WHITE, { roof: "gable", roofHeight: 5.4, roofColor: TILE });
   save("w472497393", "Wat Kaew Korawaram", d, {
-    shapeSources: [osm(472497393), photo("Kaewkorawaram temple 3.JPG"), photo("2016-04-09 Wat Kaew Korawaram temple 2.jpg"), photo("Wat Kaew Korawaram 03.jpg"), photo("Krabi - Wat Kaeo Korawaram - 0015-Pano.jpg")],
-    notes: "No published height was found, so the hall is drawn 18.6 m tall to the tips of its horns, measured from photos with the length of its outline as the scale. The tiers of the roof, the columns, the windows and the colors are estimated from the same photos. The stairs on the long side are left out.",
+    shapeSources: [osm(472497393), photo("Kaewkorawaram temple 3.JPG"), photo("2016-04-09 Wat Kaew Korawaram temple 2.jpg"), photo("Krabi - Wat Kaeo Korawaram - 0015-Pano.jpg")],
+    notes: "No published height was found, so the hall is drawn 17 m high to its ridge, measured from photos with the length of its outline as the scale. The colors are estimated from the same photos. No page was found that says how old it is, so it counts as modern and is only a plain shape.",
   });
 }
+
 // The four open pavilions at its corners.
 for (const [id, at] of [[472497389, [8.063043, 98.914246]], [472497390, [8.063254, 98.914309]], [472497391, [8.063379, 98.913891]], [472497392, [8.063168, 98.913832]]]) {
   const d = draw(at, -17.3);
-  d.box(-4.9, -2.6, 4.9, 2.6, 0, 1, WHITE);
-  for (const u of [-4.2, -1.4, 1.4, 4.2]) for (const v of [-1.95, 1.95]) d.ring(0.26, 1, 4.2, WHITE, { u, v });
-  d.box(-5.2, -2.9, 5.2, 2.9, 4.1, 6.4, WHITE, { roof: "gable", roofHeight: 2, roofColor: TILE });
-  d.box(-3.6, -1.9, 3.6, 1.9, 5.2, 7.6, WHITE, { roof: "gable", roofHeight: 2.1, roofColor: TILE });
-  for (const u of [-3.6, 3.6]) d.box(u - 0.12, -0.12, u + 0.12, 0.12, 7.5, 8.4, WHITE, { roof: "pointed", roofHeight: 0.6 });
-  save(`w${id}`, "Pavilion at Wat Kaew Korawaram", d, { shapeSources: [osm(id), photo("Krabi - Wat Kaeo Korawaram - 0015-Pano.jpg"), photo("2016-04-09 Wat Kaew Korawaram temple 2.jpg")], notes: "The height, the columns, the roof and the colors are estimated from photos." });
+  d.box(-4.9, -2.6, 4.9, 2.6, 0, 1, WHITE); for (const u of [-4.2, 4.2]) for (const v of [-1.95, 1.95]) d.ring(0.26, 1, 4.2, WHITE, { u, v });
+  d.box(-5.2, -2.9, 5.2, 2.9, 4.1, 7.6, WHITE, { roof: "gable", roofHeight: 3.2, roofColor: TILE });
+  save(`w${id}`, "Pavilion at Wat Kaew Korawaram", d, { shapeSources: [osm(id), photo("Krabi - Wat Kaeo Korawaram - 0015-Pano.jpg"), photo("2016-04-09 Wat Kaew Korawaram temple 2.jpg")], notes: "The height, the roof and the colors are estimated from photos. No page was found that says how old it is, so it counts as modern and is only a plain shape." });
 }
 
-// The golden chedi on the summit. Its widths were read from a photo, with the outline on the map as the scale.
+// The golden chedi on the summit, as plain parts: a round base, a bell and a point.
 {
-  const d = draw([8.126011, 98.922778]), round = { n: 20 };
-  d.turned([[0, 2.5], [0.75, 2.5]], GOLD, { ...round, step: 1 });
-  d.turned([[0.75, 2.3], [1.65, 2.25]], GOLD, { ...round, step: 1 });
-  d.turned([[1.65, 2.35], [1.95, 2.35]], DEEP, { ...round, step: 1 });
-  d.turned([[1.95, 2.15], [2.5, 2.15]], GOLD, { ...round, step: 1 });
-  d.turned([[2.5, 2.2], [2.9, 2.2]], DEEP, { ...round, step: 1 });
-  d.turned([[2.9, 2.0], [3.6, 1.86], [4.3, 1.7], [5, 1.55], [5.7, 1.36], [6.1, 1.1], [6.35, 0.65]], GOLD, { ...round, step: 0.2 });
-  d.box(-0.6, -0.6, 0.6, 0.6, 6.35, 6.95, "#a5472f");
-  d.box(-0.68, -0.68, 0.68, 0.68, 6.95, 7.1, GOLD);
-  for (let k = 0; k < 12; k++) { const h = 7.1 + k * 0.27, r = 0.36 - k * 0.017; d.ring(r, h, h + 0.17, GOLD, { n: 12 }); d.ring(r * 0.78, h + 0.17, h + 0.27, DEEP, { n: 12 }); }
-  d.ring(0.3, 10.34, 10.5, GOLD, { n: 12 }); d.ring(0.12, 10.5, 10.7, GOLD); d.ring(0.22, 10.7, 10.82, GOLD, { n: 12 });
-  d.ring(0.12, 10.82, 12.1, GOLD, { roof: "pointed", roofHeight: 1.1 });
+  const d = draw([8.126011, 98.922778]);
+  d.ring(2.4, 0, 2.9, GOLD, { n: 20 }); d.ring(2, 2.9, 7, GOLD, { n: 20, roof: "pointed", roofHeight: 3.4 }); d.ring(0.5, 5.6, 12.1, GOLD, { n: 12, roof: "pointed", roofHeight: 5.4 });
   save("w581600226", "Golden Chedi of the Tiger Cave Temple", d, {
     shapeSources: [osm(581600226), photo("Krabi, Stupa of Tiger Cave Temple, Thailand.jpg")],
-    notes: "Drawn 12.1 m tall, which is estimated: the proportions were read from a photo, with the 5 m wide outline on the map as the scale. The ground under it is raised to 278 m above the sea, the height of the summit on Wikipedia.",
+    notes: "Drawn 12.1 m tall, which is estimated from a photo, with the 5 m wide outline on the map as the scale. The ground under it is raised to 278 m above the sea, the height of the summit on Wikipedia. The temple is from 1975, so the chedi is only a plain shape.",
   });
 }
-// The terrace on the summit, with the large seated Buddha at its northern end.
+
+// The terrace on the summit, with a plain wall around it and the plain base of the seated Buddha. The statue is modern, so it isn't drawn.
 {
   const d = draw([8.126243, 98.922775]), edge = [[7.3, -32.9], [-3.6, -33], [-2.4, -12.4], [-7, -12.8], [-6.8, -5.3], [-3.3, -4.8], [-4.5, 0], [-7, 5.6], [-3.1, 6.2], [-5.3, 18], [-5.3, 27.6], [-3.3, 28.3], [-3.6, 33.8], [2.2, 33.4], [5.6, 4.7], [9.5, 4.7], [9.8, -7.5], [6.6, -8.9], [6.9, -12]];
   d.add(edge, 0, 0.35, "#b5673f");
-  // The white railing with its orange wheels.
-  edge.forEach((a, i) => {
-    const b = edge[(i + 1) % edge.length], [x, y] = [b[0] - a[0], b[1] - a[1]], long = Math.hypot(x, y), [e, n] = [x / long, y / long], strip = (from, to, half, base, top, wall) => d.add([[from, -half], [to, -half], [to, half], [from, half]].map(([p, q]) => [a[0] + e * p - n * q, a[1] + n * p + e * q]), base, top, wall);
-    strip(0, long, 0.1, 0.35, 0.55, WHITE); strip(0, long, 0.05, 0.55, 1.15, "#c9793f"); strip(0, long, 0.12, 1.15, 1.3, WHITE);
-    for (let p = 0; p < long - 0.5; p += 2.4) strip(p, p + 0.3, 0.16, 0.35, 1.6, WHITE);
-  });
-  const v = 22.5, u = -1.2, B = 3.1;
-  d.box(u - 3.1, v - 3, u + 3.1, v + 3, 0.35, B - 0.5, WHITE); d.box(u - 3.2, v - 3.1, u + 3.2, v + 3.1, B - 0.5, B, "#c9793f");
-  const gold = (r, a, b, more = {}) => d.ring(r, B + a, B + b, GOLD, { n: 16, u, v, ...more });
-  d.ring(2.4, B, B + 0.6, WHITE, { n: 16, u, v });
-  // Crossed legs, body, shoulders, arms, neck and head, from the bottom up.
-  for (const [a, b, r, long] of [[0.6, 0.95, 1.75, 1.42], [0.95, 1.3, 1.72, 1.4], [1.3, 1.55, 1.5, 1.38], [1.55, 1.9, 1.05, 1.3], [1.9, 2.4, 0.92, 1.3], [2.4, 2.9, 0.95, 1.38], [2.9, 3.4, 1, 1.5], [3.4, 3.8, 0.98, 1.62], [3.8, 4.05, 0.86, 1.55], [4.05, 4.2, 0.62, 1.3], [4.2, 4.5, 0.4, 1], [4.5, 4.75, 0.58, 1], [4.75, 5.3, 0.7, 1], [5.3, 5.65, 0.64, 1], [5.65, 5.9, 0.46, 1], [5.9, 6.15, 0.28, 1]]) gold(r, a, b, { long });
-  for (const side of [-1, 1]) for (const [a, b, out, r] of [[1.5, 2.1, 1.75, 0.34], [2.1, 2.8, 1.68, 0.32], [2.8, 3.5, 1.56, 0.34]]) d.ring(r, B + a, B + b, GOLD, { n: 10, u: u + side * out, v });
-  gold(0.16, 6.15, 6.9, { roof: "pointed", roofHeight: 0.7 });
-  // The tiered parasol over its head.
-  for (const [h, r] of [[7, 0.62], [7.45, 0.48], [7.85, 0.34], [8.2, 0.22]]) d.ring(r, B + h, B + h + 0.12, DEEP, { n: 14, u, v });
-  gold(0.1, 6.8, 9.2, { n: 6, roof: "pointed", roofHeight: 0.9 });
+  edge.forEach((a, i) => { const b = edge[(i + 1) % edge.length], [x, y] = [b[0] - a[0], b[1] - a[1]], long = Math.hypot(x, y), [e, n] = [x / long, y / long]; d.add([[0, -0.1], [long, -0.1], [long, 0.1], [0, 0.1]].map(([p, q]) => [a[0] + e * p - n * q, a[1] + n * p + e * q]), 0.35, 1.3, WHITE); });
+  d.box(-4.3, 19.5, 1.9, 25.5, 0.35, 3.1, WHITE);
   save("w581600225", "Tiger Cave Temple", d, {
     shapeSources: [osm(581600225), photo("Krabi, Buddha of Tiger Cave Temple, Thailand.jpg"), photo("Wat Tham Suea 06.jpg"), photo("Tigercave Temple.jpg")],
-    notes: "The terrace is OpenStreetMap's outline. No size was found for the Buddha, so it is estimated from photos, 6 m tall on its base with a parasol above, and so are its spot at the northern end and its colors. Smaller statues, the rocks and the radio masts are left out.",
+    notes: "The terrace is OpenStreetMap's outline. The wall, the base at its northern end and the colors are estimated from photos. The seated Buddha on that base is a modern statue, so it is left out.",
   });
 }
 
