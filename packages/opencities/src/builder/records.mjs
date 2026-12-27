@@ -36,6 +36,9 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** Where this city's ground is drawn finer, such as between quay walls, and what reads it. */
 export const finerIn = (center) => cityAt(center)?.finer ?? null;
 
+/** Whether tall trees lean over this city's homes, and its scan doesn't tell them from roofs. */
+export const isWooded = (center) => Boolean(cityAt(center)?.wooded);
+
 /** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
 export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 
@@ -59,6 +62,19 @@ export function surfacePassages(center, ways) {
   }
 }
 
+/** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide. */
+export function measuredPaths(center, ways) {
+  const lines = cityAt(center)?.footbridges;
+  if (lines) for (const way of ways) if (lines[way.id] && way.type === "way") {
+    way.geometry = lines[way.id].map(([lat, lon]) => ({ lat, lon }));
+    way.tags = { ...way.tags, across: 3 };
+    delete way.nodes;
+  }
+}
+
+/** The same footbridges for `heightsAlong`, as if each were a model with a measured road. `low` is the map's zero above the sea. */
+export const pathsAlong = (center, low = 0) => Object.values(cityAt(center)?.footbridges ?? {}).map((l) => ({ road: { width: 4, ends: [l[0], l.at(-1)], along: l.map(([lat, lon, up]) => [lat, lon, up - low]) } }));
+
 /** Stadiums with a roof that the map doesn't mention, by map id. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 
@@ -78,6 +94,13 @@ export const stonesIn = (center) => cityAt(center)?.stones ?? null;
 
 /** A canopy survey estimates crowns rather than locating individual trunks. */
 export const treePlacementIn = (center) => cityAt(center)?.trees?.place;
+
+
+/** How many floors a building has, by map id, where the map's own height is plainly a mistake. Null means that nobody knows, so it gets the usual height for its size. */
+export const trueFloorsIn = (center) => cityAt(center)?.trueFloors ?? {};
+
+/** Whether a building without a height is compared only with its own kind, as `towers` in `LOCAL` does for a whole country. */
+export const comparesKinds = (center) => Boolean(cityAt(center)?.towers);
 
 /** The satellite picture that shows how green a city without open aerial photos is, or undefined. */
 export const greeneryIn = (center) => cityAt(center)?.greenery;
