@@ -71,26 +71,12 @@ const draw = {
     for (const k of [-1, 1]) for (let i = 0; i < 3; i++) slab(RUBBLE, -1.2, -0.4, k > 0 ? 3 + i * 0.7 : -3.7 - i * 0.7, k > 0 ? 3.7 + i * 0.7 : -3 - i * 0.7, 0, 3.2);
   },
 
-  // The ground as it is at the end of 2026: three tiers all around, and no roof yet. Heights count from the pitch, which lies about 9 m under the street.
+  // A plain open bowl on purpose. The stadium is a recent design, so its tiers, decks, seats and lines are left out. Only the outline, the height and the grass are drawn.
   camp() {
-    const N = 144, WALL = "concrete #dcdad4", RED = "paint #8e2140", BLUE = "paint #24468f", GREY = "concrete #a9a7a2", hit = (line, a) => { const d = [cos(a), sin(a)]; let far = 0; line.forEach((p, i) => { const q = line[(i + 1) % line.length], v = [q[0] - p[0], q[1] - p[1]], k = d[0] * v[1] - d[1] * v[0]; if (abs(k) < 1e-9) return; const t = (p[0] * v[1] - p[1] * v[0]) / k, u = (p[0] * d[1] - p[1] * d[0]) / k; if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) far = max(far, t); }); return far; };
+    const N = 48, WALL = "concrete #dcdad4", STAND = "concrete #b9b6af", GRASS = "paint #4d7a3c", hit = (line, a) => { const d = [cos(a), sin(a)]; let far = 0; line.forEach((p, i) => { const q = line[(i + 1) % line.length], v = [q[0] - p[0], q[1] - p[1]], k = d[0] * v[1] - d[1] * v[0]; if (abs(k) < 1e-9) return; const t = (p[0] * v[1] - p[1] * v[0]) / k, u = (p[0] * d[1] - p[1] * d[0]) / k; if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) far = max(far, t); }); return far; };
     const smooth = (l) => { for (let k = 0; k < 3; k++) l = l.map((v, i) => (l[(i + N - 1) % N] + 2 * v + l[(i + 1) % N]) / 4); return l; }, turn = Array.from({ length: N }, (_, i) => (i / N) * 2 * PI), I = smooth(turn.map((a) => hit(outlines.inner, a))), O = smooth(turn.map((a) => hit(outlines.outer, a)));
-    const q = (i, t, y) => { const k = i % N, r = mix(I[k], O[k], t); return at(r * cos(turn[k]), r * sin(turn[k]), y); }, strip = (m, t0, y0, t1, y1, pick) => { for (let i = 0; i < N; i++) s.quad(pick ? pick(i) : m, q(i, t0, y0), q(i, t1, y1), q(i + 1, t1, y1), q(i + 1, t0, y0)); };
-    const seats = (t0, y0, t1, y1, rows, one, two) => { for (let r = 0; r < rows; r++) { const [a, b] = [r / rows, (r + 1) / rows], m = r % 5 < 3 ? one : two; strip(m, mix(t0, t1, a), mix(y0, y1, a), mix(t0, t1, b), mix(y0, y1, b), (i) => (i % 6 === 0 ? GREY : m)); } };
-    strip(WALL, 0, 0.5, 0, 1.6); seats(0, 1.6, 0.36, 12, 10, BLUE, RED); strip(WALL, 0.36, 12, 0.36, 15); seats(0.34, 15, 0.66, 29.5, 10, BLUE, RED); strip(WALL, 0.34, 14.4, 0.34, 15);
-    // Two rings of boxes stand between the second tier and the third.
-    strip("glass #5f7480", 0.66, 29.5, 0.66, 32); strip(WALL, 0.66, 32, 0.645, 32.5); strip("glass #5f7480", 0.65, 32.5, 0.65, 34.6); strip(WALL, 0.65, 34.6, 0.62, 35.2);
-    seats(0.62, 35.4, 0.955, 46.8, 9, GREY, "concrete #b7b5b0"); strip(WALL, 0.955, 46.8, 0.955, 48); strip("metal #e4e6e6", 0.955, 48, 1.005, 48); strip("metal #e4e6e6", 1.005, 48, 1.005, 46.3);
-    // Outside, broad decks run around the whole building, with the halls in shade behind them.
-    const decks = [9, 14.5, 20, 25.5, 31, 36.5, 42]; strip(GREY, 0.93, 48, 0.93, 0); const face = (t, y0, y1, pick) => { for (let i = 0; i < N; i++) s.quad(pick(i), q(i + 1, t, y0), q(i, t, y0), q(i, t, y1), q(i + 1, t, y1)); };
-    face(0.93, 0, 47, (i) => (i % 2 ? "glass #52636c" : "concrete #8f8d88")); face(1.005, 46.3, 48, () => "metal #e4e6e6"); strip("metal #e4e6e6", 1.005, 46.3, 0.93, 46.3);
-    for (const y of decks) { face(1, y - 0.5, y + 1.1, () => WALL); strip(WALL, 1, y - 0.5, 0.92, y - 0.5); for (let i = 0; i < N; i++) { s.quad(WALL, q(i, 0.92, y), q(i, 1, y), q(i + 1, 1, y), q(i + 1, 0.92, y)); s.quad(WALL, q(i, 0.995, y), q(i, 0.995, y + 1.1), q(i + 1, 0.995, y + 1.1), q(i + 1, 0.995, y)); } }
-    for (let i = 0; i < N; i += 4) s.bar(WALL, q(i, 0.985, 0), q(i, 0.985, 46.3), 0.9);
-    // The pitch, 105 by 68 m, in the middle of the space that the map marks as grass.
-    const P = outlines.pitch, c = [0, 1].map((k) => P.reduce((t, v) => t + v[k] / 4, 0)), g = (a, b) => { const l = hypot(b[0] - a[0], b[1] - a[1]); return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, long = g(P[1], P[2]), side = [-long[1], long[0]], T = (x, y, h) => at(c[0] + long[0] * x + side[0] * y, c[1] + long[1] * x + side[1] * y, h), flat = (m, x0, x1, y0, y1, h) => s.quad(m, T(x0, y0, h), T(x1, y0, h), T(x1, y1, h), T(x0, y1, h));
-    strip("paint #4d7a3c", 0, 0.5, -0.6, 0.45); for (let i = 0; i < 20; i++) flat(i % 2 ? "paint #4c8a3a" : "paint #57994280".slice(0, 13), -52.5 + i * 5.25, -47.25 + i * 5.25, -34, 34, 0.62);
-    const L = (x0, y0, x1, y1) => flat(WHITE, min(x0, x1) - 0.12, max(x0, x1) + 0.12, min(y0, y1) - 0.12, max(y0, y1) + 0.12, 0.72); for (const k of [-1, 1]) { L(-52.5, k * 34, 52.5, k * 34); L(k * 52.5, -34, k * 52.5, 34); L(k * 36, -20.15, k * 36, 20.15); for (const j of [-1, 1]) { L(k * 36, j * 20.15, k * 52.5, j * 20.15); L(k * 47, j * 9.15, k * 52.5, j * 9.15); } L(k * 47, -9.15, k * 47, 9.15); s.bar(WHITE, T(k * 52.5, -3.66, 0.6), T(k * 52.5, -3.66, 3.1), 0.15); s.bar(WHITE, T(k * 52.5, 3.66, 0.6), T(k * 52.5, 3.66, 3.1), 0.15); s.bar(WHITE, T(k * 52.5, -3.66, 3.1), T(k * 52.5, 3.66, 3.1), 0.15); } L(0, -34, 0, 34);
-    for (let i = 0; i < 32; i++) { const v = (j, r) => T(r * cos((j / 32) * 2 * PI), r * sin((j / 32) * 2 * PI), 0.72); s.quad(WHITE, v(i, 9.03), v(i, 9.27), v(i + 1, 9.27), v(i + 1, 9.03)); }
+    const q = (i, t, y) => { const k = i % N, r = mix(I[k], O[k], t); return at(r * cos(turn[k]), r * sin(turn[k]), y); }, strip = (m, t0, y0, t1, y1) => { for (let i = 0; i < N; i++) s.quad(m, q(i, t0, y0), q(i, t1, y1), q(i + 1, t1, y1), q(i + 1, t0, y0)); };
+    strip(STAND, 0, 0.5, 0.95, 48); strip(WALL, 0.95, 48, 1, 48); strip(WALL, 1, 48, 1, 0); for (let i = 0; i < N; i++) s.tri(GRASS, at(0, 0, 0.5), q(i, 0, 0.5), q(i + 1, 0, 0.5));
   },
 
   // Gothic stone around a low roof. The front and the openwork spire over the door are the youngest parts.
