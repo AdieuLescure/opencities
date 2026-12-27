@@ -152,45 +152,11 @@
     "rise": 0.32
   },
   "landmarks": [
-    {
-      "id": "w155591116",
-      "name": "Église Notre-Dame",
-      "names": {
-        "zh": "马尔芒德圣母教堂",
-        "fr": "Église Notre-Dame de Marmande",
-        "hi": "मार्मांद का नोत्र-डैम गिरजाघर",
-        "tr": "Notre-Dame de Marmande Kilisesi"
-      }
-    },
-    {
-      "id": "w155714123",
-      "name": "Musée Albert Marzelles"
-    },
-    {
-      "id": "w155712582",
-      "name": "Gare de Marmande",
-      "wikidata": "Q3096984",
-      "names": {
-        "zh": "马尔芒德站",
-        "fr": "Gare de Marmande",
-        "hi": "मार्मांद रेलवे स्टेशन",
-        "pl": "Gare de Marmande"
-      }
-    },
-    {
-      "id": "w155589063",
-      "name": "Église Saint-Pierre",
-      "names": {
-        "fr": "Église Saint-Pierre de Granon"
-      }
-    },
-    {
-      "id": "w155584649",
-      "name": "Chapelle Saint-Vincent",
-      "names": {
-        "fr": "Chapelle Saint-Vincent de Coussan"
-      }
-    }
+    {"id":"w155591116","name":"Église Notre-Dame","names":{"zh":"马尔芒德圣母教堂","fr":"Église Notre-Dame de Marmande","hi":"मार्मांद का नोत्र-डैम गिरजाघर","tr":"Notre-Dame de Marmande Kilisesi"}},
+    {"id":"w155714123","name":"Musée Albert Marzelles"},
+    {"id":"w155712582","name":"Gare de Marmande","wikidata":"Q3096984","names":{"zh":"马尔芒德站","fr":"Gare de Marmande","hi":"मार्मांद रेलवे स्टेशन","pl":"Gare de Marmande"}},
+    {"id":"w155589063","name":"Église Saint-Pierre","names":{"fr":"Église Saint-Pierre de Granon"}},
+    {"id":"w155584649","name":"Chapelle Saint-Vincent","names":{"fr":"Chapelle Saint-Vincent de Coussan"}}
   ],
   "walk": {
     "at": [
