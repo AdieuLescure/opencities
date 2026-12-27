@@ -79,10 +79,10 @@
   },
   "kind": "city",
   "center": [
-    50.85267,
-    -1.17833
+    50.84548,
+    -1.18473
   ],
-  "reach": 3500,
+  "reach": 2650,
   "population": 111266,
   "populationSource": "https://www.openstreetmap.org/relation/127232",
   "qualifies": "Fareham has about 111,266 people.",
@@ -95,22 +95,22 @@
   "photos": [
     700,
     1610,
-    3675
+    2782
   ],
   "counts": {
-    "mapped": 14662,
-    "drawn": 20876,
-    "sections": 47119,
-    "bridges": 69,
-    "trees": 90000,
-    "mappedTrees": 966,
-    "measured": 20843,
-    "notMeasured": 277,
-    "scanned": 6214,
-    "chimneys": 18083,
-    "guessed": 277
+    "mapped": 9756,
+    "drawn": 15262,
+    "sections": 37293,
+    "bridges": 55,
+    "trees": 77379,
+    "mappedTrees": 706,
+    "measured": 15059,
+    "notMeasured": 203,
+    "scanned": 5506,
+    "chimneys": 13220,
+    "guessed": 203
   },
-  "relief": 74,
+  "relief": 78,
   "built": "2026-12-26",
   "added": "2026-12-26",
   "sources": [
@@ -140,11 +140,32 @@
     }
   ],
   "landmarks": [
-    {"id":"w126915793","name":"Holy Trinity Church","names":{},"wikidata":"Q17533856"},
-    {"id":"w486354191","name":"Cams Hall","names":{},"wikidata":"Q5028791"},
-    {"id":"w486872454","name":"Cams Mill"},
-    {"id":"w360731795","name":"St Peter and St Paul's Church","wikidata":"Q17533751","names":{}},
-    {"id":"w29274573","name":"Civic Tower"}
+    {
+      "id": "w126915793",
+      "name": "Holy Trinity Church",
+      "names": {},
+      "wikidata": "Q17533856"
+    },
+    {
+      "id": "w486354191",
+      "name": "Cams Hall",
+      "names": {},
+      "wikidata": "Q5028791"
+    },
+    {
+      "id": "w486872454",
+      "name": "Cams Mill"
+    },
+    {
+      "id": "w360731795",
+      "name": "St Peter and St Paul's Church",
+      "wikidata": "Q17533751",
+      "names": {}
+    },
+    {
+      "id": "w29274573",
+      "name": "Civic Tower"
+    }
   ],
   "view": {
     "at": [
@@ -161,5 +182,15 @@
       -1.17793
     ],
     "facing": 94
+  },
+  "photoSpots": {
+    "near": [
+      50.85267,
+      -1.17833
+    ],
+    "mid": [
+      50.85267,
+      -1.17833
+    ]
   }
 }
