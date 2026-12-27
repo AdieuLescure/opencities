@@ -1,0 +1,12 @@
+# Lessons from Osaka
+
+- **The moats need finer ground than the rest of the map.** The usual grid has a height every 32 m, so a moat 20 m deep was a soft dip. `site/scripts/art/osaka-ground.mjs` puts a height every 2 m around Osaka Castle, from the government's bare ground. Each moat keeps its own water level, from 3 to 9 m above the sea.
+- **The stone walls are in the open data.** PLATEAU lists them under "other construction", not under buildings: every face of every wall, with its slope. `osaka-walls.mjs` draws them as one model. The ground behind each wall stays low for a few meters, so it can't stick out through the stones, and the model covers that strip.
+- **After `npm run new`, run three things in this order:** `osaka-ground.mjs`, then `osaka.mjs FOLDER`, then `npm run check`. A rebuild takes the fine ground away, and the models stand on it.
+- **The south of the inner moat is dry.** The map's water covers only the wet part, so the dry part is ground here too.
+- **The map had the castle at 27.8 m.** The prefecture gives 52.7 m, 13.3 m of it stone base. The golden fish on the roof stand above that.
+- **A pagoda's measured height leaves out its spire.** Shitenno-ji's is 38 m tall, about 12 m of it spire, as its builder says.
+- **Mappers drew nearly every house.** With 237,000 small houses and room for 44,200 buildings, `joins: true` turns the small ones into blocks.
+- **The aerial photo's seams are just past the edges.** Kyoto's way of coloring the ground, from one clear satellite day, works here too, because both cities are in the same picture.
+- **Signs are left out.** The big signs of Dotonbori and those on Tsutenkaku are trademarks and artworks. Tsutenkaku has plain dark panels where they hang.
+- **Three landmarks north of the river are plain shapes for now:** Umeda Sky Building, Grand Front Osaka and Osaka Station.
