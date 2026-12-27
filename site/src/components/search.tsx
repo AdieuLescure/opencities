@@ -4,6 +4,8 @@ import { useText } from "./text";
 import { type Listed, plain, search, where } from "@/lib/brand";
 import { nearPlaces } from "@/lib/find";
 import { claimed, taken, useClaims } from "./claims";
+import { MostWanted, Wish } from "./wish";
+import { WISHES } from "@/lib/world";
 import { type Find, type Here, type Target, useFinds } from "./finds";
 
 type Row = { key: string; name: string; note: string; go: () => void; build?: boolean };
@@ -34,7 +36,7 @@ export function Search({ places, place, here, onPlace, onFind, onAdd, className 
     return known || q.length < 3 ? rows : [...rows, { key: "build", name: t("search.add", { name: title }), note: t("search.build"), go: () => onAdd(title), build: true }];
   }, [t, query, places, finds, claims, onPlace, onFind, onAdd]);
   const choose = (r?: Row) => { if (!r) return; setQuery(""); setOpen(false); input.current?.blur(); r.go(); };
-  const show = open && rows.length > 0;
+  const show = open && rows.length > 0, missing = rows.some((r) => r.build);
   useEffect(() => { if (show) document.getElementById(`${list}-${at}`)?.scrollIntoView({ block: "nearest" }); }, [show, at, list]);
 
   return (
@@ -52,8 +54,10 @@ export function Search({ places, place, here, onPlace, onFind, onAdd, className 
         className="min-h-11 w-full rounded-lg border border-line bg-surface ps-11 pe-14 text-[17px] placeholder:text-muted focus:bg-page"
       />
       <kbd className="label pointer-events-none absolute top-1/2 end-3 -translate-y-1/2 text-muted max-md:hidden">⌘K</kbd>
-      {show && (
-        <ul id={list} role="listbox" className="absolute inset-x-0 top-full z-40 mt-2 max-h-[70dvh] overflow-y-auto rounded-lg border border-line bg-page p-1.5 shadow-2xl">
+      {(show || (WISHES && open && !query)) && (
+        <div className="absolute inset-x-0 top-full z-40 mt-2 max-h-[70dvh] overflow-y-auto rounded-lg border border-line bg-page p-1.5 shadow-2xl empty:hidden">
+        {!query && <MostWanted most={5} onPick={(name) => { setOpen(false); onAdd(name); }} />}
+        {show && <ul id={list} role="listbox">
           {rows.map((r, i) => (
             <li key={r.key} id={`${list}-${i}`} role="option" aria-selected={i === at} onPointerDown={(e) => { e.preventDefault(); choose(r); }} onPointerMove={() => setAt(i)}
               className={`flex min-h-12 cursor-pointer items-center justify-between gap-4 rounded-lg px-3 py-1.5 ${r.build ? "bg-ink text-page" : i === at ? "bg-surface" : ""}`}>
@@ -61,7 +65,9 @@ export function Search({ places, place, here, onPlace, onFind, onAdd, className 
               <span className={`shrink-0 ${r.build ? "font-semibold" : "label max-w-[65%] truncate text-muted"}`}>{r.note}</span>
             </li>
           ))}
-        </ul>
+        </ul>}
+        {show && missing && <Wish name={query.trim()} />}
+        </div>
       )}
     </div>
   );
