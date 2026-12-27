@@ -255,6 +255,12 @@
       "license": "ODbL-1.0",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm.mjs",
       "used": "Shape of Stockholm City Hall"
+    },
+    {
+      "name": "OpenCities, the Royal Palace in Stockholm drawn in code",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-palace.mjs",
+      "used": "Shape of Royal Palace"
     }
   ]
 }
