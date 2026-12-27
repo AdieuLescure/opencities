@@ -48,7 +48,7 @@
     "recorded": 8,
     "floors": 838,
     "guessed": 2048,
-    "sections": 178,
+    "sections": 177,
     "bridges": 66,
     "trees": 60001,
     "mappedTrees": 1,
@@ -155,6 +155,12 @@
       "license": "CC BY 4.0",
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Where there is farmland, and where wild trees stand"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
     },
     {
       "name": "OpenStreetMap contributors",
