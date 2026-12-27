@@ -137,14 +137,66 @@
       "license": "Copernicus Sentinel data terms",
       "url": "https://dataspace.copernicus.eu",
       "used": "Colors of the ground. Contains modified Copernicus Sentinel data 2022 and 2023"
+    },
+    {
+      "name": "maldoteth",
+      "license": "MIT",
+      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/chichester_cross.py",
+      "used": "Shape of Market Cross"
     }
   ],
   "landmarks": [
-    {"id":"w59317197","name":"Chichester Cathedral","names":{"zh":"奇切斯特大教堂","es":"Catedral de Chichester","fr":"Cathédrale de Chichester","ja":"チチェスター大聖堂","de":"Kathedrale von Chichester","pt":"Catedral de Chichester","it":"Cattedrale di Chichester","pl":"Katedra w Chichester","ru":"Чичестерский собор","he":"קתדרלת צ'יצ'סטר","fi":"Chichesterin tuomiokirkko","tr":"Chichester Katedrali","vi":"Nhà thờ Chichester","th":"มหาวิหารชิชิสเตอร์"}},
-    {"id":"w107291749","name":"Market Cross","names":{"it":"Chichester Cross"}},
-    {"id":"w27364549","name":"Chichester Festival Theatre","names":{"zh":"奇賈斯特節日劇院","ja":"チチェスター・フェスティバル劇場","de":"Chichester Festival Theatre","he":"פסטיבל צ'יצ'סטר לתיאטרון","ar":"مسرح مهرجان تشيتشستر"}},
-    {"id":"w157055522","name":"Pallant House Gallery","names":{"ja":"パラント・ハウス・ギャラリー","he":"גלריית בית פאלאנט"}},
-    {"id":"w109194181","name":"The Novium","names":{}}
+    {
+      "id": "w59317197",
+      "name": "Chichester Cathedral",
+      "names": {
+        "zh": "奇切斯特大教堂",
+        "es": "Catedral de Chichester",
+        "fr": "Cathédrale de Chichester",
+        "ja": "チチェスター大聖堂",
+        "de": "Kathedrale von Chichester",
+        "pt": "Catedral de Chichester",
+        "it": "Cattedrale di Chichester",
+        "pl": "Katedra w Chichester",
+        "ru": "Чичестерский собор",
+        "he": "קתדרלת צ'יצ'סטר",
+        "fi": "Chichesterin tuomiokirkko",
+        "tr": "Chichester Katedrali",
+        "vi": "Nhà thờ Chichester",
+        "th": "มหาวิหารชิชิสเตอร์"
+      }
+    },
+    {
+      "id": "w107291749",
+      "name": "Market Cross",
+      "names": {
+        "it": "Chichester Cross"
+      }
+    },
+    {
+      "id": "w27364549",
+      "name": "Chichester Festival Theatre",
+      "names": {
+        "zh": "奇賈斯特節日劇院",
+        "ja": "チチェスター・フェスティバル劇場",
+        "de": "Chichester Festival Theatre",
+        "he": "פסטיבל צ'יצ'סטר לתיאטרון",
+        "ar": "مسرح مهرجان تشيتشستر"
+      }
+    },
+    {
+      "id": "w157055522",
+      "name": "Pallant House Gallery",
+      "names": {
+        "ja": "パラント・ハウス・ギャラリー",
+        "he": "גלריית בית פאלאנט"
+      }
+    },
+    {
+      "id": "w109194181",
+      "name": "The Novium",
+      "names": {}
+    }
   ],
   "view": {
     "at": [
