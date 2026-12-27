@@ -3,9 +3,10 @@ import { copenhagenWays, crossings, platforms } from "./copenhagen-streets.mjs";
 import { mergeHouses } from "./blocks.mjs";
 import { area, boxOf, inside, insideOf, middle, project, simplify, tidy } from "./geo.mjs";
 import { groundFrom, knownBridges, shapeBridge } from "./bridges.mjs";
-import { readExtract } from "./extract.mjs";
+import { readExtract, wholeWater } from "./extract.mjs";
 // What only some cities ask for is looked up here, so a new option never touches the long lines below.
 import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, mostTreesIn, raisesRails, stonesIn, stonyGraves, treePlacementIn } from "./records.mjs";
+import { roofedIn } from "./records.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
@@ -69,6 +70,7 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
   // One question at a time, as the free service asks.
   if (!extract) for (const parts of questions) answers.push(await overpass(`[out:json][timeout:180][maxsize:1000000000];(${parts.map((q) => `${q}(${box.map((n) => n.toFixed(5)).join(",")});`).join("")});out body geom;`));
   const [buildings, parts, ways, ...ground] = answers;
+  if (extract) ground[0] = await wholeWater(ground[0], (ids) => overpass(`[out:json][timeout:180];relation(id:${ids.join(",")});out body geom;`));
   // Private and service roads, such as the one to a power station, only where a place asks for them. Driveways and the lanes of car parks stay out.
   if (access && !extract) ways.push(...asAccess(await overpass(`[out:json][timeout:180];way["highway"="service"][!"service"][!"tunnel"](${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), ways));
   ground.unshift(paths ? copenhagenWays(ways) : bridgesIn(ways, kind, p));
@@ -345,6 +347,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const buildings = [], parts = [], facts = {}, stadiums = [];
   // What only some cities have: streets with covered walkways, and a satellite's view of the green where no aerial photo shows trees.
   const arcades = arcadesIn(center);
+  const covers = roofedIn(center);
   canopy ??= map.greenery;
   const covered = arcades.length ? arcadesOf([...found.filter((b) => !replaced.has(b.id) && !b.pieces.length && b.ring === b.outer), ...near], map.ground.filter((e) => arcades.includes(e.tags?.name) && ROADS[e.tags.highway]).map((e) => line(e.geometry))) : new Map();
   let group = 0;
@@ -356,7 +359,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (about.name || about.year || about.wikidata) facts[id] = Object.fromEntries(Object.entries(about).filter(([, v]) => v !== undefined));
     // A contributed model stands here instead.
     if (replaced.has(id)) continue;
-    if ((t.building === "stadium" || t.leisure === "stadium") && !hasRoof(t) && !isDome(t) && !isStand(t) && b.size > 8000) { /* The viewer cuts the field out itself, so a stadium mapped as a ring needs only its outside. */ stadiums.push([Math.round(b.how && b.height >= 16 ? b.height : 26), ...b.outer.flat()]); continue; }
+    if ((t.building === "stadium" || t.leisure === "stadium") && !hasRoof(t) && !isDome(t) && !isStand(t) && !covers.includes(id) && b.size > 8000) { /* The viewer cuts the field out itself, so a stadium mapped as a ring needs only its outside. */ stadiums.push([Math.round(b.how && b.height >= 16 ? b.height : 26), ...b.outer.flat()]); continue; }
     let mine = pieces.length ? nearby(box).filter((q) => {
       if (q.used || q.box[0] > box[2] || q.box[2] < box[0] || q.box[1] > box[3] || q.box[3] < box[1]) return false;
       const c = middle(q.ring), pts = q.ring.map(([x, y]) => [x + (c[0] - x) * 0.06, y + (c[1] - y) * 0.06]);
