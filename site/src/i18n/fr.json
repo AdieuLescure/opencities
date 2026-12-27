@@ -5,6 +5,7 @@
   "home.anyone": "Ouvert à tous",
   "home.contribute": "Contribuer",
   "home.use": "Utiliser",
+  "home.new": "Nouveau aujourd’hui : {place}",
   "home.explorers": "personnes ont exploré Villes Ouvertes",
   "home.contributors_one": "<b>{count} personne</b> a contribué",
   "home.contributors_other": "<b>{count} personnes</b> ont contribué",
