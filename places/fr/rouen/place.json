@@ -109,7 +109,7 @@
     "floors": 41,
     "guessed": 1304,
     "sections": 17153,
-    "bridges": 329,
+    "bridges": 330,
     "trees": 55603,
     "mappedTrees": 9912,
     "canopy": 45691
@@ -243,7 +243,7 @@
       "name": "IGN, LiDAR HD",
       "license": "Licence Ouverte 2.0",
       "url": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
-      "used": "Roof profiles of Saint-Ouen, the Aître Saint-Maclou and Sainte-Jeanne-d’Arc, and heights of Bonsecours and the Archives tower"
+      "used": "Roof profiles of Saint-Ouen, the Aître Saint-Maclou and Sainte-Jeanne-d’Arc, heights of Bonsecours and the Archives tower, and profiles of the seven Seine crossings"
     },
     {
       "name": "IGN, LiDAR HD 0561-6930",
