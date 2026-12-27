@@ -238,7 +238,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 ## Claude reads every pull request
 
-A job on GitHub lets Claude read each new version and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page.
+Every ten minutes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page.
 
 - **Small changes to one place** go live by themselves only when it passes
 - **For everything else it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on

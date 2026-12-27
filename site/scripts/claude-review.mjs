@@ -1,6 +1,7 @@
 // Lets Claude read a pull request, and writes what it found as a check named "claude-review" and as one comment. The rules are in .github/claude-review.md.
 //   node site/scripts/claude-review.mjs 663 --look   says which kind it is and what it would send, without asking Claude
-//   node site/scripts/claude-review.mjs 663          does it. Only the job in .github/workflows/claude-review.yml runs this
+//   node site/scripts/claude-review.mjs --new --look  lists the versions that no review has read yet
+//   node site/scripts/claude-review.mjs 663          does it, and --new does it for all of those. Only the job in .github/workflows/claude-review.yml runs this
 // Claude gets no tools and nothing from a pull request ever runs here, so a trick in a pull request can at most change this one answer.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -63,6 +64,34 @@ export function resultOf(answer, unread) {
   return { state: "success", says: "Claude found nothing to stop it" };
 }
 
+/** Reviews began here. What was pushed earlier is read only when somebody types its number. */
+const SINCE = "2026-12-27T23:29:00Z", ROUND = 10;
+/** The pull requests whose newest version still needs a review, the longest waiting first. A review that has said "reading" for half an hour was cut off. */
+export function waiting(pulls, now = Date.now()) {
+  const since = (p) => [p.createdAt, p.commits.nodes[0]?.commit.checkSuites.nodes[0]?.createdAt, p.timelineItems.nodes[0]?.createdAt].filter(Boolean).sort().at(-1);
+  return pulls.filter((p) => {
+    const seen = p.commits.nodes[0]?.commit.status?.contexts.find((c) => c.context === CONTEXT);
+    return !p.isDraft && since(p) >= SINCE && (!seen || (seen.state === "PENDING" && now - Date.parse(seen.createdAt) > 30 * 60_000));
+  }).sort((a, b) => since(a).localeCompare(since(b))).map((p) => p.number);
+}
+async function allOpen() {
+  const [owner, name] = REPO.split("/"), pulls = [];
+  for (let after = null; ;) {
+    const query = `query($after:String){repository(owner:"${owner}",name:"${name}"){pullRequests(first:50,after:$after,states:OPEN){pageInfo{hasNextPage endCursor} nodes{number isDraft createdAt timelineItems(last:1,itemTypes:READY_FOR_REVIEW_EVENT){nodes{... on ReadyForReviewEvent{createdAt}}} commits(last:1){nodes{commit{status{contexts{context state createdAt}} checkSuites(first:1){nodes{createdAt}}}}}}}}}`;
+    const { nodes, pageInfo } = JSON.parse(await must("gh", ["api", "graphql", "-f", `query=${query}`, ...(after ? ["-f", `after=${after}`] : [])])).data.repository.pullRequests;
+    pulls.push(...nodes);
+    if (!pageInfo.hasNextPage) return pulls;
+    after = pageInfo.endCursor;
+  }
+}
+async function everyNew(look) {
+  const numbers = waiting(await allOpen());
+  console.log(numbers.length ? `To read: ${numbers.map((n) => `#${n}`).join(" ")}` : "Every new version has been read");
+  if (look) return;
+  // One that fails doesn't stop the others.
+  for (const n of numbers.slice(0, ROUND)) try { await main(String(n), false); } catch (e) { console.error(`#${n}: ${e.message}`); process.exitCode = 1; }
+}
+
 export async function askClaude(kind, rules, text) {
   const { default: Anthropic } = await import(process.env.ANTHROPIC_SDK ? pathToFileURL(process.env.ANTHROPIC_SDK).href : "@anthropic-ai/sdk");
   const { model, effort } = MODELS[kind], haiku = model.includes("haiku");
@@ -107,4 +136,4 @@ async function main(number, look) {
   await status(state, says);
   console.log(`#${number} ${kind}: ${says}`);
 }
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await main(process.argv[2], process.argv.includes("--look"));
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await (process.argv.includes("--new") ? everyNew(process.argv.includes("--look")) : main(process.argv[2], process.argv.includes("--look")));
