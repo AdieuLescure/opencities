@@ -36,6 +36,9 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** Whether tall trees lean over this city's homes, and its scan doesn't tell them from roofs. */
 export const isWooded = (center) => Boolean(cityAt(center)?.wooded);
 
+/** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
+export const palmsIn = (center) => cityAt(center)?.palms ?? null;
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
