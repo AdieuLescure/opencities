@@ -151,6 +151,18 @@ test("a bridge's measured heights carry the map's road, and its own piers replac
   assert.ok(lay({ held }).length > 0 && lay({ held }).every((x) => x >= 149));
 });
 
+test("a road that the map leaves flat on the water is raised onto a wharf", () => {
+  // The wharf bends halfway, and the map doesn't say that its road is a bridge.
+  const line = [[0, 0], [300, 0], [300, -200]], road = { height: 7, width: 20, raised: true, ends: [at(0, 0), at(300, -200)], along: line.map(([x, y], i) => [...at(x, y), 5 + i]) }, models = [{ road }];
+  const way = (points) => ({ type: "way", tags: { highway: "service" }, nodes: points.map(String), geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
+  const ways = [way([[-400, 0], [0, 0]]), way(line), way([[-400, 300], [400, 300]])];
+  const solve = (all) => { const s = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), wet: ([x]) => x > 20, known: knownBridges(roadsOver(all), p), seen: heightsAlong(all, p) }); return (x, y) => { const v = s.V.map((q, i) => [Math.hypot(q.x - x, q.y - y), i]).sort((a, b) => a[0] - b[0])[0][1]; return s.h[v]; }; };
+  const up = solve(models);
+  assert.ok(Math.abs(up(300, 0) - 6) < 0.3 && Math.abs(up(300, -100) - 6.5) < 0.3, `${up(300, 0)}, ${up(300, -100)}`);
+  assert.ok(up(400, 300) < 0.1 && up(-400, 0) < 0.1);
+  assert.ok(solve([{ road: { ...road, raised: undefined } }])(300, 0) < 0.1, "only when the model asks for it");
+});
+
 test("trees that fill a park evenly stay off a model's low terrace", () => {
   const ring = [[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]].map(([e, n]) => { const [lat, lon] = at(e, n); return { lat, lon }; });
   const wood = { type: "way", id: 9, tags: { natural: "wood" }, geometry: ring }, spot = at(0, 0);

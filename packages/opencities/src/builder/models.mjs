@@ -17,8 +17,8 @@ export function coverOf(m, center, paved = false, low = 40) {
   return Object.assign((q) => tops.some((t) => inside(q, t)), { box: boxOf(tops.flat()) });
 }
 
-/** A model of a bridge says how high its road is and where it ends, so the map's own road runs level across it. */
-export const roadsOver = (models) => models.filter((m) => m.road && !m.road.along).map(({ road }) => ({ whole: true, deck: road.height, width: road.width, towers: road.ends.map((at) => ({ at })) }));
+/** A model of a bridge says how high its road is and where it ends, so the map's own road runs level across it. One that brings its measured line along needs this only when it is `raised`: the map doesn't say that the road is a bridge, as on a wharf. */
+export const roadsOver = (models) => models.filter((m) => m.road && (!m.road.along || m.road.raised)).map(({ road }) => ({ whole: true, deck: road.height, width: road.width, towers: road.ends.map((at) => ({ at })), along: road.raised && road.along }));
 
 /** Runs `found` on the pieces of the measured lines under a point in meters from the map's center, for the models of bridges that bring one along. Only a point within the bridge's own width counts, so a road beside it is left alone. */
 const onLines = (models, p, found) => {

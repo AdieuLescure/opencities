@@ -30,6 +30,9 @@ export const groundStep = (center) => cityAt(center)?.step ?? null;
 /** Whether raised railways are drawn as well as raised roads. */
 export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 
+/** Whether tall trees lean over this city's homes, and its scan doesn't tell them from roofs. */
+export const isWooded = (center) => Boolean(cityAt(center)?.wooded);
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
