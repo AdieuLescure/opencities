@@ -469,7 +469,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         }}
         onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)} />
       {/* Above the credit in the corner, which stays. */}
-      <div className="absolute right-3 bottom-12 z-30 flex gap-2">
+      <div className="absolute right-3 bottom-12 z-30 flex gap-2 max-lg:bottom-16">
         <button onClick={turnView} title="V" className={round}><Icon path={EYE} />{t("walk.view")}</button>
         <button onClick={() => void save()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.save")}</button>
       </div>
