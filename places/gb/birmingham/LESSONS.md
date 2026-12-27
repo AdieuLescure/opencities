@@ -1,0 +1,16 @@
+# Lessons from Birmingham
+
+- **How to build it again.** Get the extract from [BBBike](https://download.bbbike.org/osm/bbbike/Birmingham/) into `.cache/`, then:
+
+  ```sh
+  npm run new -- "Birmingham, England" --at "52.4755,-1.9070" --reach 5500 --most 44200 --extract .cache/Birmingham.osm.pbf
+  ```
+
+  This resets `osm` in `place.json`. Set it back to `relation/162378` and run `npm run border -- places/gb/birmingham`. Then run these in `site/scripts/art/`, each with `places/gb/birmingham`: `villa-park.mjs`, `aston-webb.mjs`, `birmingham-civic.mjs`, `st-philips.mjs` and `birmingham-sections.mjs`. The last one writes `buildings/*.json`, except the one of Spaghetti Junction, so change the script and not those files.
+- **Spaghetti Junction needs measured roads.** With usual heights its highest road was 5 to 10 m too low, and the levels were too close together to tell apart. `decks` in `builder/cities/gb-birmingham.mjs` reads every raised road from the laser scan. After that, 86% of the spots along them were within 1.5 m of the scan, and 30% before.
+- **Two scans.** The 2022 composite shows the center as it was in about 2020. The Environment Agency flew the square SP0585 again in March 2024, so roofs, roads and trees there come from that point cloud. Many towers around Broad Street are newer than both.
+- **Heights on the map that are wrong.** Thousands were estimated from old aerial photos or from an older scan, and OpenStreetMap says so in `source` and `source:height`. `builder/cities/gb-birmingham.mjs` leaves those out before it reads the scan. Six more, in `WRONG`, were half or twice the real height.
+- **A tower beside its outline.** The Mercian, Snow Hill Wharf and Exchange Square stand several meters away from where the map draws them. Their sections follow the scan.
+- **New Street station is two buildings on the map,** one inside the other: the station (`w371625591`) and Grand Central above it (`r5536524`). A shape for only one of them stays hidden behind the other.
+- **Estimated:** the waves in the station's steel are left out, and the size and number of Selfridges' discs, the fronts of the Bullring, and colors come from photos by eye. Villa Park is drawn with the North Stand that was there before its rebuilding began in 2026.
+- **Ideas left:** St Martin's Church, the Cube, the seats at Edgbaston and St Andrew's, and the canals' locks and bridges at Gas Street.

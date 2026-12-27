@@ -167,7 +167,13 @@ export async function englandRoofs(buildings, box, { center, drawn = [], say = (
 /** How high raised roads and railways stand, for `decks` in a city's file. The answer takes meters east and north of the center and the height that was expected there, and gives meters above `low`, which is the map's zero above the sea. It is null where the scan shows no bridge, such as one that is newer. */
 export async function englandDecks(box, { center, low, say = () => {}, flown } = {}) {
   say("Reading the heights of raised roads from the Environment Agency's laser scan...");
-  const { half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half, flown)]), n = last.n;
+  const { half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half, flown)]);
+  return decksIn(ground, last, { half, low });
+}
+
+/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. */
+export function decksIn(ground, last, { half, low }) {
+  const n = last.n;
   return (east, north, expected) => {
     const c = Math.floor(east + half), r = Math.floor(half - north), seen = [], under = ground.up[r * n + c];
     if (!(c > 2 && r > 2 && c < n - 2 && r < n - 2) || under === EMPTY) return null;

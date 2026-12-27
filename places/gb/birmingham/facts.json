@@ -1,7 +1,7 @@
 {
 "w17272404":{"name":"Birmingham Moor Street","year":"1909","architect":"Walter Young Armstrong","use":"train_station","wikidata":"Q800533"},
-"w17273169":{"year":"2001","architect":"Future Systems","use":"retail"},
-"w17504663":{"name":"Cathedral Church of Saint Philip","year":"1715","architect":"Thomas Archer","use":"church","website":"https://www.birminghamcathedral.com/","wikidata":"Q751081","height":41.5},
+"w17273169":{"name":"Selfridges Building","year":"2001","architect":"Future Systems","use":"retail"},
+"w17504663":{"name":"St Philip's Cathedral","year":"1715","architect":"Thomas Archer","use":"church","website":"https://www.birminghamcathedral.com/","wikidata":"Q751081","height":41.5},
 "w19375924":{"name":"SCC Building 7","height":8.8,"use":"warehouse"},
 "w19376092":{"name":"SCC Cole Valley 1","height":10.2,"use":"warehouse"},
 "w19787067":{"name":"Mereway","height":10.9,"use":"industrial"},
@@ -6243,5 +6243,6 @@
 "r20260889":{"name":"Poundland","height":13.8,"use":"retail"},
 "r21022866":{"name":"Edgwood Court Retirement Housing","height":3.2,"use":"apartments","website":"https://www.anchor.org.uk/our-properties/edgwood-court-birmingham"},
 "r21251958":{"height":10.6,"year":"1830","use":"office","wikidata":"Q26506191;Q26340369"},
-"w23136743":{"name":"Villa Park"}
+"w23136743":{"name":"Villa Park"},
+"n205704":{"name":"Spaghetti Junction","wikidata":"Q986428"}
 }

@@ -149,5 +149,142 @@
       "notice": "© Environment Agency copyright and/or database right 2022 and 2024. All rights reserved.",
       "used": "Positions and heights of trees"
     }
-  ]
+  ],
+  "landmarks": [
+    {
+      "id": "w17273169",
+      "name": "Selfridges Building",
+      "wikidata": "Q7448350",
+      "names": {
+        "es": "Edificio Selfridges",
+        "ru": "Селфриджес Билдинг"
+      }
+    },
+    {
+      "id": "w195934961",
+      "name": "Library of Birmingham",
+      "names": {
+        "zh": "伯明翰图书馆",
+        "es": "Biblioteca de Birmingham",
+        "fr": "Bibliothèque de Birmingham",
+        "ja": "バーミンガム公共図書館",
+        "de": "Library of Birmingham",
+        "pt": "Biblioteca de Birmingham",
+        "it": "Biblioteca di Birmingham",
+        "ru": "Бирмингемская библиотека",
+        "ar": "مكتبة برمنغهام",
+        "id": "Perpustakaan Birmingham",
+        "tr": "Birmingham Kütüphanesi"
+      }
+    },
+    {
+      "id": "n205704",
+      "name": "Spaghetti Junction",
+      "wikidata": "Q986428",
+      "shape": [
+        {
+          "ends": [
+            [
+              52.51372,
+              -1.86705
+            ],
+            [
+              52.511025,
+              -1.86491
+            ]
+          ],
+          "width": 44,
+          "low": 18,
+          "high": 29
+        },
+        {
+          "ends": [
+            [
+              52.511025,
+              -1.86491
+            ],
+            [
+              52.508375,
+              -1.859006
+            ]
+          ],
+          "width": 44,
+          "low": 22,
+          "high": 32
+        },
+        {
+          "ends": [
+            [
+              52.51175,
+              -1.8643
+            ],
+            [
+              52.5099,
+              -1.86698
+            ]
+          ],
+          "width": 16,
+          "low": 24,
+          "high": 39
+        }
+      ],
+      "names": {
+        "zh": "格瑞夫里山立交桥",
+        "de": "Gravelly Hill Interchange",
+        "it": "Gravelly Hills Interchange",
+        "pl": "Węzeł autostradowy Gravelly Hill"
+      }
+    },
+    {
+      "id": "w23136743",
+      "name": "Villa Park",
+      "wikidata": "Q175339",
+      "names": {
+        "zh": "維拉公園球場",
+        "es": "Villa Park",
+        "fr": "Villa Park",
+        "ja": "ヴィラ・パーク",
+        "de": "Villa Park",
+        "pt": "Villa Park",
+        "it": "Villa Park",
+        "ko": "빌라 파크",
+        "pl": "Villa Park",
+        "ru": "Вилла Парк",
+        "he": "וילה פארק",
+        "fi": "Villa Park",
+        "ar": "ملعب فيلا بارك",
+        "id": "Villa Park",
+        "tr": "Villa Park",
+        "vi": "Sân vận động Villa Park",
+        "th": "วิลลาพาร์ก"
+      }
+    },
+    {
+      "id": "w31004483",
+      "name": "Old Joe",
+      "names": {
+        "zh": "约瑟夫·钱柏林钟塔",
+        "ja": "チェンバレン記念時計塔",
+        "he": "מגדל השעון לזכר ג'וזף צ'מברלין",
+        "ar": "برج ساعة جوزيف تشامبرلين التذكاري"
+      }
+    }
+  ],
+  "view": {
+    "at": [
+      52.4783,
+      -1.8932
+    ],
+    "facing": 240,
+    "distance": 330,
+    "rise": 0.24
+  },
+  "walk": {
+    "at": [
+      52.47935,
+      -1.9028
+    ],
+    "facing": 335,
+    "rise": -0.05
+  }
 }
