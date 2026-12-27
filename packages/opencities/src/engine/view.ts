@@ -1,4 +1,5 @@
 import { meaning } from "./gesture.ts";
+import { sunFlare } from "./flare.ts";
 import { carVertex } from "./shaders.ts";
 import { vehicleFrame, type VehiclePose } from "./vehicle.ts";
 import * as THREE from "three";
@@ -19,6 +20,8 @@ import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/
 import type { explorer, Passing, StreetLoading } from "./explore/index.ts";
 import type { PaintName, Way } from "./explore/kit.ts";
 import type { Shop, ShopCard, ShopFile } from "./explore/shops.ts";
+import type { Interior } from "./interior.ts";
+import type { RoomFile } from "./room.ts";
 import type { SmallMap } from "./explore/map.ts";
 import type { wear } from "./explore/vr.ts";
 import { highestOf } from "./hills.ts";
@@ -272,7 +275,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (gone()) { disposeRenderer(); life.signal.throwIfAborted(); }
   const from = (a: [number, number]): [number, number] => { const [x, y] = flatten(place.center)(a); return [x / 2, y / 2]; }, { near, mid } = place.photoSpots ?? {};
   const taken = { ...(near && { near: from(near) }), ...(mid && { mid: from(mid) }) }, looked = [near, mid, place.view?.at, place.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([x, y]): [number, number] => [x, -y]);
-  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
+  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), blossoms: place.blossoms, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
   const city = await buildCity(data, STYLES[place.style] ?? STYLES.city, extras, breath).catch((error) => {
     disposeRenderer(); throw error;
   });
@@ -710,6 +713,9 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   };
   /** Waits for the next picture, to save it. */
   let shot: ((picture: Blob | null) => void) | null = null;
+  /** The inside of a building, while the person is in one. The city waits where they left it. */
+  let inside: Interior | null = null, entry = 0;
+  const comeOut = () => { entry++; inside?.leave(); inside = null; };
   /** The picture on the screen, with the credit that the map licenses require. It must be read right after it is drawn. */
   const keep = (done: (picture: Blob | null) => void) => {
     const out = document.createElement("canvas"), c = out.getContext("2d");
@@ -729,10 +735,21 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     lines.forEach((l, i) => c.fillText(l, out.width - pad, out.height - tall + pad / 2 + i * size * 1.4));
     out.toBlob(done, "image/jpeg", 0.92);
   };
+  const flare = sunFlare(renderer, city.pictures.uniforms);
   const draw = (now: number) => {
     frame = 0;
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
     before = now;
+    if (inside) {
+      // The room follows the city's time of day, also when it changes while someone is inside.
+      city.settle(still ? 1 : Math.min(1, dt * 2.6));
+      inside.step(dt);
+      renderer.render(inside.scene, inside.camera);
+      for (const t of tags) t.node.style.visibility = "hidden";
+      if (shot) { const done = shot; shot = null; keep(done); }
+      if (visible && !resting && !frame && !gone()) frame = requestAnimationFrame(draw);
+      return;
+    }
     for (const k of ["angle", "rise", "distance", "x", "z"] as const) cam[k] += (goal[k] - cam[k]) * follow;
     if (framed && goal.distance > framed.distance * 1.4) framed = null;
     aloft += ((framed?.aloft ?? up) - aloft) * follow * 0.3;
@@ -776,6 +793,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value);
     } else renderer.render(city.scene, camera);
     city.finish(renderer);
+    flare.draw(camera, city.sun(), dt, still, wake);
     if (shot) { const done = shot; shot = null; keep(done); }
     // A picture of the city, without names over it.
     if (person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
@@ -1087,6 +1105,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     held.clear();
     coming?.stop();
     takeOff();
+    comeOut();
     person?.leave();
     vehicle?.remove();
     cancelAnimationFrame(frame);
@@ -1100,6 +1119,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     edge.material.dispose();
     close?.dispose();
     next?.dispose();
+    flare.dispose();
     city.pictures.dispose(renderer);
     city.dispose();
     disposeRenderer();
@@ -1346,6 +1366,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
     time(t: Time) { city.setTime(t); next?.setTime(t); wake(); },
     weather(w: "rain" | "snow" | null) { city.setWeather(w); next?.setWeather(w); wake(); },
+    /** Brings out the cherry blossoms, or puts them away. Null follows the calendar, as when a place opens. */
+    bloom(on: boolean | null) { city.setBloom(on); next?.setBloom(on); wake(); },
     /** Draw an externally simulated vehicle. The caller supplies every position and decides when to move. */
     async attachVehicle(url: string, mountRoad: (scene: THREE.Scene, center: [number, number]) => () => void) {
       if (gone() || vehicle || loadingVehicle || person || enteringStreet) throw new Error("A street view is already in use.");
@@ -1529,6 +1551,27 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     },
     /** The person roaming here, if there is one. */
     walker: () => person,
+    /** The building whose door the person is near, if it can be gone into. */
+    door() {
+      if (!person || inside || worn || gone()) return null;
+      const { x, z } = person.at;
+      return place.interiors?.find((d) => { const [e, n] = flat(d.door); return Math.hypot(e / 2 - x, -n / 2 - z) < d.reach; }) ?? null;
+    },
+    /** Takes the person inside a building. It gives null when they left the street, or came out again, before it had loaded. */
+    async enter(building: string, folderOfPeople: string, avatar: string) {
+      if (!person || inside || worn || gone()) return null;
+      const turn = ++entry, who = person, wanted = () => turn === entry && person === who && !gone();
+      const [{ interiorOf }, room] = await Promise.all([import("./interior.ts"), get<RoomFile>(`interiors/${building}.json`)]);
+      if (!wanted()) return null;
+      const made = await interiorOf(room, `${folder}/interiors/${room.model}`, folderOfPeople, avatar, renderer, city.light);
+      if (!wanted() || worn) { made.leave(); return null; }
+      who.held.clear(); who.push(0, 0); who.dive(false);
+      inside = made;
+      wake();
+      return made;
+    },
+    /** Back to the street, at the spot they went in from. */
+    exit() { comeOut(); wake(); },
     /** What other people at this map see of the person: where they are on Earth, and how they get around. */
     presence(): Presence | null {
       const p = this.pass();
@@ -1572,6 +1615,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       collisionSolids = [];
       Object.assign(goal, { x: person.at.x, z: person.at.z });
       takeOff();
+      comeOut();
       person.leave(); person = null;
       city.close(false);
       resize(); wake();
