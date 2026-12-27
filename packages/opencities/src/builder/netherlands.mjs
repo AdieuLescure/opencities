@@ -178,6 +178,9 @@ export function above(top, ground, n, CELL = 32) {
 /** A roof's color from its mean in the photo. The photo is a little green in the shade and moss grows on flat roofs, so only a clear blue-green is copper. */
 export function colorOf([r, g, b]) { const copper = g > r * 1.18 && b > r * 1.08, m = (r + g + b) / 3; return paintOf(!copper && g > r * 1.06 ? [m, m, m] : [r, g, b]); }
 
+/** The gray of a roof that the map calls tiled or copper, from its color in the photo, or null when that is clay after all. `sure` says someone looked and saw no clay or copper there. */
+export function grayOf(seen, sure = false) { const other = /^#(7d4a3a|94553f|a65f45|b56b4e|6f9484|86aa98)$/.test(seen); return !seen || (other && !sure) ? null : other ? "#565a5e" : seen; }
+
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make()); return kept.get(key); };
 const halfOfBox = ([s, , n]) => Math.ceil(((n - s) * METERS) / 2) + 20, centerOf = ([s, w, n, e]) => [(s + n) / 2, (w + e) / 2].map((v) => Math.round(v * 1e6) / 1e6);
 /** What stands above the ground around a center, on a square meter grid. */
@@ -201,16 +204,26 @@ export async function dutchTrees(box, { most = 38000 } = {}) {
   return tops.filter((t) => t.lot < share(t, by)).map(({ x, y, tall }) => ({ lat: center[0] + y / METERS, lon: center[1] + x / kx, tall, scanned: true }));
 }
 
+/** How far the roof of a boat stands above `water`, in meters, or null when the scan saw none there, or a tree over it. `spots` are decimeters above the sea. The water is the same for every boat of a town, because the ground beside a canal is the quay. */
+export function boatOf(spots, water) {
+  const seen = spots.filter((v) => v !== EMPTY).sort((a, b) => a - b), v = seen[seen.length >> 1] / 10 - water;
+  return seen.length > spots.length * 0.4 && v >= 1 && v <= 6 ? v : null;
+}
+/** Takes off the year 1005, which mappers copied from the register. It stands for a year nobody knows: hundreds of buildings have it, even a zoo's butterfly house. */
+export function forgetYear(t) { if (t.start_date === "1005") delete t.start_date; return t; }
+/** Usual colors of houseboats, because no source records them: dark timber, gray, white and green. */
+const HULLS = ["#5a4a3e", "#74787a", "#d9d6cc", "#474c50", "#566256", "#8b7a66"];
+
 /** Whether a height on the map came from 3DBAG or its scan already. */
 const same = (t) => /3dbag|ahn/i.test(`${t["source:height"] ?? ""} ${t["height:source"] ?? ""}`);
 
 /**
  * Gives every building its measured roof, for `roofs` in a city's file: by its number in the register, or else by where it stands. A building that steps by 3 m or more is drawn in its levels, each with a roof of its own: within `near` meters of a spot in `focus`, or when it is large.
- * Churches also get the towers and spires that the scan saw.
+ * `gray` lists buildings whose copper on the map is gray in the photo. `water` is how high the canals stand above the sea, to measure the boats in them. Churches also get the towers and spires that the scan saw.
  */
-export async function dutchRoofs(buildings, box, { center, drawn = [], say = () => {}, focus = [], near = 0, large = 500, wall } = {}) {
+export async function dutchRoofs(buildings, box, { center, drawn = [], say = () => {}, focus = [], near = 0, large = 500, wall, water = 0, gray = [] } = {}) {
   const known = await dutchBuildings(box, say), byNumber = new Map(known.map((q) => [q.id, q])), { to, from } = project(center), half = halfOfBox(box), n = half * 2;
-  const photo = await photoGrid(center, half, false), up = await standing(centerOf(box), half);
+  const photo = await photoGrid(center, half, false), up = await standing(centerOf(box), half), bare = await heights("dsm", centerOf(box), half);
   // Roof planes by where they stand, for buildings without a number.
   const CELL = 40, grid = new Map(), local = (q) => { const [lon, lat] = fromGrid(q); return to({ lat, lon }); };
   for (const b of known) for (const p of b.levels) { const c = middle(p.ring), k = `${Math.floor(c[0] / CELL)},${Math.floor(c[1] / CELL)}`; (grid.get(k) ?? grid.set(k, []).get(k)).push([b, p]); }
@@ -220,12 +233,27 @@ export async function dutchRoofs(buildings, box, { center, drawn = [], say = () 
   // Buildings that the map already draws in sections keep those.
   const parts = new Map();
   for (const p of drawn) for (const line of linesOf(p)) { const at = line.filter(Boolean).map(to); if (at.length) { const q = middle(at), k = `${Math.floor(q[0] / 100)},${Math.floor(q[1] / 100)}`; (parts.get(k) ?? parts.set(k, []).get(k)).push(q); } }
+  // Mappers write "roof_tiles" for slate too, which would turn a gray church orange. Where the photo shows no clay, its own color wins.
+  const slates = buildings.filter((b) => gray.includes(b.type[0] + b.id)).map((b) => linesOf(b).map((l) => l.filter(Boolean).map(to))).flat(), repainted = new Set();
+  for (const p of drawn) {
+    const t = p.tags ?? {}, ring = tidy(linesOf(p)[0]?.filter(Boolean).map(to) ?? []);
+    if (!ring || t["roof:colour"] || !/^(roof_tiles|tiles|copper)$/.test(t["roof:material"])) continue;
+    const listed = slates.some((r) => inside(middle(ring), r)), seen = t["roof:material"] !== "copper" || listed ? paint(spotsIn(ring)) : "";
+    const color = grayOf(seen, listed);
+    if (color) { t["roof:colour"] = color; repainted.add(p); }
+    // A spire can be mapped as copper all the way down.
+    if (color && listed && t["building:material"] === "copper") t["building:colour"] ??= color;
+  }
+  if (repainted.size) say(`${repainted.size} sections that the map calls tiled or copper are gray in the photo.`);
   const sectioned = (ring) => { const [a, b, c, d] = boxOf(ring).map((v) => Math.floor(v / 100)); for (let i = a; i <= c; i++) for (let j = b; j <= d; j++) if (parts.get(`${i},${j}`)?.some((q) => inside(q, ring))) return true; return false; };
   const spots = focus.map(([lat, lon]) => to({ lat, lon })), close = (q) => spots.some((s) => Math.hypot(q[0] - s[0], q[1] - s[1]) < near * 2);
   const sections = [], differ = [], corrected = [], section = (b, k, ring, tags) => sections.push({ type: "way", id: b.id * 100 + k, tags: { "building:part": "yes", ...tags }, geometry: [...ring, ring[0]].map(from) });
+  for (const b of buildings) forgetYear(b.tags ?? {});
+  const afloat = [];
   let added = 0, matched = 0, stepped = 0;
   for (const b of buildings) {
     const t = (b.tags ??= {}), ring = linesOf(b).map((l) => tidy(l.filter(Boolean).map(to))).filter(Boolean).sort((p, q) => area(q) - area(p))[0];
+    if (ring && /^(boat|houseboat|ship)$/.test(t.building)) { afloat.push([b, boatOf(spotsIn(ring).map(([c, r]) => bare[r * n + c]), water)]); continue; }
     if (!ring || /^(roof|carport|bridge|houseboat|static_caravan|greenhouse)$/.test(t.building)) continue;
     const c = middle(ring), { lat, lon } = from(c), covers = (q) => q && q.planes.reduce((s, p) => s + p.size, 0) > area(ring) * 0.4, number = byNumber.get(String(t["ref:bag"] ?? "").padStart(16, "0")), whole = [number, under(toGrid([lon, lat]))].find(covers);
     // A number can be on the wrong building, or stand for one piece of it.
@@ -271,6 +299,10 @@ export async function dutchRoofs(buildings, box, { center, drawn = [], say = () 
       section(b, k++, [0, 1, 2, 3].map((i) => { const a = turn + ((i + 0.5) / 4) * 2 * Math.PI; return [Math.round(x + Math.cos(a) * far), Math.round(y + Math.sin(a) * far)]; }), { height: s.top.toFixed(1), min_height: Math.max(0, roof.top - roof.rise - 1).toFixed(1), ...(s.shape !== "flat" && { "roof:shape": s.shape, "roof:height": s.rise.toFixed(1) }), "roof:colour": paint(s.spots) });
     }
   }
+  // Boats lie low. The ones that the scan missed, or that have sailed since, are as high as the middle one.
+  const highs = afloat.map(([, v]) => v).filter(Boolean).sort((a, b) => a - b), usual = highs[highs.length >> 1] ?? 3;
+  for (const [{ id, tags: t }, v] of afloat) { if (same(t) || !(parseFloat(t.height) > 0)) t.height = (v ?? usual).toFixed(1); t["building:colour"] ??= HULLS[id % HULLS.length]; }
+  if (afloat.length) say(`${afloat.length} boats, ${highs.length} of them measured, ${usual.toFixed(1)} m high in the middle.`);
   say(`${matched} of ${buildings.length} buildings are in 3DBAG, and ${stepped} are drawn in their levels.`);
   if (corrected.length) say(`${corrected.length} heights on the map were far too low, and the scan's are used instead: ${corrected.slice(0, 40).join(", ")}`);
   if (differ.length) say(`${differ.length} heights on the map are far from the scan's, so check these by hand: ${differ.sort((a, b) => b[0] - a[0]).slice(0, 40).map(([, d]) => d).join(", ")}`);

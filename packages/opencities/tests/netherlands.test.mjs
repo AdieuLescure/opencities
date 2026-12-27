@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { above, colorOf, fromGrid, partOf, readTile, roofOf, toGrid } from "../src/builder/netherlands.mjs";
+import { above, boatOf, colorOf, forgetYear, grayOf, fromGrid, partOf, readTile, roofOf, toGrid } from "../src/builder/netherlands.mjs";
 
 test("the national grid is where the survey says it is", () => {
   // The Westertoren is a point of the national network: 120700.723 east, 487525.501 north.
@@ -75,4 +75,25 @@ test("a mossy or shaded roof isn't painted as copper", () => {
   assert.equal(colorOf([100, 112, 104]), colorOf([105, 105, 106]));
   assert.notEqual(colorOf([90, 125, 112]), colorOf([109, 109, 109]));
   assert.notEqual(colorOf([150, 95, 75]), colorOf([107, 107, 107]));
+});
+
+test("a boat is measured from the water, and not where the scan saw none or a tree", () => {
+  const EMPTY = -32768;
+  assert.equal(boatOf([20, 22, 24, 21, EMPTY], -0.4), 2.6);
+  assert.equal(boatOf([20, EMPTY, EMPTY, EMPTY], -0.4), null);
+  assert.equal(boatOf([90, 95, 99], -0.4), null);
+  assert.equal(boatOf([], -0.4), null);
+});
+
+test("slate that the map calls tiles is gray, and real tiles stay red", () => {
+  assert.equal(grayOf("#878989"), "#878989");
+  assert.equal(grayOf("#a65f45"), null);
+  assert.equal(grayOf("#86aa98"), null);
+  assert.equal(grayOf("#86aa98", true), "#565a5e");
+  assert.equal(grayOf(""), null);
+});
+
+test("the register's year for an unknown one is not a fact", () => {
+  assert.deepEqual(forgetYear({ building: "yes", start_date: "1005" }), { building: "yes" });
+  assert.deepEqual(forgetYear({ start_date: "1671" }), { start_date: "1671" });
 });
