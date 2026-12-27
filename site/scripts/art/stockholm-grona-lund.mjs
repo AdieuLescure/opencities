@@ -3,6 +3,7 @@
 // The rides are recent, so they are drawn simply. Jetline closed in 2023 and isn't drawn.
 // Run with: node site/scripts/art/stockholm-grona-lund.mjs. Run it after npm run new.
 import { kit, more } from "./stockholm-kit.mjs";
+import { shape } from "./tools.mjs";
 
 const { PI, cos, sin, hypot, max, round } = Math, SELF = "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-grona-lund.mjs";
 const WHITE = "paint #e9e8e2", GREYS = "metal #a9adb0", IRON = "metal #2f3133", GOLD = "gold #c79b45", BULB = "lamp #ffe2a0", RED = "paint #b23a30", CREAM = "paint #efe3c6", TURQ = "paint #2f9fab", BROWN = "wood #6a4636", DECK = "wood #7d6a58";
@@ -66,9 +67,12 @@ function pipe(m, p, w, aside = 0, down = 0) {
   s.skin(m, [...rings, rings[0]], { cap: false });
 }
 const across = (p, i) => { const n = p.length, a = p[(i + n - 1) % n], b = p[(i + 1) % n], d = hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / d, -(b[0] - a[0]) / d]; };
+/** What shows from far away: one plain ribbon for the track with a few legs, because rails and posts are too thin to load with the city. */
+const afar = shape(), sheet = (m, a, b, c, d) => { const l = hypot(b[0] - a[0], b[2] - a[2]) || 1, n = [((b[2] - a[2]) / l) * 0.3, 0, (-(b[0] - a[0]) / l) * 0.3], back = (p) => p.map((v, i) => v + n[i]); afar.quad(m, a, b, c, d); afar.quad(m, back(d), back(c), back(b), back(a)); };
+const ribbon = (p, m, leg) => { const q = p.filter((_, i) => i % 4 === 0); q.forEach(([u, v, z], i) => { const [a, b, c] = q[(i + 1) % q.length], g = land(u, v); sheet(m, P(u, v, z - 0.8), P(a, b, c - 0.8), P(a, b, c + 0.3), P(u, v, z + 0.3)); if (i % 2 === 0 && z > g + 4) { const d = hypot(a - u, b - v) || 1, e = [((a - u) / d) * 0.35, ((b - v) / d) * 0.35]; sheet(leg, P(u - e[0], v - e[1], g), P(u + e[0], v + e[1], g), P(u + e[0], v + e[1], z), P(u - e[0], v - e[1], z)); } }); };
 /** Rails with a spine under them, ties between, and posts down to the ground. */
 function steel(p, { rail, spine, post, every, thick = 0.22, gauge = 0.55, pipes = 0.09, back = 0.2 }) {
-  for (const e of [-gauge, gauge]) pipe(rail, p, pipes, e); pipe(spine, p, back, 0, 0.55);
+  ribbon(p, rail, post); for (const e of [-gauge, gauge]) pipe(rail, p, pipes, e); pipe(spine, p, back, 0, 0.55);
   p.forEach((q, i) => { const r = across(p, i); if (i % 2 === 0) s.bar(spine, P(q[0] - r[0] * gauge, q[1] - r[1] * gauge, q[2] - 0.12), P(q[0] + r[0] * gauge, q[1] + r[1] * gauge, q[2] - 0.12), 0.1);
     if (i % every || q[2] < 2.5) return; const g = land(q[0], q[1]) - 0.3; if (p.some((w) => w[2] < q[2] - 2 && hypot(w[0] - q[0], w[1] - q[1]) < 1.7)) return;
     s.bar(post, P(q[0], q[1], g), P(q[0], q[1], q[2] - 0.7), thick * 2); if (q[2] > 14) { const o = 3.2; s.bar(post, P(q[0] + r[0] * o, q[1] + r[1] * o, g), P(q[0], q[1], q[2] - 1), thick * 1.6); } });
@@ -84,7 +88,7 @@ const mouse = path(TRACKS["Vilda Musen"], { "-1": 9, 0: 11.5, 1: 14.5, 2: 18.5 }
 const broom = path(TRACKS.Kvasten, { 0: 5.5, 1: 10.5, 2: 17 }), DARK = "paint #a33a2f"; steel(broom, { rail: DARK, spine: DARK, post: WHITE, every: 3, thick: 0.17 }); train(broom, level(broom, 7), 7, "paint #4c6b45", 1.3);
 steel(path(TRACKS.Nyckelpigan, { 2: 2.6 }), { rail: RED, spine: RED, post: WHITE, every: 3, thick: 0.1 });
 { // Twister, the wooden one: brown rails on a white forest of posts and braces.
-  const p = path(TRACKS.Twister, { 0: 5, 1: 9, 2: 14 }, { step: 3.4, soft: 2, wave: (a) => 2 * sin(a * 9) }); for (const e of [-0.65, 0.65]) pipe(BROWN, p, 0.16, e); for (const e of [-1.35, 1.35]) pipe(WHITE, p, 0.06, e, -0.7); train(p, level(p, 6), 6, "paint #b23a30", 1.4);
+  const p = path(TRACKS.Twister, { 0: 5, 1: 9, 2: 14 }, { step: 3.4, soft: 2, wave: (a) => 2 * sin(a * 9) }); ribbon(p, WHITE, WHITE); for (const e of [-0.65, 0.65]) pipe(BROWN, p, 0.16, e); for (const e of [-1.35, 1.35]) pipe(WHITE, p, 0.06, e, -0.7); train(p, level(p, 6), 6, "paint #b23a30", 1.4);
   const foot = (q, r, e) => { const u = q[0] + r[0] * e * 1.5, v = q[1] + r[1] * e * 1.5; return [u, v, land(u, v) - 0.3]; };
   p.forEach((q, i) => { const r = across(p, i); s.bar(BROWN, P(q[0] - r[0] * 1.4, q[1] - r[1] * 1.4, q[2] - 0.25), P(q[0] + r[0] * 1.4, q[1] + r[1] * 1.4, q[2] - 0.25), 0.14); const a = foot(q, r, -1), b = foot(q, r, 1), h = q[2] - 0.3; for (const c of [a, b]) s.bar(WHITE, P(...c), P(c[0], c[1], h), 0.2);
     for (let z = a[2] + 2.8, j = i; z < h - 0.6; z += 3.4, j++) { s.bar(WHITE, P(a[0], a[1], z), P(b[0], b[1], z), 0.11); s.bar(WHITE, ...(j % 2 ? [P(a[0], a[1], z), P(b[0], b[1], z - 3.2)] : [P(b[0], b[1], z), P(a[0], a[1], z - 3.2)]), 0.09); }
@@ -101,7 +105,7 @@ steel(path(TRACKS.Nyckelpigan, { 2: 2.6 }), { rail: RED, spine: RED, post: WHITE
 // ---- The towers
 /** A square mast of open steel, `w` meters wide. */
 function mast(u, v, z0, z1, w, m, brace = m, step = w * 1.5) {
-  const h = w / 2, c = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([a, b]) => [u + a, v + b]); for (const p of c) s.bar(m, P(...p, z0), P(...p, z1), w * 0.17);
+  afar.bar(m, P(u, v, z0), P(u, v, z1), w * 0.6); const h = w / 2, c = [[-h, -h], [h, -h], [h, h], [-h, h]].map(([a, b]) => [u + a, v + b]); for (const p of c) s.bar(m, P(...p, z0), P(...p, z1), w * 0.17);
   const n = max(2, round((z1 - z0) / step)), d = (z1 - z0) / n; for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) { const a = c[j], b = c[(j + 1) % 4], z = z0 + i * d; s.bar(brace, P(...a, z + d), P(...b, z + d), w * 0.08); s.bar(brace, P(...((i + j) % 2 ? a : b), z), P(...((i + j) % 2 ? b : a), z + d), w * 0.07); }
 }
 const spot = (a, b) => { const p = local([a, b]); return [...p, land(...p)]; }, seats = (u, v, z, r, n, m) => { for (let i = 0; i < n; i++) { const a = (i / n) * 2 * PI; s.bar(m, P(u + r * cos(a), v + r * sin(a), z), P(u + r * cos(a), v + r * sin(a), z + 1.3), 0.55, 0.45); } };
@@ -143,5 +147,5 @@ for (const [a, b, r, z, rise, m] of [[1454.4, -263.7, 7.8, 4.6, 3, "paint #3d7f9
 { // Lyktan, a small drop tower shaped like a lantern, 12 meters.
   const [u, v, g] = spot(1475.7, -262.5); x.turned("copper #3f6a5c", u, v, [[g - 0.4, 1], [g + 0.6, 0.6], [g + 9, 0.45]], 10); x.turned("copper #3f6a5c", u, v, [[g + 9, 1.3], [g + 9.3, 1.3]], 6); x.turned(BULB, u, v, [[g + 9.3, 0.9], [g + 10.8, 1.2]], 6); x.turned("copper #3f6a5c", u, v, [[g + 10.8, 1.5], [g + 11, 1.4], [g + 11.7, 0.3], [g + 12, 0.05]], 6); seats(u, v, g + 3, 1.2, 8, RED);
 }
-await k.save({ id: "grona-lund", name: "Gröna Lund's rides", building: "w238784202", source: SELF, credit: "OpenCities, Gröna Lund drawn in code", houses: true, open: true, replaces: ["w1122922291", "w1122927971", "w1122930534", "w116067382", "w116336785", "w116336929", "w1122935083", "w240080461", "w240080462"],
+await k.save({ afar, id: "grona-lund", name: "Gröna Lund's rides", building: "w238784202", source: SELF, credit: "OpenCities, Gröna Lund drawn in code", houses: true, open: true, replaces: ["w1122922291", "w1122927971", "w1122930534", "w116067382", "w116336785", "w116336929", "w1122935083", "w240080461", "w240080462"],
   notes: "Drawn in code, and kept simple because the rides are recent. The tracks follow OpenStreetMap, and the towers' heights are from OpenStreetMap and Gröna Lund. The rest is estimated from openly licensed photos, listed in SOURCES.md. Jetline closed in 2023 and isn't drawn." });
