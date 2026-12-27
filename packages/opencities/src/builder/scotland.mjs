@@ -155,8 +155,13 @@ export function roughness(up, n, k) {
 }
 
 /** Trees at the tops of their crowns, for `trees.read` in a city's file. This survey keeps only the highest echo, so leaves are told from roofs by how uneven they are. The builder also leaves out any that stand on a building of the map. `most` trees stay, fewer of them farther from the center. */
-export async function scotlandTrees(box, { most = 38000, rough = 3.5 } = {}) {
-  const { center, half } = around(box), { up, n } = await above(center, half), kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
+export async function scotlandTrees(box, options) {
+  const { center, half } = around(box);
+  return treesIn(await above(center, half), center, options);
+}
+/** The same for any scan: `up` is what stands above the ground, in decimeters, on a square meter grid of `n` by `n` spots around `center`. */
+export function treesIn({ up, n, half }, center, { most = 38000, rough = 3.5 } = {}) {
+  const kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
   const roll = (k) => { const x = Math.sin((k % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };
   for (let r = 4; r + 4 < n; r++) for (let c = 4; c + 4 < n; c++) {
     const k = r * n + c, v = up[k];
