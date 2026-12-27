@@ -16,6 +16,10 @@ const LAWNS = [
   [[52.207166, 0.115182], [52.206873, 0.115071], [52.206779, 0.115735], [52.207072, 0.115846]],
 ];
 
+/** What the scan takes for a treetop: the fountain in Trinity's Great Court, and the edge of the Wren Library's roof. */
+const NOT_TREES = [[52.207055, 0.116323], [52.207073, 0.115092]];
+const trees = async (box) => (await englandTrees(box, { most: 85000, scan: SCAN })).filter((t) => !NOT_TREES.some(([lat, lon]) => Math.hypot(t.lat - lat, (t.lon - lon) * 0.613) < 5e-5));
+
 /**
  * What old buildings are made of here. Good stone had to come by water, so only the colleges and churches have much of it. Houses in the old streets are yellow-gray local brick, or plaster over a wooden frame, and the terraces around them are the same brick with some red. In the villages, plaster is most common.
  * The list says where a building stands and not what it is made of, so which house gets which color is a guess.
@@ -40,7 +44,7 @@ export default {
   ground: async (box, say) => { const at = await englandGround(box, say, SCAN); return (lat, lon) => evened(at(lat, lon)); },
   roofs,
   source: { ...SCAN.source, used: "Bare ground, and heights and shapes of roofs" },
-  trees: { source: { ...SCAN.source, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { most: 85000, scan: SCAN }), every: true },
+  trees: { source: { ...SCAN.source, used: "Positions and heights of trees" }, read: trees, every: true },
   // June 24, 2026, was almost without clouds. It shows the gardens behind the houses and the fields around the town, which few mappers draw.
   greenery: { day: "S2C_MSIL2A_20260624T110621_R137_T30UYC_20260624T144908", cover: "ESA_WorldCover_10m_2021_v200_N51E000", mapped: COLLEGES, lawns: LAWNS, source: { name: "ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021 and 2026) processed by ESA WorldCover consortium", license: "CC BY 4.0", url: "https://esa-worldcover.org/en/data-access", used: "Gardens and farmland that the map doesn't have" } },
 };
