@@ -71,8 +71,9 @@ export function car(s) {
     [(x, y, z) => max(light(z, y), flank(x, y, z)), FRAME], ...panes.map((p) => [(x, y, z) => max(p(z, y), flank(x, y, z)), GLASS]),
     [screen(0.022), FRAME], [screen(0), GLASS], ...(s.rear === false ? [] : [[rear(s.rearEdge ?? 0.02), FRAME], [rear(0), GLASS]]),
     [headZone, HOUSING], ...s.beams.flatMap((b) => [[0, METAL], [s.bulb ?? 0.014, HEAD]].map(([inset, kind]) => [(x, y, z) => max(b(abs(x), y, z) + inset, headZone(x, y, z) + 0.008, front - z), kind])),
-    // A line thinner than the grid is what stays between two cuts.
-    ...(s.strip ? [[0.007, HEAD], [-0.007, HOUSING]].map(([up, kind]) => [(x, y, z) => max(s.strip(abs(x), y, z) - up, headZone(x, y, z) + 0.008), kind]) : []),
+    // Split along the center first so even a triangle wider than the strip gets both edges.
+    ...(s.strip ? [[(x, y, z) => max(s.strip(y, z), headZone(x, y, z) - 0.001), HOUSING],
+      [(x, y, z) => max(abs(s.strip(y, z)) - 0.007, 0.5 - abs(x), 1.95 - z), HEAD]] : []),
     [tailZone, REAR_CASE], [(x, y, z) => max(tailZone(x, y, z) + 0.009, y - s.split + 0.004), TAIL], [(x, y, z) => max(tailZone(x, y, z) + 0.009, s.split + 0.004 - y), TAIL], [(x, y, z) => max(s.reverse(abs(x), y, z), tailZone(x, y, z) + 0.012), REVERSE],
     [(x, y, z) => max(min(...intakes.map((g) => g(x, y))), noseEnd - 0.33 - z), DARK],
     ...(s.chrome ? [[(x, y, z) => max(s.chrome(x, y), noseEnd - 0.33 - z), METAL]] : []),
@@ -112,7 +113,7 @@ export const saloon = () => {
     head: (a, y, z) => { const t = 2.3 - z; return max(0.47 - a, abs(y - 0.655 - 0.12 * t) - 0.055 + 0.045 * t, t - 0.55); },
     beams: [(a, y) => hypot(a - 0.57, y - 0.672) - 0.03, (a, y) => hypot(a - 0.68, y - 0.68) - 0.03],
     // Follow the rising lower edge of the housing as it narrows around the corner.
-    strip: (a, y, z) => max(y - 0.621 - 0.165 * (2.3 - z), 0.5 - a, 1.95 - z), split: 0.87,
+    strip: (y, z) => y - 0.621 - 0.165 * (2.3 - z), split: 0.87,
     rearLamp: (a, y, z) => max(0.42 - a, abs(y - 0.845) - 0.062, z + 1.95 + 0.4 * (0.9 - y)),
     reverse: (a, y) => pane(a, y, 0.45, 0.56, 0.8, 0.835, 0.01),
     trim: curve([[-2.35, 0.4], [-2.05, 0.36], [-1.8, 0.255], [1.8, 0.245], [2.0, 0.25], [2.35, 0.25]]),
