@@ -23,11 +23,11 @@
   },
   "kind": "city",
   "center": [
-    16.4335,
-    103.5035
+    16.4365,
+    103.5105
   ],
-  "reach": 2100,
-  "elevation": 143.1,
+  "reach": 1700,
+  "elevation": 144.5,
   "population": 37653,
   "populationSource": "https://www.openstreetmap.org/node/257906398",
   "qualifies": "Kalasin has about 37,653 people.",
@@ -40,15 +40,15 @@
   "photos": null,
   "counts": {
     "mapped": 170,
-    "drawn": 16643,
+    "drawn": 14128,
     "recorded": 0,
     "floors": 2,
-    "guessed": 16641,
+    "guessed": 14126,
     "sections": 1,
     "bridges": 0,
-    "trees": 60000,
+    "trees": 41266,
     "mappedTrees": 0,
-    "canopy": 60375
+    "canopy": 41266
   },
   "relief": 10,
   "built": "2026-12-27",
@@ -76,8 +76,8 @@
       "name": "Wat Klang",
       "wikidata": "Q13020629",
       "names": {
-        "th": "วัดกลาง",
-        "de": "Wat Klang"
+        "de": "Wat Klang",
+        "th": "วัดกลาง"
       }
     },
     {
