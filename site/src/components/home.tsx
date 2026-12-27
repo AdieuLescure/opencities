@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type ShopCard, type Shown, type Time } from "opencities/engine";
 import { Music } from "./music";
 import { NearButton, type OnNear, remember } from "./near";
+import { Weekly } from "./weekly";
 import { track } from "@/lib/analytics";
 import { fullName, type Listed, where } from "@/lib/brand";
 import { Divider, WIDTH } from "./divider";
@@ -439,10 +440,11 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                   </div>
                   <Explorers />
                   <Contributors />
+                  <Weekly />
                 </div>
               </>
             )}
-            {panel === "add" && <ContributePanel subject={subject} places={places} />}
+            {panel === "add" && <ContributePanel subject={subject} places={places} onPick={add} />}
             {panel === "use" && <UsePanel place={place} />}
             {panel === "picked" && picked && <PickedPanel picked={picked} place={place}>{picked.type !== "business" && <TourNext place={tour.id} stops={tour.stops} id={picked.id} onAim={lead} onBadge={() => setParty({ id: tour.id, fresh: false })} />}</PickedPanel>}
             {panel === "home" && <Footer />}

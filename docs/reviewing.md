@@ -58,9 +58,10 @@ The order matters: when two of them pull against each other, the higher one wins
   - If GitHub measured nothing, for example because the check still waits for an approval, the contributor's table is enough
 - [ ] A change to the whole site and a very big city, such as Paris or London, always get a speed test on a Mac, and it covers a first visit too:
   - **No extra runs.** Of the two runs before, one is a normal visit and one a first visit, with `FIRST=1` in front of `npm run speed`. The same goes for the two runs after, in the same order. A new city has only the two after
-  - **Compare like with like:** the first visit before with the first visit after, and the normal one with the normal one. A first visit usually freezes for longer, so comparing it with a normal one says nothing
+  - **Compare like with like:** the first visit before with the first visit after, and the normal one with the normal one. A first visit usually freezes for longer, so comparing it with a normal one says nothing. Measure before and after in one session on the Mac, one right after the other, because the same version can differ a lot from one hour to the next
   - **The longest freeze stays under 200 ms on a first visit too.** The other limits are for a normal visit. The command checks all of them every time, so on a first visit look only at the freeze
-  - Some live cities are over that today, such as Warsaw with 261 to 276 ms (2026-12-27). Until that is fixed, a change must not make their first visit worse. After that, the limit counts for them too, and this line goes
+  - **After switching versions in a folder, run `npm run prepare-data -w site`** before you measure. The speed test loads the engine that it built, so without it "before" and "after" are the same code. The test warns when the built engine is older than the source
+  - Two of the five cities we measured are over that today: Warsaw with 289 and 291 ms, and Paris with 243 in one of two runs (2026-12-27). First-visit numbers from before the correction of `FIRST=1` that day don't count. Until that is fixed, a change must not make their first visit worse. After that, the limit counts for them too, and this line goes
 - [ ] The place is within the size limits, which `npm run check` measures
 
 ### 4. True to the real place
