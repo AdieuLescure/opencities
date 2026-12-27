@@ -60,7 +60,7 @@ function undertow(how) {
 // The hall of the Looff Carousel of 1911, with its round roof, and the arcade beside it.
 function carousel(how) {
   const { d, near, far, detail, bulbs } = kit(how), F = frame(87.2, 193.4, 8), Z = 4.85, O = [97, 209.3], YELLOW = "paint #edc84a";
-  d.box(YELLOW, F, 0, 28.5, 0, 26, 4, 10.4, { cap: false }); d.box(CREAM, F, 28.5, 61, 4.6, 32, 4, 13.1, { top: FLAT });
+  d.box(YELLOW, F, 0, 28.5, 0, 26, 4, 10.4, { cap: false }); d.box(CREAM, F, 28.5, 61, 4.6, 25.7, 4, 11.4, { top: FLAT }); d.box(CREAM, F, 28.5, 61, 4.6, 5.1, 11.4, 13.1);
   d.lid(FLAT, [F(0, 0), F(28.5, 0), F(28.5, 26), F(0, 26)], 10.35);
   // Bent ribs over a pale green dome.
   const curve = Array.from({ length: far ? 5 : 11 }, (_, i, n = far ? 4 : 10) => { const a = (i / n) * (PI / 2) * 0.93; return [10.6 * cos(a), 10.3 + 4.6 * sin(a)]; });
@@ -80,7 +80,7 @@ function carousel(how) {
     for (let i = 0; i < 18; i++) { const a = (i / 18) * 2 * PI, p = [O[0] + 6.6 * cos(a), O[1] + 6.6 * sin(a)], f = frame(...p, (a * 180) / PI + 90); d.rod(GOLD, [...p, Z + 0.4], [...p, Z + 4.2], 0.06); if (near) { d.box([WHITE, WOOD, "paint #3a3a3c"][i % 3], f, -0.6, 0.6, -0.17, 0.17, Z + 1.1, Z + 1.6, { base: true }); d.box([WHITE, WOOD, "paint #3a3a3c"][i % 3], f, 0.45, 0.95, -0.12, 0.12, Z + 1.5, Z + 2.2, { base: true }); } }
     d.turned(PAVE, O, [[7.6, Z], [7.6, Z + 0.35], [0, Z + 0.35]], 24); d.turned((i) => (i % 2 ? RED : GOLD), O, [[7.6, Z + 4.1], [7.8, Z + 4.9], [0, Z + 5.4]], 24);
   }
-  for (let u = 3; u < 58 && detail; u += 5.5) { const v = u < 28.5 ? 26 : 32; d.box(PANE, F, u, u + 2.6, v - 0.02, v + 0.05, 7.6, 9.4); }
+  for (let u = 3; u < 58 && detail; u += 5.5) { const v = u < 28.5 ? 26 : 25.7; d.box(PANE, F, u, u + 2.6, v - 0.02, v + 0.05, 7.6, 9.4); }
   return d;
 }
 
@@ -219,7 +219,7 @@ function boardwalk(how) {
     if (how !== "far") { for (const u of [1.8, U - 1.8]) d.box("paint #2a2b2e", f, u - 0.7, u + 0.7, -2, -0.9, Z + 1.2, Z + 3.6); for (let i = 0; i < 9; i++) d.bulb("lamp #ffe9bd", [...f(1 + (i * (U - 2)) / 8, -0.2), Z + 6.95], 0.12); }
   }
   // The Ferris wheel, white with colored cabins.
-  { const c = [449.6, 239.6, 15.6], g = frame(c[0], c[1], 8), r = 9.2, at = (a, q, v) => [...g(q * cos(a), v), c[2] + q * sin(a)], n = 18; for (const v of [-0.9, 0.9]) { for (const u of [-5.2, 5.2]) d.rod(WHITE, [...g(u, v * 2.6), 5.9], [...g(0, v * 1.5), c[2]], 0.4); for (let i = 0; i < n; i++) { const [a, b] = [(i / n) * 2 * PI, ((i + 1) / n) * 2 * PI]; d.rod(WHITE, at(a, r, v), at(b, r, v), far ? 0.4 : 0.22); d.rod("neon #ff6a9a", at(a, r + 0.22, v), at(b, r + 0.22, v), far ? 0.3 : 0.1); if (i % 2) d.rod("lamp #ffd98a", at(a, 0.8, v * 1.2), at(a, r - 0.3, v * 1.2), far ? 0.24 : 0.07); if (detail) d.rod(WHITE, at(a, r * 0.6, v), at(b, r * 0.6, v), 0.12); if (detail || i % 3 === 0) d.rod(WHITE, at(a, 0.4, v), at(a, r, v), 0.12); if (detail) for (const q of near ? [2, 3.6, 5.2, 6.8, 8.4] : [4, 8]) d.bulb(i % 2 ? "lamp #ffd98a" : "neon #ff6a9a", at(a, q, v * 1.15), near ? 0.12 : 0.2); } }
+  { const c = [449.6, 239.6, 15.6], g = frame(c[0], c[1], 8), r = 9.2, at = (a, q, v) => [...g(q * cos(a), v), c[2] + q * sin(a)], n = 18; for (const v of [-0.9, 0.9]) { for (const u of [-5.2, 5.2]) d.rod(WHITE, [...g(u, v * 2.6), 5.9], [...g(0, v * 1.5), c[2]], 0.4); for (let i = 0; i < n; i++) { const [a, b] = [(i / n) * 2 * PI, ((i + 1) / n) * 2 * PI]; d.rod(WHITE, at(a, r, v), at(b, r, v), far ? 0.4 : 0.22); d.rod("neon #ff6a9a", at(a, r + 0.22, v), at(b, r + 0.22, v), far ? 0.4 : 0.2); if (i % 2) d.rod("lamp #ffd98a", at(a, 0.8, v * 1.2), at(a, r - 0.3, v * 1.2), far ? 0.34 : 0.15); if (detail) d.rod(WHITE, at(a, r * 0.6, v), at(b, r * 0.6, v), 0.12); if (detail || i % 3 === 0) d.rod(WHITE, at(a, 0.4, v), at(a, r, v), 0.12); if (detail) for (const q of near ? [2, 3.6, 5.2, 6.8, 8.4] : [4, 8]) d.bulb(i % 2 ? "lamp #ffd98a" : "neon #ff6a9a", at(a, q, v * 1.15), near ? 0.18 : 0.26); } }
     d.pole(GOLD, [...g(0, -1.6), c[2]], [...g(0, 1.6), c[2]], 0.6, 0.6, near ? 14 : 6); for (let i = 0; i < n; i++) { const p = at((i / n) * 2 * PI, r, 0), f = frame(p[0], p[1], 8); if (detail) d.rod(WHITE, at((i / n) * 2 * PI, r, -0.9), at((i / n) * 2 * PI, r, 0.9), 0.14); d.box(seats[i % 5], f, -0.6, 0.6, -0.7, 0.7, p[2] - 1.9, p[2] - 1, { base: true }); if (detail) { d.box(seats[i % 5], f, -0.75, 0.75, -0.75, 0.75, p[2] - 0.35, p[2] - 0.2, { base: true }); d.rod(STEEL, [...f(0, 0), p[2] - 1], [...f(0, 0), p[2]], 0.08); } } }
   // The ground among the halls and rides is paved as far as the street.
   { const wide = far ? 16 : 4; for (let e = -24; e < 474; e += wide) { const f = min(474, e + wide), at = (x, q) => { const [n0, n1] = [northOf(FRONT, x) + depth(x) - 4.5, northOf(BACK, x)], n = n0 + (n1 - n0) * q; return [x, n, ground(x, n) + 0.2]; }, m = max(1, Math.ceil((northOf(BACK, e) - northOf(FRONT, e)) / wide)); for (let r = 0; r < m; r++) d.quad(PAVE, at(e, r / m), at(f, r / m), at(f, (r + 1) / m), at(e, (r + 1) / m)); } }
@@ -235,12 +235,13 @@ const every = {
   carousel: ["looff-carousel", { name: "Looff Carousel", building: "w34300914", spot: [112, 211], replaces: ["w34300846"], make: carousel, notes: "The hall's outline and roofs are read from the USGS laser scan of 2020, and its colors from photos of 2023. The horses inside are simplified." }],
   castle: ["haunted-castle", { name: "Haunted Castle", building: "w34300874", spot: [173, 212], replaces: ["w678061070"], make: castle, notes: "Walls, towers and roofs are read from the USGS laser scan of 2020. The windows and the gate are simplified from photos." }],
   logger: ["loggers-revenge", { name: "Logger's Revenge", building: "w123977924", spot: [420, 300], replaces: ["w123977933"], open: true, make: logger, notes: "The trough's line and heights are read from the USGS laser scan of 2020. Its posts and boats are estimated." }],
-  boardwalk: ["santa-cruz-beach-boardwalk", { name: "Santa Cruz Beach Boardwalk", building: "r7063039", spot: [220, 205], open: true, make: boardwalk, replaces: ["w50680102", "w566026152", "w678061078", "w34301087", "w69856348", "w118718408", "w34301062", "w123977935", "w123977936", "w123977938", "w123977939", "w123977940", "w123977941", "w123977942", "w123977944", "w123977946", "w566026887", "w566026888", "w566050637", "w566050638", "w678059417", "w678059418", "w678059421", "w678059422", "w678061066", "w678061067", "w678061071", "w678061072", "w678061073", "w678061074", "w678061075", "w678061076", "w678061077", "w123977937"], notes: "Where the stands, towers and rides are and how high they reach is read from the USGS laser scan of 2020, and their colors from photos of 2009 to 2023. The Ferris wheel is newer than the scan, and its size is estimated. Small rides are simplified." }],
+  boardwalk: ["santa-cruz-beach-boardwalk", { name: "Santa Cruz Beach Boardwalk", building: "r7063039", spot: [220, 205], open: true, hollow: true, make: boardwalk, replaces: ["w50680102", "w566026152", "w678061078", "w34301087", "w69856348", "w118718408", "w34301062", "w123977935", "w123977936", "w123977938", "w123977939", "w123977940", "w123977941", "w123977942", "w123977944", "w123977946", "w566026887", "w566026888", "w566050637", "w566050638", "w678059417", "w678059418", "w678059421", "w678059422", "w678061066", "w678061067", "w678061071", "w678061072", "w678061073", "w678061074", "w678061075", "w678061076", "w678061077", "w123977937"], notes: "Where the stands, towers and rides are and how high they reach is read from the USGS laser scan of 2020, and their colors from photos of 2009 to 2023. The Ferris wheel is newer than the scan, and its size is estimated. Small rides are simplified." }],
 };
 for (const [key, [id, o]] of Object.entries(every)) if (!only.length || only.includes(key)) await put(id, { ...o, script: "santa-cruz-rides" });
 // The walk stands higher than the sand and the ground behind it, so people need a floor to walk on.
-if (!only.length || only.includes("boardwalk")) pave("walk", [2.8, 6, 9, 12].flatMap((back) => {
-  const strips = [[]];
-  for (const [e, n] of FRONT) if (back + 1.5 <= depth(e)) strips.at(-1).push([e - back * 0.13, n + back, paved(e - back * 0.13, n + back)]); else strips.push([]);
-  return strips;
-}));
+if (!only.length || only.includes("boardwalk")) {
+  const walk = [2.8, 6, 9, 12].map((most) => FRONT.map(([e, n]) => { const back = min(most, depth(e) - 1.5), p = [e - back * 0.13, n + back]; return [...p, paved(...p)]; }));
+  // The lower paving behind it, among the halls and rides.
+  const behind = Array.from({ length: 24 }, (_, i) => { const strips = [[]]; for (let e = -22; e <= 472; e += 8) { const n = northOf(FRONT, e) + depth(e) + 1 + i * 4.6; if (n < northOf(BACK, e) - 1) strips.at(-1).push([e, n, ground(e, n) + 0.2]); else strips.push([]); } return strips; }).flat();
+  pave("walk", [...walk, ...behind]);
+}

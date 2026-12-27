@@ -111,7 +111,7 @@ export async function put(id, o) {
   const at = latlon(o.spot), [e, n] = fromLatLon(...at), foot = o.road ? o.road.height + low - 0.2 : ground(e, n), draw = (how) => loose(o.make(how), [e, n], foot), full = draw("near"), { corners, faces } = await lightShape(draw("far"));
   const scene = json("scene.json"), outlines = outlinesOf(scene), facts = json("facts.json"), here = json("place.json");
   if (!outlines.has(o.building)) outlines.set(o.building, []);
-  const model = { id, name: o.name, building: o.building, by: "jasoncartwright", at, source: `https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/${o.script}.mjs`, license: "MIT", near: true, replaces: o.replaces ?? [], ...(o.open && { open: true }), ...(o.road && { road: o.road }), notes: o.notes, corners, faces };
+  const model = { id, name: o.name, building: o.building, by: "jasoncartwright", at, source: `https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/${o.script}.mjs`, license: "MIT", near: true, replaces: o.replaces ?? [], ...(o.open && { open: true }), ...(o.hollow && { hollow: true }), ...(o.road && { road: o.road }), notes: o.notes, corners, faces };
   const bad = checkModel(model, `${id}.json`, { center: here.center, reach: scene.reach, outlines, low: scene.hills.low ?? 0 });
   if (bad.length) throw new Error(bad.join("\n"));
   const sheet = { sheet: null, spots: [] }, near = await packNear(full, sheet), phone = await packNear(draw("phone"), sheet);

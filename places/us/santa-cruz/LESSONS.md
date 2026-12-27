@@ -18,6 +18,7 @@ node site/scripts/art/santa-cruz-rides.mjs
 node site/scripts/art/santa-cruz-landmarks.mjs
 node site/scripts/art/santa-cruz-wharf.mjs
 npm run roads -- places/us/santa-cruz --extract .cache/SantaCruz.osm.pbf
+npm run trains -- places/us/santa-cruz --extract .cache/SantaCruz.osm.pbf
 ```
 
 `GLB=/some/folder` before one of them only saves the models for a look, and leaves the map alone.
@@ -32,6 +33,8 @@ npm run roads -- places/us/santa-cruz --extract .cache/SantaCruz.osm.pbf
 
 - **The tracks come from the laser scan.** A track is narrow, but the survey of 2020 has enough points to follow the Giant Dipper and Logger's Revenge from hill to hill. The lines are in `santa-cruz-tracks.json`. Where a track crosses under itself, the lower one is estimated.
 - The map has no paving there, so the model draws it from the walk to the street, a little above the ground, and `floors` let people walk on the higher deck.
+- **The Beach Train passes 5 m behind the halls,** as in the scan. Look there again after changing the back of a hall.
+- A click on the Giant Dipper opened the Boardwalk's page, because the Boardwalk's outline goes around it. `hollow` in its model leaves the rides inside to themselves.
 - Rides change. Vertigo 360, new in 2026, isn't drawn, because we found no open source for where it stands.
 - Colors, signs and booths are from openly licensed photos on Wikimedia Commons, and the smaller ones are estimated.
 

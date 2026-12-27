@@ -75,10 +75,10 @@ function make(how) {
   for (let i = 0; i < n; i += step) {
     const [a, b] = [line[i].light, line[(i + step) % n].light]; if (!a || !b || hypot(a[0] - b[0], a[1] - b[1]) > (far ? 14 : 5)) continue;
     // From afar the bulbs run together into one glowing line.
-    if (far) { d.rod(BULB, a, b, 0.3); continue; }
+    if (far) { d.rod(BULB, a, b, 0.5); continue; }
     const at = (t) => a.map((v, j) => v + (b[j] - v) * t - (j === 2 ? 0.5 * t * (1 - t) : 0)); let was = a;
-    for (const t of [0.25, 0.5, 0.75, 1]) { const q = at(t); d.rod(BULB, was, q, near ? 0.06 : 0.1); was = q; }
-    for (const t of near ? [0.1, 0.3, 0.5, 0.7, 0.9] : [0.25, 0.75]) d.bulb(BULB, at(t), near ? 0.085 : 0.13);
+    for (const t of [0.25, 0.5, 0.75, 1]) { const q = at(t); d.rod(BULB, was, q, near ? 0.12 : 0.18); was = q; }
+    for (const t of near ? [0.1, 0.3, 0.5, 0.7, 0.9] : [0.25, 0.75]) d.bulb(BULB, at(t), near ? 0.17 : 0.24);
   }
   // Two trains of six cars: one on the first lift, one in the station.
   const near0 = (x, y, z) => line.reduce((b, p, i) => { const e = hypot(p.x - x, p.y - y, p.z - z); return e < b[0] ? [e, i] : b; }, [99, 0])[1], F = frame(290, 247, 9.3);
