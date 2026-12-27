@@ -30,6 +30,9 @@ export const groundStep = (center) => cityAt(center)?.step ?? null;
 /** Whether raised railways are drawn as well as raised roads. */
 export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 
+/** Measured heights of raised roads and railways, where a city's scan has them. `low` is the map's zero above the sea. */
+export const deckHeights = async (center, box, low, say) => (await cityAt(center)?.decks?.(box, { center, low, say })) ?? undefined;
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 

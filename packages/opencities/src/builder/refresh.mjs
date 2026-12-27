@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { groundFrom } from "./bridges.mjs";
 import { platforms } from "./copenhagen-streets.mjs";
 import { readExtract } from "./extract.mjs";
-import { boxOf, inside, project, simplify } from "./geo.mjs";
+import { boxOf, inside, METERS, project, simplify } from "./geo.mjs";
 import { heightsAlong, heldBy, isOpen } from "./models.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { writeRoadFacts } from "./road-facts.mjs";
@@ -34,10 +34,11 @@ export async function refreshRoads(folder, say = () => {}, read) {
   if (place.kind !== "city") throw new Error("Only a city's roads can be read again.");
   const { p, known, models, ask, found } = await readStreets(folder, place, read), ways = found.filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
   // Read here, because the list of cities itself needs this file.
-  const { drawsPaths, raisesRails } = await import("./records.mjs"), paths = drawsPaths(place.center);
+  const { deckHeights, drawsPaths, raisesRails } = await import("./records.mjs"), paths = drawsPaths(place.center);
   if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
   // Heights from a scan are better than worked out ones.
-  const old = scene.decks ?? [], seen = /scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined;
+  const dLat = Math.round(place.reach * 1.05) / METERS, dLon = dLat / Math.cos((place.center[0] * Math.PI) / 180), [lat, lon] = place.center, own = scene.hills && (await deckHeights(place.center, [lat - dLat, lon - dLon, lat + dLat, lon + dLon], scene.hills.low, say));
+  const old = scene.decks ?? [], seen = own || (/scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined);
   const { roads, decks, banks, posts, deckPaths, oneWay, counts } = roadsOf(ways, scene, p, { known, seen, along: heightsAlong(models, p), held: heldBy(models, p) }), thin = old.map((d, i) => [d, scene.deckColors?.[i] ?? ""]).filter(([d]) => d[0] < 2);
   if (paths) platforms(decks, deckPaths, models);
   // Some places leave the color of a bridge with cables to the viewer, which knows it. An empty color here would paint over that.
