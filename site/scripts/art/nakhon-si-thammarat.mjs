@@ -27,7 +27,7 @@ const plate = (g, m, points, z, thick) => {
   points.forEach((p, i) => { const q = points[(i + 1) % n]; g.tri(m, [...c, z], [...p, z], [...q, z]); g.quad(m, [...q, z], [...p, z], [...p, z - thick], [...q, z - thick]); });
 };
 
-const WHITE = "paint #e9e6de", GRAY = "concrete #98958e", PALE = "concrete #c3c0b8", DARK = "concrete #85827b", GOLD = "gold #d4a22f", RED = "paint #a82a24", TILE = "paint #b4603a", GREEN = "paint #4d7558", SHADE = "glass #33291f";
+const WHITE = "paint #e9e6de", GRAY = "concrete #98958e", PALE = "concrete #c3c0b8", DARK = "concrete #85827b", GOLD = "gold #d4a22f", RED = "paint #a82a24", TILE = "paint #b4603a", GREEN = "paint #4d7558";
 
 /** A tiled gable roof on white walls. `long` is the direction of its ridge, x or z. */
 function hall(g, x0, x1, z0, z1, eave, ridge, long, { gold = false, walls = true, out = 0.5 } = {}) {
@@ -152,49 +152,15 @@ function drawWall(piece) {
 
 /** Eight sides, each `r` meters from the middle. */
 const eight = (r, y) => { const a = r / cos(PI / 8); return Array.from({ length: 8 }, (_, i) => [a * cos(PI / 8 + (i * PI) / 4), y, -a * sin(PI / 8 + (i * PI) / 4)]); };
-/** The shrine: a white tower in three floors under a ringed spire, on a terrace with eight sides. */
+/** The shrine as a simple shape, because it was finished in 1999: a terrace with eight sides and four plain stairs, three plain floors and a plain spire. Please keep it without ornament. */
 function drawShrine() {
-  const g = shape(), M = "ashlar #e6e3dc", P = "paint #f1eee7", T = 1.9;
-  const deck = (m, list) => g.skin(m, list.map(([y, r]) => eight(r, y)), { base: true });
-  deck(P, [[-1, 16.4], [0.5, 16.4], [0.5, 16], [1.5, 16], [1.7, 16.3], [T, 16.3]]);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * PI) / 4, s = shape(), door = i % 2 === 0, half = 6.6, parts = door ? [[-half, -2.6], [2.6, half]] : [[-half, half]];
-    for (const [x0, x1] of parts) {
-      block(s, P, x0, x1, T + 0.8, T + 1.02, 15.75, 16.15); block(s, P, x0, x1, T, T + 0.15, 15.75, 16.15);
-      const n = whole((x1 - x0) / 0.55); for (let k = 0; k <= n; k++) block(s, P, x0 + ((x1 - x0) * k) / n - 0.1, x0 + ((x1 - x0) * k) / n + 0.1, T, T + 0.85, 15.85, 16.05);
-    }
-    if (door) {
-      for (let k = 0; k < 9; k++) block(s, "stone #c9c5bc", -2.4, 2.4, -0.5, T - (k * T) / 9, 16, 16.4 + k * 0.42);
-      for (const x of [-2.75, 2.75]) { block(s, P, x - 0.35, x + 0.35, -0.5, 1.1, 16, 20.2); s.bar(P, [x, 2.4, 16], [x, 1, 19.4], 0.6, 0.7); turned(s, P, [[0.9, 0.5], [1.6, 0.55], [2.4, 0.35], [2.8, 0.05]], 8, x, 19.8); }
-    }
-    s.turn((a * 180) / PI); for (const [m, p] of s.sets) { if (!g.sets.has(m)) g.sets.set(m, []); const to = g.sets.get(m); for (const v of p) to.push(v); }
-  }
-  const at = (list) => list.map(([y, r]) => [y + T, r]);
-  tiers(g, P, at([[0, 7.7], [0.4, 7.7], [0.5, 7.4], [0.9, 7.4]]));
-  tiers(g, M, at([[0.9, 6.7], [5.2, 6.7]]));
-  tiers(g, P, at([[4.7, 6.8], [4.9, 7], [5.2, 7.1], [5.4, 7.7], [5.7, 7.9], [5.8, 8], [5.95, 7.6], [6.6, 5.9], [6.7, 6.1], [7.1, 6.1], [7.2, 5.4], [7.9, 4]]));
-  tiers(g, M, at([[7.6, 3], [10.2, 3]]));
-  tiers(g, P, at([[10, 3.1], [10.3, 3.5], [10.6, 3.9], [10.8, 3.95], [10.9, 3.6], [11.4, 2.8], [11.5, 2.9], [11.8, 2.9], [11.9, 2.2]]));
-  turned(g, M, at([[11.8, 1.55], [13.9, 1.55]]), 8);
-  turned(g, P, at([[13.8, 1.65], [14.1, 2.05], [14.35, 2.1], [14.5, 1.7], [15, 1.35]]), 16);
-  const rings = []; for (let i = 0; i < 7; i++) { const y = 15 + i * 0.48, r = 1.3 - i * 0.14; rings.push([y, r * 0.8], [y + 0.15, r], [y + 0.36, r], [y + 0.46, r * 0.75]); }
-  turned(g, P, at(rings), 20);
-  turned(g, GOLD, at([[18.3, 0.36], [18.5, 0.5], [18.8, 0.24], [19.2, 0.3], [19.5, 0.14], [20.6, 0.01]]), 12);
-  sides(g, (s) => {
-    // A projecting door under a wavy gable, with a gilded emblem.
-    block(s, M, -3.1, 3.1, T, T + 5.1, 6, 7.6); block(s, P, -3.3, 3.3, T + 5, T + 5.5, 6, 8.1);
-    block(s, P, -1.75, 1.75, T, T + 4.1, 7.5, 7.8); block(s, SHADE, -1.3, 1.3, T, T + 3.7, 7.6, 7.86);
-    const G = [[-4.1, 5.4], [4.1, 5.4], [3.5, 6.2], [2.4, 6.6], [1.5, 7.5], [0.7, 7.9], [0, 8.6], [-0.7, 7.9], [-1.5, 7.5], [-2.4, 6.6], [-3.5, 6.2]].map(([x, y]) => [x, y + T]);
-    plate(s, P, G, 8.3, 2.6); plate(s, M, G.map(([x, y]) => [x * 0.72, T + 5.55 + (y - T - 5.4) * 0.7]), 8.36, 0.06);
-    plate(s, GOLD, Array.from({ length: 10 }, (_, i) => [0.62 * cos((i * PI) / 5), T + 6.6 + 0.62 * sin((i * PI) / 5)]), 8.46, 0.1);
-    // Ribs of the roof, small gilded niches and pointed corners.
-    for (const x of [-7, -6.2, -5.4, -4.6, 4.6, 5.4, 6.2, 7]) s.bar(P, [x, T + 6.02, 7.7], [x * 0.78, T + 6.75, 5.9], 0.3, 0.3);
-    for (const x of [-5.9, -4.9, -3.9, 3.9, 4.9, 5.9]) plate(s, GOLD, [[x - 0.2, T + 4.3], [x + 0.2, T + 4.3], [x + 0.2, T + 4.7], [x, T + 4.98], [x - 0.2, T + 4.7]], x * x > 11 ? 6.78 : 7.65, 0.06);
-    block(s, P, -1.2, 1.2, T + 7.6, T + 10, 2.9, 3.2); block(s, RED, -0.8, 0.8, T + 7.8, T + 9.7, 3, 3.26);
-    plate(s, P, [[-1.7, T + 10.5], [1.7, T + 10.5], [0.8, T + 11.4], [0, T + 12.2], [-0.8, T + 11.4]], 4, 0.6);
-    block(s, SHADE, -0.4, 0.4, T + 12, T + 13.5, 1.4, 1.6);
-    for (const [r, y, h] of [[7.6, 5.9, 1.1], [3.7, 10.85, 0.9], [2.7, 11.8, 0.7]]) turned(s, P, [[T + y, 0.32], [T + y + h * 0.5, 0.22], [T + y + h, 0.02]], 6, r, r);
-  });
+  const g = shape(), P = "paint #ebe8e0", T = 1.9;
+  g.skin(P, [-1, T].map((y) => eight(16.3, y)), { base: true });
+  sides(g, (s) => { block(s, P, -2.4, 2.4, -0.5, 0.65, 16, 19.8); block(s, P, -2.4, 2.4, -0.5, 1.3, 16, 18); });
+  tiers(g, P, [[T, 7.4], [T + 6.6, 7.4]]);
+  tiers(g, P, [[T + 6.6, 3.8], [T + 11.4, 3.8]]);
+  turned(g, P, [[T + 11.4, 1.9], [T + 14.5, 1.9]], 8);
+  turned(g, P, [[T + 14.5, 1.5], [T + 20.6, 0.05]], 16);
   return g;
 }
 
@@ -218,7 +184,7 @@ const ALL = {
   wat: { draw: drawWat, turn: -7.5, o: { id: "phra-borommathat-chedi", name: "Wat Phra Mahathat", building: "w774945305", at: [8.41099, 99.96619], replaces: ["w766207685", "w766207688", "w766207689", "w766207691", "w774945306", "w774945307", "w774945308"], source: `${OSM}774945305`, notes: `${DRAWN} Its height of 55.99 m, the height of each part, the 21.98 m bell, the 29.2 m base and the 52 rings are from pages 61 and 62 of https://yri.mbu.ac.th/wp-content/uploads/2023/01/A7.pdf. The cloister, halls and larger stupas follow the map, with heights estimated from photos on Wikimedia Commons. The gray plaster follows a photo from March 2026. That source counts 188 small stupas in the court in 1884: fewer are drawn, each placed by guess.` } },
   porch: { draw: drawPorch, turn: -7.5, o: { id: "wat-phra-mahathat-porch", name: "Wat Phra Mahathat, front porch", building: "w766207690", at: [8.41099, 99.96619], source: `${OSM}766207690`, notes: `${DRAWN} It follows the part of way 766207690 in front of the cloister. The rest of that outline is in the model of the temple. The height of about 7 m is estimated from ${PHOTOS}.` } },
   ...Object.fromEntries(PIECES.map((piece, i) => [`wall${i || ""}`, { draw: () => drawWall(piece), turn: 0, o: { id: `old-city-wall${i ? `-${i + 1}` : ""}`, name: `Old City Wall${i ? `, piece ${i + 1}` : ""}`, building: `w${piece.way}`, at: spot(piece), source: `${OSM}${piece.way}`, notes: `${DRAWN} It follows way ${piece.way} on OpenStreetMap. No published height was found. The height of about 5.7 m${i ? "" : ", or 7 m at the gate, the place of the gate"} and the battlements are estimated from ${PHOTOS}.` } }])),
-  shrine: { draw: drawShrine, turn: 40, o: { id: "nakhon-si-thammarat-city-pillar-shrine", name: "City Pillar Shrine", building: "w766420736", at: [8.430452, 99.962218], source: `${OSM}766420736`, notes: `${DRAWN} The terrace and its four stairs follow the outline on the map. No published height was found. The height of about 22 m, the shape and the colors are estimated from ${PHOTOS}. All four sides are drawn like the front, and the four small shrines around it are left out.` } },
+  shrine: { draw: drawShrine, turn: 40, o: { id: "nakhon-si-thammarat-city-pillar-shrine", name: "City Pillar Shrine", building: "w766420736", at: [8.430452, 99.962218], source: `${OSM}766420736`, notes: `${DRAWN} It is a simple shape on purpose, without ornament, because the shrine was finished in 1999 (https://library.wu.ac.th/nst_localinfo/citypillarshrine/). The terrace and its four stairs follow the outline on the map. No published height was found. The height of about 22 m is estimated from ${PHOTOS}. The four small shrines around it are left out.` } },
   yak: { draw: drawYak, turn: 0, o: { id: "chedi-yak", name: "Chedi Yak", building: "w1575712748", at: [8.435849, 99.963287], source: `${OSM}1575712748`, notes: `${DRAWN} The width of 19 m is the outline on the map. No published height was found. The height of about 28 m, the moldings and the colors are estimated from it and from https://commons.wikimedia.org/wiki/File:Nakhon_Si_Thammarat_Chedi_Yak.jpg.` } },
 };
 
