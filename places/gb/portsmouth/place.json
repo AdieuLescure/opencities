@@ -141,12 +141,6 @@
     {
       "name": "maldoteth",
       "license": "MIT",
-      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/portsmouth_spinnaker.py",
-      "used": "Shape of Spinnaker Tower"
-    },
-    {
-      "name": "maldoteth",
-      "license": "MIT",
       "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/portsmouth_victory.py",
       "used": "Shape of HMS Victory"
     }
