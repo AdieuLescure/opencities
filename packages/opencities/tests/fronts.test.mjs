@@ -114,7 +114,6 @@ test("an awning needs headroom and open sidewalk at both ends and in the middle"
   for (const kind of ["bank", "theatre", "cinema", "hotel", "car_repair", "motorcycle", "storage_rental"]) {
     assert.ok(!awning({ ...sign(), shop: shop("n2", kind) }), kind);
   }
-  assert.ok(!awning({ ...sign(), colors: ["#158367", "#ed852e"] }));
 });
 
 test("mapped trades come first, then the name, then a plain counter and shelves", () => {

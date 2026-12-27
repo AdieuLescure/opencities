@@ -138,7 +138,7 @@ export function fitFront(world: World, roads: Roads, sign: Sign, neighbors: Sign
     best = { left: a.d, right: b.d, sill: Math.min(a.sill, b.sill), floor: Math.max(a.floor, b.floor), top, awning: false };
   }
   if (!best || top - best.floor < 2.5) return null;
-  if (sign.colors || seed >= 0.45 || /^(bank|theatre|cinema|hotel|lodging|car|motorcycle|storage|tyres)(_|$)/.test(shop.kind)) return best;
+  if (seed >= 0.45 || /^(bank|theatre|cinema|hotel|lodging|car|motorcycle|storage|tyres)(_|$)/.test(shop.kind)) return best;
   const low = top - 0.02 - DROP - HEM, a = best.left + INSET, b = best.right - INSET;
   if (low - best.floor < 2.4) return best;
   for (const d of [a, (a + b) / 2, b]) if (roads.edge(x + nz * d + nx * OUT, z - nx * d + nz * OUT) <= 0.35) return best;
@@ -156,12 +156,12 @@ export function fitFront(world: World, roads: Roads, sign: Sign, neighbors: Sign
 
 const vertex = /* glsl */ `
   attribute vec4 aLocal, aShop;
-  attribute vec3 aPaint, aStripe, aTrim;
+  attribute vec3 aPaint;
   varying vec3 vWorld; varying vec4 vLocal; varying float vAway, vDist;
-  flat varying vec4 vShop; flat varying vec3 vN, vPaint, vStripe, vTrim;
+  flat varying vec4 vShop; flat varying vec3 vN, vPaint;
   void main() {
     vWorld = position; vN = normal; vLocal = aLocal; vShop = aShop;
-    vPaint = aPaint; vStripe = aStripe; vTrim = aTrim;
+    vPaint = aPaint;
     vAway = distance(cameraPosition, position);
     vec4 mv = modelViewMatrix * vec4(position, 1.);
     vDist = -mv.z; gl_Position = projectionMatrix * mv;
@@ -171,7 +171,7 @@ const fragment = /* glsl */ `
   uniform vec3 uSun, uBeam, uShade, uHorizon, uSky, uMid, uGlare, uDisc;
   uniform float uNight, uStorm, uSnow, uFar;
   varying vec3 vWorld; varying vec4 vLocal; varying float vAway, vDist;
-  flat varying vec4 vShop; flat varying vec3 vN, vPaint, vStripe, vTrim;
+  flat varying vec4 vShop; flat varying vec3 vN, vPaint;
 
   float h21(vec2 p) {
     vec3 a = fract(p.xyx * .1031);
@@ -508,11 +508,6 @@ const fragment = /* glsl */ `
     vec3 c = frame * light;
     if (clear > -s) {
       vec3 glass = pane_(p,size,d,eye,aisle,s);
-      if (vShop.w < -.5) {
-        glass = mix(glass,light * frame,slab_(vec2(0.,p.y - 1.46),vec2(1.,.05),s));
-        glass = mix(glass,light * vStripe,slab_(vec2(0.,p.y - 1.38),vec2(1.,.03),s));
-        glass = mix(glass,light * vTrim,slab_(vec2(0.,p.y - 1.33),vec2(1.,.02),s));
-      }
       c = mix(c,glass,smoothstep(-s,s,clear));
     }
     return mix(c,vec3(.84,.81,.74) * light + .09,pull);
@@ -545,25 +540,24 @@ const fragment = /* glsl */ `
 `;
 
 // Four faces for the shop. Both sides of the cloth share a face.
-const STRIDE = 23, SLOT = (4 * 6 + 2 * 6 + 2 * 3) * STRIDE;
+const STRIDE = 17, SLOT = (4 * 6 + 2 * 6 + 2 * 3) * STRIDE;
 type Point = [along: number, high: number, out: number];
 function build(data: Float32Array, slot: number, sign: Sign, front: Front, color: string) {
-  const { x, z, nx, nz, shop, colors } = sign, { left, right, sill, floor, top, awning } = front;
+  const { x, z, nx, nz, shop } = sign, { left, right, sill, floor, top, awning } = front;
   const width = right - left, bottom = sill - 0.05, seed = seedOf(shop.id), kind = waresOf(shop);
   const rgb = (c: string | number) => new THREE.Color(c);
-  const tint = seed * 41 % 1, frame = colors ? rgb(colors[0]) : tint < 0.16 ? rgb(0x24262a) : tint < 0.32 ? rgb(0x492f24) : rgb(color).multiplyScalar(0.45);
-  const stripe = colors ? rgb(colors[1]) : frame, trim = colors ? rgb(colors[2] ?? "#f7f4ed") : frame;
+  const tint = seed * 41 % 1, frame = tint < 0.16 ? rgb(0x24262a) : tint < 0.32 ? rgb(0x492f24) : rgb(color).multiplyScalar(0.45);
   const cloth = rgb(CLOTHS[Math.floor(seed * 103 % 1 * CLOTHS.length)]);
   let i = slot * SLOT;
   const face = (part: number, normal: THREE.Vector3, a: Point, b: Point, c: Point, d?: Point) => {
     const paint = part >= 2 ? cloth : frame;
-    const flag = part >= 2 ? Number(seed * 67 % 1 < 0.5) : colors ? -1 : Number(awning);
+    const flag = part >= 2 ? Number(seed * 67 % 1 < 0.5) : Number(awning);
     for (const [along, high, out] of d ? [a, b, c, a, c, d] : [a, b, c]) {
       data[i++] = x + nz * along + nx * out; data[i++] = high; data[i++] = z - nx * along + nz * out;
       normal.toArray(data, i); i += 3;
       data[i++] = along - left; data[i++] = high - floor; data[i++] = width; data[i++] = top - floor;
       data[i++] = kind; data[i++] = seed; data[i++] = part; data[i++] = flag;
-      paint.toArray(data, i); stripe.toArray(data, i + 3); trim.toArray(data, i + 6); i += 9;
+      paint.toArray(data, i); i += 3;
     }
   };
   const out = new THREE.Vector3(nx, 0, nz), east = new THREE.Vector3(nz, 0, -nx), west = east.clone().negate();
@@ -584,7 +578,7 @@ function build(data: Float32Array, slot: number, sign: Sign, front: Front, color
 export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean, shown: (Sign | null)[], taken: Map<string, Sign[]>, colorOf: (kind: string) => string) {
   const data = new Float32Array(shown.length * SLOT), buffer = new THREE.InterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
   const geometry = new THREE.BufferGeometry(), pending = new Set<number>();
-  for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 3], ["aLocal", 4, 6], ["aShop", 4, 10], ["aPaint", 3, 14], ["aStripe", 3, 17], ["aTrim", 3, 20]] as const) {
+  for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 3], ["aLocal", 4, 6], ["aShop", 4, 10], ["aPaint", 3, 14]] as const) {
     geometry.setAttribute(name, new THREE.InterleavedBufferAttribute(buffer, size, offset));
   }
   const material = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, defines: small ? { SMALL: 1 } : {}, side: THREE.DoubleSide });

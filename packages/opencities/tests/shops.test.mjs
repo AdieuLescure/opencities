@@ -63,7 +63,7 @@ test("traffic lights stand beside a crossing, facing the drivers, and take turns
 });
 test("a lamp knows its own street", () => assert.equal(streetOf(roadsOf([[12, -400, 0, 400, 0], [6, 0, -400, 0, 400]]), [30, 8, 6, 12]).road, 0));
 
-function signFixture(t, centers, records, timeZone = "UTC") {
+function signFixture(t, centers, records) {
   t.mock.method(performance, "now", () => 0);
   const pen = { measureText: (text) => ({ width: text.length * 10 }), fillRect() {}, strokeRect() {}, fillText() {} };
   const doc = globalThis.document;
@@ -72,7 +72,7 @@ function signFixture(t, centers, records, timeZone = "UTC") {
   const renderer = { initTexture() {}, copyTextureToTexture() {} }, ground = () => 0, noRoof = () => -Infinity;
   const blocks = solidsOf({ buildings: centers.map((x) => [`w${x}`, 20, 2 * x - 15, -15, 2 * x + 15, -15, 2 * x + 15, 15, 2 * x - 15, 15]) }, ground, true);
   const world = worldOf([], ground, []), roads = roadsOf([[12, -100, -45, 220, -45]]);
-  const file = { shops: centers.map((x, i) => ({ id: `n${x}`, kind: "cafe", name: "Cafe", ...records?.[i], at: [x, 0] })), timeZone };
+  const file = { shops: centers.map((x, i) => ({ id: `n${x}`, kind: "cafe", name: "Cafe", ...records?.[i], at: [x, 0] })), timeZone: "UTC" };
   const scene = new THREE.Scene(), shops = shopsOf(scene, world, roads, file, (at) => at, {}, true);
   t.after(() => shops.dispose());
   const follow = (solids) => { world.setSolids(solids, noRoof); shops.follow(renderer, 0, 20, solids); };
@@ -85,27 +85,14 @@ function signFixture(t, centers, records, timeZone = "UTC") {
   return { shops, blocks, follow, lowest };
 }
 
-test("Seoul chain signs extend down to the street and leave with their walls", (t) => {
-  const stores = ["CU 중구회현점", "GS25", "세븐일레븐 혜화점", "7-11", "CUBE"].map((name) => ({ kind: "convenience", name }));
-  const { blocks, follow, lowest } = signFixture(t, [-48, -24, 0, 24, 48], stores, "Asia/Seoul");
-  for (const block of blocks.slice(0, 4)) {
-    follow([block]);
-    assert.ok(Math.abs(lowest() - 2.975) < 0.001);
-    assert.ok(Math.abs(lowest(1) + 0.05) < 0.001);
-    follow([]);
-    assert.equal(lowest(), Infinity);
-    assert.equal(lowest(1), Infinity);
-  }
-  follow(blocks.slice(4));
-  assert.ok(lowest() > 3 && lowest() < Infinity);
-  assert.ok(lowest(1) < 0);
-});
-
-test("a CU convenience store outside the Seoul time zone keeps its ordinary sign", (t) => {
-  const { blocks, follow, lowest } = signFixture(t, [0], [{ kind: "convenience", name: "CU" }]);
+test("a chain's shop window looks like any other shop's, and leaves with its wall", (t) => {
+  const { blocks, follow, lowest } = signFixture(t, [0], [{ kind: "convenience", name: "7-Eleven" }]);
   follow(blocks);
   assert.ok(lowest() > 3 && lowest() < Infinity);
   assert.ok(lowest(1) < 0);
+  follow([]);
+  assert.equal(lowest(), Infinity);
+  assert.equal(lowest(1), Infinity);
 });
 
 test("a streamed shop sign follows its wall arriving, leaving and returning", (t) => {
