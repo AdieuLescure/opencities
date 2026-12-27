@@ -14,6 +14,7 @@ import { isGear, isRide, type PaintName, type RideName, type Way } from "./kit.t
 import { loadRide, type Ride } from "./rides/index.ts";
 import { pavedOn, worldOf } from "./collide.ts";
 import { roofsNear } from "./roofs.ts";
+import { signedBay, type WallSign } from "./frontage.ts";
 import { driveOf } from "./drive.ts";
 import { ceilingOf, diveOf, FALL, hoverOf, launch, liftOf } from "./jump.ts";
 import { clearSight } from "./sight.ts";
@@ -63,7 +64,13 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   if(await pauseEntry())return null
   const streetsNow = city.streets(), net = roadsOf(streetsNow), things = thingsOf(ground, net);
   /** Buildings, and also trees, posts and cars. */
-  const world = { ...walls, push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall); return a || b; } };
+  let paving: ReturnType<typeof streetsOf> | undefined;
+  const world = { ...walls,
+    floor(x: number, y: number, z: number) {
+      const base = walls.floor(x, y, z);
+      return paving ? paving.floor(x, base, z) : base;
+    },
+    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall); return a || b; } };
   if(await pauseEntry())return null
   const at = new THREE.Vector3(start.x, 0, start.z), held = new Set<string>(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), ray = new THREE.Ray();
   let yaw = start.facing, pitch = 0.12, turn = 0, away = 4.6, rising = 0, air = false, soaring = false, above = 0, close = 0, jumps = 0, from = 0, speed = 1, sideways = 0, forward = 0;
@@ -231,6 +238,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
   const fronts=frontages(city.scene,walls,city.district,city.light.uNight,things,net);
   const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
+  paving = streets;
   const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
@@ -477,6 +485,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     step(dt: number, camera: THREE.PerspectiveCamera) {
       const safe = ready(), before = at.y, { x: wasX, z: wasZ } = at;
       if (safe) refresh(at.x, at.z);
+      streets.follow(at.x, at.z, contact);
       // Only traffic that could be reached in this step.
       things.drive(city.cars.filter((c) => Math.abs(c.x - at.x) < 14 && Math.abs(c.z - at.z) < 14));
       const ahead = Number(held.has("up")) - Number(held.has("down")) + forward, side = Number(held.has("right")) - Number(held.has("left")) + sideways, hovering = air && pack && rising < 3 && (soaring || at.y - world.floor(at.x, at.y, at.z) > 4), going = !hovering && !driving && Math.hypot(ahead, side) > 0.15, fast = (held.has("fast") && !diving) || Math.hypot(sideways, forward) > 0.92 ? RUN : WALK;
@@ -578,12 +587,11 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
         poseAvatar(0);
       }
       if (dt > 0) swift += (Math.min(1000, Math.hypot(at.x - wasX, at.z - wasZ) / dt) - swift) * Math.min(1, dt * 4);
-      streets.follow(at.x, at.z, contact);
       leaves.follow(at, dt);
-      fronts.follow(at.x, at.z, contact, yaw, planted);
       posts.follow(at.x, at.z, dt);
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
+      fronts.follow(at.x, at.z, contact, yaw, planted, plates, shops);
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
@@ -986,7 +994,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
  rect('#fff',1008,490,16,22)
  const atlas=new THREE.CanvasTexture(canvas)
  material.map=atlas
- const rebuild=(x:number,z:number,facing:number)=>{
+ const rebuild=(x:number,z:number,facing:number,signs:WallSign[])=>{
   const positions:number[]=[],colors:number[]=[],uv:number[]=[],order:number[]=[]
   const indexQuad=()=>{
     const a=positions.length/3
@@ -1032,7 +1040,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    }
    // Short exposed returns get a single window rather than a compressed shop.
    if(len<2.8){
-     if(returns<=0 || e.dist>36)continue
+     if(returns<=0 || e.dist>36 || signedBay(e,0,len,signs))continue
      returns--
      const room=e.high-floor-3.88
      const floors=room>=2.48?Math.min(5,Math.max(1,Math.round(room/3.45))):0
@@ -1055,6 +1063,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    for(let i=0;i<count&&budget;i++){
     const m=step*(i+.5),a=m-step*.47,b=m+step*.47
     if(Math.hypot(e.x+dx*m-x,e.z+dz*m-z)>(district===3?72:65))continue
+    if (signedBay(e, i*step, (i+1)*step, signs)) continue
     budget--
     const varied=Math.abs(Math.floor(e.x*.71+e.z*.33)+i*7)%11
     const enamel=district===2?(Math.floor(e.x+e.z)%2===0?0x651925:0x183c32):varied<7?paint:accent
@@ -1287,9 +1296,10 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
   geo.setAttribute('color',new THREE.BufferAttribute(rgb,3,true))
   mesh.geometry.dispose();mesh.geometry=geo
  }
- let last:Solid[]|undefined, previous:Int16Array|null=null,look=0
- return {follow(x:number,z:number,contact:Solid[],facing:number,trees:Int16Array|null){
+ let last:Solid[]|undefined, previous:Int16Array|null=null,look=0,stamp=-1
+ return {follow(x:number,z:number,contact:Solid[],facing:number,trees:Int16Array|null,plates:ReturnType<typeof platesOf>|null,shops:ReturnType<typeof shopsOf>|null){
+  const rev = (plates?.revision() ?? 0) + (shops?.revision() ?? 0)
   mesh.visible=district>=0&&night.value<.3
-  if(mesh.visible&&(last!==contact||previous!==trees||Math.cos(look-facing)<.35||Math.hypot(x-x0,z-z0)>12)){last=contact;x0=x;z0=z;look=facing;previous=trees;rebuild(x,z,facing)}
+  if(mesh.visible&&(stamp!==rev||last!==contact||previous!==trees||Math.cos(look-facing)<.35||Math.hypot(x-x0,z-z0)>12)){last=contact;x0=x;z0=z;look=facing;previous=trees;rebuild(x,z,facing)}
  },dispose(){mesh.removeFromParent();mesh.geometry.dispose();atlas.dispose();material.dispose()}}
 }

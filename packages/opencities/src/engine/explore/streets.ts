@@ -35,6 +35,22 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   let paths: Paths | undefined;
   let cx = Infinity, cz = Infinity, mirrored: Solid[] | undefined;
 
+  // Index the actual sidewalk triangles, including the lowered crossings and rounded corners.
+  // Store just their index offsets. Heights come from the same packed vertices we draw.
+  const cells = new Map<number, number[]>(), cell = (v: number) => Math.floor(v / 8);
+  const indexSides = () => {
+    cells.clear();
+    const g = sides.geometry, ids = g.index!.array, pos = g.getAttribute("position");
+    const x = (i: number) => cell(sides.position.x + pos.getX(ids[i]) * sides.scale.x);
+    const z = (i: number) => cell(sides.position.z + pos.getZ(ids[i]) * sides.scale.z);
+    for (let i = 0; i < ids.length; i += 3) {
+      const a = x(i), b = x(i+1), c = x(i+2), u = z(i), v = z(i+1), w = z(i+2);
+      for (let j = Math.min(a,b,c); j <= Math.max(a,b,c); j++) for (let k = Math.min(u,v,w); k <= Math.max(u,v,w); k++) {
+        const key = j * 65536 + k, list = cells.get(key);
+        if (list) list.push(i); else cells.set(key, [i]);
+      }
+    }
+  };
   const build = () => {
     const sets = layers.map(() => ({ position: [] as number[], road: [] as number[], lie: [] as number[], way: [] as number[], index: [] as number[] }));
     const bevel=0;
@@ -271,6 +287,24 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     });
   };
   return {
+    floor(x: number, base: number, z: number) {
+      const list = cells.get(cell(x) * 65536 + cell(z));
+      if (!list || Math.abs(base - ground(x,z)) > 0.05) return base;
+      const pos = sides.geometry.getAttribute("position"), ids = sides.geometry.index!.array;
+      const px = (x - sides.position.x) / sides.scale.x, pz = (z - sides.position.z) / sides.scale.z;
+      let top = base;
+      for (const i of list) {
+        const a = ids[i], b = ids[i+1], c = ids[i+2];
+        const ax = pos.getX(a), az = pos.getZ(a), bx = pos.getX(b)-ax, bz = pos.getZ(b)-az;
+        const cx = pos.getX(c)-ax, cz = pos.getZ(c)-az, det = bx*cz-bz*cx;
+        if (Math.abs(det) < 1e-8) continue;
+        const u = ((px-ax)*cz-(pz-az)*cx)/det, v = (bx*(pz-az)-bz*(px-ax))/det;
+        if (u < -1e-6 || v < -1e-6 || u+v > 1.000001) continue;
+        const y = sides.position.y + sides.scale.y * (pos.getY(a)*(1-u-v) + pos.getY(b)*u + pos.getY(c)*v);
+        if (y <= base + 0.6) top = Math.max(top, y);
+      }
+      return top;
+    },
     paths(data: Paths) {
       if (!paths) layers.push(mesh(5.15, 2), mesh(5.25, 3), mesh(5.3, 4));
       paths = data;
@@ -278,9 +312,9 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     },
     follow(x: number, z: number, solids: Solid[]) {
       const moved = Math.hypot(x - cx, z - cz) >= AGAIN;
-      if (moved) { cx = x; cz = z; build(); }
+      if (moved) { cx = x; cz = z; build(); indexSides(); }
       if (moved || solids !== mirrored) { mirrored = solids; mirror.draw(solids, cx, cz); }
     },
-    dispose() { mirror.dispose(); for (const m of layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
+    dispose() { cells.clear(); mirror.dispose(); for (const m of layers) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); } },
   };
 }

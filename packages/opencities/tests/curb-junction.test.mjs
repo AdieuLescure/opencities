@@ -21,3 +21,17 @@ test("rounded T junctions carry rain and paving attributes for every vertex", ()
     assert(Math.abs((curb.getY(1)-curb.getY(0))*.002-.16)<.003);
   } finally { streets.dispose(); }
 });
+
+test("feet follow the sidewalk surface without lifting road traffic, bridges or tunnels", () => {
+  const scene = new THREE.Scene();
+  const streets = streetsOf(scene, [[10, -140, 0, 140, 0]], [], () => 0, { defines: {}, uniforms: {} });
+  try {
+    streets.follow(0, 0, []);
+    assert.ok(Math.abs(streets.floor(10, 0, 6) - 0.19) < 0.002);
+    assert.equal(streets.floor(10, 0, 0), 0);
+    assert.equal(streets.floor(10, 4, 6), 4);
+    assert.equal(streets.floor(10, -4, 6), -4);
+    streets.follow(800, 800, []);
+    assert.equal(streets.floor(10, 0, 6), 0);
+  } finally { streets.dispose(); }
+});
