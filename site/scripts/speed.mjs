@@ -11,12 +11,13 @@ import { chromium } from "playwright-core";
 /** What a place may take, as a phone sees it. Times depend on the computer, so these allow for one a little slower than ours. */
 const MOST = { "opens ms": 2000, "longest freeze ms": 200, "shapes MB": 250, "page MB": 150, "data to open MB": 2.5 };
 const site = process.env.SITE ?? "http://localhost:3517", desktop = Boolean(process.env.DESKTOP), rows = [];
-/** A computer remembers every shader it has prepared, also for a new browser. This puts a number into each one that nobody used before, without changing what it draws. */
+/** A computer remembers every shader it has prepared, also for a new browser. This puts a number into each one that nobody used before, without changing what it draws. It notes what kind each shader is when the page makes it: asking the graphics chip later would stop the page until the chip is free, and that wait isn't the site's. */
 function newShaders(n) {
-  const GL = WebGL2RenderingContext.prototype, old = GL.shaderSource;
+  const GL = WebGL2RenderingContext.prototype, old = GL.shaderSource, make = GL.createShader, kinds = new WeakMap();
+  GL.createShader = function (kind) { const shader = make.call(this, kind); if (shader) kinds.set(shader, kind); return shader; };
   window.newShaders = 0;
   GL.shaderSource = function (shader, code) {
-    const line = this.getShaderParameter(shader, this.SHADER_TYPE) === this.FRAGMENT_SHADER ? `if (gl_FragCoord.x < -${n}.0) return;` : `if (gl_VertexID < -${n}) return;`;
+    const line = kinds.get(shader) === this.FRAGMENT_SHADER ? `if (gl_FragCoord.x < -${n}.0) return;` : `if (gl_VertexID < -${n}) return;`;
     const next = code.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, (start) => `${start} ${line}`);
     if (next !== code) window.newShaders++;
     return old.call(this, shader, next);

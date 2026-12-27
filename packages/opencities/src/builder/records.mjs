@@ -36,6 +36,9 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** Measured heights of raised roads and railways, where a city's scan has them. `low` is the map's zero above the sea. */
 export const deckHeights = async (center, box, low, say) => (await cityAt(center)?.decks?.(box, { center, low, say })) ?? undefined;
 
+/** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
+export const palmsIn = (center) => cityAt(center)?.palms ?? null;
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
