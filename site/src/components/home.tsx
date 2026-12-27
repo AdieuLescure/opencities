@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type ShopCard, type Shown, type Time } from "opencities/engine";
 import { Music } from "./music";
 import { NearButton, type OnNear, remember } from "./near";
+import { NewToday } from "./new-today";
 import { track } from "@/lib/analytics";
 import { fullName, type Listed, where } from "@/lib/brand";
 import { Divider, WIDTH } from "./divider";
@@ -49,6 +50,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // The weather and time of day stay the same from one city to the next.
   const [sky, setSky] = useState<Sky>(null), skyNow = useRef<Sky>(null);
   const change = (to: Sky) => { skyNow.current = to; setSky(to); city.current?.weather(to); };
+  // Null until someone presses the flower, so the trees bloom by themselves in spring.
+  const [bloom, setBloom] = useState<boolean | null>(null), bloomNow = useRef<boolean | null>(null);
+  const flower = (to: boolean) => { bloomNow.current = to; setBloom(to); city.current?.bloom(to); };
   // Shown once, the first time someone touches the map.
   const [hint, setHint] = useState<"new" | "shown" | "done">("new");
   useEffect(() => { if (hint !== "shown") return; const t = setTimeout(() => setHint("done"), 5000); return () => clearTimeout(t); }, [hint]);
@@ -272,7 +276,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       if (p) reveal(same);
     },
   }), [reveal, enter]);
-  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.time(timeNow.current); pinNow.current(c, null); }, []);
+  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.bloom(bloomNow.current); c.time(timeNow.current); pinNow.current(c, null); }, []);
 
   useEffect(() => {
     if (!seen) return;
@@ -426,6 +430,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                 <div className="grid content-start gap-2 pt-1 max-sm:gap-2.5 max-sm:pt-0 lg:gap-3 lg:pt-0">
                   <div ref={roam} className="grid">{walk === "walk" ? <MapButton onClick={toMap} /> : <WalkButton id={place.id} place={place.name} onClick={() => setWalk("pick")} />}</div>
                   <Action icon="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM2.5 12h19M12 2.5c2.8 2.6 4.2 5.8 4.2 9.5s-1.4 6.9-4.2 9.5c-2.8-2.6-4.2-5.8-4.2-9.5s1.4-6.9 4.2-9.5Z" color="bg-[#f3c56b] text-black" onClick={() => show("explore")}>{count("explore.title", places.length)}</Action>
+                  <NewToday places={places} onGo={go} />
                   <div className="grid grid-cols-2 gap-2 max-sm:gap-2.5 lg:gap-3">
                     <Half icon="M4 20V9l6-3.5V20M10 20v-9h6v9M2.5 20h15M19 3v6M16 6h6" color="bg-[#0b5cad] text-white" onClick={() => add("")}>{t("home.contribute")}</Half>
                     <Half icon="M8 6.5 2.5 12 8 17.5M16 6.5l5.5 5.5-5.5 5.5M13.5 4.5l-3 15" color="bg-[#1d6b4c] text-white" onClick={() => show("use")}>{t("home.use")}</Half>
@@ -488,7 +493,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             </>}
             <Music place={id} below={walk === "walk"} />
             <TimeOfDay time={time} onChange={pass} below={walk === "walk"} />
-            <Weather sky={sky} onChange={change} below={walk === "walk"} />
+            <Weather sky={sky} onChange={change} below={walk === "walk"} blossoms={place.blossoms && { days: place.blossoms, on: bloom, onChange: flower }} />
             {headset.ready && !walk && !world && state === "ready" && <Tool name={t("walk.vr")} d={VR} onClick={() => { setIntoVr(true); setWalk("pick"); }} />}
             <span ref={setVrSlot} className="contents" />
             </div>
