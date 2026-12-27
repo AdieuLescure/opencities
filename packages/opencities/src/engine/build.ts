@@ -174,7 +174,14 @@ export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" 
 
 export function flatGeometry(rings: THREE.Vector2[][]) {
   const position: number[] = [];
-  for (const ring of rings) for (const tri of THREE.ShapeUtils.triangulateShape(ring, [])) for (const i of tri) position.push(ring[i].x, 0, -ring[i].y);
+  for (const ring of rings) lay(ring, position);
+  return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+}
+const lay = (ring: THREE.Vector2[], position: number[]) => { for (const tri of THREE.ShapeUtils.triangulateShape(ring, [])) for (const i of tri) position.push(ring[i].x, 0, -ring[i].y); };
+/** The same shape as `flatGeometry`, in short steps. A park as wide as Exmoor has 12,000 fields and woods, which froze the page for a third of a second. */
+async function flatInSteps(rings: number[][], pause: () => Promise<void> | undefined) {
+  const position: number[] = [];
+  for (const ring of rings) { const wait = pause(); if (wait) await wait; lay(pairs(ring), position); }
   return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
 }
 
@@ -295,8 +302,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let hills: ReturnType<typeof buildHills> | null = null;
   const farms = FIELDS.map((color, k) => ({ color, rings: (data.fields ?? []).filter(([shade]) => shade === k).map(([, ...r]) => r) })).filter(({ rings }) => rings.length);
   if (data.hills) {
-    const layer = (rings: number[][], color: string) => ({ geometry: flatGeometry(rings.map(pairs)), color }), shores = (rings: number[][] = []) => (rings.length ? [{ ...layer(rings, LIGHT.sand), over: true }] : []);
-    const paint = [layer(data.land, look.ground), { ...layer(data.green, look.green), over: true }, ...farms.map(({ rings, color }) => ({ ...layer(rings, color), over: true })), ...shores(data.sand), layer(data.water, LIGHT.water), layer(data.islands, look.green), ...shores(sandOnIslands(data.sand, data.islands)), layer(data.piers, look.ground), { geometry: roadGeometry(data.roads), color: look.road, over: true }, { ...layer(data.stadiums.map(([, ...r]) => r), "#5f8746"), over: true }];
+    let since = performance.now();
+    const pause = () => (performance.now() - since > 25 ? rest().then(() => { since = performance.now(); }) : undefined);
+    const layer = async (rings: number[][], color: string, over = false) => ({ geometry: await flatInSteps(rings, pause), color, ...(over && { over }) });
+    const shores = async (rings: number[][] = []) => (rings.length ? [await layer(rings, LIGHT.sand, true)] : []);
+    const paint = [await layer(data.land, look.ground), await layer(data.green, look.green, true)];
+    for (const { rings, color } of farms) paint.push(await layer(rings, color, true));
+    paint.push(...await shores(data.sand), await layer(data.water, LIGHT.water), await layer(data.islands, look.green), ...await shores(sandOnIslands(data.sand, data.islands)), await layer(data.piers, look.ground), { geometry: roadGeometry(data.roads), color: look.road, over: true }, await layer(data.stadiums.map(([, ...r]) => r), "#5f8746", true));
     // The layers and the ground each take a while on a phone, so the page gets a moment between them.
     await rest();
     hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock);
