@@ -36,7 +36,7 @@ export function Search({ places, place, here, onPlace, onFind, onAdd, className 
     return known || q.length < 3 ? rows : [...rows, { key: "build", name: t("search.add", { name: title }), note: t("search.build"), go: () => onAdd(title), build: true }];
   }, [t, query, places, finds, claims, onPlace, onFind, onAdd]);
   const choose = (r?: Row) => { if (!r) return; setQuery(""); setOpen(false); input.current?.blur(); r.go(); };
-  const show = open && rows.length > 0, missing = rows.some((r) => r.build);
+  const show = open && rows.length > 0, /* Someone may be building the city already. It is still missing, so the email is offered too. */ missing = rows.some((r) => r.build) || taken(claims, plain(query));
   useEffect(() => { if (show) document.getElementById(`${list}-${at}`)?.scrollIntoView({ block: "nearest" }); }, [show, at, list]);
 
   return (
