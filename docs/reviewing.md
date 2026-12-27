@@ -37,7 +37,7 @@ The order matters: when two of them pull against each other, the higher one wins
 | Who | What they merge |
 | --- | --- |
 | **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`) and **Rafael** (`kovashikawa`) | Buildings and cities, and shared changes when the recommendation is very clear |
-| **William** (`william-wei-zhu`) | Everything. Close calls about the whole site go to him, and so do obvious screen changes and new gear. He alone decides about licenses, privacy, secrets, costs and who may merge |
+| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, and so do close calls that the five principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
 
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
 - **Never merge your own.** Ask one of the others.
@@ -64,8 +64,9 @@ GitHub can't tell these kinds of change apart, so it lets all four push to `main
 **A clear go is merged, without asking anyone.** When a pull request passes every check and your recommendation is clearly go, merge it right away with the usual credit and thank-you, also when it changes the whole site. Every check stays: this saves only the wait for a yes. Bring William only:
 
 - a no go. Ask the contributor right away for what they can fix, without waiting for him
-- a close call, with what you suggest
 - what "Always ask William" and "Flag these for William too" list below
+
+**On a close call, decide by the five principles,** go with your own recommendation, and tell William afterwards. Ask him only when the principles don't settle it. Example: the Royal Yacht Britannia (#289).
 
 Contributors shouldn't wait for an answer that you can give. These rules come from questions that reviewers asked William, so the same ones don't have to wait again.
 
@@ -85,9 +86,16 @@ Contributors shouldn't wait for an answer that you can give. These rules come fr
 
 - **When there is a real copyright doubt about a model, it gets a simple shape,** without asking William. This goes for a recent building and for a monument that may still be protected. Ask the contributor to make it simple. If even a simple shape would copy a statue or artwork, leave it out. `BUILDING.md` says what we found for each country. Examples: the Wawel Dragon (#174), and the Elisabeth Bridge and Liberty Statue (#164).
 - **A detailed model that is already on the map isn't permission** to add more detail to it, or to make another one like it. Example: The Shard (#228).
+- **A working ship in the UK may have a detailed model,** also when its designer died less than 70 years ago, because we read UK law as treating the shape of a useful object differently from a building. We checked only UK law. Example: the Royal Yacht Britannia (#289).
 - **No business names or logos on buildings,** except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says.
 
-**When you do ask,** write in one place: the number, what changes for live cities, and what you suggest. Go on with everything that doesn't depend on the answer.
+**When something still has to go to William,** always give him all three, in plain words and in one place:
+
+1. **Context:** what it is, with its name and number, and what changes for live cities
+2. **Pros and cons:** what speaks for it and what against it
+3. **Your recommendation**
+
+Go on with everything that doesn't depend on the answer.
 
 ## Three kinds of pull request
 
@@ -97,7 +105,7 @@ Decide which kind it is before you start, because each has its own review.
 | --- | --- | --- |
 | **A building** | One building, landmark model or business in a place that is already live, with no effect on anything else | The fast lane below. No speed test, no live check and two pictures. Several are reviewed and merged together. A cloud session can do it |
 | **A city** | A new place, or a large change to one | The full checklist. One pull request in one session at a time. A cloud session can do it |
-| **The whole site** | Code, or anything else that other places can feel | The full checklist, on your own computer. Merge it when the recommendation is very clear, as "What you can decide yourself" says, and bring William the close calls. Never review or merge it in a cloud session |
+| **The whole site** | Code, or anything else that other places can feel | The full checklist, on your own computer. Merge it when the recommendation is very clear, as "What you can decide yourself" says. Never review or merge it in a cloud session |
 
 When in doubt, take the slower kind.
 
@@ -109,7 +117,7 @@ When in doubt, take the slower kind.
 
 The report starts with what needs a person:
 
-- **Shared by every city:** changes that other places can feel. "What you can decide yourself" says which ones you may merge. For a close call, give a recommendation and ask William first. Follow every function that a changed call reaches, because no check builds the other cities again
+- **Shared by every city:** changes that other places can feel. "What you can decide yourself" says which ones you may merge. For a close call, decide by the five principles and tell William afterwards. Follow every function that a changed call reaches, because no check builds the other cities again
 - **Phone numbers and email addresses** that mappers typed into a name, an address or a website
 - **One sheet** with all the pictures, `sheet.jpg`
 
