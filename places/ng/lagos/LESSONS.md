@@ -8,4 +8,4 @@
 - **NECOM House is 160 m only with its mast.** The map gives the whole office slab that height. Photos show that the slab ends at about 100 m.
 - **The bridge's tower is only a 50 m support on the map.** Its spot was measured on two Sentinel-2 images. The road needs `along` in the model, or it reaches the deck too late.
 - **The old iron gates of Tafawa Balewa Square are left out,** because they were removed in January 2023. Many openly licensed photos still show them.
-- **Landmarks are simple shapes on purpose.** We found no exception for 3D models of buildings in Nigeria's Copyright Act of 2022.
+- **Landmarks are simple shapes on purpose.** We found no exception for 3D models of buildings in Nigeria's Copyright Act of 2022. The bridge is from 2013, so its tower and cables are the plain ones that the project draws for any `stayed` bridge. That type needs two towers and this bridge has one, so `site/scripts/art/lagos.mjs` draws it as a model without a version for up close.
