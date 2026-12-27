@@ -16,8 +16,8 @@ const LAWNS = [
   [[52.207166, 0.115182], [52.206873, 0.115071], [52.206779, 0.115735], [52.207072, 0.115846]],
 ];
 
-/** What the scan takes for a treetop: the fountain in Trinity's Great Court, and the edge of the Wren Library's roof. */
-const NOT_TREES = [[52.207055, 0.116323], [52.207073, 0.115092]];
+/** What the scan takes for a treetop: the fountain in Trinity's Great Court, a corner of the hall beside it, and the edge of the Wren Library's roof. */
+const NOT_TREES = [[52.206951, 0.116902], [52.207055, 0.116323], [52.207073, 0.115092]];
 const trees = async (box) => (await englandTrees(box, { most: 85000, scan: SCAN })).filter((t) => !NOT_TREES.some(([lat, lon]) => Math.hypot(t.lat - lat, (t.lon - lon) * 0.613) < 5e-5));
 
 /**

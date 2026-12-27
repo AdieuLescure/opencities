@@ -17,7 +17,7 @@
       "region": "Angleterre"
     },
     "ja": {
-      "name": "Cambridge",
+      "name": "ケンブリッジ",
       "region": "イングランド"
     },
     "de": {
@@ -37,7 +37,7 @@
       "region": "잉글랜드"
     },
     "hi": {
-      "name": "Cambridge",
+      "name": "कैम्ब्रिज",
       "region": "England"
     },
     "pl": {
@@ -73,11 +73,11 @@
       "region": "Anh"
     },
     "ne": {
-      "name": "Cambridge",
+      "name": "क्याम्ब्रिज",
       "region": "England"
     },
     "th": {
-      "name": "Cambridge",
+      "name": "เคมบริดจ์",
       "region": "England"
     }
   },
@@ -106,8 +106,8 @@
     "guessed": 977,
     "sections": 18182,
     "bridges": 136,
-    "trees": 82770,
-    "mappedTrees": 82770,
+    "trees": 82760,
+    "mappedTrees": 82760,
     "joined": 2783,
     "blocks": 1240
   },
@@ -130,6 +130,97 @@
     ],
     "facing": 68
   },
+  "landmarks": [
+    {
+      "id": "w164848633",
+      "name": "King's College Chapel",
+      "wikidata": "Q1263246",
+      "names": {
+        "zh": "国王学院礼拜堂",
+        "es": "Capilla del King's College",
+        "fr": "King's College Chapel",
+        "ja": "キングス・カレッジ・チャペル",
+        "de": "King's College Chapel",
+        "pt": "King's College Chapel",
+        "it": "Cappella del King's College",
+        "pl": "King’s College Chapel",
+        "ru": "Часовня Королевского колледжа",
+        "he": "קפלת קינגס קולג'",
+        "ar": "كنيسة كلية الملك، كامبريدج",
+        "tr": "King's College Şapeli"
+      }
+    },
+    {
+      "id": "w151179441",
+      "name": "Trinity College",
+      "wikidata": "Q332342",
+      "names": {
+        "zh": "剑桥大学三一学院",
+        "es": "Trinity College",
+        "fr": "Trinity College",
+        "ja": "トリニティ・カレッジ",
+        "de": "Trinity College",
+        "pt": "Trinity College",
+        "it": "Trinity College",
+        "ko": "트리니티 대학교",
+        "hi": "ट्रिनिटी कॉलेज, कैम्ब्रिज",
+        "pl": "Trinity College",
+        "ru": "Тринити-колледж Кембриджского университета",
+        "he": "טריניטי קולג'",
+        "fi": "Trinity College",
+        "ar": "كلية الثالوث، كامبريدج",
+        "tr": "Trinity College",
+        "vi": "Cao đẳng Trinity"
+      }
+    },
+    {
+      "id": "w172186487",
+      "name": "Bridge of Sighs",
+      "wikidata": "Q3397409",
+      "names": {
+        "zh": "叹息桥",
+        "es": "Puente de los Suspiros",
+        "fr": "Pont des Soupirs",
+        "ja": "ため息橋",
+        "it": "Ponte dei Sospiri",
+        "ru": "Мост Вздохов"
+      }
+    },
+    {
+      "id": "w148215555",
+      "name": "Mathematical Bridge",
+      "wikidata": "Q2980588",
+      "names": {
+        "zh": "数学桥",
+        "es": "Puente matemático",
+        "fr": "Mathematical Bridge",
+        "de": "Mathematical Bridge",
+        "ru": "Математический мост",
+        "fi": "Mathematical Bridge"
+      }
+    },
+    {
+      "id": "w5649709",
+      "name": "Fitzwilliam Museum",
+      "wikidata": "Q1421440",
+      "names": {
+        "zh": "菲茨威廉博物馆",
+        "es": "Museo Fitzwilliam",
+        "fr": "Fitzwilliam Museum",
+        "ja": "フィッツウィリアム美術館",
+        "de": "Fitzwilliam-Museum",
+        "pt": "Museu Fitzwilliam",
+        "it": "Fitzwilliam Museum",
+        "ko": "피츠윌리엄 박물관",
+        "pl": "Fitzwilliam Museum",
+        "ru": "Музей Фицуильяма",
+        "he": "מוזיאון פיצוויליאם",
+        "ar": "متحف فيتزوليم",
+        "id": "Fitzwilliam Museum",
+        "tr": "Fitzwilliam Müzesi"
+      }
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
