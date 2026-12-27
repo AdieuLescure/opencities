@@ -1,7 +1,7 @@
 // Draws the Sagrada Família as it stands at the end of 2026, with its fourteen finished towers.
 //   node site/scripts/art/sagrada-familia.mjs .cache/sagrada-familia.glb
 // The spots of the towers and the plan come from OpenStreetMap. The heights come from the basilica: 172.5 m for Jesus, 138 m for Mary, 135 m for the Evangelists, and 98.5 to 112 m for the bell towers.
-// The profiles, openings, gables and pinnacles are estimates from openly licensed photos, and the statues are left out.
+// The profiles, openings, gables and pinnacles are estimates, drawn without photos to compare, and the statues are left out.
 import { writeFileSync } from "node:fs";
 import { along, glb, mix, shape } from "./tools.mjs";
 

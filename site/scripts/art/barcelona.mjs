@@ -1,6 +1,6 @@
 // Draws four landmarks of Barcelona. The Sagrada Família has its own script beside this one.
 //   node site/scripts/art/barcelona.mjs mila .cache/mila.glb     (or guell, camp, cathedral)
-// barcelona.json holds outlines from OpenStreetMap, in meters east and north of a spot in the middle. Sizes that no outline gives are estimates from openly licensed photos.
+// barcelona.json holds outlines from OpenStreetMap, in meters east and north of a spot in the middle. Sizes that no outline gives are estimates, drawn without photos to compare.
 import { readFileSync, writeFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
 import { along, glb, mix, shape } from "./tools.mjs";
