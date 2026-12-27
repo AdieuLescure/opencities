@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
+import { statSync } from "node:fs";
 import test from "node:test";
 import sharp from "sharp";
 import * as THREE from "three";
 import { BANYAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, shapeFrom, shapeIn, shapeOf, speciesShape, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, tallOf, SHAPES, UMBRELLA, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
 import { shapeTrees } from "../src/builder/tree-shapes.mjs";
 import { treeGeometry, treeShapes } from "../src/engine/detail.ts";
-import { closest, leafy, MOST } from "../src/engine/explore/leaves.ts";
+import { closest, leafy, leavesOf, MOST } from "../src/engine/explore/leaves.ts";
 import { levelsOf } from "../src/engine/explore/twigs.ts";
 import { compare, sheet } from "./crowns.mjs";
 
@@ -64,18 +65,93 @@ test("a walker sees only the nearest planted trees, with their exact ground and 
   assert.equal(edge, Math.hypot(1, 35));
 });
 
+test("a phone grows only nearby kinds, keeping unfinished trees plain and both round variants stable", async (t) => {
+  const motion = { matches: false }, urls = [];
+  globalThis.matchMedia = () => motion;
+  globalThis.document = { createElement: () => ({ getContext: () => ({
+    drawImage() {}, getImageData: (_x, _y, w, h) => ({ data: new Uint8Array(w * h * 4).fill(255) }),
+  }) }) };
+  t.after(() => { delete globalThis.matchMedia; delete globalThis.document; });
+  t.mock.method(performance, "now", () => 0);
+  t.mock.method(THREE.ImageLoader.prototype, "loadAsync", async (url) => {
+    urls.push(url);
+    return url.includes("bark") ? { width: 128, height: 1024 } : { width: 512, height: 512 };
+  });
+  const spots = Array.from({ length: 17 }, (_, i) => [i + 1, 0, i === 16 ? 312 : i > 1 ? 212 : 12, i === 1 ? 0.135 : 0.137]);
+  const [near] = treeShapes().sort(Float32Array.from(spots.flat()), new Float32Array(51));
+  const cell = { middle: new THREE.Vector3(), near: near.map(({ spots, feet }) => ({ geometry: { attributes: { aTree: spots, aGround: feet } } })) };
+  const uWalker = { value: new THREE.Vector4(0, 0, 0, 0) }, scene = new THREE.Scene(), grove = { cells: new Set([cell]), usual: ROUND, change: 0, uWalker };
+  const leaves = leavesOf({ scene, grove, skin: {}, closeUp: { small: true } }, { getContext: () => ({ getContextAttributes: () => ({ antialias: true }) }) });
+  const follow = () => leaves.follow(new THREE.Vector3(), 0.1);
+  follow();
+  assert.equal(uWalker.value.w, 0);
+  await new Promise((go) => setImmediate(go));
+  assert.ok(urls.length === 3 && urls.every((url) => url.endsWith("-small.webp")));
+  follow();
+  assert.equal(scene.children.length, 1);
+  assert.ok(uWalker.value.w > 0 && uWalker.value.w < 2);
+  follow();
+  assert.equal(scene.children.length, 2);
+  const [first, second] = scene.children;
+  assert.notDeepEqual(first.geometry.attributes.position.array, second.geometry.attributes.position.array);
+  follow();
+  assert.deepEqual(scene.children.map((m) => m.geometry.instanceCount), [1, 1, 14]);
+  assert.ok(first.material.alphaToCoverage && first.material.uniforms.uWind.value > 0);
+  motion.matches = true;
+  grove.cells.clear(); grove.change++;
+  follow();
+  assert.equal(first.material.uniforms.uWind.value, 0);
+  assert.ok(scene.children.every((m) => !m.visible));
+  grove.cells.add(cell); grove.change++;
+  follow();
+  assert.equal(scene.children.length, 3);
+  assert.equal(first.geometry.attributes.aTree.getX(0), 1);
+  let freed = 0;
+  for (const key of ["uTwigs", "uSlopes", "uBark"]) first.material.uniforms[key].value.addEventListener("dispose", () => freed++);
+  leaves.dispose();
+  assert.equal(freed, 3);
+  assert.equal(scene.children.length, 0);
+  assert.equal(uWalker.value.w, 0);
+});
+
 test("leafy trees stay under the triangle budget even in a grove of the heaviest kind", () => {
   for (const [shape, name] of SHAPES.entries()) {
-    const g = leafy(shape), triangles = g.index.count / 3, { aLeaf, aOffset } = g.attributes;
+    const g = leafy(shape, shape === ROUND ? 1 : 0), triangles = g.index.count / 3, { aLeaf, aOffset, uv } = g.attributes;
     assert.ok(triangles >= 700 && triangles <= 1800 && triangles * MOST < 70000, `${name}: ${triangles}`);
     assert.ok(aLeaf.array.some((a) => !a) && aLeaf.array.some((a) => a > 0.5), name);
     for (let i = aLeaf.array.findIndex((v) => v > 0); i < aLeaf.count; i++) assert.ok(Math.hypot(aOffset.getX(i), aOffset.getY(i), aOffset.getZ(i)) < 0.5, name);
+    // A strip crossing into the next picture would give both the wrong leaves and the wrong slope.
+    const tile = (i) => Math.floor(uv.getX(i) * 4) + Math.floor(uv.getY(i) * 4) * 4;
+    for (let i = 0; i < g.index.count; i += 3) {
+      const [a, b, c] = g.index.array.subarray(i, i + 3);
+      if (aLeaf.getX(a)) assert.ok(tile(a) === tile(b) && tile(b) === tile(c), name);
+      const area = (uv.getX(b) - uv.getX(a)) * (uv.getY(c) - uv.getY(a)) - (uv.getY(b) - uv.getY(a)) * (uv.getX(c) - uv.getX(a));
+      assert.ok(Math.abs(area) > 0, `${name}: no slope directions`);
+    }
     g.dispose();
   }
 });
 
-test("the twig picture keeps its gaps at each smaller size, with leaf color in clear pixels", async () => {
-  const { data, info } = await sharp(new URL("../../../site/public/drive/leaves.webp", import.meta.url).pathname).raw().toBuffer({ resolveWithObject: true });
+const drive = (name) => new URL(`../../../site/public/drive/${name}.webp`, import.meta.url).pathname;
+
+test("the two sizes of the tree pictures fit the download and graphics budgets, including mipmaps", async () => {
+  let bytes = 0;
+  for (const small of [false, true]) {
+    const size = small ? 512 : 1024;
+    let memory = 0;
+    for (const name of ["leaves", "leaves-n", "bark"]) {
+      const file = drive(name + (small ? "-small" : "")), { width, height } = await sharp(file).metadata();
+      bytes += statSync(file).size;
+      assert.deepEqual([width, height], name === "bark" ? [size / 4, size * 2] : [size, size]);
+      memory += width * height * 4 * 4 / 3;
+    }
+    assert.ok(memory <= (small ? 7 : 25) * 1e6);
+  }
+  assert.ok(bytes <= 700000, `${bytes} bytes`);
+});
+
+for (const suffix of ["", "-small"]) test(`the ${suffix ? "phone " : ""}twig picture keeps its gaps at each smaller size, with leaf color in clear pixels`, async () => {
+  const { data, info } = await sharp(drive(`leaves${suffix}`)).raw().toBuffer({ resolveWithObject: true });
   const levels = await levelsOf(data, info.width);
   const cover = ({ data, width }) => {
     let n = 0;
@@ -88,6 +164,17 @@ test("the twig picture keeps its gaps at each smaller size, with leaf color in c
   const full = cover(levels[0]);
   assert.ok(full > 0.1 && full < 0.4);
   for (const level of levels.slice(1)) assert.ok(Math.abs(cover(level) - full) <= 0.01 + 0.5 / level.width ** 2, `${level.width} pixels`);
+  const counts = ({ width, data }) => {
+    const n = new Uint32Array(16);
+    for (let y = 0; y < width; y++) for (let x = 0; x < width; x++) if (data[(y * width + x) * 4 + 3] >= 128) {
+      n[Math.floor(y * 4 / width) * 4 + Math.floor(x * 4 / width)]++;
+    }
+    return n;
+  };
+  const original = counts(levels[0]);
+  for (const level of levels.filter((l) => l.width >= 32)) {
+    assert.deepEqual(counts(level), original.map((n) => Math.round(n * (level.width / info.width) ** 2)));
+  }
 });
 
 test("from 15 m at eye height the crown is full but lets sky through, without changing its color", async () => {
@@ -99,6 +186,16 @@ test("from 15 m at eye height the crown is full but lets sky through, without ch
     assert.ok(share * 100 >= low && share * 100 <= high, `${name}: ${(100 * share).toFixed(1)}% leaves`);
     assert.ok(Math.abs(gain - 1) < 0.04, `${name}: ${gain} times the base color`);
     assert.ok(lit.every((n) => Math.abs(n - 1) < 0.07), `${name}: lit RGB ratios ${lit}`);
+  }
+  const other = compare(ROUND, levels, 0.135, 12, 420);
+  assert.ok(other.share >= 0.8 && other.share <= 0.88 && Math.abs(other.gain - 1) < 0.04 && other.lit.every((n) => Math.abs(n - 1) < 0.07));
+});
+
+test("up close on a phone, foliage has gaps but no bare crowns", async () => {
+  const levels = await sheet(true);
+  for (const [shape, name] of SHAPES.entries()) {
+    const { share } = compare(shape, levels, 0.137, 12, 320, 6);
+    assert.ok(share > 0.5 && share < 0.98, `${name}: ${(100 * share).toFixed(1)}% leaves`);
   }
 });
 

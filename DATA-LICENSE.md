@@ -27,9 +27,13 @@ A place with sources of its own lists them in `SOURCES.md` in its folder, such a
 - **Ground heights in places made with `npm run new`:** [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), which combines several open sources.
 - **Landmark shapes** in San Francisco, Chicago, London, Itahari and Singapore come from the five MIT projects below, changed to fit this map.
 
-## Jetpack Trees
+## Jetpack City (github.com/dannomayernotabot/jetpack-city)
 
-The way the viewer holds a twig at its own size and lights it, and the idea of drawing its leaves in two halves, come from Jetpack Trees. The pictures here are drawn from scratch.
+The trees seen up close adapt Jetpack City's `src/scene/flora` geometry, growth, light and wind. The pictures in `site/public/drive` are repacked from its flora cards and bark, including the tropical additions in the `jetpack-trees` fork.
+
+- [Poly Haven](https://polyhaven.com/) (CC0): `fir_tree_01` twigs for the fir and hemlock boughs; `bark_brown_02`, `japanese_cedar_bark`, `bark_platanus` and `sakura_bark` for the four barks, including slopes and heights.
+- [ambientCG](https://ambientcg.com/) (CC0): `LeafSet010` for both sizes of lobed leaf, `LeafSet024` for the oval leaves and `LeafSet022` for the glossy leaves.
+- The cedar spray in `tools/plants/cards.mjs` and the feather palm, monkeypod and ficus in `tools/plants/palms.mjs` are drawn, not scans. The palm is not a scanned fern.
 
 MIT License
 

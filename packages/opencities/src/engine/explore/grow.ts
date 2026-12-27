@@ -1,0 +1,317 @@
+// Adapted from Jetpack City, flora/body.ts, grow.ts, palms.ts and species/{banyan,ficus,monkeypod}.ts.
+// Copyright (c) 2026 dannomayernotabot, MIT (see DATA-LICENSE.md).
+import * as THREE from "three";
+import { crownOf, frondAt, trunkOf } from "../detail.ts";
+import { BANYAN, COLUMN, CONE, LAYERED, LIVEOAK, OPEN, OVAL, PALM, PARASOL, RED, ROUND, SLENDER, SPREADING, UMBRELLA } from "../tree-shapes.mjs";
+
+const CARD = { oval: 0, lobed: 2, big: 4, glossy: 5, fig: 6, pod: 8, fir: 10, skirt: 12, cedar: 13, hemlock: 14, feather: 15 };
+const V = THREE.Vector3, TAU = Math.PI * 2, TURN = 2.39996;
+const polar = (a: number, r: number, y: number) => new V(Math.cos(a) * r, y, Math.sin(a) * r);
+const mix = THREE.MathUtils.lerp;
+function dice(seed: number) {
+  let s = seed * 7919 + 13;
+  return (a = 0, b = 1) => mix(a, b, (s = s * 16807 % 2147483647) / 2147483647);
+}
+
+/** One mesh for bark and leaves. The last four numbers are exposure, flexibility, phase and bark layer. */
+class Body {
+  position: number[] = [];
+  normal: number[] = [];
+  offset: number[] = [];
+  uv: number[] = [];
+  leaf: number[] = [];
+  bough: number[] = [];
+  faces: number[] = [];
+  bark: number;
+  constructor(shape: number) {
+    this.bark = shape === SPREADING ? 2 : shape === COLUMN || shape === PARASOL ? 1
+      : [SLENDER, OPEN, RED, BANYAN, PALM].includes(shape) ? 3 : 0;
+  }
+  corner(p: THREE.Vector3, n: THREE.Vector3, u: number, v: number, light: number, sway: number, beat: number, off?: THREE.Vector3) {
+    this.position.push(p.x, p.y, p.z);
+    this.normal.push(n.x, n.y, n.z);
+    this.offset.push(off?.x ?? 0, off?.y ?? 0, off?.z ?? 0);
+    this.uv.push(u, v);
+    this.leaf.push(off ? 1 : 0);
+    this.bough.push(light, sway, beat, this.bark);
+  }
+  /** Carry the first ring's seam along the bend instead of twisting the bark at each joint. */
+  tube(path: THREE.Vector3[], radii: number[], sides: number, beat = 0, sway = 0, flare = 0) {
+    const side = new V(1), d = new V(), other = new V(), n = new V(), p = new V();
+    const around = Math.max(1, Math.round(radii[0] * 55));
+    let far = 0;
+    for (let i = 0; i < path.length; i++) {
+      d.copy(path[Math.min(i + 1, path.length - 1)]).sub(path[Math.max(i - 1, 0)]).normalize();
+      side.addScaledVector(d, -side.dot(d));
+      if (side.lengthSq() < 0.0001) side.set(0, 0, 1).addScaledVector(d, -d.z);
+      side.normalize(); other.crossVectors(d, side);
+      if (i) far += path[i].distanceTo(path[i - 1]);
+      for (let j = 0; j <= sides; j++) {
+        const a = j / sides * TAU, wider = i ? 1 : 1 + flare * (0.55 + 0.45 * Math.sin(a * 5 + 1) * Math.sin(a * 2 + 0.4));
+        n.copy(side).multiplyScalar(Math.cos(a)).addScaledVector(other, Math.sin(a));
+        const v = this.leaf.length;
+        this.corner(p.copy(path[i]).addScaledVector(n, radii[i] * wider), n, j / sides * around, far * (this.bark === 1 ? 4 : 8), 1, sway * i / (path.length - 1), beat);
+        if (i && j) this.faces.push(v - sides - 2, v - sides - 1, v, v, v - 1, v - sides - 2);
+      }
+    }
+  }
+  /** One strip along a bough or across a frond. At the last mip there are still eight texels to a tile. */
+  blade(tile: number, p: THREE.Vector3, off: THREE.Vector3, n: THREE.Vector3, u: number, v: number, light: number, sway: number, beat: number, bands = 1) {
+    const i = this.leaf.length;
+    this.corner(p, n, (tile % 4 + 0.0625 + u * 0.875) / 4, (Math.floor(tile / 4) + 0.0625 + v * 0.875) / 4, light, sway, beat, off);
+    if (u && v) this.faces.push(i - bands - 2, i - bands - 1, i, i, i - 1, i - bands - 2);
+  }
+  done() {
+    const g = new THREE.InstancedBufferGeometry();
+    g.setIndex(this.faces);
+    g.setAttribute("position", new THREE.Float32BufferAttribute(this.position, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.normal, 3));
+    g.setAttribute("aOffset", new THREE.Float32BufferAttribute(this.offset, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute("aLeaf", new THREE.Float32BufferAttribute(this.leaf, 1));
+    g.setAttribute("aBough", new THREE.Float32BufferAttribute(this.bough, 4));
+    return g;
+  }
+}
+
+/** Keep the ordinary palm's ribs. Arch, fold and twist the two sides away from them. */
+function* palm(b: Body, r: ReturnType<typeof dice>) {
+  const [fork, radius] = trunkOf(PALM);
+  b.tube([new V(0, -0.01), new V(0, 0.06), new V(0, 0.71), new V(0, fork)], [radius * 1.1, radius, 0.014, 0.012], 10, 0, 0, 0.32);
+  for (let i = 0; i < 18; i++) {
+    const a = i * 2.4, across = polar(a + Math.PI / 2, 1, 0), beat = r(), roll = r(-0.28, 0.28), curl = r(-0.08, 0.08);
+    const rib = [0, 1, 2, 3].map((k) => new V().fromArray(frondAt(i, k)));
+    for (let j = 0; j <= 9; j++) {
+      const u = j / 9, k = Math.min(2, Math.floor(j / 3)), dir = rib[k + 1].clone().sub(rib[k]).normalize();
+      const p = rib[k].clone().lerp(rib[k + 1], j / 3 - k).addScaledVector(across, curl * 0.26 * u * u);
+      const up = polar(a, -dir.y, Math.hypot(dir.x, dir.z));
+      for (let h = 0; h <= 4; h++) {
+        const s = 1 - h / 2, tilt = roll + curl * 4 * u;
+        const off = across.clone().multiplyScalar(0.063 * s).addScaledVector(up, 0.063 * (tilt * s - 0.62 * s * s));
+        const n = p.clone().add(off).sub(new V(0, 0.7)).normalize().addScaledVector(across, 0.38 * s - tilt).normalize();
+        b.blade(CARD.feather, p, off, n, u, h / 4, 0.83 + 0.32 * u + (1 - i % 3) * 0.08, u * u, beat, 4);
+      }
+    }
+    yield;
+  }
+}
+
+/** A spiral of paired ribbons: one lies over the bough, another hangs down from it. */
+function* conifer(b: Body, r: ReturnType<typeof dice>, column: boolean) {
+  const low = column ? 0.065 : 0.16, count = column ? 122 : 112, [, radius] = trunkOf(column ? COLUMN : CONE);
+  b.tube([-0.01, 0.06, 0.32, 0.68, 0.97].map((y) => new V(0, y)), [radius, radius, radius * 0.78, radius * 0.4, 0.002], 8, 0, 0, 0.45);
+  let turn = r(0, TAU);
+  for (let i = 0; i < count; i++) {
+    const t = (i + r()) / count, y = mix(low, column ? 0.92 : 0.98, t), a = turn += TURN + r(-0.28, 0.28);
+    const length = (column ? 0.153 * (1 - 0.36 * t ** 4) : 0.19 * (1 - t) ** 0.82 + 0.012) * r(0.8, 1.07);
+    const beat = r(), roll = r(-0.3, 0.3), half = length * (column ? 0.39 : 0.36);
+    const top = column ? CARD.cedar : CARD.fir + i % 2, skirt = column ? CARD.cedar : CARD.skirt;
+    const path = [new V(0, y)], side = polar(a + Math.PI / 2, Math.cos(roll), Math.sin(roll));
+    const rise = (column ? 0.91 + 0.17 * t ** 4 : mix(0.02, 0.88, t)) + r(-0.12, 0.12);
+    for (const slope of [rise, rise - (column ? 0.1 : 0.39), rise + (column ? 0.52 : 0.18)]) {
+      path.push(path.at(-1)!.clone().add(polar(a, Math.cos(slope), Math.sin(slope)).multiplyScalar(length / 3)));
+    }
+    const down = column ? polar(a, -Math.sin(rise), Math.cos(rise)) : new V(0, 1, 0);
+    for (const hanging of [false, true]) for (let j = 0; j <= 3; j++) {
+      const u = j / 3, sway = u * length * 3.4;
+      const light = 0.67 + 0.55 * u + 0.09 * t;
+      const n = polar(a, 1, column ? 0.08 : 0.36).normalize();
+      if (!column) n.multiplyScalar(0.35).addScaledVector(polar(a, length, (y - 0.55) * 1.1).normalize(), 0.65).normalize();
+      for (const v of [0, 1]) {
+        const off = hanging ? down.clone().multiplyScalar(((column ? 0.16 : 0.24) - v) * length * (column ? 0.32 : 0.46)) : side.clone().multiplyScalar((1 - 2 * v) * half);
+        b.blade(hanging ? skirt : top, path[j], off, n, u, v, hanging ? light * 0.92 : light, sway, beat);
+      }
+    }
+    if (i < 32 && !(i % 2)) b.tube(path.slice(0, 3), [0.004, 0.002, 0.0006], 3, beat, length * 2.27);
+    if (!(i % 8)) yield;
+  }
+}
+
+type Bunch = { from: THREE.Vector3; tip: THREE.Vector3; beat: number };
+
+/** Five arching limbs fork into an upper leader and two elbows, then run nearly level to the rim. */
+function* rainTree(b: Body, r: ReturnType<typeof dice>, tips: Bunch[]) {
+  for (let i = 0; i < 5; i++) {
+    const a = i * TAU / 5 + r(-0.08, 0.08), y = 0.136 + (i * 2 % 5) * 0.016, lift = r(-0.05, 0.05);
+    const start = new V(0, y), fork = polar(a, r(0.22, 0.27), 0.46 + lift), twist = a + r(-0.22, 0.22);
+    const arc = new THREE.CubicBezierCurve3(start, polar(twist, 0.06, y + 0.17), polar(twist, 0.14, fork.y - 0.08), fork);
+    b.tube(arc.getPoints(3), [0.03, 0.026, 0.022, 0.018], 5);
+    const shoot = (from: THREE.Vector3, tip: THREE.Vector3) => {
+      const beat = r();
+      b.tube([from, tip], [0.007, 0.0018], 3, beat, 0.2);
+      tips.push({ from, tip, beat });
+    };
+    const high = polar(a + 0.31, 0.29, 0.68 + lift);
+    b.tube([fork, high], [0.014, 0.008], 4);
+    shoot(high, polar(a + 0.58, 0.17, 0.873 + lift * 0.4));
+    shoot(high, polar(a, 0.39, 0.835 + lift * 0.4));
+    shoot(high, polar(a + 0.66, 0.38, 0.85 + lift * 0.5));
+    for (const s of [-1, 1]) {
+      const angle = a + s * r(0.24, 0.37), joint = polar(angle, r(0.43, 0.48), 0.64 + lift);
+      b.tube([fork, polar(a + s * 0.12, 0.35, joint.y - 0.05), joint], [0.016, 0.012, 0.009], 4);
+      shoot(joint, polar(angle + s * 0.12, 0.53, 0.79 + lift));
+      for (const turn of [-0.16, 0.16]) shoot(joint, polar(angle + turn, r(0.63, 0.71), 0.71 + lift + r(-0.04, 0.04)));
+    }
+    yield;
+  }
+}
+
+/** The prop roots and the thinner hanging curtain start on the same timber. */
+function aerial(b: Body, r: ReturnType<typeof dice>, arm: THREE.Vector3[], a: number) {
+  const head = arm[1].clone().lerp(arm[2], r(0.1, 0.9));
+  const foot = head.clone().add(polar(a + Math.PI / 2, r(-0.02, 0.02), 0)).setY(-0.01);
+  const knee = foot.clone().lerp(head, 0.46).add(polar(a, r(-0.013, 0.013), 0));
+  b.tube([foot, knee, head], [0.012, 0.008, 0.014], 4, 0, 0, 0.42);
+  for (let j = 0; j < 4; j++) {
+    const root = arm[1].clone().lerp(arm[2], 0.35 + j * 0.095);
+    b.tube([root, root.clone().add(polar(a, r(-0.008, 0.008), -r(0.08, 0.25)))], [0.0026, 0.0005], 3);
+  }
+}
+
+/** A low scaffold for the two broad skirts. Each fork carries a fan of shoots, including some below it. */
+function* skirt(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], fig: boolean) {
+  const parts = crownOf(fig ? BANYAN : LIVEOAK);
+  for (const [x, y, z, wide, high, k] of parts) {
+    const a = Math.atan2(z, x), centre = new V(x, y, z);
+    const arm = [new V(0, (fig ? 0.26 : 0.19) - k % 3 * 0.015), polar(a + 0.15, 0.16, fig ? 0.335 : 0.22),
+      polar(a - 0.06, fig ? 0.31 : 0.39, fig ? 0.37 : 0.27), centre];
+    if (k === 1) b.tube([arm[0], centre], [0.038, 0.009], 5);
+    else {
+      if (fig) {
+        // Each buttress turns into a low limb over its own prop root.
+        arm[0] = polar(a, 0.058, 0.22);
+        b.tube([polar(a, 0.16, -0.01), polar(a + 0.12, 0.064, 0.07), ...arm], [0.012, 0.032, 0.033, 0.024, 0.017, 0.008], 4);
+        aerial(b, r, arm, a);
+      } else b.tube(arm, [0.031, 0.024, 0.017, 0.008], 5);
+    }
+    const count = k === 1 ? 8 : 6;
+    for (let j = 0; j < count; j++) {
+      const t = 2 * (j + 0.5) / count - 1, angle = a + j * TURN + 0.37 * k, reach = Math.sqrt(1 - t * t);
+      const tip = centre.clone().add(polar(angle, reach * wide * 0.72, t * high * (k === 1 ? 0.49 : 0.64)));
+      const from = k === 1 ? centre : centre.clone().lerp(arm[2], (1 - t) * 0.24), beat = r();
+      b.tube([from, tip], [0.006, 0.0016], 3, beat, 0.2);
+      tips.push({ from, tip, beat });
+    }
+    yield;
+  }
+}
+
+/** A spiral of bunches inside the plain tree's profile. Grow the long limbs first, then fork off them. */
+function* broadleaf(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: number, fork: number, radius: number) {
+  const parts = crownOf(shape), top = shape === PARASOL ? 0.86 : shape === LAYERED || shape === OPEN ? 0.82 : 0.77;
+  const stem = [new V(0, fork), new V(r(-0.03, 0.03), mix(fork, top, 0.56), r(-0.03, 0.03)), new V(0, top)];
+  const trunk = [new V(0, -0.01), new V(0, 0.04), new V(0.006, fork * 0.6), ...stem];
+  const sizes = [radius * 1.08, radius, radius * 0.89, radius * 0.74, radius * 0.46, 0.004];
+  b.tube(trunk, sizes, 9, 0, 0, 0.47);
+  const leaders = [];
+  for (let k = 2; k < 5; k++) for (let i = k === 2 ? 3 : 0; i < 5; i++) {
+    const t = i / 5;
+    leaders.push({ at: trunk[k].clone().lerp(trunk[k + 1], t), size: mix(sizes[k], sizes[k + 1], t) });
+  }
+  const joints = [...leaders];
+  const main: THREE.Vector3[] = [], bunches: THREE.Vector3[] = [];
+  const heart = new V(0, mix(fork, top, 0.7));
+  for (const [x, y, z, wide, high] of parts) {
+    const count = shape === PARASOL ? 6 : shape === OPEN ? 7 : shape === OVAL || shape === RED ? 10 : 8;
+    const phase = r(0, TAU), ends = [];
+    for (let i = 0; i < count; i++) {
+      const t = 2 * (i + 0.5) / count - 1, a = phase + i * TURN + r(-0.22, 0.22);
+      const reach = i % 5 === 4 ? r(0.26, 0.5) : r(0.61, 0.84);
+      const p = polar(a, Math.sqrt(1 - t * t) * wide * reach, t * high * 0.71);
+      if (shape === SPREADING) p.multiplyScalar(0.91);
+      ends.push(p.add(new V(x, y, z)));
+    }
+    ends.sort((a, b) => b.distanceToSquared(heart) - a.distanceToSquared(heart));
+    main.push(ends[0]);
+    bunches.push(...ends.slice(1));
+  }
+  bunches.sort((a, b) => b.distanceToSquared(heart) - a.distanceToSquared(heart));
+  for (const tip of [...main, ...bunches]) {
+    const big = main.includes(tip);
+    let best = joints[0], least = Infinity;
+    for (const j of big ? leaders : joints) {
+      const p = j.at, rise = Math.hypot(tip.x - p.x, tip.z - p.z) * (big ? 0.5 : 0.25);
+      const d = p.distanceTo(tip) + Math.max(0, p.y + rise - tip.y) * 2.2;
+      if (d < least) { least = d; best = j; }
+    }
+    const from = best.at, beat = r(), length = tip.distanceTo(from);
+    const w = Math.min(best.size * 0.78, (big ? 0.035 : 0.025) * (length + 0.06));
+    let last = from;
+    if (big) {
+      const bend = from.clone().lerp(tip, 0.48).add(new V(r(-0.02, 0.02), length * 0.08, r(-0.02, 0.02)));
+      b.tube([from, bend, tip], [w, w * 0.69, w * 0.38], 5, beat, 0.2);
+      joints.push({ at: bend, size: w * 0.69 });
+      last = bend;
+    } else b.tube([from, tip], [w, w * 0.31], 3, beat, 0.2);
+    joints.push({ at: tip, size: w * 0.38 });
+    tips.push({ from: last, tip, beat });
+    if (!(tips.length % 8)) yield;
+  }
+}
+
+// Number and reach of sprays per fork, depth of the fan and exposure relative to the plain crown.
+const sprays: Record<number, number[]> = {
+  [ROUND]: [12, 0.118, 0.95, 1.02], [SPREADING]: [12, 0.106, 0.95, 1], [OVAL]: [12, 0.116, 1, 1.16],
+  [SLENDER]: [10, 0.081, 1, 1.08], [RED]: [12, 0.116, 1, 1.07], [OPEN]: [7, 0.076, 0.68, 1],
+  [LAYERED]: [13, 0.146, 0.5, 0.93], [PARASOL]: [10, 0.12, 0.52, 1.04], [UMBRELLA]: [11, 0.267, 0.42, 1.03],
+  [BANYAN]: [10, 0.249, 0.8, 1.05], [LIVEOAK]: [13, 0.22, 0.77, 0.99],
+};
+
+/** Sprays fan out from the end of each twig. Some turn edge on, others bend under their own weight. */
+function* foliage(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: number) {
+  const [count, length, depth, exposure] = sprays[shape], pod = shape === UMBRELLA, fig = shape === BANYAN;
+  const mid = pod ? 0.73 : shape === PARASOL ? 0.85 : shape === LIVEOAK || fig ? 0.63 : 0.55;
+  const center = shape === PARASOL ? 0.55 : shape === LIVEOAK || fig ? 0.68 : mid;
+  for (const { from, tip, beat } of tips) {
+    const away = tip.clone().sub(new V(0, mid, 0)).normalize(), back = from.clone().sub(tip).clampLength(0, length * 0.45);
+    const phase = r(0, TAU);
+    for (let j = 0; j < count; j++) {
+      const t = 1 - 2 * (j + 0.5) / count, a = phase + j * TURN;
+      const d = polar(a, Math.sqrt(1 - t * t), t).addScaledVector(away, 0.39).normalize();
+      if (fig) {
+        // Stagger a fan of lateral sprays behind the leaders, twisting around the shoot.
+        const side = new V(-d.z, 0, d.x).normalize().applyAxisAngle(d, phase + j * TURN);
+        const fan = j < 5 ? 0.16 : 0.73;
+        d.multiplyScalar(Math.cos(fan)).addScaledVector(side, Math.sin(fan));
+      }
+      d.y = d.y * depth - (shape === SLENDER ? 0.18 : 0.07);
+      const roll = pod ? (j % 4 === 1 ? 0.8 : 0.36) * r(-1, 1) : r(-1.54, 1.54);
+      const side = new V(-d.z, 0, d.x).normalize().applyAxisAngle(d.clone().normalize(), roll);
+      side.y *= depth;
+      const size = length * r(0.79, 1.18), start = tip.clone().addScaledVector(back, j * 0.618 % 1);
+      const p = start.clone().addScaledVector(d, size * 0.62);
+      const n = new V(p.x, (p.y - center) * 1.1, p.z).normalize().multiplyScalar(0.65).addScaledVector(d, 0.35).normalize();
+      const rim = Math.min(1, Math.hypot(p.x, p.z) / (pod ? 0.75 : fig || shape === LIVEOAK ? 0.57 : shape === SLENDER ? 0.17 : 0.29));
+      const light = 0.71 + 0.33 * Math.max(rim ** 1.6, (p.y - mid) * 2.6) + 0.1 * d.y + r(-0.08, 0.08);
+      const pair = Math.floor(r(0, 2));
+      const tile = pod || shape === LAYERED ? CARD.pod + pair : fig ? CARD.fig + pair : shape === PARASOL ? CARD.hemlock
+        : shape === SPREADING ? (j % 3 ? CARD.lobed + pair : CARD.big) : shape === OPEN ? CARD.glossy
+        : shape === ROUND && j % 2 ? CARD.lobed + pair : CARD.oval + pair;
+      const width = size * (shape === PARASOL ? 0.33 : shape === OPEN ? 0.36 : 0.5);
+      for (const u of [0, 1]) for (const v of [0, 1]) {
+        const off = d.clone().multiplyScalar(size * u).addScaledVector(side, width * (1 - 2 * v));
+        b.blade(tile, start, off, n, u, v, light * exposure * (0.91 + u * 0.18), 0.2 + u * 0.62, beat);
+      }
+    }
+    yield;
+  }
+}
+
+/** Grow in small steps. The frame that finishes a tree can hand it straight to the instancer. */
+export function* grow(shape: number, variant = 0) {
+  const b = new Body(shape), r = dice(shape * 101 + 29 + variant * 73);
+  if (shape === PALM) yield* palm(b, r);
+  else if (shape === CONE || shape === COLUMN) yield* conifer(b, r, shape === COLUMN);
+  else {
+    const [fork, radius] = trunkOf(shape), tips: Bunch[] = [];
+    if (shape === UMBRELLA || shape === BANYAN || shape === LIVEOAK) {
+      b.tube([new V(0, -0.01), new V(0, 0.04), new V(0.006, fork * 0.6), new V(0, fork)],
+        [radius * 1.08, radius, radius * 0.89, radius * 0.74], 9, 0, 0, 0.47);
+      if (shape === UMBRELLA) yield* rainTree(b, r, tips);
+      else yield* skirt(b, r, tips, shape === BANYAN);
+    } else yield* broadleaf(b, r, tips, shape, fork, radius);
+    yield;
+    yield* foliage(b, r, tips, shape);
+  }
+  return b.done();
+}

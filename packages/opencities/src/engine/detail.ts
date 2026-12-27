@@ -20,8 +20,7 @@ const SORTED = 5000;
 type Uniforms = Record<string, THREE.IUniform>;
 type Cell = { middle: THREE.Vector3; near: THREE.Mesh[]; far: THREE.Mesh[]; shadow: THREE.Mesh[] };
 
-/** The same edge for the plain crown and the twigs that take its place. */
-export const edgeOf = (v: THREE.Vector3, seed: number) => 1 + 0.16 * Math.sin(v.x * 5 + seed) * Math.sin(v.y * 4 + seed * 2) + 0.1 * Math.sin(v.z * 7 + seed * 3);
+const edgeOf = (v: THREE.Vector3, seed: number) => 1 + 0.16 * Math.sin(v.x * 5 + seed) * Math.sin(v.y * 4 + seed * 2) + 0.1 * Math.sin(v.z * 7 + seed * 3);
 
 /** Each part of a crown: middle, radius, half its height, seed and how finely to draw it. */
 export function crownOf(shape: number) {
@@ -69,7 +68,7 @@ export function frondAt(i: number, k: number, side = 0) {
   return [out * c - side * s, Math.min(1, y), out * s + side * c];
 }
 
-export function tierOf(i: number, fine = true) {
+function tierOf(i: number, fine: boolean) {
   const t = i / (fine ? 6 : 2), low = 0.14 + 0.66 * t;
   return [low, Math.min(1, low + (fine ? 0.32 : 0.62)), 0.17 * (1 - 0.78 * t)];
 }

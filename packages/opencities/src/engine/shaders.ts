@@ -707,8 +707,8 @@ export const treeLight = /* glsl */ `
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }
-  vec3 treeColor(vec3 tint, float through) {
-    vec3 n = normalize(vNormal2), eye = normalize(cameraPosition - vPos);
+  vec3 treeColor(vec3 tint, float through, vec3 n) {
+    vec3 eye = normalize(cameraPosition - vPos);
     float close = 1.0 - smoothstep(350.0, 1100.0, vDist), clump = noise(vPos * 1.5);
     // Leaves end raggedly, so the outline never looks like a ball.
     #ifndef TWIGS
@@ -729,7 +729,7 @@ export const treeLight = /* glsl */ `
     else if (is(12.0)) { green *= vec3(0.65, 0.83, 0.78); bark = vec3(0.42, 0.29, 0.22); }
     else if (is(13.0)) { green *= vec3(0.78, 0.99, 0.78); bark = vec3(0.49, 0.44, 0.38); }
     else if (is(14.0)) green *= vec3(0.76, 0.85, 0.73);
-    vec3 c = vLeaf > 0.5 ? green * tint * (1.0 + close * (clump - 0.5) * 0.75) : bark;
+    vec3 c = (vLeaf > 0.5 ? green * (1.0 + close * (clump - 0.5) * 0.75) : bark) * tint;
     c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y + (clump - 0.5) * 0.6) * 0.85);
     float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;
@@ -761,7 +761,7 @@ export const treeFragment = /* glsl */ `
   ${treeLight}
   void main() {
     if (twigsHere()) discard;
-    gl_FragColor = vec4(treeColor(vec3(1.0), 0.0), 1.0);
+    gl_FragColor = vec4(treeColor(vec3(1.0), 0.0, normalize(vNormal2)), 1.0);
   }
 `;
 

@@ -187,7 +187,10 @@ if (preview) {
     format: "esm", target: "es2022", outdir: output, banner, logLevel: "warning" });
   for (const file of ["index.html", "drive.html"]) cpSync(join(example, file), join(output, file));
   cpSync(join(site, "public/drive/car.bin"), join(output, "car.bin"));
-  cpSync(join(site, "public/drive/leaves.webp"), join(output, "drive/leaves.webp"));
+  for (const name of ["leaves", "leaves-n", "bark"]) for (const size of ["", "-small"]) {
+    const file = `drive/${name}${size}.webp`;
+    cpSync(join(site, "public", file), join(output, file));
+  }
   const { writeProfile } = await import("../../examples/bay/profile.mjs");
   await writeProfile(output);
   writeFileSync(join(output, "region.json"), JSON.stringify({ areas, route }));
