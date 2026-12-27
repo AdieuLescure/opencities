@@ -321,6 +321,18 @@ What we have learned so far about building cities, towns and national parks, and
 - **A sidewalk or bike lane counts only when the map says which side.** `sidewalk=separate` alone can mean one side or both.
 - **A speed without a unit is in km/h,** except where signs show miles. There it may be a mistake, so it is left out.
 
+### Trains
+
+`npm run trains` writes `rails.json` (`builder/trains.mjs`). It reads a place's tracks, platforms and route relations from OpenStreetMap, and the ground and roads from `scene.json`, which it never changes. The map gives where everything is. It doesn't give heights, and rarely how often a train comes, so those are estimates.
+
+- **Heights come from what is crossed.** Rails are 6 m above a road or track under them and 5.6 m below a road over them. A bridge longer than 160 m is a viaduct, 7 m up. Tracks climb 3% to a bridge, light rail 5%, and a bank evens out ground that is steeper than any railway.
+- **Read `layer` to know which of two bridges is on top.** Where a road and the tracks share one bridge, the tracks take the road's height, so trains run across the Manhattan Bridge and the Sydney Harbour Bridge without a model of their own. Very narrow `decks` are the cables of a suspension bridge, not roads. Counting them put New York's trains 91 m up.
+- **A "tunnel" shorter than 100 m is often a street over the tracks.** It is drawn as open track, so a line has no gap there.
+- **Light rail in a street is left out,** as trams are. It counts as in the street when a drawn road at least 6 m wide runs along it.
+- **A route relation lists its tracks in order.** Following that order keeps loops, such as Chicago's, and tells the two directions apart. Where a piece is missing, the shortest way without a sharp turn fills it, up to 700 m.
+- **No two trains are ever in one place.** Each train marks the points of the track it takes up, every 2 seconds of the 20 minutes that repeat, and a new one starts only where all of its marks are free. Every line gets its first train before any gets its second, and metros get two.
+- **A place moves at most 900 cars with 14 looks,** because each look is drawn on its own. Lines past that share a plain look.
+
 ## Time of day
 
 - **All light comes from one set of values.** `engine/light.ts` holds the colors and sun position for each time, and every shader reads them. Don't write a sun direction or light color into a shader.
@@ -571,7 +583,8 @@ Watch the drive from behind the car as well. The scenery can change hands before
 | Aerial photos cover only the lower 48 US states, Oʻahu, France, mainland Portugal, Geisenfeld, North Rhine-Westphalia, Rio de Janeiro, Turku, central Dublin, Milford Sound and Mount Fuji, with satellite photos around Everest | Add a country to `PHOTOS` in `builder/ground.mjs` |
 | Ground heights are 20 to 32 m apart, and outside US parks, Milford Sound and Nazaré cliffs look soft. Arches, caves and overhangs can't be drawn | Finer ground near famous spots, separate models for them, and other countries' elevation surveys |
 | Outside the US, bridge road heights are estimated from the water they cross and a typical slope | Read them from other countries' scans |
-| Elevated walkways aren't raised, and railway bridges only where a city asks for them. Warsaw's tracks come from a script of its own, `site/scripts/art/warsaw-rails.mjs` | Set `rails: true` for the city in `builder/records.mjs`, look at the result, and extend `builder/roads.mjs` to paths |
+| Elevated walkways aren't raised | Extend `builder/roads.mjs` to paths |
+| The heights of railway bridges and how often trains run are estimated, trams and monorails aren't drawn, and trains end at the edge of a map | Read heights from public laser scans and times from open timetables (GTFS), and give trams a place among the cars |
 | Freeways in trenches are drawn at street level | Cut the ground open along them. `pits` does it for a small square, and a long trench needs far more corners than its limit |
 | Landmarks and contributed buildings show all their detail up close, but the ordinary buildings around them are plain at every distance | Load detailed walls, shopfronts and street furniture block by block, the same way |
 | A place is limited to a 10 MB download, and to 26,000 buildings and 6 km from the center, or about 44,000 buildings and 15 km when asked for. Trees can't be saved past 16 km, and on maps wider than about 13 km (8 km in the mountains) the ground heights are further apart, to save memory. Except in Philadelphia, the whole map loads in the end | Try loading on demand in more places and simplify distant scenery |

@@ -41,17 +41,19 @@ export function lineOf(line: number[], from = 0): Point[] {
 
 /** Triangles collected for one square of the map. */
 class Corners {
-  position: number[] = []; normal: number[] = []; about: number[] = [];
-  add(p: Point, n: [number, number, number], u: number, v: number, kind: number) { this.position.push(p.x, p.y, p.z); this.normal.push(...n); this.about.push(u, v, kind); }
+  position: number[] = []; normal: number[] = []; about: number[] = []; index: number[] = [];
+  private corner(p: Point, n: [number, number, number], u: number, v: number, kind: number) { this.position.push(p.x, p.y, p.z); this.normal.push(Math.round(n[0] * 127), Math.round(n[1] * 127), Math.round(n[2] * 127), 0); return this.about.push(u, v, kind) / 3 - 1; }
+  add(p: Point, n: [number, number, number], u: number, v: number, kind: number) { this.index.push(this.corner(p, n, u, v, kind)); }
   quad(a: Point, b: Point, c: Point, d: Point, n: [number, number, number], u: [number, number, number, number], v: [number, number, number, number], kind: number) {
-    const q = [a, b, c, d];
-    for (const i of [0, 1, 2, 0, 2, 3]) this.add(q[i], n, u[i], v[i], kind);
+    const [i, j, k, l] = [a, b, c, d].map((p, q) => this.corner(p, n, u[q], v[q], kind));
+    this.index.push(i, j, k, i, k, l);
   }
   done() {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.position, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.normal, 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(this.normal), 4, true));
     g.setAttribute("aAbout", new THREE.Float32BufferAttribute(this.about, 3));
+    g.setIndex(this.index);
     g.computeBoundingSphere();
     return g;
   }
@@ -172,7 +174,7 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   for (const { bed, over } of squares.values()) {
     for (const [c, paint, order] of [[bed, bedPaint, 7], [over, overPaint, 8]] as const) { const g = c.done(), mesh = new THREE.Mesh(g, paint); mesh.renderOrder = order; disposable.push(g); group.add(mesh); }
     // The numbers are on the graphics card now, so the lists can go.
-    for (const c of [bed, over]) c.position = c.normal = c.about = [];
+    for (const c of [bed, over]) c.position = c.normal = c.about = c.index = [];
     await rest();
   }
   squares.clear();

@@ -88,7 +88,7 @@ export function netOf(ways, flat, reach) {
     let part = null;
     for (let i = 0; i + 1 < line.length; i++) {
       const a = line[i], b = line[i + 1];
-      if (!a || !b || (max(abs(a[0]), abs(a[1])) > reach && max(abs(b[0]), abs(b[1])) > reach)) { part = null; continue; }
+      if (!a || !b || [0, 1].some((k) => min(a[k], b[k]) > reach || max(a[k], b[k]) < -reach)) { part = null; continue; }
       const long = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, ceil(long / STEP));
       // A long piece may start far outside, so only what is needed of it is kept.
       for (let k = 0; k < n; k++) {
