@@ -384,11 +384,17 @@ export function checkChristmas(plan, { center, reach }) {
 
 /** The inside of one building. */
 const INSIDE = 2 * MB;
-export function checkInterior(x, file, known) {
+/** Kinds of building in `facts.json` that people live in. */
+const HOMES = /^(apartments?|bungalow|detached|dormitory|house|residential|semidetached_house|terrace)$/;
+/** Only public places get an inside. `use` is the building's kind, and `homes` the ids in `private` in `place.json`. */
+export function checkInterior(x, file, known, { use, homes = [] } = {}) {
   const bad = [], say = (m) => bad.push(m), meters = (v, n) => Array.isArray(v) && v.length === n && v.every((q) => Number.isFinite(q) && Math.abs(q) < 500);
   if (x.id !== file.replace(/\.json$/, "") || !ID.test(x.id ?? "")) say("\"id\" must be the building's map id, and match the file's name");
   else if (!known.has(x.id)) say(`there is no building ${x.id} on this map`);
   for (const k of ["name", "by", "license", "notes"]) if (!text(x[k], k === "notes" ? 1000 : 100)) say(`needs "${k}"`);
+  if (homes.includes(x.id)) say(`${x.id} is a private home, so it can't have an inside`);
+  else if (HOMES.test(use ?? "")) say(`the map says ${x.id} is a place where people live ("${use}"), so it can't have an inside. If the map is wrong, fix it on OpenStreetMap`);
+  if (link(x.public?.source, "a source") || !DAY.test(x.public?.checked ?? "")) say("needs \"public\", with the \"source\" page that says anyone may visit, and \"checked\", the date you looked. Only public places get an inside");
   if (!spot(x.door) || !(x.reach >= 1 && x.reach <= 60)) say("needs \"door\" as [latitude, longitude], and \"reach\" from 1 to 60 meters");
   if (!meters(x.start?.at, 2) || !Number.isFinite(x.start?.facing)) say("\"start\" needs \"at\" as [east, north] and \"facing\"");
   if (!(x.outline?.length >= 3 && x.outline.every((q) => meters(q, 2)))) say("\"outline\" needs three or more [east, north] corners");
@@ -466,7 +472,7 @@ export function checkPlace(folder) {
     }
     if (!f.endsWith(".json")) { say(where, "isn't a file we use"); continue; }
     edits++;
-    try { for (const m of checkInterior(read(where), f, known)) say(where, m); if (!existsSync(join(inside, f.replace(/json$/, "glb")))) say(where, "has no .glb model"); } catch (e) { say(where, `can't be read: ${e.message}`); }
+    try { for (const m of checkInterior(read(where), f, known, { use: names[f.slice(0, -5)]?.use, homes: Array.isArray(place.private) ? place.private : [] })) say(where, m); if (!existsSync(join(inside, f.replace(/json$/, "glb")))) say(where, "has no .glb model"); } catch (e) { say(where, `can't be read: ${e.message}`); }
   }
   for (const [kind, test] of [["buildings", checkBuilding], ["businesses", checkBusiness], ["bridges", checkBridge], ["models", checkModel]]) {
     if (!existsSync(join(folder, kind))) continue;

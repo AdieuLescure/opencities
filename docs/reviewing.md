@@ -199,6 +199,7 @@ Copy this into your notes for each review.
 A few minutes at most. The report lists them all.
 
 - [ ] Each height sounds plausible, and has a source. Open a source only when a number looks plainly wrong, such as a church as tall as a skyscraper
+- [ ] An inside is of a public place: open the `public` page, and see that it says anyone may visit. The model shows no staff, security or private rooms. See [interiors.md](interiors.md)
 - [ ] No facts are filled in ahead of time. `npm run check` finds them. See "What a building's page says" in [AGENTS.md](../AGENTS.md)
 
 **5. Look at the pictures**

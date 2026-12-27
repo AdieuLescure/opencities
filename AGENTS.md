@@ -185,7 +185,7 @@ Find its map id by clicking it on the site, or search `facts.json` for its name.
 
 ## Add the inside of a building
 
-People can walk into a few public buildings, such as the Pantheon in Rome. Read [docs/interiors.md](docs/interiors.md) first: it says which buildings qualify, where to find floor plans and sizes, and what files to write.
+**Only public places can have an inside, never a home,** and `npm run check` refuses the rest. People can walk into a few of them, such as the Pantheon in Rome. Read [docs/interiors.md](docs/interiors.md) first: it says which buildings qualify, where to find floor plans and sizes, and what files to write.
 
 ## Add a famous bridge
 

@@ -6,10 +6,18 @@ This is new, so **open an issue before you start**, and say which building and w
 
 ## Which buildings
 
+**Only public places can have an inside,** whether you add one or change one.
+
 - **Public places only:** museums, stations, libraries, halls, places of worship that welcome visitors, and the public tour areas of famous buildings.
 - **Never** a home, a hotel room, a staff or service area, or anything that shows security: guard posts, cameras, safes, secure rooms or escape routes. Leave these out even if a plan shows them.
 - One room, on one floor. Stairs and upper floors don't work yet.
 - If you aren't sure the public may see it, leave it out.
+
+`npm run check` refuses an inside:
+
+- without `public`: the page that says anyone may visit, such as the building's opening hours or visitor page
+- of a building listed under `"private"` in `place.json`
+- of a building that the map calls a home, such as a house or apartments. A house that is now a museum needs that fixed on OpenStreetMap first
 
 ## Where to find what you need
 
@@ -39,6 +47,7 @@ Both go in `places/<country>/<place>/interiors/`, named after the building's map
 | `columns` | Optional `[east, north, radius]` of round things to walk around |
 | `ceiling` | `wall` is the walls' height. For a round dome, add `dome`, its radius, and `niche`, the height outside it |
 | `model` | The `.glb` file's name |
+| `public` | `{ "source": "https://...", "checked": "2026-12-26" }`, the page that says anyone may visit |
 | `sources`, `license`, `checked`, `notes` | Where it comes from, an open license, the date you looked, and what you estimated |
 
 Credit your sources in `SOURCES.md` in the place's folder.
