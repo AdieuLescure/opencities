@@ -8,8 +8,12 @@ The quarter outlines, house selection and roof palette adapt
 [Jetpack City’s hanok work](https://github.com/andyszy/jetpack-city/blob/7f5feb5fbf4e2d2fd9d2552577df54a4f7f09d66/src/worker/hanok.ts).
 [Ikseon-dong](https://www.openstreetmap.org/way/980200451) follows the mapped
 quarter. The Bukchon boundary and the identification of individual houses
-are estimates, not a register of protected buildings. The map uses simple
-tiled roofs rather than reproducing the curve of each eave.
+are estimates, not a register of protected buildings. In two clusters around
+37.5826, 126.9835 and 37.5735, 126.9898, the
+[hanok generator](../../../site/scripts/art/seoul-hanok.mjs) follows mapped
+rectangular, L- and U-shaped wings. The curved tile pitches, 30 cm eaves,
+timber bays and plaster panels are approximations. Irregular plots and
+other lanes retain simpler roofs.
 
 The [Tapgol Park pavilion](https://www.openstreetmap.org/way/320791145)
 comes from the painted pavilion alone in [Jetpack City](https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f89ba0c060c27da3c30a3e3db3/src/landmarks/seoul/tapgol.ts).
