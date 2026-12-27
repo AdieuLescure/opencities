@@ -24,6 +24,7 @@ const KEYS: Record<string, string> = { KeyW: "up", ArrowUp: "up", KeyS: "down", 
 const CAMERA = "M4 8h3.500L9 5.500h6L16.500 8H20a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7Z";
 const EYE = "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z";
 const HOVER = "M6.500 6a2 2 0 0 1 4 0v8h-4ZM13.500 6a2 2 0 0 1 4 0v8h-4ZM10.500 9h3M8.500 17v3.500M15.500 17v3.500";
+const CROSS = "M6 6l12 12M18 6 6 18";
 /** The headset on the VR button. */
 export const VR = "M4.500 7h15A1.500 1.500 0 0 1 21 8.500v7a1.500 1.500 0 0 1-1.500 1.500h-4l-2-2.500h-3L8.500 17h-4A1.500 1.500 0 0 1 3 15.500v-7A1.500 1.500 0 0 1 4.500 7ZM7 11h2.500M14.500 11H17";
 /** A small drawing of each way to get around. */
@@ -185,6 +186,8 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
     area.current?.focus({ preventScroll: true });
   };
   const turnView = () => see(nextView(viewNow.current));
+  /** What the next press on the eye does, for its label. */
+  const nextLook = t(({ behind: "walk.view.first", first: "walk.view.photo", orbit: "walk.close" } as const)[view]);
   const [saving, setSaving] = useState<"idle" | "busy" | "failed">("idle");
   const save = async () => {
     setSaving("busy");
@@ -470,7 +473,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)} />
       {/* Above the credit in the corner, which stays. */}
       <div className="absolute right-3 bottom-12 z-30 flex gap-2 max-lg:bottom-16">
-        <button onClick={turnView} title="V" className={round}><Icon path={EYE} />{t("walk.view")}</button>
+        <button onClick={turnView} title={photo ? "Esc" : "V"} className={round}><Icon path={photo ? CROSS : EYE} />{nextLook}</button>
         <button onClick={() => void save()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.save")}</button>
       </div>
       {saving === "failed" && <p role="alert" className="absolute inset-x-6 top-1/3 mx-auto w-fit glass rounded-lg px-4 py-2 text-[15px]">{t("walk.failed")}</p>}
@@ -519,7 +522,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         {card.buttons.map(([label, press, main]) => <button key={label} onClick={() => { press(); area.current?.focus({ preventScroll: true }); }} onMouseDown={(e) => e.preventDefault()} className={`min-h-11 rounded-lg px-3 font-semibold ${main ? "bg-[#f3c56b] text-black hover:brightness-105" : "bg-white/20 hover:bg-white/30"}`}>{label}</button>)}
       </div>}
       {/* Among the small buttons with the weather, so the buttons for moving stay few. */}
-      {vrSlot && createPortal(<button onClick={turnView} onMouseDown={(e) => e.preventDefault()} aria-pressed={view === "first"} aria-label={t("walk.view")} title={`${t("walk.view")} (V)`} className={`grid size-11 touch-manipulation place-items-center ${view === "first" ? "text-[#f3c56b]" : ""}`}>
+      {vrSlot && createPortal(<button onClick={turnView} onMouseDown={(e) => e.preventDefault()} aria-label={nextLook} title={`${nextLook} (V)`} className={`grid size-11 touch-manipulation place-items-center ${view === "first" ? "text-[#f3c56b]" : ""}`}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={EYE} /></svg>
       </button>, vrSlot)}
       {vr !== "none" && vrSlot && createPortal(<button onClick={() => void wear()} disabled={vr === "loading"} aria-label={t(vr === "loading" ? "walk.vr.loading" : "walk.vr")} title={t("walk.vr")} className="grid size-11 place-items-center">
