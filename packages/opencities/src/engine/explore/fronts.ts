@@ -2,6 +2,7 @@
 import * as THREE from "three";
 import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
+import type { Plate } from "./plates.ts";
 import type { Roads } from "./roads.ts";
 import type { Shop, Sign } from "./shops.ts";
 
@@ -61,8 +62,8 @@ export function reach(solids: Solid[], x: number, y: number, z: number, dx: numb
 }
 
 type Front = { left: number; right: number; sill: number; floor: number; top: number; awning: boolean };
-/** Left is negative. Only the signs, never another window's size, decide where two shops meet. */
-export function fitFront(world: World, roads: Roads, sign: Sign, neighbors: Sign[]): Front | null {
+/** Left is negative. Only the signs, never another window's size, decide where two shops meet. A window also stops short of a street plate that hangs as low as its glass. */
+export function fitFront(world: World, roads: Roads, sign: Sign, neighbors: Sign[], plates: Plate[] = []): Front | null {
   const { shop, wall, x, y, z, nx, nz, wide } = sign;
   if (!solidWall(wall)) return null;
   const seed = seedOf(shop.id), kind = waresOf(shop), top = y - TALL / 2;
@@ -81,6 +82,11 @@ export function fitFront(world: World, roads: Roads, sign: Sign, neighbors: Sign
       const corner = across / turn;
       if (corner < 0) left = Math.max(left, corner + 0.3); else right = Math.min(right, corner - 0.3);
     }
+  }
+  for (const o of plates) {
+    const dx = o.x - x, dz = o.z - z, along = dx * nz - dz * nx, end = Math.abs(along) - o.wide / 2 - 0.1;
+    if (o.nx * nx + o.nz * nz < 0.7 || Math.abs(dx * nx + dz * nz) > 1.5 || o.y - o.tall / 2 > top + 0.05) continue;
+    if (along < 0) left = Math.max(left, -end); else right = Math.min(right, end);
   }
   if (left === -half - 0.6) left = -half;
   if (right === half + 0.6) right = half;
@@ -541,7 +547,7 @@ function build(data: Float32Array, slot: number, sign: Sign, front: Front, color
 }
 
 /** Windows use the same slots as the signs, but wait until all nearby signs have a wall. */
-export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean, shown: (Sign | null)[], taken: Map<string, Sign[]>, colorOf: (kind: string) => string) {
+export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean, shown: (Sign | null)[], taken: Map<string, Sign[]>, colorOf: (kind: string) => string, plates?: (x: number, z: number) => Plate[]) {
   const data = new Float32Array(shown.length * SLOT), buffer = new THREE.InterleavedBuffer(data, STRIDE).setUsage(THREE.DynamicDrawUsage);
   const geometry = new THREE.BufferGeometry(), pending = new Set<number>();
   for (const [name, size, offset] of [["position", 3, 0], ["normal", 3, 3], ["aLocal", 4, 6], ["aShop", 4, 10], ["aPaint", 3, 14]] as const) {
@@ -585,7 +591,7 @@ export function frontsOf(scene: THREE.Scene, world: World, roads: Roads, uniform
           const list = taken.get(`${a},${b}`);
           if (list) neighbors.push(...list);
         }
-        const front = fitFront(world, roads, s, neighbors);
+        const front = fitFront(world, roads, s, neighbors, plates?.(s.x, s.z));
         if (front) { build(data, i, s, front, colorOf(s.shop.kind)); update(i); }
       }
     },

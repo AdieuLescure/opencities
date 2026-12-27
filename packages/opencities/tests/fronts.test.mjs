@@ -36,6 +36,15 @@ test("fitting a window never moves a sign or reserves a different spot for the n
   }
 });
 
+test("a window stops short of a street plate on its glass, and ignores one above it or on another wall", () => {
+  const s = sign(), plate = (o) => ({ name: "Tea St", x: 2.2, y: 3.4, z: 0, nx: 0, nz: 1, wide: 1, tall: 0.5, ...o }), open = fitFront(world, roads, s, [s]);
+  const beside = fitFront(world, roads, s, [s], [plate()]);
+  close(beside.right, 1.6);
+  close(beside.left, open.left);
+  close(fitFront(world, roads, s, [s], [plate({ x: -2.2 })]).left, -1.6);
+  for (const o of [{ y: 4.2 }, { nz: -1 }, { z: 5 }]) assert.deepEqual(fitFront(world, roads, s, [s], [plate(o)]), open);
+});
+
 test("unequal signs share the gap, not the distance between centers, in either order", () => {
   const a = sign(-3.6, "n1"), b = { ...sign(), wide: 4 }, c = sign(3.6, "n3");
   const row = [a, b, c], fit = (s) => fitFront(world, roads, s, row);
