@@ -9,6 +9,7 @@ import { addLandmark } from "../../../packages/opencities/src/builder/landmark.m
 import { withLandmarks } from "../../../packages/opencities/src/builder/tour.mjs";
 import { drawBascule } from "./willamette-bascules.mjs";
 import { drawFixed } from "./willamette-fixed.mjs";
+import { alignRails } from "./willamette-rails.mjs";
 import { drawLift } from "./willamette-lifts.mjs";
 import { along, glb, shape } from "./tools.mjs";
 
@@ -124,6 +125,11 @@ for (const b of bridges) {
     },
     console.log,
   );
+  if (b.id === "tilikum" || b.id === "steel") {
+    const rail = read("rails.json");
+    alignRails(rail, b);
+    writeFileSync(join(folder, "rails.json"), JSON.stringify(rail));
+  }
   const updated = read("scene.json");
   updated.posts = updated.posts.filter(([px, py, pz, , width]) => {
     const east = px / 2 - x,
