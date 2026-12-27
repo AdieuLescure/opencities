@@ -513,7 +513,8 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)} />
       {indoors && !photo && <Stick onMove={(x, y) => mover()?.push(x, y)} />}
       {/* Above the credit in the corner, which stays. */}
-      <div className="absolute right-3 bottom-12 z-30 flex gap-2 max-lg:bottom-16">
+      {/* On a phone inside a building they stand in a column, clear of the stick. */}
+      <div className={`absolute right-3 bottom-12 z-30 flex gap-2 max-lg:bottom-16 ${indoors && !photo ? "max-lg:flex-col max-lg:items-end" : ""}`}>
         {indoors && !photo && <button onClick={goOut} title="Esc" className={round}><Back />{t("walk.exit")}</button>}
         <button onClick={turnView} title={photo ? "Esc" : "V"} className={round}><Icon path={photo ? CROSS : EYE} />{nextLook}</button>
         <button onClick={() => void save()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.save")}</button>
