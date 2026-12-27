@@ -674,8 +674,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     terrainStatus: () => hills?.status() ?? null,
     /** Adds the tracks and trains of a place that has them. They come after the first view, in a file of their own. */
-    async addRails(data: Rails, rest: () => Promise<void>) {
+    async addRails(data: Rails, rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
       const { buildRails } = await import("./rails.ts"), made = await buildRails(data, ground, this.skin, rest);
+      if (!closed) await ready(made.group);
       if (closed || rails) return made.dispose();
       rails = made;
       scene.add(made.group);

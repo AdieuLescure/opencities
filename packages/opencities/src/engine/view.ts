@@ -14,6 +14,7 @@ import type { Part } from "./parts.ts";
 import { applyEdits, type Business, type Edits, type Facts, flatten, howKnown, type Landmark, type Place, type Sight } from "./data.ts";
 import type { Time } from "./light.ts";
 import { apart, blocksOf, holds, pick, seenOf, shell, type Solid, solidsOf } from "./pick.ts";
+import { prepare as prepareFor } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
 import { STYLES } from "./styles.ts";
 import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/street-stream.ts";
@@ -312,8 +313,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     get: async <T>(url: string) => { const r = await fetch(url, { signal: life.signal, ...(url.endsWith("place.json") && { cache: "no-cache" }) }); if (!r.ok) throw new Error(`${url} could not be loaded (${r.status}).`); return r.json() as Promise<T>; },
     credit: (sources) => credits(sources),
   }) : null;
-  /** Lets the graphics chip prepare how things are drawn. That takes it a while the first time, and it would freeze the page if it only began with the first picture. */
-  const prepare = (what: THREE.Object3D) => { next?.teach(what); return renderer.compileAsync(what, camera, city.scene).catch(() => {}); };
+  /** Gets the graphics chip ready for things before they are drawn. */
+  const prepare = (what: THREE.Object3D) => { next?.teach(what); return prepareFor(renderer, what, camera, city.scene, gone); };
   // It begins here, while the map still loads.
   void prepare(city.early);
   void prepare(city.scene);
@@ -1193,7 +1194,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   view.style.opacity = "1";
   if (next) setTimeout(() => void next.start(), initialPose ? 0 : 600);
   // Tracks and trains wait until the first view is up, so they never slow it down.
-  if (place.rails) void get<import("./rails.ts").Rails>("rails.json").then((rails) => city.addRails(rails, breath)).then(wake, () => {});
+  if (place.rails) void get<import("./rails.ts").Rails>("rails.json").then((rails) => city.addRails(rails, breath, prepare)).then(wake, () => {});
   if (streaming) window.addEventListener("online", () => {
     // A failed key can be outside current demand but still blocked on the next visit.
     const buildingsRetried = buildingStream?.retry();
