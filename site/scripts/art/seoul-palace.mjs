@@ -1,53 +1,219 @@
 // node --experimental-strip-types site/scripts/art/seoul-palace.mjs after building Seoul. Sources checked 2026-12-27.
 import { readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { area, inside, insideOf, middle, project, tidy } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
+import { grounds } from "./seoul-grounds.mjs";
 import { roof } from "./seoul.mjs";
-import { glb, round, shape } from "./tools.mjs";
+import { glb, plus, round, shape, sub } from "./tools.mjs";
 
 const folder = process.argv[2] ?? "places/kr/seoul";
 const stone = "stone #d3cbbd", red = "paint #944337", jade = "paint #356458", brown = "paint #704934";
 const both = [-1, 1];
 
-// The city-wide height estimates mistake low galleries for office towers. These
-// OSM ways and relations have no height or level count. Keep their mapped rings.
+// These estimates in meters replace the city-wide guess, never a mapped height.
 // https://royal.khs.go.kr/ROYAL/contents/R701000000.do?schGroupCode=gbg&schGroupCodeNm=%EA%B2%BD%EB%B3%B5%EA%B6%81
-const galleries = new Set([
-  "w170199399", "w170199470", "w170199483", "w279961015", "w279961706", "w810681794",
-  "r2264938", "r2264940", "r6638445", "r6647164", "r6647165", "r6647166",
-]);
-const halls = new Set(["w170199400", "w170199423", "w170199467", "w170199477", "w279961009", "w279961704", "w810681793"]);
-const lowBuildings = new Set([
-  "w224707447", "w279961004", "w279961005", "w279961007", "w279961013", "w279963618", "w279970702",
-  "w301276771", "w446778285", "w447794156", "w1279065116", "w1279065117", "w1279065118", "r6638372", "r6638373",
-]);
-
-// Give each run its own ridge rather than throwing a single roof across the
-// throne court. Indices follow the simplified map rings, starting at zero.
-const runs = {
-  w279961015: [[7, 8, 9, 10], [10, 11, 12, 13, 14, 32, 0, 1, 2, 3, 6, 7], [3, 4, 5, 6],
-    [14, 15, 16, 17, 18, 28, 29, 30, 31, 32], [18, 19, 22, 23, 24, 27, 28], [24, 25, 26, 27], [19, 20, 21, 22]],
-  w170199470: [[0, 1, 2, 19, 20, 21, 22], [2, 3, 4, 5, 6, 7, 12, 13, 14, 15, 16, 17, 18, 19], [7, 8, 9, 10, 11, 12]],
+const tiers = { w380863259: 21.5, w170199455: 16.5, w380863258: 13.5 };
+const heights = {
+  ...tiers, w170403802: 10.5, w170403828: 9.5, w380863260: 11, w181574577: 13,
+  w415700718: 11, w279963624: 12, r18542359: 12, w377289797: 9, w170403801: 10,
+  w181574567: 10, w772867875: 5, // Go Hui-dong's house is outside the grounds.
 };
+// Later buildings: height, roof, windows, wall and roof colors.
+const later = {
+  w170403825: [10.5, 1, 1, "#e2e4dc", "#c7cfd0"], // Greenhouse
+  r10718798: [14, 0, 3, "#d3cbbd", "#bab7ae"], // Stone museum
+  w517072312: [14, 0, 3, "#9f5544", "#434448"], // Dondeokjeon
+  w381755268: [8, 1, 3, "#c4ae8f", "#617874"], // Jeonggwanheon
+  w633165623: [8, 0, 0, "", ""],
+};
+// The map marks all of Unhyeongung's grounds as one building, over the eight
+// real buildings inside. Leave that outline out, so the yards stay open.
+const wholeGrounds = "w184444070";
+const warehousesAndShop = ["w446778285", "w1279065116", "w1279065117", "w1279065118", "w301276771"];
 
-function courts() {
-  const file = join(folder, "scene.json"), scene = JSON.parse(readFileSync(file));
-  for (const b of scene.buildings) if (lowBuildings.has(b[0]) && b[1] >= 60) b[1] = 16;
-  scene.parts = scene.parts.flatMap((p) => {
-    const id = p[9];
-    if (p[0] < 60 || (!galleries.has(id) && !halls.has(id))) return [p];
-    // Estimated 6 m galleries and 10 m halls, in the scene's half meters.
-    const gallery = galleries.has(id);
-    p[0] = gallery ? 12 : 20;
-    p[2] = 3;
-    p[3] = gallery ? 4 : 7;
-    p[5] = 3;
-    p[6] ||= "#aa6250";
-    if (!runs[id]) return [p];
-    if (p.length !== (id === "w279961015" ? 76 : 56)) throw new Error(`Recheck the gallery corners of ${id}.`);
-    return runs[id].map((indices) => [...p.slice(0, 10), ...indices.flatMap((i) => p.slice(10 + i * 2, 12 + i * 2))]);
+const cross = ([x, y], [a, b]) => x * b - y * a;
+const dot = ([x, y], [a, b]) => x * a + y * b;
+const length = ([x, y]) => Math.hypot(x, y);
+function turn(p, i, ring) {
+  const a = sub(p, ring.at(i - 1)), b = sub(ring[(i + 1) % ring.length], p);
+  return Math.atan2(cross(a, b), dot(a, b));
+}
+const inner = (p, i, ring) => turn(p, i, ring) < -Math.PI / 12;
+
+function footprint(rings) {
+  const points = rings.flat();
+  const span = (axis) => {
+    const at = points.map((q) => dot(q, axis));
+    return (Math.max(...at) - Math.min(...at)) / length(axis) / 2;
+  };
+  let box = Infinity, ratio;
+  for (const ring of rings) for (const [i, p] of ring.entries()) {
+    const [x, y] = sub(p, ring.at(i - 1));
+    const w = span([x, y]), d = span([-y, x]);
+    if (w * d < box) [box, ratio] = [w * d, Math.max(w, d) / Math.min(w, d)];
+  }
+  const size = rings.reduce((sum, ring) => sum + area(ring), 0);
+  return { size, fill: size / box, ratio };
+}
+
+// Measure the whole building before cutting it up. A gallery can wrap around
+// three sides of a yard, or be just one long, narrow rectangle.
+function estimate(rings) {
+  const { size, fill, ratio } = footprint(rings);
+  if (size < 100 || ratio > 5 || (fill < 0.7 && (rings.length > 1 || rings[0].some(inner)))) return 6;
+  return size < 250 ? 7 : 9;
+}
+
+// The map joins courtyards by doubled edges, sometimes diagonally through
+// several wings. Open the loops and rejoin each by the shortest way out.
+function openYards(ring) {
+  if (new Set(ring.map(String)).size === ring.length) return ring;
+  const path = [], loops = [];
+  for (const p of [...ring, ring[0]]) {
+    const i = path.findIndex((q) => q[0] === p[0] && q[1] === p[1]);
+    if (i >= 0) {
+      const loop = path.splice(i);
+      if (loop.length > 2) loops.push(loop);
+    }
+    path.push(p);
+  }
+  let outer = loops.find((r) => area(r) > 0);
+  const holes = loops.filter((r) => area(r) < 0);
+  if (!outer || holes.length + 1 !== loops.length) return;
+  while (holes.length) {
+    let best;
+    for (const hole of holes) for (const [j, p] of hole.entries()) for (const [i, a] of outer.entries()) {
+      const side = sub(outer.at(i - 1), a);
+      const q = plus(a, side, Math.max(0, Math.min(1, dot(sub(p, a), side) / dot(side, side))));
+      const d = length(sub(p, q));
+      if (!best || d < best.d) best = { hole, i, j, q, d };
+    }
+    const { hole, i, j, q } = best;
+    if (!inside(middle([hole[j], q]), ring)) return;
+    holes.splice(holes.indexOf(hole), 1);
+    outer = tidy([...outer.slice(0, i), q, ...hole.slice(j), ...hole.slice(0, j + 1), q, ...outer.slice(i)]);
+  }
+  return outer;
+}
+
+// Extend either wall at an inside corner to the first wall it meets. The two
+// sides of a slit to a courtyard run opposite ways; hit only the one facing us.
+function cut(ring, direction) {
+  const p = ring[0];
+  let distance = Infinity, end, edge;
+  for (let i = 1; i < ring.length - 1; i++) {
+    const a = ring[i], side = sub(ring[i + 1], a), across = cross(direction, side);
+    if (across <= 0) continue;
+    const offset = sub(a, p), t = cross(offset, side) / across, u = cross(offset, direction) / across;
+    if (t <= 1e-8 || t >= distance || u < -1e-8 || u > 1 + 1e-8) continue;
+    distance = t;
+    edge = i;
+    end = u < 1e-8 ? a : u > 1 - 1e-8 ? ring[i + 1] : plus(a, side, u);
+  }
+  if (!end || !inside(middle([p, end]), ring)) return;
+  const halves = [[...ring.slice(0, edge + 1), end], [p, end, ...ring.slice(edge + 1)]];
+  if (halves.every((r) => area(r) >= 4)) return { length: length(sub(end, p)), halves: halves.map(tidy) };
+}
+
+function wings(ring, budget = { left: 20 * ring.length }) {
+  if (!ring.some(inner)) return [ring];
+  // Trying the next shortest cut can save a skewed wing, but don't search
+  // every possible partition of a large, irregular outline.
+  if (--budget.left < 0) return;
+  const cuts = [];
+  for (const [i, p] of ring.entries()) {
+    if (!inner(p, i, ring)) continue;
+    const from = [...ring.slice(i), ...ring.slice(0, i)];
+    for (const neighbor of [from.at(-1), from[1]]) {
+      const option = cut(from, sub(p, neighbor));
+      if (option) cuts.push(option);
+    }
+  }
+  // Don't cut a triangular chip off a nearly straight wall. Small offsets
+  // that would leave less than four square meters can stay on the wing.
+  for (const { halves } of cuts.sort((a, b) => a.length - b.length)) {
+    if (halves.some((r) => !r.some(inner) && footprint([r]).fill < 0.6)) continue;
+    const a = wings(halves[0], budget);
+    const b = a && wings(halves[1], budget);
+    if (b) return [...a, ...b];
+  }
+  // A pair of deep corners can hide a narrow yard even in an almost full box.
+  const deep = ring.map(turn).filter((angle) => angle < -Math.PI / 3);
+  if (budget.left >= 0 && deep.length < 2 && footprint([ring]).fill > 0.8 && new Set(ring.map(String)).size === ring.length) return [ring];
+}
+
+function sections(row, ring, group, height) {
+  const id = row[9];
+  const [, kind, look, wall, tile] = later[id] ?? [height, row[2] === 1 ? 1 : 3, 3, row[6] || "#aa6250", row[7] || "#545454"];
+  const top = height * 2;
+  const part = (outline, roof, high = top, base = 0) =>
+    [high, base, roof, roof ? Math.round((high - base) / 3) : 0, 0, look, wall, tile, group, id, ...outline.flat()];
+  if (tiers[id]) {
+    const low = Math.round(top * 0.55), center = middle(ring);
+    const upper = ring.map((p) => plus(center, sub(p, center), 0.8).map(Math.round));
+    return [part(ring, 1, low), part(upper, 1, top, low - Math.round(low / 3) + 1)];
+  }
+  const opened = openYards(ring), pieces = opened && wings(opened);
+  const total = pieces?.reduce((sum, r) => sum + area(r), 0);
+  if (!pieces || Math.abs(total - area(ring)) > area(ring) * 0.01) return [part(ring, 0)];
+  return pieces.map((r) => part(r, kind));
+}
+
+export function courts(scene, facts, center) {
+  const projection = project(center);
+  const yards = Object.values(grounds).map((r) => insideOf(r.map(([lat, lon]) => projection.to({ lat, lon }))));
+  const buildings = scene.buildings ?? [], parts = scene.parts ?? [], groups = new Set(parts.map((p) => p[8]));
+  const keep = new Set([...warehousesAndShop, ...(scene.models ?? []).map((m) => m.id)]);
+  for (const p of parts) if (p[1] > 0) keep.add(p[9]);
+  const byId = Map.groupBy(parts, (p) => p[9]);
+  for (const [id, top, ...flat] of buildings) {
+    if (!byId.has(id)) byId.set(id, []);
+    byId.get(id).push([top, 0, 0, 0, 0, 0, "", "", null, id, ...flat]);
+  }
+  const changes = [], added = [];
+  let next = 1;
+  for (const [id, rows] of byId) {
+    if (!id || keep.has(id) || facts[id]?.height != null) continue;
+    const rings = rows.map((p) => tidy(Array.from({ length: (p.length - 10) / 2 }, (_, i) => p.slice(10 + 2 * i, 12 + 2 * i))));
+    const at = middle(rings.flat()), fixed = heights[id] ?? later[id]?.[0];
+    if (!fixed && !yards.some((contains) => contains(at))) continue;
+    const before = Math.max(...rows.map((p) => p[0])) / 2;
+    if (id === wholeGrounds) {
+      changes.push({ id, before, after: 0 });
+      continue;
+    }
+    // Keep existing runs of pitched roofs. A single low roof can still span a yard.
+    const pitched = before <= 11 && rows.every((p) => p[2]);
+    if (!fixed && pitched && (rows.length > 1 || !rings[0].some(inner))) continue;
+    const tiled = before <= 11 && rows.every((p) => p[5] === 3 && p[6] && p[7]);
+    const after = fixed ?? (pitched || tiled || [6, 8, 10].includes(before) ? before : estimate(rings));
+    let group = rows[0][8];
+    if (group == null) {
+      while (groups.has(next)) next++;
+      if (next >= 100000) throw new Error(`No free building group for ${id}`);
+      group = next++;
+    }
+    const made = rows.flatMap((row, i) => sections(row, rings[i], group, after));
+    if (JSON.stringify(made) === JSON.stringify(rows)) continue;
+    changes.push({ id, before, after });
+    added.push(...made);
+  }
+  if (!changes.length) return changes;
+  const changed = new Set(changes.map(({ id }) => id));
+  scene.parts = [...parts.filter((p) => !changed.has(p[9])), ...added];
+  // As in addToScene, appearances are seeded by the original block numbers.
+  const gone = [...(scene.gone ?? [])], old = new Set(gone);
+  let at = -1;
+  scene.buildings = buildings.filter(([id]) => {
+    do at++; while (old.has(at));
+    if (!changed.has(id)) return true;
+    gone.push(at);
+    return false;
   });
-  writeFileSync(file, JSON.stringify(scene));
+  if (gone.length) scene.gone = gone.sort((a, b) => a - b);
+  return changes;
 }
 
 function pavilion() {
@@ -126,10 +292,22 @@ async function install(building, name, { drawing, at, gates }, notes) {
   }
 }
 
-courts();
-await install("w170199469", "Gyeonghoeru Pavilion", { drawing: pavilion(), at: [37.579750, 126.975967] },
-  "Seven by five bays, square and round stone pillars and three floor levels: https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1111102240000.html. The mapped two levels yield a low automatic estimate; approximate dimensions from https://pynce43.tistory.com/566775.");
-await install("w279958876", "Geunjeongmun Gate", innerGate([37.577728, 126.976946], -2.86, 20.85, 12.85),
-  "Three by two bays and double roof: https://encykorea.aks.ac.kr/Article/E0002441. Height estimated from the matching Heungnyemun Gate.");
-await install("w1583598361", "Heungnyemun Gate", innerGate([37.576953, 126.976904], -2.32, 21.7, 14.2),
-  "Mapped 15 m roof. Three by two bays matching Geunjeongmun: https://dh.aks.ac.kr/sillokwiki/index.php/흥례문(興禮門).");
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const file = join(folder, "scene.json"), place = JSON.parse(readFileSync(join(folder, "place.json")));
+  if (place.id !== "kr/seoul") throw new Error("Expected Seoul");
+  const scene = JSON.parse(readFileSync(file)), facts = JSON.parse(readFileSync(join(folder, "facts.json")));
+  const changes = courts(scene, facts, place.center);
+  console.log(`${changes.length} buildings changed (meters).`);
+  if (changes.length) console.log("id\tbefore\tafter\n" + changes.map(({ id, before, after }) => `${id}\t${before}\t${after}`).join("\n"));
+  const changed = new Set(changes.map(({ id }) => id));
+  const flat = scene.parts.filter((p) => !p[2] && later[p[9]]?.[1] !== 0 && changed.has(p[9]));
+  if (flat.length) console.warn("Kept flat tiled roofs on:", flat.map((p) => p[9]).join(", "));
+  writeFileSync(file, JSON.stringify(scene));
+
+  await install("w170199469", "Gyeonghoeru Pavilion", { drawing: pavilion(), at: [37.579750, 126.975967] },
+    "Seven by five bays, square and round stone pillars and three floor levels: https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1111102240000.html. The mapped two levels yield a low automatic estimate; approximate dimensions from https://pynce43.tistory.com/566775.");
+  await install("w279958876", "Geunjeongmun Gate", innerGate([37.577728, 126.976946], -2.86, 20.85, 12.85),
+    "Three by two bays and double roof: https://encykorea.aks.ac.kr/Article/E0002441. Height estimated from the matching Heungnyemun Gate.");
+  await install("w1583598361", "Heungnyemun Gate", innerGate([37.576953, 126.976904], -2.32, 21.7, 14.2),
+    "Mapped 15 m roof. Three by two bays matching Geunjeongmun: https://dh.aks.ac.kr/sillokwiki/index.php/흥례문(興禮門).");
+}
