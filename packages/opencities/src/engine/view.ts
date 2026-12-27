@@ -21,6 +21,7 @@ import { STYLES } from "./styles.ts";
 import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/street-stream.ts";
 import type { explorer, Passing, StreetLoading } from "./explore/index.ts";
 import type { PaintName, Way } from "./explore/kit.ts";
+import type { GardenFile } from "./explore/garden.ts";
 import type { BoxFile } from "./explore/postboxes.ts";
 import type { Shop, ShopCard, ShopFile } from "./explore/shops.ts";
 import type { Interior } from "./interior.ts";
@@ -675,7 +676,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       t.node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   };
-  let coming: ReturnType<typeof bringIn> | null = null, person: Awaited<ReturnType<typeof explorer>> | null = null, shops: Promise<ShopFile | null> | null = null, postboxes: Promise<BoxFile | null> | null = null;
+  let coming: ReturnType<typeof bringIn> | null = null, person: Awaited<ReturnType<typeof explorer>> | null = null, shops: Promise<ShopFile | null> | null = null, postboxes: Promise<BoxFile | null> | null = null, gardens: Promise<GardenFile | null> | null = null;
   let streetItems: Promise<FurnitureFile> | undefined;
   const furniture = place.furniture ? { id: place.id, land: data, read: () => streetItems ??= large<FurnitureFile>("furniture.json").catch((e) => { streetItems = undefined; throw e; }) } : undefined;
   let names: Promise<SignFile> | undefined;
@@ -1483,7 +1484,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         const own = !at && place.walk && Math.hypot(goal.x - home.x, goal.z - home.z) < 1 ? place.walk : null, start = at ?? own?.at, spot = start && flat(start), way = own?.facing ?? facing;
         select(null);
         const high = stop && approach(stop);
-        const next = await explorer({ furniture, signs, tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), urban: place.kind === "city", id: place.id, roadFacts, shops: shopsLoaded(), postboxes: place.postboxes ? (postboxes ??= get<BoxFile | null>("postboxes.json", null).catch(() => null)) : undefined, spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
+        const next = await explorer({ furniture, signs, tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), urban: place.kind === "city", id: place.id, roadFacts, shops: shopsLoaded(), postboxes: place.postboxes ? (postboxes ??= get<BoxFile | null>("postboxes.json", null).catch(() => null)) : undefined, gardens: place.gardens ? (gardens ??= get<GardenFile | null>("gardens.json", null).catch(() => null)) : undefined, spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
         if (cancelled()) { next?.leave(); return null; }
         if (!next) return null;
         person = next;

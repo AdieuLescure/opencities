@@ -16,7 +16,7 @@ export const CAR = { wide: 0.95, long: 2.2, tall: 1.4 };
 
 /** The things in the street that stop people and cars, besides buildings. */
 export function thingsOf(ground: Ground, roads: Roads) {
-  const trees = new Map<number, Post[]>(), posts = new Map<number, Post[]>(), boxes = new Map<number, Post[]>(), signs = new Map<number, Post[]>(), onRoad = new Map<Post, boolean>();
+  const trees = new Map<number, Post[]>(), posts = new Map<number, Post[]>(), boxes = new Map<number, Post[]>(), signs = new Map<number, Post[]>(), hedges = new Map<number, Post[]>(), onRoad = new Map<Post, boolean>();
   const furniture = new Map<number, Post[]>();
   let cars: Block[] = [], lamps: Post[] = [], mail: Post[] = [], named: Post[] = [], furnishings: Furnishing[] = [], revision = 0, changes = 0, planting = 0;
   /** One number for each square. Text took twice as long, and Warsaw has 178,000 trees to sort when someone starts to walk. */
@@ -49,6 +49,8 @@ export function thingsOf(ground: Ground, roads: Roads) {
     },
     /** The postboxes that stand now. Where they stand is real, so street signs and furniture keep out of their way. */
     box(list: Post[]) { mail = list; revision++; changes++; boxes.clear(); for (const p of list) put(boxes, p); },
+    /** The hedges and shrubs close by, each as a row of posts. */
+    hedge(list: Post[]) { hedges.clear(); for (const p of list) put(hedges, p); },
     /** Goes up for everything that street signs keep clear of. */
     get revision() { return revision; },
     /** Goes up when anything in `standing` may have changed, street signs too. */
@@ -71,7 +73,7 @@ export function thingsOf(ground: Ground, roads: Roads) {
     /** Moves a round body out of anything it is in. Returns whether it touched something. */
     push(p: Spot, radius: number, tall: number) {
       let touched = false;
-      for (let i = Math.floor((p.x - 2) / CELL); i <= Math.floor((p.x + 2) / CELL); i++) for (let j = Math.floor((p.z - 2) / CELL); j <= Math.floor((p.z + 2) / CELL); j++) for (const from of [trees, posts, boxes, signs, furniture]) for (const t of from.get(square(i, j)) ?? []) {
+      for (let i = Math.floor((p.x - 2) / CELL); i <= Math.floor((p.x + 2) / CELL); i++) for (let j = Math.floor((p.z - 2) / CELL); j <= Math.floor((p.z + 2) / CELL); j++) for (const from of [trees, posts, boxes, signs, furniture, hedges]) for (const t of from.get(square(i, j)) ?? []) {
         const dx = p.x - t.x, dz = p.z - t.z, far = Math.hypot(dx, dz), room = radius + t.r;
         if (far >= room) continue;
         const base = ground(t.x, t.z);
