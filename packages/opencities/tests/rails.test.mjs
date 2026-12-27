@@ -45,6 +45,20 @@ test("aerial lifts use mapped supports and move upright cabins in opposite direc
   assert.equal(disposed, 6);
 });
 
+test("aerial lifts get dark at night", async () => {
+  const data = small(), uNight = { value: 0 };
+  data.gondolas = [{ id: 1, points: [[0, 0, 1], [100, 0, 1]] }];
+  const rails = await buildRails(data, () => 0, { defines: {}, uniforms: { uNight } }, async () => {});
+  const [towers, cables, cabins] = rails.group.children.find((child) => child.isGroup && child.children[1]?.isLineSegments).children;
+  const bright = () => [towers, cables, cabins].map((m) => m.material.color.g);
+  rails.clock(1);
+  const day = bright();
+  near(day[0], 1);
+  uNight.value = 1;
+  rails.clock(2);
+  bright().forEach((v, i) => assert.ok(v < day[i] * 0.3));
+});
+
 test("aerial lifts reject empty spans and invalid station flags", () => {
   for (const points of [[], [[0, 0, 1], [0, 0, 0]], [[0, 0, 1], [10, 0, 2]]]) {
     assert.ok(checkRails({ ...small(), gondolas: [{ id: 1, points }] }).some((m) => m.includes("gondolas")));

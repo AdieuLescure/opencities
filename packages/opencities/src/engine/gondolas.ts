@@ -4,7 +4,7 @@ import type { Rails } from "./rails.ts";
 
 /** Lift towers stand on the rendered ground. Heights, cable sag, paint and
  * spacing are estimates. Both directions use the same sampled spans. */
-export function gondolas(lines: NonNullable<Rails["gondolas"]>, ground: Ground) {
+export function gondolas(lines: NonNullable<Rails["gondolas"]>, ground: Ground, uNight?: THREE.IUniform<number>) {
   const group = new THREE.Group(), box = new THREE.BoxGeometry(), paint = new THREE.MeshBasicMaterial();
   const part = new THREE.Object3D(), color = new THREE.Color(), wire: number[] = [];
   const towers = new THREE.InstancedMesh(box, paint, lines.reduce((n, l) => n + 2 * l.points.length, 0));
@@ -70,7 +70,7 @@ export function gondolas(lines: NonNullable<Rails["gondolas"]>, ground: Ground) 
     }
   }
   towers.count = fixed;
-  const cables = new THREE.BufferGeometry(), dark = new THREE.LineBasicMaterial({ color: 0x303941 });
+  const cables = new THREE.BufferGeometry(), dark = new THREE.LineBasicMaterial({ color: 0x303941 }), wires = dark.color.clone(), dusk = new THREE.Color(0.13, 0.15, 0.22);
   cables.setAttribute("position", new THREE.Float32BufferAttribute(wire, 3));
   const cabins = new THREE.InstancedMesh(box, paint, count * 4);
   cabins.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
@@ -82,6 +82,9 @@ export function gondolas(lines: NonNullable<Rails["gondolas"]>, ground: Ground) 
     // At 5 m/s a cabin moves at most 20 cm between these updates.
     if (!group.visible || Math.abs(clock - previous) < 0.04) return;
     previous = clock;
+    // These colors get no light of their own, so they follow the evening by hand.
+    paint.color.set(1, 1, 1).lerp(dusk, uNight?.value ?? 0);
+    dark.color.copy(wires).multiply(paint.color);
     let n = 0;
     for (const { path, distances, length, cars, side } of paths) {
       const gap = length / cars, offset = ((side * clock * 5) % gap + gap) % gap;
