@@ -7,6 +7,7 @@ import { ShareCertificate } from "@/components/share";
 import { Back, T } from "@/components/text";
 import { NAME, ON_X, SITE } from "@/lib/brand";
 import { findCertificate } from "@/lib/contributors";
+import { toProfile } from "@/lib/post";
 
 type Props = { params: Promise<{ path: string[] }> };
 export const revalidate = 3600;
@@ -29,7 +30,7 @@ export default async function Certificate(props: Props) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={`/certificates/${w.path}.jpg`} alt={`Certificate for ${w.user}. ${w.title}. ${w.made}.`} width={1200} height={630} className="h-auto w-full rounded-lg bg-[#faf7f0] shadow-[0_1px_2px_rgb(0_0_0/.12),0_18px_50px_-12px_rgb(0_0_0/.35)]" />
         <div className="pt-2">
-          <ShareCertificate page={`${SITE}/contributors/${w.path}`} image={`/certificates/${w.path}.jpg`} title={w.title} text={w.told}>
+          <ShareCertificate page={`${SITE}/contributors/${w.path}`} image={`/certificates/${w.path}.jpg`} title={w.title} text={w.told} profile={toProfile(w.title, `${SITE}/contributors/${w.path}`, w.day)}>
             <Link href={w.link} {...out} className="flex min-h-14 items-center justify-center gap-2.5 rounded-lg bg-[#f3c56b] px-6 py-2 text-center text-xl font-semibold text-black hover:brightness-105 max-sm:col-span-2">{w.place ? <SeePlace place={w.place} /> : <T k="openmap" />}<span aria-hidden className="rtl:-scale-x-100">→</span></Link>
           </ShareCertificate>
         </div>

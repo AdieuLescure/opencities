@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { LINKEDIN_PAGE, X_NAME, X_PAGE } from "../src/lib/brand.ts";
-import { lengthOnX, wordsOnX, xPost } from "../src/lib/post.ts";
+import { lengthOnX, toProfile, wordsOnX, xPost } from "../src/lib/post.ts";
 
 const folder = new URL("../src/i18n/", import.meta.url), once = (s) => s.split(X_NAME).length - 1;
 test("a post on X ends with our name, once, and then the link", () => {
@@ -18,3 +18,13 @@ test("a post fits on X in every language, also with a long name", () => {
   }
 });
 test("X counts Chinese letters twice", () => assert.equal(lengthOnX("ab 東京 é"), 9));
+test("the link to a LinkedIn profile has the certificate, also with accents, an & and a long title", () => {
+  const page = "https://opencities.dev/contributors/ana/3";
+  for (const title of ["ana put São Paulo & Málaga on the map", `ana improved ${"Bournemouth & Poole, ".repeat(20)}`]) {
+    const url = new URL(toProfile(title, page, "2026-12-07"));
+    assert.equal(url.origin + url.pathname, "https://www.linkedin.com/profile/add");
+    assert.deepEqual(Object.fromEntries(url.searchParams), { startTask: "CERTIFICATION_NAME", name: title, organizationName: "OpenCities", issueYear: "2026", issueMonth: "12", certUrl: page });
+  }
+  // Without a known day, it says none.
+  assert.ok(!/issue|undefined|NaN/.test(toProfile("ana started OpenCities", page)));
+});
