@@ -89,7 +89,13 @@ Contributors shouldn't wait for an answer that you can give. These rules come fr
 - **A working ship in the UK may have a detailed model,** also when its designer died less than 70 years ago, because we read UK law as treating the shape of a useful object differently from a building. We checked only UK law. Example: the Royal Yacht Britannia (#289).
 - **No business names or logos on buildings,** except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says.
 
-**When you do ask,** write in one place: the number, what changes for live cities, and what you suggest. Go on with everything that doesn't depend on the answer.
+**When something still has to go to William,** always give him all three, in plain words and in one place:
+
+1. **Context:** what it is, with its name and number, and what changes for live cities
+2. **Pros and cons:** what speaks for it and what against it
+3. **Your recommendation**
+
+Go on with everything that doesn't depend on the answer.
 
 ## Three kinds of pull request
 
