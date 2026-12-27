@@ -41,6 +41,14 @@ export function shapeOf(name) {
   return !first || NOTHING.test(first) ? USUAL : ROUND;
 }
 
+/** The shape for a list whose species column also holds a genus alone, an empty planting site or a family. Only a species counts. */
+export function speciesShape(name, cultivar) {
+  const full = name?.trim();
+  if (!full || /^(?:na|unknown|other|tree|planting|potential|stump|shrub|landscape|pave\w*|basin)\b|\b(?:sp|spp|sps|spec|unknown)\b|\?/i.test(full)) return USUAL;
+  if (!full.includes(" ") && !/^(monkey-?pod|banyan)$/i.test(full)) return USUAL;
+  return shapeOf(cultivar ? `${full} ${cultivar}` : full);
+}
+
 const BY_LEAF = { needleleaved: "Pinopsida", palm: "Palm", palms: "Palm" };
 /** The shape of a tree on OpenStreetMap, from its species, or else from its leaves. */
 export const shapeFrom = (tags) => shapeOf([tags.species ?? tags.taxon ?? tags.genus, tags["taxon:cultivar"] ?? tags.cultivar].filter(Boolean).join(" ")) || (tags.leaf_type === "broadleaved" ? ROUND : shapeOf(BY_LEAF[tags.leaf_type]));

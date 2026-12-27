@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { type Car, clearAhead, copyTraffic, joined, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
 import { buildLight, type Time } from "./light.ts";
+import { skyPictures } from "./sky.ts";
 import { BAY, facadeOf, pairs, rollOf } from "./facades.ts";
 import { bounds, compact, cornersOf, letGo } from "./corners.ts";
 import { CONTRIBUTED, flatten } from "./data.ts";
@@ -251,9 +252,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let help = 0;
   const uFar = { value: 6000 };
 
+  const pictures = skyPictures();
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(40_000, 32, 16),
-    new THREE.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: { ...light.uniforms, uStorm: storm }, side: THREE.BackSide, depthWrite: false }),
+    new THREE.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: { ...light.uniforms, ...pictures.uniforms, uStorm: storm }, side: THREE.BackSide, depthWrite: false }),
   );
   sky.renderOrder = -10;
   scene.add(sky);
@@ -292,7 +294,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const flat = (geometry: THREE.BufferGeometry, color: string, order: number, water = 0, lamp = 0, edge?: string) => {
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.ShaderMaterial({ defines: { ...extra.defines, ...(edge && { EDGE: edge }), ...(color === LIGHT.sand && { SAND: 1 }), ...(data.hills?.level && { LEVEL: 1 }) }, vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { ...(data.hills?.level && sun), ...extra.uniforms, ...light.uniforms, uFar, uSnow: snow, uLamp: { value: lamp }, uColor: { value: new THREE.Color(color) }, uWater: { value: water }, uTime: time }, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.ShaderMaterial({ defines: { ...extra.defines, ...(edge && { EDGE: edge }), ...(color === LIGHT.sand && { SAND: 1 }), ...(data.hills?.level && { LEVEL: 1 }) }, vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { ...(data.hills?.level && sun), ...extra.uniforms, ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uLamp: { value: lamp }, uColor: { value: new THREE.Color(color) }, uWater: { value: water }, uTime: time }, depthWrite: false, side: THREE.DoubleSide }),
     );
     mesh.renderOrder = order;
     mesh.frustumCulled = false;
@@ -614,6 +616,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     ballpark,
     far: uFar,
     light: light.uniforms,
+    pictures, sky,
     /** Brings in the photos and trees, where a city has them. */
     async load(renderer: THREE.WebGLRenderer, done: () => void, rest: () => Promise<void>) {
       hills?.draw(renderer, detail.small);
@@ -656,7 +659,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Draws things at their real size, for someone standing in the street. */
     close(on: boolean) { real = on; traffic.geometry = on ? near.body : far.body; traffic.material = on ? near.paint : far.paint; },
     /** What a new surface needs to share the city's light, shadows and weather. */
-    skin: { defines: extra.defines, uniforms: { ...extra.uniforms, ...sun } },
+    skin: { defines: extra.defines, uniforms: { uTime: time, ...extra.uniforms, ...sun } },
     /** What a landmark's detailed version needs from the city. */
     closeUp: {
       scene, small: detail.small, skin: { defines: extra.defines, uniforms: { ...lit, ...extra.uniforms } },
@@ -688,6 +691,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** The trees, once they have loaded. */
     trees: detail.trees,
+    grove: detail.grove,
     streamTrees: Boolean(extras.scenery),
     treesReady: detail.treesReady,
     treesFailed: detail.treesFailed,
@@ -746,6 +750,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Draws the shadows that buildings cast on each other again, after more of them have arrived. */
     shade: detail.shade,
+    /** Loads what was just built, so the next shadows don't have to load everything out of view at once. */
+    send: detail.send,
     /** Makes everything again that the graphics chip lost, as when a phone took its memory back. */
     restore(renderer: THREE.WebGLRenderer, done: () => void) {
       for (const s of standing) {
@@ -764,6 +770,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     setTime(t: Time) {
       light.set(t);
+      pictures.set(t);
     },
     setWeather(w: "rain" | "snow" | null) {
       weather = w;

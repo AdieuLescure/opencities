@@ -26,9 +26,6 @@
   "Crataegus - Hawthorn",
   "Cupaniopsis anacardioides",
   "Elaeocarpus reticulatus",
-  "Ficus macrophylla",
-  "Ficus microcarpa var hillii",
-  "Ficus rubiginosa",
   "Flindersia australis",
   "Fraxinus angustifolia ''Raywood''",
   "Fraxinus excelsior",
@@ -367,5 +364,10 @@
   "Melaleuca linariifolia",
   "Melaleuca quinquenervia",
   "Melaleuca styphelioides"
+ ],
+ "banyan": [
+  "Ficus macrophylla",
+  "Ficus microcarpa var hillii",
+  "Ficus rubiginosa"
  ]
 }
