@@ -1,4 +1,6 @@
+import { readFileSync } from "node:fs";
 import { englandGround, englandRoofs, englandTrees, flight } from "../england.mjs";
+import { paintListed } from "../listed.mjs";
 
 const SCAN = flight(2023);
 /** The town between the river and the first rises differs by only a few meters. Drawn as one even level, its lawns, courts and paths are as sharp as on a flat map. Castle Hill, the ridge to the west and the chalk hills in the southeast keep their height above it. */
@@ -14,11 +16,29 @@ const LAWNS = [
   [[52.207166, 0.115182], [52.206873, 0.115071], [52.206779, 0.115735], [52.207072, 0.115846]],
 ];
 
+/**
+ * What old buildings are made of here. Good stone had to come by water, so only the colleges and churches have much of it. Houses in the old streets are yellow-gray local brick, or plaster over a wooden frame, and the terraces around them are the same brick with some red. In the villages, plaster is most common.
+ * The list says where a building stands and not what it is made of, so which house gets which color is a guess.
+ */
+const PAINTS = {
+  stone: { walls: ["#cfc3a6", "#c6b998", "#d8cdb3", "#96604a", "#bcae8c"], roofs: ["#77756f", "#6b7077", "#8a5a45"] },
+  old: { walls: ["#c3b184", "#b8a67c", "#e2dac6", "#ece7da", "#d9cdb0", "#a87058", "#cbbb94"], roofs: ["#6b7077", "#8a5a45", "#77756f", "#80503f"] },
+  brick: { walls: ["#c3b184", "#b8a67c", "#cbbb94", "#bba98a", "#9f6650"], roofs: ["#666a70", "#5a6066", "#77756f"] },
+  village: { walls: ["#ece7da", "#e6dcc4", "#dfd2b4", "#c3b184", "#a87058"], roofs: ["#8a5a45", "#80503f", "#9a8a68", "#6b7077"] },
+};
+const listed = () => JSON.parse(readFileSync(new URL("./gb-cambridge-listed.json", import.meta.url), "utf8")).buildings;
+const LIST = { name: "Historic England, National Heritage List for England, edited by OpenCities", license: "OGL-UK-3.0", url: "https://historicengland.org.uk/listing/the-list/data-downloads/", notice: "© Historic England 2026. Contains Ordnance Survey data © Crown copyright and database right 2026", used: "Where old buildings stand, to paint them as stone, brick or plaster" };
+async function roofs(buildings, box, options) {
+  const got = await englandRoofs(buildings, box, { ...options, scan: SCAN });
+  options.say?.(`Painted ${paintListed(buildings, listed(), options.center, PAINTS, got.sections)} old buildings as stone, brick or plaster.`);
+  return { ...got, also: [LIST] };
+}
+
 // Cambridge, by the River Cam. The laser scan of 2023 measures its roofs, bare ground and trees, and is new enough for Eddington and most of the Biomedical Campus.
 export default {
   box: [52.14, 0.03, 52.262, 0.222], whole: true, level: true, joins: true,
   ground: async (box, say) => { const at = await englandGround(box, say, SCAN); return (lat, lon) => evened(at(lat, lon)); },
-  roofs: (buildings, box, options) => englandRoofs(buildings, box, { ...options, scan: SCAN }),
+  roofs,
   source: { ...SCAN.source, used: "Bare ground, and heights and shapes of roofs" },
   trees: { source: { ...SCAN.source, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { most: 85000, scan: SCAN }), every: true },
   // June 24, 2026, was almost without clouds. It shows the gardens behind the houses and the fields around the town, which few mappers draw.
