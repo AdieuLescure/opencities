@@ -1,5 +1,6 @@
 // Landmarks of Lampang, in Thailand, as light 3D models: Wat Phra Kaeo Don Tao, the twenty chedis of Wat Phra Chedi Sao Lang, Ratsadaphisek Bridge, Wat Si Rong Mueang and Baan Sao Nak.
 // Spots and outlines are from OpenStreetMap where it has them. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each file.
+// Buildings from about 1940 on, or without a known date, keep the map's plain blocks, and modern statues aren't drawn. Keep it so: LESSONS.md in the place's folder says why.
 // Run after "npm run new": node site/scripts/art/lampang.mjs GITHUB_USERNAME
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -95,13 +96,17 @@ const wall = (m, spots, half, high, color, low = -1) => { for (let i = 0; i + 1 
 
 // Wat Phra Kaeo Don Tao: a great white chedi with a golden bell, and a Burmese pavilion of dark carved wood under seven small roofs beside it.
 {
-  const m = model([18.301467, 99.50904]), T = (-17.3 * PI) / 180, c = [0, 0], sq = (rings) => tower(m, c, 4, T, rings.map(([z, r, color]) => [z, r * Q, color]));
+  const m = model([18.301467, 99.50904]), T = (-17.3 * PI) / 180, c = [0, 0];
+  // The chedi is 50 m high in a thesis of Silpakorn University. Its parts are spaced as in the photos: each pair is a height below and the real one in meters.
+  const LEVELS = [[-2, -2], [0, 0], [6.9, 9.3], [12.4, 15.5], [15.9, 21.5], [21.8, 30.5], [27.2, 36.8], [30.6, 44.5], [33, 50]];
+  const up = (z) => { const i = Math.max(1, LEVELS.findIndex(([a]) => z <= a)), [a, b] = LEVELS[i - 1], [d, e] = LEVELS[i]; return b + ((z - a) / (d - a)) * (e - b); };
+  const rise = (n, rings) => tower(m, c, n, T, rings.map(([z, r, color]) => [up(z), r, color])), sq = (rings) => rise(4, rings.map(([z, r, color]) => [z, r * Q, color]));
   sq([[-2, 13.9, STUCCO], [1.7, 13.9, SHADE], [1.8, 12.4, STUCCO], [3, 12.4, SHADE], [3.1, 11.2, STUCCO], [4.3, 11.2, SHADE], [4.4, 10.1, STUCCO], [5.6, 10.1, SHADE], [5.7, 9, STUCCO], [6.8, 9, SHADE], [6.9, 8.3, STUCCO], [7.4, 7.6, STUCCO], [11.6, 7.6, SHADE], [11.9, 8.1, STUCCO], [12.4, 8.1, SHADE], [12.5, 7.2, SHADE], [12.6, 7, SHADE]]);
   // The middle block has stepped corners, and an orange cloth around its foot.
-  for (const k of [0, 1]) { const a = axis(m, c, T + (k * PI) / 2); a.box(-8.4, 8.4, -5.4, 5.4, 6.8, 12.1, STUCCO, SHADE); a.box(-8.7, 8.7, -5.7, 5.7, 7, 7.7, "#dd9a35"); }
-  tower(m, c, 20, T, [[12.3, 7.1, STUCCO], [13, 6.9, SHADE], [13.1, 6.7, STUCCO], [14, 6.4, SHADE], [14.1, 6.2, STUCCO], [15, 5.9, SHADE], [15.1, 5.7, STUCCO], [15.9, 5.5, DEEP], [16.2, 5.6, GOLD], [17.4, 5, BRIGHT], [19, 4.4, GOLD], [20.8, 3.5, BRIGHT], [21.8, 2.7, DEEP], [22, 3.2, GOLD], [22.5, 3.2, DEEP]]);
-  for (let i = 0; i < 8; i++) tower(m, c, 14, T, [[22.4 + i * 0.62, 2.5 - i * 0.22, i % 2 ? GOLD : DEEP], [22.95 + i * 0.62, 2.3 - i * 0.22, BRIGHT], [23.05 + i * 0.62, 2.1 - i * 0.22, BRIGHT]]);
-  tower(m, c, 8, T, [[27.2, 0.75, GOLD], [30.6, 0.25, GOLD], [30.7, 0.6, BRIGHT], [31, 0.4, BRIGHT], [31.7, 0.22, GOLD], [33, 0.03, GOLD]]);
+  for (const k of [0, 1]) { const a = axis(m, c, T + (k * PI) / 2); a.box(-8.4, 8.4, -5.4, 5.4, up(6.8), up(12.1), STUCCO, SHADE); a.box(-8.7, 8.7, -5.7, 5.7, up(7), up(7.7), "#dd9a35"); }
+  rise(20, [[12.3, 7.1, STUCCO], [13, 6.9, SHADE], [13.1, 6.7, STUCCO], [14, 6.4, SHADE], [14.1, 6.2, STUCCO], [15, 5.9, SHADE], [15.1, 5.7, STUCCO], [15.9, 5.5, DEEP], [16.2, 5.6, GOLD], [17.4, 5, BRIGHT], [19, 4.4, GOLD], [20.8, 3.5, BRIGHT], [21.8, 2.7, DEEP], [22, 3.2, GOLD], [22.5, 3.2, DEEP]]);
+  for (let i = 0; i < 8; i++) rise(14, [[22.4 + i * 0.62, 2.5 - i * 0.22, i % 2 ? GOLD : DEEP], [22.95 + i * 0.62, 2.3 - i * 0.22, BRIGHT], [23.05 + i * 0.62, 2.1 - i * 0.22, BRIGHT]]);
+  rise(8, [[27.2, 0.75, GOLD], [30.6, 0.25, GOLD], [30.7, 0.6, BRIGHT], [31, 0.4, BRIGHT], [31.7, 0.22, GOLD], [33, 0.03, GOLD]]);
   // A low white wall with small round caps, and a small shrine on each side.
   const w = axis(m, c, T); for (const k of [0, 1, 2, 3]) { const a = axis(m, c, T + (k * PI) / 2); if (k !== 2) { a.box(15.4, 15.8, -15.8, 15.8, -1, 1, STUCCO); for (let v = -15; v <= 15; v += 1.5) a.box(15.35, 15.85, v - 0.45, v + 0.45, 1, 1.4, SHADE); } const p = a.at(14.4, 0).slice(0, 2); tower(m, p, 4, T, [[0, 1.5, STUCCO], [2.6, 1.5, SHADE], [2.8, 1.1, STUCCO], [3.8, 0.8, STUCCO], [4, 0.6, SHADE], [6, 0.05, SHADE]]); a.panel(15.6, 1, [[-0.5, 0.6], [0.5, 0.6], [0.5, 2], [0, 2.4], [-0.5, 2]], "#5a4a3c"); }
   // The pavilion: posts of gold, a wide roof with a gable on each side, and seven roofs that grow smaller up to a golden tip.
@@ -112,11 +117,11 @@ const wall = (m, spots, half, high, color, low = -1) => { for (let i = 0; i + 1 
   const x = axis(m, [-23.9, 6.2], T); x.roof({ u0: -8.2, u1: 8.2, w: 5.2, ridge: 8.2, eave: 4.6, tile: TIN, trim: CARVED }); for (const d of [1, -1]) x.gable(d * 7.9, d, 5, 8.2, 4.6, CARVED);
   for (let i = 0; i < 7; i++) { const z = 7.4 + i * 1.75, r = 4.6 - i * 0.6; tower(m, [-23.9, 6.2], 4, T, [[z - 0.6, r * 0.8 * Q, WOOD], [z, r * 0.8 * Q, CARVED], [z + 0.05, r * 1.12 * Q, CARVED], [z + 0.3, r * 1.08 * Q, TIN], [z + 1.15, r * 0.66 * Q, TIN]]); for (let k = 0; k < 4; k++) { const a = axis(m, [-23.9, 6.2], T + (k * PI) / 2), g = r * 0.42; a.prism([[-g, z + 0.2], [g, z + 0.2], [0, z + 0.2 + g * 1.5]], r * 0.5, r * 1.12, CARVED); a.horn(r * 1.05, r * 1.05, z + 0.25, 0.3, 0.3, 1, GOLD); } }
   tower(m, [-23.9, 6.2], 8, T, [[19, 0.6, CARVED], [20, 0.5, GOLD], [20.1, 0.75, GOLD], [20.4, 0.4, GOLD], [23.6, 0.03, GOLD]]);
-  // The temple's red-roofed halls around the courtyard.
+  // The temple's red-roofed halls in the east of the courtyard. The two in the south are modern or have no known date, so the map's plain blocks stand there.
   const lanna = { tile: RED, trim: "#8a5a2c", horn: GOLD, white: STUCCO, front: "#8d6326", door: "#5a2620" };
-  for (const [at, half, w] of [[[45, -14], 21.5, 9.2], [[62.7, 4], 7.4, 4.8], [[32, -48], 11.2, 6.2], [[2.1, -44], 8.8, 4.8]]) { const a = axis(m, at, T); a.m = m; hall(a, { ...lanna, half, w, base: 0.8, steps: half > 15 ? [[half + 1.2, 10.4, 3.8], [half - 3, 11.8, 4.8], [half - 8, 13.2, 5.8]] : [[half + 1, w + 3, 3.3], [half - 2.2, w + 4.1, 4]] }); }
+  for (const [at, half, w] of [[[45, -14], 21.5, 9.2], [[62.7, 4], 7.4, 4.8]]) { const a = axis(m, at, T); a.m = m; hall(a, { ...lanna, half, w, base: 0.8, steps: half > 15 ? [[half + 1.2, 10.4, 3.8], [half - 3, 11.8, 4.8], [half - 8, 13.2, 5.8]] : [[half + 1, w + 3, 3.3], [half - 2.2, w + 4.1, 4]] }); }
   for (const p of [[-42, 22], [30, 30], [-46, 6], [-40, -8], [-22, -26], [36, 24], [40, 14], [-10, -32], [48, -40], [70, -16]]) shade(m, p, 2.8 + chances() * 1.6);
-  m.save("w1341477708", "Wat Phra Kaeo Don Tao", `Drawn in code by site/scripts/art/lampang.mjs. The outlines are from OpenStreetMap. The chedi's height of about 33 m, the pavilion's of about 24 m, the roofs and the colors are estimated from "วัดพระแก้วดอนเต้าสุชาดาราม ลำปาง.jpg", "วัดพระแก้วดอนเต้าสุชาดาราม Ritthichai 01.jpg" and "Wat Phra Kaew Don Tao Suchada Ram 01.jpg" on Wikimedia Commons. The halls are in the temple's style. Where each tree stands is made up.`, ["w672397096", "w672396601", "w672397373", "w672397305", "w672397521"]);
+  m.save("w1341477708", "Wat Phra Kaeo Don Tao", `Drawn in code by site/scripts/art/lampang.mjs. The outlines are from OpenStreetMap. The chedi is 50 m high, from page 436 of a thesis of Silpakorn University, http://ithesis-ir.su.ac.th/dspace/bitstream/123456789/2351/1/57056960.pdf, checked on 2026-12-27. How that height is shared among its parts, the pavilion's height of about 24 m, the roofs and the colors are estimated from "วัดพระแก้วดอนเต้าสุชาดาราม ลำปาง.jpg", "วัดพระแก้วดอนเต้าสุชาดาราม Ritthichai 01.jpg" and "Wat Phra Kaew Don Tao Suchada Ram 01.jpg" on Wikimedia Commons. The two halls in the east are in the temple's style. Where each tree stands is made up.`, ["w672397096", "w672396601", "w672397373"]);
 }
 
 // Wat Phra Chedi Sao Lang, "the temple of twenty chedis": white chedis with golden tops in a walled square, with the way in under the tallest one in the northeast.
@@ -136,12 +141,10 @@ const wall = (m, spots, half, high, color, low = -1) => { for (let i = 0; i + 1 
   for (const s of [1, -1]) a.box(s * 2.6 - 1.2, s * 2.6 + 1.2, 11.4, 15.2, -1, 4.2, STUCCO, SHADE); a.box(-3.8, 3.8, 11.4, 15.2, 3.4, 4.3, STUCCO, SHADE); a.box(-4.1, 4.1, 11.1, 15.5, 4.3, 4.7, SHADE); chedi(0, 13.3, 1.15, 3.6);
   // The wall, with a row of small round arches along its top.
   for (const [p, q] of [[[-15.4, -15], [15.4, -15]], [[15.4, -15], [15.4, 15]], [[-15.4, 15], [-15.4, -15]], [[-15.4, 15], [-3.8, 15]], [[3.8, 15], [15.4, 15]]]) { const P = a.at(...p).slice(0, 2), W = a.at(...q).slice(0, 2), l = Math.hypot(W[0] - P[0], W[1] - P[1]); wall(m, [P, W], 0.25, 1.1, STUCCO); for (let s = 0.8; s < l; s += 1.55) { const c = [P[0] + ((W[0] - P[0]) * s) / l, P[1] + ((W[1] - P[1]) * s) / l], b = m.along([c[0] - (W[0] - P[0]) * 0.55 / l, c[1] - (W[1] - P[1]) * 0.55 / l], [c[0] + (W[0] - P[0]) * 0.55 / l, c[1] + (W[1] - P[1]) * 0.55 / l], 0.24), t = m.along([c[0] - (W[0] - P[0]) * 0.28 / l, c[1] - (W[1] - P[1]) * 0.28 / l], [c[0] + (W[0] - P[0]) * 0.28 / l, c[1] + (W[1] - P[1]) * 0.28 / l], 0.24); m.solid(b, 1.1, t, 1.75, SHADE); } }
-  // Golden lions at the gate, hedges, and the hall across the road.
-  for (const u of [-3.2, 3.2]) { const p = a.at(u, 17.6).slice(0, 2); m.solid(m.circle(p, 0.7, 6), -0.5, m.circle(p, 0.6, 6), 0.7, "#3f8a62"); m.solid(m.circle(p, 0.5, 6), 0.7, m.circle(p, 0.35, 6), 1.9, GOLD); ball(m, p, 2.2, 0.42, GOLD); }
+  // Hedges around the wall. The hall across the road is modern, so the map's plain block stands there, and the lions at the gate aren't drawn.
   for (const [u0, u1, v0, v1] of [[-15, -5, 17, 18.4], [5, 15, 17, 18.4], [17, 18.2, -14, 14], [-18.2, -17, -14, 14]]) a.box(u0, u1, v0, v1, -1, 0.9, "#5f8a3f");
-  const h = axis(m, a.at(-4.4, 41.6).slice(0, 2), T); h.m = m; hall(h, { half: 13.4, w: 7.6, base: 0.8, steps: [[14.2, 9.6, 3.8], [11, 10.9, 4.8], [7, 12.2, 5.8]], tile: "#b5502f", trim: "#8a5a2c", horn: GOLD, white: STUCCO, front: "#8d6326", door: "#5a2620" });
   for (const [u, v] of [[-22, -20], [-8, -21], [8, -22], [22, -18], [23, 2], [-24, 0], [-22, 19], [24, 20], [17, 34], [-26, 34]]) shade(m, a.at(u, v).slice(0, 2), 2.8 + chances() * 1.8);
-  m.save("n1397568188", "Wat Phra Chedi Sao Lang", `Drawn in code by site/scripts/art/lampang.mjs. OpenStreetMap has the spots of 13 of the 20 chedis, and the outline of the hall. The other seven stand where photos show them, and only roughly. The heights, 8 to 13 m, the shapes and the colors are estimated from "Wat Chedi Sao Lang (29337580294).jpg", "Wat Chedi Sao Lang (29671130530).jpg" and "วัดพระเจดีย์ซาวหลัง Ritthichai 01.jpg" on Wikimedia Commons. Where each tree stands is made up.`, [...Array.from({ length: 14 }, (_, i) => `w${1418612126 + i}`)]);
+  m.save("n1397568188", "Wat Phra Chedi Sao Lang", `Drawn in code by site/scripts/art/lampang.mjs. OpenStreetMap has the spots of 13 of the 20 chedis. The other seven stand where photos show them, and only roughly. The heights, 8 to 13 m, the shapes and the colors are estimated from "Wat Chedi Sao Lang (29337580294).jpg", "Wat Chedi Sao Lang (29671130530).jpg" and "วัดพระเจดีย์ซาวหลัง Ritthichai 01.jpg" on Wikimedia Commons. Where each tree stands is made up.`, [...Array.from({ length: 13 }, (_, i) => `w${1418612126 + i}`)]);
 }
 
 // Ratsadaphisek Bridge, "the White Bridge": four white concrete arches on each side of the road over the Wang River.

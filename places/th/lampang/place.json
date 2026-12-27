@@ -79,11 +79,36 @@
     "facing": 182
   },
   "landmarks": [
-    {"id":"w1341477708","name":"Wat Phra Kaeo Don Tao","wikidata":"Q16004337","names":{}},
-    {"id":"n1397568188","name":"Wat Phra Chedi Sao Lang","wikidata":"Q16004209","names":{"fr":"Wat Chedi Sao"}},
-    {"id":"w126029839","name":"Ratsadaphisek Bridge","wikidata":"Q13022456","names":{}},
-    {"id":"w1540924277","name":"Wat Si Rong Mueang","wikidata":"Q56119468","names":{}},
-    {"id":"n1482298381","name":"Baan Sao Nak"}
+    {
+      "id": "w1341477708",
+      "name": "Wat Phra Kaeo Don Tao",
+      "wikidata": "Q16004337",
+      "names": {}
+    },
+    {
+      "id": "n1397568188",
+      "name": "Wat Phra Chedi Sao Lang",
+      "wikidata": "Q16004209",
+      "names": {
+        "fr": "Wat Chedi Sao"
+      }
+    },
+    {
+      "id": "w126029839",
+      "name": "Ratsadaphisek Bridge",
+      "wikidata": "Q13022456",
+      "names": {}
+    },
+    {
+      "id": "w1540924277",
+      "name": "Wat Si Rong Mueang",
+      "wikidata": "Q56119468",
+      "names": {}
+    },
+    {
+      "id": "n1482298381",
+      "name": "Baan Sao Nak"
+    }
   ],
   "sources": [
     {
@@ -122,5 +147,24 @@
       "url": "https://www.openstreetmap.org/copyright",
       "used": "Buildings, streets, water, parks"
     }
+  ],
+  "private": [
+    "w1559223074",
+    "w1559264222",
+    "w1584846235",
+    "w1584846239",
+    "w1593340418",
+    "w1593340444",
+    "w1597581142",
+    "w1597656723",
+    "w736401096",
+    "w1539044954",
+    "w1574979384",
+    "w1589695390",
+    "w681494732",
+    "w681494733",
+    "w681494738",
+    "w681494739",
+    "w681494742"
   ]
 }
