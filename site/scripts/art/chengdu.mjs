@@ -118,6 +118,9 @@ const WUHOU = {
   1348418690: ["East Hall, Wuhou Shrine", { eave: 4 }], 1348418691: ["South-east Hall, Wuhou Shrine", { eave: 4 }], 653532198: ["Garden Hall, Wuhou Shrine", { eave: 4 }], 653532186: ["Guangyi Hall", { eave: 4.2 }],
   653532187: ["Hall beside Guangyi Hall", { eave: 4.2 }], 653532183: ["Three Kingdoms Cultural Exhibition Hall", { eave: 5 }], 1203841533: ["South Hall, Wuhou Shrine", { eave: 4 }],
 };
+// Every other old building inside the museum's grounds, as a plain low hall.
+const grounds = wuhou.ways.get(277942162).ring, middle = (r) => [0, 1].map((k) => r.reduce((n, q) => n + q[k] / r.length, 0));
+for (const w of wuhou.ways.values()) if (w.tags.building === "yes" && !WUHOU[w.id.slice(1)] && w.ring.length < 40 && within(middle(w.ring), grounds) && Math.abs(area(w.ring)) * M * M * 0.86 > 25) WUHOU[w.id.slice(1)] = [w.tags["name:en"] ?? "Hall in the grounds of Wuhou Shrine", { eave: 4 }];
 for (const [id, [name, o]] of Object.entries(WUHOU)) {
   const w = wuhou.ways.get(Number(id)), p = plan(w.ring);
   save(w.id, name, {
