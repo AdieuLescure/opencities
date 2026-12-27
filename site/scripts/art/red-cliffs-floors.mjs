@@ -1,15 +1,16 @@
 // Lets people walk on the terraces around the Red Cliffs Utah Temple. They lie up to a meter over the map's own ground, so without this people would sink under the paving.
-// It writes `floors` in scene.json: strips from west to east, 2.4 m apart. Run it last, after `npm run landmark`, because `npm run new` leaves them out.
+// It writes `floors` in scene.json: strips from west to east, 2.2 m apart, wherever the gardens are higher than the map. Run it last, after `npm run landmark`, because `npm run new` leaves them out.
 //   node site/scripts/art/red-cliffs-floors.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
+import { L, land, NORTH, RED_CLIFFS, SIDE, SOUTH } from "./red-cliffs.mjs";
 import { grounds } from "./wasatch-grounds.mjs";
 
-const { PI, cos, round, sin } = Math, file = new URL("../../../places/us/st-george/scene.json", import.meta.url), scene = JSON.parse(readFileSync(file, "utf8")), k = grounds("us/st-george", [37.08233, -113.51956]), [east, north] = k.center, zero = groundOf(scene.hills)(east, -north), floors = [];
-/** The temple's middle from the model's spot, and its turn. */
-const MX = -3.9, MY = -2.8, TURN = (1.33 * PI) / 180, at = (x, y) => [MX + x * cos(TURN) - y * sin(TURN), MY + x * sin(TURN) + y * cos(TURN)];
-/** Each floor: half its width, from south to north, and its height over the land at both ends. */
-for (const [half, y0, y1, z0, z1] of [[22.6, 23, 41, 1.06, 1.06], [22.6, 41, 45, 1, 0.5], [30, 45, 76, 0.46, 0.46], [5.5, -39.2, -36.3, 1.05, 1.05], [5.5, -42.9, -39.2, 0.6, 1], [19.5, -50, -42.9, 0.55, 0.55]]) {
-  const n = Math.max(1, round((y1 - y0) / 2.2)); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, y = y0 + (y1 - y0) * t, z = z0 + (z1 - z0) * t; floors.push([2, ...[-half, half].flatMap((x) => { const [a, b] = at(x, y); return [round((east + a) * 2), round((north + b) * 2), round((zero + z) * 20) / 10]; })]); }
+const { abs, round } = Math, file = new URL(`../../../places/${RED_CLIFFS[0]}/scene.json`, import.meta.url), scene = JSON.parse(readFileSync(file, "utf8")), k = grounds(...RED_CLIFFS, { land }), [east, north] = k.center, zero = groundOf(scene.hills)(east, -north), PAVING = 0.06, floors = [];
+/** Leaves out the points that lie on the line between the two around them, within 3 cm. */
+const thin = (line) => { let far = 0, at = 0; const [a, b] = [line[0], line.at(-1)]; line.forEach(([u, , , z], i) => { const d = abs(a[3] + ((b[3] - a[3]) * (u - a[0])) / (b[0] - a[0] || 1) - z); if (d > far) [far, at] = [d, i]; }); return far > 0.03 ? [...thin(line.slice(0, at + 1)).slice(0, -1), ...thin(line.slice(at))] : [a, b]; };
+for (let y = SOUTH + 0.6; y < NORTH; y += 2.2) {
+  let line = []; const end = () => { if (line.length > 1) floors.push([2, ...thin(line).flatMap(([, x, n, z]) => [round((east + x) * 2), round((north + n) * 2), round((zero + z) * 20) / 10])]); line = []; };
+  for (let x = -SIDE; x <= SIDE; x += 1) { const [a, b] = L(x, y), z = k.ground(a, b); if (z - k.bare(a, b) > 0.04) line.push([x, a, b, z + PAVING]); else end(); } end();
 }
-writeFileSync(file, JSON.stringify({ ...scene, floors })); console.log(`${floors.length} floors to walk on.`);
+writeFileSync(file, JSON.stringify({ ...scene, floors })); console.log(`${floors.length} floors to walk on, ${round(JSON.stringify(floors).length / 1024)} KB`);

@@ -4,24 +4,11 @@
 //   node site/scripts/art/red-cliffs-temple-grounds.mjs OUT.glb   It reads the land from places/us/st-george.
 import { text } from "./letters.mjs";
 import { gon, inside, rect, roll, smooth } from "./temple-kit.mjs";
+import { AT, box4, back, F, L, land, mix, NORTH, P, R, S, SIDE, smoothly, SOUTH, TURN } from "./red-cliffs.mjs";
 import { grounds } from "./wasatch-grounds.mjs";
 
 const [out] = process.argv.slice(2), { abs, ceil, cos, floor, hypot, max, min, PI, round, sin } = Math, TAU = 2 * PI;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/red-cliffs-temple-grounds.mjs OUT.glb");
-/** The temple's middle from the model's spot, its turn in degrees, and its floor over the land there. red-cliffs-temple.mjs has the same three. */
-const AT = [-3.9, -2.8], TURN = 1.33, F = 1;
-/** The heights of the north court and of the south court. */
-const P = 0.4, S = 0.5, SIDE = 40.6, NORTH = 77.9, SOUTH = -50.5;
-const A = (TURN * PI) / 180, CA = cos(A), SA = sin(A);
-/** From the temple's own square to the map, and back. Everything inside the fence is given in the temple's square. */
-const L = (x, y) => [x * CA - y * SA + AT[0], x * SA + y * CA + AT[1]], back = (x, y) => { const [a, b] = [x - AT[0], y - AT[1]]; return [a * CA + b * SA, -a * SA + b * CA]; }, R = (list) => list.map(([x, y]) => L(x, y)), box4 = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-const mix = (a, b, t) => a + (b - a) * max(0, min(1, t)), smoothly = (t) => { const q = max(0, min(1, t)); return q * q * (3 - 2 * q); };
-/** The land inside the fence: terrace, courts, and slopes down to the map's land at the sides. */
-function land(z, wx, wy) {
-  const [x, y] = back(wx, wy), u = abs(x); if (u > SIDE || y > NORTH || y < SOUTH) return z;
-  const level = y > 41.4 ? mix(F, P, (y - 41.4) / 2.4) : y > -39.2 ? F : mix(F, S, (-39.2 - y) / 3.4), from = y > 41 ? 31.5 : y > -39 ? 27 : 21;
-  return max(z, mix(level, z, smoothly((u - from) / (SIDE - from))));
-}
 const k = grounds("us/st-george", [37.08233, -113.51956], { land }), G = (x, y) => k.ground(...L(x, y));
 const PAVER = ["stone #b5aba0", "stone #aca297", "stone #bcb3a8", "stone #b1a69a"], JOINT = "stone #978c81", WALK = "stone #d6cfc4", GRAVEL = "dull #c79a89", GRAVEL2 = "dull #bf9080", LAWN = "dull #4d7a34", LAWN2 = "dull #568540", MULCH = "dull #5d4335", ASPHALT = "dull #56585b", CURB = "stone #cfc8bd", RED = ["stone #9d5f4b", "stone #8b4f3f", "stone #a96b55", "stone #94584a", "stone #b0785f"], CAP = "stone #b98170", CAST = "paint #e9c9b1", CASTED = "paint #eed0b9", CARVE = "paint #f1d7c2", IRON = "metal #2c2a27", WATER = "glass #41616b", FALL = "glass #7d8f92", GRANITE = "stone #37302f";
 const LEAF = ["paint #4c6d3a", "paint #5a7d45", "paint #3f5f37", "paint #6c8a55", "paint #7b9067"], STRAW = ["paint #c9b274", "paint #bda665", "paint #d3bf86", "paint #a99a5e"], SAGE = ["paint #8a9a86", "paint #77897a"], BLOOM = ["paint #c93f5a", "paint #e2574c", "paint #f0c23c", "paint #f3ede4", "paint #8c5cba"];
