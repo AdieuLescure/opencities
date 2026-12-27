@@ -1,0 +1,17 @@
+{
+  "id": "cheonggyecheon-gwanggyo-wall-north",
+  "name": "Cheonggyecheon, Gwanggyo",
+  "building": "r10718843",
+  "by": "andyszy",
+  "at": [
+    37.56888466,
+    126.98277571
+  ],
+  "source": "https://www.openstreetmap.org/copyright",
+  "license": "ODbL-1.0",
+  "partly": true,
+  "replaces": [],
+  "notes": "Walls, water, paths, stairs, stepping stones and bridge outline from OpenStreetMap. Heights are estimated from the old ground, with water 5 m below the street. The wall split, curves of the shore, steps, planting, colors and bridge thickness are estimates. Temporary walls close the ends of this trial. Drawing: https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/cheonggyecheon.mjs",
+  "corners": [-236,4,150,500,0,-59,0,53,0,-500,0,59,501,-53,-47,0,53,0,-500,-53,59,0,53,0,250,0,-36,0,-53,0],
+  "faces": [["#aaa9a3","plain",0,1,2,0,2,3,1,4,5,1,5,2,4,6,7,4,7,5,6,0,3,6,3,7,8,3,2,8,2,5,8,5,7,8,7,3,9,1,0,9,4,1,9,6,4,9,0,6]]
+}
