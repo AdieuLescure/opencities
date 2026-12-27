@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { groundOf } from "../engine/hills.ts";
 import { timeline } from "../engine/timetable.ts";
 import { readExtract } from "./extract.mjs";
-import { inside, insideOf, METERS } from "./geo.mjs";
+import { inside, insideOf, METERS, project } from "./geo.mjs";
 import { overpass, RECENT } from "./net.mjs";
 
 const { max, min, abs, round, hypot, floor, ceil } = Math;
@@ -526,7 +526,9 @@ export async function addTrains(folder, say, { extract, read } = {}) {
   const ask = read ?? ((q) => overpass(q, { maxAge: RECENT })), at = `(${box.map((n) => n.toFixed(5)).join(",")});`;
   const elements = extract ? readExtract(extract, ASKED, box) : await Promise.all(ASKED.map((l, i) => ask(`[out:json][timeout:180][maxsize:1000000000];(${l.map((f) => f + at).join("")});out body${i === 1 ? "" : " geom"};`)));
   // Read here, because the list of cities itself needs this file.
-  const { deckHeights } = await import("./records.mjs"), up = Math.round(reach * 1.05) / METERS, over = up / Math.cos((lat * Math.PI) / 180), measured = scene.hills && (await deckHeights([lat, lon], [lat - up, lon - over, lat + up, lon + over], scene.hills.low, say));
+  const { cityBridges, readsDecks } = await import("./records.mjs"), p = project([lat, lon]), up = Math.round(reach * 1.05) / METERS, over = up / Math.cos((lat * Math.PI) / 180);
+  // The roads that a city surveyed say nothing about its railways. A laser scan shows both.
+  const measured = scene.hills && readsDecks([lat, lon]) && (await cityBridges([lat, lon], [lat - up, lon - over, lat + up, lon + over], p, scene.hills.low, say));
   const models = existsSync(join(folder, "models")) ? readdirSync(join(folder, "models")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, "models", f), "utf8"))) : [];
   const rails = layRails(elements, place, scene, (m) => say(`${folder}: ${m}`), { measured, models });
   if (!rails) return say(`${folder} has no railway above the ground.`);

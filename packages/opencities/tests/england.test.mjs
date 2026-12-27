@@ -100,7 +100,7 @@ test("a raised road is as high as the scan shows, and a tall building or empty g
 test("a scanned height of an overpass goes before the usual one", () => {
   const way = (id, nodes, tags, geometry) => ({ type: "way", id, nodes, tags: { highway: "motorway", across: 12, ...tags }, geometry: geometry.map(([lat, lon]) => ({ lat, lon })) });
   const ground = [way(1, [1, 2], {}, [[-0.004, 0], [-0.001, 0]]), way(2, [2, 3], { bridge: "yes", layer: "1" }, [[-0.001, 0], [0.001, 0]]), way(3, [3, 4], {}, [[0.001, 0], [0.004, 0]]), way(4, [5, 6], {}, [[0, -0.004], [0, 0.004]])];
-  const top = (overhead) => { const { scene } = buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings: [], parts: [], ground }, overhead }); return Math.max(...scene.decks.flatMap((d) => d.filter((_, i) => i && i % 3 === 0))) / 2; };
+  const top = (at) => { const { scene } = buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings: [], parts: [], ground }, raised: at && Object.assign(at, { scanned: true }) }); return Math.max(...scene.decks.flatMap((d) => d.filter((_, i) => i && i % 3 === 0))) / 2; };
   const usual = top(), scanned = top((x, y) => (Math.abs(y) < 90 ? 14 : null));
   assert.ok(usual < 10, `${usual}`);
   assert.ok(Math.abs(scanned - 14) < 1.5, `${scanned}`);
