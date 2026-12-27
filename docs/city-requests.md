@@ -41,6 +41,8 @@ The feature is off unless all of these are set on the server. Forks and local co
 | `FIRESTORE_PROJECT` | The Google Cloud project with the database |
 | `GOOGLE_AUDIENCE` | The provider that trusts Vercel: `//iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
 | `GOOGLE_ACCOUNT` | The service account that may use this one database |
+| `NEXT_PUBLIC_WEEKLY` | `1` offers OpenCities Weekly: the form on the home screen, signing up, and its line on the privacy page |
+| `WEEKLY_SEND` | `1` sends OpenCities Weekly, on Saturdays from 14:00 UTC |
 | `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
 
 The secret that signs the links in the emails is made by the site itself and kept in its database (`own/secret`). Deleting it breaks the links in emails already sent.
@@ -48,3 +50,7 @@ The secret that signs the links in the emails is made by the site itself and kep
 There is no key for Google anywhere: Vercel vouches for the site, and Google gives it a pass for an hour.
 
 To try it without real services, set `FIRESTORE_HOST` to the Firestore emulator, `RESEND_HOST` to a small server that takes `POST /emails`, and `WISH_SITE` to the local address.
+
+## Trying OpenCities Weekly
+
+While `WEEKLY_SEND` is off, nobody gets it, except an entry in the list `weekly` whose `trial` is `1`. Only someone who can write to the database can set that. The next round sends it once and sets `trial` back to `0`.

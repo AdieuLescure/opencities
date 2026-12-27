@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addressOf, answer, ask, clean, DAY, firstThisHour, fits, LIMITS, secretOf, tell, wanted } from "../src/lib/wishes.ts";
+import { addressOf, answer, ask, clean, DAY, firstThisHour, fits, LIMITS, weeklies, secretOf, tell, wanted, WEEKLY, weekOf } from "../src/lib/wishes.ts";
 
 /** A database in memory with the same rules: all of it or none. */
 function memory() {
@@ -13,8 +13,8 @@ function memory() {
       return (most ? all.sort((a, b) => b.data[field] - a.data[field]) : all).slice(0, limit);
     },
     async commit(writes) {
-      if (writes.some((w) => ("add" in w && docs.has(w.add)) || ("drop" in w && !docs.has(w.drop)))) return null;
-      return writes.flatMap((w) => { if ("add" in w) docs.set(w.add, w.data); else if ("drop" in w) docs.delete(w.drop); else { const n = (at(w.count)?.n ?? 0) + w.by; docs.set(w.count, { ...at(w.count), ...w.data, n }); return [n]; } return []; });
+      if (writes.some((w) => ("add" in w && docs.has(w.add)) || ("drop" in w && !docs.has(w.drop)) || ("set" in w && !docs.has(w.set)))) return null;
+      return writes.flatMap((w) => { if ("add" in w) docs.set(w.add, w.data); else if ("set" in w) docs.set(w.set, { ...at(w.set), ...w.data }); else if ("drop" in w) docs.delete(w.drop); else { const n = (at(w.count)?.n ?? 0) + w.by; docs.set(w.count, { ...at(w.count), ...w.data, n }); return [n]; } return []; });
     },
   };
 }
@@ -95,4 +95,25 @@ test("the round starts once an hour", async () => {
 test("the site makes its own secret once", async () => {
   const store = memory(), a = await secretOf(store);
   assert.match(a, /^[0-9a-f]{64}$/); assert.equal(await secretOf(store), a);
+});
+test("the weekly email comes once a week, from the next week on, until someone leaves", async () => {
+  const d = desk(), about = { city: "Q597", go: "https://x.test/lisbon" };
+  await ask(d, { ...lisbon, city: WEEKLY }); const id = idIn(d.mails[0]);
+  assert.equal(await weeklies(d, about), 0);
+  assert.equal(await answer(d, id, false), "on");
+  assert.deepEqual([await weeklies(d, about), await wanted(d, 9), await tell(d, here)], [0, [], 0]);
+  d.clock += 7 * DAY;
+  assert.deepEqual([await weeklies(d, about), await weeklies(d, about), d.mails[1].kind], [1, 0, "week"]);
+  await clean(d); assert.equal(d.lists("weekly"), 1);
+  await answer(d, id, true); d.clock += 7 * DAY;
+  assert.deepEqual([d.lists("weekly"), await weeklies(d, about)], [0, 0]);
+});
+test("a week begins on Saturday", () => { const at = (s) => weekOf(Date.parse(s)); assert.equal(at("2027-01-02T00:00:00Z") - at("2027-01-01T23:59:59Z"), 1); assert.equal(at("2027-01-08T12:00:00Z"), at("2027-01-02T00:00:00Z")); });
+test("a trial goes only to who is marked for it, once, and changes nothing for the others", async () => {
+  const d = desk(), about = { city: "Q597", go: "https://x.test/lisbon" };
+  for (const email of ["a@example.org", "b@example.org"]) { await ask(d, { ...lisbon, email, city: WEEKLY }); await answer(d, idIn(d.mails.at(-1)), false); }
+  assert.equal(await weeklies(d, about, true), 0);
+  await d.store.commit([{ set: `weekly/${idIn(d.mails[1])}`, data: { trial: 1 } }]);
+  assert.deepEqual([await weeklies(d, about, true), await weeklies(d, about, true), d.mails.at(-1).to], [1, 0, "b@example.org"]);
+  d.clock += 7 * DAY; assert.equal(await weeklies(d, about), 2);
 });
