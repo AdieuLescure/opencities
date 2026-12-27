@@ -11,7 +11,9 @@ const TILE = "slate #a5462f", OLDTILE = "slate #8a4534", ZINC = "lead #55595c", 
 /** A long gatehouse on a frame: u north along the quay, v from the river inland. `river` and `town` are its fronts, each seen from outside. */
 function house(at, corner, dir, { L, W, EAVE, RIDGE, MID }) {
   const q = studio(at, corner, dir), { k, w, p, P, s, side } = q, { flat, block } = w, river = side([0, 0], [L, 0]), town = side([L, W], [0, W]);
-  const up = (u, v, y) => { const [e, n] = P(u, v); return [e, y, -n]; }, both = (m, ...c) => { s.quad(m, ...c); s.quad(m, ...[...c].reverse()); };
+  const up = (u, v, y) => { const [e, n] = P(u, v); return [e, y, -n]; };
+  // A sloping face gets its underside 12 cm lower, so a roof doesn't cast blotches of shadow on itself
+  const both = (m, ...c) => { const n = [0, 0, 0]; c.forEach((a, i) => { const b = c[(i + 1) % c.length]; for (const j of [0, 1, 2]) n[j] += (a[(j + 1) % 3] - b[(j + 1) % 3]) * (a[(j + 2) % 3] + b[(j + 2) % 3]); }); const tilt = n[1] / (Math.hypot(...n) || 1), top = tilt < 0 ? [...c].reverse() : c, low = [...top].reverse().map(([x, y, z]) => [x, y - (Math.abs(tilt) > 0.2 ? 0.12 : 0), z]); s.quad(m, ...top); s.quad(m, ...low); };
   const steep = (f) => (RIDGE - EAVE) / (f === river ? MID : W - MID);
   return { ...q, river, town, up, both,
     /** Wooden windows in a wall: [middle, width, foot, top]. Gives their outlines, to be cut out of it. */
