@@ -1,11 +1,11 @@
 import * as THREE from "three";
 import type { SceneData } from "./build.ts";
 import { pairs } from "./facades.ts";
-import type { Landmark } from "./data.ts";
+import { CONTRIBUTED, type Landmark } from "./data.ts";
 import { footing, type Ground } from "./hills.ts";
 
 /** An upright solid standing in for a building, for finding what someone tapped. */
-export type Solid = { id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
+export type Solid = { contributed?: boolean; id: string; ring: THREE.Vector2[]; low: number; high: number; box: THREE.Box3; /** The outline is only roughly right, so there may be gaps inside it. */ rough?: boolean; /** People can be inside it, such as on a bridge's road, and look out. */ open?: boolean; /** Ways through it at street level. */ gates?: Gate[]; /** The corners of its triangles, when only the shape itself can be tapped. */ shape?: Float32Array };
 /** A straight way through a building, in meters: from a to b, half its width, and the height of its ceiling. */
 export type Gate = { ax: number; az: number; bx: number; bz: number; half: number; top: number };
 
@@ -32,15 +32,15 @@ const hull = (points: THREE.Vector2[]) => {
 /** Only buildings with a map id can be tapped. `all` adds the others, which still stop people who walk. */
 export function solidsOf(data: SceneData, ground: Ground, all = false): Solid[] {
   const out: Solid[] = [];
-  const add = (id: string | 0, ring: THREE.Vector2[], low: number, high: number, rough?: boolean, gates?: Gate[], shape?: Float32Array) => {
+  const add = (id: string | 0, ring: THREE.Vector2[], low: number, high: number, rough?: boolean, gates?: Gate[], shape?: Float32Array, contributed=false) => {
     if ((!id && !all) || ring.length < 3) return;
     const box = new THREE.Box3();
     for (const p of ring) box.expandByPoint(new THREE.Vector3(p.x, low, -p.y));
     box.max.y = high;
-    out.push({ id: id || "", ring, low, high, box, rough, ...(gates && { gates }), ...(shape && { shape }) });
+    out.push({ id: id || "", ring, low, high, box, rough, ...(contributed && {contributed:true}), ...(gates && { gates }), ...(shape && { shape }) });
   };
   for (const [id, height, ...flat] of data.buildings) { const ring = pairs(flat), { foot, rise } = footing(ground, ring); add(id, ring, foot, foot + rise + height / 2); }
-  for (const p of data.parts ?? []) { const ring = pairs(p.slice(10) as number[]), { foot, rise } = footing(ground, ring); add(p[9], ring, foot + (p[1] ? p[1] / 2 + rise : 0), foot + rise + p[0] / 2); }
+  for (const p of data.parts ?? []) { const ring = pairs(p.slice(10) as number[]), { foot, rise } = footing(ground, ring); add(p[9], ring, foot + (p[1] ? p[1] / 2 + rise : 0), foot + rise + p[0] / 2, undefined, undefined, undefined, p[8]>=CONTRIBUTED); }
   for (const m of data.models ?? []) {
     // People walk along the road of a bridge, through its towers.
     if (all ? m.open : !m.id) continue;

@@ -108,9 +108,9 @@ export function turnOf({ box }: Spot, { x, z, angle, half }: Eye) {
   return seen ? away - 1e6 : away;
 }
 
-type Loading = { spots: Spot[]; load: (key: string) => Promise<Rows>; /** What to do with a square, in short steps. */ steps: (spot: Spot, rows: Rows) => (() => void)[]; /** What to do with its small pieces. */ small?: (rows: Rows, small: Rows) => (() => void)[]; /** What to build before any square. */ first?: (() => void)[]; eye: () => Eye; /** Whether the map was closed. */ gone?: () => boolean };
+type Loading = { firstDraw?: Promise<void>; focusFirst?: [number, number]; spots: Spot[]; load: (key: string) => Promise<Rows>; /** What to do with a square, in short steps. */ steps: (spot: Spot, rows: Rows) => (() => void)[]; /** What to do with its small pieces. */ small?: (rows: Rows, small: Rows) => (() => void)[]; /** What to build before any square. */ first?: (() => void)[]; eye: () => Eye; /** Whether the map was closed. */ gone?: () => boolean };
 /** Brings in the squares, those in view first. `opening` settles when the first view is whole, and `whole` when the map is. */
-export function bringIn({ spots, load, steps, small, first = [], eye, gone: closed = () => false }: Loading) {
+export function bringIn({ firstDraw, focusFirst, spots, load, steps, small, first = [], eye, gone: closed = () => false }: Loading) {
   const waiting = new Set(spots), coming = new Map<Spot, Promise<Rows | null>>();
   let stopped = false, running = true, opened = false;
   const over = () => stopped || closed();
@@ -132,7 +132,7 @@ export function bringIn({ spots, load, steps, small, first = [], eye, gone: clos
     coming.delete(spot);
     if (over()) return;
     if (!rows) return void missed.push(spot);
-    for (const step of steps(spot, rows)) { if (over()) return; step(); await breathe(running && opened ? 6 : 30); }
+    for (const step of steps(spot, rows)) { if (over()) return; step(); await breathe(running && opened ? 4 : 16); }
     if (rows.s && small) late.push([spot, rows]);
   };
   const finish = async ([spot, rows]: [Spot, Rows]) => {
@@ -144,10 +144,16 @@ export function bringIn({ spots, load, steps, small, first = [], eye, gone: clos
     const seen = next().filter(([turn]) => turn < 0);
     fetchAhead(seen, seen.length);
     for (const step of first) { if (over()) return; step(); await breathe(30); }
-    for (const s of seen) if (!over()) await one(s);
+    for (const [i,s] of seen.entries()) {
+      if (over()) return;
+      const b=s[1].box;
+      if (focusFirst && i>=4 && (focusFirst[0]<b[0]/2-210 || focusFirst[0]>b[2]/2+210 || focusFirst[1]<-b[3]/2-210 || focusFirst[1]>-b[1]/2+210)) continue;
+      await one(s);
+    }
   };
   const opening = open();
   const whole = opening.then(async () => {
+    if (firstDraw) await firstDraw;
     opened = true;
     while ((late.length || waiting.size) && !over()) {
       if (late.length) { await finish(late.shift()!); continue; }

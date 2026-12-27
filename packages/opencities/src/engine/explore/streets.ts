@@ -17,15 +17,15 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
   const cut = inPit(pits), mirror = mirrorOf();
   // Where three or more arms meet is a crossing. A street that only changes its name isn't.
   const arms = new Map<string, { n: number; half: number }>(), key = (x: number, y: number) => `${x},${y}`;
-  for (const [w, ...l] of roads) for (let i = 0; i < l.length; i += 2) {
+  for (const l of roads) for (let i = 1; i < l.length; i += 2) { const w=l[0]
     const k = key(l[i], l[i + 1]), a = arms.get(k) ?? { n: 0, half: 0 };
-    a.n += i === 0 || i === l.length - 2 ? 1 : 2; a.half = Math.max(a.half, w / 2);
+    a.n += i === 1 || i === l.length - 2 ? 1 : 2; a.half = Math.max(a.half, w / 2);
     arms.set(k, a);
   }
   const parks = green.map((g) => { const ring = pairs(g); return { ring, box: new THREE.Box2().setFromPoints(ring) }; });
   const inPark = (p: THREE.Vector2) => parks.some(({ ring, box }) => { if (!box.containsPoint(p)) return false; let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; });
   const mesh = (order: number, walk: number) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: streetVertex, fragmentShader: streetFragment, uniforms: { ...skin.uniforms, ...mirror.uniforms, uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }));
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: streetVertex, fragmentShader: streetFragment, uniforms: { ...skin.uniforms, ...mirror.uniforms, uWalk: { value: walk } }, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: walk===1?0:-2, polygonOffsetUnits: -8 }));
     m.renderOrder = order; m.frustumCulled = false;
     scene.add(m);
     return m;
@@ -37,8 +37,108 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
 
   const build = () => {
     const sets = layers.map(() => ({ position: [] as number[], road: [] as number[], lie: [] as number[], way: [] as number[], index: [] as number[] }));
+    const bevel=0;
+    // A T can end on a long edge without a shared node. Work only in the walking neighborhood.
+    type V=THREE.Vector2
+    type Edge={id:Road,o:V,d:V,len:number,at:number,h:number,wide:number}
+    type Hole={side:number,lo:number,hi:number}
+    const gaps=new Map<Road,Hole[]>(),edges:Edge[]=[],ends:{edge:Edge,sign:number}[]=[]
+    const vec=(x:number,y:number)=>new THREE.Vector2(x,y)
+    const offset=(p:V,n:V,d:number)=>p.clone().addScaledVector(n,d)
+    const normal=(d:V)=>vec(-d.y,d.x)
+    const center=vec(cx,-cz)
+    // A single broad pass keeps each original road object for junction keys.
+    const close=(line:Road)=>{
+      const left=(cx-REACH)*2,right=(cx+REACH)*2,bottom=(-cz-REACH)*2,top=(-cz+REACH)*2
+      for(let i=1;i+3<line.length;i+=2){
+        const a=line[i],b=line[i+2],c=line[i+1],d=line[i+3]
+        if((a<left&&b<left)||(a>right&&b>right)||(c<bottom&&d<bottom)||(c>top&&d>top))continue
+        return true
+      }
+      return false
+    }
+    const local=roads.filter(close)
+    for(const id of local){
+      let at=0
+      for(let j=1;j+3<id.length;j+=2){
+        const x=id[j]/2,y=id[j+1]/2,X=id[j+2]/2,Y=id[j+3]/2,len=Math.hypot(X-x,Y-y)
+        if(len>10&&Math.min(x,X)<cx+112&&Math.max(x,X)>cx-112&&Math.min(y,Y)<112-cz&&Math.max(y,Y)>-112-cz){
+          const edge={id,o:vec(x,y),d:vec((X-x)/len,(Y-y)/len),len,at,h:id[0]/2,wide:id[0]>=9?7:4}
+          edges.push(edge)
+          if(j===1&&edge.o.distanceTo(center)<105)ends.push({edge,sign:1})
+          if(j+4===id.length&&Math.hypot(X-cx,Y+cz)<105)ends.push({edge,sign:-1})
+        }
+        at+=len
+      }
+    }
+    function addGap(e:Edge,side:number,lo:number,hi:number){
+      const list=gaps.get(e.id)??[]
+      list.push({side,lo:e.at+lo,hi:e.at+hi})
+      gaps.set(e.id,list)
+    }
+    const pavement=sets[0]
+    function join(a:Edge,b:Edge,sign:number,s:number){
+      const t=sign===1?0:b.len,dir=b.d.clone().multiplyScalar(sign),side=Math.sign(a.d.cross(dir))
+      const n=normal(a.d).multiplyScalar(side),origin=offset(a.o,a.d,s)
+      const reach=b.h+Math.max(a.wide,b.wide)+3,depth=a.h+Math.max(a.wide,b.wide)+3
+      if(s<reach+.1||s>a.len-reach-.1||b.len<depth+.1||Math.abs(a.d.dot(dir))>.13)return false
+      if(gaps.get(a.id)?.some(h=>h.side===side&&a.at+s+reach>h.lo&&a.at+s-reach<h.hi))return false
+      if(gaps.get(b.id)?.some(h=>Math.abs(h.lo-b.at-t)<depth||Math.abs(h.hi-b.at-t)<depth))return false
+      if((pits.length&&cut(origin.x,-origin.y))||inPark(origin))return false
+      addGap(a,side,s-reach,s+reach)
+      for(const turn of [-1,1]){
+        const m=normal(b.d).multiplyScalar(-turn*side*sign)
+        addGap(b,-turn*side*sign,Math.min(t,t+sign*depth),Math.max(t,t+sign*depth))
+        const start=offset(origin,a.d,turn*reach),end=offset(b.o,b.d,t+sign*depth)
+        const R=1.55
+        const c=offset(offset(origin,n,a.h+R),a.d,(b.h+R-origin.clone().sub(b.o).dot(m)-(a.h+R)*n.dot(m))/a.d.dot(m))
+        let prev=-1
+        function section(p:V,out:V,width:number,along:number){
+          const i=pavement.position.length/3
+          for(const u of [0,bevel,.36,width]){
+            const x=p.x+out.x*u,z=-p.y-out.y*u
+            pavement.position.push(x,ground(x,z)+.03+(pavement.position.length/3===i?0:.16),z)
+            pavement.road.push(along,u)
+          }
+          if(prev>=0)for(let k=0;k<3;k++)pavement.index.push(prev+k,prev+k+1,i+k,i+k,prev+k+1,i+k+1)
+          prev=i
+        }
+        const p=offset(start,n,a.h),q=offset(end,m,b.h)
+        const outer=pavement.position.length/3+3
+        section(p,n,a.wide,0)
+        const pre=p.distanceTo(offset(c,n,-R)),arc=R*Math.acos(n.dot(m))
+        const road=sets[1],base=road.position.length/3
+        const toe=offset(c,n.clone().add(m),-R/(1+n.dot(m)))
+        road.position.push(toe.x,ground(toe.x,-toe.y)+.03,-toe.y)
+        road.road.push(0,a.h-.6,a.h,-1)
+        for(let i=0;i<=8;i++){
+          const out=n.clone().lerp(m,i/8).normalize()
+          const edge=offset(c,out,-R)
+          road.position.push(edge.x,ground(edge.x,-edge.y)+.03,-edge.y)
+          road.road.push(pre+arc*i/8,a.h,a.h,-1)
+          if(i)road.index.push(base,base+i,base+i+1)
+          section(edge,out,R,pre+arc*i/8)
+        }
+        section(q,m,b.wide,pre+arc+q.distanceTo(offset(c,m,-R)))
+        const corner=offset(offset(origin,n,a.h+a.wide),a.d,(b.h+b.wide-origin.clone().sub(b.o).dot(m)-(a.h+a.wide)*n.dot(m))/a.d.dot(m))
+        const j=pavement.position.length/3
+        pavement.position.push(corner.x,ground(corner.x,-corner.y)+.19,-corner.y)
+        pavement.road.push(pre,a.wide)
+        pavement.index.push(outer,outer+4,j,j,outer+4,j-1)
+      }
+      return true
+    }
+    if(!country)for(const {edge:b,sign} of ends){
+      const tip=offset(b.o,b.d,sign===1?0:b.len)
+      for(const a of edges){
+        if(a.id===b.id||Math.abs(a.d.dot(b.d))>.13)continue
+        const x=tip.x-a.o.x,y=tip.y-a.o.y
+        if(Math.abs(x*a.d.y-y*a.d.x)>.45)continue
+        if(join(a,b,sign,x*a.d.x+y*a.d.y))break
+      }
+    }
     const draw = (lines: Road[], layer: number) => {
-      for (const [w, ...flat] of lines) {
+      for (const id of lines) { if(layer!==1&&!close(id))continue; const [w,...flat]=id; const holes=layer===1?gaps.get(id):undefined;
         // Reject distant paths before allocating vectors for their bends.
         let near = false;
         for (let i = 0; i + 3 < flat.length; i += 2) {
@@ -62,27 +162,53 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           for (let k = 1; k <= n; k++) { const t = (k * STEP) / long; if (t < 0.98) points.push({ p: p.clone().lerp(next, t), side: square, s: s + k * STEP }); }
           s += long;
         });
+        if(meets.length||holes){
+          const marks=meets.flatMap(([j,h])=>[j-h-6,j-h-5,j-h-4,j+h+4,j+h+5,j+h+6]).concat(holes?.flatMap(h=>[h.lo,h.hi])??[]).sort((a,b)=>a-b)
+          const rows: typeof points=[]
+          let m=0
+          for(const [i,a] of points.entries()){
+            rows.push(a)
+            const b=points[i+1]
+            if(!b)break
+            while(m<marks.length&&marks[m]<b.s){
+              const hit=marks[m++]
+              if(hit-rows[rows.length-1].s<.02||b.s-hit<.02)continue
+              const f=(hit-a.s)/(b.s-a.s)
+              rows.push({p:a.p.clone().lerp(b.p,f),side:a.side.clone().lerp(b.side,f),s:hit})
+            }
+          }
+          points.length=0
+          for(const a of rows)points.push(a)
+        }
         const strip = (into: (typeof sets)[number], half: number) => {
-          const across = Math.max(2, Math.ceil(half / 3)) * 2;
-          // Lamps stand only along streets, so nothing else has a direction.
+          const curb=into===sets[0], stepCount=Math.max(2,Math.ceil(half/3))*2
+          const widths=curb?[-half,-(half+w/2)/2,-w/2-bevel,-w/2,w/2,w/2+bevel,(half+w/2)/2,half]:null
+          const across=widths?7:stepCount;
           const long = layer === 1 && !country ? s : 0;
-          let before = -1;
+          let before = -1,lastAt=0;
           for (const point of points) {
             const { p, side, s: at } = point;
             if (Math.hypot(p.x - cx, -p.y - cz) > REACH + 20) { before = -1; continue; }
-            const free = meets.reduce((m, [j, h]) => Math.min(m, Math.abs(at - j) - h), 99), start = into.position.length / 3, [east, south, sunken] = (point.lie ??= lieOf(ground, p.x, -p.y)), turn = Math.hypot(side.x, side.y);
-            for (let k = 0; k <= across; k++) { const u = (k / across) * 2 - 1, x = p.x + side.x * half * u, z = -(p.y + side.y * half * u); into.position.push(x, ground(x, z) + 0.03, z); into.road.push(u * half, free, w / 2, at); into.lie.push(east, south, sunken); into.way.push(side.y / turn, side.x / turn, long); }
+            const free = meets.reduce((m, [j, h]) => Math.min(m, Math.abs(at - j) - h), 99), start = into.position.length / 3;
+            const [east, south, sunken] = (point.lie ??= lieOf(ground, p.x, -p.y)), turn = Math.hypot(side.x, side.y) || 1;
+            for (let k = 0; k <= across; k++) { const u = widths?widths[k]/half:(k / across) * 2 - 1, x = p.x + side.x * half * u, z = -(p.y + side.y * half * u); const curbRise=curb&&(k<=2||k>=5)?.16*Math.min(1,Math.max(0,(free-4)/2)):0;into.position.push(x, ground(x, z) + 0.03+curbRise, z);
+              into.lie.push(east, south, sunken);
+              into.way.push(side.y / turn, side.x / turn, long);
+              if(layer===1)into.road.push(at,u*half,w/2,free)
+              else if(layer===2)into.road.push(at)
+              else into.road.push(at,u*half,w/2)
+             }
             // A street isn't draped down the walls of a pit, whose own floor is drawn.
             const open = (...corners: number[]) => !pits.length || !corners.some((c) => cut(into.position[c * 3], into.position[c * 3 + 2]));
-            if (before >= 0) for (let k = 0; k < across; k++) if (open(before + k, before + k + 1, start + k, start + k + 1)) into.index.push(before + k, before + k + 1, start + k, start + k, before + k + 1, start + k + 1);
-            before = start;
+            if (before >= 0) for (let k = 0; k < across; k++) if ((!curb||((k<3||k>=4)&&!holes?.some(h=>h.side===(k<3?-1:1)&&(at+lastAt)/2>h.lo&&(at+lastAt)/2<h.hi)))&&open(before + k, before + k + 1, start + k, start + k + 1)) into.index.push(before + k, before + k + 1, start + k, start + k, before + k + 1, start + k + 1);
+            before = start;lastAt=at;
           }
         };
         strip(sets[layer], w / 2);
         if (layer === 1 && !country && !inPark(line[line.length >> 1])) strip(sets[0], w / 2 + (w >= 9 ? 7 : 4));
       }
     };
-    draw(roads, 1);
+    draw(local, 1);
     if (paths) {
       draw(paths.walk, 2);
       draw(paths.cycles, 3);
@@ -95,7 +221,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         const triangles = THREE.ShapeUtils.triangulateShape(ring, []), before = fill.position.length / 3;
         for (const { x, y } of ring) {
           fill.position.push(x, ground(x, -y) + 0.03, -y);
-          fill.road.push(x, 0, 0, y);
+          fill.road.push(y);
           fill.lie.push(...lieOf(ground, x, -y));
           fill.way.push(0, 0, 0);
         }
@@ -104,7 +230,41 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     }
     layers.forEach((m, i) => {
       m.geometry.dispose();
-      m.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(sets[i].position, 3)).setAttribute("aRoad", new THREE.Float32BufferAttribute(sets[i].road, 4)).setAttribute("aLie", new THREE.Float32BufferAttribute(sets[i].lie, 3)).setAttribute("aWay", new THREE.Float32BufferAttribute(sets[i].way, 3)).setIndex(sets[i].index);
+      const values=sets[i].position,packed=new Int16Array(values.length)
+      const ox=Math.round(cx),oz=Math.round(cz),oy=Math.round(values[1]??0)
+      let fits=true
+      for(let j=0;j<values.length;j+=3){
+        const a=Math.round((values[j]-ox)*100),b=Math.round((values[j+1]-oy)*500),c=Math.round((values[j+2]-oz)*100)
+        if(Math.abs(a)>32767||Math.abs(b)>32767||Math.abs(c)>32767){fits=false;break}
+        packed[j]=a;packed[j+1]=b;packed[j+2]=c
+      }
+      // Rebuilds move the origin. An oversized layer uses its original world coordinates.
+      if(fits){m.position.set(ox,oy,oz);m.scale.set(1/100,1/500,1/100)}
+      else{m.position.set(0,0,0);m.scale.set(1,1,1)}
+      const xyz=fits?new THREE.BufferAttribute(packed,3):new THREE.Float32BufferAttribute(values,3)
+      // Keep along at full precision for pavers and continuous lane markings.
+      const data=sets[i].road, stride=[4,4,1,3,3][i], n=data.length/stride
+      const along=new Float32Array(n), details=new Int16Array(n*(stride-1))
+      let ok=true
+      for(let j=0;j<n;j++){
+        along[j]=data[j*stride]
+        for(let k=1;k<stride;k++){
+          const q=Math.round(data[j*stride+k]*(k===3?128:512))
+          if(Math.abs(q)>32767)ok=false
+          details[j*(stride-1)+k-1]=q
+        }
+      }
+      // Long approaches and wide roads must not wrap.
+      let valuesOf:Float32Array|Int16Array=details
+      if(!ok){
+        valuesOf=new Float32Array(details.length)
+        for(let j=0;j<n;j++)for(let k=1;k<stride;k++)valuesOf[j*(stride-1)+k-1]=data[j*stride+k]*(k===3?128:512)
+      }
+      const axis=new THREE.BufferAttribute(along,1)
+      m.geometry=new THREE.BufferGeometry().setAttribute("position",xyz).setAttribute("aAlong",axis)
+        .setAttribute("aRoad",stride===1?axis:new THREE.BufferAttribute(valuesOf,stride-1))
+        .setAttribute("aLie", new THREE.Float32BufferAttribute(sets[i].lie, 3))
+        .setAttribute("aWay", new THREE.Float32BufferAttribute(sets[i].way, 3)).setIndex(sets[i].index);
     });
   };
   return {

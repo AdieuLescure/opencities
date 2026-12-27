@@ -227,7 +227,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   view.tabIndex = 0;
   view.setAttribute("role", "application");
   view.setAttribute("aria-label", label ?? `3D map of ${place.name}. Arrow keys move, Shift with arrows turns and tilts, plus and minus zoom.`);
-  view.style.cssText = "display:block;width:100%;height:100%;cursor:grab;touch-action:none;opacity:0;transition:opacity .7s;outline-offset:-3px";
+  view.style.cssText = "display:block;width:100%;height:100%;cursor:grab;touch-action:none;opacity:0;transition:opacity .12s;outline-offset:-3px";
   const credit = document.createElement("div");
   // The map licenses require this credit wherever the city is shown. Keep it readable. See ATTRIBUTION.md.
   credit.style.cssText = "position:absolute;right:0;bottom:0;padding:3px 8px;background:rgba(10,10,10,.6);color:#fff;font:500 11px/1.5 system-ui,sans-serif;border-top-left-radius:6px";
@@ -272,19 +272,19 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const from = (a: [number, number]): [number, number] => { const [x, y] = flatten(place.center)(a); return [x / 2, y / 2]; }, { near, mid } = place.photoSpots ?? {};
   const taken = { ...(near && { near: from(near) }), ...(mid && { mid: from(mid) }) }, looked = [near, mid, place.view?.at, place.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([x, y]): [number, number] => [x, -y]);
   const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
-  const city = await buildCity(data, STYLES[place.style] ?? STYLES.city, extras, breath).catch((error) => {
+  const city = await buildCity(data, STYLES[place.style] ?? STYLES.city, extras, breath, renderer).catch((error) => {
     disposeRenderer(); throw error;
   });
   if (gone()) { city.dispose(); disposeRenderer(); life.signal.throwIfAborted(); }
   type Held = { rows: Rows; mounted: Mounted; solids?: Solid[]; walls?: Solid[] };
   const held = new Map<string, Held>();
-  let heldVersion = 0, mapVersion = -1, mapSolids: Solid[] = [];
+  let roofVersion=-1, heldVersion = 0, mapVersion = -1, mapSolids: Solid[] = [];
   const residentWalls = (square: Held) => (square.walls ??= solidIn(square.rows, true));
   const mapWalls = () => {
     if (heldVersion !== mapVersion) { mapVersion = heldVersion; mapSolids = Array.from(held.values()).flatMap(residentWalls); }
     return mapSolids;
   };
-  const flat = flatten(place.center), here: Rows[] = [], solidIn = (rows: Rows, all = false) => solidsOf({ ...data, ...listed(rows) }, city.ground, all);
+  const flat = flatten(place.center), here: Rows[] = [], roofTiles:{box:Spot["box"],rows:Rows}[]=[], solidIn = (rows: Rows, all = false) => solidsOf({ ...data, ...listed(rows) }, city.ground, all);
   const blocks = blocksOf(place.landmarks, flat), known: Solid[] = [...blocks];
   let counted = 0, every: Solid[] | null = null;
   /** What can be tapped so far. Worked out when someone taps. */
@@ -294,6 +294,20 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   };
   /** Street taps need unnamed walls too. Only a whole map can keep the same walls forever. */
   const walls = streaming ? mapWalls : () => (every ??= here.flatMap((rows) => solidIn(rows, true)));
+  async function prepareWalls(cancelled:()=>boolean){
+    if(streaming || every) return;
+    const staged:Solid[]=[]
+    let since=performance.now()
+    for(const rows of here){
+      if (cancelled()) return
+      for(const item of solidIn(rows,true)) staged.push(item)
+      if(performance.now()-since>8){
+        await ((globalThis as typeof globalThis & {scheduler?:{yield?:()=>Promise<void>}}).scheduler?.yield?.() ?? new Promise<void>(r=>setTimeout(r,0)))
+        since=performance.now()
+      }
+    }
+    if(!cancelled()) every = staged
+  }
   type VehicleFrame = ReturnType<typeof vehicleFrame>;
   let vehicle: { frame: VehicleFrame | null; remove: () => void } | null = null, loadingVehicle = false;
   const camera = new THREE.PerspectiveCamera(38, 1, 4, 60_000), look = new THREE.Vector3();
@@ -738,6 +752,12 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     const settle = still || (person && dt === 0) ? 1 : Math.min(1, dt * 2.6);
     city.settle(settle);
     city.pictures.update(renderer, dt, place.center[0], still, wake);
+    if(streaming && !shadeAfter && roofVersion!==heldVersion){
+      roofTiles.length=0
+      for(const [key,{rows}] of held)if(rows.p.length)roofTiles.push({box:squareByKey.get(key)!.box,rows})
+      roofVersion=heldVersion
+    }
+    if((streaming || (coming && !coming.busy())) && city.dress(roofTiles,look.x,look.z,cam.distance,roofVersion) && still)wake();
     city.update(still ? 0 : dt);
     if (vehicle?.frame) clearVehicle(vehicle.frame);
     // The highlight fades to an outline, so the building's own colors show.
@@ -754,6 +774,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value);
     } else renderer.render(city.scene, camera);
     city.finish(renderer);
+    if(releaseDraw){setTimeout(releaseDraw,0);releaseDraw=undefined}
     placeTags();
     if ((!still || person) && visible && !resting && !worn && !frame && !gone()) frame = requestAnimationFrame(draw);
   };
@@ -766,6 +787,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     void worn?.end().catch(() => {});
   };
   /** Nothing is drawn until the first view is whole. */
+  let releaseDraw: (() => void) | undefined
+  const firstDraw = new Promise<void>(resolve => {releaseDraw=resolve})
   let opened = false, resting = false;
   const wake = () => { if (!opened || resting || !visible || worn || gone() || frame) return; before = performance.now(); frame = requestAnimationFrame(draw); };
   const nudge = () => { limit(); if (still) wake(); };
@@ -1107,6 +1130,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       };
       const steps = (spot: Spot, rows: Rows) => [...city.square(spot, rows, shown && !still), () => {
         here.push(rows);
+        if(rows.p.length)roofTiles.push({box:spot.box,rows});
         closeUp(rows);
         if (!shown) return;
         city.send();
@@ -1114,7 +1138,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         wake();
       }];
       await breath();
-      coming = bringIn({ spots: spots!, load, steps, small: (rows, small) => [...city.small(rows, small, !still), wake], first: city.first(), eye: () => eyeOf(goal, width, height), gone });
+      coming = bringIn({ firstDraw, focusFirst: [goal.x,goal.z], spots: spots!, load, steps, small: (rows, small) => [...city.small(rows, small, !still), wake], first: [() => renderer.compile(city.sky, camera, city.scene), ...city.first()], eye: () => eyeOf(goal, width, height), gone });
       await coming.opening;
       shown = true;
       shadedAt = performance.now();
@@ -1129,6 +1153,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     dispose();
     throw error;
   }
+  // Hidden canvases may never draw. Still let complete() finish.
+  if(releaseDraw)setTimeout(releaseDraw,250)
   opened = true;
   reportError();
   closeUp();
@@ -1405,6 +1431,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       try {
         const [{ explorer }] = await Promise.all([import("./explore/index.ts"), streaming ? undefined : complete()]);
         if (cancelled()) return null;
+        await prepareWalls(cancelled)
+        if(cancelled())return null
         const own = !at && place.walk && Math.hypot(goal.x - home.x, goal.z - home.z) < 1 ? place.walk : null, start = at ?? own?.at, spot = start && flat(start), way = own?.facing ?? facing;
         select(null);
         const high = stop && approach(stop);

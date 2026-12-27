@@ -45,6 +45,28 @@ type Spot = readonly [x: number, y: number, up: number];
 
 /** Real setbacks, tapers, domes and spires, in their real colors where someone recorded them. */
 export function partGeometry(parts: Part[], known: (id: string | 0) => number, ground: Ground, glass?: number, beside: Part[] = []) {
+  return partWriter(parts, known, ground, glass, beside).finish();
+}
+
+// Every slice shares the complete footing, paint and corner accumulator.
+// Only the finished geometry is published. A later collision rebuild starts from scratch.
+export function partSteps(parts: Part[], known: (id: string | 0) => number, ground: Ground, glass?: number) {
+  const size = 260;
+  let writer: ReturnType<typeof partWriter> | undefined;
+  const prepare: (() => void)[] = [];
+  for (let end = size; end < parts.length; end += size) {
+    prepare.push(() => (writer ??= partWriter(parts, known, ground, glass)).append(end));
+  }
+  const make = () => {
+    if (!writer) return partGeometry(parts, known, ground, glass);
+    const current = writer;
+    writer = undefined;
+    return current.finish();
+  };
+  return { prepare, make };
+}
+
+function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Ground, glass?: number, beside: Part[] = []) {
   const all = cornersOf({ position: 3, normal: 3, aWall: 2, aBuild: 4, aPaint: 3 });
   const tops = new Map<number, number>();
   // `beside` holds the rest of the same buildings, when that is already drawn. They share its footing.
@@ -54,11 +76,18 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
   // Sections of one building share its footing, or they would step apart on a slope.
   const outlines = new Map<number, THREE.Vector2[]>(), feet = new Map<number, ReturnType<typeof footing>>();
   // Contributed towers don't count, so adding one never moves the building.
-  for (const p of whole) if (p[8] < CONTRIBUTED || !p[1]) outlines.set(p[8], [...(outlines.get(p[8]) ?? []), ...pairs(p.slice(10) as number[])]);
+  for (const p of whole) if (p[8] < CONTRIBUTED || !p[1]) {
+    const ring = outlines.get(p[8]) ?? [];
+    for (let i = 10; i < p.length; i += 2) ring.push(new THREE.Vector2(Number(p[i]) / 2, Number(p[i + 1]) / 2));
+    outlines.set(p[8], ring);
+  }
   for (const p of whole) if (!outlines.has(p[8])) outlines.set(p[8], pairs(p.slice(10) as number[]));
   for (const [group, ring] of outlines) feet.set(group, footing(ground, ring));
 
-  for (const [top2, base2, roof, rise2, turn, look, wallColor, roofColor, group, id, ...flat] of parts) {
+  let cursor = 0;
+  const append = (end: number) => {
+    while (cursor < end) {
+    const [top2, base2, roof, rise2, turn, look, wallColor, roofColor, group, id, ...flat] = parts[cursor++];
     const { foot, rise: lift } = feet.get(group)!;
     const ring = pairs(flat), top = top2 / 2 + lift, base = base2 ? base2 / 2 + lift : 0, rise = rise2 / 2, eaves = top - rise;
     // Nobody recorded glass, so anything short of a tower, or with a wall color, gets windows in a wall. Pyramid towers have tall piers.
@@ -66,7 +95,10 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
     const facade = LOOKS[look] ?? likely;
     const kind = known(id);
     // A single window pane is glass up to its top edge, and has its own lights after dark instead of sharing them with its whole floor.
-    const [x0, x1, y0, y1] = ring.reduce(([a, b, d, e], p) => [Math.min(a, p.x), Math.max(b, p.x), Math.min(d, p.y), Math.max(e, p.y)], [1e9, -1e9, 1e9, -1e9]);
+    let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+    if(facade===FACADE.glass && top-base<3.5) for(const p of ring){
+      x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);
+    }
     const single = facade === FACADE.glass && Math.hypot(x1 - x0, y1 - y0) < 2.5 && top - base < 3.5;
     const about = [(group * 7.31) % 97, kind, facade, single ? top + (top > 5.8 ? 1.2 : 0.3) : top];
     const rgb = (c: string) => (c ? new THREE.Color(c).toArray() : [-1, -1, -1]);
@@ -92,10 +124,15 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
 
     // The longest wall sets which way a ridge runs.
     let along = new THREE.Vector2(1, 0), longest = 0;
-    ring.forEach((a, i) => { const d = ring[(i + 1) % ring.length].clone().sub(a), l = d.length(); if (l > longest) [longest, along] = [l, d.divideScalar(l)]; });
+    for(let i=0;i<ring.length;i++){
+      const p=ring[i],q=ring[(i+1)%ring.length],dx=q.x-p.x,dy=q.y-p.y,l=Math.sqrt(dx*dx+dy*dy);
+      if(l>longest){longest=l;along.set(dx,dy).divideScalar(l)}
+    }
     const reach = (axis: THREE.Vector2) => { const at = ring.map((p) => p.dot(axis)); return [Math.min(...at), Math.max(...at)]; };
     let across = new THREE.Vector2(-along.y, along.x);
-    if ((reach(across)[1] - reach(across)[0] > reach(along)[1] - reach(along)[0]) !== (turn === 1 && roof === ROOF.gable)) [along, across] = [across, along];
+    if (roof === ROOF.gable || roof === ROOF.point) {
+      if ((reach(across)[1] - reach(across)[0] > reach(along)[1] - reach(along)[0]) !== (turn === 1 && roof === ROOF.gable)) [along, across] = [across, along];
+    }
 
     let outline = ring;
     let upTo: (p: THREE.Vector2) => number = () => eaves;
@@ -162,5 +199,6 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
       bays = to;
     });
   }
-  return all.done();
+  };
+  return { append, finish() { append(parts.length); return all.done(); } };
 }
