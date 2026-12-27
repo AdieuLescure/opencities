@@ -21,8 +21,8 @@ const files = readdirSync(FOLDER).filter((f) => f.endsWith(".json")).sort().map(
 export const PLANTS = new Map(sound.map((p) => [p.id, p]));
 const namesOf = (p) => [p.scientific, ...(Array.isArray(p.alsoCalled) ? p.alsoCalled : [])].filter((n) => typeof n === "string"), byName = new Map(sound.flatMap((p) => namesOf(p).map((n) => [plain(n), p])));
 
-/** What an entry says itself, or else its nearest parent that says it. */
-const from = (plant, field) => { for (let p = plant; p; p = PLANTS.get(p.parent)) if (p[field]) return p[field]; };
+/** What an entry says itself, or else its nearest parent that says it. It never looks at the same parent twice. */
+export const from = (plant, field, plants = PLANTS) => { for (let p = plant, seen = new Set(); p && !seen.has(p); p = plants.get(p.parent)) { if (p[field]) return p[field]; seen.add(p); } };
 
 /** The most exact entry for a name, with the shape and leaves it takes from its parents, or null when the catalog has none. "Fagus sylvatica 'Purpurea Pendula'" is found as "Fagus sylvatica 'Purpurea'". */
 export function plantOf(name) {
