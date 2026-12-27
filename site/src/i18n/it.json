@@ -31,6 +31,7 @@
   "search.add": "Aggiungi {name} alla mappa",
   "search.build": "Costruisci",
   "wish.ask": "{city} non c’è ancora. Vuoi un’e-mail quando arriva?",
+  "wish.add": "Aggiungi alla lista dei desideri",
   "wish.email": "Il tuo indirizzo e-mail",
   "wish.tell": "Avvisami",
   "wish.promise": "Una sola e-mail quando {city} è online. Poi ti togliamo dalla lista.",

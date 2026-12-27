@@ -31,6 +31,7 @@
   "search.add": "지도에 추가하기: {name}",
   "search.build": "만들기",
   "wish.ask": "{city}은(는) 아직 없습니다. 생기면 이메일로 알려 드릴까요?",
+  "wish.add": "위시리스트에 추가",
   "wish.email": "이메일 주소",
   "wish.tell": "알려 주세요",
   "wish.promise": "{city}이(가) 공개되면 이메일을 한 통 보냅니다. 그다음 목록에서 삭제합니다.",

@@ -33,6 +33,7 @@
   "search.add": "Dodaj do mapy: {name}",
   "search.build": "Zbuduj",
   "wish.ask": "{city}: tego miasta jeszcze tu nie ma. Wysłać e-mail, gdy się pojawi?",
+  "wish.add": "Dodaj do listy życzeń",
   "wish.email": "Twój adres e-mail",
   "wish.tell": "Daj mi znać",
   "wish.promise": "Jeden e-mail, gdy pojawi się {city}. Potem usuniemy Cię z listy.",

@@ -31,6 +31,7 @@
   "search.add": "Thêm {name} vào bản đồ",
   "search.build": "Xây dựng",
   "wish.ask": "{city} chưa có ở đây. Bạn có muốn nhận email khi có không?",
+  "wish.add": "Thêm vào danh sách mong muốn",
   "wish.email": "Địa chỉ email của bạn",
   "wish.tell": "Báo cho tôi",
   "wish.promise": "Một email khi {city} ra mắt. Sau đó chúng tôi xóa bạn khỏi danh sách.",
