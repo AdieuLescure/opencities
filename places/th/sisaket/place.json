@@ -75,48 +75,11 @@
     "rise": 0
   },
   "landmarks": [
-    {
-      "id": "w394399757",
-      "name": "Wat Maha Phuttharam",
-      "wikidata": "Q16004234",
-      "names": {
-        "th": "วัดมหาพุทธาราม"
-      }
-    },
-    {
-      "id": "n5428300948",
-      "name": "Sisaket City Pillar Shrine",
-      "wikidata": "Q16140372",
-      "names": {
-        "th": "ศาลหลักเมืองศรีสะเกษ"
-      }
-    },
-    {
-      "id": "w560273583",
-      "name": "Sisaket railway station",
-      "wikidata": "Q6633377",
-      "names": {
-        "fr": "Sisaket",
-        "ja": "シーサケート駅",
-        "hi": "सी सा केत रेलवे स्टेशन",
-        "th": "สถานีรถไฟศรีสะเกษ"
-      }
-    },
-    {
-      "id": "w1126003302",
-      "name": "Khun Amphai Building",
-      "wikidata": "Q13023913",
-      "names": {
-        "th": "อาคารขุนอำไพพาณิชย์"
-      }
-    },
-    {
-      "id": "w176281383",
-      "name": "Sisaket Aquarium",
-      "names": {
-        "th": "ศูนย์แสดงพันธุ์สัตว์น้ำศรีสะเกษ"
-      }
-    }
+    {"id":"w394399757","name":"Wat Maha Phuttharam","wikidata":"Q16004234","names":{"th":"วัดมหาพุทธาราม"}},
+    {"id":"n5428300948","name":"Sisaket City Pillar Shrine","wikidata":"Q16140372","names":{"th":"ศาลหลักเมืองศรีสะเกษ"}},
+    {"id":"w560273583","name":"Sisaket railway station","wikidata":"Q6633377","names":{"fr":"Sisaket","ja":"シーサケート駅","hi":"सी सा केत रेलवे स्टेशन","th":"สถานีรถไฟศรีสะเกษ"}},
+    {"id":"w1126003302","name":"Khun Amphai Building","wikidata":"Q13023913","names":{"th":"อาคารขุนอำไพพาณิชย์"}},
+    {"id":"w176281383","name":"Sisaket Aquarium","names":{"th":"ศูนย์แสดงพันธุ์สัตว์น้ำศรีสะเกษ"}}
   ],
   "sources": [
     {
