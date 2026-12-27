@@ -35,10 +35,14 @@ export const STYLES: Record<string, Look> = {
   "hong-kong": { walls: ["#d9d2c5", "#c9b9a6", "#bfc4c3", "#e2ddd2", "#c4a898", "#a9b3b6"], roofs: ["#a3a29c", "#8b8d8a", "#bbb8af"], ground: "#a09d95", road: "#5e6064", green: "#4c6e40", wild: "#4c6b41", glass: 0.45 },
   // Beige and pale tile, gray render and some brown-red brick and blue-gray glass, with dark gray clay tiles on old houses, under evergreen trees.
   chengdu: { walls: ["#d8cfbf", "#c8bba6", "#bdbab2", "#e0dacd", "#b3937c", "#cbb79d", "#a9b1b4"], roofs: ["#a4a19a", "#8a8985", "#bab6ad"], ground: "#a09c91", road: "#5f6165", green: "#547842", tiles: ["#55585a", "#626463", "#4b4e50", "#6f6a64"], glass: 0.35 },
+  // White, cream and pastel painted walls, under clay orange, rust, gray and faded blue or green roofs, with deep green forest on the hills.
+  phuket: { walls: ["#ece8dd", "#e2d8c4", "#f0ece4", "#dcc9a6", "#d9b9a4", "#c9d0c8", "#cfc9bd"], roofs: ["#b0aca2", "#969591", "#c6c0b4"], ground: "#aaa38f", road: "#636467", green: "#4c7439", tiles: ["#b0633f", "#a0563c", "#8a5443", "#8b8c89", "#6f8a86", "#b87a52"], wild: "#486b38", glass: 0.25, rock: "#94826b" },
   // Whitewash and pale plaster under orange clay tiles, with golden limestone cliffs and dusty green pines.
   portugal: { walls: ["#efece4", "#e8e2d5", "#f0eeea", "#e3d6bd", "#dcd4c4", "#e6d3c3"], roofs: ["#b9aa9a", "#a39a8f", "#c9c0b3"], ground: "#aea594", road: "#66666a", green: "#66784a", tiles: ["#b0694c", "#a65f45", "#b97656", "#9a5a44"], wild: "#737a55", glass: 0.25, rock: "#a08f76" },
   // Pale painted concrete, white and pastel plaster and blue-gray glass, with clay tiles on shophouses and deep green trees.
   singapore: { walls: ["#e4dfd3", "#cfd3d2", "#d9c9ae", "#ece8de", "#c4b5a3", "#a9b6bb"], roofs: ["#b3b0a8", "#94979a", "#cbc7bd"], ground: "#a6a297", road: "#606266", green: "#4f7a3f", tiles: ["#a5634a", "#b0705a", "#8f5a47", "#96705c"], glass: 0.5 },
+  // White, cream and sand plaster stained by the rains, under rust, brown, gray and blue metal and tile roofs, between evergreen plantations and gray and buff limestone cliffs.
+  krabi: { walls: ["#e6e0d3", "#d8ccb6", "#ece8de", "#cfc6b6", "#dcc7a8", "#c9c8c0"], roofs: ["#b0aca3", "#96938d", "#c6c1b6"], ground: "#aaa18b", road: "#636466", green: "#4d773c", tiles: ["#a35d43", "#8a5545", "#7c7d7e", "#6b7f91", "#96705c"], wild: "#4a6d3b", glass: 0.3 },
   // Pale and beige tile, gray concrete and some brown brick tile, under gray decks, with the green, blue and rust sheet-metal roofs added on top of most houses.
   taiwan: { walls: ["#d9d3c6", "#c6bcab", "#b9b7b1", "#e3ded3", "#b0917c", "#cbbfae"], roofs: ["#a5a39d", "#8b8b88", "#bcb8af"], ground: "#a19d93", road: "#5f6165", green: "#557a40", tiles: ["#5f7f6c", "#5f7a90", "#8f5a49", "#8d9190"], wild: "#4d6b3d", glass: 0.25 },
   // White and cream plaster, teak and brick, under orange-red and brown tiles and gray sheet metal, below a mountain of evergreen forest.

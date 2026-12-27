@@ -210,6 +210,7 @@
   "time.afternoon": "Tarde",
   "time.sunset": "Atardecer",
   "time.night": "Noche",
+  "time.open": "Los locales iluminados están abiertos ahora. Hora local: {time}.",
   "music": "Música",
   "music.on": "Activar la música",
   "music.off": "Desactivar la música",

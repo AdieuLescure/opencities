@@ -13,7 +13,7 @@ import { ContributePanel, PickedPanel, UsePanel } from "./panels";
 import { Contributors, Explorers } from "./explorers";
 import type { Here, Target } from "./finds";
 import { Search } from "./search";
-import { addressIn, pathOf, readAddress } from "@/lib/language";
+import { addressIn, localeOf, pathOf, readAddress } from "@/lib/language";
 import { Back, usePlaces, useText } from "./text";
 import { Handle, type Height, HEIGHTS } from "./sheet";
 import { badgeOf, landmarkIn, nextOf, seenOf } from "@/lib/tour";
@@ -57,7 +57,11 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   const [hint, setHint] = useState<"new" | "shown" | "done">("new");
   useEffect(() => { if (hint !== "shown") return; const t = setTimeout(() => setHint("done"), 5000); return () => clearTimeout(t); }, [hint]);
   const [time, setTime] = useState<Time>("afternoon"), timeNow = useRef<Time>("afternoon");
-  const pass = (to: Time) => { timeNow.current = to; setTime(to); city.current?.time(to); };
+  const pass = (to: Time) => {
+    timeNow.current = to; setTime(to); city.current?.time(to);
+    const zone = city.current?.place.clock;
+    setNote(to === "night" && zone ? { clock: new Intl.DateTimeFormat(localeOf(language), { hour: "numeric", minute: "2-digit", timeZone: zone }).format() } : null);
+  };
   const settle = useCallback((h: Height) => setHeight((was) => { setRising(was === "closed" && h !== "closed"); return h; }), []);
   // Walking keeps the panel beside the city. Full screen is only for whoever asks for it.
   /** Someone wears a headset, where the tour can't take them anywhere yet. */
@@ -352,7 +356,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     onGo(p.id);
   }, [id, onGo, show]);
   // The visitor asked for the closest city. It becomes their default once it is on screen.
-  const [note, setNote] = useState<{ place?: string } | null>(null), waiting = useRef<{ id: string; spot: Parameters<typeof remember>[0] } | null>(null);
+  const [note, setNote] = useState<{ place?: string; /** The time there, for what the lit shops mean. */ clock?: string } | null>(null), waiting = useRef<{ id: string; spot: Parameters<typeof remember>[0] } | null>(null);
   useEffect(() => { if (!note) return; const t = setTimeout(() => setNote(null), 6000); return () => clearTimeout(t); }, [note, id]);
   useEffect(() => { if (waiting.current?.id === id) remember(waiting.current.spot); waiting.current = null; }, [id]);
   const near = useCallback<OnNear>((p, spot) => {
@@ -455,7 +459,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           {arrived && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 top-[22%] z-20 mx-auto w-fit glass rounded-lg px-6 py-3 text-center text-3xl font-semibold tracking-tight max-lg:top-[30%] max-lg:px-4 max-lg:py-2 max-lg:text-lg">{arrived}</p>}
           {found && !walk && state === "ready" && <Shop key={found.id} shop={found} over onClose={() => { setFound(null); city.current?.select(null); }} />}
           {walk && <Walk key={roamed} onPhoto={setPhoto} places={places} found={found} area={area?.id ?? (walk === "walk" ? load.id : id)} box={box} layer={layer} listen={listen} dress={dress} onCross={cross} city={city} ready={state === "ready"} step={walk} reading={chosen} guided={guide} onJump={() => { if (guideNow.current === "jump") setGuide("click"); }} stop={stop} arrive={arrive} again={again} intoVr={intoVr} mingles={mingles} ridden={ridden} voyage={voyage} paused={away} starred={Boolean(tour.stops) && seenOf(told, tour.id, tour.stops).length === tour.stops!.length} full={full} onFull={() => fill(false)} onCities={() => show("explore")} onSwap={redress} headset={headset} vrSlot={vrSlot} onAir={(up) => { flying.current = up; }} onWorn={setWorn} onClose={() => city.current?.select(null)} onStep={(to) => { if (to) stroll(to); else toMap(); }} />}
-          {note && !walk && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
+          {note && !walk && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.clock ? t("time.open", { time: note.clock }) : note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
           {hint === "shown" && !note && !cheer && !tileError && !photo && <p role="note" className="pointer-events-none absolute inset-x-3 bottom-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{t("map.tilt2")}<br />{t("map.twist")}</p>}
           {state !== "ready" && <div className="pointer-events-none absolute inset-x-6 top-1/2 grid justify-items-center gap-2 text-center text-white">
             <p role="status" className="label">{state === "no3d" ? t("map.no3d") : t(state === "loading" ? "map.loading" : "map.failed", { place: place.name })}</p>
