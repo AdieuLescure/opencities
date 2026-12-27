@@ -38,8 +38,8 @@ const onLines = (models, p, found) => {
   });
   return lines.length ? (x, y) => { for (const l of lines) { const n = l.nearest(x, y, l.most); if (n) return found(n, l); } } : undefined;
 };
-/** Measured road heights that models of bridges bring along, for `levels`: the height at a point, or undefined away from those bridges. */
-export const heightsAlong = (models, p) => onLines(models, p, (n) => n.up);
+/** Measured road heights that models of bridges bring along, for `levels`: the height at a point, or undefined away from those bridges. They are `exact`, unlike a scan, which can see a lamp or a sign. */
+export const heightsAlong = (models, p) => { const at = onLines(models, p, (n) => n.up); return at && Object.assign(at, { exact: true }); };
 /** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. */
 export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to);
 
