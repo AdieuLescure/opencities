@@ -1600,7 +1600,7 @@
 {"id":"n13373599385","name":"Wrot","kind":"cafe","at":[59.44814,24.72262],"cuisine":"waffles","hours":"Tu-Fr 14:00-20:00; Sa 14:00-17:00"},
 {"id":"n13373599386","name":"Ravipediküür by Laura","kind":"beauty","at":[59.44818,24.72256]},
 {"id":"n13373607342","name":"Passiflora","kind":"florist","at":[59.44836,24.7221],"hours":"\"by appointment\""},
-{"id":"n13373614566","name":"Suhkringel kondiiter","kind":"pastry","at":[59.4486,24.72149],"hours":"\"info only\n\nsuhkuruingel@suhkruingel.ee\""},
+{"id":"n13373614566","name":"Suhkringel kondiiter","kind":"pastry","at":[59.4486,24.72149]},
 {"id":"n13373614998","name":"Rosé","kind":"restaurant","at":[59.4487,24.72124],"hours":"Tu-Th 18:00-22:00; Fr,Sa 17:00-23:00; Su 16:00-21:00"},
 {"id":"n13373615108","name":"Flash Art","kind":"art","at":[59.4484,24.722]},
 {"id":"n13373622013","name":"Kristine Grooming","kind":"pet_grooming","at":[59.44804,24.72286],"hours":"\"by appointment only\""},
