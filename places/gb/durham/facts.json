@@ -1378,5 +1378,9 @@
 "r17785793":{"name":"Moatside Mews","height":7.9},
 "r20047431":{"name":"Graham Sports Centre","height":10.3,"use":"sports_centre"},
 "r21995459":{"name":"Mountjoy Centre","use":"university"},
-"r21999344":{"name":"Christopherson Building","use":"university"}
+"r21999344":{"name":"Christopherson Building","use":"university"},
+"w23967914":{"name":"Durham Viaduct"},
+"w543404121":{"name":"Elvet Bridge"},
+"w416436159":{"name":"Prebends Bridge"},
+"w4810544":{"name":"Framwellgate Bridge"}
 }
