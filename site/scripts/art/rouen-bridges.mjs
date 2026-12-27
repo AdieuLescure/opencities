@@ -45,7 +45,7 @@ const bridges = [
     ],
     draw: lift,
     notes:
-      "Two separate decks in the lowered position. The shafts and circular fenders replace eight plain map buildings. Only the principal structural forms of the lifting equipment are shown.",
+      "The two decks stay lowered. Four plain shafts and four circular fenders replace eight map buildings. The forks, cross-pieces and hangers are omitted to respect the project's copyright guidance for recent designs.",
   },
   {
     id: "pont-guillaume",
@@ -87,7 +87,7 @@ const bridges = [
     ],
     draw(b) {
       const deep = (s) => 1.35 + 3.45 * max(0, 1 - min(abs(s - 48), abs(s - 148)) / 49) ** 2;
-      street(b, 10, 1.9, rail, false);
+      street(b, 10, 1.9, rail, null);
       girders(b, 0, b.len, 7, 8.7, deep, "paint #88b8cc");
       for (const s of [1, 48, 148, b.len - 1]) b.pier(s, 0, 4.1, 19.5, b.h(s) - deep(s), stone);
       // Tram tracks are downstream. The road on the map is on the other side.
@@ -120,25 +120,22 @@ const bridges = [
     draw(b) {
       const a = 49 + 33.17,
         c = a + 85;
-      street(b, 12, 4, iron);
+      // Start the lamps 10 m in so the last pair clears the north plinths.
+      street(b, 12, 4, iron, 10);
       const depth = (s) => 1.65 + 3.25 * max(0, 1 - min(abs(s - a), abs(s - c)) / 41) ** 2;
       girders(b, 0, b.len, 6, 10.6, depth, "metal #819992");
       for (const s of [3, 26, 49, a, c, c + 33.17, b.len - 2])
         b.pier(s, 0, s === a || s === c ? 4.7 : 3, 22.5, b.h(s) - depth(s), stone);
-      // Four stone plinths at the quays, with the sculptures reduced to silhouettes.
+      // Keep the four plinths bare, including in the close-up model.
       for (const s of [49, c + 33.17])
         for (const k of both) {
           const m = k * 10.4;
           b.block(stone, s, m, 3.8, 2.95, 0, 2.1);
           b.block(edge, s, m, 4.1, 3.1, 2.1, 2.35);
-          for (const j of both) {
-            b.bar(stone, [s + j * 1.1, m, 2.32], [s + j * 0.53, m, 4.55], 1.22, 1.54);
-            b.block(edge, s + j * 0.53, m, 1.12, 1, 4.25, 5.25);
-          }
         }
     },
     notes:
-      "The three main spans are 33.17, 85 and 33.17 m. The ends are adjusted by 0.6 m to meet the south approach and clear the modeled north quay. Sculpture is indicated only by small stone masses.",
+      "The three main spans are 33.17, 85 and 33.17 m. The ends are adjusted by 0.6 m to meet the south approach and clear the modeled north quay. The four plinths are bare to respect the project's copyright guidance for sculptures.",
   },
   {
     id: "pont-corneille",
@@ -305,14 +302,14 @@ function framework(line) {
   return { g, h, bar, band, block, pier, column, fence, len, height, origin: [x(mid), y(mid)] };
 }
 
-function street(b, r, walk, trim, lamps = true) {
+function street(b, r, walk, trim, firstLamp = 13) {
   b.band(paving, 0, b.len, 0, 2 * r, -0.63, -0.18, 5);
   for (const k of both) {
     b.band(concrete, 0, b.len, k * (r - walk / 2), walk, -0.61, 0.12, 5);
     b.band(edge, 0, b.len, k * (r - 0.11), 0.28, -0.75, 0.2, 5);
     b.fence(k * (r - 0.22), trim);
-    if (lamps)
-      for (let s = 13; s < b.len - 3; s += 31) {
+    if (firstLamp !== null)
+      for (let s = firstLamp; s < b.len - 3; s += 31) {
         const m = k * (r - 0.74);
         b.bar(iron, [s, m, 0], [s, m, 7.65], 0.16);
         b.bar(iron, [s, m, 7.43], [s, m - 1.6 * k, 8.05], 0.14);
@@ -423,19 +420,8 @@ function lift(b) {
       for (let z = 1; z < 4; z += 0.91) b.column(dark, f, k * 32.1, 21.3, 21.3, z, z + 0.26, true);
       b.column(pale, f, k * 32.1, 21.2, 21.2, 4.35, 4.87, true);
       b.column(pale, s, 4.4 * k, 9.5, 4.35, 4.85, 78.6, true);
-      b.column(steel, s, k * 4.4, 10.2, 5.1, 77.5, 79.8, true);
       b.column(concrete, s - j * 6.2, k * 15, 3.8, 11, -1, b.h(s) - 3.3);
-      // Simplified load-bearing forks and vertical hangers.
-      for (const side of both) {
-        const x = s + side * 3.1,
-          base = b.h(x);
-        b.bar(steel, [x, k * 4.4, 78 - base], [x, k * 17, 89.5 - base], 1.45, 2.1);
-        b.bar(pale, [x, 0, 81 - base], [x, k * 17, 89.5 - base], 0.88, 1.22);
-        b.bar(dark, [x, k * 17, 89 - base], [x, k * 17, 0.03], 0.26);
-      }
-      b.column(steel, s, k * 17, 8, 2.5, 88.45, 90.1);
     }
-    b.column(steel, s, 0, 8.1, 13.4, 79, 81);
   }
 }
 
