@@ -27,6 +27,7 @@ Someone who searches for a city that isn't on the map can ask for one email on t
 - **The public list has a number for each city,** and nothing about anyone. Only cities from the world list can be on it, so nobody can write on it
 - **Opening a link changes nothing.** Some mail programs open every link by themselves, so confirming takes a press on a button
 - **The answer is the same** whether an address is on the list already or not
+- **The emails have pictures from our own site only,** and no link or picture that belongs to one reader except the button and the way off the list. Resend's tracking of opens and clicks stays off
 - **Addresses never go into logs,** and the page behind the emails isn't counted, because its link has a key
 - **The world list loads only** when someone searches for a city that isn't here
 

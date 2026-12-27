@@ -45,7 +45,7 @@ export async function desk(): Promise<Desk | null> {
       const r = await fetch(`${post}/emails`, {
         method: "POST", cache: "no-store", signal: AbortSignal.timeout(10_000),
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": m.id },
-        body: JSON.stringify({ from: "OpenCities <hello@opencities.dev>", to: [m.to], ...letter(words, m.kind, await nameOf(m.city, m.language), m.go, m.stop), headers: { "List-Unsubscribe": `<${oneClick(mine, id)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
+        body: JSON.stringify({ from: "OpenCities <hello@opencities.dev>", to: [m.to], ...letter(words, m.kind, await nameOf(m.city, m.language), { go: m.go, stop: m.stop, site: mine.site, place: m.kind === "live" ? (await arrived())[m.city]?.id : undefined }), headers: { "List-Unsubscribe": `<${oneClick(mine, id)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
       });
       // The same email went out before, only its words changed since.
       if (r.status === 409 && (await r.clone().text()).includes("invalid_idempotent_request")) return true;
