@@ -113,10 +113,15 @@ export function sinkSea(beyond, low, onLand) {
   return { ...beyond, steps: stepsOf(up, low) };
 }
 
+/** Takes out single wrong heights, such as 884 m on the flat coast across from Edinburgh. No real peak stands 400 m above all the ground a step away from it. */
+export function noSpikes(up, across) {
+  return up.map((v, k) => { const c = k % across, around = [-1, 0, 1].flatMap((j) => [-1, 0, 1].map((i) => (i || j) && c + i >= 0 && c + i < across ? up[k + j * across + i] : undefined)).filter((n) => n !== undefined); return v > Math.max(...around) + 400 ? around.sort((a, b) => a - b)[around.length >> 1] : v; });
+}
+
 /** The country around a mountain map, seen but never visited: coarse heights that line up with the map's edge, above the same `low`. */
 export async function beyondFor(center, hills, { reach = Math.max(20_000, hills.half + 12_000), step = 210 } = {}) {
   const inner = Math.round((2 * hills.half) / step), cell = (2 * hills.half) / inner, ring = Math.ceil((reach - hills.half) / cell), across = inner + 2 * ring + 1, half = hills.half + ring * cell;
-  return { half, across, ring, steps: stepsOf(await tiled(center, half, across, 11), hills.low) };
+  return { half, across, ring, steps: stepsOf(noSpikes(await tiled(center, half, across, 11), across), hills.low) };
 }
 
 /** Evens out the color between flights, and takes the blue out of deep shade. A mountain photo is stitched from days with different light. `across` is how much of the far photo's width this one covers, and the last pair how far its middle is from the far photo's, east and south, in the same measure. */
@@ -172,6 +177,12 @@ export const PHOTOS = {
   },
   // Only around Mount Fuji.
   jp: { area: FUJI, snowy: true, read: fujiPhoto, source: FUJI_PHOTO },
+  // Only around Khao Yai National Park, for the rainforest and its grasslands. December 1, 2024 had no clouds, and the grass was still green after the rains. Forest is dark, so the curve is brighter than Everest's.
+  th: {
+    area: [14.2, 101.2, 14.56, 101.6],
+    at: satellite(["S2B_MSIL2A_20241201T034029_R061_T47PQS_20241201T063331", "S2B_MSIL2A_20241201T034029_R061_T47PQR_20241201T063331"], { range: "1000,3600", gamma: 1.4 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2024", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
@@ -220,6 +231,12 @@ export const PHOTOS = {
     area: [54.25, -3.45, 54.56, -2.92],
     at: satellite(["S2C_MSIL2A_20250712T112141_R037_T30UVF_20250712T145316"], { range: "1000,4000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2025", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Around Edinburgh, for the grass and rock of Arthur's Seat and the hills beyond the city. June 25, 2026 had no clouds over any of it.
+  edinburgh: {
+    country: "gb", area: [55.88, -3.33, 56.02, -3.05],
+    at: satellite(["S2B_MSIL2A_20260625T113319_R080_T30UVG_20260625T141327", "S2B_MSIL2A_20260625T113319_R080_T30VVH_20260625T141327"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
   // Only around Exmoor. June 23, 2020 had no clouds, the fields were green and the heather was dark. In a dry August the fields are brown.
   exmoor: {
