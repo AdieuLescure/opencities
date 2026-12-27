@@ -77,19 +77,19 @@
   "added": "2026-12-26",
   "view": {
     "at": [
-      7.82773,
-      98.31281
+      7.846415,
+      98.337852
     ],
-    "facing": 268,
-    "distance": 420,
-    "rise": 0.16
+    "facing": 235,
+    "distance": 330,
+    "rise": 0.2
   },
   "walk": {
     "at": [
-      7.82776,
-      98.31375
+      7.8469,
+      98.33852
     ],
-    "facing": 270,
+    "facing": 233,
     "rise": -0.2
   },
   "landmarks": [
@@ -116,7 +116,7 @@
       "name": "OpenStreetMap contributors",
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/way/242673270",
-      "used": "Shape of Big Buddha"
+      "used": "Base of Big Buddha"
     },
     {
       "name": "OpenStreetMap contributors",

@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { meetSea, stepsOf } from "../src/builder/ground.mjs";
+import { stepsOf } from "../src/builder/ground.mjs";
 import { countsFromSea } from "../src/builder/records.mjs";
+import { meetSea } from "../src/builder/shore.mjs";
 
 test("ground by the sea comes down to the water, and the sea is flat", () => {
   // A coast that runs north and south through the middle, with land to the east.

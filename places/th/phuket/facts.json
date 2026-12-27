@@ -59,7 +59,7 @@
 "w242422210":{"name":"Phuket Regional Blood Centre. TRCS"},
 "w242422213":{"name":"Phuket Provincial Offices of Public Works and Town&Country Planning","use":"government"},
 "w242422217":{"name":"Phuket Provincial Office of State Attorney","use":"government"},
-"w242673270":{"name":"Big Buddha","height":45,"use":"attraction","website":"https://phuket-big-buddha.com/","wikidata":"Q1548655"},
+"w242673270":{"name":"Big Buddha","use":"attraction","website":"https://phuket-big-buddha.com/","wikidata":"Q1548655"},
 "w243583124":{"name":"Phuket Port Control Center","use":"police"},
 "w243583125":{"name":"Phuket Tourist Rescue Center","use":"clinic"},
 "w244032949":{"name":"Phuket Muay Thai","use":"dojo"},
