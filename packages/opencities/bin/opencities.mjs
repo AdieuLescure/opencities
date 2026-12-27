@@ -64,7 +64,7 @@ async function create(query) {
   const { canopyFor } = await import("../src/builder/canopy.mjs");
   const { LOCAL, TREELINE } = await import("../src/builder/sections.mjs");
   const { addRecords, cityGround, cityTrees, groundCredit, groundStep, hasMountains, isFlat, keepsHills, needsBare, needsCalm, raisesPeaks, wholeGround } = await import("../src/builder/records.mjs");
-  const { settles } = await import("../src/builder/records.mjs");
+  const { isLevel, settles } = await import("../src/builder/records.mjs");
   const place = await lookUp(query);
   if (!place) throw new Error(`Nothing called "${query}" was found. Try adding the state or country.`);
   if (values.name) place.name = values.name;
@@ -96,7 +96,7 @@ async function create(query) {
   say(rule.ok ? rule.why : `Approved in ${values.approved}.`);
 
   mkdirSync(folder, { recursive: true });
-  const records = await addRecords(map.buildings, center, box, place.code, say, map.parts);
+  const records = await addRecords(map.buildings, center, box, place.code, say, map.parts, map.ground);
   map.parts.push(...(records?.sections ?? []));
   const { greeneryIn, riversIn } = await import("../src/builder/records.mjs"), rivers = riversIn(center);
   map.ground.push(...(rivers?.ways ?? []));
@@ -111,7 +111,7 @@ async function create(query) {
   const known = await cityGround(center, box, say, map.ground.filter((e) => e.tags?.highway)).catch((e) => (say(`The country's own ground heights couldn't be read, so coarser ones are used: ${e.message}`), null)), surveyor = (known || settles(center)) && groundCredit(center);
   // Summits whose height the map knows, for ground heights that blur them.
   const raise = raisesPeaks(center), peaks = park || raise ? map.ground.filter((e) => e.type === "node" && e.tags?.natural === "peak" && Number(e.tags.ele) > 0).map((e) => ({ lat: e.lat, lon: e.lon, height: Number(e.tags.ele) })) : [];
-  const { hills, relief, survey, flat } = await hillsFor(center, halfOf(reach), stepFor(halfOf(reach), groundStep(center) ?? (mountains ? 20 : 32)), { keep: keepsHills(center), forceFlat: isFlat(center), survey: park && place.code === "us", say, known, peaks, raise, settle: settles(center), tall: needsBare(center) ? tallSpots([...map.buildings, ...map.parts], needsBare(center) === true ? undefined : needsBare(center)) : null, lakes: needsBare(center) || needsCalm(center) ? wideWater(map.ground, center) : [] });
+  const { hills, relief, survey, flat } = await hillsFor(center, halfOf(reach), stepFor(halfOf(reach), groundStep(center) ?? (mountains ? 20 : 32)), { keep: keepsHills(center), forceFlat: isFlat(center), level: isLevel(center), survey: park && place.code === "us", say, known, peaks, raise, settle: settles(center), tall: needsBare(center) ? tallSpots([...map.buildings, ...map.parts], needsBare(center) === true ? undefined : needsBare(center)) : null, lakes: needsBare(center) || needsCalm(center) ? wideWater(map.ground, center) : [] });
   // Mountains don't stop at the map's edge, so the country around a park, or a city like Rio de Janeiro, is drawn too.
   const beyond = hills && (hasMountains(center) || (park && relief > 250)) ? await beyondFor(center, hills).catch((e) => (say(`The country beyond the map couldn't be read: ${e.message}`), null)) : null;
   // No photo reaches past the city that took it.
@@ -134,7 +134,8 @@ async function create(query) {
   const same = old?.photos && old.reach === reach && String(old.center) === String(center) && old.photoYear === photo.year && JSON.stringify(old.photoSpots ?? {}) === JSON.stringify(spots) && ["near", "mid", "far", ...(beyond && !endsAtBorder(aerial) ? ["beyond"] : [])].every((n) => existsSync(join(folder, `${n}.webp`)));
   const within = (rings) => { const all = (rings ?? []).map((r) => { const ring = Array.from({ length: r.length / 2 }, (_, i) => [r[i * 2], r[i * 2 + 1]]), xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), insideOf(ring)]; }); return (q) => all.some(([a, b, c, d, on]) => q[0] >= a && q[1] >= b && q[0] <= c && q[1] <= d && on(q)); }, onLand = within(scene.land), wooded = within(scene.green);
   let photos = same ? old.photos : null;
-  if (!same && aerial) photos = await photosFor(center, reach, folder, { ...photo, country: photoKey(place.code, center), beyond, onLand, wooded }).catch((e) => (say(`No aerial photo: ${e.message}`), null));
+  const paths = same || !aerial?.paths ? [] : await aerial.paths(center, reach * 1.05).catch((e) => (say(`Paths couldn't be read, so the photos show them as they are: ${e.message}`), []));
+  if (!same && aerial) photos = await photosFor(center, reach, folder, { ...photo, country: photoKey(place.code, center), beyond, onLand, wooded, roads: scene.roads, paths }).catch((e) => (say(`No aerial photo: ${e.message}`), null));
   const names = old?.names ?? (await namesOf(place.osm).catch(() => null));
   const today = new Date().toISOString().slice(0, 10);
   const about = {
@@ -153,6 +154,7 @@ async function create(query) {
       // Projects that contributed models came from stay credited.
       ...(old?.sources ?? []).filter((s) => s.url !== records?.source.url && models.some((m) => m.source.startsWith(s.url))),
       ...(photos ? [{ ...aerial.source, used: canopy && !own?.whole ? "Aerial photos, and where trees stand in parks" : "Aerial photos" }] : []),
+      ...(photos && aerial.pathsSource ? [aerial.pathsSource] : []),
     ],
   };
   const save = (name, data) => writeFileSync(join(folder, name), data);
