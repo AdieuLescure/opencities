@@ -132,37 +132,11 @@
     "facing": 50
   },
   "landmarks": [
-    {
-      "id": "w608629849",
-      "name": "Gladstone Pottery Museum",
-      "names": {}
-    },
-    {
-      "id": "w266121963",
-      "name": "Middleport Pottery",
-      "names": {
-        "ja": "ミドルポート陶芸工房"
-      }
-    },
-    {
-      "id": "w333912180",
-      "name": "Wedgwood Institute",
-      "names": {}
-    },
-    {
-      "id": "w68218707",
-      "name": "North Stafford Hotel",
-      "names": {
-        "fr": "North Stafford Hotel"
-      }
-    },
-    {
-      "id": "w395135427",
-      "name": "V&A Wedgwood Collection",
-      "names": {
-        "de": "V&A Wedgwood Collection"
-      }
-    }
+    {"id":"w608629849","name":"Gladstone Pottery Museum","names":{}},
+    {"id":"w266121963","name":"Middleport Pottery","names":{"ja":"ミドルポート陶芸工房"}},
+    {"id":"w333912180","name":"Wedgwood Institute","names":{}},
+    {"id":"w68218707","name":"North Stafford Hotel","names":{"fr":"North Stafford Hotel"}},
+    {"id":"w395135427","name":"V&A Wedgwood Collection","names":{"de":"V&A Wedgwood Collection"}}
   ],
   "private": [
     "w100190500",
