@@ -91,7 +91,7 @@ function upload(fleet, scene, camera, gpu) {
 test("the wheels and the lower nose face +z at all three distances", async (t) => {
   const { closed, options } = pictures(t), scene = new THREE.Scene();
   const cars = KINDS.map((_, kind) => spotOf({ kind, seed: 0.5 }));
-  const fleet = await vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, cars.length), cars, buildLight().uniforms, { value: 3000 }, true, "traffic");
+  const fleet = await vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, cars.length), cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, true, "traffic");
   assert.equal(options.length, 5);
   assert.ok(options.every((o) => o.resizeWidth === 640 && o.resizeHeight === 512 && o.premultiplyAlpha === "none"));
   for (const [kind, car] of KINDS.entries()) for (let level = 0; level < 3; level++) {
@@ -124,7 +124,7 @@ test("only visible cars replace plain ones, and the closest eight get full detai
   const cars = [-10, -11, -12, -13, -14, -15, -16, -17, -18, -6, -7, -100, -400, 30].map((z) => ({ ...spotOf({ kind: 0, seed: 0.5 }), z, y: 0 }));
   const traffic = new THREE.InstancedMesh(undefined, undefined, cars.length), plain = traffic.instanceMatrix.array;
   plain[13] = -10000;
-  const fleet = await vehiclesOf(scene, traffic, cars, buildLight().uniforms, { value: 3000 }, false, "traffic");
+  const fleet = await vehiclesOf(scene, traffic, cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   upload(fleet, scene, camera);
   assert.equal(closed.length, 5);
   const before = plain.slice();
@@ -153,7 +153,7 @@ test("all 900 cars can share a view, with wheels, brakes and shadows following e
     return { ...car, x: i % 11, y: 1, z: -25 - i % 40, pitch: 0.12, rolled: KINDS[kind].wheel * Math.PI / 2, brake: 0.75 };
   });
   const traffic = new THREE.InstancedMesh(undefined, undefined, cars.length);
-  const fleet = await vehiclesOf(scene, traffic, cars, buildLight().uniforms, { value: 3000 }, false, "traffic");
+  const fleet = await vehiclesOf(scene, traffic, cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   upload(fleet, scene, camera);
   fleet.show(camera);
   const shadow = scene.children.at(-1);
@@ -172,7 +172,7 @@ test("all 900 cars can share a view, with wheels, brakes and shadows following e
 test("an empty road loads and draws nothing", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", () => assert.fail("unexpected download"));
   const scene = new THREE.Scene(), traffic = new THREE.InstancedMesh(undefined, undefined, 0);
-  const fleet = await vehiclesOf(scene, traffic, [], buildLight().uniforms, { value: 3000 }, false, "traffic");
+  const fleet = await vehiclesOf(scene, traffic, [], buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   fleet.show(new THREE.PerspectiveCamera());
   assert.equal(fetch.mock.callCount(), 0);
   assert.equal(scene.children.length, 0);
@@ -181,7 +181,7 @@ test("an empty road loads and draws nothing", async (t) => {
 
 test("neighbors share pictures and shape buffers but move and light their own cars", async (t) => {
   const { closed, options, fetch } = pictures(t), a = new THREE.Scene(), b = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
-  const load = (scene) => vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), [{ ...spotOf({ kind: 0, seed: 0.4 }), y: 0, z: -5 }], buildLight().uniforms, { value: 3000 }, false, "traffic");
+  const load = (scene) => vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), [{ ...spotOf({ kind: 0, seed: 0.4 }), y: 0, z: -5 }], buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   const [first, second] = await Promise.all([load(a), load(b)]);
   assert.deepEqual(fetch.mock.calls.map((call) => call.arguments[0]).sort(), ["traffic.bin", ...bodies.map((id) => `traffic-${id}.webp`)].sort());
   assert.equal(options.length, 5);
@@ -222,7 +222,7 @@ test("neighbors share pictures and shape buffers but move and light their own ca
 
 test("a neighbor that leaves before its first frame can release the last copy", async (t) => {
   const { closed, options } = pictures(t), scene = new THREE.Scene();
-  const load = (small) => vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), [spotOf({ kind: 0, seed: 0 })], buildLight().uniforms, { value: 3000 }, small, "traffic");
+  const load = (small) => vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), [spotOf({ kind: 0, seed: 0 })], buildLight().uniforms, { value: 3000 }, { value: 0 }, small, "traffic");
   const first = await load(false), { freed, gpu } = buffersOf();
   upload(first, scene, new THREE.PerspectiveCamera(), gpu);
   const index = scene.children[0].geometry.index;
@@ -244,7 +244,7 @@ test("a neighbor that leaves before its first frame can release the last copy", 
 
 test("a bad picture releases earlier ones, leaves the plain traffic alone and allows a retry", async (t) => {
   const { closed, fetch } = pictures(t, 2), scene = new THREE.Scene(), traffic = new THREE.InstancedMesh(undefined, undefined, 1);
-  const load = () => vehiclesOf(scene, traffic, [spotOf({ kind: 1, seed: 0 })], buildLight().uniforms, { value: 3000 }, false, "traffic");
+  const load = () => vehiclesOf(scene, traffic, [spotOf({ kind: 1, seed: 0 })], buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   await Promise.all([assert.rejects(load(), /Bad picture/), assert.rejects(load(), /Bad picture/)]);
   assert.deepEqual(closed, [0, 1]);
   assert.equal(scene.children.length, 0);
@@ -254,4 +254,15 @@ test("a bad picture releases earlier ones, leaves the plain traffic alone and al
   assert.equal(fetch.mock.callCount(), 12);
   retry.dispose();
   assert.equal(closed.length, 7);
+});
+
+test("rain dims every vehicle through the map's own weather", async (t) => {
+  pictures(t);
+  const scene = new THREE.Scene(), storm = { value: 0 };
+  const cars = KINDS.map((_, kind) => ({ ...spotOf({ kind, seed: 0.4 }), y: 0, z: -5 }));
+  const fleet = await vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, cars.length), cars, buildLight().uniforms, { value: 3000 }, storm, false, "traffic");
+  const bodies = scene.children.map((m) => m.material).filter((m) => m.uniforms.uPic);
+  assert.ok(bodies.length >= KINDS.length);
+  for (const m of bodies) assert.equal(m.uniforms.uStorm, storm);
+  fleet.dispose();
 });

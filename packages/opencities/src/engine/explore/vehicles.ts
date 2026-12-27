@@ -59,11 +59,11 @@ const vertex = /* glsl */ `
 
 const fragment = /* glsl */ `
   ${fog}
-  uniform vec3 uSky, uMid; uniform sampler2D uPic; uniform float uHalf; uniform vec4 uLens, uLamps;
+  uniform vec3 uSky, uMid; uniform sampler2D uPic; uniform float uHalf, uStorm; uniform vec4 uLens, uLamps;
   varying vec3 vColor, vOut, vRay, vAt; varying vec2 vPic; varying float vPart, vBrake, vDist;
   void main() {
     vec3 n = normalize(vOut);
-    vec3 light = uShade * (0.68 + 0.12 * n.y) + uBeam * (0.45 * max(dot(n, uSun), 0.0));
+    vec3 light = uShade * (0.68 + 0.12 * n.y) + uBeam * (0.45 * max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75));
     vec4 t = texture2D(uPic, vPic);
     vec3 c;
     if (vPart < 1.5) {
@@ -73,13 +73,14 @@ const fragment = /* glsl */ `
       c = mix(t.rgb * mix(vec3(1.0), vColor, paint), vec3(0.016, 0.024, 0.036), pane) * light;
       float away = length(vRay);
       vec3 ray = vRay / max(away, 0.001), r = reflect(ray, n);
-      vec3 sky = mix(uHorizon, uMid, smoothstep(0.0, 0.34, r.y));
-      sky = mix(sky, uSky, smoothstep(0.34, 0.94, r.y));
+      // The same gray as the sky itself in rain.
+      vec3 sky = mix(uHorizon, mix(uMid, uHorizon * 0.88, uStorm), smoothstep(0.0, 0.34, r.y));
+      sky = mix(sky, mix(uSky, uHorizon * 0.68, uStorm), smoothstep(0.34, 0.94, r.y));
       vec3 street = vec3(0.20, 0.19, 0.18) * uGround;
       vec3 reflection = mix(street, sky, smoothstep(-0.12, 0.16, r.y));
       float edge = pow(1.0 - clamp(-dot(ray, n), 0.0, 1.0), 4.0);
       float gloss = paint * (0.055 + 0.32 * edge) + pane * (0.14 + 0.62 * edge);
-      c = mix(c, reflection, gloss) + uBeam * (paint + pane) * 0.55 * pow(max(dot(r, uSun), 0.0), 250.0);
+      c = mix(c, reflection, gloss) + uBeam * (paint + pane) * 0.55 * pow(max(dot(r, uSun), 0.0), 250.0) * (1.0 - uStorm);
       // Only the fixed red and clear lenses near the bumpers, never the paint.
       if (abs(vAt.z) > uHalf - 0.85 && abs(vAt.x) > 0.44 && vAt.y > 0.48 && vAt.y < 1.65) {
         float lens = (1.0 - paint) * (1.0 - pane);
@@ -197,7 +198,7 @@ async function borrow(url: string, small: boolean) {
 const FINE = 8;
 
 /** Trade the plain cars for models only while someone roams. */
-export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMesh, cars: readonly VehicleSpot[], light: Light, far: THREE.IUniform<number>, small: boolean, url: string) {
+export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMesh, cars: readonly VehicleSpot[], light: Light, far: THREE.IUniform<number>, storm: THREE.IUniform<number>, small: boolean, url: string) {
   const count = cars.length;
   if (!count) return { show() {}, dispose() {} };
   const file = await borrow(url, small);
@@ -233,7 +234,7 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
   try {
     for (const [kind, { body, across, along }] of KINDS.entries()) {
       const { half, sheet, shapes } = file.models.get(body)!;
-      const uniforms = { ...light, uFar: far, uPic: { value: sheet }, uLens: { value: lenses[body] }, uLamps: { value: lamps[body] }, uHalf: { value: half }, uSize: { value: new THREE.Vector3(across, along, along) } };
+      const uniforms = { ...light, uFar: far, uStorm: storm, uPic: { value: sheet }, uLens: { value: lenses[body] }, uLamps: { value: lamps[body] }, uHalf: { value: half }, uSize: { value: new THREE.Vector3(across, along, along) } };
       const material = new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });
       materials.push(material);
       for (let level = 0; level < 3; level++) {

@@ -595,7 +595,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const loadFleet = async (url: string, turn: number) => {
     const { vehiclesOf } = await import("./explore/vehicles.ts");
     if (turn !== visit) return;
-    const made = await vehiclesOf(scene, traffic, solid, light.uniforms, uFar, detail.small, url);
+    const made = await vehiclesOf(scene, traffic, solid, light.uniforms, uFar, storm, detail.small, url);
     if (turn !== visit) made.dispose(); else fleet = made;
   };
   const drive = (dt: number) => {
