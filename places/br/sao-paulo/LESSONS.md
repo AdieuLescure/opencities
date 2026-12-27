@@ -7,6 +7,7 @@ Use a recent OpenStreetMap extract of São Paulo state with complete ways around
 ```sh
 npm run new -- "São Paulo, Brazil" --at="-23.5615,-46.66" --reach 6800 --most 23800 --extract sp.osm.pbf --near="-23.5464,-46.6388" --mid="-23.558,-46.641"
 node site/scripts/art/sao-paulo-rails.mjs sp.osm.pbf --grade
+node site/scripts/art/sao-paulo-marte.mjs sp.osm.pbf --grade
 npm run ready -- br/sao-paulo
 ```
 
@@ -25,3 +26,9 @@ Keep [the city settings](../../../packages/opencities/src/builder/cities/br-sao-
 Use `--grade` once on a fresh scene. It levels the rail bed, clears trees and bridge supports from the running lines and lifts the crossings. For timetable or train changes, rerun the same command without `--grade` to write only `rails.json`.
 
 Keep the tracks separate around the island platforms. Check the stops against the station roofs, since some station nodes mark an entrance. After changing the extract, check that the cycle bridge at Vila Olímpia and the transfer at Pinheiros still cross above the rails. The script recognizes those two paths by their endpoints.
+
+## Keep the runway on the ground
+
+At Campo de Marte, run the [paving script](../../../site/scripts/art/sao-paulo-marte.mjs) with `--grade` once on a fresh scene. It sets the slope of the field and clears estimated trees from the pavement. For changes to paint alone, leave off `--grade`.
+
+The mapped centerline stops short of the ends of the asphalt. Find the axis from the short sides of the runway outline and check the displaced thresholds against the published distances. Cut each stripe where it crosses the grid and the diagonals of the ground mesh. Otherwise a long stripe can disappear into the slope.
