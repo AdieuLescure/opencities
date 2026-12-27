@@ -5,7 +5,6 @@
   "home.anyone": "Open to anyone",
   "home.contribute": "Contribute",
   "home.use": "Use it",
-  "home.new": "New today: {place}",
   "home.explorers": "people have explored OpenCities",
   "home.contributors_one": "<b>{count} person</b> has contributed",
   "home.contributors_other": "<b>{count} people</b> have contributed",
