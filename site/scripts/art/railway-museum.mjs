@@ -1,6 +1,7 @@
 // The National Railway Museum: its Great Hall and Station Hall, drawn in code. Run: node site/scripts/art/railway-museum.mjs places/gb/york
 // Plans are from OpenStreetMap, and the shapes and heights of the roofs from the Environment Agency's laser scan.
-// The brick and the windows follow openly licensed photos on Geograph (https://www.geograph.org.uk/photo/8132114 and /8361456).
+// The Great Hall was rebuilt in the 20th century and its design may still be protected, so it is a simple shape, with plain walls and roofs.
+// The brick, and the windows of Station Hall, follow openly licensed photos on Geograph (https://www.geograph.org.uk/photo/8132114 and /8361456).
 import { M, around, bays, mix, york } from "./york-kit.mjs";
 
 const { max, round } = Math, BRICK = "brick #8b5344", DARK = "brick #7a493d", PANEL = "paint #c3b391", ROOF = "slate #72777b", SKY = "paint #b9c4c9", WHITE = "paint #e6e2d6", GLASS = "slate #46525a", GLOW = "lamp #d9b472", DOOR = "paint #7c2b2a", STONE = "stone #cbbd9d";
@@ -17,13 +18,13 @@ for (const [id, spot] of Object.entries(parts)) {
         if (doors.includes(`${i}-${j}`)) { k.pane(DOOR, f, q.u0, q.u1, q.y0, q.y1, e); return; }
         k.pane((i + j) % 4 === 1 ? GLOW : GLASS, f, q.u0, q.u1, q.y0, q.y1, e); for (const x of [0.25, 0.5, 0.75]) k.block(WHITE, f, mix(q.u0, q.u1, x) - 0.05, mix(q.u0, q.u1, x) + 0.05, q.y0, q.y1, e, e + 0.06); for (let y = q.y0 + 1.1; y < q.y1 - 0.5; y += 1.1) k.block(WHITE, f, q.u0, q.u1, y - 0.04, y + 0.04, e, e + 0.06);
       } }));
-      k.wall(wall, f, 0, f.long, 0, eave, 0, top > foot ? holes : []); d.band(STONE, f, 0, f.long, eave - 0.1, 0.35, 0.2);
+      k.wall(wall, f, 0, f.long, 0, eave, 0, id !== "railway-museum" && top > foot ? holes : []); d.band(STONE, f, 0, f.long, eave - 0.1, 0.35, 0.2);
       for (let j = 0; j <= n; j++) { const c = Math.min(f.long - 0.4, max(0.4, (j * f.long) / n)); k.block(wall === PANEL ? BRICK : DARK, f, c - 0.4, c + 0.4, 0, eave - 0.45, 0, 0.18); }
     });
     if (!ridge) { k.lid(ROOF, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], eave); return; }
     d.ridged(ROOF, u0, u1, v0, v1, eave, ridge, { along, wall });
     // Strips of glass on both sides of the ridge.
-    if (sky) { const flat = along === "u", [a0, a1, c0, c1] = flat ? [u0, u1, v0, v1] : [v0, v1, u0, u1], c = (c0 + c1) / 2, z = (t) => mix(ridge, eave, t) + 0.08, m = max(1, round((a1 - a0) / 9)); for (const a of bays(a0, a1, m)) for (const e of [c0, c1]) { const p = (x, t) => (flat ? [x, mix(c, e, t), z(t)] : [mix(c, e, t), x, z(t)]); d.roof(SKY, p(a - 2.6, 0.08), p(a + 2.6, 0.08), p(a + 2.6, sky), p(a - 2.6, sky)); } }
+    if (sky && id !== "railway-museum") { const flat = along === "u", [a0, a1, c0, c1] = flat ? [u0, u1, v0, v1] : [v0, v1, u0, u1], c = (c0 + c1) / 2, z = (t) => mix(ridge, eave, t) + 0.08, m = max(1, round((a1 - a0) / 9)); for (const a of bays(a0, a1, m)) for (const e of [c0, c1]) { const p = (x, t) => (flat ? [x, mix(c, e, t), z(t)] : [mix(c, e, t), x, z(t)]); d.roof(SKY, p(a - 2.6, 0.08), p(a + 2.6, 0.08), p(a + 2.6, sky), p(a - 2.6, sky)); } }
   };
   if (id === "railway-museum") {
     hall(-27.4, 91.5, -24.6, 49.2, 11.3, { ridge: 19.8, sky: 0.42, bay: 9, foot: 3.2, top: 8.4, doors: ["1-3", "3-4"] });
@@ -34,5 +35,5 @@ for (const [id, spot] of Object.entries(parts)) {
     hall(-104, 4.6, -128.4, -119.7, 5, { bay: 7.5, foot: 1, top: 3.6 }); hall(4.4, 14.7, -174.9, -142.7, 8.2, { ridge: 12.2, along: "v", bay: 5, foot: 1, top: 6, doors: ["1-3"] }); hall(-112.6, -104, -162.3, -154.5, 5.6, { bay: 4, foot: 1, top: 4 });
   }
   let count = 0; for (const p of k.s.sets.values()) count += p.length / 9; console.log(id, round(count), "triangles");
-  await d.place(process.argv[2], { ...spot, id, notes: "The plan is from OpenStreetMap, and the heights and roofs are read from the Environment Agency's laser scan. Windows, doors, glass in the roof and colors are estimated from openly licensed photos on Geograph." });
+  await d.place(process.argv[2], { ...spot, id, notes: id === "railway-museum" ? "A simple shape, because the hall was rebuilt in the 20th century and its design may be protected. The plan is from OpenStreetMap, and the heights and roofs are read from the Environment Agency's laser scan. Windows, doors and glass in the roof are left out." : "The plan is from OpenStreetMap, and the heights and roofs are read from the Environment Agency's laser scan. Windows, doors, glass in the roof and colors are estimated from openly licensed photos on Geograph." });
 }
