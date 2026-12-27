@@ -292,6 +292,48 @@
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/way/380883710",
       "used": "Shape of Statue of King Sejong"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/node/1555198917",
+      "used": "Shape of Jonggak Station Exit 5"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/node/1553878333",
+      "used": "Shape of Jonggak Station Exit 6"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/node/3403195783",
+      "used": "Shape of Jongno 3-ga Station Exit 10"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/node/3403195784",
+      "used": "Shape of Jongno 3-ga Station Exit 11"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/170199469",
+      "used": "Shape of Gyeonghoeru Pavilion"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/279958876",
+      "used": "Shape of Geunjeongmun Gate"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/1583598361",
+      "used": "Shape of Heungnyemun Gate"
     }
   ]
 }

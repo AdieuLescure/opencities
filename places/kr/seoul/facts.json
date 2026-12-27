@@ -44,7 +44,7 @@
 "w170199463":{"name":"Hamwonjeon"},
 "w170199464":{"name":"Eungjidang"},
 "w170199467":{"name":"Sujeongjeon"},
-"w170199469":{"name":"Gyeonghoeru Pavilion","height":7.4,"year":"1867"},
+"w170199469":{"name":"Gyeonghoeru Pavilion","year":"1867"},
 "w170199474":{"name":"Hyundai Engineering & Construction","height":65,"year":"1986","use":"company","website":"www.hdec.kr"},
 "w170199477":{"name":"Gangnyeongjeon"},
 "w170199482":{"name":"Uipunggak"},
@@ -2750,5 +2750,9 @@
 "r20309302":{"name":"101동","height":34,"year":"2006","use":"apartments"},
 "w239346929":{"name":"Nakwon Arcade"},
 "w320791145":{"name":"Palgakjeong Pavilion"},
-"w380883710":{"name":"Statue of King Sejong"}
+"w380883710":{"name":"Statue of King Sejong"},
+"n1555198917":{"name":"Jonggak Station Exit 5"},
+"n1553878333":{"name":"Jonggak Station Exit 6"},
+"n3403195783":{"name":"Jongno 3-ga Station Exit 10"},
+"n3403195784":{"name":"Jongno 3-ga Station Exit 11"}
 }

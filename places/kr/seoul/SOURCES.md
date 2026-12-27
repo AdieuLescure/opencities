@@ -47,6 +47,26 @@ gives the southward orientation and the 6.2 m by 4.3 m figure on a 4.2 m
 pedestal. The stepped base and colors are estimates. The model replaces the
 [underground gallery](https://www.openstreetmap.org/way/380883714) block.
 
+The [palace generator](../../../site/scripts/art/seoul-palace.mjs) follows
+the mapped rings of the [palace grounds](https://royal.khs.go.kr/ROYAL/contents/R701000000.do?schGroupCode=gbg&schGroupCodeNm=%EA%B2%BD%EB%B3%B5%EA%B6%81).
+For unmeasured buildings with tower-like estimates, it uses 6 m for galleries,
+10 m for halls and 8 m for outbuildings. The
+[Gyeonghoeru pavilion](https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1111102240000.html)
+uses 48 supports and [approximate dimensions](https://pynce43.tistory.com/566775),
+not the automatic 7.4 m estimate. [Geunjeongmun](https://encykorea.aks.ac.kr/Article/E0002441)
+and [Heungnyemun](https://dh.aks.ac.kr/sillokwiki/index.php/흥례문%28興禮門%29)
+have three passages each. Clearance and timber details are estimates.
+
+The [subway entrance generator](../../../site/scripts/art/seoul-metro.mjs)
+uses mapped stair axes and exit numbers. The covered entrances at Jonggak
+[5](https://commons.wikimedia.org/wiki/File:Seoul-metro-131-Jonggak-station-entrance-05-20181125-172406.jpg)
+and [6](https://commons.wikimedia.org/wiki/File:Seoul-metro-131-Jonggak-station-entrance-06-20181125-172258.jpg)
+and open entrances at Jongno 3-ga
+[10](https://commons.wikimedia.org/wiki/File:Seoul-metro-Jongno-3ga-station-entrance-10-20181126-075456.jpg)
+and [11](https://commons.wikimedia.org/wiki/File:Seoul-metro-Jongno-3ga-station-entrance-11-20181126-075414.jpg)
+use estimated dimensions and colors. The lettering is original. Only the
+street-level entrance is modeled, not the passage underground.
+
 ## Jetpack City
 
 MIT License
