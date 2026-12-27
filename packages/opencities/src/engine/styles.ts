@@ -104,6 +104,8 @@ export const STYLES: Record<string, Look> = {
   gdansk: { walls: ["#b0705a", "#d9ceb8", "#cfae7c", "#c9c5bc", "#c99a86", "#b4bda9", "#e2dccf"], roofs: ["#9d9c98", "#86878a", "#b8b6b0"], ground: "#9d9a8f", road: "#626468", green: "#5c7b46", tiles: ["#b5583b", "#a94d33", "#bf6542", "#9c4a34", "#84695e"], glass: 0.4 },
   // Ocher, apricot and faded red plaster with pale travertine, under clay tiles and light roof terraces.
   rome: { walls: ["#d9b383", "#cf9f72", "#e0c9a0", "#c58d6b", "#e3d6bd", "#d4bd97"], roofs: ["#b9a893", "#a99a87", "#c6b8a4"], ground: "#ada390", road: "#646260", green: "#5f763f", tiles: ["#b0704f", "#a5654a", "#b97d5c", "#98614a"], glass: 0.12 },
+  // Yellow, ochre and cream plaster, gray ceppo stone, some red brick and much gray postwar tile and concrete, under red-brown clay tiles.
+  milan: { walls: ["#d9b976", "#d3c3a0", "#c9a468", "#b5aea1", "#dcd2bd", "#a9684f", "#bfb6a4"], roofs: ["#a29f99", "#8b8a87", "#bbb6ac"], ground: "#a49d91", road: "#636467", green: "#5f7a44", tiles: ["#a2614a", "#935640", "#ad6e55", "#86523f"], glass: 0.3 },
   // Dark red and buff brick, limestone and gray steel, with gray and brown shingle roofs on the hillsides and deep green slopes between them.
   pittsburgh: { walls: ["#8a4f3f", "#a26a50", "#c2a882", "#b5aea2", "#7a5a4b", "#8f979b"], roofs: ["#8f8e8b", "#76777a", "#b1afa9"], ground: "#9d9a8e", road: "#646569", green: "#5b7545", tiles: ["#66676a", "#575a5e", "#7a655a", "#6d5148"], wild: "#54693f", glass: 0.35 },
   // Tan brick, pale concrete and pink-brown granite with blue and gray glass, under light gray roofs.
