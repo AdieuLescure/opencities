@@ -6,7 +6,7 @@
   "https://www.openstreetmap.org/way/1097581314",
   "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
  ],
- "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo. Cornices, the stone foot, the ground floor, doors, dormers and chimneys are typical for the old town, not measured.",
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo. Cornices, doors, dormers and chimneys are typical for the old town, not measured.",
  "sections": [
   {
    "outline": [
@@ -41,19 +41,19 @@
      18.0693112
     ],
     [
-     59.3243339,
-     18.0693065
+     59.3243337,
+     18.0693068
     ],
     [
      59.324287,
-     18.0691963
+     18.0691968
     ],
     [
-     59.3242842,
-     18.0692009
+     59.3242843,
+     18.0692012
     ]
    ],
-   "base": 13.58,
+   "base": 13.45,
    "top": 13.98,
    "wall": "#cdbaac",
    "roofColor": "#424547",
@@ -62,174 +62,26 @@
   {
    "outline": [
     [
-     59.3243311,
-     18.0693112
-    ],
-    [
-     59.3243328,
-     18.0693083
-    ],
-    [
-     59.3242868,
-     18.0692002
-    ],
-    [
-     59.3242851,
-     18.0692031
-    ]
-   ],
-   "base": 13.25,
-   "top": 13.58,
-   "wall": "#cdbaac",
-   "roofColor": "#cdbaac",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3243311,
-     18.0693112
-    ],
-    [
-     59.3243324,
-     18.069309
-    ],
-    [
-     59.3242868,
-     18.0692017
-    ],
-    [
-     59.3242854,
-     18.0692039
-    ]
-   ],
-   "top": 0.7,
-   "wall": "#93897e",
-   "roofColor": "#93897e",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3243311,
-     18.0693112
-    ],
-    [
-     59.3243325,
-     18.0693088
-    ],
-    [
-     59.3242868,
-     18.0692012
-    ],
-    [
-     59.3242853,
-     18.0692036
-    ]
-   ],
-   "base": 3.35,
-   "top": 3.6,
-   "wall": "#cdbaac",
-   "roofColor": "#cdbaac",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3242894,
-     18.0692018
+     59.3242892,
+     18.0692021
     ],
     [
      59.324287,
-     18.0691963
+     18.0691968
     ],
     [
-     59.3241787,
-     18.0693716
+     59.324179,
+     18.0693717
     ],
     [
-     59.3241811,
-     18.0693772
+     59.3241812,
+     18.069377
     ]
    ],
-   "base": 13.58,
+   "base": 13.45,
    "top": 13.98,
    "wall": "#cdbaac",
    "roofColor": "#424547",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3242883,
-     18.0692036
-    ],
-    [
-     59.3242868,
-     18.0692002
-    ],
-    [
-     59.3241808,
-     18.069372
-    ],
-    [
-     59.3241822,
-     18.0693754
-    ]
-   ],
-   "base": 13.25,
-   "top": 13.58,
-   "wall": "#cdbaac",
-   "roofColor": "#cdbaac",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3242879,
-     18.0692043
-    ],
-    [
-     59.3242868,
-     18.0692017
-    ],
-    [
-     59.3241815,
-     18.0693722
-    ],
-    [
-     59.3241826,
-     18.0693747
-    ]
-   ],
-   "top": 0.7,
-   "wall": "#93897e",
-   "roofColor": "#93897e",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.324288,
-     18.0692041
-    ],
-    [
-     59.3242868,
-     18.0692012
-    ],
-    [
-     59.3241813,
-     18.0693721
-    ],
-    [
-     59.3241825,
-     18.069375
-    ]
-   ],
-   "base": 3.35,
-   "top": 3.6,
-   "wall": "#cdbaac",
-   "roofColor": "#cdbaac",
    "windows": "none"
   },
   {
@@ -253,33 +105,8 @@
    ],
    "base": 14.32,
    "top": 16.12,
-   "wall": "#424547",
+   "wall": "#515b61",
    "roofColor": "#424547",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3242734,
-     18.0692494
-    ],
-    [
-     59.3242726,
-     18.0692475
-    ],
-    [
-     59.3242668,
-     18.0692569
-    ],
-    [
-     59.3242676,
-     18.0692588
-    ]
-   ],
-   "base": 14.82,
-   "top": 15.94,
-   "wall": "#5b6a72",
-   "roofColor": "#5b6a72",
    "windows": "none"
   },
   {
@@ -303,33 +130,8 @@
    ],
    "base": 14.32,
    "top": 16.12,
-   "wall": "#424547",
+   "wall": "#515b61",
    "roofColor": "#424547",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3242436,
-     18.0692977
-    ],
-    [
-     59.3242428,
-     18.0692958
-    ],
-    [
-     59.324237,
-     18.0693052
-    ],
-    [
-     59.3242378,
-     18.0693071
-    ]
-   ],
-   "base": 14.82,
-   "top": 15.94,
-   "wall": "#5b6a72",
-   "roofColor": "#5b6a72",
    "windows": "none"
   },
   {
@@ -353,132 +155,33 @@
    ],
    "base": 14.32,
    "top": 16.12,
-   "wall": "#424547",
+   "wall": "#515b61",
    "roofColor": "#424547",
    "windows": "none"
   },
   {
    "outline": [
     [
-     59.3242138,
-     18.069346
+     59.3241817,
+     18.0693673
     ],
     [
-     59.324213,
-     18.0693441
-    ],
-    [
-     59.3242071,
-     18.0693535
-    ],
-    [
-     59.3242079,
-     18.0693554
-    ]
-   ],
-   "base": 14.82,
-   "top": 15.94,
-   "wall": "#5b6a72",
-   "roofColor": "#5b6a72",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3241816,
-     18.069367
-    ],
-    [
-     59.3241787,
+     59.324179,
      18.0693716
     ],
     [
-     59.3242211,
-     18.0694731
+     59.3242212,
+     18.0694729
     ],
     [
      59.3242239,
      18.0694685
     ]
    ],
-   "base": 13.58,
+   "base": 13.45,
    "top": 13.98,
    "wall": "#cdbaac",
    "roofColor": "#424547",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3241825,
-     18.0693692
-    ],
-    [
-     59.3241808,
-     18.069372
-    ],
-    [
-     59.3242222,
-     18.0694713
-    ],
-    [
-     59.3242239,
-     18.0694685
-    ]
-   ],
-   "base": 13.25,
-   "top": 13.58,
-   "wall": "#cdbaac",
-   "roofColor": "#cdbaac",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3241828,
-     18.06937
-    ],
-    [
-     59.3241815,
-     18.0693721
-    ],
-    [
-     59.3242226,
-     18.0694706
-    ],
-    [
-     59.3242239,
-     18.0694685
-    ]
-   ],
-   "top": 0.7,
-   "wall": "#93897e",
-   "roofColor": "#93897e",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3241827,
-     18.0693698
-    ],
-    [
-     59.3241813,
-     18.0693721
-    ],
-    [
-     59.3242225,
-     18.0694708
-    ],
-    [
-     59.3242239,
-     18.0694685
-    ]
-   ],
-   "base": 3.35,
-   "top": 3.6,
-   "wall": "#cdbaac",
-   "roofColor": "#cdbaac",
    "windows": "none"
   },
   {
@@ -534,47 +237,23 @@
   {
    "outline": [
     [
-     59.3242422,
-     18.0692783
+     59.3242404,
+     18.0692811
     ],
     [
-     59.3242402,
-     18.0692736
+     59.324239,
+     18.0692777
     ],
     [
-     59.3242263,
-     18.069296
+     59.3242286,
+     18.0692945
     ],
     [
-     59.3242283,
-     18.0693007
+     59.32423,
+     18.0692979
     ]
    ],
-   "top": 3.1,
-   "wall": "#b1a08b",
-   "roofColor": "#b1a08b",
-   "windows": "none"
-  },
-  {
-   "outline": [
-    [
-     59.3242383,
-     18.0692788
-    ],
-    [
-     59.3242374,
-     18.0692767
-    ],
-    [
-     59.3242284,
-     18.0692913
-    ],
-    [
-     59.3242293,
-     18.0692934
-    ]
-   ],
-   "top": 2.6,
+   "top": 2.8,
    "wall": "#2f4a3f",
    "roofColor": "#2f4a3f",
    "windows": "none"
