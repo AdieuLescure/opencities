@@ -29,6 +29,8 @@ const CREST = 700, DIP = 1100, SPAN = 36;
 /** A typical height for a bridge over a river inland, above the ground heights around it. */
 const INLAND = 4;
 const STEP = 12, CELL = 24;
+/** An end of a footbridge that is measured higher above the ground than this, in meters, is a building's roof. */
+const ROOF = 10;
 /** How far apart, in meters, two measured heights may be besides the slope between them. */
 const UNEVEN = 0.3;
 
@@ -211,6 +213,8 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
     for (const l of lines) if (l.bridge) {
       // A street over a railway in a cutting crosses no road, so nothing raised it so far. The scan still shows it.
       const found = l.path.map((v) => told?.(V[v].x, V[v].y) ?? (doubt || h[v] > V[v].g + 0.3 ? seen?.(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
+      // A path through a gatehouse is a bridge on some maps, and the scan sees the roof. No path starts that far above the ground.
+      if (doubt && l.loose && [0, l.path.length - 1].some((i) => found[i] > V[l.path[i]].g + ROOF)) continue;
       // On a viaduct that is mostly a solid bank, the scan shows a bridge only where it crosses something. Old railways have long pieces without any crossing.
       const over = doubt ? l.path.flatMap((v, i) => (real.has(v) ? [i] : [])) : [], solid = doubt && (over.length > 0 || (l.kind === "rail" && !l.path.some((v) => wet([V[v].x, V[v].y])))) && over.every((i) => found.slice(Math.max(0, i - 1), i + 2).some((v) => v != null));
       if (!solid && (known.length < 2 || known.length < asked * 0.4)) continue;

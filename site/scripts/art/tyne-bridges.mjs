@@ -260,21 +260,21 @@ const BRIDGES = {
   },
   /** The tilting footbridge of 2001, as a plain shape: a steel arch that leans over the river, and a curved deck that hangs from it. */
   millennium() {
-    const WHITE = "paint #eef0ef", GREY = "stone #b4b3ad", WIRE = "metal #d5d9da", arch = [[9.5, 4.6, -5.4], [14, 11.6, -8], [24, 25.6, -12.2], [34, 35.9, -14.8], [44, 43.6, -16.9], [54, 48.3, -18.3], [64, 49.8, -18.6], [74, 48.2, -18], [84, 43.5, -16.3], [94, 35.7, -14], [104, 24.7, -11.4], [114, 9.8, -8], [117.5, 4.6, -6.4]];
+    const WHITE = "paint #eef0ef", ARCH = "lamp #eef0ef", GREY = "stone #b4b3ad", WIRE = "metal #d5d9da", arch = [[9.5, 4.6, -5.4], [14, 11.6, -8], [24, 25.6, -12.2], [34, 35.9, -14.8], [44, 43.6, -16.9], [54, 48.3, -18.3], [64, 49.8, -18.6], [74, 48.2, -18], [84, 43.5, -16.3], [94, 35.7, -14], [104, 24.7, -11.4], [114, 9.8, -8], [117.5, 4.6, -6.4]];
     const deck = between([[0, 5.6], [12, 6], [18, 6.6], [30, 7.8], [42, 8.7], [60, 9], [78, 8.8], [90, 8.2], [102, 7.2], [114, 6], [127, 5.6]]), inner = between([[6, 0], [12, 6], [18, 11.5], [30, 20], [42, 27], [60, 31.8], [78, 29.8], [90, 24], [102, 15], [114, 2.5], [121, -5]]), wide = 7.6;
     const b = frame({ from: [54.970209, -1.600081], facing: -68.15, middle: 64, zero: deck(64) - 0.2 }), { rod, flat, box } = b;
     // A smooth curve through the measured spots, thinner toward the top
     const curve = arch.slice(1).flatMap((c, i) => { const [a, b, d] = [arch[max(0, i - 1)], arch[i], arch[min(arch.length - 1, i + 2)]]; return [0, 0.25, 0.5, 0.75].map((t) => b.map((_, k) => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3))); }).concat([arch.at(-1)]);
-    for (let i = 1; i < curve.length; i++) { const [[u, y, v], [p, z, q]] = [curve[i - 1], curve[i]], size = 1.6 + 1.3 * (abs((u + p) / 2 - 64) / 55); rod(WHITE, [u, v, y - 0.9], [p, q, z - 0.9], size, size); }
+    for (let i = 1; i < curve.length; i++) { const [[u, y, v], [p, z, q]] = [curve[i - 1], curve[i]], size = 1.6 + 1.3 * (abs((u + p) / 2 - 64) / 55); rod(ARCH, [u, v, y - 0.9], [p, q, z - 0.9], size, size); }
     const spots = Array.from({ length: 31 }, (_, i) => 6 + (115 * i) / 30);
     for (let i = 1; i < spots.length; i++) {
       const [u, p] = [spots[i - 1], spots[i]], c = [[u, inner(u), deck(u)], [p, inner(p), deck(p)], [p, inner(p) + wide, deck(p)], [u, inner(u) + wide, deck(u)]], down = (q, d) => [q[0], q[1], q[2] - d];
-      flat("stone #c9ccca", c, [0, 0, 1]); flat(WHITE, [down(c[0], 0.5), down(c[1], 0.5), down(c[2], 1.5), down(c[3], 1.5)], [0, 0, -1]); flat(WHITE, [c[0], c[1], down(c[1], 0.5), down(c[0], 0.5)], [0, -1, 0]); flat(WHITE, [c[3], c[2], down(c[2], 1.5), down(c[3], 1.5)], [0, 1, 0]);
+      flat("stone #c9ccca", c.map((q) => down(q, 0.35)), [0, 0, 1]); flat(WHITE, [down(c[0], 0.5), down(c[1], 0.5), down(c[2], 1.5), down(c[3], 1.5)], [0, 0, -1]); flat(WHITE, [c[0], c[1], down(c[1], 0.5), down(c[0], 0.5)], [0, -1, 0]); flat(WHITE, [c[3], c[2], down(c[2], 1.5), down(c[3], 1.5)], [0, 1, 0]);
       for (const [a, d] of [[c[0], c[1]], [c[3], c[2]]]) { rod(WHITE, [a[0], a[1], a[2] + 1.2], [d[0], d[1], d[2] + 1.2], 0.1); rod(WHITE, a, [a[0], a[1], a[2] + 1.2], 0.09); }
     }
     const top = between(arch.map(([u, y]) => [u, y])), lean = between(arch.map(([u, , v]) => [u, v])); for (let i = 0; i < 18; i++) { const u = 23 + (82 * i) / 17, m = 64 + (u - 64) * 0.86; rod(WIRE, [u, inner(u) + 0.2, deck(u)], [m, lean(m), top(m) - 1.4], 0.09); }
     for (const [u0, u1, v0, v1] of [[2, 13, -12, 8], [112, 123, -14, 8]]) box(GREY, u0, u1, v0, v1, -4, 4.9);
-    return [b, { id: "gateshead-millennium-bridge", name: "Gateshead Millennium Bridge", building: "w560206588", replaces: ["w831360975"], road: road(b, spots.map((u) => [u, inner(u) + wide / 2, deck(u)]), wide, [spots[3], spots[27]]), notes: "A plain shape on purpose. The arch, the way it leans, the deck's curve and their heights are measured from the scan. The cables and the piers are estimated." }];
+    return [b, { id: "gateshead-millennium-bridge", name: "Gateshead Millennium Bridge", building: "w560206588", replaces: ["w831360975"], road: road(b, spots.map((u) => [u, inner(u) + wide / 2, deck(u)]), wide, [spots[3], spots[27]]), notes: "A plain shape on purpose. The arch, the way it leans, the deck's curve and their heights are measured from the scan. The cables and the piers are estimated. The arch glows after dark, because it is floodlit." }];
   },
 };
 for (const name of process.argv[3] ? [process.argv[3]] : Object.keys(BRIDGES)) {

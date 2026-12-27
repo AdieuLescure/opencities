@@ -39,3 +39,4 @@ node site/scripts/art/st-james-park.mjs places/gb/newcastle-and-gateshead
 - Cars drive on the Swing Bridge, and it is never open.
 - What the trains look like, and how often they run.
 - **Two spots of road are still too steep:** the small roundabout at the foot of Cuthbert Street (54.9576, -1.6177), over 12 m, and Jesmond Road beside the motorway (54.9826, -1.6049). They aren't bridges. The map's ground is too coarse for the walls that hold them up, so it slopes there, and the roads follow it.
+- **The Millennium Bridge's deck is the map's own path.** The model holds its line and its width, and the paving under it lies 0.35 m lower, so the two don't show through each other.

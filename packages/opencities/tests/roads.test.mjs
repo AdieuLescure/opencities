@@ -101,6 +101,12 @@ test("a street over a railway in a cutting stays level where a scan shows its br
   assert.ok(Math.abs(heightNear(scanned, 0, 0) - 6) < 0.3, `${heightNear(scanned, 0, 0)}`);
 });
 
+test("a path through a gatehouse isn't raised to the roof that a scan sees", () => {
+  const ways = [bridge("pedestrian", [[-6, 0], [6, 0]], 1, { loose: true })], up = (roof) => heightNear(solve(ways, { seen: () => roof, doubt: () => true }), 0, 0);
+  assert.ok(up(15) < 1, `${up(15)}`);
+  assert.ok(Math.abs(up(5) - 5) < 0.3, "a footbridge with stairs stays where it was seen");
+});
+
 test("measured heights move a bridge, and its ramps follow", () => {
   const decks = [[10, 0, 0, 0, 100, 0, 10], [10, 100, 0, 10, 200, 0, 12, 300, 0, 12], [10, 300, 0, 12, 500, 0, 0]];
   assert.equal(settle(decks, () => 0, (x) => (x >= 100 && x <= 300 ? 9 : null)), 1);
