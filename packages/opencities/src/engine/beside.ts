@@ -7,6 +7,7 @@ import { squaresFrom, unpack } from "./pack.ts";
 import { bringIn, type Rows } from "./squares.ts";
 import { STYLES } from "./styles.ts";
 import { drivesLeft } from "./traffic.ts";
+import { prepare } from "./prepare.ts";
 
 // Only the active map has a traveler. Unlike scenery there is no second
 // copy to draw past the border while the next map is still opening.
@@ -207,7 +208,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     Object.assign(city.sky.material.uniforms, sky);
     teach(city.scene, own);
     // The programs are ready before the first picture that needs them.
-    await renderer.compileAsync(city.scene, new THREE.PerspectiveCamera()).catch(() => {});
+    await prepare(renderer, city.scene, new THREE.PerspectiveCamera(), null, quit);
     if (quit()) { coming.stop(); return city.dispose(); }
     open[i] = { slot, own, city, x, z, y: zeroOf(data.hills, theirPlace) - low, stop: coming.stop };
     credit(theirPlace.sources);
