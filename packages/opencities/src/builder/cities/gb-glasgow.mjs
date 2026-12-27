@@ -13,6 +13,8 @@ export const STONES = { blond: ["#cdb488", "#c6ab80", "#d3bd95", "#bba27a", "#a8
 const KINDS = /^(yes|residential|apartments|terrace|house|detached|semidetached_house|retail|commercial|office|school|hotel|pub|church|hall|public|civic)$/;
 /** Buildings whose stone a photo shows, by map id: George House, and the newer part of the City Chambers. The Riverside Museum isn't stone at all. */
 const SEEN = { 905726: "blond", 199383239: "blond", 13348001: "zinc", 169116496: "blond", 169116497: "blond" };
+/** Buildings where the scan of 2020 and 2021 caught the arm of a tower crane, which it takes for a slim tower on the roof: 76 Cathedral Street, Morgan Stanley, and a block of flats in Maryhill. */
+const CRANES = new Set([1215642780, 119814395, 136524606]);
 /** Scottish and Welsh slate, which covers nearly every old roof here. */
 const SLATES = ["#575d63", "#62676b", "#4f555c", "#6b6e71"];
 
@@ -26,6 +28,7 @@ export function oldStone(t, size, eaves, rise) {
 
 async function roofs(buildings, box, options) {
   const got = await scotlandRoofs(buildings, box, options);
+  got.sections = got.sections.filter((s) => !CRANES.has(Math.floor(s.id / 100)));
   options.say?.(`Gave ${paintStone(buildings, stonesOf(buildings, described(), options.center, oldStone, ["blond", "red"], SEEN), STONES, SLATES, got.sections)} buildings the color of their stone.`);
   return { ...got, also: [GEOGRAPH] };
 }
