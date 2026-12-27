@@ -1,0 +1,78 @@
+import * as THREE from "three";
+
+const CUT = 128;
+type Level = { data: Uint8Array; width: number; height: number };
+
+/** At each size, let as much light through each twig as through the original. */
+export async function levelsOf(pixels: Uint8Array, size: number) {
+  const levels: Level[] = [{ data: pixels, width: size, height: size }];
+  let since = performance.now();
+  const rest = async () => {
+    if (performance.now() - since < 10) return;
+    await new Promise((go) => setTimeout(go, 0));
+    since = performance.now();
+  };
+  // Average only the colors of leaves, not the black in the gaps. Keep the original alpha until all sizes are made.
+  for (let w = size / 2; w >= 1; w /= 2) {
+    const before = levels[levels.length - 1].data, data = new Uint8Array(w * w * 4), step = w * 8;
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4, j = y * 2 * step + x * 8, a = before[j + 3], b = before[j + 7], c = before[j + step + 3], d = before[j + step + 7], sum = a + b + c + d;
+      if (!sum) continue;
+      for (let k = 0; k < 3; k++) data[i + k] = Math.round((before[j + k] * a + before[j + k + 4] * b + before[j + k + step] * c + before[j + k + step + 4] * d) / sum);
+      data[i + 3] = Math.round(sum / 4);
+    }
+    levels.push({ data, width: w, height: w });
+    await rest();
+  }
+  // Bleed the color back out from each smaller picture, without filling its holes.
+  for (let l = levels.length - 2; l >= 0; l--) {
+    const { data, width: w } = levels[l], small = levels[l + 1].data;
+    for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      if (data[i + 3]) continue;
+      const j = ((y >> 1) * (w >> 1) + (x >> 1)) * 4;
+      data[i] = small[j]; data[i + 1] = small[j + 1]; data[i + 2] = small[j + 2];
+    }
+    await rest();
+  }
+  const counts = new Uint32Array(16), bins = new Uint32Array(256);
+  let all = 0;
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (pixels[(y * size + x) * 4 + 3] >= CUT) {
+    counts[Math.floor(y * 4 / size) * 4 + Math.floor(x * 4 / size)]++;
+    all++;
+  }
+  for (const { data, width: w } of levels.slice(1)) {
+    await rest();
+    const part = w >= 32 ? w / 4 : w;
+    for (let y = 0; y < w; y += part) for (let x = 0; x < w; x += part) {
+      const want = (part === w ? all : counts[y / part * 4 + x / part]) * (w / size) ** 2;
+      bins.fill(0);
+      for (let j = y; j < y + part; j++) for (let i = x; i < x + part; i++) bins[data[(j * w + i) * 4 + 3]]++;
+      // At small sizes several texels can tie for the last leaf. Split the tie either side of the cutoff.
+      let cut = 255, left = Math.round(want);
+      while (cut > 1 && left > bins[cut]) left -= bins[cut--];
+      for (let j = y; j < y + part; j++) for (let i = x; i < x + part; i++) {
+        const k = (j * w + i) * 4 + 3;
+        data[k] = data[k] === cut ? (left-- > 0 ? CUT : CUT - 1) : Math.min(255, Math.floor(data[k] * CUT / cut));
+      }
+    }
+  }
+  return levels;
+}
+
+export async function twigs() {
+  const image = await new THREE.ImageLoader().loadAsync("/drive/leaves.webp");
+  if (image.width !== 1024 || image.height !== image.width) throw new Error("Wrong size for the picture of twigs");
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = image.width;
+  const brush = canvas.getContext("2d")!;
+  brush.drawImage(image, 0, 0);
+  const pixels = new Uint8Array(brush.getImageData(0, 0, image.width, image.height).data.buffer);
+  const levels = await levelsOf(pixels, image.width);
+  const sheet = new THREE.DataTexture(pixels, image.width, image.height);
+  sheet.mipmaps = levels;
+  sheet.magFilter = THREE.LinearFilter;
+  sheet.minFilter = THREE.LinearMipmapLinearFilter;
+  sheet.needsUpdate = true;
+  return sheet;
+}

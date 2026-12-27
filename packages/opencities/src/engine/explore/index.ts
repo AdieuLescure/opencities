@@ -22,6 +22,7 @@ import { roadsOf } from "./roads.ts";
 import { type ShopFile, shopsOf } from "./shops.ts";
 import { thingsOf } from "./things.ts";
 import { streetNear } from "./street-near.ts";
+import { leavesOf } from "./leaves.ts";
 import { streetsOf } from "./streets.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
 
@@ -216,7 +217,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
   const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
-  const who: Body[] = [];
+  const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
@@ -522,6 +523,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       }
       if (dt > 0) swift += (Math.min(1000, Math.hypot(at.x - wasX, at.z - wasZ) / dt) - swift) * Math.min(1, dt * 4);
       streets.follow(at.x, at.z);
+      leaves.follow(at, dt);
       posts.follow(at.x, at.z, dt);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
       lens = camera;
@@ -581,7 +583,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); },
   };
 }
 

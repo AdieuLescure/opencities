@@ -636,6 +636,7 @@ export const shadowVertex = /* glsl */ `
  */
 const tree = /* glsl */ `
   attribute vec4 aTree;
+  attribute float aLeaf;
   attribute vec3 aGround; // the ground's height there, and its slope east and south
   uniform float uGrown;
   float shapeOf() { return floor(aTree.z / 100.0); }
@@ -650,25 +651,32 @@ const tree = /* glsl */ `
     if (shape < 7.5) return vec3(p.x * 0.78, 0.17 + 0.83 * up, p.z * 0.78);
     if (shape < 8.5) return vec3(p.x * 1.3, 0.6 + 0.4 * up, p.z * 1.3);
     if (shape < 9.5) return vec3(p.x * 0.85, 0.54 + 0.46 * up, p.z * 0.85);
-    return vec3(p.x, 0.26 + 0.73 * up, p.z);
+    if (shape < 10.5) return vec3(p.x, 0.26 + 0.73 * up, p.z);
+    if (aLeaf < 0.5) return vec3(p.x, shape < 11.5 ? 0.74 : shape < 12.5 ? 0.91 : 0.6, p.z);
+    if (shape < 11.5) return vec3(p.x * 2.65, 0.58 + 0.42 * up * up, p.z * 2.65);
+    if (shape < 12.5) return vec3(p.x * 1.12, 0.76 + 0.24 * up * up, p.z * 1.12);
+    if (shape < 13.5) return vec3(p.x * 2.0, 0.26 + 0.74 * up, p.z * 2.0);
+    return vec3(p.x * 2.38, 0.23 + 0.77 * up * up, p.z * 2.38);
   }
   vec3 stand(vec3 p, out mat2 turn) {
     float a = aTree.w * 43.0, wide = 0.85 + 0.4 * fract(aTree.w * 17.3);
     turn = mat2(cos(a), sin(a), -sin(a), cos(a));
     p.xz = turn * p.xz * wide;
+    if (shapeOf() == 13.0 && p.y < 0.01) p.y += dot(aGround.yz, p.xz);
     return p * (aTree.z - 100.0 * shapeOf()) * uGrown + vec3(aTree.x, aGround.x, aTree.y);
   }
 `;
 
-export const treeVertex = /* glsl */ `
+export const treeTop = /* glsl */ `
   ${tree}
-  attribute float aLeaf;
-  uniform float uSimple;
+  uniform vec4 uWalker;
+  flat varying float vTwigs;
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist; varying float vLeaf; varying float vUp; varying float vSeed; varying float vShape;
-  void main() {
+  void plant(vec3 p, vec3 offset) {
     mat2 turn;
-    vec3 p = uSimple > 0.5 ? shaped(position) : position;
     vPos = stand(p, turn);
+    vPos += vec3(turn * offset.xz, offset.y).xzy * uGrown;
+    vTwigs = uWalker.w > 0.0 ? smoothstep(0.0, 5.0, uWalker.w - distance(uWalker.xyz, vec3(aTree.x, aGround.x, aTree.y))) : 0.0;
     vNormal2 = normal; vNormal2.xz = turn * normal.xz;
     vLeaf = aLeaf; vUp = p.y; vShape = shapeOf(); vSeed = fract(aTree.w * 91.7);
     vec4 mv = modelViewMatrix * vec4(vPos, 1.0);
@@ -677,9 +685,17 @@ export const treeVertex = /* glsl */ `
   }
 `;
 
-export const treeFragment = /* glsl */ `
+export const treeVertex = /* glsl */ `
+  ${treeTop}
+  uniform float uSimple;
+  void main() { plant(uSimple > 0.5 ? shaped(position) : position, vec3(0.0)); }
+`;
+
+export const treeLight = /* glsl */ `
   ${fog}
   ${sunlight}
+  flat varying float vTwigs;
+  bool twigsHere() { return vTwigs > 0.0 && fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))) < vTwigs; }
   uniform float uStorm;
   #ifdef FESTIVE
   uniform float uFestive; uniform float uTime; uniform vec3 uMiddle;
@@ -691,11 +707,13 @@ export const treeFragment = /* glsl */ `
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }
-  void main() {
+  vec3 treeColor(vec3 tint, float through) {
     vec3 n = normalize(vNormal2), eye = normalize(cameraPosition - vPos);
     float close = 1.0 - smoothstep(350.0, 1100.0, vDist), clump = noise(vPos * 1.5);
     // Leaves end raggedly, so the outline never looks like a ball.
+    #ifndef TWIGS
     if (vLeaf > 0.5 && !is(3.0) && close > 0.0 && noise(vPos * 2.6 + 7.0) > 0.42 + 1.5 * abs(dot(n, eye)) + (1.0 - close)) discard;
+    #endif
     vec3 green = mix(vec3(0.22, 0.28, 0.15), vec3(0.34, 0.37, 0.21), vSeed);
     vec3 bark = vec3(0.34, 0.29, 0.24);
     if (is(2.0)) green *= vec3(0.72, 0.84, 0.92);
@@ -707,9 +725,13 @@ export const treeFragment = /* glsl */ `
     else if (is(8.0)) green *= vec3(1.20, 1.28, 0.88);
     else if (is(9.0)) { green = mix(green, vec3(0.37, 0.42, 0.34), 0.75); bark = vec3(0.70, 0.64, 0.56); }
     else if (is(10.0)) green = mix(vec3(0.27, 0.12, 0.14), vec3(0.36, 0.16, 0.18), vSeed);
-    vec3 c = vLeaf > 0.5 ? green * (1.0 + close * (clump - 0.5) * 0.75) : bark;
+    else if (is(11.0)) green *= vec3(1.09, 1.23, 0.89);
+    else if (is(12.0)) { green *= vec3(0.65, 0.83, 0.78); bark = vec3(0.42, 0.29, 0.22); }
+    else if (is(13.0)) { green *= vec3(0.78, 0.99, 0.78); bark = vec3(0.49, 0.44, 0.38); }
+    else if (is(14.0)) green *= vec3(0.76, 0.85, 0.73);
+    vec3 c = vLeaf > 0.5 ? green * tint * (1.0 + close * (clump - 0.5) * 0.75) : bark;
     c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y + (clump - 0.5) * 0.6) * 0.85);
-    float sun = max(dot(n, uSun) * 0.75 + 0.25, 0.0) * (1.0 - uStorm * 0.75) * reached(vPos, n);
+    float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;
     c *= mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp));
     #ifdef FESTIVE
@@ -731,7 +753,15 @@ export const treeFragment = /* glsl */ `
       }
     }
     #endif
-    gl_FragColor = vec4(haze(c, vDist), 1.0);
+    return haze(c, vDist);
+  }
+`;
+
+export const treeFragment = /* glsl */ `
+  ${treeLight}
+  void main() {
+    if (twigsHere()) discard;
+    gl_FragColor = vec4(treeColor(vec3(1.0), 0.0), 1.0);
   }
 `;
 
