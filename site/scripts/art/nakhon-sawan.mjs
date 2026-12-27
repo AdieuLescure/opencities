@@ -91,7 +91,7 @@ const slim = (m, p, z, k, r) => tower(m, p, 12, 0, [[z, r * 1.15, DEEP], [z + k 
   const m = model([15.71841, 100.125885]), T = rad(162.6), a = axis(m, [0, 0], T), U = 11.2, V = 9.3, p = (u, v) => spot2(a, u, v);
   // The square in front is about 2 m higher than the middle on the map's ground, so the whole model is raised.
   a.box(-U - 5.5, U + 6, -V - 6, V + 6, -4, 0.5, SHADE, "#c9a58a"); for (let i = 0; i < 7; i++) a.box(U + 6 + i * 1.2, U + 7.2 + i * 1.2, -4.2, 4.2, -6, 0.3 - i * 0.28, SHADE);
-  a.box(-U, U, -V, V, 0.5, 9.9, GOLD); a.box(U - 0.6, U + 2.3, -2.8, 2.8, 0.5, 5.2, GOLD); a.prism([[-3.6, 4.8], [3.6, 4.8], [0, 10]], U - 0.6, U + 2.6, "#a8542f", GOLD); a.box(-5.4, 5.4, -4.8, 4.8, 9.9, 12.4, GOLD);
+  a.box(-U, U, -V, V, 0.5, 9.9, GOLD); a.box(U - 0.6, U + 2.3, -2.8, 2.8, 0.5, 5.2, GOLD); a.prism([[-3.6, 4.8], [3.6, 4.8], [0, 10]], U - 0.6, U + 2.6, GOLD, GOLD); a.box(-5.4, 5.4, -4.8, 4.8, 9.9, 12.4, GOLD);
   const cone = (c, z, k, r) => tower(m, c, 12, 0, [[z, r, GOLD], [z + k * 0.45, r * 0.42, GOLD], [z + k, 0.03, GOLD], [z + k + 0.01, 0.03, GOLD]]);
   cone([0, 0], 12.4, 17.6, 3.6); for (const s of [1, -1]) for (const t of [1, -1]) { cone(p(s * (U - 2.6), t * (V - 2.2)), 9.9, 7.6, 1.5); cone(p(s * (U + 2.6), t * (V + 3)), 0.5, 9.4, 1.8); }
   m.save("w1477779826", "Wat Khiri Wong", "Phra Chulamani Pagoda has OpenStreetMap's outline. Its height, about 30 m, its main parts and the color are estimated from the open photos Wat nakhon sawan 3.jpg, Wat nakhon sawan.jpg and พระจุฬามณีเจดีย์ nakhon sawan.jpg on Wikimedia Commons, which show the front. It is from 2018, so it is only a plain shape. That the front looks west-northwest, toward the paved square on open Sentinel-2 pictures, is a guess.", [], { from: [0, 0, -2.2] });
@@ -120,10 +120,10 @@ const slim = (m, p, z, k, r) => tower(m, p, 12, 0, [[z, r * 1.15, DEEP], [z + k 
   m.save("n4935897321", "Sawan Park", "The round terrace at the park's entrance, about 3 m high, estimated from the open photos Dragon of Sawan Park.jpg and A glimpse of Sawan Park at night.jpg on Wikimedia Commons. OpenStreetMap only has a point for the monument, so the terrace stands beside that point on an outline in Overture. The golden dragon on it is left out, because no page was found that says how old it is.");
 }
 
-// The map fills both hills with trees and doesn't know the paved squares, so the trees on those go. Each piece is [middle, turn, back, front, right, left] in meters. This needs the finished map, so run the script again after "npm run new".
+// The map fills both hills with trees and doesn't know the paved squares or the terrace in the park, so the trees on those go. Each piece is [middle, turn, back, front, right, left] in meters. This needs the finished map, so run the script again after "npm run new".
 if (existsSync(new URL("trees.bin", place))) {
   const { center } = JSON.parse(readFileSync(new URL("place.json", place))), file = new URL("trees.bin", place), b = readFileSync(file), list = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), kept = [], KX = KY * cos((center[0] * PI) / 180);
-  const CLEAR = [[[15.71841, 100.125885], 162.6, -26, 100, -22, 22], [[15.715228, 100.133532], 0, -50, 45, -28, 34]];
+  const CLEAR = [[[15.71841, 100.125885], 162.6, -26, 100, -22, 22], [[15.715228, 100.133532], 0, -50, 45, -28, 34], [[15.697587, 100.121876], 0, -13, 13, -13, 13]];
   for (let i = 0; i < list.length; i += 3) {
     const x = list[i] / 2, y = list[i + 1] / 2;
     if (!CLEAR.some(([[la, lo], deg, u0, u1, v0, v1]) => { const p = x - (lo - center[1]) * KX, q = y - (la - center[0]) * KY, t = rad(deg), u = p * cos(t) + q * sin(t), v = q * cos(t) - p * sin(t); return u > u0 && u < u1 && v > v0 && v < v1; })) kept.push(list[i], list[i + 1], list[i + 2]);
