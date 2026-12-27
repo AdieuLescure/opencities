@@ -17,3 +17,4 @@ We drew the landmarks' windows, colors and small parts by eye while looking at t
 - **Evangelische Kirche Seelbach:** "Herbornseelbach-Kirche 2.jpg" by Otto Domes, CC BY-SA 4.0, from the [church's article on German Wikipedia](https://de.wikipedia.org/wiki/Evangelische_Kirche_%28Seelbach%29).
 - **Aussichtsturm Dillblick:** "Dillblick-Turm-1.JPG" by Kurt + Else Dietrich, CC BY-SA 3.0, and the measurements, both from the [tower's article on German Wikipedia](https://de.wikipedia.org/wiki/Dillblick). Only a simple shape.
 - **Dillturm:** ["Herborn, Stadtbefestigung, Dillturm-20160701-001.jpg"](https://commons.wikimedia.org/wiki/File:Herborn,_Stadtbefestigung,_Dillturm-20160701-001.jpg) by Tilman2007, CC BY-SA 4.0, on Wikimedia Commons.
+- **Hexenturm:** ["Herborn - Hexenturm (KD.HE 133053 2 07.2015).jpg"](https://upload.wikimedia.org/wikipedia/commons/b/b6/Herborn_-_Hexenturm_%28KD.HE_133053_2_07.2015%29.jpg) by Oliver Abels, CC BY-SA 4.0, on Wikimedia Commons.

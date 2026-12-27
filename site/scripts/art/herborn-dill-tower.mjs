@@ -8,16 +8,16 @@ import { glb } from "./tools.mjs";
 const t = survey(Number(process.argv[3])), { PI, cos, sin } = Math, O = [0, 0], LOW = -4;
 const WALL = "stone #7c7264", WARM = "stone #807161", DARK = "stone #55504a", ROOF = "slate #6b6a69", HOLE = "paint #26241f", BEAM = "paint #33302e", LEAD = "metal #59666c", RED = "paint #7d3a33";
 /** The side that the photo shows, in degrees: 90 is north and 180 west. */
-const SEEN = 160, R = 2.9, TOP = 3.12, turn = (SEEN + 5) / 45 - 0.5;
+const SEEN = 160, R = 2.9, TOP = 3.12, SIDES = 10, turn = (SEEN + 3) / 36 - 0.5;
 /** A place on the round wall, `a` degrees around: across, up and out. */
 const on = (a, r = R) => { const g = (a * PI) / 180, out = [cos(g), sin(g)]; return (x, y, d = 0) => [out[0] * (r + d) - out[1] * x, out[1] * (r + d) + out[0] * x, y]; };
 
 t.turned(WARM, O, [[R + 0.05, LOW], [R, 7.8]], 32); t.turned(WALL, O, [[R, 7.8], [R, 13.5]], 32);
-// The top story has eight sides, and stands on a ring of dark brackets.
-t.turned(DARK, O, [[R, 13.3], [TOP / cos(PI / 8) - 0.05, 13.65]], 8, turn); t.turned(WALL, O, [[TOP / cos(PI / 8), 13.6], [TOP / cos(PI / 8), 15.75]], 8, turn);
+// The top story has ten sides, and stands on a ring of dark brackets.
+t.turned(DARK, O, [[R, 13.3], [TOP / cos(PI / SIDES) - 0.05, 13.65]], SIDES, turn); t.turned(WALL, O, [[TOP / cos(PI / SIDES), 13.6], [TOP / cos(PI / SIDES), 15.75]], SIDES, turn);
 for (let i = 0; i < 28; i++) t.block(DARK, on((i * 360) / 28), -0.17, 0.17, 13.15, 13.55, -0.1, 0.33, true);
-for (let i = 0; i < 8; i++) { const w = t.side(O, TOP / cos(PI / 8), 8, i, turn); t.block(HOLE, w.at, -0.31, 0.31, 14.95, 15.6, -0.1, 0.02); }
-t.turned(BEAM, O, [[3.1, 15.55], [3.55, 15.6], [3.6, 15.78]], 8, turn); t.turned(ROOF, O, [[3.62, 15.76], [2.95, 16.6], [2.3, 17.7], [0.12, 23.2]], 8, turn);
+for (let i = 0; i < SIDES; i++) { const w = t.side(O, TOP / cos(PI / SIDES), SIDES, i, turn); t.block(HOLE, w.at, -0.31, 0.31, 14.95, 15.6, -0.1, 0.02); }
+t.turned(BEAM, O, [[3.1, 15.55], [3.55, 15.6], [3.6, 15.78]], SIDES, turn); t.turned(ROOF, O, [[3.62, 15.76], [2.95, 16.6], [2.3, 17.7], [0.12, 23.2]], SIDES, turn);
 t.turned(LEAD, O, [[0.2, 23], [0.07, 23.9], [0.18, 23.95], [0.25, 24.12], [0.18, 24.3], [0.03, 24.36], [0.03, 25.2], [0.001, 25.22]], 10);
 { const g = on(SEEN - 60, 0.03); for (const k of [1, -1]) t.flat("metal #5f7d74", (x, y) => { const [e, n, z] = g(0, y, x); return k > 0 ? [e, n, z] : [e + 0.001, n, z]; }, [[0, 24.8], [0.55, 24.85], [0.55, 25.1], [0, 25.1]]); }
 // Slits for light, the upper door, which the wall walk once led to, and the door on the ground.
