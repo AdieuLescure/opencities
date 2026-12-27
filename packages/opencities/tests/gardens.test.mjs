@@ -128,3 +128,34 @@ test("a hedge stops people, without a gap, and a low one or a flower bed doesn't
   assert.ok(walk([hedge(1, [[-12, 0], [12, 0]], { height: "0.3" })]).every((z) => z < -3));
   assert.ok(walk([way(1, { landuse: "flowerbed" }, square(8))]).every((z) => z < -3));
 });
+test("only what is near takes time, however long a hedge or how large a bed is", () => {
+  const far = 5e8, long = [["w1", "hedge", far], ["w2", "block", far], ["w3", "bed", far]].map(([id, kind, w]) => ({ kind, line: kind === "hedge" ? [[-3, 0], [w, 5]] : [[-3, 0], [-3, -9], [w, -9], [w, 0]], high: 1, wide: 1, seed: Number(id[1]), box: [-9, -9, w, 9] }));
+  for (const plant of long) {
+    const s = sheetOf(PHONE);
+    let steps = 0;
+    for (const _ of planting([plant], 0, 0, s, PHONE, flat, everywhere)) steps++;
+    assert.ok(s.corners > 100 && steps < 10_000, `${plant.kind} ${steps}`);
+    for (let i = 0; i < s.corners; i++) assert.ok(Math.abs(s.place[i * 3]) < PHONE.reach + 10);
+  }
+  const file = { source: "OpenStreetMap contributors", read: "2026-12-27", plants: [["w1", "hedge", [48860000, 2330000, 0, 90000000]]] };
+  assert.equal(checkGardens(file, place).length, 1);
+});
+test("no part of a plant is in a street, and what is left has no gap in it", () => {
+  // The street is north of 1.2 m, and a hedge 2 m wide reaches 30 cm into it.
+  const free = (_, z) => z > -1.2, inside = (elements) => {
+    const s = planted(elements, { free });
+    assert.ok(s.corners > 100 && s.solid.length > 20);
+    for (let i = 0; i < s.corners; i++) assert.ok(s.place[i * 3 + 2] > -1.21, `${s.place[i * 3 + 2]}`);
+    for (const p of s.solid) assert.ok(p.z - p.r > -1.21, `${p.z} ${p.r}`);
+  };
+  inside([hedge(1, [[-20, 0.5], [20, 0.5]], { width: "2" })]);
+  inside([hedge(1, [[-20, -4], [20, -4], [20, 6], [-20, 6], [-20, -4]], { area: "yes" })]);
+  assert.equal(planted([hedge(1, [[-20, 3], [20, 3]])], { free }).corners, 0);
+});
+test("nobody bumps into what isn't drawn", () => {
+  const long = Array.from({ length: 12 }, (_, i) => hedge(i + 1, [[-100, i * 2], [100, i * 2]])), shrubs = Array.from({ length: 300 }, (_, i) => ({ type: "node", id: 900 + i, ...at((i % 20) * 2 - 20, -(Math.floor(i / 20) * 2) - 3), tags: { natural: "shrub" } }));
+  const limits = { ...PHONE, cards: 3000, corners: 6000 }, s = planted([...long, ...shrubs], { limits });
+  assert.ok(s.corners <= limits.corners && s.solid.length > 50);
+  const drawn = Array.from({ length: s.corners }, (_, i) => [s.place[i * 3], s.place[i * 3 + 2]]);
+  for (const p of s.solid) assert.ok(drawn.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 2.2), `${p.x} ${p.z}`);
+});

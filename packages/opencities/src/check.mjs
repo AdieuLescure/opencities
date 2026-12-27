@@ -414,7 +414,9 @@ export function checkGardens({ source, read, plants }, { center, reach }) {
     const least = { hedge: 2, block: 3, bed: 3, shrub: 1 }[kind];
     if (!PLANTS.includes(kind) || rest.length || !within(high, SIZES.high) || !within(wide, SIZES.wide)) { say("has a kind or a size we don't use"); continue; }
     if (!Array.isArray(line) || line.length % 2 || line.length < least * 2 || !line.every(Number.isInteger)) { say(`needs a line of ${least} or more corners`); continue; }
-    if (!unpack(line).some(([lat, lon]) => Math.max(...exact({ lat, lon }).map(Math.abs)) <= reach * 2 + 10)) say("is outside this map");
+    const far = unpack(line).map(([lat, lon]) => Math.max(...exact({ lat, lon }).map(Math.abs)) / 2);
+    if (Math.min(...far) > reach + 5) say("is outside this map");
+    else if (!(Math.max(...far) <= reach + 3000) || far.length > 2000) say("is too long for one plant");
   }
   return bad;
 }
