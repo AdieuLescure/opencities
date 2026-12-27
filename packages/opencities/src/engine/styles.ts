@@ -79,6 +79,8 @@ export const STYLES: Record<string, Look> = {
   kozhikode: { walls: ["#ece7dc", "#e2d4ba", "#d9c5a4", "#e8e3d9", "#d4bfa8", "#c9cbc6", "#dfc9b2"], roofs: ["#a8a39a", "#8d8983", "#bfb9ae"], ground: "#9a9176", road: "#626467", green: "#4e7a3d", tiles: ["#a5523b", "#904735", "#b2644b", "#8c8983", "#a7a299", "#7c5e50"], wild: "#4d733d", glass: 0.22 },
   // Cream and pale stone-colored panels, sand plaster and blue-green glass, with gray and rust metal roofs on dry steppe ground.
   astana: { walls: ["#ddd3bf", "#cdbfa6", "#e6e0d3", "#c2a98c", "#b7bbb8", "#a98873", "#8fa6ac"], roofs: ["#a3a19c", "#87898a", "#c3c0b8"], ground: "#aca48f", road: "#646669", green: "#6c7f4c", tiles: ["#8a4f42", "#5f6f7a", "#6d7470", "#9a6550"], glass: 0.5 },
+  // Orange-red and dark red Nottingham brick and terracotta, some Portland stone, buff sandstone and pale render, under Welsh slate and red clay tiles.
+  nottingham: { walls: ["#9f5742", "#ad6850", "#87493a", "#b77a60", "#cbc3b2", "#bfa98a", "#98958f"], roofs: ["#838588", "#969490", "#6c7074"], ground: "#9c998e", road: "#5f6064", green: "#5d7e45", tiles: ["#555b61", "#8d5846", "#62676c", "#7b5145"], wild: "#697b4e", glass: 0.5 },
   // Pale and ocher plaster, light gray panel concrete and blue-gray glass, with gray roof decks, and clay tiles in the Old Town.
   warsaw: { walls: ["#d8cfbd", "#c9c5bc", "#dcc9a4", "#b9b8b3", "#cdb596", "#e2ddd1"], roofs: ["#9d9c98", "#86878a", "#b8b6b0"], ground: "#9d9b90", road: "#626468", green: "#5f7b45", tiles: ["#9a5a45", "#a9684e", "#84503f", "#77706b"], glass: 0.45 },
   // Cream, ocher and faded pink plaster, some red brick, gray panel concrete farther out, and red clay tiles with some dark metal roofs.
