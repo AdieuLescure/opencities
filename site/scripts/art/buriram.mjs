@@ -1,4 +1,4 @@
-// Landmarks of Buriram as light 3D models: Chang Arena, the main grandstand of Chang International Circuit, the Buddha on Khao Kradong, the city pillar shrine, Buriram Castle and Wat Klang.
+// Landmarks of Buriram as light 3D models: Chang Arena, the main grandstand of Chang International Circuit, the base of the Buddha on Khao Kradong, the city pillar shrine, Buriram Castle and Wat Klang.
 // They are simple shapes, because all are recent. Outlines are from OpenStreetMap and Overture. Heights are estimated from openly licensed photos on Wikimedia Commons, named in each file, unless a source is given.
 // Run after "npm run new", then run "npm run new" again: node site/scripts/art/buriram.mjs GITHUB_USERNAME
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -8,7 +8,7 @@ const by = process.argv[2], models = new URL("../../../places/th/buriram/models/
 if (!by) throw new Error("Give your GitHub username.");
 mkdirSync(models, { recursive: true });
 const { cos, sin, PI, SQRT2: Q } = Math, KY = 111320, deg = (d) => (d * PI) / 180;
-const NAVY = "#26324a", STEEL = "#8d949c", SEAT = "#2f4f8f", PALE = "#c9ccce", GREY = "#5a5f66", GOLD = "#cf9f2e", BRIGHT = "#e3ba48", WHITE = "#eceae4", CREAM = "#ece3cb", SHADE = "#d3cdbf", ROSE = "#c2a088", STONE = "#a5806a", RUST = "#a4553c", RED = "#8e2f2a", DARK = "#2c2424";
+const NAVY = "#26324a", STEEL = "#8d949c", SEAT = "#2f4f8f", PALE = "#c9ccce", GREY = "#5a5f66", GOLD = "#cf9f2e", WHITE = "#eceae4", CREAM = "#ece3cb", SHADE = "#d3cdbf", ROSE = "#c2a088", STONE = "#a5806a", RUST = "#a4553c", RED = "#8e2f2a", DARK = "#2c2424";
 
 /** A light model: corners in decimeters east, up and north of a spot, and faces by color. `zero` is the height that its own zero stands for. */
 function model([lat, lon], zero = 0) {
@@ -91,18 +91,11 @@ const bank = (a, u0, u1, near, far, seats, wall) => { const s = far[0] > near[0]
   m.save("w442694158", "Chang International Circuit", `A simple shape, because the circuit is from 2014. The outline and the height of 32 m are from OpenStreetMap, where both are marked as approximate. The seats, the roof and the colors are estimated from "Isan, Mueang Buri Ram District, Buri Ram 31000, Thailand - panoramio (8).jpg" on Wikimedia Commons.`);
 }
 
-// The Buddha on Khao Kradong, looking north over the town. A plain seated figure, without the face, the robe's folds or the hands.
+// Only the plain base of the Buddha on Khao Kradong. The figure is from 1969, and modern statues are left out.
 {
-  const m = model([14.94055, 103.09347]), T = deg(104.5), a = axis(m, [0, 0], T);
-  // `u` runs to the front, `v` to the figure's left.
-  const oval = (u, v, ru, rv, n = 14) => Array.from({ length: n }, (_, i) => { const t = ((i + 0.5) * 2 * PI) / n; return a.flat(u + ru * cos(t), v + rv * sin(t)); });
-  const stack = (rings, color) => { for (let i = 0; i + 1 < rings.length; i++) m.solid(oval(...rings[i].slice(1)), rings[i][0], oval(...rings[i + 1].slice(1)), rings[i + 1][0], color); };
+  const m = model([14.94055, 103.09347]), a = axis(m, [0, 0], deg(104.5));
   a.box(-5.5, 5.5, -7, 7, -2, 1.2, WHITE); a.box(-4.8, 4.8, -6.4, 6.4, 1.2, 2.2, CREAM);
-  stack([[2.2, 0.2, 0, 4, 5.9], [3, 0.3, 0, 4.2, 6], [4, 0.2, 0, 3.9, 5.5], [4.7, -0.2, 0, 3, 4.2]], GOLD);
-  stack([[4.5, -1, 0, 1.8, 2.3], [7, -1, 0, 1.6, 2.1], [9.6, -1, 0, 1.8, 2.9], [11, -1, 0, 1.6, 3], [11.8, -1, 0, 1, 1.6], [12.2, -1, 0, 0.75, 0.8], [12.8, -0.95, 0, 0.75, 0.8]], GOLD);
-  for (const s of [1, -1]) for (const [p, q, w] of [[[-1, s * 2.7, 10.8], [-0.7, s * 3.7, 7], 0.75], [[-0.7, s * 3.7, 7], [2, s * 1.1, 5.2], 0.6]]) beam(m, a.at(...p), a.at(...q), w, GOLD);
-  stack([[12.6, -0.85, 0, 0.9, 0.85], [13.6, -0.8, 0, 1.35, 1.2], [14.8, -0.85, 0, 1.4, 1.3], [15.8, -0.95, 0, 1.1, 1.05], [16.2, -1, 0, 0.7, 0.7], [16.8, -1, 0, 0.55, 0.55], [17.1, -1, 0, 0.3, 0.3]], GOLD); tower(m, a.flat(-1, 0), 8, 0, [[17, 0.25, BRIGHT], [18.8, 0.03, BRIGHT]]);
-  m.save("w735627017", "Khao Kradong Buddha", `A simple shape, because the maker is unknown: the face, hands and folds of the robe are left out, and so are the parasol and its mast. The spot and the direction are from OpenStreetMap. The Buddha is from 1969, faces north, and is 12 m wide at the lap on a base 14 m long (https://mgronline.com/local/detail/9650000035662). The height of about 19 m and the color are estimated from "Samet, Mueang Buri Ram District, Buri Ram, Thailand - panoramio.jpg" on Wikimedia Commons, with the lap as the scale.`);
+  m.save("w735627017", "Khao Kradong Buddha", `Only the plain base. The Buddha on it is from 1969 (https://www.trdnrru.net/databasetrdnrru/detail_landmark.php?l_id=0000000157), so the figure is left out. The spot and the direction are from OpenStreetMap, and the base's length of 14 m from https://mgronline.com/local/detail/9650000035662. Its width, its height of about 2 m and the colors are estimated from "Samet, Mueang Buri Ram District, Buri Ram, Thailand - panoramio.jpg" on Wikimedia Commons.`);
 }
 
 /** A Khmer tower in plain steps that curve in toward the top, with notched corners. */
