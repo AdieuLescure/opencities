@@ -964,5 +964,6 @@
 "r20820352":{"name":"Ridgeway Care Centre","use":"house"},
 "r21017711":{"name":"Harvey House","height":7.5,"use":"residential"},
 "r21017712":{"name":"Hayes Wharf","height":12,"use":"residential"},
-"r21017713":{"name":"Roman Wharf Care Home","use":"residential","website":"https://romanwharfcarehome.net/"}
+"r21017713":{"name":"Roman Wharf Care Home","use":"residential","website":"https://romanwharfcarehome.net/"},
+"w343197023":{"name":"Lincoln Castle"}
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { EA, englandGround, englandRoofs, englandTrees } from "../england.mjs";
+import { EA, englandFine, englandGround, englandRoofs, englandTrees } from "../england.mjs";
 import { inside, METERS } from "../geo.mjs";
 import { paintListed } from "../listed.mjs";
 import { overturePieces } from "../overture.mjs";
@@ -53,6 +53,8 @@ async function roofs(buildings, box, options) {
 // Lincoln, whose cathedral and castle stand on the edge of a limestone ridge, about 60 m above the River Witham and the flat land beside it. The slope between them is steep enough to need a height every 10 m.
 export default {
   box: [53.165, -0.66, 53.295, -0.42], ground: englandGround, whole: true, hilly: true, step: 10, joins: true, rails: true, roofs,
+  // The castle's walls stand on steep banks with gates cut through them, and the Witham runs between quay walls under High Bridge. OpenStreetMap's outlines lie 3 m south of the scan there.
+  finer: { spots: [[53.2350, -0.5410, 135], [53.2285, -0.5405, 70]], read: (center, half) => englandFine([center[0] + 3 / METERS, center[1]], half) },
   source: { ...EA, used: "Bare ground, and heights and shapes of roofs" },
   trees: { source: { ...EA, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { most: 60000 }) },
 };
