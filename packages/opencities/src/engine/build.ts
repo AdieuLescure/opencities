@@ -342,7 +342,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   if (data.falls?.length) scene.add(buildFalls(data.falls, ground, sun, time, scale));
 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
-  const lit = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
+  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
   type Defines = { PAINT?: number; MODEL?: number };
   const paintOf = (defines: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({ defines: { ...defines, ...extra.defines }, vertexShader: buildingVertex, fragmentShader: buildingFragment, uniforms: { ...lit, ...extra.uniforms, uShow: show }, side: THREE.DoubleSide, transparent: show.value < 1 });
   const skins = new Map<string, THREE.ShaderMaterial>(), paintFor = (defines: Defines) => { const key = Object.keys(defines).join(), p = skins.get(key) ?? paintOf(defines); skins.set(key, p); return p; };
@@ -515,6 +515,19 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     scene.add(garlands.group);
   };
 
+  // The shops that are open now. Nobody downloads their hours before the first night.
+  let openNow: ReturnType<typeof import("./open.ts").openLights> | null = null, asked = 0, nudge = () => {};
+  const lightUp = async () => {
+    const [{ openLights }, r] = await Promise.all([import("./open.ts"), fetch(extras.hours!)]);
+    if (!r.ok) throw new Error(`Opening hours: ${r.status}`);
+    const file = (await r.json()) as import("./open.ts").Lights;
+    if (closed) return;
+    openNow = openLights(file, ground, { uNight: light.uniforms.uNight, uFar, uScale: scale });
+    openNow.follow();
+    scene.add(openNow.group);
+    nudge();
+  };
+
   // Traffic on the main roads.
   const busy = (r: Road) => r[0] >= 9 && Math.hypot(r[1], r[2]) < 5000, single = new Set(data.oneWay?.roads), both = joined(data.roads.filter((r, i) => busy(r) && !single.has(i))), streets = [...both, ...joined(data.roads.filter((r, i) => busy(r) && single.has(i)), true)], routes = streets.map(([, ...r]) => pairs(r));
   /** The routes where all traffic goes one way. */
@@ -619,6 +632,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     pictures, sky,
     /** Brings in the photos and trees, where a city has them. */
     async load(renderer: THREE.WebGLRenderer, done: () => void, rest: () => Promise<void>) {
+      nudge = done;
       hills?.draw(renderer, detail.small);
       await rest();
       detail.load(renderer, done, rest);
@@ -804,6 +818,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         if (garlands) garlands.glow(merry.value);
         else if (merry.value > 0.05 && !wished) { wished = 1; hangUp().catch(() => setTimeout(() => { wished = 0; }, 10_000)); }
       }
+      if (extras.hours) {
+        if (openNow) { openNow.group.visible = night > 0.05; if (openNow.group.visible) openNow.follow(); hoursHere.value += (1 - hoursHere.value) * step; }
+        else if (night > 0.05 && !asked) { asked = 1; lightUp().catch(() => setTimeout(() => { asked = 0; }, 10_000)); }
+      }
       bulb.value = scale.value * (real ? 0.16 : 1);
     },
     /** Before a picture is drawn: how large it is. */
@@ -827,6 +845,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       hills?.dispose();
       past?.dispose();
       garlands?.dispose();
+      openNow?.dispose();
       for (const c of [near, far]) { c.body.dispose(); c.paint.dispose(); }
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.LineSegments) {

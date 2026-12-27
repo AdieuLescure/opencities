@@ -198,6 +198,7 @@
   "time.afternoon": "Nachmittag",
   "time.sunset": "Sonnenuntergang",
   "time.night": "Nacht",
+  "time.open": "Beleuchtete Läden haben gerade geöffnet. Ortszeit: {time}.",
   "music": "Musik",
   "music.on": "Musik einschalten",
   "music.off": "Musik ausschalten",

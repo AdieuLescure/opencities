@@ -90,17 +90,34 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
 }
 
 const vertex = /* glsl */ `
-  attribute vec2 aAt; attribute vec3 aOut; varying vec2 vAt; varying vec3 vOut; varying float vAway; varying float vDist;
-  void main() { vAt = aAt; vOut = aOut; vAway = distance(cameraPosition, position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  attribute vec2 aAt; attribute vec3 aOut; attribute float aOpen; varying vec2 vAt; varying vec3 vOut; varying float vOpen; varying float vAway; varying float vDist;
+  void main() { vAt = aAt; vOut = aOut; vOpen = aOpen; vAway = distance(cameraPosition, position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
 const fragment = /* glsl */ `
-  uniform sampler2D uSheet; uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uNight, uStorm, uFar; varying vec2 vAt; varying vec3 vOut; varying float vAway; varying float vDist;
+  uniform sampler2D uSheet; uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uNight, uStorm, uFar; varying vec2 vAt; varying vec3 vOut; varying float vOpen; varying float vAway; varying float vDist;
   void main() {
     // Far signs thin out dot by dot, so the skyline stays clean.
     if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(${(SEEN * 0.72).toFixed(1)}, ${(SEEN - 3).toFixed(1)}, vAway)) discard;
     vec3 c = texture2D(uSheet, vAt).rgb;
     vec3 lit = c * (uShade * 0.74 + uBeam * 0.36 * max(dot(vOut, uSun), 0.0) * (1.0 - uStorm * 0.75));
-    lit = mix(lit, c * 1.12 + 0.03, uNight * 0.85);
+    // After dark a sign is bright while its shop is open, dark while it is closed, and in between when nobody knows.
+    lit = mix(lit, c * mix(0.2, 1.12, vOpen) + 0.03 * vOpen, uNight * 0.85);
     gl_FragColor = vec4(mix(lit, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, vDist)), 1.0);
+  }`;
+
+/** The window under a sign, lit from inside while the shop is open and dark while it is closed. Nothing is drawn by day, or where nobody knows the hours. */
+const paneVertex = /* glsl */ `
+  attribute vec2 aAt; attribute float aOpen; varying vec2 vAt; varying float vOpen; varying float vAway; varying float vDist;
+  void main() { vAt = aAt; vOpen = aOpen; vAway = distance(cameraPosition, position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+const paneFragment = /* glsl */ `
+  uniform vec3 uHorizon; uniform float uNight, uFar; varying vec2 vAt; varying float vOpen; varying float vAway; varying float vDist;
+  void main() {
+    if (abs(vOpen - 0.5) < 0.25 || uNight < 0.02) discard;
+    float seen = uNight * (1.0 - smoothstep(${(SEEN * 0.72).toFixed(1)}, ${(SEEN - 3).toFixed(1)}, vAway)), x = vAt.x / 1.5, w = fwidth(x);
+    // Meters along the window and up it: posts every meter and a half, a frame around it, and ceiling lights above a darker floor.
+    float post = smoothstep(0.03 + w, 0.03, abs(fract(x + 0.5) - 0.5)), up = vAt.y;
+    vec3 inside = mix(vec3(0.62, 0.40, 0.20), vec3(1.0, 0.80, 0.52), smoothstep(0.0, 1.0, up)) * (0.85 + 0.15 * sin(floor(x) * 5.1));
+    vec3 c = mix(vec3(0.035, 0.04, 0.05), inside, vOpen) * (1.0 - 0.75 * post) * (1.0 - 0.6 * step(up, 0.05));
+    gl_FragColor = vec4(mix(c, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, vDist)), seen * 0.94);
   }`;
 
 /** Signs over the shop doors. They go up as someone comes near, and share one picture. */
@@ -113,11 +130,21 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   const sheet = new THREE.DataTexture(new Uint8Array(COLS * W * rows * H * 4), COLS * W, rows * H), strip = Object.assign(document.createElement("canvas"), { width: W, height: H }), pen = strip.getContext("2d")!, page = new THREE.CanvasTexture(strip);
   Object.assign(sheet, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
   page.flipY = false;
-  const at = new Float32Array(slots * 90), uv = new Float32Array(slots * 60), out = new Float32Array(slots * 90), g = new THREE.BufferGeometry();
-  for (const [name, a, n] of [["position", at, 3], ["aAt", uv, 2], ["aOut", out, 3]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
+  const at = new Float32Array(slots * 90), uv = new Float32Array(slots * 60), out = new Float32Array(slots * 90), open = new Float32Array(slots * 30), g = new THREE.BufferGeometry();
+  for (const [name, a, n] of [["position", at, 3], ["aAt", uv, 2], ["aOut", out, 3], ["aOpen", open, 1]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, uSheet: { value: sheet } }, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.renderOrder = 12;
   scene.add(mesh);
+  const paneAt = new Float32Array(slots * 18), paneUv = new Float32Array(slots * 12), paneOpen = new Float32Array(slots * 6), glass = new THREE.BufferGeometry();
+  for (const [name, a, n] of [["position", paneAt, 3], ["aAt", paneUv, 2], ["aOpen", paneOpen, 1]] as const) glass.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
+  const panes = new THREE.Mesh(glass, new THREE.ShaderMaterial({ vertexShader: paneVertex, fragmentShader: paneFragment, uniforms, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, side: THREE.DoubleSide }));
+  panes.frustumCulled = false; panes.renderOrder = 13;
+  scene.add(panes);
+  const weekOf = (shop: Shop) => { let week = weeks.get(shop); if (week === undefined) weeks.set(shop, (week = readHours(shop.hours))); return week; };
+  /** The time there, asked again every few seconds. */
+  let clock = nowIn(file.timeZone), asked = performance.now();
+  /** 1 while it is open, 0 while it is closed, and a half when its hours aren't known. */
+  const tell = (k: number) => { const week = shown[k] && weekOf(shown[k].shop), on = week ? Number(openNow(week, clock).open) : 0.5; if (open[k * 30] === on && paneOpen[k * 6] === on) return false; open.fill(on, k * 30, (k + 1) * 30); paneOpen.fill(on, k * 6, (k + 1) * 6); return true; };
   let lastX = Infinity, lastZ = 0, wanted: Sign[] = [], todo: Shop[] = [], fresh = false;
   let lastWalls: Solid[] | undefined, mounted = new Set<Solid>();
 
@@ -136,7 +163,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     let removed = false;
     for (const [i, s] of shown.entries()) if (s && !wall.has(s.wall)) {
       shown[i] = null;
-      at.fill(0, i * 90, (i + 1) * 90);
+      at.fill(0, i * 90, (i + 1) * 90); paneAt.fill(0, i * 18, (i + 1) * 18);
       removed = true;
     }
     return removed;
@@ -162,6 +189,9 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     const sides: [number[], number[], number[]][] = [[[-1, -1], [1, -1], [0, -1, 0]], [[-1, 1], [1, 1], [0, 1, 0]], [[-1, -1], [-1, 1], [-rx, 0, -rz]], [[1, -1], [1, 1], [rx, 0, rz]]];
     const faces: [number[][], number[][], number[]][] = [[[p(-1, -1, 0.14), p(1, -1, 0.14), p(1, 1, 0.14), p(-1, 1, 0.14)], [[u0, v1], [u1, v1], [u1, v0], [u0, v0]], [nx, 0, nz]], ...sides.map(([a, b, n]): [number[][], number[][], number[]] => [[p(a[0], a[1], 0), p(b[0], b[1], 0), p(b[0], b[1], 0.14), p(a[0], a[1], 0.14)], [edge, edge, edge, edge], n])];
     faces.forEach(([c, t, n], f) => [0, 1, 2, 0, 2, 3].forEach((q, i) => { const o = k * 30 + f * 6 + i; at.set(c[q], o * 3); uv.set(t[q], o * 2); out.set(n, o * 3); }));
+    // The window reaches from just above the pavement to just under the sign.
+    const foot = world.ground(x + nx, z + nz) + 0.35, head = Math.max(foot + 0.5, y - h - 0.12), half = wide / 2 - 0.1;
+    [[-1, 0], [1, 0], [1, 1], [-1, 0], [1, 1], [-1, 1]].forEach(([a, b], i) => { paneAt.set([x + rx * a * half + nx * 0.05, b ? head : foot, z + rz * a * half + nz * 0.05], (k * 6 + i) * 3); paneUv.set([(a + 1) * half, b], (k * 6 + i) * 2); });
   };
 
   return {
@@ -200,9 +230,14 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
         const k = shown.findIndex((o) => !o || !keep.has(o));
         if (k < 0 || changed >= 3) break;
         shown[k] = s; changed++;
-        paint(renderer, s, k); build(s, k);
+        paint(renderer, s, k); build(s, k); tell(k);
       }
-      if (changed || removed) for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).needsUpdate = true;
+      if (performance.now() - asked > 5000) {
+        asked = performance.now();
+        const now = nowIn(file.timeZone);
+        if (now[1] !== clock[1] || now[0] !== clock[0]) { clock = now; shown.forEach((_, k) => { if (tell(k)) changed++; }); }
+      }
+      if (changed || removed) for (const a of [...Object.values(g.attributes), ...Object.values(glass.attributes)]) (a as THREE.BufferAttribute).needsUpdate = true;
     },
     /** The shop whose sign a ray meets first, unless a wall is in front of it. */
     under({ origin: o, direction: d }: THREE.Ray, blocked: (far: number) => boolean): ShopCard | null {
@@ -216,12 +251,11 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       }
       if (!best || blocked(near - 0.5)) return null;
       const { shop } = best, now = nowIn(file.timeZone);
-      let week = weeks.get(shop);
-      if (week === undefined) weeks.set(shop, (week = readHours(shop.hours)));
+      const week = weekOf(shop);
       return { ...shop, week, now: week && openNow(week, now), day: now[0] };
     },
     /** How many signs are up, for tests. */
     count: () => shown.filter(Boolean).length,
-    dispose() { mesh.removeFromParent(); g.dispose(); mesh.material.dispose(); sheet.dispose(); page.dispose(); },
+    dispose() { mesh.removeFromParent(); panes.removeFromParent(); g.dispose(); glass.dispose(); panes.material.dispose(); mesh.material.dispose(); sheet.dispose(); page.dispose(); },
   };
 }

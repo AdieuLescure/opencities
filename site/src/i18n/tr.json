@@ -198,6 +198,7 @@
   "time.afternoon": "Öğleden sonra",
   "time.sunset": "Gün batımı",
   "time.night": "Gece",
+  "time.open": "Işığı yanan dükkânlar şu anda açık. Yerel saat: {time}.",
   "music": "Müzik",
   "music.on": "Müziği aç",
   "music.off": "Müziği kapat",

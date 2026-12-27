@@ -198,6 +198,7 @@
   "time.afternoon": "Iltapäivä",
   "time.sunset": "Auringonlasku",
   "time.night": "Yö",
+  "time.open": "Valaistut liikkeet ovat nyt auki. Paikallinen aika: {time}.",
   "music": "Musiikki",
   "music.on": "Soita musiikkia",
   "music.off": "Sammuta musiikki",
