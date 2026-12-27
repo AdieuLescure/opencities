@@ -16,7 +16,7 @@ const roofs = (buildings, box, options) => {
 // Birmingham, which stands on a ridge above the valleys of the Rea and the Tame.
 export default {
   box: [52.37, -2.02, 52.58, -1.78], ground: englandGround, whole: true, hilly: true, joins: true, rails: true, roofs,
-  decks: (box, options) => englandDecks(box, { ...options, flown }),
+  bridges: (box, say) => englandDecks(box, say, flown),
   source: { ...NEWER, used: "Ground heights, and heights and shapes of roofs" },
   trees: { source: { ...NEWER, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { flown }) },
 };

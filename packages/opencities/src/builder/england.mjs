@@ -164,14 +164,16 @@ export async function englandRoofs(buildings, box, { center, drawn = [], say = (
   return fitRoofs(buildings, { ...(await above("last", center, around(box).half, flown)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
 }
 
-/** How high raised roads and railways stand, for `decks` in a city's file. The answer takes meters east and north of the center and the height that was expected there, and gives meters above `low`, which is the map's zero above the sea. It is null where the scan shows no bridge, such as one that is newer. */
-export async function englandDecks(box, { center, low, say = () => {}, flown } = {}) {
+/** How high raised roads and railways stand, for `bridges` in a city's file. The answer takes a spot and the height that was expected there, both heights in meters above the sea. It is null where the scan shows no bridge, such as one that is newer. */
+export async function englandDecks(box, say = () => {}, flown) {
   say("Reading the heights of raised roads from the Environment Agency's laser scan...");
-  const { half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half, flown)]);
-  return decksIn(ground, last, { half, low });
+  const { center, half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half, flown)]), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = decksIn(ground, last, { half, low: 0 });
+  // Many points lie right on the edge between two spots of the grid, so tiny errors are rounded off.
+  const even = (v) => Math.round(v * 1e5) / 1e5;
+  return Object.assign((lat, lon, expected) => at(even((lon - center[1]) * kx), even((lat - center[0]) * METERS), expected), { doubt: true });
 }
 
-/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. */
+/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. It takes meters east and north, and its heights are above `low`. */
 export function decksIn(ground, last, { half, low }) {
   const n = last.n;
   return (east, north, expected) => {
