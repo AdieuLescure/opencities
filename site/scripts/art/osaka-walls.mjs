@@ -11,7 +11,7 @@ export const CACHE = ".cache", CATALOG = "https://api.plateauview.mlit.go.jp/dat
 /** The middle of the walls' model, in the yard south of the main tower. */
 export const AT = [34.6866, 135.5259], KX = 111320 * cos((AT[0] * PI) / 180), KY = 111320;
 /** Where the model stands, in meters east and north of AT, on the same level yard. */
-export const SPOT = [-40, 20];
+export const SPOT = [-25, 0];
 const STONE = "ashlar #8d8575", CAP = "stone #857e6f", TOP = "earth #77734f";
 
 /** Every face of the walls, as { kind, ring } with corners in meters: east, north, and above the sea. */
@@ -39,7 +39,9 @@ export function face(s, m, ring, base = 0) {
   for (const [a, b, c] of ShapeUtils.triangulateShape(flat, [])) { const t = [ring[a], ring[b], ring[c]]; if (dot(cross(sub(t[1], t[0]), sub(t[2], t[0])), n) < 0) t.reverse(); s.tri(m, ...t.map(at)); }
 }
 /** Turrets and gates that stand on the edge of a wall, as [map id, latitude, longitude]. The ground is low there, so they are part of this model. */
-export const TURRETS = [["w48123162", 34.68566, 135.5229], ["w48123165", 34.68413, 135.52416], ["w48229768", 34.68434, 135.528], ["w360013203", 34.68795, 135.52151], ["w48123164", 34.68514, 135.52326], ["w48123163", 34.68508, 135.52305], ["w303446402", 34.68862, 135.52818]];
+export const TURRETS = [["w48123162", 34.68566, 135.5229], ["w48123165", 34.68413, 135.52416], ["w48229768", 34.68434, 135.528], ["w360013203", 34.68795, 135.52151], ["w48123164", 34.685118, 135.523453], ["w48123163", 34.68508, 135.52305], ["w303446402", 34.68862, 135.52818], ["w303446367", 34.68521, 135.5257]];
+/** Those with wooden walls, not white plaster. */
+const GATES = ["w48123163", "w303446402", "w303446367"];
 async function turrets() {
   const file = join(CACHE, "plateau-osaka-castle-turrets.json");
   if (existsSync(file)) return JSON.parse(readFileSync(file, "utf8"));
@@ -98,7 +100,7 @@ export async function walls(ground, base) {
       s.quad(STONE, at(u[1]), at(u[0]), at(u[3]), at(u[2])); s.quad(TOP, at(v[1]), at(v[0]), at(v[3]), at(v[2]));
     });
   }
-  for (const { faces } of await turrets()) for (const { kind, ring } of faces) { const n = unit(normal(ring)); if (Number.isFinite(n[0])) face(s, kind === "Roof" || abs(n[2]) > 0.3 ? "tile #666b6d" : "paint #e8e4d9", ring, base); }
+  for (const { held, faces } of await turrets()) for (const { kind, ring } of faces) { const n = unit(normal(ring)); if (Number.isFinite(n[0])) face(s, kind === "Roof" || abs(n[2]) > 0.3 ? "tile #666b6d" : GATES.includes(held[0]) ? "paint #5f544a" : "paint #e8e4d9", ring, base); }
   // The model's own spot is near the middle of all this, so no part is more than 500 m from it.
   for (const list of s.sets.values()) for (let i = 0; i < list.length; i += 3) { list[i] -= SPOT[0]; list[i + 2] += SPOT[1]; }
   return s;

@@ -45,8 +45,9 @@ export async function levels(scene, center) {
   const box = (r) => { const xs = r.map((p) => p[0]), ys = r.map((p) => p[1]); return [min(...xs), min(...ys), max(...xs), max(...ys)]; }, has = (b, p, e = 0) => p[0] >= b[0] - e && p[0] <= b[2] + e && p[1] >= b[1] - e && p[1] <= b[3] + e;
   // The moats are water on the map. Each has a level of its own.
   const moats = scene.water.map((r) => Array.from({ length: r.length / 2 }, (_, i) => [(r[i * 2] / 2 - dx) / k, r[i * 2 + 1] / 2 - dy])).map((ring) => ({ ring, box: box(ring) })).filter(({ box: b }) => b[0] > -560 && b[2] < 480 && b[1] > -460 && b[3] < 480 && (b[2] - b[0] > 150 || b[3] - b[1] > 150)).map((m) => {
+    // The survey leaves the water itself out, and what it has inside the outline is mostly banks. So the lowest spots are nearest to the water.
     const seen = []; for (let x = m.box[0]; x < m.box[2]; x += 6) for (let y = m.box[1]; y < m.box[3]; y += 6) if (inside([x, y], m.ring)) { const v = bare([x, y]); if (v !== null) seen.push(v); }
-    return { ...m, level: seen.sort((a, b) => a - b)[seen.length >> 1] };
+    return { ...m, level: seen.sort((a, b) => a - b)[floor(seen.length * 0.05)] };
   });
   const faces = (await facesOf()).map((f) => ({ ...f, box: box(f.ring), low: min(...f.ring.map((p) => p[2])), high: max(...f.ring.map((p) => p[2])) })), floors = faces.filter((f) => f.kind !== "Wall");
   /** The top of the masonry at a spot, or null outside it. Slopes, such as ramps, are read off their plane. */
@@ -100,6 +101,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const n of chosen) { squares.push(n - square); square = n; const c = n % across, r = floor(n / across); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const v = i || j ? whole(at(c * N + i, r * N + j)) : whole(up[n]); fine.push(v - before); before = v; } }
   before = 0;
   scene.hills = { half, across, low, steps: up.map((v) => { const n = whole(v), s = n - before; before = n; return s; }), fine: { across: N, squares, steps: fine } };
+  // Gokuraku-bashi, the bridge over the north of the inner moat. The map raised only its first half, so it ran into the water.
+  const [bank, gate] = [[78, 280.7], [54.5, 230.5]], spot = ([x, y]) => [x * k + dx, y + dy].map((v) => round(v * 2)), bridge = scene.decks.find((d) => hypot(d[1] - spot(bank)[0], d[2] - spot(bank)[1]) < 6);
+  if (!bridge) throw new Error("The map has no Gokuraku-bashi any more.");
+  bridge.splice(1, Infinity, ...[bank, bank.map((v, i) => (v + gate[i]) / 2), gate].flatMap((p, i) => { const [z0, z1] = [level(bank), level(gate)]; return [...spot(p), round((z0 + ((z1 - z0) * i) / 2 + 0.15 - low) * 20) / 10]; }));
   finerOf(scene.hills, up);
   // The photo shows crowns over the edges of the walls, and a tree planted there would grow out of the stones. Those trees go.
   const woods = join(PLACE, "trees.bin"), b = readFileSync(woods), trees = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), left = [], around = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]];
