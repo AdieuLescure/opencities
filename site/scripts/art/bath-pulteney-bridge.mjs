@@ -45,6 +45,13 @@ await bath((d) => {
   k.pane(M.block, side([WEST, NORTH.river], [WEST, SOUTH.river]), 0, NORTH.river - SOUTH.river, LOW, ROAD - 0.3, 0); k.pane(M.block, side([EAST, SOUTH.river], [EAST, NORTH.river]), 0, NORTH.river - SOUTH.river, LOW, ROAD - 0.3, 0);
   // The street, with pavements along the shops.
   k.lid(M.pave, [[WEST, SOUTH.river], [EAST, SOUTH.river], [EAST, NORTH.river], [WEST, NORTH.river]], ROAD - 0.28);
+  // The map's road is 6 m wide and turns a little on its way over. It lies 25.7 m above the sea in the west and 25.5 m in the east.
+  const road = (u) => mix(-3.6, -4.1, (u + 22.3) / 40.1), high = (u) => mix(25.77, 25.57, (u + 22.3) / 40.1);
+  for (const [w, face] of [[-1, SOUTH.street], [1, NORTH.street]]) {
+    const a = -21.6, b = 17.8, [p, q] = [a, b].map((u) => road(u) + 3 * w);
+    d.face(M.pave, [0, 1, 0], up(a, p, high(a)), up(b, q, high(b)), up(b, face, high(b)), up(a, face, high(a)));
+    d.face(M.trim, [0, 0, w], up(a, p, high(a)), up(b, q, high(b)), up(b, q, high(b) - 0.2), up(a, p, high(a) - 0.2));
+  }
 
   // ---------- A row of shop fronts along the street ----------
   const shops = (f, list, top, first) => {
@@ -121,7 +128,7 @@ await bath((d) => {
   }
 }, {
   id: "pulteney-bridge", name: "Pulteney Bridge", at: spot, turn, zero: ROAD - 0.2, building: "w369771678",
-  road: { height: round((ROAD - 11.9) * 10) / 10, width: 11, ends: [place([WEST - 1, -3.8]), place([EAST + 1, -3.8])], along: [[-36, 25.9], [-24, 25.7], [-8, 25.6], [8, 25.5], [30, 25.5]].map(([u, z]) => [...place([u, -3.8]), round((z - 11.9) * 10) / 10]) },
+  road: { height: round((ROAD - 11.9) * 10) / 10, width: 11, across: 11, ends: [place([WEST - 1, -3.8]), place([EAST + 1, -3.8])], along: [[-36, 25.9], [-24, 25.7], [-8, 25.6], [8, 25.5], [30, 25.5]].map(([u, z]) => [...place([u, -3.8]), round((z - 11.9) * 10) / 10]) },
   replaces: ["w50600953", "w373843938", "w373843934", "w373843920", "w373843887", "w373843889", "w373843912", "w373843904", "w373843918", "w373843913", "w50600955", "w373843930", "w1486711459"],
   notes: "Plan and heights are from the Environment Agency's laser scan. The arches, the piers and the front to the weir follow Robert Adam's drawings and a photo of about 1900. The windows, the shop fronts and the rooms on the north side are estimated.",
 });

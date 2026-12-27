@@ -164,6 +164,7 @@ export function checkModel(m, file, { center, reach, outlines, low = 0 }) {
   const high = (h) => h > low && h <= low + 200;
   if (m.open !== undefined && m.open !== true) bad.push('"open" must be true, or left out');
   if (m.road !== undefined && !(high(m.road?.height) && m.road.width > 0 && m.road.width <= 100 && Array.isArray(m.road.ends) && m.road.ends.length === 2 && m.road.ends.every(spot))) say(`"road" needs a height from ${low} to ${low + 200} m, a width and two ends`);
+  if (m.road?.across !== undefined && !(m.road.along && m.road.across >= m.road.width && m.road.across <= 100)) say('"road" needs "along" for "across", which is at least its "width" and at most 100 m');
   if (m.road?.along !== undefined && !(Array.isArray(m.road.along) && m.road.along.length > 1 && m.road.along.length <= 200 && m.road.along.every((q) => Array.isArray(q) && q.length === 3 && spot(q.slice(0, 2)) && high(q[2])))) say(`"road" needs "along" as a list of [latitude, longitude, height], with heights from ${low} to ${low + 200} m`);
   if (!Array.isArray(m.corners) || m.corners.length < 9 || m.corners.length % 3 || !m.corners.every(Number.isInteger)) return [...bad, "\"corners\" must be whole decimeters, three for each corner"];
   if (!Array.isArray(m.faces) || !m.faces.length) return [...bad, "needs \"faces\""];

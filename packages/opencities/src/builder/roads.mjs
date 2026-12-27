@@ -312,7 +312,9 @@ export function layOut({ V, h, lines, flat, here }, { wet, h: edge, clip, simpli
       if (!l.bridge) banks.push(decks.length);
       if (l.surfaceKind) deckPaths[decks.length] = l.surfaceKind;
       if (l.one && l.width >= BUSY) oneWay.decks.push(decks.length);
-      decks.push([Math.round(l.width * 2) / 2, ...thin(path, V, h, here).flatMap((v) => [...half(v), n1(h[v] * 2)])]);
+      // Between the houses of a bridge such as Pulteney Bridge, the road reaches under them, so its low walls don't stand in front.
+      const spans = path.map((v) => held(V[v].x, V[v].y) || {}), across = l.bridge && spans.every((s) => s.across) ? spans[0].across : l.width;
+      decks.push([Math.round(across * 2) / 2, ...thin(path, V, h, here).flatMap((v) => [...half(v), n1(h[v] * 2)])]);
     });
   }
   // Posts under the middle of a bridge, wherever they wouldn't stand on another road.
