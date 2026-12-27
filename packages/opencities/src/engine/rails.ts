@@ -8,6 +8,8 @@ import { timeline, type Way } from "./timetable.ts";
 export type Coach = { long: number; paint: [string, string, string, string]; low?: string; doors?: string; front?: string; nose?: number; look?: "loco" | "wagon" };
 /** The railways of a place, in `rails.json`. Lines are [east, north, up] for each point, in decimeters from the place's center and its zero height, each written as the change from the point before. */
 export type Rails = {
+  /** OpenStreetMap way and [east, north, station flag] in meters. */
+  gondolas?: { id: number; points: [number, number, 0 | 1][] }[];
   /** The command that made the file, which may write it again. One that a script of its own made has none. */
   made?: string;
   /** Seconds after which the timetable repeats. */
@@ -224,12 +226,15 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
     return out.set(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, a.z + (b.z - a.z) * t);
   };
   const fore = new THREE.Vector3(), aft = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), z = new THREE.Vector3(), x = new THREE.Vector3(), y = new THREE.Vector3(), matrix = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
+  const lifts = data.gondolas?.length ? (await import("./gondolas.ts")).gondolas(data.gondolas, ground) : null;
+  if (lifts) { group.add(lifts.group); disposable.push(lifts); }
   let clock = 0, crossings: Crossing[] = [];
   /** The stretch of each way that trains take up now, with the 90 m in front of them, in meters along its line. */
   const busy: [from: number, to: number][][] = ways.map(() => []);
   /** Where the trains are, by their names, with their middle cars' spots. */
   const seen: { name: string; x: number; y: number; z: number; heading: number }[] = [];
   const place = () => {
+    lifts?.move(clock);
     const next: Record<string, number> = {};
     seen.length = 0;
     for (const b of busy) b.length = 0;
@@ -263,7 +268,10 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
     /** Seconds since the timetable began. Films set it, so each take shows the same trains. */
     clock: (to?: number) => { if (to !== undefined) { clock = to; place(); } return clock; },
     /** Leaves out what is too small to see from far away. */
-    follow(distance: number) { posts.visible = wire.visible = distance < 1600; },
+    follow(distance: number) {
+      posts.visible = wire.visible = distance < 1600;
+      if (lifts) lifts.group.visible = distance < 2600;
+    },
     dispose() { group.removeFromParent(); for (const d of disposable) d.dispose(); },
   };
 }
