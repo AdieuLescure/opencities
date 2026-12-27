@@ -71,44 +71,11 @@
     "rise": -0.12
   },
   "landmarks": [
-    {
-      "id": "n12466188801",
-      "name": "Wat Klang",
-      "wikidata": "Q13020629",
-      "names": {
-        "de": "Wat Klang",
-        "th": "วัดกลาง"
-      }
-    },
-    {
-      "id": "w1444649565",
-      "name": "Chao Pho Somphamit Shrine",
-      "names": {
-        "th": "ศาลเจ้าพ่อโสมพะมิตร"
-      }
-    },
-    {
-      "id": "w546444754",
-      "name": "Wat Tai Pho Kham",
-      "names": {
-        "th": "วัดใต้โพธิ์ค้ำ"
-      }
-    },
-    {
-      "id": "w1532728389",
-      "name": "Kalasin Museum",
-      "names": {
-        "th": "พิพิธภัณฑ์ของดีเมืองกาฬสินธุ์"
-      }
-    },
-    {
-      "id": "w822802208",
-      "name": "Wat Prachaniyom",
-      "wikidata": "Q16004327",
-      "names": {
-        "th": "วัดประชานิยม"
-      }
-    }
+    {"id":"n12466188801","name":"Wat Klang","wikidata":"Q13020629","names":{"de":"Wat Klang","th":"วัดกลาง"}},
+    {"id":"w1444649565","name":"Chao Pho Somphamit Shrine","names":{"th":"ศาลเจ้าพ่อโสมพะมิตร"}},
+    {"id":"w546444754","name":"Wat Tai Pho Kham","names":{"th":"วัดใต้โพธิ์ค้ำ"}},
+    {"id":"w1532728389","name":"Kalasin Museum","names":{"th":"พิพิธภัณฑ์ของดีเมืองกาฬสินธุ์"}},
+    {"id":"w822802208","name":"Wat Prachaniyom","wikidata":"Q16004327","names":{"th":"วัดประชานิยม"}}
   ],
   "sources": [
     {
