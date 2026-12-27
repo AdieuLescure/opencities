@@ -1,5 +1,6 @@
 // Draws the landmarks of Phrae as light 3D models. Run: node site/scripts/art/phrae.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each model's notes.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/phrae/", import.meta.url), out = new URL("buildings/", place);
@@ -70,7 +71,6 @@ function axis(m, c, turn) {
   };
   return a;
 }
-const pick = (list, r) => list[Math.floor(r() * list.length)];
 
 /** A hall with its long side along the axis and roofs that step down toward both ends. */
 function hall(a, { half, w, wall, steps, base, tile, trim, horn, white, front, door, pillars }) {
@@ -82,14 +82,9 @@ function hall(a, { half, w, wall, steps, base, tile, trim, horn, white, front, d
 }
 const m0 = (a, u, v) => a.m.circle(a.at(u, v).slice(0, 2), 0.38, 8);
 
-const LEAF = ["#5c7c39", "#66873f", "#547334", "#6f9147"], chances = chance(29);
-/** A larger tree, made of two rounded steps. */
-const shade = (m, c, k) => { const t = m.circle(c, 0.25, 4), color = pick(LEAF, chances); m.solid(t, -1, t, k, "#5b4a35"); m.solid(m.circle(c, k * 0.75, 7), k * 0.8, m.circle(c, k, 7), k * 1.4, color); m.solid(m.circle(c, k, 7), k * 1.4, m.circle(c, k * 0.45, 7), k * 2.2, color); };
-/** Rounded shapes along an axis, from [height, middle along, middle across, half length, half width] rings. */
-const round = (m, a, rings, color, n = 14) => { const ring = ([, u, v, ru, rv]) => Array.from({ length: n }, (_, i) => a.at(u + ru * cos((i * 2 * PI) / n), v + rv * sin((i * 2 * PI) / n)).slice(0, 2)); for (let i = 0; i + 1 < rings.length; i++) m.solid(ring(rings[i]), rings[i][0], ring(rings[i + 1]), rings[i + 1][0], color); };
-const a4 = (deg) => (-deg * PI) / 180, spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
+const spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
 
-const BRICK = "#9a5c42", OLD = "#87503a", PALE = "#c9b79a", GREY = "#8f8a82", sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
+const sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
 /** Four sides of a square, each as an axis that points away from the middle. */
 const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2));
 
@@ -170,20 +165,13 @@ const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2))
   m.save("w1491381436", "Wat Luang", "The outlines are OpenStreetMap's. The terrace, which is wider than the outline, the chedi's steps, its height of about 15 m, the hall, about 11 m, and the colors are estimated from the open photos วัดหลวง.jpg, วัดหลวง..jpg, 4.วัดหลวง.JPG, วัดหลวง....jpg and Wat luang pagoda.jpg on Wikimedia Commons.", ["w1230420579"]);
 }
 
-// Wat Phra That Chom Chaeng: the golden chedi and the standing Buddha beside it.
+// Wat Phra That Chom Chaeng: the golden chedi, and the plain base of the standing Buddha beside it. The statue has no known date, so it isn't drawn.
 {
   const m = model([18.076155, 100.192283]), T = rad(-25);
   tower(m, [0, 0], 4, T, [[-3, sq(7.2), DEEP], [1, sq(7.1), GOLD], [2.6, sq(6.9), "#e3a92a"], [4.2, sq(6.8), GOLD], [4.6, sq(7), BRIGHT], [5.4, sq(7), DEEP], [5.6, sq(6.2), GOLD], [6.6, sq(6.1), BRIGHT], [7, sq(6.3), DEEP], [7.4, sq(5), DEEP], [7.41, sq(5), DEEP]]);
   const R = []; for (let i = 0; i < 9; i++) { const z = 7.2 + i * 1.5, r = 5.5 - i * 0.47; R.push([z, r, GOLD], [z + 1.05, r - 0.1, DEEP], [z + 1.2, r + 0.1, BRIGHT]); }
   tower(m, [0, 0], 8, 0, [...R, [20.7, 1.3, GOLD], [21.4, 1.1, DEEP], [21.6, 1.2, BRIGHT], [22.2, 0.9, DEEP], [22.4, 0.95, GOLD], [25.4, 0.3, BRIGHT], [25.7, 0.14, GOLD], [29, 0.04, GOLD], [29.01, 0.04, GOLD]]);
   for (const s of sides(m, [0, 0], T)) for (const v of [-5.2, 5.2]) { const p = spot2(s, 5.6, v); tower(m, p, 4, T, [[5.4, 0.8, GOLD], [7.6, 0.7, BRIGHT], [8.4, 0.05, GOLD], [8.41, 0.05, GOLD]]); }
-  // The Buddha: one hand raised, a gold robe over a white body, under a parasol.
-  const c = [5.6, -11], b = axis(m, c, rad(-65)), SKIN = "#eeebe4", ROBE = "#dba53a", FOLD = "#b9832a";
-  b.box(-1.8, 1.8, -2.2, 2.2, -3, 1.2, "#b98a3a"); 
-  round(m, b, [[1.2, 0, 0, 1.15, 1.6], [2, 0, 0, 1, 1.35], [4.8, 0, 0, 1, 1.4], [6.6, 0, 0, 0.95, 1.3], [8.4, 0, 0, 1.05, 1.55], [9.6, 0, 0, 0.95, 1.75]], ROBE); round(m, b, [[9.6, 0, 0, 0.95, 1.75], [10.2, 0, 0, 0.65, 1.2], [10.5, 0.05, 0, 0.4, 0.45], [10.9, 0.05, 0, 0.4, 0.42]], SKIN);
-  round(m, b, [[10.8, 0.1, 0, 0.45, 0.45], [11.2, 0.12, 0, 0.68, 0.62], [12, 0.1, 0, 0.7, 0.66], [12.5, 0, 0, 0.55, 0.52]], SKIN); round(m, b, [[12.05, -0.05, 0, 0.74, 0.72], [12.6, -0.05, 0, 0.6, 0.58], [12.9, -0.05, 0, 0.3, 0.3], [13.3, -0.05, 0, 0.08, 0.08]], "#2f2c2b");
-  for (const v of [-0.5, 0, 0.5]) b.box(1, 1.12, v - 0.06, v + 0.06, 2, 7.6, FOLD); 
-  round(m, b, [[4.9, 0.1, -1.75, 0.28, 0.22], [5.6, 0.1, -1.75, 0.35, 0.28], [9.5, 0, -1.6, 0.45, 0.4]], SKIN, 8); round(m, b, [[7, 0.2, 1.7, 0.5, 0.45], [9.5, 0, 1.55, 0.45, 0.42]], ROBE, 8); round(m, b, [[7, 0.5, 1.6, 0.5, 0.35], [7.6, 1, 1.4, 0.4, 0.3], [8.7, 1.15, 1.15, 0.3, 0.3], [9.4, 1.2, 1.1, 0.12, 0.28]], SKIN, 8);
-  b.box(-1.6, -1.4, -0.1, 0.1, 1, 13.8, DEEP); tower(m, spot2(b, -0.4, 0), 14, 0, [[13.4, 2, "#5a3a22"], [14.1, 2.05, DEEP], [14.4, 1.9, "#4a3524"], [15.2, 0.2, GOLD], [15.7, 0.05, GOLD], [15.71, 0.05, GOLD]]);
-  m.save("w1491381433", "Wat Phra That Chom Chaeng", "The chedi's outline and height of 29 m are OpenStreetMap's. Its steps, the standing Buddha, about 13 m, and the colors are estimated from the open photos พระยืนวัดจอมแจ้ง.JPG, Stupa of Wat Phra That Chom Jang. DSCF6144.JPG and DSCF6145.JPG on Wikimedia Commons. The Buddha stands on a small outline from Overture beside the chedi, and that place is a guess.");
+  { const b = axis(m, [5.6, -11], rad(-65)); b.box(-1.8, 1.8, -2.2, 2.2, -3, 1.2, "#b98a3a"); }
+  m.save("w1491381433", "Wat Phra That Chom Chaeng", "The chedi's outline and height of 29 m are OpenStreetMap's. Its steps and the colors are estimated from the open photos พระยืนวัดจอมแจ้ง.JPG, Stupa of Wat Phra That Chom Jang. DSCF6144.JPG and DSCF6145.JPG on Wikimedia Commons. The base beside the chedi is on a small outline from Overture, and that place is a guess. The standing Buddha on it is left out, because no page was found that says how old it is.");
 }
