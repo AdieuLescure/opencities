@@ -375,7 +375,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       if (stop.at) void fly(stop);
       return;
     }
-    if (strolling.current) void c.visit(to.at); else c.point(to.name, to.at, to.kind === "shop" ? 260 : 420);
+    if (strolling.current) void c.visit(to.at, to.kind === "shop"); else c.point(to.name, to.at, to.kind === "shop" ? 260 : 420);
     // Moving the map closes what was open, so this counts from here.
     const turn = ++seek.current;
     if (to.kind === "shop") void c.shop(to.name, to.at).then((card) => { if (seek.current === turn) setFound(card); }, () => {});

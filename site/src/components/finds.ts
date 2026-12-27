@@ -59,7 +59,8 @@ export function useFinds(query: string, places: Listed[], place: Listed, here: H
       if (shops?.of === place.id) add(shops.list, 4, (s) => ({ key: `shop ${s.name} ${s.kind}`, name: s.name, note: t(KINDS.includes(s.kind) ? (`shop.kind.${s.kind}` as Key) : "shop.kind.other"), target: { place: place.id, kind: "shop", name: s.name, at: closest(s.spots, at) } }), (s) => shown.has(plain(s.name)));
       return groups;
     };
-    const sure = look(false).flatMap((g) => g.rows);
+    // A name typed in full comes first, whatever it belongs to.
+    const whole = (f: Find) => Number(plain(f.name) !== q), sure = look(false).flatMap((g) => g.rows).sort((a, b) => whole(a) - whole(b));
     if (sure.length) { const { found, exact } = find(landmarks, q); return { sure, maybe: exact ? [] : found.slice(0, 2).map((s): Find => ({ key: `${s.place.id} ${s.id}`, name: s.name, note: fullName(s.place), target: { place: s.place.id, kind: "page", id: s.id, name: s.name } })) }; }
     return { sure, maybe: look(true).flatMap((g) => g.rows).slice(0, 6) };
   }, [q, here, place, stops, landmarks, streets, shops, t, language]);

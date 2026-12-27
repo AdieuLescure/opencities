@@ -1508,9 +1508,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       const [e, n] = flat([lat, lon]);
       person?.meet(id, avatar, { ...how, x: e / 2, y: y - zeroOf(data.hills, place), z: -n / 2 }, car, name);
     },
-    /** Puts the person on the street nearest to a spot. */
-    async visit(at: [lat: number, lon: number]) {
+    /** Puts the person on the street nearest to a spot, and turns them toward it if asked. */
+    async visit(at: [lat: number, lon: number], look = false) {
       const [x, y] = flat(at), done = await person?.go(x / 2, -y / 2);
+      if (done && look) person?.face(x / 2, -y / 2);
       wake();
       return Boolean(done);
     },

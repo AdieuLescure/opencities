@@ -282,6 +282,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       return new Promise<boolean>((end) => { trip = { look, end, last: false, long: 0 }; say(); });
     },
     /** Goes to a spot in the air and hovers there. */
+    /** Turns whoever is on foot toward a spot. */
+    face(x: number, z: number) { if (!driving && !roam && !aboard && Math.hypot(x - at.x, z - at.z) > 1) { yaw = Math.atan2(at.x - x, at.z - z); turn = yaw + Math.PI; drive.set(0, turn); } },
     async soar(to: { x: number; z: number; high: number; facing: number }) { if (roam || aboard || !await go(to.x, to.z, true)) return false; aloft(to.high, to.facing); return true; },
     /** Where the person looks: 0 is north, and it grows toward the west. */
     facing: () => yaw,
