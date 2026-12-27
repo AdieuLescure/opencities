@@ -51,21 +51,21 @@
   "added": "2026-12-26",
   "view": {
     "at": [
-      16.446394,
-      101.1531
+      16.420476,
+      101.154637
     ],
     "facing": 95,
-    "distance": 150,
-    "rise": 0.24,
+    "distance": 120,
+    "rise": 0.3,
     "lookUp": 8
   },
   "walk": {
     "at": [
-      16.44645,
-      101.15258
+      16.42052,
+      101.15428
     ],
     "facing": 95,
-    "rise": -0.12
+    "rise": 0.1
   },
   "landmarks": [
     {"id":"w1340993941","name":"Phra Phuttha Maha Thammaracha"},
