@@ -10,7 +10,8 @@ import { roofedIn } from "./records.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
-import { shapeFrom, withShape } from "../engine/tree-shapes.mjs";
+import { PALM, shapeFrom, withShape } from "../engine/tree-shapes.mjs";
+import { palmsIn } from "./records.mjs";
 import { overpass } from "./net.mjs";
 import { arcadeRows, arcadesOf } from "./arcades.mjs";
 import { isUndrawn } from "./undrawn.mjs";
@@ -591,6 +592,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (kind !== "park") spread(green, 22, 9, 9000);
   }
   const list = new Int16Array(trees.length * 3);
+  const palms = palmsIn(center);
+  if (palms) trees = trees.map(([x, y, t, shape], i) => { const q = p.from([x, y]); return [x, y, t, shape || (roll(i, 9) < palms(q.lat, q.lon) ? PALM : shape)]; });
   trees.forEach(([x, y, t, shape], i) => list.set([x, y, withShape(Math.round(t * 10), shape)], i * 3));
 
   const flat = (rings) => rings.map((r) => r.flat()), sand = sandIn(map.ground, p, h);
