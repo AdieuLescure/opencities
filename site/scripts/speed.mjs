@@ -2,6 +2,7 @@
 //   node site/scripts/speed.mjs fr/paris gb/london      as a phone with a slow processor
 //   SLOW=1 node site/scripts/speed.mjs fr/paris         and on a phone connection, 9 megabits a second
 //   DESKTOP=1 node site/scripts/speed.mjs fr/paris      as this computer
+//   FIRST=1 node site/scripts/speed.mjs fr/paris        as someone's first visit, when the graphics chip knows none of the shaders yet
 // One page at a time, so the numbers are fair. Compare two versions on the same computer, never two computers.
 import { chromium } from "playwright-core";
 
@@ -9,6 +10,17 @@ import { chromium } from "playwright-core";
 const MOST = { "opens ms": 2000, "longest freeze ms": 200, "shapes MB": 250, "page MB": 150, "data to open MB": 2.5 };
 const site = process.env.SITE ?? "http://localhost:3517", desktop = Boolean(process.env.DESKTOP), rows = [];
 const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
+/** A computer remembers every shader it has prepared, also for a new browser. This puts a number into each one that nobody used before, without changing what it draws. */
+function newShaders(n) {
+  const GL = WebGL2RenderingContext.prototype, old = GL.shaderSource;
+  window.newShaders = 0;
+  GL.shaderSource = function (shader, code) {
+    const line = this.getShaderParameter(shader, this.SHADER_TYPE) === this.FRAGMENT_SHADER ? `if (gl_FragCoord.x < -${n}.0) return;` : `if (gl_VertexID < -${n}) return;`;
+    const next = code.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, (start) => `${start} ${line}`);
+    if (next !== code) window.newShaders++;
+    return old.call(this, shader, next);
+  };
+}
 for (const place of process.argv.slice(2)) {
   const context = await browser.newContext(desktop ? { viewport: { width: 1200, height: 750 } } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage(), wire = await context.newCDPSession(page), names = new Map();
@@ -17,6 +29,7 @@ for (const place of process.argv.slice(2)) {
   await wire.send("Network.enable");
   wire.on("Network.responseReceived", (e) => names.set(e.requestId, e.response.url));
   wire.on("Network.loadingFinished", (e) => { if (/\/places\/.*\.json/.test(names.get(e.requestId) ?? "") && !names.get(e.requestId).endsWith("index.json")) bytes += e.encodedDataLength; });
+  if (process.env.FIRST) await page.addInitScript(newShaders, 1000 + Math.floor(Math.random() * 9e6));
   await page.addInitScript(() => {
     const m = (window.measured = { buffers: 0, triangles: 0, draws: 0, tasks: [] }), GL = WebGL2RenderingContext.prototype, sizes = new WeakMap(), bound = {};
     new PerformanceObserver((l) => l.getEntries().forEach((e) => m.tasks.push([e.startTime, e.duration]))).observe({ type: "longtask", buffered: true });
