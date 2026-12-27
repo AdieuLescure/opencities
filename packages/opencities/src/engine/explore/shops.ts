@@ -161,7 +161,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     }
     glass.attributes.position.needsUpdate = true; glass.attributes.aAt.needsUpdate = true;
   };
-  const fronts = frontsOf(scene, world, roads, uniforms, small, shown, taken, colorOf, (k) => open[k * stride], (k, fits) => plain(k, !fits));
+  const fronts = frontsOf(scene, world, roads, uniforms, small, shown, taken, colorOf, plates, (k) => open[k * stride], (k, fits) => plain(k, !fits));
   let lastX = Infinity, lastZ = 0, wanted: Sign[] = [], todo: Shop[] = [], fresh = false;
   let lastWalls: Solid[] | undefined, mounted = new Set<Solid>();
 

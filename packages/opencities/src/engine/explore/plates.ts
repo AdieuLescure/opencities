@@ -2,8 +2,8 @@ import * as THREE from "three";
 import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
 import type { Style } from "./plate-styles.ts";
-import type { Roads } from "./roads.ts";
 import { reach } from "./fronts.ts";
+import type { Roads } from "./roads.ts";
 import { signFragment, signVertex } from "./shops.ts";
 
 type Road = [width: number, ...line: number[]];
