@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import city, { cherries } from "../../../packages/opencities/src/builder/cities/us-washington.mjs";
 import { boxOf, insideOf, project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { shapeTrees } from "../../../packages/opencities/src/builder/tree-shapes.mjs";
-import { SHAPES, shapeIn, tallOf, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
+import { SHAPES, shapeIn, tallOf, USUAL, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 
 const folder = new URL("../../../places/us/washington/", import.meta.url), read = (f) => readFileSync(new URL(f, folder));
 const place = JSON.parse(read("place.json")), scene = JSON.parse(read("scene.json")), p = project(place.center), reach = scene.reach * 2, bytes = read("trees.bin");
@@ -25,8 +25,8 @@ for (const { at: [x, y] } of blossom) groves.put([x - 8, y - 8, x + 8, y + 8], [
 const kept = [];
 for (let i = 0; i < before.length; i += 3) if (tallOf(before[i + 2]) > 150 || !groves.at([before[i], before[i + 1]]).some(([x, y]) => Math.hypot(x - before[i], y - before[i + 1]) <= 8)) kept.push(before[i], before[i + 1], before[i + 2]);
 const drawn = Int16Array.from(kept);
-const take = ([x, y]) => taken.put([x - 8, y - 8, x + 8, y + 8], [x, y]);
-for (let i = 0; i < drawn.length; i += 3) take([drawn[i], drawn[i + 1]]);
+const take = ([x, y], i) => taken.put([x - 8, y - 8, x + 8, y + 8], [x, y, i]);
+for (let i = 0; i < drawn.length; i += 3) take([drawn[i], drawn[i + 1]], i);
 
 /** The spot itself, the curb when the drawn street covers it by up to 2.5 m, or null in the middle of a street. */
 const curb = (at) => {
@@ -55,7 +55,14 @@ const flowers = added.length / 3;
 for (let i = 0; i < added.length; i += 3) take([added[i], added[i + 1]]);
 // The ones nearest the center first, so the same tree wins each time.
 for (const t of list.sort((x, y) => Math.hypot(...x.at) - Math.hypot(...y.at))) {
-  if (taken.at(t.at).some(([x, y]) => Math.hypot(x - t.at[0], y - t.at[1]) <= 8)) { left.same++; continue; }
+  const same = taken.at(t.at).map(([x, y, i]) => [Math.hypot(x - t.at[0], y - t.at[1]), i]).filter(([away]) => away <= 8).sort((x, y) => x[0] - y[0])[0];
+  if (same) {
+    // A crown can lean a little further from its trunk than shapeTrees looks, so one without a kind gets it here.
+    const i = same[1];
+    if (i !== undefined && shapeIn(named[i + 2]) === USUAL) named[i + 2] = withShape(tallOf(named[i + 2]), t.shape);
+    left.same++;
+    continue;
+  }
   const at = curb(t.at);
   if (!at) { left.street++; continue; }
   if (solid.at(at).some((holds) => holds(at))) { left.solid++; continue; }
