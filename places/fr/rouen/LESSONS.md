@@ -24,3 +24,5 @@
 ## Tour
 
 - **A sight can be a point on the map.** OpenStreetMap holds the Aître Saint-Maclou as a node, and the galleries around its courtyard are a building without a name. The tour uses that building's id with the node's Wikidata number, so `npm run languages` finds its names, and `npm run ready` puts the name in `facts.json`.
+- **Measure from the forecourt at Rive-Droite.** The site spans the railway cutting. A ground sample at the middle of its footprint can put the entrance well above the square. Use the doors to set the reference level and measure the roof and the deck behind them from that level.
+- **The yellow cranes have different reaches.** The two portals are nearly 40 m apart along the quay. The tops of the jibs and the rotation axes are offset from the footprint centres. Read them separately in the point cloud and leave the passage through each portal open.

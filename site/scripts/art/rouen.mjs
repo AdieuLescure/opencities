@@ -20,13 +20,15 @@ export const beamFor = (s) => (m, a, b, w) => {
 
 // Keep the same GLB usable in standalone viewers. The map only reads a flag
 // for lit pictures. A glTF viewer also needs the picture as its emission map.
-export function portable(glb, name) {
+export function portable(glb, name, tile = "0561-6929") {
   const size = glb.readUInt32LE(12),
     json = JSON.parse(glb.subarray(20, 20 + size)),
     data = glb.subarray(20 + size);
   json.asset.copyright =
     name +
-    " by omartineau (CC BY 4.0), OpenCities, © OpenStreetMap contributors (ODbL), IGN LiDAR HD 0561-6929 (Licence Ouverte 2.0)";
+    " by omartineau (CC BY 4.0), OpenCities, © OpenStreetMap contributors (ODbL), IGN LiDAR HD " +
+    tile +
+    " (Licence Ouverte 2.0)";
   for (const material of json.materials)
     if (material.emissiveFactor) {
       material.emissiveTexture = material.pbrMetallicRoughness.baseColorTexture;

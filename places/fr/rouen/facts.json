@@ -1047,5 +1047,7 @@
 "r18986831":{"name":"Maison de Santé Les Sapins","use":"civic"},
 "r20065587":{"name":"Ancien bureau des finances","use":"apartments","wikidata":"Q2928373"},
 "r21167033":{"name":"Hôtel","use":"hotel"},
-"w64201735":{"name":"Aître Saint-Maclou","wikidata":"Q2876188"}
+"w64201735":{"name":"Aître Saint-Maclou","wikidata":"Q2876188"},
+"w78080433":{"name":"Grue Picasso est"},
+"w78080434":{"name":"Grue Picasso ouest"}
 }

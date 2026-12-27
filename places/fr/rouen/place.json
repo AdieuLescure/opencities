@@ -244,6 +244,18 @@
       "license": "Licence Ouverte 2.0",
       "url": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
       "used": "Roof profiles of Saint-Ouen, the Aître Saint-Maclou and Sainte-Jeanne-d’Arc, and heights of Bonsecours and the Archives tower"
+    },
+    {
+      "name": "IGN, LiDAR HD 0561-6930",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_ID_2024-12-20/LHD_FXX_0561_6930_PTS_LAMB93_IGN69.copc.laz",
+      "used": "Clock tower, roof and forecourt of Rouen Rive-Droite station"
+    },
+    {
+      "name": "IGN, LiDAR HD 0560-6929",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://data.geopf.fr/telechargement/download/LiDARHD-NUALID/NUALHD_1-0__LAZ_LAMB93_ID_2024-12-20/LHD_FXX_0560_6929_PTS_LAMB93_IGN69.copc.laz",
+      "used": "Heights, machinery and jib positions of both Picasso cranes"
     }
   ]
 }
