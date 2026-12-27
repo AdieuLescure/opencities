@@ -1,4 +1,4 @@
-// Draws Herborn's five landmarks and the church of St. Peter, and puts them on the map, each at its own height on the slope.
+// Draws Herborn's five landmarks, the church of St. Peter and the station, and puts them on the map, each at its own height on the slope.
 // Run with: node site/scripts/art/herborn.mjs places/de/herborn
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -19,6 +19,7 @@ const LIST = [
   { key: "hoheschule", script: "high-school", name: "Hohe Schule", building: "w145465801", notes: "Walls, roofs and heights are measured. The yard side is drawn by eye from a photo, and the windows of the street sides are estimated." },
   { key: "leonhardsturm", script: "tower", name: "Leonhardsturm", building: "w1005279367", notes: "Outline and heights are measured. The arch, its timber framing and the ivy are drawn by eye from a photo. The foot of the arch, behind a tree there, and the two sides it doesn't show are estimated." },
   { key: "petrus", script: "petrus", name: "Pfarrkirche St. Petrus", building: "w145793313", notes: "Walls, roofs and heights are measured. The windows and bell openings of the street side and the cross are drawn by eye from a photo. The other bell openings and the windows of the south wing are estimated. The relief on the round wall and the design of the round window are left out, because they are works of art." },
+  { key: "bahnhof", script: "station", name: "Bahnhof Herborn", building: "w195713667", notes: "Outline, walls and the heights of the roofs are measured. The curved gable, the pavilion, the turret's dome and the windows of the front are drawn by eye from a photo, because the survey leaves them out. The ends and the platform side are estimated. The colored panes of the great window are plain glass." },
 ];
 for (const { key, script, ...o } of LIST) {
   const file = join(out, `${script}.glb`), { at, ground: spots } = data[key], [x, y] = p.to({ lat: at[0], lon: at[1] }), up = (e, n) => ground([x + e * 2, y + n * 2]);
