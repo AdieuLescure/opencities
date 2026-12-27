@@ -1516,5 +1516,10 @@
 "r19126290":{"name":"City Center","height":20},
 "r19161599":{"name":"Renad Academy ECC- Under Construction","height":10.8,"use":"school"},
 "w43688092":{"name":"Souq Waqif","wikidata":"Q4117959"},
-"w1473564907":{"name":"Doha Tower","wikidata":"Q10413351"}
+"w1473564907":{"name":"Doha Tower","wikidata":"Q10413351"},
+"w769755406":{"name":"Museum of Islamic Art entrance bridge"},
+"w769768752":{"name":"Museum of Islamic Art footbridge"},
+"w769768754":{"name":"Museum of Islamic Art footbridge"},
+"w149997793":{"name":"Museum of Islamic Art Park"},
+"w149997794":{"name":"Museum of Islamic Art Parking Lot"}
 }
