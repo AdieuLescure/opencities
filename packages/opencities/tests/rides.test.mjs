@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
-import { GEAR, isGear, isRide, RIDES, SEATS, WAYS } from "../src/engine/explore/kit.ts";
+import { GEAR, isGear, isRide, RIDES, SEATS, SEEN } from "../src/engine/explore/kit.ts";
 import { gearOf } from "../src/engine/explore/gear/index.ts";
 import { poseOf } from "../src/engine/explore/gear/pose.ts";
 import { bike } from "../src/engine/explore/rides/bike.ts";
@@ -25,7 +25,7 @@ const triangles = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n += (m.
 
 test("every way to get around is on foot, a ride or flying gear, and only one of them", () => {
   // And the two that only skiing leads to.
-  assert.equal(new Set(WAYS).size, 1 + RIDES.length + GEAR.length + 2);
+  assert.equal(new Set(SEEN).size, 1 + RIDES.length + GEAR.length + 2);
   assert.ok(!isRide("walk") && !isGear("walk"));
   for (const r of RIDES) assert.ok(isRide(r) && !isGear(r), r);
   for (const g of GEAR) assert.ok(isGear(g) && !isRide(g), g);

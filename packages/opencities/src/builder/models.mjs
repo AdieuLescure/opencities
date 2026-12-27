@@ -43,8 +43,32 @@ export const heightsAlong = (models, p) => onLines(models, p, (n) => n.up);
 /** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. */
 export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to);
 
+/** The map's own path over a bridge that is closed to cars follows the line that a model measured, as wide as the model says, so people can walk all of it. It still starts and ends where the map has it, on the street. */
+export function overModels(ways, models, p) {
+  const flat = (q) => p.to(q).map((v) => v / 2), off = (a, b) => { const [x, y] = flat(a), [u, v] = flat(b); return Math.hypot(x - u, y - v); };
+  for (const { road } of models) if (road?.along) {
+    const line = road.along.map(([lat, lon]) => ({ lat, lon })), near = Math.max(12, road.width * 2);
+    ways = ways.map((w) => {
+      const own = w.geometry?.filter(Boolean) ?? [];
+      if (!w.tags.loose || own.length < 2) return w;
+      const [a, b] = [own[0], own.at(-1)], way = off(a, line[0]) > off(a, line.at(-1)) ? line.toReversed() : line;
+      return off(a, way[0]) > near || off(b, way.at(-1)) > near ? w : { ...w, nodes: undefined, geometry: [a, ...way, b], tags: { ...w.tags, across: road.width } };
+    });
+  }
+  return ways;
+}
+
 /** Whether a road is drawn. Tunnels aren't, except where a road runs through the towers of a contributed bridge. `known` comes from knownBridges. */
 export const isOpen = (way, known, p) => !way.tags.tunnel || (way.tags.tunnel === "building_passage" && known.some((b) => b.whole && way.geometry.every((q) => q && b.near(p.to(q).map((v) => v / 2)))));
+
+/** The houses of a row drawn as one model, each with its own map id, so each keeps its own page: how high it is, then its outline, all in decimeters. */
+function housesOf(m, center, foot) {
+  const c = cornersOf(m), [east, north] = spotOf(m, center), roofs = m.faces.flatMap(([, , ...f]) => Array.from({ length: f.length / 3 }, (_, i) => { const t = f.slice(i * 3, i * 3 + 3).map((k) => c[k]); return { at: [0, 2].map((j) => (t[0][j] + t[1][j] + t[2][j]) / 3), up: Math.max(...t.map((q) => q[1])) }; }));
+  return m.houses.map(({ building, outline }) => {
+    const ring = outline.map((at) => spotOf({ at }, center)), own = ring.map(([x, y]) => [x - east, y - north]), ups = roofs.filter((r) => inside(r.at, own)).map((r) => r.up);
+    return [building, foot + (ups.length ? Math.max(...ups) : Math.max(...c.map((q) => q[1]))), ...ring.flat().map(Math.round)];
+  });
+}
 
 /** A contributed model as the viewer draws it: counted from the map's center and standing on its ground. `ground` takes a point in half meters and gives meters. */
 export function placeModel(m, center, ground) {
@@ -61,5 +85,5 @@ function standing(m, center, ground) {
     const z = up <= low ? Math.min(foot + up, Math.round(10 * ground([px / 5, py / 5])) - 3) : foot + up;
     return [px, z, py].map((v, j) => { const d = v - last[j]; last[j] = v; return d; });
   });
-  return { name: m.id, id: m.building, ...(m.near && { near: [Math.round(east), Math.round(north)] }), ...((m.road || m.open) && { open: true }), ...(m.hollow && { hollow: true }), foot, corners, faces: m.faces };
+  return { name: m.id, id: m.building, ...(m.near && { near: [Math.round(east), Math.round(north)] }), ...((m.road || m.open) && { open: true }), ...(m.hollow && { hollow: true }), ...(m.houses && { houses: housesOf(m, center, foot) }), foot, corners, faces: m.faces };
 }
