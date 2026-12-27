@@ -6,7 +6,7 @@
 - **Some houses have their house number as their number of floors,** so a terrace had homes 40 floors tall. `cities/gb-nottingham.mjs` ignores more than six floors on a house. Two sheds of 30 m were probably 30 feet.
 - **A tower on a podium is one outline on the map.** The usual reader gave the whole outline either the tower's height or the podium's. The Queen's Medical Centre, the Victoria Centre and Nottingham One came out wrong that way. `roofs` in the same file compares what is drawn with the scan, and adds a section wherever the scan stands 6 m higher.
 - **A chimney is narrow,** so it disappears when small buildings are joined into blocks. `clay` with `keep` in the same file leaves chimneys alone.
-- **Not known from any source:** the seats under the roofs of the City Ground, the sizes of windows and sails, and the colors, which are read off photos. Buildings newer than the 2022 scan, such as those around Broad Marsh and the Waterside, have the map's floors or a typical height.
+- **Not known from any source:** the sizes of windows and sails, and the colors, which are read off photos. Buildings newer than the 2022 scan, such as those around Broad Marsh and the Waterside, have the map's floors or a typical height.
 - Kingston Court and Bentinck Court fall in a hole in the scan, so they have the map's floors.
 
 ## Building it again
@@ -24,3 +24,4 @@ node site/scripts/art/greens-windmill.mjs places/gb/nottingham
 ```
 
 The map file for `--extract` comes from https://slice.openstreetmap.us.
+- **Two landmarks are simple shapes.** The Council House's architect, T. C. Howitt, [died in 1968](https://en.wikipedia.org/wiki/Thomas_Cecil_Howitt), so its design is protected until the end of 2038, and the stands of the City Ground are modern.
