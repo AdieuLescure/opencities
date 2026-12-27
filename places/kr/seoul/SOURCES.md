@@ -36,6 +36,13 @@ The model replaces both outlines. The roof pitches, clock,
 window spacing and colors are estimates from a
 [side view](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_01_(cropped).jpg).
 
+The [King Sejong monument](https://www.openstreetmap.org/way/380883710)
+is represented by an original seated pictogram, not a copy of the sculpture.
+[Seoul Future Heritage](https://futureheritage.seoul.go.kr/futureHeritageMeet/futureHeritage/view.do?htNo=393)
+gives the southward orientation and the 6.2 m by 4.3 m figure on a 4.2 m
+pedestal. The stepped base and colors are estimates. The model replaces the
+[underground gallery](https://www.openstreetmap.org/way/380883714) block.
+
 ## Jetpack City
 
 MIT License
