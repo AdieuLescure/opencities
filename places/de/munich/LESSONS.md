@@ -8,12 +8,15 @@
 - **A height can be a guess in the survey too.** The files say where each roof height came from. Those with source 3000 are only supposed, so they are left out.
 - **The survey sees the base of a monument.** The statue of Bavaria is 8.9 m there, which is its pedestal, and the column of the Angel of Peace is missing. The surface model blurs thin tops: Saint Peter's is 73 m in it and 91 m in truth.
 - **Photos of 4,096 pixels were too heavy.** Three of them took 9.8 MB of the 10 MB a place may weigh. At 2,048 they take 4 MB.
+- **One mapped turret can hide a whole roof.** A building with sections on the map kept them, and the Residenz has a single one, so the palace was one flat block of 26 m. Now the map's sections stay only when they cover 40% of the building (`drawnWell`). 358 more buildings show their measured roofs.
 - **The center needs blocks.** 60,953 buildings are mapped here and 44,200 can be drawn, so 16,753 small unnamed houses are joined into 11,198 blocks.
+- **One downloaded map file answers everything.** `npm run trains`, `postboxes`, `one-way` and `tree-shapes` take `--extract` too, so they need no free map service.
 
 ## Landmarks
 
 - **Draw from the roof planes, turned to the building's own walls.** `site/scripts/art/munich.json` holds the survey's planes for five buildings, and `site/scripts/art/munich.mjs` adds fronts, windows and towers. The survey's grid points 1.9° east of north here, so take that off the angle.
 - **Look at who stands in front.** Saint Peter's was a gray box with a turquoise spire right in the opening view, so it became a model too.
+- **A building can be on the map twice.** Saint Peter's is there as a way and as a relation, and the second one stood in front of the model's aisles as gray blocks. The model's `replaces` takes it off.
 - **Building again takes the models off.** After `npm run new`, run `node site/scripts/art/munich.mjs FOLDER` once more.
 - **New buildings get simple sections.** Germany's exception for works in public places names painting, drawing, photography and film, not 3D models, and a design is protected for 70 years after its maker's death ([Wikimedia Commons' summary](https://commons.wikimedia.org/wiki/Commons:Copyright_rules_by_territory/Germany)). So the Olympic Tower, the Siegestor, which was rebuilt after the war, and the Angel of Peace are simple sections in `buildings/`. The tent roofs of the Olympic Park and BMW's buildings keep the shapes of the map and the survey. This is our careful reading, not legal advice.
 

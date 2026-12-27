@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { toGrid } from "../src/builder/bavaria.mjs";
-import { inPlanes, MUNICH, planeOf, readHouses, squaresIn } from "../src/builder/munich.mjs";
+import { drawnWell, inPlanes, MUNICH, planeOf, readHouses, squaresIn } from "../src/builder/munich.mjs";
 
 const list = (ring) => `<gml:exterior><gml:LinearRing><gml:posList srsDimension="3">${[...ring, ring[0]].flat().join(" ")}</gml:posList></gml:LinearRing></gml:exterior>`;
 const house = (id, { ground = 500, source = "1000", floor, roofs }) => `<bldg:Building gml:id="${id}"><gml:name>Haus</gml:name><gen:stringAttribute name="DatenquelleDachhoehe"> <gen:value>${source}</gen:value></gen:stringAttribute><gen:stringAttribute name="HoeheGrund"> <gen:value>${ground}</gen:value></gen:stringAttribute><bldg:boundedBy><bldg:GroundSurface gml:id="g">${list(floor)}</bldg:GroundSurface></bldg:boundedBy>${roofs.map((r) => `<bldg:boundedBy><bldg:RoofSurface gml:id="r"><gml:Polygon gml:id="p">${list(r)}</gml:Polygon></bldg:RoofSurface></bldg:boundedBy>`).join("")}</bldg:Building>`;
@@ -39,4 +39,10 @@ test("churches and large buildings in steps are drawn plane by plane, and plain 
 test("the squares of a box hold all of it", () => {
   const all = new Set(squaresIn(MUNICH).map(String));
   for (const lat of [MUNICH[0], MUNICH[2]]) for (const lon of [MUNICH[1], MUNICH[3]]) { const [e, n] = toGrid(lat, lon); assert.ok(all.has(`${Math.floor(e / 1000)},${Math.floor(n / 1000)}`)); }
+});
+
+test("one mapped turret doesn't hide the survey's roof of a whole palace", () => {
+  assert.equal(drawnWell([{ size: 90 }], 20_000), false);
+  assert.equal(drawnWell([{ size: 300 }, { size: 250 }], 1000), true);
+  assert.equal(drawnWell([], 1000), false);
 });

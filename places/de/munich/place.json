@@ -118,7 +118,7 @@
     "recorded": 43518,
     "floors": 194,
     "guessed": 488,
-    "sections": 72480,
+    "sections": 78617,
     "bridges": 513,
     "trees": 110000,
     "mappedTrees": 114786,
@@ -140,18 +140,104 @@
   },
   "walk": {
     "at": [
-      48.13692,
-      11.575
+      48.13712,
+      11.5756
     ],
-    "facing": 35,
-    "rise": -0.24
+    "facing": 348,
+    "rise": -0.3
   },
   "landmarks": [
-    {"id":"r147095","name":"New Town Hall","names":{"zh":"慕尼黑新市政厅","es":"Nuevo Ayuntamiento","fr":"Nouvel hôtel de ville de Munich","ja":"ミュンヘン新市庁舎","de":"Neues Rathaus","pt":"Neues Rathaus","it":"Municipio Nuovo","hi":"न्यू टाउन हॉल","pl":"Nowy Ratusz w Monachium","ru":"Новая ратуша в Мюнхене","he":"בית העירייה החדש של מינכן","fi":"Neues Rathaus","id":"Neues Rathaus","tr":"Münih Yeni Belediye Binası","vi":"Tòa thị chính Mới"}},
-    {"id":"w225698612","name":"Frauenkirche","names":{"zh":"圣母教堂","es":"Catedral de Nuestra Señora de Múnich","fr":"Cathédrale Notre-Dame de Munich","ja":"ミュンヘン聖母教会","de":"Frauenkirche, München","pt":"Frauenkirche","it":"Frauenkirche","ko":"프라우엔키르헤","pl":"Katedra Najświętszej Marii Panny w Monachium","ru":"Фрауэнкирхе в Мюнхене","he":"פראואנקירכה","fi":"Frauenkirche","ar":"كاتدرائية السيدة العذراء","id":"Frauenkirche","tr":"Münih Katedrali","vi":"Nhà thờ Đức Bà München","th":"โบสถ์แม่พระมิวนิก"}},
-    {"id":"r2144986","name":"Nymphenburg Palace","names":{"zh":"宁芬堡宫","es":"Palacio de Nymphenburg","fr":"Château Nymphenburg","ja":"ニンフェンブルク宮殿","de":"Schloss Nymphenburg","pt":"Palácio Nymphenburg","it":"Castello di Nymphenburg","ko":"님펜부르크궁","pl":"Pałac Nymphenburg","ru":"Нимфенбург","he":"ארמון נימפנבורג","fi":"Nymphenburgin linna","ar":"قصر نيمفينبورغ","id":"Nymphenburg Palace","tr":"Nymphenburg Sarayı","vi":"Lâu đài Nymphenburg","th":"พระราชวังนึมเฟนบูร์ก"}},
-    {"id":"w164084344","name":"Olympic Tower","names":{"zh":"奧林匹克塔","es":"Olympiaturm","fr":"Olympiaturm","de":"Olympiaturm","pt":"Olympiaturm","it":"Olympiaturm","pl":"Olympiaturm","ru":"Olympiaturm"}},
-    {"id":"w18961351","name":"Chinese Tower","names":{"zh":"中国宝塔","fr":"Tour chinoise de Munich","de":"Chinesischer Turm","it":"Torre Cinese"}}
+    {
+      "id": "r147095",
+      "name": "New Town Hall",
+      "names": {
+        "zh": "慕尼黑新市政厅",
+        "es": "Nuevo Ayuntamiento",
+        "fr": "Nouvel hôtel de ville de Munich",
+        "ja": "ミュンヘン新市庁舎",
+        "de": "Neues Rathaus",
+        "pt": "Neues Rathaus",
+        "it": "Municipio Nuovo",
+        "hi": "न्यू टाउन हॉल",
+        "pl": "Nowy Ratusz w Monachium",
+        "ru": "Новая ратуша в Мюнхене",
+        "he": "בית העירייה החדש של מינכן",
+        "fi": "Neues Rathaus",
+        "id": "Neues Rathaus",
+        "tr": "Münih Yeni Belediye Binası",
+        "vi": "Tòa thị chính Mới"
+      }
+    },
+    {
+      "id": "w225698612",
+      "name": "Frauenkirche",
+      "names": {
+        "zh": "圣母教堂",
+        "es": "Catedral de Nuestra Señora de Múnich",
+        "fr": "Cathédrale Notre-Dame de Munich",
+        "ja": "ミュンヘン聖母教会",
+        "de": "Frauenkirche, München",
+        "pt": "Frauenkirche",
+        "it": "Frauenkirche",
+        "ko": "프라우엔키르헤",
+        "pl": "Katedra Najświętszej Marii Panny w Monachium",
+        "ru": "Фрауэнкирхе в Мюнхене",
+        "he": "פראואנקירכה",
+        "fi": "Frauenkirche",
+        "ar": "كاتدرائية السيدة العذراء",
+        "id": "Frauenkirche",
+        "tr": "Münih Katedrali",
+        "vi": "Nhà thờ Đức Bà München",
+        "th": "โบสถ์แม่พระมิวนิก"
+      }
+    },
+    {
+      "id": "r2144986",
+      "name": "Nymphenburg Palace",
+      "names": {
+        "zh": "宁芬堡宫",
+        "es": "Palacio de Nymphenburg",
+        "fr": "Château Nymphenburg",
+        "ja": "ニンフェンブルク宮殿",
+        "de": "Schloss Nymphenburg",
+        "pt": "Palácio Nymphenburg",
+        "it": "Castello di Nymphenburg",
+        "ko": "님펜부르크궁",
+        "pl": "Pałac Nymphenburg",
+        "ru": "Нимфенбург",
+        "he": "ארמון נימפנבורג",
+        "fi": "Nymphenburgin linna",
+        "ar": "قصر نيمفينبورغ",
+        "id": "Nymphenburg Palace",
+        "tr": "Nymphenburg Sarayı",
+        "vi": "Lâu đài Nymphenburg",
+        "th": "พระราชวังนึมเฟนบูร์ก"
+      }
+    },
+    {
+      "id": "w164084344",
+      "name": "Olympic Tower",
+      "names": {
+        "zh": "奧林匹克塔",
+        "es": "Olympiaturm",
+        "fr": "Olympiaturm",
+        "de": "Olympiaturm",
+        "pt": "Olympiaturm",
+        "it": "Olympiaturm",
+        "pl": "Olympiaturm",
+        "ru": "Olympiaturm"
+      }
+    },
+    {
+      "id": "w18961351",
+      "name": "Chinese Tower",
+      "names": {
+        "zh": "中国宝塔",
+        "fr": "Tour chinoise de Munich",
+        "de": "Chinesischer Turm",
+        "it": "Torre Cinese"
+      }
+    }
   ],
   "sources": [
     {

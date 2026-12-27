@@ -228,7 +228,7 @@ const draw = {
     for (const f of sides(ngon(C, 1.45, 8, 22.5))) { const L = f.long / 2; k.block(COPPER, f, -L, L, 71.4, 72.4, -0.2, 0.05); k.block(COPPER, f, -L, L, 67.9, 68.05, -0.08, 0.02); }
     k.lathe(COPPER, C, 8, [[1.6, 72.2], [2.1, 72.6], [2.1, 72.95], [1.9, 73.5], [1.5, 74.1], [1.05, 74.6], [0.9, 75.3], [0.62, 77.5], [0.4, 81.5], [0.2, 86.2]], 22.5);
     ball(k, GOLD, C, 86.75, 0.55); const [cx, cy] = C; s.bar(GOLD, [cx, 87.2, -cy], [cx, 91, -cy], 0.12); for (const [y, w] of [[88.4, 0.85], [89.3, 0.65], [90.2, 0.42]]) s.bar(GOLD, [cx, y, -cy - w], [cx, y, -cy + w], 0.11);
-    await save(k, "st-peter", "St. Peter", "w228534603", "peter", "Outline, roofs and the tower's stages up to 74 m are measured from the survey office's LoD2 roof planes. The church is 91 m tall to the tip of the cross (de.wikipedia.org, checked December 27, 2026), so the needle's upper part is estimated. Windows, dials, friezes and colors are estimated from an openly licensed photo.");
+    await save(k, "st-peter", "St. Peter", "w228534603", "peter", "Outline, roofs and the tower's stages up to 74 m are measured from the survey office's LoD2 roof planes. The church is 91 m tall to the tip of the cross (de.wikipedia.org, checked December 27, 2026), so the needle's upper part is estimated. Windows, dials, friezes and colors are estimated from an openly licensed photo.", { more: { replaces: ["r3061029"] } });
   },
 
   // x runs along Marienplatz from west to east, y away from the square.
