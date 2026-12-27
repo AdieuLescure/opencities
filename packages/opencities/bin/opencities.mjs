@@ -40,6 +40,9 @@ const HELP = `OpenCities: build our cities in 3D, together.
       --extract city.osm.pbf              Read a downloaded map file instead of asking the free service
   opencities street places/us/portland   Read its shops and introductions again, for street level ("new" already does this)
       --extract city.osm.pbf              Read a downloaded map file instead of asking the free service
+  opencities postboxes places/us/portland
+                                         Read where its postboxes stand ("new" already does this)
+      --extract city.osm.pbf              Read a downloaded map file instead of asking the free service
   opencities about places/us/portland    Read what the building panel says: address, hours, record, website ("new" already does this)
       --extract city.osm.pbf              Read a downloaded map file instead of asking the free service
   opencities areas places/jp/tokyo        Find the neighborhood of each named building, where streets have no names ("new" already does this)
@@ -187,6 +190,7 @@ async function create(query) {
   say(`Built ${folder}: ${counts.drawn} buildings (${counts.recorded} with a recorded height, ${counts.floors} from their floors, ${counts.guessed} estimated)${counts.blocks ? `, ${counts.joined} small houses joined into ${counts.blocks} blocks` : ""}, ${counts.trees} trees, ${Math.round(relief)} m from low to high ground.`);
   await addBorder(folder).catch((e) => say(`Its border couldn't be read (${e.message}). To try again: npm run border -- ${folder}`));
   await (await import("../src/builder/street.mjs")).addStreet(folder, say, { extract: values.extract });
+  await (await import("../src/builder/postboxes.mjs")).addPostboxes(folder, say, { extract: values.extract }).catch((e) => say(`Its postboxes couldn't be read (${e.message}). To try again: npm run postboxes -- ${folder}`));
   // The streets are still here from reading the map, so nothing is asked twice.
   if (place.kind === "city") await (await import("../src/builder/road-facts.mjs")).addRoadFacts(folder, say, { ways: map.ground }).catch((e) => say(`The map is saved, but not what is known about its streets (${e.message}). To try again: npm run road-facts -- ${folder}`));
   await (await import("../src/builder/trains.mjs")).addTrains(folder, say, { extract: values.extract }).catch((e) => say(`The map is saved, but not its trains (${e.message}). To try again: npm run trains -- ${folder}`));
@@ -233,6 +237,7 @@ try {
   else if (command === "border" && target) await addBorder(target.replace(/\/$/, ""));
   else if (command === "elevation" && target) await (await import("../src/builder/elevation.mjs")).addElevation(target.replace(/\/$/, ""), say);
   else if (command === "street" && target) await (await import("../src/builder/street.mjs")).addStreet(target.replace(/\/$/, ""), say, { extract: values.extract });
+  else if (command === "postboxes" && target) await (await import("../src/builder/postboxes.mjs")).addPostboxes(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "about" && target) await (await import("../src/builder/about.mjs")).addAbout(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "sights" && target) await (await import("../src/builder/sights.mjs")).addSights(target.replace(/\/$/, ""), say);
   else if (command === "areas" && target) await (await import("../src/builder/about.mjs")).addAreas(target.replace(/\/$/, ""), say);
