@@ -131,10 +131,11 @@
   },
   "walk": {
     "at": [
-      52.37363,
-      4.88375
+      52.37272,
+      4.88269
     ],
-    "facing": 20
+    "facing": 19,
+    "rise": -0.12
   },
   "landmarks": [
     {"id":"w431070185","name":"Rijksmuseum","names":{"de":"Rijksmuseum"}},

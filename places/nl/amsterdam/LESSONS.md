@@ -35,3 +35,4 @@
 - The stepped, bell and neck gables of the canal houses are drawn as plain gables, because we found no open source for which house has which.
 - Newer landmarks keep simple shapes, because of the architects' rights described in `BUILDING.md`: A'DAM Tower (1971), the EYE film museum, the Van Gogh Museum, NEMO, and the bus station and Asian Pavilion beside two of the models.
 - Anne Frank House is a plain house beside the Westerkerk. It is one of a row on the map, so the tour stops at the church instead.
+- **Press Roam and look where people start.** The first spot, by the Westerkerk, was a dark corner between two house walls, and no check notices that. People now start on the Prinsengracht, with the Westertoren straight ahead.
