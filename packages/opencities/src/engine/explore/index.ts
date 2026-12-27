@@ -17,7 +17,8 @@ import { roofsNear } from "./roofs.ts";
 import { driveOf } from "./drive.ts";
 import { ceilingOf, diveOf, FALL, hoverOf, launch, liftOf } from "./jump.ts";
 import { clearSight } from "./sight.ts";
-import { platedIn, platesOf } from "./plates.ts";
+import { PLATED } from "./plate-styles.ts";
+import { outsideOf, platesOf } from "./plates.ts";
 import { postsOf } from "./posts.ts";
 import { FLYING, heldFor, ON_FOOT, rushOf, gearOf } from "./rush.ts";
 import { roadsOf } from "./roads.ts";
@@ -224,11 +225,11 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
-  const plated = platedIn(id);
+  const plated = PLATED[id];
   void Promise.all([file, plated ? roadFacts().catch(() => null) : null]).then(([f, facts]) => {
     if (closed()) return;
     // Plates first, so that shop signs leave them room.
-    if (facts && plated) plates = platesOf(city.scene, walls, roads, (i) => facts.road(i)?.name, [spot(plated[0]), spot(plated[1])], surface, city.closeUp.small);
+    if (facts && plated) plates = platesOf(city.scene, walls, roads, (i) => facts.road(i)?.name, outsideOf(plated.not?.map((ring) => ring.map(spot))), plated.style, surface, city.closeUp.small);
     if (!f) return;
     if (f.paths) {
       streets.paths(f.paths);
