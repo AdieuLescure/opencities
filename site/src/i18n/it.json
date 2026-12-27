@@ -473,6 +473,7 @@
   "prompt.ask": "Chiedimi quale voglio fare e suggerisci qualche idea per ciascuna:",
   "prompt.new": "1. Aggiungere un nuovo luogo: grandi città o parchi nazionali che mancano sulla mappa.",
   "prompt.better": "2. Migliorare un luogo già sulla mappa: edifici o attrazioni che hanno bisogno di aiuto.",
+  "prompt.insides": "3. Aggiungere l'interno di un edificio pubblico, come un museo o una stazione. Leggi prima docs/interiors.md.",
   "prompt.claim": "Se è un luogo nuovo, controlla prima le issue e le pull request aperte su GitHub, nel caso qualcuno lo stia già costruendo. Se no, prenotalo con una issue quando sono d'accordo.",
   "prompt.show": "Mostrami il risultato prima di aprire una pull request.",
   "prompt.use": "Aiutami a usare nel mio progetto la mappa 3D di {place} di Città Aperte (OpenCities). È gratuita e open source.",
