@@ -36,9 +36,6 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** Whether tall trees lean over this city's homes, and its scan doesn't tell them from roofs. */
 export const isWooded = (center) => Boolean(cityAt(center)?.wooded);
 
-/** The footbridges whose height a city's file says, in the form of models without a shape, because a scan often isn't sorted into bridges. Each is a line of `[lat, lon, height]` in meters above the map's zero, which the map's path then follows. */
-export const footbridgesIn = (center) => (cityAt(center)?.footbridges ?? []).map(({ along, width = 3 }) => ({ road: { along, width, ends: [along[0], along.at(-1)] } }));
-
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
@@ -53,6 +50,19 @@ export function surfacePassages(center, ways) {
     delete way.tags.layer;
   }
 }
+
+/** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide. */
+export function measuredPaths(center, ways) {
+  const lines = cityAt(center)?.footbridges;
+  if (lines) for (const way of ways) if (lines[way.id] && way.type === "way") {
+    way.geometry = lines[way.id].map(([lat, lon]) => ({ lat, lon }));
+    way.tags = { ...way.tags, across: 3 };
+    delete way.nodes;
+  }
+}
+
+/** The same footbridges for `heightsAlong`, as if each were a model with a measured road. `low` is the map's zero above the sea. */
+export const pathsAlong = (center, low = 0) => Object.values(cityAt(center)?.footbridges ?? {}).map((l) => ({ road: { width: 4, ends: [l[0], l.at(-1)], along: l.map(([lat, lon, up]) => [lat, lon, up - low]) } }));
 
 /** Stadiums with a roof that the map doesn't mention, by map id. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];

@@ -6,7 +6,7 @@ import { groundFrom, knownBridges, shapeBridge } from "./bridges.mjs";
 import { readExtract, wholeWater } from "./extract.mjs";
 // What only some cities ask for is looked up here, so a new option never touches the long lines below.
 import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, mostTreesIn, raisesRails, squareBlocks, stonesIn, stonyGraves, treePlacementIn } from "./records.mjs";
-import { footbridgesIn } from "./records.mjs";
+import { measuredPaths, pathsAlong } from "./records.mjs";
 import { roofedIn } from "./records.mjs";
 import { surfacePassages, typicalRoofIn } from "./records.mjs";
 import { countsFromSea } from "./records.mjs";
@@ -23,7 +23,7 @@ import { layOut, levels, ROADS } from "./roads.mjs";
 import { BEACHES, sandIn } from "./sand.mjs";
 import { heightOf, isRuin, number, ROOFS, rowOf, solemn, STONE, underside } from "./sections.mjs";
 import { cut, slits, piecesOf, roofRow, sharedWalls } from "./mansard.mjs";
-import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, overModels, placeModel, replacedBy, roadsOver } from "./models.mjs";
+import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver, toMiddle } from "./models.mjs";
 import { clip, clipLine, join, landFrom } from "./shapes.mjs";
 import { spreadsTrees } from "./records.mjs";
 import { onRoads, standing, within } from "./standing.mjs";
@@ -82,6 +82,7 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
   if (!extract) for (const parts of questions) answers.push(await overpass(`[out:json][timeout:180][maxsize:1000000000];(${parts.map((q) => `${q}(${box.map((n) => n.toFixed(5)).join(",")});`).join("")});out body geom;`));
   const [buildings, parts, ways, ...ground] = answers;
   surfacePassages(center, ways);
+  measuredPaths(center, ways);
   if (extract) ground[0] = await wholeWater(ground[0], (ids) => overpass(`[out:json][timeout:180];relation(id:${ids.join(",")});out body geom;`));
   // Private and service roads, such as the one to a power station, only where a place asks for them. Driveways and the lanes of car parks stay out.
   if (access && !extract) ways.push(...asAccess(await overpass(`[out:json][timeout:180];way["highway"="service"][!"service"][!"tunnel"](${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), ways));
@@ -485,8 +486,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
 
   // Every road's height, worked out from what it crosses.
   const up = groundFrom(hills);
-  const spans = [...models, ...footbridgesIn(center)], twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, spans, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, told: heightsAlong(spans, p) });
-  const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(spans, p) });
+  const lines = [...models, ...pathsAlong(center, hills?.low)], twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(drivable, { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, told: heightsAlong(lines, p) });
+  toMiddle(solved.V, models, p);
+  const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(lines, p) });
   // Paths come first in the list.
   oneWay.roads = oneWay.roads.map((i) => i + roads.length);
   platforms(decks, deckPaths, models);

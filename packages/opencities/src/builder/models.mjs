@@ -22,40 +22,34 @@ export const roadsOver = (models) => models.filter((m) => m.road && (!m.road.alo
 
 /** Runs `found` on the pieces of the measured lines under a point in meters from the map's center, for the models of bridges that bring one along. Only a point within the bridge's own width counts, so a road beside it is left alone. */
 const onLines = (models, p, found) => {
-  const flat = ([lat, lon]) => p.to({ lat, lon }).map((v) => v / 2), lines = models.filter((m) => m.road?.along).map(({ road }) => {
+  const flat = ([lat, lon]) => p.exact({ lat, lon }).map((v) => v / 2), lines = models.filter((m) => m.road?.along).map(({ road }) => {
     let s = 0;
     const line = road.along.map((q, i, all) => { const [x, y] = flat(q), [a, b] = flat(all[i - 1] ?? q); return [x, y, q[2], (s += Math.hypot(x - a, y - b))]; });
     const nearest = (x, y, most = Infinity) => {
       let best;
       for (let i = 0; i + 1 < line.length; i++) {
         const [ax, ay, az, as] = line[i], [bx, by, bz, bs] = line[i + 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), off = Math.hypot(ax + dx * t - x, ay + dy * t - y);
-        if (off <= most && !(off >= best?.off)) best = { off, up: az + (bz - az) * t, at: as + (bs - as) * t };
+        if (off <= most && !(off >= best?.off)) best = { off, up: az + (bz - az) * t, at: as + (bs - as) * t, x: ax + dx * t, y: ay + dy * t };
       }
       return best;
     };
     const ends = road.ends.map((q) => nearest(...flat(q)).at);
-    return { nearest, most: road.width / 2, from: Math.min(...ends), to: Math.max(...ends) };
+    return { nearest, long: s, most: road.width / 2, across: road.across, from: Math.min(...ends), to: Math.max(...ends) };
   });
   return lines.length ? (x, y) => { for (const l of lines) { const n = l.nearest(x, y, l.most); if (n) return found(n, l); } } : undefined;
 };
-/** Measured road heights that models of bridges bring along, for `levels`: the height at a point, or undefined away from those bridges. */
-export const heightsAlong = (models, p) => onLines(models, p, (n) => n.up);
-/** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. */
-export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to);
+/** Measured road heights that models of bridges bring along, for `levels`: the height at a point, or undefined away from those bridges. With `inside`, a point past the first or the last measured one doesn't count. */
+export const heightsAlong = (models, p) => {
+  const all = onLines(models, p, (n) => n.up), inner = onLines(models, p, (n, l) => (n.at > 0 && n.at < l.long ? n.up : undefined));
+  return all && ((x, y, inside) => (inside ? inner : all)(x, y));
+};
+/** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. `across` is the full width between the model's own walls, where it has shops or houses along the road. */
+export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to && { across: l.across });
 
-/** The map's own path over a bridge that is closed to cars follows the line that a model measured, as wide as the model says, so people can walk all of it. It still starts and ends where the map has it, on the street. */
-export function overModels(ways, models, p) {
-  const flat = (q) => p.to(q).map((v) => v / 2), off = (a, b) => { const [x, y] = flat(a), [u, v] = flat(b); return Math.hypot(x - u, y - v); };
-  for (const { road } of models) if (road?.along) {
-    const line = road.along.map(([lat, lon]) => ({ lat, lon })), near = Math.max(12, road.width * 2);
-    ways = ways.map((w) => {
-      const own = w.geometry?.filter(Boolean) ?? [];
-      if (!w.tags.loose || own.length < 2) return w;
-      const [a, b] = [own[0], own.at(-1)], way = off(a, line[0]) > off(a, line.at(-1)) ? line.toReversed() : line;
-      return off(a, way[0]) > near || off(b, way.at(-1)) > near ? w : { ...w, nodes: undefined, geometry: [a, ...way, b], tags: { ...w.tags, across: road.width } };
-    });
-  }
-  return ways;
+/** Moves the points of roads, in meters from the map's center, to the middle of a bridge whose model says how far the road reaches `across` it. The map's own line often runs a meter or two to one side, and its low walls would then show beside the model's. */
+export function toMiddle(points, models, p) {
+  const middle = onLines(models, p, (n, l) => l.across && n.at > l.from && n.at < l.to && n);
+  if (middle) for (const v of points) { const n = middle(v.x, v.y); if (n) Object.assign(v, { x: n.x, y: n.y }); }
 }
 
 /** Whether a road is drawn. Tunnels aren't, except where a road runs through the towers of a contributed bridge. `known` comes from knownBridges. */

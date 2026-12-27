@@ -2,8 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { groundFrom, knownBridges } from "../src/builder/bridges.mjs";
 import { project, simplify } from "../src/builder/geo.mjs";
-import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, overModels, placeModel, replacedBy, roadsOver } from "../src/builder/models.mjs";
-import { footbridgesIn } from "../src/builder/records.mjs";
+import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver, toMiddle } from "../src/builder/models.mjs";
 import { layOut, levels } from "../src/builder/roads.mjs";
 import { buildScene } from "../src/builder/scene.mjs";
 import { clipLine } from "../src/builder/shapes.mjs";
@@ -150,22 +149,6 @@ test("sections drawn from Google's pictures are left out, with the rest of that 
   }
 });
 
-test("a path that stands for a bridge closed to cars follows the line of its model, and still starts on the street", () => {
-  const road = { height: 9, width: 8, ends: [at(-50, 0), at(50, 0)], along: [[...at(-50, 0), 6], [...at(0, 20), 9], [...at(50, 0), 6]] }, path = (points, tags) => ({ type: "way", tags: { highway: "pedestrian", bridge: "yes", ...tags }, geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
-  const ways = [path([[62, 2], [0, 24], [-62, 2]], { loose: true }), path([[62, 2], [-62, 2]], {}), path([[62, 40], [-62, 40]], { loose: true })];
-  const [over, street, other] = overModels(ways, [{ road }, {}], p), east = over.geometry.map((q) => Math.round(p.to(q)[0] / 2));
-  assert.deepEqual(east, [62, 50, 0, -50, -62]);
-  assert.equal(over.tags.across, 8);
-  assert.ok(street === ways[1] && other === ways[2], "streets and other bridges stay as the map has them");
-});
-
-test("a footbridge that a city's file lists has the height that somebody read from the scan", () => {
-  const center = [36.9805, -122.015], [gulch] = footbridgesIn(center).filter(({ road }) => road.along.some(([lat, lon]) => Math.hypot(lat - 36.976291, lon + 122.001423) < 1e-6)), q = project(center);
-  const [x, y] = q.to({ lat: 36.976291, lon: -122.001423 }).map((v) => v / 2);
-  assert.equal(heightsAlong([gulch], q)(x, y), 18.5);
-  assert.deepEqual(footbridgesIn([0, 0]), []);
-});
-
 test("a bridge's measured heights carry the map's road, and its own piers replace the map's posts", () => {
   const road = { height: 20, width: 20, ends: [at(-150, 0), at(150, 0)], along: [[...at(-250, 0), 12], [...at(-150, 0), 18], [...at(0, 0), 20], [...at(150, 0), 18], [...at(250, 0), 12]] }, models = [{ road }];
   // Without measured heights nothing changes, so no other bridge is touched.
@@ -183,6 +166,16 @@ test("a bridge's measured heights carry the map's road, and its own piers replac
   const lay = (more) => layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, ...more }).posts.map(([x]) => Math.abs(x / 2));
   assert.ok(lay({}).some((x) => x < 150));
   assert.ok(lay({ held }).length > 0 && lay({ held }).every((x) => x >= 149));
+  // With houses along the road, it reaches under them, but only on the bridge that says so.
+  const widest = (more) => Math.max(...layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, held: heldBy([{ road: { ...road, along: [[...at(-260, 0), 12], ...road.along.slice(1, -1), [...at(260, 0), 12]], ends: [at(-255, 0), at(255, 0)], ...more } }], p) }).decks.map(([w]) => w));
+  assert.equal(widest({ across: 27 }), 27);
+  assert.ok(widest({}) < 20);
+  // The road moves to the middle of a bridge that says so, and stays where it is beyond the model's ends.
+  const points = [{ x: 0, y: 3 }, { x: 170, y: 3 }], where = () => points.map(({ y }) => Math.round(y * 10) / 10);
+  toMiddle(points, [{ road }], p);
+  assert.deepEqual(where(), [3, 3]);
+  toMiddle(points, [{ road: { ...road, across: 27 } }], p);
+  assert.deepEqual(where(), [0, 3]);
 });
 
 test("a road that the map leaves flat on the water is raised onto a wharf", () => {
@@ -195,6 +188,50 @@ test("a road that the map leaves flat on the water is raised onto a wharf", () =
   assert.ok(Math.abs(up(300, 0) - 6) < 0.3 && Math.abs(up(300, -100) - 6.5) < 0.3, `${up(300, 0)}, ${up(300, -100)}`);
   assert.ok(up(400, 300) < 0.1 && up(-400, 0) < 0.1);
   assert.ok(solve([{ road: { ...road, raised: undefined } }])(300, 0) < 0.1, "only when the model asks for it");
+});
+
+test("a street follows the deck that a model measured, also where the map would leave it in the river", () => {
+  const p = project([54.776, -1.578]), way = (points, tags = {}) => ({ type: "way", tags: { highway: "pedestrian", ...tags }, nodes: points.map(String), geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
+  // The banks are as high as the deck, and the ground between them drops 10 m to the water.
+  const ground = ([x]) => (Math.abs(x) < 30 ? 20 : 30), ways = [way([[-200, 0], [-40, 0]]), way([[-40, 0], [0, 0], [40, 0]], { bridge: "yes" }), way([[40, 0], [200, 0]])];
+  const middle = (more) => { const { V, h, lines } = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground, ...more }); return h[lines.find((l) => l.bridge).path.find((v) => Math.abs(V[v].x) < 1)]; };
+  assert.ok(Math.abs(middle({ told: (x) => (Math.abs(x) <= 45 ? 31 : undefined) }) - 31) < 0.3);
+});
+
+test("an approach that a model measured keeps its height, and a street under the bridge doesn't get it", () => {
+  const p = project(center), way = (points, tags = {}) => ({ tags: { highway: "residential", ...tags }, geometry: points.map((q) => p.from(q.map((v) => v * 2))) });
+  const ways = [way([[-200, 0], [-40, 0]]), way([[-40, 0], [40, 0]], { bridge: "yes" }), way([[40, 0], [200, 0]]), way([[0, -200], [0, 200]])], told = (x, y, inside) => (Math.abs(y) < 4 && Math.abs(x) < (inside ? 80 : 84) ? 8 : undefined);
+  const { V, h, lines } = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), told }), at = (x, y, is) => { const v = lines.filter(is).flatMap((l) => l.path).sort((a, b) => Math.hypot(V[a].x - x, V[a].y - y) - Math.hypot(V[b].x - x, V[b].y - y))[0]; return h[v]; };
+  assert.ok(Math.abs(at(-70, 0, (l) => !l.bridge) - 8) < 0.1);
+  assert.ok(at(-150, 0, (l) => !l.bridge) < 5);
+  assert.ok(at(0, 1, (l) => !l.bridge) < 1);
+});
+
+test("a footbridge that crosses no road gets its measured height, unless the scan saw a roof", () => {
+  const p = project(center), ways = [{ tags: { highway: "pedestrian", bridge: "yes", loose: true }, geometry: [[-30, 0], [30, 0]].map((q) => p.from(q.map((v) => v * 2))) }];
+  const middle = (up) => { const { V, h, lines } = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), seen: () => up }); return h[lines[0].path.find((v) => Math.abs(V[v].x) < 7)]; };
+  assert.ok(Math.abs(middle(6) - 6) < 0.1);
+  assert.ok(middle(18) < 6);
+});
+
+test("a named footbridge comes back when a place's roads are read again", async () => {
+  const { bridgesIn, CLOSED } = await import("../src/builder/scene.mjs"), p = project(center), path = { type: "way", id: 7, tags: { highway: "footway", bridge: "yes", name: "High Bridge" }, geometry: [[0, 0], [90, 0]].map((q) => p.from(q)) };
+  const { readStreets } = await import("../src/builder/streets.mjs"), asked = [], { found } = await readStreets("nowhere", { center, reach: 1000 }, async (_, filters) => { asked.push(...filters); return [path]; });
+  assert.ok(CLOSED.every((f) => asked.includes(f)));
+  assert.deepEqual(found.map((w) => [w.id, w.tags.highway, w.tags.loose]), bridgesIn([path], "city", p).map((w) => [w.id, "pedestrian", true]));
+  assert.equal(found.length, 1);
+});
+
+test("a footbridge that a city's file lists has the line, the width and the heights that somebody measured", async () => {
+  const { measuredPaths, pathsAlong } = await import("../src/builder/records.mjs"), town = [37, -122.015], p = project(town), ends = [{ lat: 36.976551, lon: -122.001808 }, { lat: 36.975953, lon: -122.000919 }];
+  const gulch = { type: "way", id: 47174882, nodes: [1, 2], tags: { highway: "pedestrian", bridge: "yes", loose: true }, geometry: ends }, other = { ...gulch, id: 1 };
+  measuredPaths(town, [gulch, other]);
+  assert.ok(gulch.geometry.length > 2 && gulch.tags.across === 3 && !gulch.nodes);
+  assert.equal(other.geometry, ends);
+  // The ground lies 13 m below the deck.
+  const { h, lines } = levels([gulch], { to: (q) => p.to(q).map((v) => v / 2), ground: () => 5, told: heightsAlong(pathsAlong(town), p) }), path = lines[0].path;
+  assert.ok(Math.abs(h[path[path.length >> 1]] - 18.5) < 0.6);
+  assert.deepEqual(pathsAlong([0, 0]), []);
 });
 
 test("trees that fill a park evenly stay off a model's low terrace", () => {

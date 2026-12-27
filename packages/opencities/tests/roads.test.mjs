@@ -81,12 +81,6 @@ test("where a scan sees only the upper of two bridges, the upper one stays and t
   assert.ok(Math.abs(at(1) - 8) < 0.5, `${at(1)}`);
 });
 
-test("a footbridge over a dry valley stays on the valley floor until somebody says how high it is", () => {
-  const valley = ([x]) => (Math.abs(x) < 40 ? 5 : 18), ways = [bridge("pedestrian", [[-50, 0], [50, 0]], 1, { loose: true })];
-  assert.ok(heightNear(solve(ways, { ground: valley }), 0, 0) < 5.1);
-  assert.ok(Math.abs(heightNear(solve(ways, { ground: valley, told: () => 18.5 }), 0, 0) - 18.5) < 0.1);
-});
-
 test("measured heights move a bridge, and its ramps follow", () => {
   const decks = [[10, 0, 0, 0, 100, 0, 10], [10, 100, 0, 10, 200, 0, 12, 300, 0, 12], [10, 300, 0, 12, 500, 0, 0]];
   assert.equal(settle(decks, () => 0, (x) => (x >= 100 && x <= 300 ? 9 : null)), 1);
