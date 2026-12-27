@@ -8,3 +8,4 @@
 - **Make it again in this order:** `seine-ground.mjs`, then `npm run roads`, then `npm run trains`, each with `--extract` and a map file of Paris from BBBike. After them come the scripts of whatever stands on the ground.
 - **Count the bridges before and after `npm run roads`,** and look at the river from above. Bridges closed to cars, such as the Pont des Arts and the Pont d'Iéna, are the easiest to lose.
 - **A scan from above sees the metro, not the path below it.** On the Pont de Bir-Hakeim that path stood 7 m too high. `npm run roads` now gives a bridge that the map calls `covered` the height of the roads beside it.
+- **Bare ground shows the railway cuttings.** Streets over the tracks of the Gare du Nord and the Gare Saint-Lazare dipped into them, because their bridges looked no higher than the street. `bridges` in the city's file gives every bridge the height that the scan saw.

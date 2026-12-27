@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { project } from "../src/builder/geo.mjs";
-import { refreshRoads, underCover } from "../src/builder/refresh.mjs";
+import { refreshRoads } from "../src/builder/refresh.mjs";
 import { addRoadFacts, factsIn, roadFactsFrom } from "../src/builder/road-facts.mjs";
 import { checkRoadFacts } from "../src/check.mjs";
 import { fingerprint, roadFactsOf } from "../src/engine/road-facts.ts";
@@ -223,14 +223,6 @@ test("each name and each set of facts is in the file once, the most used first",
 const strand = way({ name: "Strand", highway: "primary" }, [0, 0], [400, 0]), works = way({ highway: "service", maxspeed: "10 mph" }, [400, 0], [400, 300]);
 /** Answers as the free service does, and remembers what it was asked. */
 const service = (asked) => async (query, filter) => { asked.push(filter); return filter.includes("service") ? [works] : [strand]; };
-
-test("a scan's height of a covered bridge is that of the roads beside it, not of its roof", () => {
-  const path = way({ name: "Promenade", highway: "cycleway", bridge: "yes", covered: "yes" }, [0, 0], [400, 0]), scan = (sides) => (x, y) => (Math.abs(y) < 3 ? 20 : sides);
-  assert.equal(underCover([path], p, scan(13))(100, 0), 13);
-  assert.equal(underCover([path], p, scan(13))(100, 9), 13, "the roads beside it stay as the scan saw them");
-  assert.equal(underCover([path], p, scan(0))(100, 0), null, "with only water beside it, its height is unknown");
-  assert.equal(underCover([{ ...path, tags: { ...path.tags, covered: undefined } }], p, scan(13))(100, 0), 20);
-});
 
 test("a place that asks for access roads gets their facts too, and no other place asks for them", async () => {
   await around({}, async (folder, read) => {

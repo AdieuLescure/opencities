@@ -18,6 +18,8 @@ export const lambert93 = (lat, lon) => { const r = C * Math.exp(-N * iso(lat * R
 export const franceGround = (box, say) => laser(box, "MNT", 4, say);
 /** The same for what the scan saw from above, such as the road of a bridge: the middle of nine spots 2 m apart. */
 export const franceSurface = (box, say) => laser(box, "MNS", 2, say);
+/** How high the roads on bridges are, from the same scan, or null where it saw nothing. */
+export const franceBridges = async (box, say) => { const at = await franceSurface(box, say); return (lat, lon) => at(lat, lon) ?? null; };
 
 async function laser([s, w, n, e], model, CELL, say = () => {}) {
   const SIZE = 1000, WIDE = CELL * SIZE, corners = [[s, w], [s, e], [n, w], [n, e], [(s + n) / 2, w], [(s + n) / 2, e], [s, (w + e) / 2], [n, (w + e) / 2]].map((q) => lambert93(...q)), [x0, y0, x1, y1] = boxOf(corners), tiles = new Map(), wanted = [];
