@@ -30,17 +30,17 @@ export const mirror = /* glsl */ `
   vec3 mirrored(vec3 from, vec3 d, float floor0, float fine) {
     vec3 p = from; float gone = 0.0, step0 = 5.0, flat2 = max(length(d.xz), 0.05);
     bool met = false;
-    for (int i = 0; i < 26; i++) {
+    for (int i = 0; i < 16; i++) {
       float go = step0 / flat2;
       vec3 q = p + d * go;
-      if (q.y < floor0) break;
+      if (q.y < floor0 || (d.y > 0.0 && q.y > uTopsAt.w)) break;
       if (q.y < topOf(q.xz)) {
         // Closer in on the wall.
         vec3 a = p, b = q;
-        for (int k = 0; k < 4; k++) { vec3 m = (a + b) * 0.5; if (m.y < topOf(m.xz)) b = m; else a = m; }
+        for (int k = 0; k < 5; k++) { vec3 m = (a + b) * 0.5; if (m.y < topOf(m.xz)) b = m; else a = m; }
         p = b; met = true; break;
       }
-      p = q; gone += go; step0 *= 1.16;
+      p = q; gone += go; step0 *= 1.28;
     }
     if (!met) {
       if (d.y >= 0.0) return skyIn(d);

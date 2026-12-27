@@ -342,7 +342,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     const now = blocks();
     if (small || (now.length === drawn.length && now.every((g, i) => g === drawn[i]))) return;
     drawn = now;
-    if (!over) { over = new THREE.WebGLRenderTarget(2048, 2048, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedIntType) }); owned.push(over); }
+    if (!over) { over = new THREE.WebGLRenderTarget(2048, 2048, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedShortType) }); owned.push(over); }
     const { camera, only, square, done } = fromTheSky(now, MIRRORED), before = renderer.getRenderTarget();
     renderer.setRenderTarget(over);
     renderer.clear();

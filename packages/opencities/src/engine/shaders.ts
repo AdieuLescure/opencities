@@ -252,11 +252,13 @@ export const buildingFragment = /* glsl */ `
       vec3 over2 = vec3(-n.z, 0.0, n.x), lean = vec3(odd - 0.5, hash(vec3(cell, seed + 1.0)) - 0.5, 0.0) * (front ? 0.014 : 0.03);
       lean.xy += (fract(at) - 0.5) * (front ? 0.01 : 0.02);
       vec3 out2 = reflect(-eye, normalize(n + (over2 * lean.x + vec3(0.0, lean.y, 0.0)) * near));
-      seen = out2.y > 0.0 ? skyIn(out2) : streetIn(out2);
+      // The search for buildings is the dear part, so it stops where windows get too small to show them: sooner for ordinary windows.
+      float traced = 0.0;
       #ifdef MIRROR
-      float traced = 1.0 - smoothstep(900.0, 1500.0, vDist);
-      if (traced > 0.0 && pane > 0.02) seen = mix(seen, mirrored(vPos + n * 0.5, out2, vPos.y - vWall.y, 1.0 - smoothstep(180.0, 450.0, vDist)), traced);
+      if (pane > 0.02) traced = 1.0 - (front ? smoothstep(400.0, 700.0, vDist) : smoothstep(150.0, 300.0, vDist));
+      if (traced > 0.0) seen = mirrored(vPos + n * 0.5, out2, vPos.y - vWall.y, 1.0 - smoothstep(180.0, 450.0, vDist));
       #endif
+      if (traced < 1.0) seen = mix(out2.y > 0.0 ? skyIn(out2) : streetIn(out2), seen, traced);
       // Coated glass keeps the reds for itself, less so when the light itself is red.
       if (front) seen *= mix(vec3(1.0), vec3(0.80, 0.96, 1.12), 0.8 * smoothstep(0.1, 0.4, uDisc.y));
       gloss = (front ? 0.5 : 0.3) + (front ? 0.45 : 0.5) * graze + (odd - 0.5) * 0.1 * near;
