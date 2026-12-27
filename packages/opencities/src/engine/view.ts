@@ -735,6 +735,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     revealed = true;
     clearTimeout(deadline);
     view.style.opacity = "1";
+    wake();
   };
   /** Waits for the next picture, to save it. */
   let shot: ((picture: Blob | null) => void) | null = null;
@@ -765,7 +766,6 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     frame = 0;
     // Render once to start streaming, then skip hidden intermediate renders.
     if (!revealed && !releaseDraw && coming && !coming.covered()) {
-      frame = requestAnimationFrame(draw);
       return;
     }
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
@@ -1206,7 +1206,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       // Estimate the far edge of the opening view from its upper ray. Keep the skyline at low angles.
       const edgeAngle = goal.rise - fovFor(width,height) * Math.PI / 360;
       const openingReach = edgeAngle > 0 ? (goal.distance * Math.sin(goal.rise) + 80) / Math.tan(edgeAngle) : Infinity;
-      coming = bringIn({ openingReach, firstDraw, focusFirst: [goal.x,goal.z], spots: spots!, load, steps, small: (rows, small) => [...city.small(rows, small, !still), wake], first: [() => renderer.compile(city.sky, camera, city.scene), ...city.first()], eye: () => eyeOf(goal, width, height), gone });
+      coming = bringIn({ openingReach, firstDraw, onCovered: wake, focusFirst: [goal.x,goal.z], spots: spots!, load, steps, small: (rows, small) => [...city.small(rows, small, !still), wake], first: [() => renderer.compile(city.sky, camera, city.scene), ...city.first()], eye: () => eyeOf(goal, width, height), gone });
       await coming.opening;
       shown = true;
       shadedAt = performance.now();

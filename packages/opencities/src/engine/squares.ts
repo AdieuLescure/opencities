@@ -108,9 +108,9 @@ export function turnOf({ box }: Spot, { x, z, angle, half }: Eye) {
   return seen ? away - 1e6 : away;
 }
 
-type Loading = { openingReach?: number; firstDraw?: Promise<void>; focusFirst?: [number, number]; spots: Spot[]; load: (key: string) => Promise<Rows>; /** What to do with a square, in short steps. */ steps: (spot: Spot, rows: Rows) => (() => void)[]; /** What to do with its small pieces. */ small?: (rows: Rows, small: Rows) => (() => void)[]; /** What to build before any square. */ first?: (() => void)[]; eye: () => Eye; /** Whether the map was closed. */ gone?: () => boolean };
+type Loading = { openingReach?: number; firstDraw?: Promise<void>; onCovered?: () => void; focusFirst?: [number, number]; spots: Spot[]; load: (key: string) => Promise<Rows>; /** What to do with a square, in short steps. */ steps: (spot: Spot, rows: Rows) => (() => void)[]; /** What to do with its small pieces. */ small?: (rows: Rows, small: Rows) => (() => void)[]; /** What to build before any square. */ first?: (() => void)[]; eye: () => Eye; /** Whether the map was closed. */ gone?: () => boolean };
 /** Brings in the squares, those in view first. `opening` settles when the first view is whole, and `whole` when the map is. */
-export function bringIn({ openingReach = Infinity, firstDraw, focusFirst, spots, load, steps, small, first = [], eye, gone: closed = () => false }: Loading) {
+export function bringIn({ openingReach = Infinity, firstDraw, onCovered, focusFirst, spots, load, steps, small, first = [], eye, gone: closed = () => false }: Loading) {
   const waiting = new Set(spots), coming = new Map<Spot, Promise<Rows | null>>();
   let stopped = false, running = true, opened = false;
   const over = () => stopped || closed();
@@ -157,23 +157,30 @@ export function bringIn({ openingReach = Infinity, firstDraw, focusFirst, spots,
       await one(s);
     }
   };
+  // Closing a hidden viewer may prevent its first animation frame altogether.
+  let cancelDraw: (() => void) | undefined;
+  const drawn = firstDraw && Promise.race([firstDraw, new Promise<void>(resolve => { cancelDraw = resolve; })]);
   const opening = open();
   const whole = opening.then(async () => {
-    if (firstDraw) await firstDraw;
+    if (drawn) await drawn;
+    if (over()) return missed;
     opened = true;
     // Finish initial visible blocks before fetching window panes.
     for (const item of pending) {
       if (over()) return missed;
       await one(item);
     }
-    covered = !missed.length;
+    covered = !over() && !missed.length;
+    if (covered) onCovered?.();
     while ((late.length || waiting.size) && !over()) {
       if (late.length) { await finish(late.shift()!); continue; }
       const list = next(); fetchAhead(list, 6); await one(list[0]);
     }
+    return missed;
+  }).finally(() => {
     running = false;
     bell.port1.close();
-    return missed;
+    bell.port2.close();
   });
-  return { opening, whole, covered: () => covered, busy: () => running, stop() { stopped = true; } };
+  return { opening, whole, covered: () => covered, busy: () => running, stop() { stopped = true; cancelDraw?.(); } };
 }
