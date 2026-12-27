@@ -7,10 +7,12 @@ import { readExtract, wholeWater } from "./extract.mjs";
 // What only some cities ask for is looked up here, so a new option never touches the long lines below.
 import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, mostTreesIn, raisesRails, squareBlocks, stonesIn, stonyGraves, treePlacementIn } from "./records.mjs";
 import { roofedIn } from "./records.mjs";
+import { surfacePassages, typicalRoofIn } from "./records.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
-import { shapeFrom, withShape } from "../engine/tree-shapes.mjs";
+import { withShape } from "../engine/tree-shapes.mjs";
+import { shapeFrom } from "./plants.mjs";
 import { overpass } from "./net.mjs";
 import { arcadeRows, arcadesOf } from "./arcades.mjs";
 import { isUndrawn } from "./undrawn.mjs";
@@ -72,6 +74,7 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
   // One question at a time, as the free service asks.
   if (!extract) for (const parts of questions) answers.push(await overpass(`[out:json][timeout:180][maxsize:1000000000];(${parts.map((q) => `${q}(${box.map((n) => n.toFixed(5)).join(",")});`).join("")});out body geom;`));
   const [buildings, parts, ways, ...ground] = answers;
+  surfacePassages(center, ways);
   if (extract) ground[0] = await wholeWater(ground[0], (ids) => overpass(`[out:json][timeout:180];relation(id:${ids.join(",")});out body geom;`));
   // Private and service roads, such as the one to a power station, only where a place asks for them. Driveways and the lanes of car parks stay out.
   if (access && !extract) ways.push(...asAccess(await overpass(`[out:json][timeout:180];way["highway"="service"][!"service"][!"tunnel"](${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), ways));
@@ -191,8 +194,8 @@ const PERSONAL = /^(name|(alt|int|loc|local|nat|official|old|reg|short|sorting)_
 const KEPT = "opencities:kept";
 /** Whether a building stays itself on a crowded map: it has a name, or had one that is private. */
 const keeps = (t) => Boolean(t.name || t.wikidata || t[KEPT]);
-/** The same where small houses are joined into blocks. A houseboat stays itself too, or it would become a block of houses standing in the canal. */
-const apart = (t) => keeps(t) || BOAT.test(t.building);
+/** The same where small houses are joined into blocks. A houseboat stays itself too, or it would become a block of houses standing in the canal, and so does what the city's own rule for roofs keeps. */
+const apart = (b) => keeps(b.t) || BOAT.test(b.t.building) || Boolean(b.clay?.keep);
 /** Takes the name, address and contacts off private homes, listed by map id as "private" in place.json. Their buildings stay on the map. */
 export function hidePrivate(map, ids) {
   const homes = new Set(ids);
@@ -260,8 +263,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   if (dense) {
     // The largest and tallest stay themselves, and so does everything with a name of its own, or close to a well-known sight.
     const sights = [[0, 0], ...found.filter((b) => b.t.wikidata && (b.t.tourism === "attraction" || b.t.historic)).map((b) => middle(b.ring))];
-    const worth = (b) => { const [x, y] = middle(b.ring), d = sights.reduce((n, q) => Math.min(n, Math.hypot(q[0] - x, q[1] - y)), Infinity); return apart(b.t) ? Infinity : b.size * Math.max(1, (number(b.t.height) ?? 8) / 8) ** 1.5 * (1 + 3 * Math.exp(-((d / 500) ** 2))); };
-    const rank = found.map((b) => [worth(b), b]).sort((a, b) => b[0] - a[0]).map(([, b]) => b), named = rank.findIndex((b) => !apart(b.t));
+    const worth = (b) => { const [x, y] = middle(b.ring), d = sights.reduce((n, q) => Math.min(n, Math.hypot(q[0] - x, q[1] - y)), Infinity); return apart(b) ? Infinity : b.size * Math.max(1, (number(b.t.height) ?? 8) / 8) ** 1.5 * (1 + 3 * Math.exp(-((d / 500) ** 2))); };
+    const rank = found.map((b) => [worth(b), b]).sort((a, b) => b[0] - a[0]).map(([, b]) => b), named = rank.findIndex((b) => !apart(b));
     // Named buildings can use up the room, but large plain ones make the skyline too.
     houses = rank.slice(Math.max(most, named + Math.round(most / 4)));
     const joined = new Set(houses);
@@ -328,10 +331,10 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (b.row && b.official.church) { b.row[5] = 3; b.row[6] ||= STONE; }
     if (b.row && b.typical) b.height = b.row[0] / 2;
   } else if (b.clay && ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
-    b.row = rowOf(b.t, b.ring, b.height); b.row[7] ||= b.clay.color;
-  } else if (b.clay?.whole && b.height >= 7 && b.size >= 60 && b.size < 3500 && !ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
-    // A typical tiled roof inside the building's height, whether that is recorded or a guess.
-    b.row = rowOf(b.t, b.ring, b.height); b.row[2] = 5; b.row[3] = Math.round(5 + roll(b.n, 6) * 2); b.row[4] = joined(b); b.row[7] = b.clay.color;
+    b.row = rowOf(b.t, b.ring, b.height, 0, b.clay.bare); b.row[7] ||= b.clay.color;
+  } else if (b.clay?.whole && b.height >= (b.clay.low ?? 7) && b.height <= (b.clay.high ?? Infinity) && b.size >= 60 && b.size < 3500 && !ROOFS[b.t["roof:shape"]] && !solemn(b.t)) {
+    // A typical tiled roof inside the building's height, whether that is recorded or a guess. A city can name the shape and its rise, for houses that stand apart.
+    b.row = rowOf(b.t, b.ring, b.height); b.row[2] = b.clay.shape ?? 5; b.row[3] = Math.round((b.clay.rise ?? 2.5) * 2 + roll(b.n, 6) * 2); b.row[4] = b.clay.shape ? 0 : joined(b); b.row[7] = b.clay.color;
   }
 
   // Where there is room for every house, each keeps its own outline.
@@ -361,6 +364,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const buildings = [], parts = [], facts = {}, stadiums = [];
   // What only some cities have: streets with covered walkways, and a satellite's view of the green where no aerial photo shows trees.
   const arcades = arcadesIn(center);
+  const typicalRoof = typicalRoofIn(center);
   const covers = roofedIn(center);
   canopy ??= map.greenery;
   const covered = arcades.length ? arcadesOf([...found.filter((b) => !replaced.has(b.id) && !b.pieces.length && b.ring === b.outer), ...near], map.ground.filter((e) => arcades.includes(e.tags?.name) && ROADS[e.tags.highway]).map((e) => line(e.geometry))) : new Map();
@@ -402,7 +406,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     }
     if (whole || wing) continue;
     if (b.pieces.length) { for (const q of b.pieces) parts.push([...(roofRow(q, joined, roll(b.n, 6)) ?? [Math.round(q.official.eaves * 2), 0, 0, 0, 0, 4, STONE, ""]), group, id, ...q.ring.flat()]); continue; }
-    const under = b.how ? underside(t, b.height) : 0, row = under ? rowOf(t, ring, b.height, under) : b.row ?? rowOf(t, ring, b.height);
+    const under = b.how ? underside(t, b.height) : 0, row = under ? rowOf(t, ring, b.height, under) : b.row ?? typicalRoof?.(b, p) ?? rowOf(t, ring, b.height);
     // A recorded roof or color is worth drawing even without sections.
     if (under || row[2] || row[6] || row[7]) parts.push([...row, group, id, ...ring.flat()]);
     else if (covered.has(b)) parts.push(...arcadeRows(b, covered.get(b), group, id));
@@ -567,7 +571,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       for (const [, q] of all.slice(0, FOREST)) trees.push(q);
       counts.canopy = spots.size;
     }
-    const all = rank ? [] : [...spots].map(([n, q]) => [-Math.log(1 - roll(n, 7)) * (1 + (Math.hypot(q[0], q[1]) / 4000) ** 3), q]);
+    // Around the sights that a city names, the woods stay as full as the photo shows them.
+    const all = rank ? [] : [...spots].map(([n, q]) => [-Math.log(1 - roll(n, 7)) * (1 + (Math.hypot(q[0], q[1]) / 4000) ** 3) * (canopy.thins?.(q) ?? 1), q]);
     if (all.length > CANOPY) all.sort((a, b) => a[0] - b[0]);
     for (const [, q] of all.slice(0, CANOPY)) trees.push(q);
     counts.canopy ??= spots.size;

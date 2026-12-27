@@ -28,7 +28,8 @@ The order matters: when two of them pull against each other, the higher one wins
 
 **Is it legal, free of anything private, and may everyone use it, with the right credit?** If not, leave it out, or use a simple shape.
 
-- [ ] No names, addresses or phone numbers of private people
+- [ ] No names or phone numbers of private people, and no home shown with the name of who lives there
+- [ ] An address without a person's name is fine when it comes from OpenStreetMap or other open data, homes included. It is no reason to hold or change a place, however many there are
 - [ ] Every source has an open license and its credit
 - [ ] Nothing is copied or traced from Google, Apple, Bing, Yelp or Tripadvisor
 - [ ] No business names or logos on buildings, except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says
@@ -257,6 +258,7 @@ The checks themselves are under "Our six principles".
    - If the pull request improves a place that is already live, look only at what it changed
    - The contributor's before and after pictures show that a shared change leaves other places as they were. Open another city yourself only when they are missing or look wrong
    - Don't write extra tests for something the pull request's own tests cover. If something odd happens, try it once more first
+   - An inside is of a public place: open its `public` page, and see that it says anyone may visit. The model shows no staff, security or private rooms. See [interiors.md](interiors.md)
 5. **Merge.** Push the fixes to the contributor's branch, so the pull request stays theirs. Only the four people in "Who can merge" can update `main`. Use `npm run finish`, or merge locally with `--no-ff` and push from your own account
 6. **Finish.** Follow "After a merge" in [AGENTS.md](../AGENTS.md): check the live site, thank the contributor and clean up. Thank them as soon as the live page and their certificate work. The check on `main` takes about 3 minutes and repeats what already passed, so look at it last, before you clean up
 
