@@ -57,6 +57,8 @@ export const STYLES: Record<string, Look> = {
   warsaw: { walls: ["#d8cfbd", "#c9c5bc", "#dcc9a4", "#b9b8b3", "#cdb596", "#e2ddd1"], roofs: ["#9d9c98", "#86878a", "#b8b6b0"], ground: "#9d9b90", road: "#626468", green: "#5f7b45", tiles: ["#9a5a45", "#a9684e", "#84503f", "#77706b"], glass: 0.45 },
   // Cream, ocher and faded pink plaster, some red brick, gray panel concrete farther out, and red clay tiles with some dark metal roofs.
   krakow: { walls: ["#dccfb4", "#d3bd90", "#cbb9a0", "#c9c4b9", "#a9674f", "#d9b9a0", "#e3dccb"], roofs: ["#98938c", "#83817f", "#b3afa7"], ground: "#a09b8d", road: "#646467", green: "#5e7b45", tiles: ["#9c5542", "#ab644b", "#864b3c", "#6f6864"], glass: 0.35 },
+  // Dark brown and red brick with some cream and gray plaster and yellow brick, under orange-red and dark gray clay tiles, along canals lined with elms. The roof colors were measured in the open photo of the whole country.
+  amsterdam: { walls: ["#6e4a3e", "#8a5442", "#5b4038", "#9c6750", "#7a5748", "#cfc5b0", "#a5866a", "#8b7f74"], roofs: ["#8d8b87", "#77787a", "#a9a7a1"], ground: "#9b968c", road: "#6b625c", green: "#5a7843", tiles: ["#a3583f", "#8f4d3a", "#55565a", "#66625f", "#b0674a"], glass: 0.4, photo: 0.35 },
   // Red brick, plaster in cream, ocher, pink and gray-green, and gray panel concrete, under steep orange-red clay tiles, with some blue-gray glass.
   gdansk: { walls: ["#b0705a", "#d9ceb8", "#cfae7c", "#c9c5bc", "#c99a86", "#b4bda9", "#e2dccf"], roofs: ["#9d9c98", "#86878a", "#b8b6b0"], ground: "#9d9a8f", road: "#626468", green: "#5c7b46", tiles: ["#b5583b", "#a94d33", "#bf6542", "#9c4a34", "#84695e"], glass: 0.4 },
   // Ocher, apricot and faded red plaster with pale travertine, under clay tiles and light roof terraces.
@@ -94,6 +96,8 @@ export const STYLES: Record<string, Look> = {
   // Red and brown brick and pale plaster, with clay and dark gray tiles, as in towns on the lower Elbe.
   wedel: { walls: ["#9a5a45", "#d9d2c4", "#8a5342", "#e6e1d6", "#b0705a", "#bcb3a4"], roofs: ["#a3a19c", "#87868a", "#bbb7ae"], ground: "#a09d92", road: "#636468", green: "#647f4b", tiles: ["#a4583f", "#8f4c3a", "#5a5c60", "#b0664a", "#6a4f46"], glass: 0.2, photo: 0.35 },
   desert: { walls: ["#cdb496", "#b99a7b", "#dccbb3", "#a98a70", "#c4ab8e", "#e3d8c7"], roofs: ["#d9d4ca", "#c0b7a9", "#a97c5c"], ground: "#b3a288", road: "#6d6a68", green: "#73824f", tiles: ["#a8674a", "#b4785a", "#94614c", "#b08a6c", "#bfa184"] },
+  // Sand and cream stucco, pale concrete and some bronze and blue-gray glass, with white flat roofs, and clay and tan tiles on the houses, on dry desert ground.
+  "las-vegas": { walls: ["#d9c7aa", "#e4dac8", "#c2a582", "#cfc3b2", "#b8977a", "#a98f73", "#d3cdc3"], roofs: ["#dedad2", "#c8c1b5", "#aca69b"], ground: "#b5a68f", road: "#6a6867", green: "#6f7f4c", tiles: ["#a8765a", "#b58a6c", "#98694f", "#b99f84", "#8f7a68"], glass: 0.45 },
   // Warm Mesopotamian buff brick, sandstone and pale plaster with flat sand roofs and date-palm green parks.
   baghdad: { walls: ["#d4c09e", "#c4ab85", "#dfd3be", "#b89b78", "#cbb694", "#e5ddd0"], roofs: ["#c8bfae", "#b3aa9a", "#d6cfc2"], ground: "#b5a68c", road: "#6b6865", green: "#5c7544", glass: 0.2 },
   // Warm Karbala buff brick, sandstone and cream plaster with flat desert roofs and date-palm oasis greens.
@@ -115,4 +119,6 @@ export const STYLES: Record<string, Look> = {
   himalaya: { walls: ["#8f897f", "#a39c90", "#7d776e", "#b5aea1", "#94836f", "#c4beb2"], roofs: ["#5f7f96", "#6c8a76", "#8d8f90"], ground: "#8d8479", road: "#a59a8a", green: "#7c7a58", tiles: ["#4f7391", "#5d8570", "#8c5a48", "#7f8487"], wild: "#a9a7a4", conifers: true, country: true, rock: "#6f675d", clear: 30_000 },
   // Brown log and board siding, buff Kaibab limestone and red sandstone, under brown and gray shingles, among pinyon, juniper and ponderosa. The cliffs are red and buff sandstone, limestone and shale.
   "grand-canyon": { walls: ["#6b5644", "#8a7058", "#a8957b", "#7d5f4a", "#b8a78c", "#5f5043"], roofs: ["#7b7168", "#8f8375", "#6a625b"], ground: "#ab9674", road: "#6f6b66", green: "#6b754c", tiles: ["#6f6257", "#7d6a59", "#5f5a55"], wild: "#a88f6e", conifers: true, country: true, rock: "#b27a58", clear: 34_000 },
+  // Deep red pressed brick, with buff brick, limestone and gray granite downtown, under silver and white flat roofs, and gray, brown and slate shingles on the houses.
+  "st-louis": { walls: ["#8a4a3a", "#9c5a45", "#743f33", "#b89f84", "#b9b3a6", "#a3705a"], roofs: ["#b3b1ac", "#8f8e8b", "#cfccc5"], ground: "#a39d8f", road: "#67676a", green: "#5e7a45", tiles: ["#6b6765", "#7a695c", "#565a5e", "#7d5346"], wild: "#5b7443", glass: 0.3 },
 };
