@@ -5,7 +5,7 @@ import { groundFrom } from "./bridges.mjs";
 import { platforms } from "./copenhagen-streets.mjs";
 import { readExtract } from "./extract.mjs";
 import { boxOf, inside, METERS, project, simplify } from "./geo.mjs";
-import { heightsAlong, heldBy, isOpen } from "./models.mjs";
+import { heightsAlong, heldBy, isOpen, replacedBy } from "./models.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { writeRoadFacts } from "./road-facts.mjs";
 import { layOut, levels, RAILS, railsIn } from "./roads.mjs";
@@ -35,7 +35,8 @@ export async function refreshRoads(folder, say = () => {}, read) {
   const { p, known, models, ask, found } = await readStreets(folder, place, read), ways = found.filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
   // Read here, because the list of cities itself needs this file.
   const { deckHeights, drawsPaths, raisesRails } = await import("./records.mjs"), paths = drawsPaths(place.center);
-  if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
+  // A model of a viaduct can bring its own tracks. It names the ones it stands in for.
+  if (raisesRails(place.center)) { const own = replacedBy(models); ways.push(...railsIn(await ask(RAILS)).filter((w) => !own.has(`w${w.id}`))); }
   // Heights from a scan are better than worked out ones.
   const dLat = Math.round(place.reach * 1.05) / METERS, dLon = dLat / Math.cos((place.center[0] * Math.PI) / 180), [lat, lon] = place.center, own = scene.hills && (await deckHeights(place.center, [lat - dLat, lon - dLon, lat + dLat, lon + dLon], scene.hills.low, say));
   const old = scene.decks ?? [], seen = own || (/scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined);
@@ -61,7 +62,7 @@ export function roadsOf(ways, scene, p, { known = [], seen, along, held } = {}) 
   const h = Math.round(scene.reach * 1.05) * 2, areas = (list) => (list ?? []).map((f) => { const r = pairs(f); return [boxOf(r), r]; }), within = (list, q) => list.some(([b, r]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && inside(q, r));
   const water = areas(scene.water), land = scene.inland ? [] : areas(scene.land), islands = areas(scene.islands), ground = groundFrom(scene.hills);
   const wet = ([x, y]) => { const q = [x * 2, y * 2]; return !within(islands, q) && (within(water, q) || (land.length > 0 && !within(land, q))); };
-  const solved = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground: ([x, y]) => ground([x * 2, y * 2]), wet, known, seen: (seen || along) && ((x, y, expected) => along?.(x, y) ?? (!seen || Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : seen(x, y, expected))) });
+  const solved = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground: ([x, y]) => ground([x * 2, y * 2]), wet, known, told: along, seen: seen && ((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : seen(x, y, expected))) });
   return { ...layOut(solved, { wet, h, clip: clipLine, simplify, held }), counts: solved.counts };
 }
 /** Looks up the height of some raised roads at a point, picking the closest to what was expected where there are several. */
