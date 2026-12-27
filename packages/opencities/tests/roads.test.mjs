@@ -81,6 +81,26 @@ test("where a scan sees only the upper of two bridges, the upper one stays and t
   assert.ok(Math.abs(at(1) - 8) < 0.5, `${at(1)}`);
 });
 
+test("a scan that saw a gap, the road above or only the end of a bridge doesn't make a road steep", () => {
+  const steepest = (r) => Math.max(...r.lines.flatMap((l) => l.path.slice(1).map((v, i) => { const u = l.path[i]; return Math.abs(r.h[v] - r.h[u]) / Math.hypot(r.V[v].x - r.V[u].x, r.V[v].y - r.V[u].y); })));
+  const line = [way("primary", [[-400, 0], [-200, 0]]), bridge("primary", [[-200, 0], [200, 0]]), way("primary", [[200, 0], [400, 0]])], under = way("primary", [[0, -200], [0, 200]]);
+  const faults = { gap: (x) => (Math.abs(x - 60) < 7 ? 3 : 10), above: (x) => (Math.abs(x + 60) < 20 ? 18 : 10), end: (x, _, expected) => (Math.abs(x) > 180 ? (expected > 4 ? null : 0) : 10) };
+  for (const [name, seen] of Object.entries(faults)) {
+    const ways = [...line, under], doubted = solve(ways, { seen, doubt: () => true });
+    assert.ok(steepest(solve(ways, { seen })) > 0.3 || name === "end", name);
+    assert.ok(steepest(doubted) < 0.16, `${name}: ${steepest(doubted)}`);
+    assert.ok(Math.abs(heightNear(doubted, 0, 0) - 10) < 0.5, name);
+    // A height that somebody measured by hand, such as the road of a model, always stays.
+    if (name === "gap") assert.ok(steepest(solve(ways, { seen, doubt: () => false })) > 0.3);
+  }
+});
+
+test("a street over a railway in a cutting stays level where a scan shows its bridge", () => {
+  const cutting = ([x]) => (Math.abs(x) < 20 ? 0 : 6), ways = [way("primary", [[-300, 0], [-30, 0]]), bridge("primary", [[-30, 0], [30, 0]]), way("primary", [[30, 0], [300, 0]])];
+  const scanned = solve(ways, { ground: cutting, seen: (x) => (Math.abs(x) < 30 ? 6 : null), doubt: () => true });
+  assert.ok(Math.abs(heightNear(scanned, 0, 0) - 6) < 0.3, `${heightNear(scanned, 0, 0)}`);
+});
+
 test("measured heights move a bridge, and its ramps follow", () => {
   const decks = [[10, 0, 0, 0, 100, 0, 10], [10, 100, 0, 10, 200, 0, 12, 300, 0, 12], [10, 300, 0, 12, 500, 0, 0]];
   assert.equal(settle(decks, () => 0, (x) => (x >= 100 && x <= 300 ? 9 : null)), 1);
