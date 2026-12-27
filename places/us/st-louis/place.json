@@ -181,94 +181,10 @@
   "measured": "2026-12-27",
   "heights": "Measured by the 2023 and 2019 and 2018 laser scans where possible, otherwise from OpenStreetMap or estimated",
   "landmarks": [
-    {
-      "id": "r12813920",
-      "name": "Gateway Arch",
-      "also": [
-        "w1419494407",
-        "w1419494409"
-      ],
-      "wikidata": "Q2027162",
-      "names": {
-        "zh": "西部之门",
-        "es": "Arco Gateway",
-        "fr": "Gateway Arch",
-        "ja": "ゲートウェイ・アーチ",
-        "de": "Gateway Arch",
-        "pt": "Gateway Arch",
-        "it": "Gateway Arch",
-        "ko": "게이트웨이 아치",
-        "hi": "गेटवे आर्च",
-        "pl": "Gateway Arch",
-        "ru": "«Арка-врата»",
-        "he": "קשת השער",
-        "fi": "Gateway Arch",
-        "ar": "قوس جيت واي",
-        "tr": "Gateway Arch",
-        "vi": "Gateway Arch"
-      }
-    },
-    {
-      "id": "w42341614",
-      "name": "Old Courthouse",
-      "names": {
-        "zh": "聖路易舊法院",
-        "fr": "Old Courthouse",
-        "ja": "旧裁判所"
-      }
-    },
-    {
-      "id": "w481462775",
-      "name": "St. Louis Union Station",
-      "also": [
-        "w481462774",
-        "w108705187"
-      ],
-      "wikidata": "Q2320348",
-      "names": {
-        "zh": "圣路易斯联合车站",
-        "es": "Union station",
-        "fr": "St. Louis Union",
-        "ja": "ユニオン駅",
-        "de": "St. Louis Union Station",
-        "it": "Stazione di Saint Louis Union",
-        "hi": "यूनियन स्टेशन"
-      }
-    },
-    {
-      "id": "w477985197",
-      "name": "Cathedral Basilica of Saint Louis",
-      "names": {
-        "zh": "聖路易聖殿主教座堂",
-        "es": "Catedral Basílica de San Luis",
-        "fr": "Cathédrale Saint-Louis de Saint-Louis",
-        "de": "Kathedralbasilika St. Louis",
-        "pt": "Catedral Basílica de St. Louis",
-        "it": "Cattedrale di Saint Louis",
-        "he": "קתדרלת סנט לואיס",
-        "id": "Katedral Basilika Santo Louis"
-      }
-    },
-    {
-      "id": "r20743888",
-      "name": "Saint Louis Art Museum",
-      "wikidata": "Q1760539",
-      "names": {
-        "zh": "圣路易斯艺术博物馆",
-        "es": "Museo de Arte de San Luis",
-        "fr": "Musée d'Art de Saint-Louis",
-        "ja": "セントルイス美術館",
-        "de": "Saint Louis Art Museum",
-        "pt": "Museu de Arte de Saint Louis",
-        "it": "Saint Louis Art Museum",
-        "ko": "세인트루이스 미술관",
-        "pl": "Saint Louis Art Museum",
-        "ru": "Сент-Луисский художественный музей",
-        "he": "מוזיאון האמנות של סנט לואיס",
-        "ar": "متحف سانت لويس للفنون",
-        "tr": "Saint Louis Art Museum",
-        "vi": "Bảo tàng Nghệ thuật Saint Louis"
-      }
-    }
+    {"id":"r12813920","name":"Gateway Arch","also":["w1419494407","w1419494409"],"wikidata":"Q2027162","names":{"zh":"西部之门","es":"Arco Gateway","fr":"Gateway Arch","ja":"ゲートウェイ・アーチ","de":"Gateway Arch","pt":"Gateway Arch","it":"Gateway Arch","ko":"게이트웨이 아치","hi":"गेटवे आर्च","pl":"Gateway Arch","ru":"«Арка-врата»","he":"קשת השער","fi":"Gateway Arch","ar":"قوس جيت واي","tr":"Gateway Arch","vi":"Gateway Arch"}},
+    {"id":"w42341614","name":"Old Courthouse","names":{"zh":"聖路易舊法院","fr":"Old Courthouse","ja":"旧裁判所"}},
+    {"id":"w481462775","name":"St. Louis Union Station","also":["w481462774","w108705187"],"wikidata":"Q2320348","names":{"zh":"圣路易斯联合车站","es":"Union station","fr":"St. Louis Union","ja":"ユニオン駅","de":"St. Louis Union Station","it":"Stazione di Saint Louis Union","hi":"यूनियन स्टेशन"}},
+    {"id":"w477985197","name":"Cathedral Basilica of Saint Louis","names":{"zh":"聖路易聖殿主教座堂","es":"Catedral Basílica de San Luis","fr":"Cathédrale Saint-Louis de Saint-Louis","de":"Kathedralbasilika St. Louis","pt":"Catedral Basílica de St. Louis","it":"Cattedrale di Saint Louis","he":"קתדרלת סנט לואיס","id":"Katedral Basilika Santo Louis"}},
+    {"id":"r20743888","name":"Saint Louis Art Museum","wikidata":"Q1760539","names":{"zh":"圣路易斯艺术博物馆","es":"Museo de Arte de San Luis","fr":"Musée d'Art de Saint-Louis","ja":"セントルイス美術館","de":"Saint Louis Art Museum","pt":"Museu de Arte de Saint Louis","it":"Saint Louis Art Museum","ko":"세인트루이스 미술관","pl":"Saint Louis Art Museum","ru":"Сент-Луисский художественный музей","he":"מוזיאון האמנות של סנט לואיס","ar":"متحف سانت لويس للفنون","tr":"Saint Louis Art Museum","vi":"Bảo tàng Nghệ thuật Saint Louis"}}
   ]
 }
