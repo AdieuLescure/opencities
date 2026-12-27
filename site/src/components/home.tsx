@@ -58,6 +58,8 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // Walking keeps the panel beside the city. Full screen is only for whoever asks for it.
   /** Someone wears a headset, where the tour can't take them anywhere yet. */
   const [worn, setWorn] = useState(false);
+  /** The camera circles the person for a picture, so only the city and two buttons show. */
+  const [photo, setPhoto] = useState(false);
   const [stop, setStop] = useState<Landmark | null>(null), [walk, setWalk] = useState<"pick" | "walk" | null>(null);
   // Full screen stays full: a chosen building's page waits in the panel until someone leaves full screen themselves.
   const chosen = walk === "walk" && panel === "picked", reading = chosen && !full;
@@ -67,7 +69,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   const [wide, setWide] = useState(true);
   useEffect(() => { const m = matchMedia("(min-width: 64rem)"), set = () => setWide(m.matches); set(); m.addEventListener("change", set); return () => m.removeEventListener("change", set); }, []);
   // On a phone the header and the panel would take the room that the stick and the buttons need, most of all with the phone on its side. So they wait out of sight while someone roams, and the panel comes over the city when a building is chosen.
-  const tucked = walk === "walk" && !wide && !full, sided = !full && (!tucked || chosen || Boolean(page));
+  const tucked = walk === "walk" && !wide && !full, sided = !full && !photo && (!tucked || chosen || Boolean(page));
   const place = places.find((p) => p.id === id)!;
   said.current = t("map.label", { place: place.name });
   /** They pressed the headset button on the map, so roaming starts right in VR. */
@@ -403,14 +405,14 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
 
   return (
     <div className="flex h-dvh flex-col">
-      {!full && !tucked && (
+      {!full && !tucked && !photo && (
         <Header middle={<>
           <div className="mx-auto hidden w-full max-w-2xl gap-2.5 md:flex">{find("min-w-0 flex-1")}<NearButton short places={places} onFound={(p, spot) => { near(p, spot); if (p) go(p); }} /></div>
           <button onClick={() => show("explore")} aria-label={t("search")} className="-me-2 ms-auto grid size-11 shrink-0 place-items-center md:hidden"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg></button>
           <NearButton short places={places} onFound={(p, spot) => { near(p, spot); if (p) go(p); }} className="-me-2 border-transparent max-[379px]:hidden md:hidden" />
         </>} />
       )}
-      <div className="relative flex min-h-0 flex-1 flex-row rtl:flex-row-reverse" style={{ "--side": `${width}px`, "--panel": HEIGHTS[height], "--map": full || tucked ? "0px" : HEIGHTS[height === "tall" ? "open" : height] } as React.CSSProperties}>
+      <div className="relative flex min-h-0 flex-1 flex-row rtl:flex-row-reverse" style={{ "--side": `${width}px`, "--panel": HEIGHTS[height], "--map": full || tucked || photo ? "0px" : HEIGHTS[height === "tall" ? "open" : height] } as React.CSSProperties}>
         <div hidden={!sided} inert={boarding && walk === "walk" && !reading} className={`z-10 flex-col bg-page max-lg:absolute max-lg:z-35 max-lg:overflow-hidden max-lg:inset-x-0 max-lg:bottom-0 max-lg:h-(--panel) max-lg:border-t max-lg:border-line max-lg:transition-[height] max-lg:duration-250 motion-reduce:transition-none lg:w-(--side) lg:flex-none lg:border-r lg:border-line ${!sided ? "" : open || reading ? "flex" : "flex lg:hidden"}`}>
         <Handle title={panel === "home" ? t("tagline") : panel === "picked" ? (picked?.type === "business" ? picked.business.name : picked?.type === "sight" ? picked.sight.name : picked?.edit?.name ?? picked?.facts.name ?? t("unnamed")) : panel === "add" ? t("contribute") : t("use")} height={height} onHeight={settle} />
         <main ref={side} className={`min-h-0 flex-1 overflow-y-auto ${height === "closed" ? "max-lg:invisible" : ""} px-4 pt-1 pb-4 [scrollbar-width:thin] sm:px-5 sm:pb-5 lg:pt-5`}>
@@ -441,16 +443,16 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
           </div>
         </main>
         </div>
-        {!full && <Divider width={width} open={open} onWidth={setWidth} onOpen={setOpen} />}
+        {!full && !photo && <Divider width={width} open={open} onWidth={setWidth} onOpen={setOpen} />}
         <div className={`relative bg-[#0a0a0a] max-lg:absolute max-lg:inset-x-0 max-lg:top-0 max-lg:bottom-(--map) lg:flex-1 ${rising ? "max-lg:[transition:bottom_0s_.25s]" : ""} ${away ? "invisible" : ""}`}>
           {world && <World places={places} current={place} onPick={go} />}
           {/* Hidden while a globe shows, so only one 3D view runs at a time. */}
           <div ref={box} onPointerDown={(e) => { if (e.pointerType === "touch") setHint(!e.isPrimary ? "done" : hint === "new" ? "shown" : hint); }} className={away ? "hidden" : "absolute inset-0 isolate"} />
-          {arrived && <p role="status" className="pointer-events-none absolute inset-x-3 top-[22%] z-20 mx-auto w-fit glass rounded-lg px-6 py-3 text-center text-3xl font-semibold tracking-tight max-lg:top-[30%] max-lg:px-4 max-lg:py-2 max-lg:text-lg">{arrived}</p>}
+          {arrived && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 top-[22%] z-20 mx-auto w-fit glass rounded-lg px-6 py-3 text-center text-3xl font-semibold tracking-tight max-lg:top-[30%] max-lg:px-4 max-lg:py-2 max-lg:text-lg">{arrived}</p>}
           {found && !walk && state === "ready" && <Shop key={found.id} shop={found} over onClose={() => { setFound(null); city.current?.select(null); }} />}
-          {walk && <Walk key={roamed} places={places} found={found} area={area?.id ?? (walk === "walk" ? load.id : id)} box={box} layer={layer} listen={listen} dress={dress} onCross={cross} city={city} ready={state === "ready"} step={walk} reading={chosen} guided={guide} onJump={() => { if (guideNow.current === "jump") setGuide("click"); }} stop={stop} arrive={arrive} again={again} intoVr={intoVr} mingles={mingles} ridden={ridden} voyage={voyage} paused={away} starred={Boolean(tour.stops) && seenOf(told, tour.id, tour.stops).length === tour.stops!.length} full={full} onFull={() => fill(false)} onCities={() => show("explore")} onSwap={redress} headset={headset} vrSlot={vrSlot} onAir={(up) => { flying.current = up; }} onWorn={setWorn} onClose={() => city.current?.select(null)} onStep={(to) => { if (to) stroll(to); else toMap(); }} />}
-          {note && !walk && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
-          {hint === "shown" && !note && !cheer && !tileError && <p role="note" className="pointer-events-none absolute inset-x-3 bottom-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{t("map.tilt2")}<br />{t("map.twist")}</p>}
+          {walk && <Walk key={roamed} onPhoto={setPhoto} places={places} found={found} area={area?.id ?? (walk === "walk" ? load.id : id)} box={box} layer={layer} listen={listen} dress={dress} onCross={cross} city={city} ready={state === "ready"} step={walk} reading={chosen} guided={guide} onJump={() => { if (guideNow.current === "jump") setGuide("click"); }} stop={stop} arrive={arrive} again={again} intoVr={intoVr} mingles={mingles} ridden={ridden} voyage={voyage} paused={away} starred={Boolean(tour.stops) && seenOf(told, tour.id, tour.stops).length === tour.stops!.length} full={full} onFull={() => fill(false)} onCities={() => show("explore")} onSwap={redress} headset={headset} vrSlot={vrSlot} onAir={(up) => { flying.current = up; }} onWorn={setWorn} onClose={() => city.current?.select(null)} onStep={(to) => { if (to) stroll(to); else toMap(); }} />}
+          {note && !walk && !photo && <p role="status" className="pointer-events-none absolute inset-x-3 bottom-10 z-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{note.place ? t("near.found", { place: note.place }) : t("near.failed")}</p>}
+          {hint === "shown" && !note && !cheer && !tileError && !photo && <p role="note" className="pointer-events-none absolute inset-x-3 bottom-10 mx-auto w-fit glass rounded-lg px-3.5 py-2 text-center text-[15px] leading-snug">{t("map.tilt2")}<br />{t("map.twist")}</p>}
           {state !== "ready" && <div className="pointer-events-none absolute inset-x-6 top-1/2 grid justify-items-center gap-2 text-center text-white">
             <p role="status" className="label">{state === "no3d" ? t("map.no3d") : t(state === "loading" ? "map.loading" : "map.failed", { place: place.name })}</p>
             {state === "failed" && <button type="button" onClick={retry} className="pointer-events-auto min-h-11 glass rounded-lg px-4 text-[15px] font-medium">{t("map.retry")}</button>}
@@ -464,13 +466,16 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             <span className="min-w-0"><b className="block truncate text-xl leading-tight font-semibold max-lg:text-[15px]">{place.name}</b>{where(place) && <span className="label block truncate max-lg:hidden">{where(place)}</span>}</span>
             <svg className="shrink-0 max-lg:size-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M5 9l7 7 7-7" /></svg>
           </button>
+          {/* Hidden rather than removed, so the tour keeps its place. */}
+          <div hidden={photo}>
           {state === "ready" && !world && !worn && <TourButton key={tour.id} city={city} roaming={walk === "walk"} place={tour.id} stops={tour.stops} aim={aim} onAim={lead} onAgain={() => { progress.again(tour.id, tour.stops ?? []); city.current?.restart(); settled.current = false; setAim(null); setCheer(null); }} onBadge={() => setParty({ id: tour.id, fresh: false })} />}
           <JumpHint show={guide === "jump" && walk === "walk" && !worn} onSkip={() => setGuide(null)} />
           <ClickHint show={guide === "click" && walk === "walk" && !worn && !reading} city={city} onSkip={() => setGuide(null)} />
           {/* On a phone the building's page covers the city, so it waits until that is closed. */}
           <FreeHint show={guide === "free" && walk === "walk" && !worn && (wide || !reading)} onDone={() => setGuide(null)} />
           {cheer && walk === "walk" && <Cheer {...cheer} next={reading ? undefined : cheer.next} onNext={lead} />}
-          <div className={`absolute top-3 right-3 glass grid rounded-lg ${walk === "walk" ? "z-30 max-lg:flex max-lg:max-w-[calc(100%-6.5rem)] max-lg:flex-wrap" : `z-30 ${folded === false ? "short:grid-cols-2" : ""}`}`}>
+          </div>
+          <div hidden={photo} className={`absolute top-3 right-3 glass grid rounded-lg [&[hidden]]:hidden ${walk === "walk" ? "z-30 max-lg:flex max-lg:max-w-[calc(100%-6.5rem)] max-lg:flex-wrap" : `z-30 ${folded === false ? "short:grid-cols-2" : ""}`}`}>
             {/* It stays in the corner, so folding and opening happen in the same spot. */}
             <button onClick={() => setFolded(!folded)} aria-expanded={!folded} aria-controls="map-tools" aria-label={t(folded ? "tool.show" : "tool.hide")} title={t(folded ? "tool.show" : "tool.hide")} className={`grid size-11 place-items-center ${walk === "walk" ? "max-lg:order-last" : folded === false ? "short:col-start-2 short:row-start-1" : ""}`}>
               <svg className={folded === false && walk === "walk" ? "max-lg:rotate-90" : ""} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{folded !== false && <path className={folded === null ? "lg:hidden" : ""} d="M4 7h9M19 7h1M4 17h1M11 17h9M13 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0M5 17a3 3 0 1 0 6 0 3 3 0 1 0-6 0" />}{!folded && <path className={folded === null ? "max-lg:hidden" : ""} d="M5 15l7-7 7 7" />}</svg>
