@@ -77,6 +77,13 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       gaps.set(e.id,list)
     }
     const pavement=sets[0]
+    // Corners bend away from straight lamp rows. Keep terrain reflections only.
+    function cornerVertex(layer: (typeof sets)[number], x: number, z: number, lift: number, along: number, across: number, half: number) {
+      layer.position.push(x, ground(x,z) + .03 + lift, z);
+      layer.road.push(along, across, half, -1);
+      layer.lie.push(...lieOf(ground, x, z));
+      layer.way.push(0, 0, 0);
+    }
     function join(a:Edge,b:Edge,sign:number,s:number){
       const t=sign===1?0:b.len,dir=b.d.clone().multiplyScalar(sign),side=Math.sign(a.d.cross(dir))
       const n=normal(a.d).multiplyScalar(side),origin=offset(a.o,a.d,s)
@@ -97,8 +104,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           const i=pavement.position.length/3
           for(const u of [0,bevel,.36,width]){
             const x=p.x+out.x*u,z=-p.y-out.y*u
-            pavement.position.push(x,ground(x,z)+.03+(pavement.position.length/3===i?0:.16),z)
-            pavement.road.push(along,u)
+            cornerVertex(pavement, x, z, pavement.position.length/3 === i ? 0 : .16, along, u, 0);
           }
           if(prev>=0)for(let k=0;k<3;k++)pavement.index.push(prev+k,prev+k+1,i+k,i+k,prev+k+1,i+k+1)
           prev=i
@@ -109,21 +115,18 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         const pre=p.distanceTo(offset(c,n,-R)),arc=R*Math.acos(n.dot(m))
         const road=sets[1],base=road.position.length/3
         const toe=offset(c,n.clone().add(m),-R/(1+n.dot(m)))
-        road.position.push(toe.x,ground(toe.x,-toe.y)+.03,-toe.y)
-        road.road.push(0,a.h-.6,a.h,-1)
+        cornerVertex(road, toe.x, -toe.y, 0, 0, a.h-.6, a.h);
         for(let i=0;i<=8;i++){
           const out=n.clone().lerp(m,i/8).normalize()
           const edge=offset(c,out,-R)
-          road.position.push(edge.x,ground(edge.x,-edge.y)+.03,-edge.y)
-          road.road.push(pre+arc*i/8,a.h,a.h,-1)
+          cornerVertex(road, edge.x, -edge.y, 0, pre+arc*i/8, a.h, a.h);
           if(i)road.index.push(base,base+i,base+i+1)
           section(edge,out,R,pre+arc*i/8)
         }
         section(q,m,b.wide,pre+arc+q.distanceTo(offset(c,m,-R)))
         const corner=offset(offset(origin,n,a.h+a.wide),a.d,(b.h+b.wide-origin.clone().sub(b.o).dot(m)-(a.h+a.wide)*n.dot(m))/a.d.dot(m))
         const j=pavement.position.length/3
-        pavement.position.push(corner.x,ground(corner.x,-corner.y)+.19,-corner.y)
-        pavement.road.push(pre,a.wide)
+        cornerVertex(pavement, corner.x, -corner.y, .16, pre, a.wide, 0);
         pavement.index.push(outer,outer+4,j,j,outer+4,j-1)
       }
       return true
