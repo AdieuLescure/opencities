@@ -44,6 +44,8 @@ export function solid(shape, bounds, cell, kind, stains = [], fine = cell * 0.35
 export function seam(shape, path, way, thick = 0.0032) {
   const line = [], out = { position: [], normal: [], index: [], kinds: [] };
   const land = (p) => { const q = [...p]; for (let i = 0; i < 400; i++) { const d = shape(...q); if (d < 0.0003) return q; const s = max(d * 0.5, 0.0004); for (let k = 0; k < 3; k++) q[k] -= way[k] * s; } return null; };
+  // Round the corners.
+  for (let k = 0; k < 2; k++) path = [path[0], ...path.slice(1).flatMap((b, i) => { const a = path[i], at = (t) => a.map((v, j) => mix(v, b[j], t)); return [...(i ? [at(0.25)] : []), ...(i < path.length - 2 ? [at(0.75)] : [])]; }), path.at(-1)];
   path.slice(1).forEach((b, i) => { const a = path[i], n = Math.ceil(hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 0.025); for (let k = i ? 1 : 0; k <= n; k++) { const p = land(a.map((v, j) => mix(v, b[j], k / n))); if (p) line.push(p); } });
   line.forEach((p, i) => {
     const n = slope(shape, p), a = line[max(0, i - 1)], b = line[min(line.length - 1, i + 1)], t = b.map((v, k) => v - a[k]), s = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]], l = hypot(...s) || 1;
@@ -78,12 +80,15 @@ export function gather(pieces, scene, half = true, reach = 0.35) {
   return out;
 }
 
-/** The same shape with fewer triangles. */
-export async function reduce(m, triangles, error, care = 0.12) {
+/** The same shape with fewer triangles. The outline of every material in `keep` stays as it is, so round lamps stay round. */
+export async function reduce(m, triangles, error, care = 0.12, keep = []) {
   await S.ready;
   const n = m.kind.length, at = Float32Array.from(m.position), size = S.getScale(at, 3), extra = new Float32Array(n * 5);
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) extra[i * 5 + k] = m.normal[i * 3 + k]; extra[i * 5 + 3] = m.shade[i]; extra[i * 5 + 4] = m.kind[i]; }
-  const from = Uint32Array.from(m.index), [index] = S.simplifyWithAttributes(from, at, 3, extra, 5, [care, care, care, care * 3, 0.5], null, triangles * 3, error / size, ["Prune"]);
+  const kinds = new Map(), spot = (i) => m.position.slice(i * 3, i * 3 + 3).join();
+  if (keep.length) for (let i = 0; i < n; i++) kinds.set(spot(i), (kinds.get(spot(i)) ?? new Set()).add(m.kind[i]));
+  const fixed = keep.length ? Uint8Array.from(m.kind, (_, i) => { const at = kinds.get(spot(i)); return at.size > 1 && keep.some((k) => at.has(k)) ? 1 : 0; }) : null;
+  const from = Uint32Array.from(m.index), [index] = S.simplifyWithAttributes(from, at, 3, extra, 5, [care, care, care, care * 3, 0.5], fixed, triangles * 3, error / size, ["Prune"]);
   const moved = new Map(), out = { position: [], normal: [], kind: [], shade: [], index: [] };
   for (const i of index) {
     if (!moved.has(i)) { moved.set(i, moved.size); for (let k = 0; k < 3; k++) { out.position.push(m.position[i * 3 + k]); out.normal.push(m.normal[i * 3 + k]); } out.kind.push(m.kind[i]); out.shade.push(m.shade[i]); }

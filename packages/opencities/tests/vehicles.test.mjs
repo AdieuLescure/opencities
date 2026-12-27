@@ -23,7 +23,7 @@ test("street traffic holds only the five bodies and fits in 700 KB", () => {
   for (const { id, lods } of cars) {
     assert.equal(lods.length, 3);
     assert.ok(lods[0].index[1] > lods[1].index[1] && lods[1].index[1] > lods[2].index[1]);
-    assert.ok(lods[2].index[1] / 3 <= 450, id);
+    assert.ok(lods[2].index[1] / 3 <= 720, id);
   }
 });
 
@@ -104,6 +104,45 @@ test("the wheels and the lower nose face +z at all three distances", async (t) =
   fleet.dispose();
 });
 
+test("every body is closed at all three distances, so nobody sees through a gap", async (t) => {
+  files(t);
+  const scene = new THREE.Scene(), cars = KINDS.map((_, kind) => spotOf({ kind, seed: 0.5 }));
+  const fleet = await vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, cars.length), cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, true, "traffic");
+  for (const [kind, car] of KINDS.entries()) for (let level = 0; level < 3; level++) {
+    const { index, attributes: { position, part } } = scene.children[kind * 3 + level].geometry, edges = new Map();
+    const spot = (i) => `${position.getX(i)},${position.getY(i)},${position.getZ(i)}`;
+    for (let i = 0; i < index.count; i += 3) {
+      const corners = [0, 1, 2].map((k) => index.getX(i + k));
+      // Door lines lie on the body, so they have open edges.
+      if (part.getX(corners[0]) === 11) continue;
+      for (let k = 0; k < 3; k++) {
+        const a = spot(corners[k]), b = spot(corners[(k + 1) % 3]);
+        if (a !== b) { const key = a < b ? `${a} ${b}` : `${b} ${a}`; edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1)); }
+      }
+    }
+    // Two triangles meet at every edge and run along it in opposite directions.
+    assert.deepEqual([...edges].filter(([, sum]) => sum).map(([key]) => key).slice(0, 3), [], `${car.body} level ${level}`);
+  }
+  fleet.dispose();
+});
+
+test("after dark every car in view gets its glow, and those nearby light the road", async (t) => {
+  files(t);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.1, 500), light = buildLight().uniforms;
+  const cars = [-10, -100, -200].map((z) => ({ ...spotOf({ kind: 0, seed: 0.5 }), y: 0, z }));
+  const traffic = new THREE.InstancedMesh(undefined, undefined, cars.length), before = traffic.instanceMatrix.array.slice();
+  const fleet = await vehiclesOf(scene, traffic, cars, light, { value: 3000 }, { value: 0 }, false, "traffic");
+  upload(fleet, scene, camera);
+  const [glow, beam] = scene.children.slice(-2);
+  for (const [night, counts] of [[0, [0, 0]], [1, [3, 2]]]) {
+    light.uNight.value = night;
+    traffic.instanceMatrix.array.set(before);
+    fleet.show(camera);
+    assert.deepEqual([glow.count, beam.count], counts);
+  }
+  fleet.dispose();
+});
+
 test("only visible cars replace plain ones, and the closest eight get full detail", async (t) => {
   files(t);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.1, 500);
@@ -114,7 +153,7 @@ test("only visible cars replace plain ones, and the closest eight get full detai
   upload(fleet, scene, camera);
   const before = plain.slice();
   fleet.show(camera);
-  const [near, mid, far] = scene.children, shadow = scene.children.at(-1);
+  const [near, mid, far] = scene.children, shadow = scene.children.at(-3);
   assert.deepEqual([near.count, mid.count, far.count, shadow.count], [8, 2, 1, 10]);
   assert.deepEqual([mid.instanceMatrix.array[14], mid.instanceMatrix.array[30]], [-17, -18]);
   assert.equal(plain[29], -10000);
@@ -140,7 +179,7 @@ test("all 900 cars can share a view, with wheels, brakes and shadows following e
   const fleet = await vehiclesOf(scene, traffic, cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   upload(fleet, scene, camera);
   fleet.show(camera);
-  const shadow = scene.children.at(-1);
+  const shadow = scene.children.at(-3);
   assert.equal(shadow.count, cars.length);
   for (let kind = 0; kind < KINDS.length; kind++) {
     const m = scene.children[kind * 3 + 1], drive = m.geometry.attributes.drive;
@@ -172,7 +211,7 @@ test("neighbors share shape buffers but move and light their own cars", async (t
   upload(first, a, camera, gpu);
   upload(second, b, camera, gpu);
   const buffers = new Set();
-  for (const [i, m] of a.children.slice(0, -1).entries()) {
+  for (const [i, m] of a.children.slice(0, -3).entries()) {
     const n = b.children[i];
     assert.notEqual(n.material, m.material);
     assert.notEqual(n.material.uniforms.uSun, m.material.uniforms.uSun);

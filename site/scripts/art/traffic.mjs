@@ -9,6 +9,9 @@ const bump = (x, w) => exp(-((x / w) ** 2));
 /** A rounded box seen from the front, for lamps, grilles and plates. */
 const pane = (u, v, u0, u1, v0, v1, r = 0.012) => { const p = abs(u - (u0 + u1) / 2) - (u1 - u0) / 2 + r, q = abs(v - (v0 + v1) / 2) - (v1 - v0) / 2 + r; return hypot(max(p, 0), max(q, 0)) + min(max(p, q), 0) - r; };
 
+/** Dark marks where a plate has its letters. They spell nothing. */
+const letters = (y) => [(x, v) => max(abs(v - y) - 0.027, min(...[[0.012, 0.042], [0.062, 0.092], [0.128, 0.158], [0.178, 0.208]].map(([a, b]) => max(a - abs(x), abs(x) - b)))), DARK];
+
 /** A wheel with a tire, a dished rim and spokes, standing at the origin and facing +x. */
 function wheel(r, width, spokes, rim = 0.68, cell = 0.011) {
   const R = r * rim, face = width / 2;
@@ -16,7 +19,8 @@ function wheel(r, width, spokes, rim = 0.68, cell = 0.011) {
     const q = hypot(y, z), turn = Math.atan2(y, z), part = (2 * Math.PI) / spokes, t = abs(((turn % part) + part) % part - part / 2) * q;
     const tire = max(both(abs(x) - face, q - r, 0.05), R - 0.004 - q);
     const lip = max(abs(x - face + 0.03) - 0.02, abs(q - R + 0.008) - 0.014);
-    const dish = max(abs(x - face + 0.085) - 0.012, q - R + 0.002);
+    // Solid behind the spokes, so the wheel is closed from the inner side too.
+    const dish = max(x - face + 0.073, 0.03 - face - x, q - R + 0.002);
     const spoke = max(abs(x - face + 0.04 + 0.02 * (1 - q / R)) - 0.017, t - mix(0.034, 0.024, q / R) * (r / 0.33) * (5 / spokes) ** 0.6, q - R + 0.003);
     const cap = max(abs(x - face + 0.05) - 0.03, q - 0.045);
     return min(tire, lip, dish, join(spoke, cap, 0.02));
@@ -46,9 +50,9 @@ export function car(s) {
   const cabin = (x, y, z) => { const a = abs(x); return max(both((a - cabinHalf(y, z)) * 0.94, (y - roofAt(a, z) + 0.035 * (a / s.cabin) ** 2.5) / hypot(1, (s.roof(z + 0.03) - s.roof(z - 0.03)) / 0.06), s.roofSoft ?? 0.09), s.belt - 0.2 - y); };
   const wells = (x, y, z) => max(wheelAt(y, z) - radius - arch, half0 - 0.33 - abs(x));
   const intakes = s.grilles, zn = (y, a) => s.nose(y) - s.bow * (a / half0) ** 2.6;
-  const hollow = (x, y, z) => { let d = 9; for (const g of intakes) d = min(d, max(g(x, y), zn(y, abs(x)) - 0.035 - z)); return d; };
-  const bars = (x, y, z) => { let d = 9; for (const b of s.bars) d = min(d, both(b(x, y), abs(z - zn(y, abs(x)) + 0.018) - 0.014, 0.012)); return d; };
-  const shell = (x, y, z) => { let d = join(lower(x, y, z), cabin(x, y, z), 0.035); d = cut(d, wells(x, y, z), 0.012); return cut(d, hollow(x, y, z), 0.008); };
+  const hollow = (x, y, z) => { let d = 9; for (const g of intakes) d = min(d, max(g(x, y), zn(y, abs(x)) - 0.022 - z)); return d; };
+  const bars = (x, y, z) => { let d = 9; for (const b of s.bars) d = min(d, both(b(x, y), abs(z - zn(y, abs(x)) + 0.014) - 0.014, 0.012)); return d; };
+  const shell = (x, y, z) => { let d = join(lower(x, y, z), cabin(x, y, z), 0.035); d = cut(d, wells(x, y, z), 0.02); return cut(d, hollow(x, y, z), 0.022); };
 
   // What lies on the surface.
   const rim = (x, y, z) => cabinHalf(y, z) - abs(x);
@@ -61,22 +65,23 @@ export function car(s) {
     [(x, y, z) => max(wheelAt(y, z) - radius - arch + 0.004, abs(x) - side(y, z) + 0.02), DARK],
     [(x, y, z) => y - s.trim(z), DARK],
     [(x, y, z) => max(light(z, y), flank(x, y, z)), DARK], ...panes.map((p) => [(x, y, z) => max(p(z, y), flank(x, y, z)), GLASS]),
-    [screen(0.022), DARK], [screen(0), GLASS], ...(s.rear === false ? [] : [[rear(0.02), DARK], [rear(0), GLASS]]),
+    [screen(0.022), DARK], [screen(0), GLASS], ...(s.rear === false ? [] : [[rear(s.rearEdge ?? 0.02), DARK], [rear(0), GLASS]]),
     [headZone, HOUSING], ...s.beams.flatMap((b) => [[0, METAL], [s.bulb ?? 0.014, HEAD]].map(([inset, kind]) => [(x, y, z) => max(b(abs(x), y, z) + inset, headZone(x, y, z) + 0.008, front - z), kind])),
-    ...(s.strip ? [[(x, y, z) => max(s.strip(abs(x), y, z), headZone(x, y, z) + 0.008), HEAD]] : []),
-    [tailZone, HOUSING], [(x, y, z) => max(tailZone(x, y, z) + 0.009, 0.004 - abs(y - s.split)), TAIL], [(x, y, z) => max(s.reverse(abs(x), y, z), tailZone(x, y, z) + 0.012), HEAD],
-    [(x, y, z) => max(min(...intakes.map((g) => g(x, y) - 0.006)), noseEnd - 0.33 - z), DARK],
+    // A line thinner than the grid is what stays between two cuts.
+    ...(s.strip ? [[0.007, HEAD], [-0.007, HOUSING]].map(([up, kind]) => [(x, y, z) => max(s.strip(abs(x), y, z) - up, headZone(x, y, z) + 0.008), kind]) : []),
+    [tailZone, HOUSING], [(x, y, z) => max(tailZone(x, y, z) + 0.009, y - s.split + 0.004), TAIL], [(x, y, z) => max(tailZone(x, y, z) + 0.009, s.split + 0.004 - y), TAIL], [(x, y, z) => max(s.reverse(abs(x), y, z), tailZone(x, y, z) + 0.012), HEAD],
+    [(x, y, z) => max(min(...intakes.map((g) => g(x, y))), noseEnd - 0.33 - z), DARK],
     ...(s.chrome ? [[(x, y, z) => max(s.chrome(x, y), noseEnd - 0.33 - z), METAL]] : []),
     ...(s.sternDark ? [[(x, y, z) => max(s.sternDark(x, y), z - tailEnd - 0.3), DARK]] : []),
     ...(s.extra ?? []),
   ];
-  const L = s.length / 2 + 0.06, W = half0 + 0.06, cell = 0.0155;
+  const L = s.length / 2 + 0.06, W = half0 + 0.06, cell = 0.0125;
   const pieces = [solid(shell, [-0.05, 0.1, -L, W, s.height + 0.06, L], cell, PAINT, stains, 0.005)];
   // Mirrors, handles, plates and wipers.
   const [mx, my, mz] = s.mirror, mirror = (x, y, z) => join(box(x - mx, y - my, z - mz + (x - mx) * 0.3, 0.105, 0.07, 0.06, 0.05), rod(x, y, z, [mx - 0.17, my - 0.065, mz + 0.03], [mx - 0.03, my - 0.03, mz], 0.022), 0.03);
   pieces.push(solid(mirror, [mx - 0.24, my - 0.13, mz - 0.13, mx + 0.13, my + 0.1, mz + 0.13], 0.014, PAINT, [[(x, y, z) => y - my + 0.035, DARK], [(x, y, z) => max(z - mz + 0.045 + (x - mx) * 0.3, pane(x, y, mx - 0.09, mx + 0.09, my - 0.05, my + 0.052, 0.03)), GLASS]], 0.004));
   for (const [hz, hy] of s.handles) { const at = side(hy, hz) - 0.003; pieces.push(solid((x, y, z) => box(x - at - 0.012, y - hy, z - hz, 0.013, 0.012, 0.085, 0.01), [at - 0.03, hy - 0.04, hz - 0.12, at + 0.05, hy + 0.04, hz + 0.12], 0.01, s.handle ?? PAINT, [], 0.003)); }
-  for (const [y, z, w = 0.26, h = 0.056] of [s.frontPlate, s.rearPlate]) pieces.push(solid((x, v, u) => box(x, v - y, u - z, w, h, 0.007, 0.005), [-0.03, y - h - 0.03, z - 0.03, w + 0.03, y + h + 0.03, z + 0.03], 0.012, DARK, [[(x, v) => pane(x, v, -w + 0.008, w - 0.008, y - h + 0.008, y + h - 0.008, 0.004), PLATE]], 0.003));
+  for (const [y, z, w = 0.26, h = 0.056] of [s.frontPlate, s.rearPlate]) pieces.push(solid((x, v, u) => box(x, v - y, u - z, w, h, 0.007, 0.005), [-0.03, y - h - 0.03, z - 0.03, w + 0.03, y + h + 0.03, z + 0.03], 0.012, DARK, [[(x, v) => pane(x, v, -w + 0.008, w - 0.008, y - h + 0.008, y + h - 0.008, 0.004), PLATE], letters(y)], 0.003));
   pieces.push(solid(bars, [-0.03, 0.2, s.nose(0.6) - 0.5, half0, s.belt, s.length / 2 + 0.05], 0.0095, s.barKind ?? DARK, [], 0.003));
   for (const f of s.more?.({ cabin, lower }) ?? []) pieces.push(solid(...f));
   for (const [path, way, thick] of s.seams) pieces.push(seam(shell, path, way, thick));
@@ -101,13 +106,13 @@ export const saloon = () => {
     grilles: [(x, y) => pane(x, y, -0.4, 0.4, 0.535, 0.635, 0.04), (x, y) => pane(x, y, -0.62, 0.62, 0.255, 0.375, 0.05)],
     barKind: METAL, bars: [(x, y) => pane(x, y, -0.38, 0.38, 0.577, 0.593, 0.006), (x, y) => pane(x, y, -0.59, 0.59, 0.307, 0.323, 0.006)],
     head: (a, y, z) => { const t = 2.3 - z; return max(0.47 - a, abs(y - 0.655 - 0.12 * t) - 0.055 + 0.045 * t, t - 0.55); },
-    beams: [(a, y) => hypot(a - 0.57, y - 0.672) - 0.03, (a, y) => hypot(a - 0.68, y - 0.68) - 0.03], strip: (a, y, z) => max(abs(y - 0.618 - 0.12 * (2.3 - z)) - 0.007, 0.5 - a, 1.95 - z), split: 0.87,
+    beams: [(a, y) => hypot(a - 0.57, y - 0.672) - 0.03, (a, y) => hypot(a - 0.68, y - 0.68) - 0.03], strip: (a, y, z) => max(y - 0.618 - 0.12 * (2.3 - z), 0.5 - a, 1.95 - z), split: 0.87,
     rearLamp: (a, y, z) => max(0.42 - a, abs(y - 0.845) - 0.062, z + 1.95 + 0.4 * (0.9 - y)),
     reverse: (a, y) => pane(a, y, 0.45, 0.56, 0.8, 0.835, 0.01),
     trim: curve([[-2.35, 0.4], [-2.05, 0.36], [-1.8, 0.255], [1.8, 0.245], [2.0, 0.25], [2.35, 0.25]]),
     opening: [[0.83, belt + 0.022], [0.33, 1.345], [-0.1, 1.385], [-0.75, 1.36], [-1.2, 1.24], [-1.52, belt + 0.075], [-1.1, belt + 0.035]],
     panes: [[[0.72, belt + 0.04], [0.31, 1.32], [-0.1, 1.362], [-0.27, 1.362], [-0.27, belt + 0.04]], [[-0.35, belt + 0.04], [-0.35, 1.36], [-0.74, 1.338], [-1.05, 1.255], [-1.05, belt + 0.05]], [[-1.09, belt + 0.055], [-1.09, 1.24], [-1.19, 1.215], [-1.44, belt + 0.085]]],
-    cowl: 0.03, screenTop: 1.405, sill: 0.085, rearTop: 1.39, rearFrom: -0.9,
+    cowl: 0.03, screenTop: 1.405, sill: 0.085, rearTop: 1.39, rearFrom: -0.9, rearEdge: 0.006,
     mirror: [0.985, 1.0, 0.62], handles: [[-0.12, 0.825], [-1.0, 0.84]],
     frontPlate: [0.45, 2.352], rearPlate: [0.7, -2.312],
     seams: [
@@ -115,10 +120,7 @@ export const saloon = () => {
       [[[1.3, 0.945, -0.31], [1.3, 0.6, -0.32], [1.3, 0.3, -0.27]], [1, 0, 0]],
       [[[1.3, 0.3, -0.27], [1.3, 0.3, -0.78], [1.3, 0.5, -0.95], [1.3, 0.72, -1.12], [1.3, 0.95, -1.22]], [1, 0, 0]],
       [[[0.76, 1.6, 0.98], [0.75, 1.6, 1.6], [0.7, 1.6, 1.88], [0.55, 1.6, 2.06], [0.3, 1.6, 2.13], [0, 1.6, 2.15]], [0, 1, 0]],
-      [[[0.72, 1.6, -1.78], [0.72, 1.6, -2.1]], [0, 1, 0]],
-      [[[0.7, 0.93, -3], [0.4, 0.93, -3], [0.4, 0.62, -3], [0, 0.62, -3]], [0, 0, -1]],
-      [[[0, 0.5, -3], [0.8, 0.5, -3]], [0, 0, -1]],
-      [[[1.3, 0.62, 1.86], [1.3, 0.45, 1.9]], [1, 0, 0]], [[[1.3, 0.52, -1.84], [1.3, 0.52, -2.1]], [1, 0, 0]],
+      [[[0.4, 0.96, -3], [0.4, 0.62, -3], [0, 0.62, -3]], [0, 0, -1]],
     ],
   });
 };
@@ -152,8 +154,7 @@ export const hatchback = () => {
       [[[1.3, 0.985, -0.28], [1.3, 0.6, -0.29], [1.3, 0.31, -0.25]], [1, 0, 0]],
       [[[1.3, 0.31, -0.25], [1.3, 0.31, -0.68], [1.3, 0.5, -0.85], [1.3, 0.75, -1.0], [1.3, 0.99, -1.1]], [1, 0, 0]],
       [[[0.74, 1.6, 1.0], [0.73, 1.6, 1.5], [0.64, 1.6, 1.72], [0.45, 1.6, 1.86], [0, 1.6, 1.9]], [0, 1, 0]],
-      [[[0.5, 1.08, -3], [0.5, 0.82, -3], [0.56, 0.56, -3], [0, 0.56, -3]], [0, 0, -1]],
-      [[[1.3, 0.62, 1.62], [1.3, 0.45, 1.66]], [1, 0, 0]], [[[1.3, 0.56, -1.7], [1.3, 0.56, -1.95]], [1, 0, 0]],
+      [[[0.5, 1.035, -3], [0.5, 0.82, -3], [0.56, 0.56, -3], [0, 0.56, -3]], [0, 0, -1]],
     ],
   });
 };
@@ -189,7 +190,6 @@ export const offroad = () => {
       [[[1.3, 0.47, -0.28], [1.3, 0.47, -0.76], [1.3, 0.65, -0.9], [1.3, 0.9, -1.06], [1.3, 1.14, -1.21]], [1, 0, 0]],
       [[[0.8, 1.6, 1.0], [0.8, 1.6, 1.8], [0.72, 1.6, 2.05], [0.4, 1.6, 2.16], [0, 1.6, 2.18]], [0, 1, 0]],
       [[[0.64, 1.18, -3], [0.64, 0.72, -3], [0.55, 0.64, -3], [0, 0.64, -3]], [0, 0, -1]],
-      [[[1.3, 0.78, 1.9], [1.3, 0.6, 1.94]], [1, 0, 0]], [[[1.3, 0.8, -1.88], [1.3, 0.8, -2.15]], [1, 0, 0]],
     ],
   });
 };
@@ -219,7 +219,6 @@ export const pickup = () => {
     cowl: 0.04, screenTop: 1.775, sill: 0.09, rearTop: 1.66, rearFrom: -0.7,
     mirror: [1.08, 1.28, 1.06], handles: [[0.33, 1.05], [-0.55, 1.05]], handle: DARK,
     frontPlate: [0.57, 2.84], rearPlate: [0.72, -2.75],
-    extra: [[(x, y, z) => max(box(x, y - floor - 0.5, z + 1.86, 0.832, 0.51, 0.812, 0.05), y - 1.165), DARK]],
     more: ({ lower }) => [
       [(x, y, z) => both(both(lower(x, y, z) - 0.04, abs(y - 0.55) - 0.08, 0.04), z + 2.5, 0.03), [-0.03, 0.44, -2.9, 1.08, 0.66, -2.44], 0.014, METAL, [], 0.004],
       [(x, y, z) => both(both(lower(x, y, z) - 0.04, abs(y - 0.57) - 0.085, 0.04), 2.45 - z, 0.03), [-0.03, 0.46, 2.38, 1.08, 0.68, 2.92], 0.014, METAL, [], 0.004],
@@ -265,32 +264,35 @@ export const bus = () => {
     solid(body, [-0.05, 0.2, -end - 0.1, W + 0.08, H + 0.1, end + 0.1], 0.027, PAINT, stains, 0.008),
     solid(slats, [-0.03, 0.8, -end - 0.05, 0.8, 1.5, -end + 0.1], 0.016, DARK, [], 0.004),
     solid(mirror, [1.05, 1.7, 5.45, 1.56, 2.52, 5.88], 0.018, DARK, [[(x, y, z) => max(z - 5.68, pane(x, y, 1.32, 1.48, 1.83, 2.17, 0.03)), GLASS]], 0.005),
-    solid((x, y, z) => box(x, y - H - 0.02, z + 2.6, 0.85, 0.13, 1.35, 0.09), [-0.05, H - 0.1, -4.05, 0.95, H + 0.2, -1.15], 0.035, PAINT, [], 0.01),
-    solid((x, y, z) => box(x, y - H - 0.0, z - 1.9, 0.5, 0.09, 0.55, 0.07), [-0.05, H - 0.12, 1.25, 0.6, H + 0.14, 2.55], 0.03, PAINT, [], 0.01),
-    ...[[0.5, end - 0.03], [0.6, -end + 0.01]].map(([y, z]) => solid((x, v, u) => box(x, v - y, u - z, 0.26, 0.056, 0.012, 0.005), [-0.03, y - 0.09, z - 0.04, 0.3, y + 0.09, z + 0.04], 0.014, DARK, [[(x, v) => pane(x, v, -0.252, 0.252, y - 0.048, y + 0.048, 0.004), PLATE]], 0.003)),
+    solid((x, y, z) => box(x, y - H - 0.02, z + 2.6, 0.85, 0.13, 1.35, 0.09), [-0.05, H - 0.2, -4.05, 0.95, H + 0.2, -1.15], 0.035, PAINT, [], 0.01),
+    solid((x, y, z) => box(x, y - H - 0.0, z - 1.9, 0.5, 0.09, 0.55, 0.07), [-0.05, H - 0.2, 1.25, 0.6, H + 0.14, 2.55], 0.03, PAINT, [], 0.01),
+    ...[[0.5, end - 0.03], [0.6, -end + 0.01]].map(([y, z]) => solid((x, v, u) => box(x, v - y, u - z, 0.26, 0.056, 0.012, 0.005), [-0.03, y - 0.09, z - 0.04, 0.3, y + 0.09, z + 0.04], 0.014, DARK, [[(x, v) => pane(x, v, -0.252, 0.252, y - 0.048, y + 0.048, 0.004), PLATE], letters(y)], 0.003)),
   ];
   for (const [path, way] of [[[[2, 0.5, 5.5], [2, 0.5, 5.25]], [1, 0, 0]], [[[2, 1.12, -5.6], [2, 1.12, -0.8]], [1, 0, 0]], [[[2, 1.12, 0.7], [2, 1.12, 3.95]], [1, 0, 0]], ...[-4.6, -3.5, 1.35, 2.35].map((z) => [[[2, 1.12, z], [2, 0.43, z]], [1, 0, 0]]), [[[0, 0.95, 7], [1.2, 0.95, 7]], [0, 0, 1]], [[[0, 0.7, -7], [1.2, 0.7, -7]], [0, 0, -1]], [[[0, 1.62, -7], [1.2, 1.62, -7]], [0, 0, -1]]]) pieces.push(seam(body, path, way, 0.005));
   const w = wheel(radius, 0.3, 8, 0.62, 0.016), scene = (x, y, z) => min(body(x, y, z), y + 0.02);
   return { shell: gather(pieces.slice(0, 1), scene), trim: gather(pieces.slice(1), scene), wheel: w, track: W - 0.19, radius, width: 0.3, rim: 0.62, spokes: 8, front, back };
 };
 
-/** A wheel for a distance: a ring of tire around a plain disc, or one with flat spokes. */
-function hoop(r, width, rim, sides, spokes) {
-  const m = { position: [], normal: [], kind: [], shade: [], index: [] }, face = width / 2, rows = [[-face * 0.8, r, 0, 1, TIRE], [face * 0.8, r, 0.25, 1, TIRE], [face, r * 0.9, 1, 0.3, TIRE], [face, r * rim, 1, 0, TIRE], [face - 0.012, r * rim, 1, 0, RIM]];
-  for (const [x, q, nx, ny, kind] of rows) for (let i = 0; i < sides; i++) {
-    const a = (i / sides) * 2 * Math.PI, l = hypot(nx, ny);
-    m.position.push(x, q * Math.sin(a), q * Math.cos(a)); m.normal.push(nx / l, (ny / l) * Math.sin(a), (ny / l) * Math.cos(a)); m.kind.push(kind); m.shade.push(kind === RIM ? 0.4 : 0.8);
+/** A wheel for a distance: a tire around flat spokes, or around a plain disc. */
+function hoop(r, width, rim, spokes, plain = 0) {
+  const m = { position: [], normal: [], kind: [], shade: [], index: [] }, face = width / 2, R = r * rim, half = 0.03 * (r / 0.33) * (5 / (spokes || 5)) ** 0.6, pitch = (2 * Math.PI) / (spokes || plain);
+  const turns = Array.from({ length: spokes || plain }, (_, i) => (spokes ? [i * pitch - half / R, i * pitch + half / R, (i + 0.5) * pitch] : [i * pitch])).flat(), sides = turns.length;
+  const put = (x, q, a, nx, ny, kind, shade) => { const l = hypot(nx, ny); m.position.push(x, q * Math.sin(a), q * Math.cos(a)); m.normal.push(nx / l, (ny / l) * Math.sin(a), (ny / l) * Math.cos(a)); m.kind.push(kind); m.shade.push(shade); return m.kind.length - 1; };
+  const face3 = (a, b, c) => m.index.push(a, c, b);
+  const rows = [[-face * 0.8, r, 0, 1], [face * 0.8, r, 0.25, 1], [face, r * 0.9, 1, 0.3], [face, R, 1, 0]].map(([x, q, nx, ny]) => turns.map((a) => put(x, q, a, nx, ny, TIRE, 0.8)));
+  for (let k = 0; k < 3; k++) for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, [p, q] = [rows[k], rows[k + 1]]; face3(p[i], p[j], q[i]); face3(q[i], p[j], q[j]); }
+  const back = turns.map((a) => put(-face * 0.8, r, a, -1, 0, TIRE, 0.4));
+  for (let i = 1; i < sides - 1; i++) face3(back[0], back[i + 1], back[i]);
+  const ring = (kind) => turns.map((a) => put(face, R, a, 1, 0, kind, 0.8)), edge = ring(RIM);
+  if (!spokes) { for (let i = 1; i < sides - 1; i++) face3(edge[0], edge[i], edge[i + 1]); return m; }
+  // Spokes meet in the corners of the hub, and the gaps between them are dark.
+  const gap = ring(DARK), corners = (kind) => Array.from({ length: spokes }, (_, i) => put(face, half / Math.sin(pitch / 2), (i + 0.5) * pitch, 1, 0, kind, 0.8)), hub = corners(RIM), dark = corners(DARK);
+  for (let i = 1; i < spokes - 1; i++) face3(hub[0], hub[i], hub[i + 1]);
+  for (let i = 0; i < spokes; i++) {
+    const before = (i + spokes - 1) % spokes, k = i * 3, next = (k + 3) % sides;
+    face3(hub[before], edge[k], edge[k + 1]); face3(hub[before], edge[k + 1], hub[i]);
+    face3(dark[i], gap[k + 1], gap[k + 2]); face3(dark[i], gap[k + 2], gap[next]);
   }
-  for (let k = 0; k < 3; k++) for (let i = 0; i < sides; i++) { const j = (i + 1) % sides, a = k * sides; m.index.push(a + i, a + j, a + sides + i, a + sides + i, a + j, a + sides + j); }
-  if (!spokes) for (let i = 1; i < sides - 1; i++) m.index.push(4 * sides, 4 * sides + i + 1, 4 * sides + i);
-  else for (let i = 0; i < sides; i++) for (const [q, a] of [[0, 0], [rim * r, (i + 1) % sides], [rim * r, i]]) {
-    const turn = (a / sides) * 2 * Math.PI;
-    m.index.push(m.kind.length);
-    m.position.push(face - 0.012, q * Math.sin(turn), q * Math.cos(turn)); m.normal.push(1, 0, 0); m.kind.push(i % 2 ? RIM : DARK); m.shade.push(0.8);
-  }
-  const p = (i) => m.position.slice(m.index[i] * 3, m.index[i] * 3 + 3), [a, b, c] = [p(0), p(1), p(2)], u = b.map((v, k) => v - a[k]), w = c.map((v, k) => v - a[k]);
-  // Both strips above turn the same way, so one look is enough.
-  if ((u[1] * w[2] - u[2] * w[1]) * 0 + (u[2] * w[0] - u[0] * w[2]) * a[1] + (u[0] * w[1] - u[1] * w[0]) * a[2] < 0) for (let i = 0; i < 18 * sides; i += 3) [m.index[i + 1], m.index[i + 2]] = [m.index[i + 2], m.index[i + 1]];
   return m;
 }
 
@@ -306,7 +308,7 @@ const plainer = (m, drop, same) => {
   const id = (i) => { const key = `${P[i * 3]},${P[i * 3 + 1]},${P[i * 3 + 2]},${kind[i]}`; if (!one.has(key)) one.set(key, i); return one.get(key); };
   for (let i = 0; i < m.index.length; i += 3) {
     const [a, b, c] = m.index.slice(i, i + 3);
-    if (drop.includes(m.kind[a]) || (m.normal[a * 3 + 1] < -0.93 && P[a * 3 + 1] < 0.55)) continue;
+    if (drop.includes(m.kind[a])) continue;
     index.push(id(a), id(b), id(c));
   }
   return out;
@@ -319,11 +321,11 @@ const FAR = { [METAL]: HEAD };
 export async function levels(v, budget) {
   const own = gather([v.wheel.pieces], v.wheel.shape, false, 0.12), out = [];
   const bodies = [
-    [await reduce(plainer(v.shell, [], {}), budget[0], 0.0016), await reduce(plainer(v.trim, [], {}), budget[0] / 4, 0.0018)],
+    [await reduce(plainer(v.shell, [], {}), budget[0], 0.0016, 0.12, [HEAD, METAL]), await reduce(plainer(v.trim, [], {}), budget[0] / 4, 0.0018)],
     [await reduce(plainer(v.shell, [], { [METAL]: HEAD }), budget[1], 0.02), await reduce(plainer(v.trim, [SEAM], {}), budget[1] / 5, 0.03)],
-    [await reduce(plainer(v.shell, [], FAR), budget[2], 0.2, 0.08)],
+    [await reduce(plainer(v.shell, [], FAR), budget[2], 0.06)],
   ];
-  const wheels = [await reduce(plainer(own, [], {}), 1900, 0.004, 0.08), hoop(v.radius, v.width, v.rim, v.spokes * 2, true), hoop(v.radius, v.width, v.rim, 6)];
+  const wheels = [await reduce(plainer(own, [], {}), 1900, 0.004, 0.08), hoop(v.radius, v.width, v.rim, v.spokes), hoop(v.radius, v.width, v.rim, 0, 8)];
   for (let i = 0; i < 3; i++) {
     const all = { position: [], normal: [], kind: [], shade: [], hub: [], index: [] };
     for (const m of bodies[i]) add(all, m);
@@ -334,7 +336,7 @@ export async function levels(v, budget) {
 }
 
 export const MAKE = { saloon, hatchback, pickup, offroad, bus };
-export const BUDGET = [6800, 900, 170];
+export const BUDGET = [6800, 1000, 330];
 if (process.argv[1]?.endsWith("traffic.mjs")) {
   const cars = [], chunks = [];
   let at = 0;
