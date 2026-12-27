@@ -104,9 +104,9 @@
     "recorded": 43062,
     "floors": 111,
     "guessed": 1027,
-    "sections": 22923,
+    "sections": 22915,
     "bridges": 245,
-    "trees": 139396,
+    "trees": 139388,
     "mappedTrees": 79396,
     "joined": 59106,
     "blocks": 29671,
@@ -199,7 +199,7 @@
       }
     },
     {
-      "id": "w140644373",
+      "id": "w731980938",
       "name": "Bramall Lane",
       "wikidata": "Q897533",
       "names": {
@@ -220,10 +220,27 @@
         "tr": "Bramall Lane",
         "vi": "Bramall Lane",
         "th": "บรามอลล์เลน"
-      }
+      },
+      "shape": [
+        {
+          "ends": [
+            [
+              53.370225,
+              -1.472039
+            ],
+            [
+              53.370546,
+              -1.469414
+            ]
+          ],
+          "width": 154,
+          "low": 41,
+          "high": 67
+        }
+      ]
     },
     {
-      "id": "w217859580",
+      "id": "w23049323",
       "name": "Hillsborough Stadium",
       "wikidata": "Q642557",
       "names": {
@@ -244,7 +261,24 @@
         "tr": "Hillsborough Stadyumu",
         "vi": "Sân vận động Hillsborough",
         "th": "สนามกีฬาฮิลส์โบโร"
-      }
+      },
+      "shape": [
+        {
+          "ends": [
+            [
+              53.411637,
+              -1.502079
+            ],
+            [
+              53.411169,
+              -1.499106
+            ]
+          ],
+          "width": 193,
+          "low": 37,
+          "high": 66
+        }
+      ]
     }
   ],
   "walk": {

@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
-import { UP } from "./football-ground.mjs";
+import { UP } from "./sheffield-pieces.mjs";
 import { masons, rect } from "./sheffield-stone.mjs";
 import { glb, mix } from "./tools.mjs";
 

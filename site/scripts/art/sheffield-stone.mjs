@@ -1,5 +1,5 @@
 // What Sheffield's stone buildings share: walls with windows, roofs, pinnacles, parapets and spires, drawn with the pieces in football-ground.mjs.
-import { ground, UP } from "./football-ground.mjs";
+import { ground, UP } from "./sheffield-pieces.mjs";
 import { mix } from "./tools.mjs";
 
 const { PI, cos, sin, hypot, max, round, sqrt } = Math;
