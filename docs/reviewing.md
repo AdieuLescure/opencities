@@ -241,7 +241,8 @@ William decided this on December 27, 2026: single buildings, and small features 
 Every ten minutes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page.
 
 - **Small changes to one place** go live by themselves only when it passes
-- **For everything else it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
+- **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this
+- **When it passes or isn't sure, it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
 - **It reads text only,** so it never replaces a look at the map
 - **To run it again,** open "Claude review" under Actions and type the number
 - **When it can't answer,** nothing breaks: the pull request waits for a person
