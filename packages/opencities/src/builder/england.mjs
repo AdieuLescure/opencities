@@ -164,21 +164,27 @@ export async function englandRoofs(buildings, box, { center, drawn = [], say = (
   return fitRoofs(buildings, { ...(await above("last", center, around(box).half, flown)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
 }
 
-/** How high the roads and railways on bridges are, for `bridges` in a city's file. The answer takes a latitude and longitude and gives meters above the sea, or null where the scan shows no road. */
-export async function englandBridges(box, say = () => {}, { flown } = {}) {
-  say("Reading the heights of bridges from the Environment Agency's laser scan...");
-  const { center, half } = around(box), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = bridgesIn(await once("last", center, half, flown), half);
-  return (lat, lon) => at((lon - center[1]) * kx, (lat - center[0]) * METERS);
+/** How high raised roads and railways stand, for `bridges` in a city's file. The answer takes a spot and the height that was expected there, both heights in meters above the sea. It is null where the scan shows no bridge, such as one that is newer. */
+export async function englandDecks(box, say = () => {}, flown) {
+  say("Reading the heights of raised roads from the Environment Agency's laser scan...");
+  const { center, half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half, flown)]), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = decksIn(ground, last, { half, low: 0 });
+  // Many points lie right on the edge between two spots of the grid, so tiny errors are rounded off.
+  const even = (v) => Math.round(v * 1e5) / 1e5;
+  return Object.assign((lat, lon, expected) => at(even((lon - center[1]) * kx), even((lat - center[0]) * METERS), expected), { doubt: true });
 }
 
-/** The same from a grid of a point every meter, in decimeters above the sea, of what the laser hit last. It takes the middle of nine spots, or nothing where they are too uneven for a road, as the top of a tree or the edge of a bridge is. */
-export function bridgesIn({ up, n }, half) {
-  return (east, north) => {
-    const c = Math.floor(east + half), r = Math.floor(half - north), seen = [];
-    if (!(c > 0 && r > 0 && c < n - 1 && r < n - 1)) return null;
-    for (let j = r - 1; j <= r + 1; j++) for (let i = c - 1; i <= c + 1; i++) if (up[j * n + i] !== EMPTY) seen.push(up[j * n + i]);
-    seen.sort((a, b) => a - b);
-    return seen.length < 9 || seen[6] - seen[2] > 5 ? null : seen[4] / 10;
+/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. It takes meters east and north, and its heights are above `low`. */
+export function decksIn(ground, last, { half, low }) {
+  const n = last.n;
+  return (east, north, expected) => {
+    const c = Math.floor(east + half), r = Math.floor(half - north), seen = [], under = ground.up[r * n + c];
+    if (!(c > 2 && r > 2 && c < n - 2 && r < n - 2) || under === EMPTY) return null;
+    // A line on the map can be a meter or two beside its bridge, so the higher half of what is around it counts.
+    for (let j = r - 2; j <= r + 2; j++) for (let i = c - 2; i <= c + 2; i++) if (last.up[j * n + i] !== EMPTY) seen.push(last.up[j * n + i]);
+    if (seen.length < 12) return null;
+    const up = seen.sort((a, b) => a - b)[Math.floor(seen.length * 0.6)], over = (up - under) / 10;
+    // Nothing stands there, or a tall building does.
+    return (over < 2 && expected - (under / 10 - low) > 4) || over > 30 ? null : up / 10 - low;
   };
 }
 

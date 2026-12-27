@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { bridgesIn, squareOf, toGrid } from "../src/builder/england.mjs";
+import { decksIn, squareOf, toGrid } from "../src/builder/england.mjs";
 import { fitRoofs, levelsOf, linesOf } from "../src/builder/prague.mjs";
 import { buildScene, withinAny } from "../src/builder/scene.mjs";
 
@@ -83,23 +83,25 @@ test("the masts over a raised railway are not trees, though a tree beside it is"
   assert.equal(counts.mappedTrees, 1);
 });
 
-test("a road on a bridge is as high as the scan shows, and a tree or the edge of the bridge is not the road", () => {
-  const n = 200, half = n / 2, last = { n, up: new Int16Array(n * n).fill(900) };
-  // A road 9 m wide and 15 m up runs from west to east, with a tree on it at one end.
-  for (let r = 96; r < 105; r++) for (let c = 0; c < n; c++) last.up[r * n + c] = c < 20 ? 1050 + ((r * 7 + c * 5) % 6) * 10 : 1050;
-  const at = bridgesIn(last, half);
-  assert.equal(at(0, 0), 105);
-  assert.equal(at(0, 3), 105);
-  assert.equal(at(0, 4.5), null);
-  assert.equal(at(-90, 0), null);
-  assert.equal(at(500, 0), null);
+test("a raised road is as high as the scan shows, and a tall building or empty ground beside its line is not the road", () => {
+  const n = 200, half = n / 2, ground = { n, up: new Int16Array(n * n).fill(900) }, last = { n, up: new Int16Array(n * n).fill(900) };
+  // A road 9 m wide and 15 m up runs from west to east, past a tower of 80 m.
+  for (let r = 96; r < 105; r++) for (let c = 0; c < n; c++) last.up[r * n + c] = 1050;
+  for (let r = 40; r < 60; r++) for (let c = 40; c < 60; c++) last.up[r * n + c] = 1700;
+  const at = decksIn(ground, last, { half, low: 80 });
+  assert.equal(at(0, 0, 17), 25);
+  // The map's line is a little beside the bridge.
+  assert.equal(at(0, 3, 17), 25);
+  assert.equal(at(-50, 50, 17), null);
+  assert.equal(at(50, -50, 17), null);
+  assert.equal(at(500, 0, 17), null);
 });
 
 test("a scanned height of an overpass goes before the usual one", () => {
   const way = (id, nodes, tags, geometry) => ({ type: "way", id, nodes, tags: { highway: "motorway", across: 12, ...tags }, geometry: geometry.map(([lat, lon]) => ({ lat, lon })) });
   const ground = [way(1, [1, 2], {}, [[-0.004, 0], [-0.001, 0]]), way(2, [2, 3], { bridge: "yes", layer: "1" }, [[-0.001, 0], [0.001, 0]]), way(3, [3, 4], {}, [[0.001, 0], [0.004, 0]]), way(4, [5, 6], {}, [[0, -0.004], [0, 0.004]])];
   const top = (raised) => { const { scene } = buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings: [], parts: [], ground }, raised }); return Math.max(...scene.decks.flatMap((d) => d.filter((_, i) => i && i % 3 === 0))) / 2; };
-  const usual = top(), scanned = top((x, y) => (Math.abs(y) < 90 ? 14 : null));
+  const usual = top(), scanned = top(Object.assign((x, y) => (Math.abs(y) < 90 ? 14 : null), { doubt: true }));
   assert.ok(usual < 10, `${usual}`);
   assert.ok(Math.abs(scanned - 14) < 1.5, `${scanned}`);
 });
