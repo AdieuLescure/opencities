@@ -1,0 +1,151 @@
+{
+  "id": "gb/cambridge",
+  "name": "Cambridge",
+  "region": "England",
+  "country": "United Kingdom",
+  "names": {
+    "zh": {
+      "name": "剑桥",
+      "region": "英格兰"
+    },
+    "es": {
+      "name": "Cambridge",
+      "region": "Inglaterra"
+    },
+    "fr": {
+      "name": "Cambridge",
+      "region": "Angleterre"
+    },
+    "ja": {
+      "name": "Cambridge",
+      "region": "イングランド"
+    },
+    "de": {
+      "name": "Cambridge",
+      "region": "England"
+    },
+    "pt": {
+      "name": "Cambridge",
+      "region": "Inglaterra"
+    },
+    "it": {
+      "name": "Cambridge",
+      "region": "Inghilterra"
+    },
+    "ko": {
+      "name": "케임브리지",
+      "region": "잉글랜드"
+    },
+    "hi": {
+      "name": "Cambridge",
+      "region": "England"
+    },
+    "pl": {
+      "name": "Cambridge",
+      "region": "Anglia"
+    },
+    "ru": {
+      "name": "Кембридж",
+      "region": "Англия"
+    },
+    "he": {
+      "name": "Cambridge",
+      "region": "אנגליה"
+    },
+    "fi": {
+      "name": "Cambridge",
+      "region": "Englanti"
+    },
+    "ar": {
+      "name": "كامبريدج",
+      "region": "إنجلترا"
+    },
+    "id": {
+      "name": "Cambridge",
+      "region": "England"
+    },
+    "tr": {
+      "name": "Cambridge",
+      "region": "İngiltere"
+    },
+    "vi": {
+      "name": "Cambridge",
+      "region": "Anh"
+    },
+    "ne": {
+      "name": "Cambridge",
+      "region": "England"
+    },
+    "th": {
+      "name": "Cambridge",
+      "region": "England"
+    }
+  },
+  "kind": "city",
+  "center": [
+    52.201,
+    0.125
+  ],
+  "reach": 5000,
+  "population": 145818,
+  "populationSource": "https://www.openstreetmap.org/node/20971094",
+  "qualifies": "Cambridge has about 145,818 people.",
+  "osm": "relation/295355",
+  "wikidata": "Q350",
+  "style": "cambridge",
+  "maintainers": [
+    "jasoncartwright"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 46983,
+    "drawn": 44200,
+    "recorded": 42495,
+    "floors": 728,
+    "guessed": 977,
+    "sections": 18018,
+    "bridges": 136,
+    "trees": 82770,
+    "mappedTrees": 82770,
+    "joined": 2783,
+    "blocks": 1240
+  },
+  "relief": 46,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Environment Agency, National LIDAR Programme 1 m (2023), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2023. All rights reserved.",
+      "used": "Bare ground, and heights and shapes of roofs"
+    },
+    {
+      "name": "Environment Agency, National LIDAR Programme 1 m (2023), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2023. All rights reserved.",
+      "used": "Positions and heights of trees"
+    },
+    {
+      "name": "ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021 and 2026) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Gardens and farmland that the map doesn't have"
+    }
+  ]
+}

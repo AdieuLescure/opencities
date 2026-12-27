@@ -546,7 +546,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       pitches: map.ground.filter((e) => e.tags?.leisure === "pitch").flatMap(outers),
       buildings: [...found, ...blocks], roll, limits: { canopy: CANOPY, forest: FOREST },
     });
-  } else if (canopy) {
+  } else if (canopy && !everyTree) {
     // Under every treetop in the photo, so lawns, ballfields and paths stay open.
     const APART = 15, spots = new Map();
     // A photo that shows single trees counts in streets and gardens too. Woods on the map stay woods there, also in the shade.
