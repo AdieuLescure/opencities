@@ -13,9 +13,11 @@ import { FUJI, FUJI_PHOTO, fujiPhoto } from "./japan.mjs";
 import { KYOTO, KYOTO_PHOTO, kyotoPhoto } from "./kyoto.mjs";
 import { getBytes } from "./net.mjs";
 import { MILFORD, milfordPhoto, PHOTO } from "./newzealand.mjs";
-import { nrwPaths } from "./nrw.mjs";
+import { NRW_PHOTO, nrwPaths } from "./nrw.mjs";
 import { DUTCH_PHOTO } from "./netherlands.mjs";
 import { PRAGUE_PHOTO } from "./prague.mjs";
+import { VIENNA_PHOTO } from "./austria.mjs";
+import { HESSEN_PHOTO } from "./hessen.mjs";
 import { HOLSTEIN_PHOTO } from "./schleswigholstein.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
 
@@ -192,11 +194,12 @@ export const PHOTOS = {
   },
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
+  // Only around Herborn. It comes before North Rhine-Westphalia, because that state's box reaches across the border.
+  hessen: HESSEN_PHOTO,
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
   nrw: {
     country: "de", area: [50.32, 5.86, 52.54, 9.47], fine: true, roads: true,
-    at: ([w, s, e, n], size) => `https://www.wms.nrw.de/geobasis/wms_nw_dop?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: "nw_dop_rgb", STYLES: "", CRS: "EPSG:4326", BBOX: [s, w, n, e].join(","), WIDTH: size, HEIGHT: size, FORMAT: "image/jpeg" })}`,
-    source: { name: "Geobasis NRW, Digitale Orthophotos (DOP)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/luftbild-und-satellitenbildinformationen/aktuelle-luftbild-und-0" },
+    ...NRW_PHOTO,
     paths: nrwPaths, pathsSource: { name: "Geobasis NRW, land register (ALKIS)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://ckan.open.nrw.de/dataset/alkis-nw-grundrissdaten-geo-nrw", used: "Paths painted into the aerial photos" },
   },
   // Only around Budapest, for the color of its hills, parks and the island. A pixel is 10 m, so the style shows little of it in the streets. June 22, 2025 had no clouds.
@@ -213,6 +216,8 @@ export const PHOTOS = {
   fi: TURKU_PHOTO,
   // Only around Geisenfeld so far. Bavaria shares its photos for the whole state.
   de: BAVARIA_PHOTO,
+  // Only Vienna's own.
+  at: VIENNA_PHOTO,
   // Only Prague's own.
   cz: PRAGUE_PHOTO,
   // Only around Wedel, near Hamburg.
@@ -235,6 +240,12 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20260109T142721_R053_T19GBQ_20260109T180225", "S2C_MSIL2A_20260109T142721_R053_T19GCQ_20260109T180225"], { range: "1000,5000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Only around Lagos, for the color of the ground. May 5, 2023 had almost no clouds here and none of the dust that the dry season brings.
+  ng: {
+    area: [6.35, 3.28, 6.6, 3.55],
+    at: satellite(["S2B_MSIL2A_20230505T100029_R122_T31NEH_20240809T164143"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2023", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Only around the central Lake District, where a satellite photo shows the fells well enough. July 12, 2025 had no clouds, and the bracken and grass were green. In May they were still brown.
   gb: {
     area: [54.25, -3.45, 54.56, -2.92],
@@ -245,6 +256,12 @@ export const PHOTOS = {
   edinburgh: {
     country: "gb", area: [55.88, -3.33, 56.02, -3.05],
     at: satellite(["S2B_MSIL2A_20260625T113319_R080_T30UVG_20260625T141327", "S2B_MSIL2A_20260625T113319_R080_T30VVH_20260625T141327"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Only around Marrakech, for the color of its gardens and palm groves. March 16, 2026 had no clouds, and the winter rains had turned the ground green.
+  ma: {
+    area: [31.55, -8.09, 31.7, -7.9],
+    at: satellite(["S2C_MSIL2A_20260316T110821_R137_T29SNR_20260316T143717"], { range: "1000,5000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
   // Only around Exmoor. June 23, 2020 had no clouds, the fields were green and the heather was dark. In a dry August the fields are brown.
@@ -261,7 +278,7 @@ export async function clearHaze(photo, veil, white) {
   return sharp(photo).removeAlpha().linear(gain, veil.map((v, c) => -v * gain[c])).png({ compressionLevel: 1 }).toBuffer();
 }
 
-/** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. */
+/** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. A country asks for it with `roads` in `PHOTOS`: true, or its own `color` and `strength`. */
 export async function paintRoads(photo, roads, { half, middle: [mx, my] = [0, 0], color = "#6d6d6e", strength = 0.75, paths = [], pathColor = "#b8b0a2", pathStrength = 0.55 }) {
   const { width: size } = await sharp(photo).metadata(), k = size / (2 * half), n = (v) => Math.round(v * 10) / 10, lines = new Map();
   /** The line through some points, or nothing when all of it lies outside the photo. */
@@ -350,7 +367,7 @@ export async function photosFor([lat0, lon0], reach, folder, { country = "us", y
     if (name === "far") brighter = lift;
     const lit = own || snowy ? photo : photo.linear([lift * 1.03, lift, lift * 0.95], [4, 3, 0]);
     const plain = await lit.removeAlpha().png({ compressionLevel: 1 }).toBuffer();
-    return { name, wide, lit: PHOTOS[country].roads ? await paintRoads(plain, roads, { half: w, middle: [mx, my], paths }) : plain };
+    return { name, wide, lit: PHOTOS[country].roads ? await paintRoads(plain, roads, { half: w, middle: [mx, my], paths, ...PHOTOS[country].roads }) : plain };
   }));
   const EVEN = 40, raw = (b, size) => (size ? sharp(b).resize(size, size, { fit: "fill" }) : sharp(b)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const tone = beyond && !snowy && toneOf((await raw(shots[2].lit, EVEN)).data, EVEN);
