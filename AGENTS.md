@@ -464,7 +464,7 @@ A change to walls, trees, cars or the ground is also seen from the street. Press
 For a place, `npm run ready -- us/portland` does steps 1, 2 and 5 and tells you what is left.
 
 1. Your branch has the newest `main`, because every pull request follows the newest rules. `npm run check`, `npm run neighbors` and `npm test` all pass.
-2. You measured the load speed. With the site running, run `npm run speed -- us/portland gb/london`, with your place first. Show your person the table it prints, and put it in the pull request. If a place is over a limit, fix that first.
+2. You measured the load speed. With the site running, run `npm run speed -- us/portland gb/london`, with your place first. Show your person the table it prints, and put it in the pull request. If a place is over a limit, fix that first. GitHub measures only the sizes, so it can't replace this.
 3. You looked at the result on the running site and compared it with your sources.
 4. The person you are helping has seen it and agrees.
 5. The pull request has a picture and lists the sources.
