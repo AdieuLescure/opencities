@@ -1,3 +1,4 @@
+import { mirror } from "./mirror.ts";
 import { PHOTO_ATLAS_GRID, PHOTO_PAD, PHOTO_SIZE } from "./scenery-format.mjs";
 import { dome, horizon } from "./sky.ts";
 
@@ -156,6 +157,7 @@ export const buildingFragment = /* glsl */ `
   ${sunlight}
   ${skylight}
   uniform vec3 uTone[4]; uniform float uHelp; uniform float uShow; uniform vec3 uWalls[6]; uniform vec3 uRoofs[3]; uniform float uStorm; uniform float uHours; uniform vec3 uSky;
+  ${mirror}
   varying vec2 vWall; flat varying vec4 vBuild; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
   #ifdef PAINT
   flat varying vec3 vPaint;
@@ -191,7 +193,8 @@ export const buildingFragment = /* glsl */ `
     #endif
 
     vec3 glass = vec3(0.0);
-    float pane = 0.0, lamp = 0.0;
+    float pane = 0.0, lamp = 0.0, gloss = 0.0;
+    vec3 seen = vec3(0.0);
     if (roof) {
       #ifdef PHOTO
       // Low roofs show the real one. Photos lean on tall buildings, so those keep a typical roof.
@@ -237,17 +240,27 @@ export const buildingFragment = /* glsl */ `
       float body = smoothstep(-0.02, 0.02, at.y) * (1.0 - smoothstep(floors - 0.02, floors + 0.02, at.y));
       pane = band(at.x, hole.x, hole.y, px.x) * band(at.y, hole.z, hole.w, px.y) * body;
 
-      // Glass takes its color from the sky it faces, brighter toward the top and at a glancing angle.
+      // Behind the reflection, glass is dark and a little colored.
       float tint = hash(vec3(seed, 5.3, 9.4));
       glass = tint < 0.35 ? vec3(0.21, 0.29, 0.36) : tint < 0.6 ? vec3(0.23, 0.30, 0.31) : tint < 0.8 ? vec3(0.17, 0.20, 0.24) : vec3(0.34, 0.44, 0.52);
       if (known && facade > 0.5 && facade < 1.5) glass = mix(glass, paint * vec3(0.56, 0.64, 0.70), 0.75);
-      float rise = clamp(vWall.y / max(tall, 30.0), 0.0, 1.0), graze = pow(1.0 - max(dot(n, eye), 0.0), 3.0);
-      vec3 mirrored = mix(mix(uHorizon, uMid, smoothstep(0.0, 0.55, rise)), uSky, smoothstep(0.5, 1.1, rise) * (1.0 - uStorm));
-      mirrored = mix(mirrored, uHorizon * 0.95, uStorm * 0.6);
       vec2 cell = floor(at);
       float odd = hash(vec3(cell, seed));
-      glass = mix(glass, mirrored, (facade > 0.5 && facade < 1.5 ? 0.34 : 0.2) + 0.45 * graze + (odd - 0.5) * 0.22 * near);
-      glass += uGlare * vec3(1.0, 0.965, 0.933) * pow(max(dot(reflect(-eye, n), normalize(uDisc * vec3(1.0, 0.8333, 1.0))), 0.0), 10.0) * 0.35 * (1.0 - uStorm);
+      // It mirrors the sky and the street, most at a glancing angle. No two panes hang quite straight, so each shows its own piece.
+      bool front = facade > 0.5 && facade < 1.5;
+      float graze = pow(1.0 - max(dot(n, eye), 0.0), 4.0);
+      vec3 over2 = vec3(-n.z, 0.0, n.x), lean = vec3(odd - 0.5, hash(vec3(cell, seed + 1.0)) - 0.5, 0.0) * (front ? 0.014 : 0.03);
+      lean.xy += (fract(at) - 0.5) * (front ? 0.01 : 0.02);
+      vec3 out2 = reflect(-eye, normalize(n + (over2 * lean.x + vec3(0.0, lean.y, 0.0)) * near));
+      seen = out2.y > 0.0 ? skyIn(out2) : streetIn(out2);
+      #ifdef MIRROR
+      float traced = 1.0 - smoothstep(900.0, 1500.0, vDist);
+      if (traced > 0.0 && pane > 0.02) seen = mix(seen, mirrored(vPos + n * 0.5, out2, vPos.y - vWall.y, 1.0 - smoothstep(180.0, 450.0, vDist)), traced);
+      #endif
+      // Coated glass keeps the reds for itself, less so when the light itself is red.
+      if (front) seen *= mix(vec3(1.0), vec3(0.80, 0.96, 1.12), 0.8 * smoothstep(0.1, 0.4, uDisc.y));
+      gloss = (front ? 0.5 : 0.3) + (front ? 0.45 : 0.5) * graze + (odd - 0.5) * 0.1 * near;
+      seen += uGlare * vec3(1.0, 0.965, 0.933) * pow(max(dot(reflect(-eye, n), normalize(uDisc * vec3(1.0, 0.8333, 1.0))), 0.0), 10.0) * 0.35 * (1.0 - uStorm);
       // The slab edge behind the glass, at every floor.
       if (facade > 0.5 && facade < 1.5) glass *= 1.0 - 0.3 * band(at.y, 0.0, 0.24, px.y);
       if (facade > 2.5) glass = mix(glass, paint * 0.62, band(at.y, 0.0, 0.32, px.y));
@@ -273,7 +286,7 @@ export const buildingFragment = /* glsl */ `
       // Shopfronts and lobbies along the street.
       if (base > 0.0 && vWall.y < base) {
         float w = fwidth(vWall.y), shop = band(vWall.x * 0.5, 0.06, 0.94, px.x * 0.5) * smoothstep(0.5 - w, 0.5 + w, vWall.y) * (1.0 - smoothstep(3.6 - w, 3.6 + w, vWall.y));
-        pane = shop;
+        pane = shop; gloss *= 0.5;
         glass = mix(vec3(0.17, 0.20, 0.23), vec3(0.80, 0.66, 0.46), 0.42 * hash(vec3(floor(vWall.x * 0.5), seed, 2.0)) * near);
         // Where the hours of real shops are known, this made-up light steps back, so the open ones stand out.
         lamp = (0.3 + 0.6 * hash(vec3(floor(vWall.x * 0.5), seed, 2.0))) * (1.0 - 0.6 * uHours);
@@ -291,7 +304,7 @@ export const buildingFragment = /* glsl */ `
 
     vec3 ambient = uShade * skylight(n);
     vec3 light = ambient + uBeam * sun * 0.7;
-    vec3 lit = mix(paint * light, glass * (0.72 * uShade + 0.34 * light), pane);
+    vec3 lit = mix(paint * light, mix(glass * (0.72 * uShade + 0.34 * light), seen, gloss * (1.0 - uHelp * 0.35)), pane);
     // Ceiling lights are brighter than the floor beneath them.
     lamp *= 0.72 + 0.4 * smoothstep(0.0, 1.0, fract(max(vWall.y, 0.0) / 3.5));
     float warm = hash(vec3(seed, 2.9, 5.1));
