@@ -33,7 +33,7 @@ const PAGES = [{ name: `X: ${X_NAME}`, href: X_PAGE, logo: X }, { name: `LinkedI
 export const Footer = () => {
   const { t } = useText();
   return (
-  <footer className="flex items-center gap-x-4 text-base whitespace-nowrap text-muted max-sm:gap-x-2.5 max-sm:text-[15px] max-[389px]:gap-x-2 max-[389px]:text-[14px]">
+  <footer className="flex items-center gap-x-4 text-base whitespace-nowrap text-muted max-sm:gap-x-2.5 max-sm:text-[15px] max-[389px]:gap-x-2 max-[389px]:text-[14px] max-[374px]:text-[13px]">
     {(["about", "contributors", "privacy"] as const).map((k) => <Link key={k} href={`/${k}`} className="py-2 hover:underline">{t(`footer.${k}`)}</Link>)}
     {/* Each logo can be tapped 44 px wide, so the row reaches a little into the page's margin. */}
     <div className="-ms-2 -me-3 flex">
