@@ -128,6 +128,42 @@
       "license": "MIT",
       "url": "https://www.wikidata.org/",
       "used": "Shapes of 14 landmark models, made by the contributor"
+    },
+    {
+      "name": "kinski69 (Kunstakademie Düsseldorf)",
+      "license": "ODbL-1.0",
+      "url": "https://de.wikipedia.org/wiki/Kunstakademie_D%C3%BCsseldorf_(Geb%C3%A4ude)",
+      "used": "Detailed shape of Kunstakademie Düsseldorf"
+    },
+    {
+      "name": "Jula2812 / Wikimedia Commons",
+      "license": "CC BY 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kunstakademie_D%C3%BCsseldorf,_Portal,_im_Januar_2026.jpg",
+      "used": "Kunstakademie Düsseldorf: portal and facade details"
+    },
+    {
+      "name": "Jula2812 / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kunstakademie_D%C3%BCsseldorf_Ostseite_%C3%BCber_Haupteingang_am_Eiskellerberg,_Mosaik_mit_Abbildung_von_K%C3%BCnstlern_und_Namen-Fries.jpg",
+      "used": "Kunstakademie Düsseldorf: east side mosaics and name frieze"
+    },
+    {
+      "name": "Jula2812 / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kunstakademie_D%C3%BCsseldorf_Westseite_am_Emma-Horion-Weg_Ecke_Eiskellerstra%C3%9Fe_mit_Mosaiken_und_Namen-Fries.jpg",
+      "used": "Kunstakademie Düsseldorf: west side mosaics and name frieze"
+    },
+    {
+      "name": "Wiegels / Wikimedia Commons",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kunstakademie_in_Duesseldorf-Altstadt,_von_Nordwesten.jpg",
+      "used": "Kunstakademie Düsseldorf: overall form from the northwest"
+    },
+    {
+      "name": "Jörg Wiegels / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kunstakademie_in_Duesseldorf-Altstadt,_von_Suedosten.jpg",
+      "used": "Kunstakademie Düsseldorf: overall form from the southeast"
     }
   ],
   "landmarks": [
