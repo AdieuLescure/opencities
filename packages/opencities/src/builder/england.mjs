@@ -8,7 +8,7 @@ import { filesIn } from "./poland.mjs";
 import { fitRoofs } from "./prague.mjs";
 
 export const EA = { name: "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities", license: "OGL-UK-3.0", url: "https://environment.data.gov.uk/survey", notice: "© Environment Agency copyright and/or database right 2022. All rights reserved." };
-const EMPTY = -32768, TILE = 5000, YEAR = 2022;
+export const EMPTY = -32768, TILE = 5000, YEAR = 2022;
 
 /** Each file is a square of 5 km, named after its southwest corner on the National Grid. `last` is where the laser's last echo came from, which is the roof and not the leaves over it, `first` is the top of whatever stands there, and `ground` has buildings and trees taken off. */
 const LAYERS = { ground: "lidar_composite_dtm", last: "lidar_composite_last_return_dsm", first: "lidar_composite_first_return_dsm" };
@@ -83,7 +83,7 @@ async function readTile(layer, name) {
 }
 
 /** Heights in decimeters above the sea on a square grid around a center, a spot every `cell` meters, row by row from the northwest. Squares that lie wholly at sea don't exist, and stay empty. */
-async function heights(layer, center, half, cell) {
+export async function heights(layer, center, half, cell) {
   const n = Math.round((2 * half) / cell), out = new Int16Array(n * n).fill(EMPTY), grid = await gridder(), kx = METERS * Math.cos((center[0] * Math.PI) / 180);
   // The two grids are turned against each other by a degree or so, and hardly curved over 200 m, so only every 200 m is worked out in full.
   const STEP = Math.round(200 / cell), wide = Math.ceil(n / STEP) + 1, knots = Array.from({ length: wide * wide }, (_, k) => grid(center[0] + (half - (Math.floor(k / wide) * STEP + 0.5) * cell) / METERS, center[1] + (((k % wide) * STEP + 0.5) * cell - half) / kx));

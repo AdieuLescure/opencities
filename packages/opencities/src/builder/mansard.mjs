@@ -70,8 +70,8 @@ export function folds(ring, shared, rise) {
 /** A roof whose gutter, ridge and color were all measured, over walls whose color a city may know as `walls`. A house between two others keeps its walls straight there. */
 function measuredRow(b, joined) {
   const { eaves, rise, shape, across, color } = b.official, sides = joined(b), low = b.how === 2 && !b.typical ? Math.max(3, b.height - rise) : eaves, kind = shape === 1 && sides ? 5 : shape;
-  // An outline with many small corners has no room for a high steep roof, so its roof is lower, or flat.
-  const up = kind === 5 ? [1, 0.7, 0.45, 0.25].map((k) => rise * k).find((r) => r > 1 && !folds(b.ring, sides, r)) ?? 0 : rise;
+  // An outline with many small corners has no room for a high steep roof, so where a place asks for it, its roof is lower, or flat.
+  const up = kind === 5 && b.official.lowered ? [1, 0.7, 0.45, 0.25].map((k) => rise * k).find((r) => r > 1 && !folds(b.ring, sides, r)) ?? 0 : rise;
   return [Math.round((low + (up || rise * 0.4)) * 2), 0, up ? kind : 0, Math.round(up * 2), kind === 5 ? up && sides : across, low < 30 ? 4 : 0, b.official.walls ?? "", color];
 }
 /** A typical roof over a recorded gutter, or null for a flat one. Its color comes from the recorded material. */

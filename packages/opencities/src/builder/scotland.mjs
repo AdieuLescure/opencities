@@ -9,7 +9,7 @@ import { cacheDir, getBytes } from "./net.mjs";
 import { fitRoofs } from "./prague.mjs";
 
 export const SRSP = { name: "Scottish Government and Fugro, LiDAR for Scotland Phase 5 (2020 and 2021), edited by OpenCities", license: "OGL-UK-3.0", url: "https://remotesensingdata.gov.scot/data", notice: "Crown copyright Scottish Government and Fugro (2020)" };
-const EMPTY = -32768, SIDE = 10_000, FILE = 5000, PIECE = 256;
+export const EMPTY = -32768, SIDE = 10_000, FILE = 5000, PIECE = 256;
 
 /** The survey's name for the 5 km square that holds a spot on the National Grid, such as NT27SE: a square of 10 km, and which quarter of it. */
 export function quarterOf(east, north) {
@@ -131,10 +131,16 @@ export async function above(center, half) {
   return { up, n: all.n, half };
 }
 
+/** Marks measured roofs that are drawn lower where their slopes would run into each other. Only Scotland asks for it so far: in Prague it would change a third of the steep roofs. */
+export function lowered(buildings, fitted) {
+  for (const b of buildings) if (b.official?.rise) b.official.lowered = true;
+  return fitted;
+}
+
 /** Every roof's gutter, ridge and shape, for `roofs` in a city's file. The scan has no colors, so roofs keep the ones of the city's style. */
 export async function scotlandRoofs(buildings, box, { center, drawn = [], say = () => {} } = {}) {
   say("Reading roofs from Scotland's laser scan...");
-  return fitRoofs(buildings, { ...(await above(center, around(box).half)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
+  return lowered(buildings, fitRoofs(buildings, { ...(await above(center, around(box).half)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true }));
 }
 
 /** How uneven a spot is: the middle one of how far each height nearby is from the mean of the two on either side of it, in decimeters. A slope of any steepness has none, and a crown of leaves has a lot. */
