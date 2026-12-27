@@ -212,7 +212,7 @@
 "w84749516":{"name":"School of English","use":"university","wikidata":"Q26215642"},
 "w84749521":{"name":"Baines Wing","use":"university","wikidata":"Q26234194"},
 "w84749523":{"name":"Brotherton Library","use":"school","wikidata":"Q4975734"},
-"w84749524":{"name":"Parkinson Building","use":"university","wikidata":"Q7138541"},
+"w84749524":{"name":"Parkinson Building","height":17.7,"use":"university","wikidata":"Q7138541"},
 "w84749526":{"name":"Chemistry Department","use":"university","wikidata":"Q26229047"},
 "w84749528":{"name":"Clothworkers' Link Building","height":7.7,"use":"university"},
 "w84749529":{"name":"Clothworkers' Building Central","use":"university"},
@@ -3042,7 +3042,6 @@
 "r20658521":{"name":"Trinity Leeds","height":19.6,"use":"retail"},
 "r21386283":{"name":"Fat Hippo","use":"retail","website":"https://fathippo.co.uk/locations/leeds/","height":14.2},
 "r21684177":{"name":"St Mary's Hospital","use":"hospital","website":"https://www.nhs.uk/services/hospital/st-mary-s-hospital/RGD17","wikidata":"Q30292959","height":7.4},
-"w41438140":{"name":"Elland Road"},
 "w156853488":{"name":"Kirkstall Abbey"},
-"w27478966":{"name":"Leeds Railway Station"}
+"w41438140":{"name":"Elland Road"}
 }

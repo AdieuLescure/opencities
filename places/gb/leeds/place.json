@@ -98,17 +98,17 @@
   ],
   "photos": null,
   "counts": {
-    "mapped": 117921,
+    "mapped": 117922,
     "drawn": 26000,
     "recorded": 25567,
     "floors": 80,
     "guessed": 353,
-    "sections": 9547,
+    "sections": 9558,
     "bridges": 483,
     "trees": 84453,
     "mappedTrees": 37666,
-    "joined": 91920,
-    "blocks": 39628
+    "joined": 91921,
+    "blocks": 39635
   },
   "relief": 120,
   "built": "2026-12-27",
@@ -134,7 +134,7 @@
     {"id":"w28930190","name":"Leeds Corn Exchange","names":{"zh":"里茲穀物交易所","pl":"Leeds Corn Exchange","id":"Leeds Corn Exchange"}},
     {"id":"w156853488","name":"Kirkstall Abbey","wikidata":"Q1421579","names":{"zh":"柯克斯托尔修道院","es":"Abadía de Kirkstall","fr":"Abbaye de Kirkstall","de":"Kirkstall Abbey","it":"Abbazia di Kirkstall","hi":"किर्कस्टॉल एबी","ru":"Киркстальское аббатство","tr":"Kirkstall Abbey"}},
     {"id":"w78431237","name":"Royal Armouries","names":{"zh":"皇家兵械庫博物館","fr":"Royal Armouries Museum","ja":"王立武具博物館","pt":"Museu Real das Armaduras","he":"מוזיאון בית הנשק המלכותי","id":"Royal Armouries Museum"}},
-    {"id":"w41438140","name":"Elland Road","wikidata":"Q619505","names":{"zh":"艾兰路球场","es":"Elland Road","fr":"Elland Road","ja":"エランド・ロード","de":"Elland Road","pt":"Elland Road","it":"Elland Road","ko":"엘런드 로드","pl":"Elland Road","ru":"Элланд Роуд","he":"אלנד רואד","fi":"Elland Road","ar":"إيلاند رود","id":"Elland Road","tr":"Elland Road","th":"เอลแลนด์โรด"}}
+    {"id":"w41438140","name":"Elland Road","wikidata":"Q619505","shape":[{"ends":[[53.77716, -1.571362],[53.77855, -1.572666]],"width":163,"low":39,"high":74}],"names":{"zh":"艾兰路球场","es":"Elland Road","fr":"Elland Road","ja":"エランド・ロード","de":"Elland Road","pt":"Elland Road","it":"Elland Road","ko":"엘런드 로드","pl":"Elland Road","ru":"Элланд Роуд","he":"אלנד רואד","fi":"Elland Road","ar":"إيلاند رود","id":"Elland Road","tr":"Elland Road","th":"เอลแลนด์โรด"}}
   ],
   "sources": [
     {
