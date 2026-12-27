@@ -31,6 +31,12 @@ test("four posts at a crossing, each with both names and off both streets", () =
   assert.equal(new Set(all.map((c) => `${c.post.x},${c.post.z}`)).size, 4);
   for (const { post, name } of all) { assert.ok(Math.abs(post.z) > 6 && Math.abs(post.x) > 4); assert.equal(Math.abs(name === "Main Street" ? post.dx : post.dz), 1); }
 });
+test("a street goes on into the next piece with its name, and not around a bend or into another street", () => {
+  const ends = (next, name = "Main Street") => { const c = cornersOf([[8, 0, 0, 10, 0], [8, 0, -100, 0, 0, 0, 100], [8, 10, 0, ...next]], (i) => ["Main Street", "Oak Street", name][i]).all().find((q) => q.name === "Main Street" && q.line[0].x === 0); return c.line.at(-1); };
+  assert.deepEqual(ends([200, 0]), { x: 100, z: -0 });
+  assert.equal(ends([10, 200]).x, 5);
+  assert.equal(ends([200, 0], "Elm Street").x, 5);
+});
 test("no plates where nothing meets", () => {
   const names = (i) => (i < 2 ? "Rue A" : undefined);
   assert.equal(cornersOf([[6, 0, 0, 200, 0], [6, 200, 0, 400, 0]], names).all().length, 0);
@@ -51,7 +57,7 @@ for (const id of Object.keys(PLATED)) test(`plates in ${id} are on outside walls
     assert.ok(Math.abs(Math.hypot(p.nx, p.nz) - 1) < 1e-6);
     // The street is in front of the plate, and never behind it.
     const x = p.x + p.nx * 2, z = p.z + p.nz * 2;
-    if (![...net.near(x, z, 14)].some((q) => nameOf(q.road) === p.name && net.away(q, x, z) < q.width / 2 + 9)) astray++;
+    if (![...net.near(x, z, 18)].some((q) => nameOf(q.road) === p.name && net.away(q, x, z) < q.width / 2 + 13)) astray++;
   }
   assert.equal(astray, 0);
 });

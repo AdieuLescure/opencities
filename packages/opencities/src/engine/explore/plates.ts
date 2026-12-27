@@ -11,7 +11,7 @@ type Point = { x: number; z: number };
 export type Corner = { name: string; line: Point[]; /** Half the street's own width. */ half: number; side: 1 | -1; /** Where its post stands, and which way the street leads away from there. */ post?: { x: number; z: number; dx: number; dz: number } };
 export type Plate = { name: string; x: number; y: number; z: number; nx: number; nz: number; wide: number; tall: number; style: Style };
 
-const TALL = 0.56, UP = 3.1, SEEN = 60, ALONG = 14, EDGE = 0.35, BACK = 8, CELL = 40, COLS = 4, W = 512, ON_POST = 2.95, OFF = 0.7;
+const TALL = 0.56, UP = 3.1, SEEN = 60, ALONG = 18, GO = 40, /** How far a wall may be from the edge of the street, across a wide sidewalk or a front garden. */ OFF_STREET = 13, EDGE = 0.35, BACK = 8, CELL = 40, COLS = 4, W = 512, ON_POST = 2.95, OFF = 0.7;
 /** The height of one name in the shared picture. A sign on a post is longer and lower. */
 const rowOf = (style: Style) => (style.post ? 100 : 168);
 /** How large the letters are, as parts of the plate's height: the name, and the small line over it. */
@@ -36,6 +36,17 @@ export function cornersOf(roads: Road[], nameOf: (road: number) => string | unde
   roads.forEach((r, road) => { for (let i = 1; i < r.length; i += 2) { const k = keyOf(Math.floor(r[i] / 2 / CELL), Math.floor(-r[i + 1] / 2 / CELL)), l = cells.get(k); if (l) l.push(road, i); else cells.set(k, [road, i]); } });
   const pointOf = (road: number, i: number): Point | null => (i > 0 && i < roads[road].length ? { x: roads[road][i] / 2, z: -roads[road][i + 1] / 2 } : null);
   const toward = (a: Point, b: Point) => { const long = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { dx: (b.x - a.x) / long, dz: (b.z - a.z) / long }; };
+  /** The piece that starts or ends where this one does, has the same name and goes on the same way. */
+  const after = (road: number, p: Point, way: { dx: number; dz: number }, name: string) => {
+    const has = cells.get(keyOf(Math.floor(p.x / CELL), Math.floor(p.z / CELL))) ?? [];
+    for (let n = 0; n < has.length; n += 2) {
+      const r = has[n], i = has[n + 1], o = pointOf(r, i)!, step = i === 1 ? 2 : -2, q = pointOf(r, i + step);
+      if (r === road || (i !== 1 && i !== roads[r].length - 2) || o.x !== p.x || o.z !== p.z || !q || nameOf(r) !== name) continue;
+      const to = toward(p, q);
+      if (to.dx * way.dx + to.dz * way.dz > 0.7) return { road: r, i, step };
+    }
+    return null;
+  };
   const find = (k: number) => {
     const has = cells.get(k) ?? [], meet = new Map<string, { name?: string; road: number; i: number; step: number; dx: number; dz: number }[]>(), out: Corner[] = [];
     for (let n = 0; n < has.length; n += 2) {
@@ -61,7 +72,13 @@ export function cornersOf(roads: Road[], nameOf: (road: number) => string | unde
       // The same street going on, or a bend in it, isn't a corner.
       if (!name || bare?.test(name) || !arms.some((o) => o.name !== name && Math.abs(o.dx * dz - o.dz * dx) > 0.4) || !within(pointOf(road, i)!)) continue;
       const line: Point[] = [];
-      for (let q = i, p; (p = pointOf(road, q)); q += step) line.push(p);
+      // The map often cuts a street in short pieces, so go on into the next one with the same name, as far as a plate may hang.
+      for (let on = { road, i, step }, long = 0; ; ) {
+        for (let q = on.i + (line.length ? on.step : 0), p; (p = pointOf(on.road, q)); q += on.step) { const l = line.at(-1); if (l) long += Math.hypot(p.x - l.x, p.z - l.z); line.push(p); }
+        const next = long < GO && line.length > 1 ? after(on.road, line.at(-1)!, toward(line.at(-2)!, line.at(-1)!), name) : null;
+        if (!next) break;
+        on = next;
+      }
       for (const side of [1, -1] as const) out.push({ name, line, half: roads[road][0] / 2, side });
     }
     return out;
@@ -93,7 +110,7 @@ export function mount(world: World, { name, line, half, side }: Corner, style: S
     let i = 0, left = t;
     while (i < long.length - 1 && left > long[i]) left -= long[i++];
     const a = line[i], b = line[i + 1], dx = (b.x - a.x) / (long[i] || 1), dz = (b.z - a.z) / (long[i] || 1), nx = -dz * side, nz = dx * side, x = a.x + dx * left, z = a.z + dz * left, ground = world.ground(x + nx * half, z + nz * half);
-    let solid: Solid | undefined, mid = half + 9;
+    let solid: Solid | undefined, mid = half + OFF_STREET;
     for (const s of walls) { const far = reach([s], x, ground + UP, z, nx, nz); if (far < mid) { mid = far; solid = s; } }
     if (!solid || mid < 1 || (on && solid !== on)) return null;
     const y = stripOf(solid, ground), across = [-room, -room / 2, room / 2, room].map((o) => reach(walls, x + dx * o, y, z + dz * o, nx, nz)), lean = (across[3] - across[0]) / (2 * room);
