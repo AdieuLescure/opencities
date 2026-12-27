@@ -407,6 +407,23 @@ export const terrainVertex = /* glsl */ `
   }
 `;
 
+const pitMask = /* glsl */ `
+  #ifdef PITS
+  uniform vec4 uPit[PITS], uPitBox[PIT_BOXES]; uniform int uPitEnd[PIT_BOXES];
+  void cutPits(vec2 p) {
+    for (int b = 0; b < PIT_BOXES; b++) {
+      vec4 box = uPitBox[b];
+      if (p.x < box.x || p.y < box.y || p.x > box.z || p.y > box.w) continue;
+      bool open = false;
+      for (int i = b > 0 ? uPitEnd[b - 1] : 0; i < uPitEnd[b]; i++) {
+        vec4 s = uPit[i];
+        if ((s.y > p.y) != (s.w > p.y) && p.x < (s.z - s.x) * (p.y - s.y) / (s.w - s.y) + s.x) open = !open;
+      }
+      if (open) discard;
+    }
+  }
+  #endif`;
+
 export const terrainFragment = /* glsl */ `
   ${fog}
   ${water}
@@ -415,9 +432,7 @@ export const terrainFragment = /* glsl */ `
   #ifdef TUNNELS
   uniform vec4 uEntry[TUNNELS], uExit[TUNNELS];
   #endif
-  #ifdef PITS
-  uniform vec4 uPit[PITS], uPitBox[PIT_BOXES]; uniform int uPitEnd[PIT_BOXES];
-  #endif
+  ${pitMask}
   uniform sampler2D uPaint; uniform vec3 uWaterColor; uniform vec3 uRoadColor; uniform float uHalf; uniform float uStorm;
   ${rained}
   varying vec3 vPos; varying vec3 vNormal2; varying float vDist;
@@ -457,16 +472,7 @@ export const terrainFragment = /* glsl */ `
     }
     #endif
     #ifdef PITS
-    for (int b = 0; b < PIT_BOXES; b++) {
-      vec4 box = uPitBox[b];
-      if (vPos.x < box.x || vPos.z < box.y || vPos.x > box.z || vPos.z > box.w) continue;
-      bool open = false;
-      for (int i = b > 0 ? uPitEnd[b - 1] : 0; i < uPitEnd[b]; i++) {
-        vec4 s = uPit[i];
-        if ((s.y > vPos.z) != (s.w > vPos.z) && vPos.x < (s.z - s.x) * (vPos.z - s.y) / (s.w - s.y) + s.x) open = !open;
-      }
-      if (open) discard;
-    }
+    cutPits(vPos.xz);
     #endif
     #ifdef TILED
     vec4 plain = texture2D(uPaint, onTile(vPos.xz));
@@ -1072,6 +1078,7 @@ export const streetVertex = /* glsl */ `
   }
 `;
 export const streetFragment = /* glsl */ `
+  ${pitMask}
   ${fog}
   ${photo}
   ${sunlight}
@@ -1099,6 +1106,9 @@ export const streetFragment = /* glsl */ `
     return 1.0 - smoothstep(0.032 - aa, 0.032 + aa, r);
   }
   void main() {
+    #ifdef PITS
+    cutPits(vPos.xz);
+    #endif
     float across = vRoad.x, free = vRoad.y, half_ = vRoad.z, along = vRoad.w, off = abs(across), close = 1.0 - smoothstep(25.0, 90.0, vDist);
     float grain = (soft(vPos.xz * 9.0) - 0.5) * close + (soft(vPos.xz * 0.35) - 0.5) * 0.9;
     vec3 c;
