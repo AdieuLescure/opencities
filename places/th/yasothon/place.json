@@ -75,42 +75,11 @@
     "rise": -0.15
   },
   "landmarks": [
-    {
-      "id": "w1564102767",
-      "name": "Phra That Anon",
-      "names": {
-        "th": "พระธาตุอานนท์"
-      }
-    },
-    {
-      "id": "w1564102761",
-      "name": "Yasothon City Pillar Shrine",
-      "names": {
-        "th": "ศาลเจ้าพ่อหลักเมืองยโสธร"
-      }
-    },
-    {
-      "id": "n1818581340",
-      "name": "Wat Si Thammaram",
-      "wikidata": "Q43691857",
-      "names": {
-        "th": "วัดศรีธรรมาราม"
-      }
-    },
-    {
-      "id": "w1352434096",
-      "name": "Phaya Khan Khak Museum",
-      "names": {
-        "th": "พิพิธภัณฑ์พญาคันคาก"
-      }
-    },
-    {
-      "id": "n13020850833",
-      "name": "Wiman Phaya Thaen",
-      "names": {
-        "th": "วิมานพญาแถน"
-      }
-    }
+    {"id":"w1564102767","name":"Phra That Anon","names":{"th":"พระธาตุอานนท์"}},
+    {"id":"w1564102761","name":"Yasothon City Pillar Shrine","names":{"th":"ศาลเจ้าพ่อหลักเมืองยโสธร"}},
+    {"id":"n1818581340","name":"Wat Si Thammaram","wikidata":"Q43691857","names":{"th":"วัดศรีธรรมาราม"}},
+    {"id":"w1352434096","name":"Phaya Khan Khak Museum","names":{"th":"พิพิธภัณฑ์พญาคันคาก"}},
+    {"id":"n13020850833","name":"Wiman Phaya Thaen","names":{"th":"วิมานพญาแถน"}}
   ],
   "sources": [
     {
