@@ -118,6 +118,6 @@ const houses = {
       const run = 5.2; k.block(M.pave, f, 0, L, 60, FLOOR, -0.1, 1.2); d.steps(f, 0.35, L - 0.35, 64.2, FLOOR, 1.2, 0.5, M.pave);
       for (const e of [0, 1]) { const u = e ? L - 0.18 : 0.18, w = e ? side(f.plan(L, 0), f.plan(L, run)) : side(f.plan(0, run), f.plan(0, 0)), q = (s) => (e ? s : run - s), arch = d.hole(w, q(2.7), 1.8, 60, 63.2, { arch: true, deep: 1.2, fill: d.plain("paint #1f241f") }); k.wall(M.block, w, 0, run, 59.5, 64.4, 0, [arch]); d.dress(w, arch, 0, { key: 0.35, sill: false }); for (const [a, b, z] of [[0, 1.3, 65], [1.3, 2.6, 64.8], [2.6, 3.9, 64.5], [3.9, 5.2, 64.3]]) { const [x, y] = e ? [a, b] : [run - b, run - a]; k.block(M.block, w, x, y, 64.2, z, -0.36, 0); d.balustrade(w, x, y, z, z + 0.85, { every: 3, gap: 0.3 }); } const [x, y] = f.plan(u, run); d.box(M.block, x - 0.35, x + 0.35, y - 0.35, y + 0.35, 60, 65.4); d.ball(x, y, 65.4, 0.32); }
     }
-  }, { id: "palladian-bridge", name: "The Palladian Bridge", at: [51.3685, -2.34505], turn: 0, building: "w4489805", notes: "Plan and heights are from the Environment Agency's laser scan, and the shape follows openly licensed photos. People cross it on the map's own path." }),
+  }, { id: "palladian-bridge", name: "The Palladian Bridge", at: [51.3685, -2.34505], turn: 0, building: "w4489805", ways: [[1.7, 3.2, [-13.2, -0.5], [14, -0.5]]], notes: "Plan and heights are from the Environment Agency's laser scan, and the shape follows openly licensed photos." }),
 };
 for (const [name, draw] of Object.entries(houses)) if (!only || only === name) await draw();

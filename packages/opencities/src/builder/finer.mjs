@@ -11,7 +11,7 @@ export const waterIn = (list) => list.filter((e) => e.tags?.natural === "water")
  * Cuts the squares of `hills` around `spots`, each [latitude, longitude, meters], into 8 by 8 smaller ones wherever flat ground would miss the real one.
  * `read` takes a center and half a width in meters, and answers with a function that gives the bare ground there in meters above the sea, or undefined.
  * `roads` gives the road's height on a model of a bridge, above the map's zero, or undefined. Outside the water, the ground comes up to it, because a survey leaves a hole where the bridge meets the bank.
- * `basins` are floors below the street that the survey blurs, such as an open-air bath: a list of { corners, up }, with [latitude, longitude] corners and the floor in meters above the sea.
+ * `basins` are floors that the survey blurs or leaves out, such as an open-air bath below the street, or the walk over a small bridge: a list of { corners, up }, with [latitude, longitude] corners and the floor in meters above the sea.
  * Surveys often keep a bridge as ground, so water never stands more than 1.5 m above the lowest water within `across` meters.
  */
 export async function finerGround(hills, center, spots, read, { water = [], roads, basins = [], across: wide = 14 } = {}) {
