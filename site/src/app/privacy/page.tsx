@@ -68,6 +68,7 @@ export default function Privacy() {
               <Point icon="press"><T k="privacy.wish.get" /></Point>
               <Point icon="people"><T k="privacy.wish.use" /></Point>
               <Point icon="forget"><T k="privacy.wish.keep" /></Point>
+              <Point icon="clock"><T k="privacy.wish.week" /></Point>
               <Point icon="server"><T k="privacy.wish.host" links={{ a: "https://resend.com/legal/privacy-policy" }} /></Point>
             </ul>
           </Part>}

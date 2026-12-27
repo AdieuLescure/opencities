@@ -5,6 +5,7 @@ import { type CityView, type Landmark, mountCity, type Options, type Picked, typ
 import { Music } from "./music";
 import { NearButton, type OnNear, remember } from "./near";
 import { NewToday } from "./new-today";
+import { Postcard } from "./postcard";
 import { track } from "@/lib/analytics";
 import { fullName, type Listed, where } from "@/lib/brand";
 import { Divider, WIDTH } from "./divider";
@@ -437,6 +438,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                   </div>
                   <Explorers />
                   <Contributors />
+                  <Postcard places={places} />
                 </div>
               </>
             )}

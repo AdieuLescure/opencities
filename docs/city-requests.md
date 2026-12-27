@@ -40,6 +40,8 @@ The feature is off unless all of these are set on the server. Forks and local co
 | `FIRESTORE_PROJECT` | The Google Cloud project with the database |
 | `GOOGLE_AUDIENCE` | The provider that trusts Vercel: `//iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
 | `GOOGLE_ACCOUNT` | The service account that may use this one database |
+| `NEXT_PUBLIC_POSTCARD` | `1` shows the form for the weekly postcard on the home screen |
+| `WEEKLY_POSTCARD` | `1` sends the postcard, on Mondays from 14:00 UTC |
 | `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
 
 The secret that signs the links in the emails is made by the site itself and kept in its database (`own/secret`). Deleting it breaks the links in emails already sent.

@@ -3,6 +3,7 @@ export type Value = string | number;
 export type Data = Record<string, Value>;
 export type Write =
   /** Writes a document that must not be there yet. */ | { add: string; data: Data }
+  /** Changes some fields of a document that must be there. */ | { set: string; data: Data }
   /** Deletes a document that must be there. */ | { drop: string }
   /** Counts up or down, and makes the document if it is missing. */ | { count: string; by: number; data?: Data };
 export type Store = {
@@ -36,6 +37,7 @@ export function firestore(project: string, token: () => Promise<string>, host = 
     async commit(writes) {
       const r = await ask(":commit", { writes: writes.map((w) =>
         "add" in w ? { update: { name: `${root}/${w.add}`, fields: pack(w.data) }, currentDocument: { exists: false } }
+        : "set" in w ? { update: { name: `${root}/${w.set}`, fields: pack(w.data) }, updateMask: { fieldPaths: Object.keys(w.data) }, currentDocument: { exists: true } }
         : "drop" in w ? { delete: `${root}/${w.drop}`, currentDocument: { exists: true } }
         : { update: { name: `${root}/${w.count}`, fields: pack(w.data ?? {}) }, updateMask: { fieldPaths: Object.keys(w.data ?? {}) }, updateTransforms: [{ fieldPath: "n", increment: { integerValue: String(w.by) } }] }) });
       if (r.ok) return ((await r.json()) as { writeResults: { transformResults?: { integerValue?: string }[] }[] }).writeResults.flatMap((w) => (w.transformResults ? [Number(w.transformResults[0].integerValue)] : []));
