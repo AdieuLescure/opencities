@@ -132,49 +132,11 @@
     "facing": 270
   },
   "landmarks": [
-    {
-      "id": "w1196114010",
-      "name": "Padmanabhaswamy Temple",
-      "wikidata": "Q1473969",
-      "names": {
-        "es": "Templo Padmanabhaswamy",
-        "fr": "Sri Padmanabhaswamy",
-        "ja": "パドマナーバ・スワーミー寺院",
-        "de": "Padmanabhaswamy-Tempel",
-        "it": "Tempio di Padmanabhaswamy",
-        "hi": "पद्मनाभस्वामी मंदिर",
-        "ru": "Храм Падманабхасвами",
-        "fi": "Padmanabhaswamyn temppeli",
-        "th": "ปัทมานภสวามีมนเทียร"
-      }
-    },
-    {
-      "id": "w28188229",
-      "name": "Napier Museum",
-      "wikidata": "Q3530048",
-      "names": {
-        "es": "Museo Napier",
-        "fr": "Musée Napier",
-        "ja": "ネイピア美術館",
-        "th": "พิพิธภัณฑ์เนเพียร์"
-      }
-    },
-    {
-      "id": "w120291651",
-      "name": "Kerala Secretariat",
-      "wikidata": "Q6393347",
-      "names": {}
-    },
-    {
-      "id": "w136626524",
-      "name": "Kanakakkunnu Palace",
-      "wikidata": "Q2812739",
-      "names": {}
-    },
-    {
-      "id": "w906642944",
-      "name": "Beemapally Dargah"
-    }
+    {"id":"w1196114010","name":"Padmanabhaswamy Temple","wikidata":"Q1473969","names":{"es":"Templo Padmanabhaswamy","fr":"Sri Padmanabhaswamy","ja":"パドマナーバ・スワーミー寺院","de":"Padmanabhaswamy-Tempel","it":"Tempio di Padmanabhaswamy","hi":"पद्मनाभस्वामी मंदिर","ru":"Храм Падманабхасвами","fi":"Padmanabhaswamyn temppeli","th":"ปัทมานภสวามีมนเทียร"}},
+    {"id":"w28188229","name":"Napier Museum","wikidata":"Q3530048","names":{"es":"Museo Napier","fr":"Musée Napier","ja":"ネイピア美術館","th":"พิพิธภัณฑ์เนเพียร์"}},
+    {"id":"w120291651","name":"Kerala Secretariat","wikidata":"Q6393347","names":{}},
+    {"id":"w136626524","name":"Kanakakkunnu Palace","wikidata":"Q2812739","names":{}},
+    {"id":"w906642944","name":"Beemapally Dargah"}
   ],
   "private": [
     "w679009407",
