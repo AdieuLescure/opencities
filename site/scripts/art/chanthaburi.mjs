@@ -1,5 +1,6 @@
 // Draws the landmarks of Chanthaburi as light 3D models. Run: node site/scripts/art/chanthaburi.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each model's notes.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/chanthaburi/", import.meta.url), out = new URL("buildings/", place);
@@ -35,7 +36,7 @@ function model([lat, lon]) {
 
 /** A tower with equal sides, from [height, radius, color] rings: each color runs up to the next ring. */
 const tower = (m, c, n, turn, rings) => { const ring = (r) => Array.from({ length: n }, (_, i) => { const a = turn + ((i + 0.5) * 2 * PI) / n; return [c[0] + r * cos(a), c[1] + r * sin(a)]; }); for (let i = 0; i + 1 < rings.length; i++) if (rings[i + 1][0] > rings[i][0]) m.solid(ring(rings[i][1]), rings[i][0], ring(rings[i + 1][1]), rings[i + 1][0], rings[i][2]); };
-const GOLD = "#d2a22c", BRIGHT = "#e2b843", DEEP = "#b58722";
+const GOLD = "#d2a22c", BRIGHT = "#e2b843";
 
 /** Things drawn along an axis: `u` runs along it, `v` to its left. */
 function axis(m, c, turn) {
@@ -75,15 +76,13 @@ const sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
 /** Four sides of a square, each as an axis that points away from the middle. */
 const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2));
 
-const WHITE = "#efede6", SHADE = "#d9d5ca", DARK = "#2f2925", BRICK = "#a5644a", WORN = "#8a5644", OLD = "#b98668", PLASTER = "#a89a88";
+const WHITE = "#efede6", DARK = "#2f2925";
 /** A rounded body along a path, from [along, across, middle height, half width, half height, color] rings: each color runs up to the next ring. */
 const body = (m, a, path, n = 10) => {
   const rings = path.map(([u, v, z, w, h], i) => { const p = path[Math.max(0, i - 1)], q = path[Math.min(path.length - 1, i + 1)], l = Math.hypot(q[0] - p[0], q[1] - p[1]), nu = -(q[1] - p[1]) / l, nv = (q[0] - p[0]) / l; return Array.from({ length: n }, (_, k) => { const t = (k * 2 * PI) / n; return a.at(u + nu * w * cos(t), v + nv * w * cos(t), z + h * sin(t)); }); });
   for (let i = 0; i + 1 < rings.length; i++) for (let k = 0; k < n; k++) { const j = (k + 1) % n; m.face([rings[i][k], rings[i][j], rings[i + 1][j], rings[i + 1][k]], path[i][5]); }
   m.face(rings.at(-1), path.at(-1)[5]); m.face([...rings[0]].reverse(), path[0][5]);
 };
-
-const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring = (u, v, r) => Array.from({ length: 6 }, (_, i) => a.at(u + r * cos((i * PI) / 3), v + r * sin((i * PI) / 3)).slice(0, 2)); m.solid(ring(u0, v0, r0), z0, ring(u1, v1, r1), z1, color); };
 
 // The Cathedral of the Immaculate Conception: two towers with tall dark spires, a front full of white tracery, and a long nave with an apse.
 {
@@ -125,9 +124,9 @@ const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring =
     for (const z of [0.3, 6.7]) a.box(28.4, 29, s * 11.6 - 0.45, s * 11.6 + 0.45, z, z + (z > 1 ? 3.9 : 6.4), TRIM); gothic(a, 28.65, 1, s * 10.75, 0.3, 7.6, 9.6, GLASS, 0.1);
   }
   a.box(28.8, 28.95, -0.07, 0.07, 17.9, 19.3, PALE); a.box(28.8, 28.95, -0.4, 0.4, 18.7, 18.85, PALE);
-  // The square, with the fountain and the statue of Mary.
-  { const p = m.spot([12.60901, 102.11816]), F = "#6e716f"; tower(m, p, 18, T, [[-0.5, 4.8, F], [0.7, 4.8, "#4f87a0"], [0.71, 3, F], [1.2, 3, "#4f87a0"], [1.21, 1.9, F], [1.7, 1.9, "#4f87a0"], [1.71, 1.9, F]]); tower(m, p, 4, T, [[1.2, sq(1.1), "#2b2c2e"], [4.1, sq(0.75), "#c9a75a"], [4.3, sq(0.75), "#8fc0c6"]]); tower(m, p, 10, 0, [[4.3, 0.62, "#8fc0c6"], [4.6, 0.5, PALE], [5.6, 0.45, "#4b98a8"], [6.7, 0.5, "#4b98a8"], [7.1, 0.3, "#e8d5c0"], [7.2, 0.22, "#e8d5c0"], [7.6, 0.2, PALE], [7.75, 0.08, PALE]]); for (const s of [1, -1]) { const b = axis(m, p, T); limb(m, b, [0, s * 0.45, 6.6], [0.35, s * 0.85, 5.9], 0.12, 0.16, "#4b98a8"); } }
-  m.save("w303429077", "Cathedral of the Immaculate Conception", "The outline is OpenStreetMap's. The height of about 39 m, the towers, tracery, windows, roofs and colors are estimated from the open photos Chanthaburi Cathedral.JPG, Cathedral of Immaculate Conception, Chantaburi 01.JPG and 20241230.jpg, and Backside of the Cathedral of Chanthaburi.jpg on Wikimedia Commons. The statue in the fountain is a simple figure.", ["w554775799"]);
+  // The square, with the fountain. The statue of Mary in it is modern, so it isn't drawn.
+  { const p = m.spot([12.60901, 102.11816]), F = "#6e716f"; tower(m, p, 18, T, [[-0.5, 4.8, F], [0.7, 4.8, "#4f87a0"], [0.71, 3, F], [1.2, 3, "#4f87a0"], [1.21, 1.9, F], [1.7, 1.9, "#4f87a0"], [1.71, 1.9, F]]); }
+  m.save("w303429077", "Cathedral of the Immaculate Conception", "The outline is OpenStreetMap's. The height of about 39 m, the towers, tracery, windows, roofs and colors are estimated from the open photos Chanthaburi Cathedral.JPG, Cathedral of Immaculate Conception, Chantaburi 01.JPG and 20241230.jpg, and Backside of the Cathedral of Chanthaburi.jpg on Wikimedia Commons. The statue of Mary in the fountain is left out, because it is modern.", ["w554775799"]);
 }
 
 // Wat Khao Phloi Waen: the white chedi with its golden top, and the open pavilion beside it, on the top of the hill.
@@ -142,51 +141,31 @@ const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring =
   m.save("n1674589528", "Wat Khao Phloi Waen", "The spot on the hilltop is OpenStreetMap's, and the pavilion's is from an Overture outline. The chedi's height of about 17 m with its terrace, the stepped shape, the pavilion and the colors are estimated from the open photos of the hill on Wikimedia Commons, such as 0000821.JPG and DSC 0445.jpg by its name in Thai. How the two are turned is a guess.", [], { from: [0, 0, -4] });
 }
 
-// The monument of King Taksin in Thung Na Choei park: the king on a rearing horse with four soldiers, on a dark plinth.
+// The monument of King Taksin in Thung Na Choei park: only the paved square and the plain plinth. The statues are from 1999, so they aren't drawn.
 {
-  const m = model([12.60523, 102.105915]), T = rad(85.7), a = axis(m, [0, 0], T), BRONZE = "#5a5148", DEEPB = "#4a433c", BLACK = "#2b2e33", PAVE = "#cfcac0";
-  a.box(-16, 16, -16, 16, -1.5, 0.12, PAVE); for (const [u, v] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) a.box(Math.min(u * 9, u * 15), Math.max(u * 9, u * 15), Math.min(v * 9, v * 15), Math.max(v * 9, v * 15), 0.1, 0.16, "#8fa9bb");
-  m.solid([[-8, -6], [-6, -8], [6, -8], [8, -6], [8, 6], [6, 8], [-6, 8], [-8, 6]].map(([u, v]) => spot2(a, u, v)), 0.1, [[-8, -6], [-6, -8], [6, -8], [8, -6], [8, 6], [6, 8], [-6, 8], [-8, 6]].map(([u, v]) => spot2(a, u, v)), 0.55, "#a3978a", "#b3a596");
-  tower(m, [0, 0], 4, T, [[0.55, sq(3.1), BLACK], [4.3, sq(2.45), "#6d655a"], [4.6, sq(1.9), "#6d655a"]]); a.panel(3, 1, [[-1.1, 1.4], [1.1, 1.4], [1.1, 3.4], [-1.1, 3.4]], "#8a7440");
-  for (const s of [1, -1]) tower(m, spot2(a, 2.1, s * 2.1), 6, 0, [[4.3, 0.12, "#8a6d35"], [4.55, 0.24, "#8a6d35"], [5, 0.03, "#8a6d35"], [5.01, 0.03, "#8a6d35"]]);
-  // The horse, rearing.
-  body(m, a, [[-1.45, 0, 6.35, 0.35, 0.45, BRONZE], [-1.1, 0, 6.5, 0.58, 0.68, BRONZE], [-0.4, 0, 6.85, 0.56, 0.66, BRONZE], [0.3, 0, 7.25, 0.55, 0.68, BRONZE], [0.8, 0, 7.6, 0.42, 0.6, BRONZE], [1.05, 0, 7.8, 0.2, 0.35, BRONZE]]);
-  limb(m, a, [0.6, 0, 7.5], [1.15, 0, 8.8], 0.5, 0.27, BRONZE); limb(m, a, [1, 0, 8.85], [1.95, 0, 8.2], 0.3, 0.16, BRONZE); limb(m, a, [1.05, 0.12, 8.9], [1.05, 0.16, 9.35], 0.07, 0.03, BRONZE); limb(m, a, [1.05, -0.12, 8.9], [1.05, -0.16, 9.35], 0.07, 0.03, BRONZE);
-  for (const s of [1, -1]) { limb(m, a, [0.8, s * 0.32, 7.3], [1.7, s * 0.36, 7.1 + s * 0.15], 0.2, 0.13, BRONZE); limb(m, a, [1.7, s * 0.36, 7.1 + s * 0.15], [1.6, s * 0.36, 6.3 + s * 0.15], 0.13, 0.1, BRONZE); limb(m, a, [-1.1, s * 0.36, 6.4], [-0.75, s * 0.4, 5.6], 0.3, 0.17, BRONZE); limb(m, a, [-0.75, s * 0.4, 5.6], [-1.15, s * 0.4, 4.5], 0.16, 0.13, BRONZE); }
-  limb(m, a, [-1.5, 0, 6.6], [-2.3, 0, 6.5], 0.2, 0.28, DEEPB); limb(m, a, [-2.3, 0, 6.5], [-2.8, 0, 5.8], 0.26, 0.05, DEEPB);
-  // The king, with his hat and raised sword.
-  round(m, a, [[7.3, -0.3, 0, 0.36, 0.42], [7.9, -0.25, 0, 0.3, 0.36], [8.5, -0.2, 0, 0.3, 0.46], [8.75, -0.2, 0, 0.14, 0.16], [8.95, -0.18, 0, 0.19, 0.18], [9.2, -0.18, 0, 0.19, 0.18], [9.22, -0.18, 0, 0.6, 0.6], [9.3, -0.18, 0, 0.55, 0.55], [9.36, -0.18, 0, 0.24, 0.24], [9.65, -0.18, 0, 0.12, 0.12], [9.95, -0.22, 0, 0.08, 0.08]], DEEPB, 10);
-  for (const s of [1, -1]) { limb(m, a, [-0.2, s * 0.35, 7.45], [0.25, s * 0.7, 6.9], 0.2, 0.15, DEEPB); limb(m, a, [0.25, s * 0.7, 6.9], [0.05, s * 0.72, 6.1], 0.14, 0.12, DEEPB); } limb(m, a, [-0.2, 0.45, 8.4], [0.6, 0.35, 7.95], 0.13, 0.1, DEEPB); limb(m, a, [-0.2, -0.45, 8.4], [0.35, -0.95, 8.75], 0.13, 0.1, DEEPB); limb(m, a, [0.35, -0.95, 8.75], [0.7, -1.15, 10.2], 0.05, 0.04, "#7a7368");
-  // The four soldiers on foot.
-  for (const [u, v, l] of [[1.2, 1.25, 1], [1.2, -1.25, 1], [-0.7, 1.4, 0.4], [-0.7, -1.4, 0.4]]) { const s = Math.sign(v); limb(m, a, [u + 0.4 * l, v + 0.1, 4.5], [u, v, 5.45], 0.13, 0.17, DEEPB); limb(m, a, [u - 0.5, v - 0.1, 4.5], [u, v, 5.45], 0.13, 0.17, DEEPB); round(m, a, [[5.3, u, v, 0.2, 0.25], [6, u + 0.05, v, 0.22, 0.3], [6.2, u + 0.05, v, 0.1, 0.1], [6.3, u + 0.08, v, 0.15, 0.15], [6.6, u + 0.08, v, 0.08, 0.08]], BRONZE, 8); limb(m, a, [u, v + s * 0.25, 5.95], [u + 0.7, v + s * 0.3, l > 0.5 ? 5.7 : 6.4], 0.1, 0.08, BRONZE); limb(m, a, [u, v - s * 0.2, 5.9], [u + 0.45, v - s * 0.1, 5.5], 0.1, 0.08, BRONZE); limb(m, a, [u - 0.5, v + s * 0.3, 5.3], [u + 1.3, v + s * 0.32, 5.95], 0.04, 0.04, "#7a7368"); }
-  m.save("n1674619997", "King Taksin Monument", "The spot is OpenStreetMap's. The height of about 10 m with its plinth, the simple figures, the basin, the paved square and the colors are estimated from the open photos Thung Na Choei Public Park (Chanthaburi) 08 to 12.JPG on Wikimedia Commons. It faces north, because those photos were taken in the morning and show the front against the sun.", [], { from: [0, 0, -0.3] });
+  const m = model([12.60523, 102.105915]), T = rad(85.7), a = axis(m, [0, 0], T), step = [[-8, -6], [-6, -8], [6, -8], [8, -6], [8, 6], [6, 8], [-6, 8], [-8, 6]].map(([u, v]) => spot2(a, u, v));
+  a.box(-16, 16, -16, 16, -1.5, 0.12, "#cfcac0"); m.solid(step, 0.1, step, 0.55, "#a3978a", "#b3a596"); tower(m, [0, 0], 4, T, [[0.55, sq(3.1), "#2b2e33"], [4.3, sq(2.45), "#2b2e33"]]);
+  m.save("n1674619997", "King Taksin Monument", "The spot is OpenStreetMap's. The plinth, about 4 m high, the paved square and the colors are estimated from the open photos Thung Na Choei Public Park (Chanthaburi) 08 to 12.JPG on Wikimedia Commons. The king and his soldiers on the plinth are modern statues, so they are left out.", [], { from: [0, 0, -0.3] });
 }
 
-// The shrine of King Taksin: a round white hall under a roof like the king's hat.
+// The shrine of King Taksin, as a plain shape: a round terrace, a hall with nine sides and a roof like the king's hat.
 {
-  const m = model([12.61648, 102.11006]), T = rad(-90), a = axis(m, [0, 0], T), WALL = "#efebe2", RED = "#8e2f2f", BLUE = "#3b4a86", P = "#c9c3b8";
-  tower(m, [0, 0], 18, T, [[-1, 7.3, P], [1.3, 7.3, "#d8d2c6"], [1.31, 7.3, P]]); for (let i = 0; i < 24; i++) { const t = ((i + 0.5) * PI) / 12; if (Math.abs(Math.atan2(sin(t), cos(t))) < 0.32) continue; const p = spot2(a, 7 * cos(t), 7 * sin(t)); tower(m, p, 6, 0, [[1.3, 0.2, WHITE], [2.1, 0.2, WHITE], [2.3, 0.05, WHITE], [2.31, 0.05, WHITE]]); }
-  for (let i = 0; i < 24; i++) { const t = (i * PI) / 12, t1 = t + PI / 12; if (Math.abs(Math.atan2(sin(t + PI / 24), cos(t + PI / 24))) < 0.32) continue; m.solid(m.along(spot2(a, 7 * cos(t), 7 * sin(t)), spot2(a, 7 * cos(t1), 7 * sin(t1)), 0.12), 1.75, m.along(spot2(a, 7 * cos(t), 7 * sin(t)), spot2(a, 7 * cos(t1), 7 * sin(t1)), 0.12), 1.95, WHITE); }
-  for (let i = 0; i < 6; i++) a.box(6.6, 7.4 + i * 0.4, -1.9, 1.9, -0.5, 1.3 - i * 0.22, i % 2 ? P : "#d8d2c6"); a.box(6.5, 7.6, -0.8, 0.8, 1.3, 1.34, RED); for (const s of [1, -1]) a.box(6.8, 9.8, s * 2.1 - 0.18, s * 2.1 + 0.18, -0.5, 1.1, WHITE);
-  tower(m, [0, 0], 9, T - PI / 9, [[1.3, 5, WALL], [6.6, 5, RED], [6.61, 5, RED]]);
-  for (let i = 0; i < 9; i++) { const b = axis(m, [0, 0], T + (i * 2 * PI) / 9), u = 5 * cos(PI / 9); b.panel(u + 0.08, 1, [[-1.2, 1.35], [1.2, 1.35], [1.2, 4], [0.7, 5], [0, 6.1], [-0.7, 5], [-1.2, 4]], RED); b.panel(u + 0.14, 1, [[-1, 1.35], [1, 1.35], [1, 3.9], [0.55, 4.8], [0, 5.7], [-0.55, 4.8], [-1, 3.9]], GOLD); b.panel(u + 0.2, 1, [[-0.72, 1.35], [0.72, 1.35], [0.72, 3.7], [-0.72, 3.7]], DARK); const c = axis(m, [0, 0], T + ((i + 0.5) * 2 * PI) / 9); c.box(4.75, 5.35, -0.28, 0.28, 1.3, 6.3, WHITE); c.box(4.7, 5.6, -0.32, 0.32, 5.6, 6.5, GOLD); }
-  tower(m, [0, 0], 27, 0, [[6.3, 6.2, RED], [6.6, 6.75, RED], [6.85, 6.75, GOLD], [7.15, 6.7, RED], [7.7, 4.4, RED], [8, 3.3, GOLD], [8.35, 3.05, BRIGHT], [8.7, 2.9, GOLD], [8.9, 2.75, BLUE], [11, 2.45, BLUE], [12, 2.05, BLUE], [12.4, 1.2, GOLD], [12.7, 0.95, GOLD], [13.1, 1.05, BRIGHT], [13.5, 0.7, GOLD], [14, 0.72, BRIGHT], [14.4, 0.42, GOLD], [15.2, 0.3, GOLD], [18, 0.03, GOLD], [18.01, 0.03, GOLD]]);
-  for (let i = 0; i < 12; i++) { const c = axis(m, [0, 0], (i * PI) / 6); c.panel(2.95, 1, [[-0.5, 8.9], [0.5, 8.9], [0.3, 9.7], [0, 10.6], [-0.3, 9.7]], GOLD); }
-  m.save("w554612054", "King Taksin the Great Shrine", "The round outline is OpenStreetMap's. The height of about 18 m, the nine sides, the roof like a hat, the doors and the colors are estimated from two open photos on Wikimedia Commons, one with its Thai name and King Taksin shrine (City Pillar), Chanthaburi.JPG. That the steps are on the south side is a guess from the footpath.");
+  const m = model([12.61648, 102.11006]), T = rad(-90), a = axis(m, [0, 0], T);
+  tower(m, [0, 0], 18, T, [[-1, 7.3, "#d8d2c6"], [1.3, 7.3, "#d8d2c6"]]); for (let i = 0; i < 3; i++) a.box(6.6, 7.8 + i * 0.8, -1.9, 1.9, -0.5, 1.1 - i * 0.44, "#c9c3b8");
+  tower(m, [0, 0], 9, T - PI / 9, [[1.3, 5, "#efebe2"], [6.5, 5, "#efebe2"]]); tower(m, [0, 0], 27, 0, [[6.4, 6.7, "#8e2f2f"], [7.1, 6.7, "#8e2f2f"], [8, 3.2, "#3b4a86"], [12, 2.05, "#3b4a86"], [12.4, 1.1, GOLD], [18, 0.03, GOLD], [18.01, 0.03, GOLD]]);
+  m.save("w554612054", "King Taksin the Great Shrine", "The round outline is OpenStreetMap's. The height of about 18 m, the nine sides, the roof like a hat and the colors are estimated from two open photos on Wikimedia Commons, one with its Thai name and King Taksin shrine (City Pillar), Chanthaburi.JPG. It is from 1991, so it is only a plain shape. That the steps are on the south side is a guess from the footpath.");
 }
 
-// The city pillar shrine next to it: a white hall with crossed orange roofs and a tall golden spire.
+// The city pillar shrine next to it, as a plain shape: a white hall with crossed orange roofs and a tall golden point.
 {
-  const m = model([12.6163, 102.1107]), T = rad(148.4), p = [0, 0], a = axis(m, p, T), TILE = "#c9622d", RED = "#8e2f2f", P = "#d5d0c6";
-  a.box(-8.6, 8.6, -8.6, 8.6, -1, 1.6, P); for (const q of sides(m, p, T)) for (const [v0, v1] of q === undefined ? [] : [[-8.6, -2], [2, 8.6]]) { q.box(8.2, 8.5, v0, v1, 2.3, 2.5, WHITE); for (let v = v0 + 0.3; v < v1; v += 1.2) q.box(8.25, 8.45, v - 0.12, v + 0.12, 1.6, 2.3, WHITE); }
-  for (let i = 0; i < 7; i++) a.box(8, 8.9 + i * 0.4, -1.9, 1.9, -0.5, 1.6 - i * 0.23, i % 2 ? P : "#c4beb2"); a.box(4, 8.7, -0.7, 0.7, 1.6, 1.64, RED);
-  a.box(-4, 4, -4, 4, 1.6, 6.8, WHITE); for (const q of sides(m, p, T)) { q.box(3.9, 5, -2, 2, 1.6, 6.4, WHITE); q.panel(5.06, 1, [[-1, 1.65], [1, 1.65], [1, 4.6], [0, 5.7], [-1, 4.6]], GOLD); q.panel(5.12, 1, [[-0.65, 1.65], [0.65, 1.65], [0.65, 4.3], [-0.65, 4.3]], RED); for (const v of [-2.3, 2.3]) q.box(6.5, 6.9, v - 0.2, v + 0.2, 1.6, 6.3, WHITE); }
-  for (const t of [T, T + PI / 2]) { const q = axis(m, p, t); q.roof({ u0: -7.2, u1: 7.2, w: 3.2, ridge: 9.6, eave: 6.1, tile: TILE, trim: GOLD }); q.roof({ u0: -5.6, u1: 5.6, w: 3, ridge: 10.8, eave: 7.4, tile: TILE, trim: GOLD }); for (const d of [1, -1]) { q.gable(d * 6.7, d, 3.1, 9.6, 6.1, DEEP); q.gable(d * 5.1, d, 2.9, 10.8, 7.4, DEEP); } }
-  let z = 10, h = 2.3; for (let i = 0; i < 4; i++) { tower(m, p, 4, T, [[z, sq(h), WHITE], [z + 0.75, sq(h - 0.1), TILE], [z + 0.76, sq(h + 0.25), GOLD], [z + 1.15, sq(h - 0.4), GOLD], [z + 1.16, sq(h - 0.4), GOLD]]); z += 1.15; h -= 0.47; } tower(m, p, 8, 0, [[z, 0.75, GOLD], [z + 0.7, 0.55, BRIGHT], [z + 1.2, 0.6, GOLD], [z + 1.8, 0.3, GOLD], [z + 5.5, 0.03, GOLD], [z + 5.51, 0.03, GOLD]]);
-  m.save("w554612059", "City Pillar Shrine", "The outline is OpenStreetMap's. The height of about 20 m, the crossed roofs, the spire and the colors are estimated from the open photos Tian Di Fu Mu Shrine, Chanthaburi 01 and 03.JPG on Wikimedia Commons, which show this shrine by the name on its front. That it faces northwest follows from the footpath.");
+  const m = model([12.6163, 102.1107]), T = rad(148.4), p = [0, 0], a = axis(m, p, T), TILE = "#c9622d", P = "#d5d0c6";
+  a.box(-8.6, 8.6, -8.6, 8.6, -1, 1.6, P); for (let i = 0; i < 3; i++) a.box(8, 9.4 + i * 0.9, -1.9, 1.9, -0.5, 1.4 - i * 0.5, P); a.box(-4.8, 4.8, -4.8, 4.8, 1.6, 6.6, WHITE);
+  for (const t of [T, T + PI / 2]) axis(m, p, t).prism([[-3.6, 6.1], [3.6, 6.1], [0, 10.8]], -7, 7, TILE, WHITE);
+  tower(m, p, 4, T, [[9, sq(2.3), GOLD], [14.6, sq(0.6), GOLD], [20.1, 0.03, GOLD], [20.11, 0.03, GOLD]]);
+  m.save("w554612059", "City Pillar Shrine", "The outline is OpenStreetMap's. The height of about 20 m, the crossed roofs and the colors are estimated from the open photos Tian Di Fu Mu Shrine, Chanthaburi 01 and 03.JPG on Wikimedia Commons, which show this shrine by the name on its front. It is from 1981, so it is only a plain shape. That it faces northwest follows from the footpath.");
 }
 
-// Wat Phlap: the old white chedi in its walled yard with small chedis on the wall, and the two that stand in the pond.
+// Wat Phlap: the old white chedi in its walled yard with small chedis on the wall, and the plain shapes of the two that stand in the pond.
 {
   const m = model([12.584445, 102.056125]), T = rad(8), p = [0, 0], a = axis(m, p, T), W = "#e4e1da", G = "#8c8a86", K = "#5d5c5a";
   /** A small round chedi on a post of the wall. */
@@ -200,10 +179,9 @@ const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring =
   m.save("w1565160730", "Wat Phlap", "The spot and the size of the chedi are OpenStreetMap's. The height of about 19 m, the terraces, the walled yard with its small chedis and the colors are estimated from the open photo of Wat Phlap Bang Kacha numbered 0000817.JPG on Wikimedia Commons. The size of the yard and how it is turned are guesses.", [], { from: [0, 0, -0.3] });
 
   const n = model([12.58484, 102.05507]), q = [0, 0], c = n.spot([12.58493, 102.055155]);
-  tower(n, q, 4, 0, [[-1.5, sq(3.2), K], [0.7, sq(3.2), G], [0.71, sq(2.6), K], [1.3, sq(2.6), G], [1.31, sq(2.1), K], [1.9, sq(2), G]]); { const l = []; let z = 1.9, r = 2; for (let i = 0; i < 8; i++) { l.push([z, r, K], [z + 0.4, r + 0.08, G]); z += 0.62; r -= 0.17; } tower(n, q, 12, 0, [...l, [z, 0.6, K], [z + 0.6, 0.35, G], [z + 3.6, 0.03, K], [z + 3.61, 0.03, K]]); }
-  tower(n, c, 18, 0, [[-1.5, 4.6, G], [0.55, 4.6, "#b5aa9b"], [0.56, 4.6, G]]); tower(n, c, 4, 0, [[0.55, sq(1.5), "#d9cfc0"], [1.3, sq(1.4), "#d9cfc0"], [1.31, sq(1.1), "#d9cfc0"], [2.6, sq(0.95), "#d9cfc0"]]); tower(n, c, 8, 0, [[2.6, 0.95, "#d9cfc0"], [3.6, 0.7, "#c4b8a6"], [4.2, 0.75, "#d9cfc0"], [5.2, 0.35, "#c4b8a6"], [7.2, 0.03, "#c4b8a6"], [7.21, 0.03, "#c4b8a6"]]);
-  for (let i = 0; i < 16; i++) { const t = (i * PI) / 8, u = [c[0] + 4.4 * cos(t), c[1] + 4.4 * sin(t)]; tower(n, u, 4, 0, [[0.55, 0.14, WHITE], [1.35, 0.14, WHITE], [1.36, 0.14, WHITE]]); }
-  n.save("w1565160734", "Chedis in the pond at Wat Phlap", "The spots are OpenStreetMap's. The heights of about 11 m and 7 m, the shapes and the colors are estimated from the open photos Water pagoda 1, 4 and 7.jpg on Wikimedia Commons.", ["w1565160733"]);
+  tower(n, q, 4, 0, [[-1.5, sq(3.2), G], [0.7, sq(3.2), G], [0.71, sq(2.3), G], [1.9, sq(2.1), G]]); tower(n, q, 12, 0, [[1.9, 2, G], [7, 0.6, G], [10.5, 0.03, G], [10.51, 0.03, G]]);
+  tower(n, c, 18, 0, [[-1.5, 4.6, G], [0.55, 4.6, "#b5aa9b"]]); tower(n, c, 4, 0, [[0.55, sq(1.4), "#d9cfc0"], [2.6, sq(1), "#d9cfc0"]]); tower(n, c, 8, 0, [[2.6, 0.95, "#d9cfc0"], [7.2, 0.03, "#d9cfc0"], [7.21, 0.03, "#d9cfc0"]]);
+  n.save("w1565160734", "Chedis in the pond at Wat Phlap", "The spots are OpenStreetMap's. The heights of about 11 m and 7 m and the colors are estimated from the open photos Water pagoda 1, 4 and 7.jpg on Wikimedia Commons. No page was found that says how old they are, so they count as modern and are only plain shapes.", ["w1565160733"]);
 }
 
 // The map's own trees also stand on the models. Take those away.
