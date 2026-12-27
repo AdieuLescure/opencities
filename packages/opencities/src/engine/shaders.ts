@@ -812,7 +812,9 @@ const wet = /* glsl */ `
         vec2 pane = up < 4.0 ? vec2(side / 5.2, up / 4.0) : vec2(side / 2.6, up / 3.3), in_ = abs(fract(pane) - 0.5) * (up < 4.0 ? vec2(0.62, 0.85) : vec2(1.0));
         float glass = (1.0 - smoothstep(0.2, 0.34, in_.x)) * (1.0 - smoothstep(0.24, 0.38, in_.y)) * (1.0 - smoothstep(35.0, 90.0, far));
         vec3 lit = up < 4.0 ? vec3(1.0, 0.80, 0.56) : step(0.55, hash(floor(pane) + 7.0)) * vec3(1.0, 0.72, 0.42);
-        return mix(vec3(0.50, 0.46, 0.42), vec3(0.30, 0.32, 0.35), glass) * uShade * 0.8 + uNight * glass * lit;
+        // By day the air and the water take the color out of a wall, more so higher up and farther away.
+        vec3 wall = mix(vec3(0.45, 0.46, 0.48), vec3(0.26, 0.29, 0.33), glass * 0.8) * uShade * 0.8;
+        return mix(wall, c, (1.0 - uNight) * (0.22 + 0.4 * smoothstep(0.0, 1.8, climb) + 0.25 * smoothstep(20.0, 120.0, far))) + uNight * glass * lit;
       }
       before = far;
       far *= 1.5;
@@ -870,9 +872,11 @@ const wet = /* glsl */ `
     vec3 eye = normalize(cameraPosition - vPos), n = normalize(vec3(-vLie.x, 1.0, -vLie.y));
     float near = 1.0 - smoothstep(8.0, 26.0, vDist), damp = rain.x * (1.0 - rain.y);
     n.xz += rings(vPos.xz) * 0.055 * rain.y * near;
+    // Falling rain never leaves a puddle quite still, so the edges of what it mirrors waver.
+    n.xz += (vec2(soft(vPos.xz * 3.1 + uTime * 0.7), soft(vPos.xz * 3.1 + 30.0 - uTime * 0.6)) - 0.5) * 0.035 * rain.y * near;
     // Water runs down along the street, and changes sides at the top of a hill, where there is none of it.
-    float fall = dot(vLie.xy, vec2(vWay.x, vWay.y)), thread = soft(vec2(across * 2.6, along * 0.35 + sign(fall) * uTime * 1.6)) * 0.6 + soft(vec2(across * 7.0, along * 0.9 + sign(fall) * uTime * 2.7)) * 0.4;
-    float runs = rain.z * smoothstep(0.02, 0.06, abs(fall)) * smoothstep(0.5, 0.75, thread) * (1.0 - smoothstep(25.0, 80.0, vDist));
+    float fall = dot(vLie.xy, vec2(vWay.x, vWay.y)), bend = across + 0.5 * soft(vec2(along * 0.25, 3.0)), thread = soft(vec2(bend * 5.0, along * 0.1 + sign(fall) * uTime * 0.45)) * 0.65 + soft(vec2(bend * 11.0, along * 0.3 + sign(fall) * uTime * 0.9)) * 0.35;
+    float runs = rain.z * smoothstep(0.02, 0.06, abs(fall)) * smoothstep(0.52, 0.72, thread) * (1.0 - smoothstep(14.0, 45.0, vDist));
     // Asphalt keeps its grain under a thin film, so that mirrors softly.
     n.xz += (vec2(soft(vPos.xz * 6.0), soft(vPos.xz * 6.0 + 40.0)) - 0.5) * 0.07 * damp * (1.0 - smoothstep(6.0, 22.0, vDist));
     n = normalize(n);
