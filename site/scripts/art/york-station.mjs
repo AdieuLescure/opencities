@@ -2,10 +2,16 @@
 // The curve, the four arches and the heights are read from the Environment Agency's laser scan.
 // The columns, ribs, glass and brick follow openly licensed photos on Geograph (https://www.geograph.org.uk/photo/5398361, /5716781, /8445341 and /7654885).
 import { readFileSync } from "node:fs";
+import { ShapeUtils, Vector2 } from "three";
+import { METERS } from "../../../packages/opencities/src/builder/geo.mjs";
 import { M, around, bays, mix, side, york } from "./york-kit.mjs";
 
-const { PI, cos, max, round, sin } = Math, d = york(), { k } = d, { s: set } = k;
-const BUFF = "brick #c0a26f", PALE = "stone #cdb78a", ROOF = "slate #6d7276", GLAZED = "paint #bcc6ca", UNDER = "paint #55524e", SKY = "paint #cfd8dc", RIB = "paint #8c877b", WHITE = "paint #e6e2d6", BLUE = "paint #2c3b50", BED = "stone #665f56", GLASS = "slate #46525a", GLOW = "lamp #d9b472";
+const { PI, ceil, cos, hypot, max, min, round, sin } = Math, d = york(), { k } = d, { s: set } = k;
+const BUFF = "brick #c0a26f", PALE = "stone #cdb78a", ROOF = "slate #6d7276", GLAZED = "paint #bcc6ca", UNDER = "paint #55524e", SKY = "paint #cfd8dc", RIB = "paint #8c877b", WHITE = "paint #e6e2d6", BLUE = "paint #2c3b50", FLOOR = "stone #a39c90", BED = "stone #665f56", GLASS = "slate #46525a", GLOW = "lamp #d9b472";
+
+const HOME = [53.958, -1.0932], UPSTAIRS = "w1546597011";
+/** A plan with its corners running to the left, as its walls need them. */
+const turned = (plan) => (ShapeUtils.area(plan.map(([x, y]) => new Vector2(x, y))) < 0 ? [...plan].reverse() : plan);
 
 // The platforms bend around a spot far to the west. `t` runs north along the curve and `e` is how far east of its western edge, both in meters.
 const CENTER = [-459.4, 90], R = 433.3, SHIFT = [[-187, -4.5], [-140, -1], [-100, 1], [-60, 2], [-20, 2], [10, 0], [41, -2.5]];
@@ -40,6 +46,11 @@ for (const e of [17.5, 42, 60]) for (let j = 0; j < T.length; j++) {
 }
 // The gravel under the tracks, and the brick walls along both sides, with round windows over the arches. The tracks and platforms themselves are in rails.json.
 for (let j = 0; j + 1 < T.length; j++) d.face(BED, [0, 1, 0], ...[at(T[j], 0), at(T[j], 71.5), at(T[j + 1], 71.5), at(T[j + 1], 0)].map((q) => up(q, 0.05)));
+// Paving between the ends of the tracks and the front building, level with the platforms, and lower beside the short tracks at both ends. How far it goes is a guess.
+for (const [t0, t1, e0, e1, y] of [[-136.5, -10, 36, 71.5, 1], [-91, -62.5, 0.2, 14, 1], [-187, -136.5, 49.6, 71.5, 0.2], [-10, 41, 52.9, 71.5, 0.2]]) {
+  const n = ceil((t1 - t0) / 8), t = Array.from({ length: n + 1 }, (_, q) => mix(t0, t1, q / n)); for (let q = 0; q < n; q++) d.face(FLOOR, [0, 1, 0], up(at(t[q], e0), y), up(at(t[q], e1), y), up(at(t[q + 1], e1), y), up(at(t[q + 1], e0), y));
+  for (const q of [t0, t1]) for (const w of [1, -1]) d.face(PALE, [0, 0, w], up(at(q, e0), 0.02), up(at(q, e1), 0.02), up(at(q, e1), y), up(at(q, e0), y));
+}
 for (let j = 0; j + 1 < T.length; j++) for (const [e, out] of [[0, false], [71.5, true]]) {
   if (out && T[j] > -122 && T[j] < -20) continue; // The front building stands here.
   const ends = [at(T[j], e), at(T[j + 1], e)];
@@ -64,12 +75,25 @@ k.square(BUFF, ...at(-86, 78, false), [[0.7, 12], [0.7, 15.4], [0.85, 15.5], [0.
 // Tearooms and offices on the western platform.
 part(-62, 14, -13.2, -0.4, 6.4, { windows: 1 });
 
-// Roofs over the platforms beyond the ends of the shed. Their outlines are from OpenStreetMap.
-const roofs = JSON.parse(readFileSync(new URL("york-station.json", import.meta.url), "utf8"));
+// Outlines from OpenStreetMap, in meters from the middle of the station: roofs beyond the ends of the shed, platforms and kiosks.
+const { roofs, platforms, kiosks } = JSON.parse(readFileSync(new URL("york-station.json", import.meta.url), "utf8"));
 for (const plan of Object.values(roofs)) {
   k.lid(ROOF, plan, 5.7);
   for (const f of around(plan)) { k.pane(WHITE, f, 0, f.long, 5.1, 5.7, 0); d.back(WHITE, f, 0, f.long, 5.1, 5.7, -0.05); if (f.long > 20) for (const c of bays(0, f.long, round(f.long / 11))) k.square(WHITE, ...f.plan(c, -2.2), [[0.16, 0.3], [0.16, 5.7]]); }
 }
 
+// Platforms that `npm run trains` leaves out, because their outlines come too close to a track. Here each edge moves back to where the trains have room, and the top follows the track beside it.
+const { center } = JSON.parse(readFileSync(`${process.argv[2]}/place.json`, "utf8")), rails = JSON.parse(readFileSync(`${process.argv[2]}/rails.json`, "utf8")), KX = METERS * cos((center[0] * PI) / 180), ROOM = 1.8, TOP = 0.74;
+const tracks = rails.tracks.flatMap(([, ...n]) => { const p = [0, 0, 0], line = []; for (let i = 0; i < n.length; i += 3) { for (const j of [0, 1, 2]) p[j] += n[i + j]; line.push([p[0] / 10 - (HOME[1] - center[1]) * KX, p[1] / 10 - (HOME[0] - center[0]) * METERS, p[2] / 10]); } return line.slice(1).map((q, i) => [line[i], q]); }).filter(([a]) => hypot(a[0], a[1]) < 700);
+const beside = ([x, y]) => { let best = [Infinity]; for (const [a, b] of tracks) { const l = (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 || 1, t = max(0, min(1, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l)), q = a.map((v, i) => mix(v, b[i], t)), d = hypot(x - q[0], y - q[1]); if (d < best[0]) best = [d, q]; } return best; };
+for (const plan of Object.values(platforms)) {
+  const edge = plan.flatMap((p, i) => { const q = plan[(i + 1) % plan.length], n = max(1, ceil(hypot(q[0] - p[0], q[1] - p[1]) / 4)); return Array.from({ length: n }, (_, j) => [mix(p[0], q[0], j / n), mix(p[1], q[1], j / n)]); });
+  const moved = edge.map((p) => { for (let i = 0; i < 4; i++) { const [d, q] = beside(p); if (d >= ROOM) break; p = q.slice(0, 2).map((v, j) => v + ((p[j] - v) / (d || 1)) * (ROOM + 0.01)); } return p; }), high = moved.map((p) => beside(p)[1][2] + TOP);
+  for (const t of ShapeUtils.triangulateShape(moved.map(([x, y]) => new Vector2(x, y)), [])) d.face(FLOOR, [0, 1, 0], ...t.map((i) => up(moved[i], high[i])));
+  moved.forEach((p, i) => { const j = (i + 1) % moved.length, q = moved[j], l = hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.05) return; for (const w of [1, -1]) d.face(PALE, [((q[1] - p[1]) / l) * w, 0, ((q[0] - p[0]) / l) * w], up(p, 0.02), up(q, 0.02), up(q, high[j]), up(p, high[i])); });
+}
+// Kiosks stand on the platforms. The scan sees only the roof above them, so their height is a guess. The café on the footbridge is over the newsagent.
+for (const [id, plan] of Object.entries(kiosks)) { const base = id === UPSTAIRS ? 4.3 : 0.3, high = id === UPSTAIRS ? 7.4 : 4.3; d.prism(id === UPSTAIRS ? WHITE : BUFF, M.lead, turned(plan), base, high); for (const f of around(turned(plan))) { k.block(BLUE, f, 0, f.long, high - 0.7, high - 0.15, 0, 0.12); if (f.long > 3) k.pane(GLOW, f, 0.6, f.long - 0.6, id === UPSTAIRS ? 5 : 1.9, high - 0.9, 0.03); } }
+
 let count = 0; for (const p of set.sets.values()) count += p.length / 9; console.log(round(count), "triangles", set.sets.size, "colors");
-await d.place(process.argv[2], { home: [53.958, -1.0932], id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645", ...Object.keys(roofs)], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The spots of the columns, the windows and the colors are estimated from openly licensed photos on Geograph." });
+await d.place(process.argv[2], { home: HOME, id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645", ...Object.keys(roofs), ...Object.keys(kiosks)], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The platforms and kiosks have their outlines from OpenStreetMap. The height of the kiosks, the spots of the columns, the windows and the colors are estimated from openly licensed photos on Geograph." });
