@@ -4,7 +4,8 @@ import { cutPits } from "../hills.ts";
 import { EDGES, nearPit, type Pit, pitWalls } from "../pit.ts";
 import { type Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
-import { lettering, type Station, surround } from "./entrances.ts";
+import { lettering, nycRatio, type Station, surround, tubeRatio } from "./entrances.ts";
+import { transitFont } from "./signs/transit.js";
 import { free as disposeShape } from "./shapes.ts";
 import type { Roads } from "./roads.ts";
 import { signFragment, signVertex } from "./shops.ts";
@@ -15,7 +16,7 @@ type Corner = [lat: number, lon: number, a: number, bearingA: number, b: number,
 type Site = Corner | Station;
 const isStation = (c: Site): c is Station => typeof c[2] === "string";
 export type SignFile = { style: StyleId; green?: true; names: [name: string, name2?: string][]; corners: Corner[]; stations?: Station[] };
-type Plate = { x: number; y: number; z: number; nx: number; nz: number; wide: number; tall: number;  index: number; style: StyleId; station?: Station };
+type Plate = { x: number; y: number; z: number; nx: number; nz: number; wide: number; tall: number; index: number; style: StyleId; station?: Station };
 type Mount = { plates: Plate[]; post?: Post & { y: number; side: number }; legs?: (Post & { y: number })[]; stairs?: boolean };
 type Paths = { net: Roads; walks: number };
 type Street = { index: number; style: StyleId; dx: number; dz: number; wide: number; tall: number };
@@ -104,8 +105,11 @@ function entrance(station: Station, [x, z]: readonly [number, number], world: Wo
     if (offset !== undefined) { x += offset * nz; z -= offset * nx; }
   }
   const y = world.ground(x, z);
-  const wide = Math.min(3.6, Math.max(2, station[3].length * 0.16));
-  const plate = { x, z, y: y + 2.55, nx, nz, wide, tall: 0.45, station, style: "generic" as const, index: 0 };
+  const wide = station[2] === "nyc" ? 2 : Math.min(3.6, Math.max(2, station[3].length * 0.16));
+  const ratio = station[2] === "nyc" ? nycRatio : station[2] === "tube" ? tubeRatio :
+    station[6] === "market" ? 2.1 / 0.48 : station[2] === "skyline" ? wide / 0.45 : 1.98 / 0.47;
+  const tall = wide / ratio;
+  const plate = { x, z, y: y + 2.55, nx, nz, wide, tall, station, style: "generic" as const, index: 0 };
   const open = (x: number, z: number) => roads.edge(x, z) >= 0 && clear(x, z) && !world.push({ x, y, z }, 0.12, 2.8);
   const legs = [-1, 1].map((side) => ({ x: x + side * nz, y, z: z - side * nx, tall: plate.y - plate.tall / 2 - y, r: RADIUS }));
   if (!legs.every((p) => open(p.x, p.z))) return [];
@@ -155,24 +159,31 @@ export function streetSigns(scene: THREE.Scene, world: World, roads: Roads, thin
   type Key = number | string;
   const fonts = new Map<string, FontFace>(), pictures = new Map<Key, Picture>();
   const key = (p: Plate, side: number) => p.station ? `${p.station[2]}:${p.station[6] ?? ""}:${p.station[3]}` : 4 * p.index + (p.style === "generic" ? 2 : 0) + Number(sided(p.style) && side < 0);
-  const prepare = async (picture: Picture) => {
-    await Promise.all(fontsFor(picture.plate.style, picture.sign).map(({ family, weight, file }) => {
+  const prepare = (picture: Picture) => {
+    const station = picture.plate.station;
+    const faces = station ? transitFont(station[2], station[3]).fonts : fontsFor(picture.plate.style, picture.sign);
+    const waiting = faces.map(({ family, weight, file }) => {
       let font = fonts.get(file);
       if (!font) {
         font = new FontFace(family, `url("${new URL(file, new URL(base, location.href))}")`, { weight: String(weight) });
         fonts.set(file, font);
         document.fonts.add(font);
       }
-      return font.load();
-    }));
-    picture.ready = true;
+      return font;
+    }).filter((font) => font.status !== "loaded");
+    if (!waiting.length) picture.ready = true;
+    else void Promise.all(waiting.map((font) => font.load())).then(() => { picture.ready = true; }).catch((e) => {
+      console.warn("Street sign font:", e);
+      if (station) picture.ready = true;
+    });
   };
   const paint = (renderer: THREE.WebGLRenderer, { sign, slot, plate }: Picture) => {
     const width = H * plate.wide / plate.tall;
     pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, W, H);
     if (plate.station) {
       pen.save();
-      lettering(pen, plate.station, W, H);
+      pen.scale(W / width, 1);
+      lettering(pen, plate.station, width, H);
       pen.restore();
     } else {
       pen.scale(W / width, 1);
@@ -253,11 +264,11 @@ export function streetSigns(scene: THREE.Scene, world: World, roads: Roads, thin
       panel(0, 2.93, 0.71, 1.84, 0.24, nx, nz);
       uv.set([u + 1 / COLS, split, u, split], (count - 1) * 8 + 4);
     } else if (station[2] === "nyc") {
-      panel(0, 2.92, 0.7, 1.77, 0.66, nx, nz);
-      for (const s of [-1, 1]) panel(s * 1.08, 1.5, 0.7, 2, 0.58, s * nz, -s * nx);
+      panel(0, 2.92, 0.7, 1.77, 1.77 / nycRatio, nx, nz);
+      for (const s of [-1, 1]) panel(s * 1.08, 1.5, 0.7, 2, 2 / nycRatio, s * nz, -s * nx);
     } else {
       const tube = station[2] === "tube";
-      for (const s of [-1, 1]) panel(0, -0.07 * s, 2.55, 1.98, tube ? 0.32 : 0.47, s * nx, s * nz);
+      for (const s of [-1, 1]) panel(0, -0.07 * s, 2.55, 1.98, tube ? 1.98 / tubeRatio : 0.47, s * nx, s * nz);
     }
     for (const s of [-1, 1]) posts.push({ x: x - 3 * nx, z: z - 3 * nz, r: RADIUS, tall: 1, to: { x: x - 3 * nx + s * nz, z: z - 3 * nz - s * nx } });
     for (const side of [-1, 1]) {
@@ -387,11 +398,8 @@ export function streetSigns(scene: THREE.Scene, world: World, roads: Roads, thin
         if (performance.now() >= startBy) break;
         if (!picture.loading) {
           picture.loading = true;
-          if (picture.plate.station) picture.ready = true;
-          else {
-            void prepare(picture).catch((e) => console.warn("Street sign font:", e));
-            continue;
-          }
+          prepare(picture);
+          if (!picture.ready) continue;
         }
         paint(renderer, picture); picture.painted = dirty = true;
         if (!--left) break;

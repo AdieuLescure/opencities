@@ -327,6 +327,28 @@ function drawing(t) {
   return { renderer, scene, fonts, copies, loaded, pen };
 }
 
+test("station names fit by font size, and Tube signs wait for Transit Sans", async (t) => {
+  const { renderer, scene, fonts, loaded, pen } = drawing(t), text = [], solids = [];
+  pen.measureText = () => ({ width: 900 });
+  pen.fillText = (...args) => text.push([pen.font, ...args]);
+  const stations = [[16, 16, "nyc", "14th Street–Union Square", 0], [26, 16, "tube", "Oxford Circus", 0]];
+  const signs = streetSigns(scene, world, roads, thingsOf(flat, roads), { ...file, corners: [], stations }, (p) => p, {}, true, "/viewer/");
+  const follow = () => signs.follow(renderer, 0, 0, solids, null);
+  follow();
+  assert.equal(text.length, 2);
+  assert.match(text[0][0], /^700 [\d.]+px Helvetica,/);
+  assert.ok(parseFloat(text[0][0].split(" ")[1]) < 43);
+  assert.match([...fonts][0].url, /DaikonicTransitSans-VF\.woff2/);
+  loaded.resolve();
+  await new Promise((resolve) => setImmediate(resolve));
+  follow();
+  assert.match(text[2][0], /Daikonic Transit Sans/);
+  assert.equal(text[2][1], "OXFORD CIRCUS STATION");
+  assert.ok(text.every((row) => row.length === 4));
+  signs.dispose();
+  assert.equal(fonts.size, 0);
+});
+
 test("stations share pictures only within a system and railings coexist with corner posts", async (t) => {
   const { renderer, scene, loaded, copies } = drawing(t), things = thingsOf(flat, roads), solids = [];
   const stations = [[16, 16, "bart", "Market Street", 0, 1], [26, 16, "muni", "Market Street", 0], [36, 16, "bart", "Market Street", 0]];
@@ -335,7 +357,9 @@ test("stations share pictures only within a system and railings coexist with cor
   const follow = () => signs.follow(renderer, 0, 0, solids, null);
   follow(); loaded.resolve();
   await new Promise((resolve) => setImmediate(resolve));
-  follow(); follow();
+  follow();
+  await new Promise((resolve) => setImmediate(resolve));
+  follow();
   assert.equal(copies.length, 4);
   const hit = (x, z) => things.push({ x, y: 0, z }, 0.25, 1.6);
   assert.ok(hit(15, 13.2) && hit(17, 15.5));
@@ -349,7 +373,7 @@ test("stations share pictures only within a system and railings coexist with cor
   assert.ok(world.push(body, 0.25, 1.6) && body.x < 16.9);
   signs.follow(renderer, 500, 500, solids, null);
   assert.equal(level(2.8), 0);
-  follow();
+  follow(); follow(); // Four pictures, two uploads per frame.
   assert.ok(level(2.8) < 0);
   signs.dispose();
   assert.equal(level(2.8), 0);
@@ -497,7 +521,7 @@ test("only nearby signs load fonts, wait for them, and release the sheet and fon
   assert.equal(fonts.size, 0);
   follow(0);
   assert.equal(fonts.size, 1);
-  assert.match([...fonts][0].url, /maps\.example\/viewer\/overpass-.*\.woff2/);
+  assert.match([...fonts][0].url, /maps\.example\/viewer\/dinish-.*\.woff2/);
   assert.equal(copies.length, 0);
   loaded.resolve();
   await new Promise((resolve) => setImmediate(resolve));

@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { ball, rod, shapesOf } from "./shapes.ts";
+import { transitFont, type TransitSystem } from "./signs/transit.js";
 
 const colors = { nyc: "#111315", tube: "#172e78", metro: "#153970", bart: "#08538b", muni: "#b72832", vta: "#006d83", skyline: "#183749" };
-export type Station = [lat: number, lon: number, system: keyof typeof colors, name: string, bearing: number, stairs?: 1, shelter?: "abbesses" | "opportune" | "market" | "castro"];
+export type Station = [lat: number, lon: number, system: TransitSystem, name: string, bearing: number, stairs?: 1, shelter?: "abbesses" | "opportune" | "market" | "castro"];
 
 // Hand-lettered from the enamel panel. In particular the R curls under the O,
 // the P rises above it and the two T's have different shoulders.
@@ -24,23 +25,32 @@ const metropolitain = `
   M533 216 H554 L550 305 H541 Z M536 193 L541 186 L548 189 L544 196 Z
   M556 305 L560 216 H570 Q577 247 599 276 C596 239 572 213 565 187 C584 212 616 252 608 305 H592 C600 284 574 244 570 264 Q567 279 570 305 Z`;
 
+export const nycRatio = 3, tubeRatio = 1.98 / 0.32;
+
 export function lettering(pen: CanvasRenderingContext2D, station: Station, w: number, h: number) {
   const [, , system, name, , , roof] = station;
+  // Measure in the panel's physical aspect ratio. Canvas maxWidth can condense glyphs.
+  const { family, weight } = transitFont(system, name);
+  const line = (text: string, size: number, y: number, width = w) => {
+    const inset = 12;
+    pen.font = `${weight} ${size}px ${family}`;
+    const measured = pen.measureText(text).width;
+    if (measured > width - 2 * inset) pen.font = `${weight} ${size * (width - 2 * inset) / measured}px ${family}`;
+    pen.fillText(text, pen.textAlign === "left" ? inset : width / 2, y);
+  };
   pen.fillStyle = colors[system];
   pen.fillRect(0, 0, w, h);
   pen.fillStyle = "#ffffff";
   pen.textAlign = "center"; pen.textBaseline = "middle";
   if (roof === "market") {
     pen.fillStyle = "#b8bbba"; pen.fillRect(0, 0, w, h);
-    pen.fillStyle = "#20272a"; pen.font = "36px sans-serif";
-    pen.fillText(name.toUpperCase(), w / 2, h / 2, w - 26);
+    pen.fillStyle = "#20272a";
+    line(name.toUpperCase(), 36, h / 2);
   } else if (system === "nyc") {
     pen.fillRect(10, 6, w - 20, 2);
     pen.textAlign = "left";
-    pen.font = "bold 43px Helvetica, sans-serif";
-    pen.fillText(name.replaceAll("Street", "St").replaceAll("Square", "Sq"), 11, 36, w - 22);
-    pen.font = "bold 35px Helvetica, sans-serif";
-    pen.fillText("Station", 11, 75);
+    line(name.replaceAll("Street", "St").replaceAll("Square", "Sq"), 43, 36);
+    line("Station", 35, 75);
   } else if (system === "metro" && roof) {
     // Top three quarters of the slot face the street; the name faces the stairs.
     pen.clearRect(0, 0, w, h * 0.75);
@@ -52,15 +62,18 @@ export function lettering(pen: CanvasRenderingContext2D, station: Station, w: nu
     pen.fill(new Path2D("M10 245 Q10 148 135 158 Q320 146 505 158 Q630 148 630 245 Q631 346 547 341 Q320 329 93 341 Q10 346 10 245Z"));
     pen.fillStyle = "#102f2a"; pen.fill(new Path2D(metropolitain), "evenodd");
     pen.restore();
-    pen.font = "bold 20px sans-serif"; pen.fillText(name, w / 2, h * 0.875, w - 20);
+    const panelWidth = h * 0.25 * 1.84 / 0.24;
+    pen.scale(w / panelWidth, 1);
+    line(name, 20, h * 0.875, panelWidth);
   } else if (system === "skyline") {
     const [title, subtitle] = name.split(" / ");
     pen.fillStyle = "#46c9c3"; pen.fillRect(0, 0, w, 6);
-    pen.fillStyle = "#fff"; pen.font = "bold 46px sans-serif"; pen.fillText(title, w / 2, 35, w - 22);
-    if (subtitle) { pen.font = "26px sans-serif"; pen.fillText(subtitle, w / 2, 75, w - 22); }
+    pen.fillStyle = "#fff"; line(title, 46, 35);
+    if (subtitle) line(subtitle, 26, 75);
+  } else if (system === "tube") {
+    line(`${name.toUpperCase()} STATION`, 51, h / 2);
   } else {
-    pen.font = system === "tube" ? "51px sans-serif" : "bold 56px sans-serif";
-    pen.fillText(system === "tube" ? `${name.toUpperCase()} STATION` : name, w / 2, h / 2, w - 24);
+    line(name, 56, h / 2);
   }
 }
 
