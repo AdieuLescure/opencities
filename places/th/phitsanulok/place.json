@@ -83,6 +83,7 @@
     ],
     "facing": 270
   },
+  "private": ["w252703654"],
   "landmarks": [
     {"id":"w390676925","name":"Wat Phra Si Rattana Mahathat","wikidata":"Q1481294","names":{"zh":"帕西雷达纳玛哈泰寺","es":"Wat Phra Sri Rattana Mahathat","fr":"Wat Phra Si Rattana Mahathat","ja":"ワット・プラシーラッタナーマハータート","de":"Wat Phra Si Rattana Mahathat","pl":"Wat Phra Si Rattana Mahathat","id":"Wat Phra Si Rattana Mahathat","th":"วัดพระศรีรัตนมหาธาตุ"}},
     {"id":"w438328123","name":"Wat Ratchaburana","wikidata":"Q1364089","names":{"de":"Wat Ratchaburana","th":"วัดราชบูรณะ"}},
