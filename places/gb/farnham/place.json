@@ -149,12 +149,6 @@
       "license": "MIT",
       "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/farnham_waverley_house.py",
       "used": "Shape of Waverley Abbey House"
-    },
-    {
-      "name": "maldoteth",
-      "license": "MIT",
-      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/farnham_bourne_church.py",
-      "used": "Shape of St Thomas on the Bourne"
     }
   ],
   "landmarks": [
