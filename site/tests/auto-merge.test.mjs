@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, looksAfter, reasonFor, stopped } from "../scripts/auto-merge.mjs";
+import { joinMain, reasonFor, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
-const good = { draft: false, conflicts: false, knownAuthor: true, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
+const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
 const why = (more) => reasonFor({ ...good, ...more });
 
 test("a small change to one place goes in by itself", () => assert.equal(why({}), null));
@@ -39,17 +39,20 @@ test("Claude has to pass it too", () => {
   assert.match(why({ review: "FAILURE" }), /found something/);
   for (const review of [undefined, "PENDING", "ERROR"]) assert.match(why({ review }), /hasn't passed it/);
 });
-test("drafts, newcomers, held ones and ones that a person started wait", () => {
+test("drafts, held ones and ones that a person started wait", () => {
   assert.match(why({ draft: true }), /draft/);
-  assert.match(why({ knownAuthor: false }), /first/);
   assert.match(why({ labels: ["hold"] }), /hold/);
   assert.match(why({ touched: "Grimnoth" }), /Grimnoth/);
   assert.match(why({ conflicts: true }), /cleanly/);
 });
-test("a person looks at some afterwards, and two mistakes stop everything", () => {
-  assert.deepEqual([looksAfter(11, 0), looksAfter(11, 1), looksAfter(11, 2), looksAfter(15, 9)], [true, true, false, true]);
+test("two mistakes stop everything", () => {
   assert.equal(stopped([["taken-back"], [], ["merged-by-itself", "taken-back"]]), true);
   assert.equal(stopped([["taken-back"], ...Array(9).fill([]), ["taken-back"]]), false);
+});
+test("people are thanked once, and not for what was taken back", () => {
+  const p = (number, more = {}) => ({ number, author: { login: "ann" }, mergeCommit: { oid: `c${number}` }, labels: { nodes: [{ name: "merged-by-itself" }] }, comments: { nodes: [] }, ...more }), by = (login, body) => ({ comments: { nodes: [{ author: { login }, body }] } }), link = "https://opencities.dev/contributors/ann/";
+  const list = [p(1), p(2), p(3, by("will", `Yours: ${link}3`)), p(4, by("github-actions", `Yours: ${link}4`)), p(5, by("ann", `Is it ${link}5?`)), p(6, { labels: { nodes: [{ name: "taken-back" }] } }), p(7, { author: null }), p(8, { author: { login: "william-wei-zhu" } })];
+  assert.deepEqual(toThank(list).map((x) => x.number), [1, 2, 5]);
 });
 test("a merge holds both sides, never forces, and refuses another commit or a conflict", async () => {
   const at = mkdtempSync(join(tmpdir(), "auto-merge-test-")), far = join(at, "far.git"), here = join(at, "here");
