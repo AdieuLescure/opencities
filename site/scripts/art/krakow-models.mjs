@@ -1,7 +1,7 @@
 // Draws Kraków's 3D models and puts them on the map again: all of them, or the ones you name.
 //   node site/scripts/art/krakow-models.mjs [st-mary ...]
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addToScene, saveModel } from "../../../packages/opencities/src/builder/landmark.mjs";
@@ -26,8 +26,8 @@ const MODELS = {
   "barbican": { script: ["site/scripts/art/krakow-barbican.mjs"], building: "r13562708", name: "Barbican", source: LASER, notes: `Drawn by site/scripts/art/krakow-barbican.mjs. The plan, roofs and turrets are measured in GUGiK's laser grid. Loopholes, corbels, gates and spires are measured against it in photos from ${COMMONS}Barbakan_in_Krak%C3%B3w, and colors are drawn by eye. The map has no moat here, so the model stands half a meter lower than in the laser data.` },
   // The gate comes before its two piers. They hold up people who walk, whose own model would otherwise block the passage, and lie hidden inside its walls.
   "st-florian-s-gate": { script: [WALLS, "gate"], road: { height: 0.2, width: 3, ends: [[50.064838, 19.941343], [50.064917, 19.94137]] }, building: "w39357538", name: "St. Florian's Gate", source: LASER, notes: `Drawn by site/scripts/art/krakow-walls.mjs. The plan, the balcony, the eaves, the roof and the helmet's widths and ball are measured in GUGiK's laser grid. The passage, windows, brackets, reliefs and the flag are measured against them in photos from ${COMMONS}Florian_Gate_in_Krak%C3%B3w. The reliefs of St. Florian and the eagle are simplified, and colors are drawn by eye. "road" is the street through the passage, so people can walk through.` },
-  "st-florian-s-gate-west-pier": { script: [WALLS, "west-pier"], partly: true, building: "w39357538", name: "St. Florian's Gate, west pier", source: LASER, notes: "What stops people beside the passage. It lies hidden inside the walls of st-florian-s-gate." },
-  "st-florian-s-gate-east-pier": { script: [WALLS, "east-pier"], partly: true, building: "w39357538", name: "St. Florian's Gate, east pier", source: LASER, notes: "What stops people between the two passages. It lies hidden inside the walls of st-florian-s-gate." },
+  "st-florian-s-gate-west-pier": { script: [WALLS, "west-pier"], partly: true, building: "w39357538", name: "St. Florian's Gate, west pier", source: LASER, notes: "What stops people beside the passage. It lies hidden inside the walls of st-florian-s-gate, so it has no detailed version." },
+  "st-florian-s-gate-east-pier": { script: [WALLS, "east-pier"], partly: true, building: "w39357538", name: "St. Florian's Gate, east pier", source: LASER, notes: "What stops people between the two passages. It lies hidden inside the walls of st-florian-s-gate, so it has no detailed version." },
   "city-wall-west-of-st-florian-s-gate": { script: [WALLS, "west"], building: "w200499482", name: "City Wall west of St. Florian's Gate", source: LASER, notes: `Drawn by site/scripts/art/krakow-walls.mjs. The line, ridge and eaves are measured in GUGiK's laser grid. The gallery, stairs and loopholes are measured against them in photos from ${COMMONS}Florian_Gate_in_Krak%C3%B3w. The pictures that artists hang on the wall are left out.` },
   "city-wall-east-of-st-florian-s-gate": { script: [WALLS, "east"], building: "w25247417", name: "City Wall east of St. Florian's Gate", source: LASER, notes: `Drawn by site/scripts/art/krakow-walls.mjs. The line, ridge and eaves are measured in GUGiK's laser grid. The gallery and loopholes are measured against them in photos from ${COMMONS}Haberdasher_Tower_in_Krak%C3%B3w.` },
   "joiners-tower": { script: [WALLS, "joiners"], building: "w200499486", name: "Joiners' Tower", source: LASER, notes: `Drawn by site/scripts/art/krakow-walls.mjs. Its Polish name is Baszta Stolarzy or Stolarska. The plan, eaves and roof are measured in GUGiK's laser grid. Windows, brackets, bands and the ball are measured against them in photos from ${COMMONS}Carpenter_Tower_in_Krak%C3%B3w.` },
@@ -119,6 +119,11 @@ function openUp(id, { height, ...road }) {
   model.road = { height: Math.round((foot + height) * 100) / 100, ...road };
   saveModel(W, model); writeFileSync(`${W}scene.json`, JSON.stringify(addToScene(scene, model, center)));
 }
+/** Keeps only the light shape of a model that nobody sees, so it takes no room from the ones that load up close. */
+function plain(id) {
+  const file = `${W}models/${id}.json`, { near, ...model } = JSON.parse(readFileSync(file, "utf8")), scene = JSON.parse(readFileSync(`${W}scene.json`, "utf8")); if (!near) return;
+  saveModel(W, model); writeFileSync(`${W}scene.json`, JSON.stringify(addToScene(scene, model, JSON.parse(place).center))); for (const e of [".bin", "-small.bin"]) rmSync(`${W}near/${id}${e}`);
+}
 try {
   for (const f of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(MODELS)) {
     const m = MODELS[f], glb = join(OUT, `${f}.glb`), js = m.script ?? [`site/scripts/art/${f}.mjs`];
@@ -127,7 +132,7 @@ try {
     console.log(run("npm", ["run", "-s", "landmark", "--", W.slice(0, -1), glb, "--building", m.building, "--name", m.name, "--by", "pablo-mano", "--at", run("node", [...js, "--at"]), "--license", "ODbL-1.0", "--source", m.source, "--notes", m.notes, ...(m.replaces ? ["--replaces", m.replaces] : []), ...(m.partly ? ["--partly"] : []), ...(m.houses || f.startsWith("square-") ? ["--houses"] : [])]));
     if (m.road) openUp(f, m.road);
     // A hidden pier doesn't give its name to the whole gate.
-    if (m.partly) writeFileSync(`${W}facts.json`, facts);
+    if (m.partly) { writeFileSync(`${W}facts.json`, facts); plain(f); }
     // Rows of houses keep their own names. One building drawn that way gets the name of its model.
     if (m.named) { const all = JSON.parse(readFileSync(`${W}facts.json`, "utf8")); all[m.building] = { ...all[m.building], name: m.name }; writeFileSync(`${W}facts.json`, `{\n${Object.entries(all).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`); }
   }
