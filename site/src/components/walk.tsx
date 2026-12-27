@@ -2,7 +2,7 @@
 import { useHere } from "./here";
 import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { isGear, isRide, type Landmark, type PaintName, PAINTS, type Way, WAYS } from "opencities/engine";
+import { isGear, isRide, type Landmark, nextView, type PaintName, PAINTS, type View, type Way, WAYS } from "opencities/engine";
 import { type CityView, type Options, neighborsOf, type Region, regions, type ShopCard, type Shown } from "opencities/engine";
 import { fullName, type Listed } from "@/lib/brand";
 import type { Key } from "@/lib/language";
@@ -21,6 +21,7 @@ const nameOf = (person: string, outfit: Outfit) => (outfit === "hoodie" ? person
 const look = (person: string, outfit: Outfit) => `${FOLDER}/looks/${nameOf(person, outfit).replace("+", "-")}.webp`;
 type Walker = Awaited<ReturnType<CityView["explore"]>>;
 const KEYS: Record<string, string> = { KeyW: "up", ArrowUp: "up", KeyS: "down", ArrowDown: "down", KeyA: "left", ArrowLeft: "left", KeyD: "right", ArrowRight: "right", ShiftLeft: "fast", ShiftRight: "fast" };
+const EYE = "M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z";
 const HOVER = "M6.500 6a2 2 0 0 1 4 0v8h-4ZM13.500 6a2 2 0 0 1 4 0v8h-4ZM10.500 9h3M8.500 17v3.500M15.500 17v3.500";
 /** The headset on the VR button. */
 export const VR = "M4.500 7h15A1.500 1.500 0 0 1 21 8.500v7a1.500 1.500 0 0 1-1.500 1.500h-4l-2-2.500h-3L8.500 17h-4A1.500 1.500 0 0 1 3 15.500v-7A1.500 1.500 0 0 1 4.500 7ZM7 11h2.500M14.500 11H17";
@@ -117,6 +118,9 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
   const wornNow = useRef(onWorn), worn = vr === "on";
   wornNow.current = onWorn;
   useEffect(() => { wornNow.current(worn); return () => wornNow.current(false); }, [worn]);
+  /** How they are seen: from behind, or through their eyes. */
+  const [view, setView] = useState<View>("behind"), viewNow = useRef(view);
+  viewNow.current = view;
   const [big, setBig] = useState(false);
   /** The list of ways to get around is open. */
   const [tray, setTray] = useState(false);
@@ -166,6 +170,15 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
     area.current?.focus({ preventScroll: true });
   };
   const say = (n: number) => { live.current?.say(n); setEmoji(false); area.current?.focus({ preventScroll: true }); };
+  /** Puts the camera somewhere else. */
+  const see = (to: View) => {
+    if (!me.current) return;
+    me.current.setView(to);
+    viewNow.current = to;
+    setView(to);
+    area.current?.focus({ preventScroll: true });
+  };
+  const turnView = () => see(nextView(viewNow.current));
   /** Watches for the next city, and the map to leave when the roaming ends. */
   const next = useRef<ReturnType<typeof regions> | null>(null), left = useRef<(view: CityView) => void>(() => {});
   const listing = useRef<AbortController | null>(null);
@@ -204,6 +217,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
       if (request.signal.aborted) return;
       if (!walker) return setState("failed");
       me.current = walker;
+      setView("behind"); viewNow.current = "behind";
       // The city may have opened after this did, as with an invitation or another city, and it must be the one to leave.
       if (city.current) left.current(city.current);
       setWay("walk"); setTray(false); setCar("idle");
@@ -221,6 +235,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
           areas, first: { id: areaId, node: here.node, view, walker, remove: here.remove }, holder: box.current!, base: "/places", folder: FOLDER, avatar: a, car: CAR,
           options: (_, node) => listen(node), prepare: dress,
           onCross: (to, shown) => { left.current(shown.view); me.current = shown.walker; watch(shown.walker); setShop(null); onCross(to, shown);
+            shown.walker.setView(viewNow.current);
             shown.walker.name(called.current);
             standing.current = to.id;
             live.current?.move(shown.view, to.id);
@@ -269,6 +284,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
   const wear = async (late = false) => {
     if (vr === "on") return city.current?.unwear();
     setVr("loading");
+    see("behind");
     try {
       const on = await city.current?.wear(vrHelp, () => setVr((now) => (now === "on" ? "ready" : now)));
       setVr(on ? "on" : late ? "ask" : "failed");
@@ -301,6 +317,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
       if (e.target instanceof HTMLElement && (e.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) return;
       // Space still presses a button someone has moved to.
       if (e.code === "Space" && e.target instanceof HTMLButtonElement) return;
+      if (e.code === "KeyV") { e.preventDefault(); if (!e.repeat) eyes.current(); return; }
       const once = { Space: jump, KeyH: () => me.current?.hover(), /* Its key before it was called Hover. */ KeyG: () => me.current?.hover(), KeyF: () => { setEmoji(false); setTray((o) => !o); }, ...(live.current && { KeyE: () => { setTray(false); setEmoji((o) => !o); } }) }[e.code];
       const quick = /^Digit([1-8])$/.exec(e.code);
       if (quick && live.current) { e.preventDefault(); if (!e.repeat) { live.current.say(Number(quick[1]) - 1); setEmoji(false); } }
@@ -312,6 +329,8 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
     return () => { removeEventListener("keydown", leave); removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", stop); };
   }, [step]);
 
+  const eyes = useRef(turnView);
+  eyes.current = turnView;
   /** Closes what is open, one thing at a time. It never ends avatar mode. */
   const escape = useRef(() => {});
   escape.current = () => {
@@ -456,11 +475,12 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
       {shop && !big && <Shop key={shop.id} shop={shop} onClose={() => { setShop(null); area.current?.focus({ preventScroll: true }); }} />}
       {!big && <Stick onMove={(x, y) => me.current?.push(x, y)} />}
       {!big && <div role="group" aria-label={t("walk.moves")} className="absolute right-3 bottom-12 z-30 flex gap-2 pointer-coarse:right-4 pointer-coarse:bottom-14 pointer-coarse:grid pointer-coarse:auto-rows-fr pointer-coarse:grid-cols-2">
-        {/* All the same size. On a phone, Down and Emoji are above Hover and Jump. */}
-        {high && <Move name={t("walk.down")} hint={t("walk.shift")} side={1} on={diving} onPress={() => me.current?.dive(true)} onRelease={() => me.current?.dive(false)} icon="M12 5v14M5.500 12.500 12 19l6.500-6.500" />}
-        {here !== null && <Move name={t("live.emoji")} hint="E" side={2} on={emoji} onPress={() => { setTray(false); setEmoji(!emoji); }} icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.500 14.500c.800 1.300 2 2 3.500 2s2.700-.700 3.500-2M9 9.500h.01M15 9.500h.01" />}
-        {!ride.aboard && <Move name={t("walk.hover")} hint="H" side={1} on={hovering} onPress={() => me.current?.hover()} icon={isGear(way) ? DRAWN[way] : HOVER} />}
-        {!ride.aboard && <Move name={t("walk.jump")} hint={t("walk.space")} side={2} onPress={jump} icon="M12 19V5M5.500 11.500 12 5l6.500 6.500" />}
+        {/* All the same size. On a phone each has its own row and column, so none moves when another comes or goes: Change view on top, then Down and Emoji, then Hover and Jump. */}
+        {high && <Move name={t("walk.down")} hint={t("walk.shift")} side={1} row={2} on={diving} onPress={() => me.current?.dive(true)} onRelease={() => me.current?.dive(false)} icon="M12 5v14M5.500 12.500 12 19l6.500-6.500" />}
+        {here !== null && <Move name={t("live.emoji")} hint="E" side={2} row={2} on={emoji} onPress={() => { setTray(false); setEmoji(!emoji); }} icon="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.500 14.500c.800 1.300 2 2 3.500 2s2.700-.700 3.500-2M9 9.500h.01M15 9.500h.01" />}
+        <Move name={t("walk.view")} hint="V" side={1} row={1} onPress={turnView} icon={EYE} />
+        {!ride.aboard && <Move name={t("walk.hover")} hint="H" side={1} row={3} on={hovering} onPress={() => me.current?.hover()} icon={isGear(way) ? DRAWN[way] : HOVER} />}
+        {!ride.aboard && <Move name={t("walk.jump")} hint={t("walk.space")} side={2} row={3} onPress={jump} icon="M12 19V5M5.500 11.500 12 5l6.500 6.500" />}
       </div>}
       {!big && !ride.aboard && <button onClick={() => { setEmoji(false); setTray(!tray); }} onMouseDown={(e) => e.preventDefault()} aria-expanded={tray} className={`absolute ${starred ? "top-17 left-47 max-w-[calc(100%-12.5rem)]" : "top-29 left-34 max-w-[calc(100%-9.25rem)] landscape:max-lg:top-17"} flex min-h-11 touch-manipulation items-center gap-2 rounded-lg px-3 text-start text-black shadow-lg select-none lg:top-auto lg:right-3 lg:bottom-28 lg:left-auto lg:min-h-18 lg:w-72 lg:max-w-none lg:gap-3 lg:rounded-xl lg:px-4 ${tray ? "bg-[#f3c56b]" : "bg-white hover:bg-[#fff3d9]"}`}>
         <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 max-lg:size-6 ${car === "loading" ? "animate-pulse" : ""}`} aria-hidden><path d={DRAWN[way]} /></svg>
@@ -468,7 +488,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
         <kbd className="rounded border border-black/40 px-1.5 text-[12px] leading-5 max-lg:hidden pointer-coarse:hidden" aria-hidden>F</kbd>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" className={`shrink-0 max-lg:size-3.5 ${tray ? "rotate-180" : ""} lg:-scale-y-100`} aria-hidden><path d="M5 9l7 7 7-7" /></svg>
       </button>}
-      {!big && emoji && here !== null && <section aria-label={t("live.say")} className="ph-no-capture absolute right-3 bottom-28 z-40 w-[min(23rem,calc(100%-1.5rem))] lg:right-17 max-h-[calc(100%-11rem)] overflow-y-auto rounded-xl bg-white p-2 text-black shadow-2xl pointer-coarse:bottom-50 pointer-coarse:max-h-[calc(100%-17rem)] landscape:pointer-coarse:bottom-3 landscape:pointer-coarse:max-h-[calc(100%-1.5rem)]">
+      {!big && emoji && here !== null && <section aria-label={t("live.say")} className="ph-no-capture absolute right-3 bottom-28 z-40 w-[min(23rem,calc(100%-1.5rem))] lg:right-17 max-h-[calc(100%-11rem)] overflow-y-auto rounded-xl bg-white p-2 text-black shadow-2xl pointer-coarse:bottom-66 pointer-coarse:max-h-[calc(100%-21.5rem)] landscape:pointer-coarse:bottom-3 landscape:pointer-coarse:max-h-[calc(100%-1.5rem)]">
         <div className="grid grid-cols-8">
           {EMOJI.map((x, n) => <button key={x} onMouseDown={(e) => e.preventDefault()} onClick={() => say(n)} title={n < 8 ? String(n + 1) : undefined} className="grid aspect-square touch-manipulation place-items-center rounded-lg text-[26px] leading-none hover:bg-black/10">{x}</button>)}
         </div>
@@ -497,6 +517,7 @@ const Seen = ({ on }: { on: boolean }) => (
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden><path d={on ? "M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7ZM2.500 20c0-3.600 2.900-6 6.500-6s6.500 2.400 6.500 6M16 4.300a3.500 3.500 0 0 1 0 6.400M18 14.500c2.100.800 3.500 2.800 3.500 5.500" : "M5 11h14v9.500H5ZM8 11V7.500a4 4 0 0 1 8 0V11M12 15v2"} /></svg>
 );
 
+
 /** One way to get around, in the list of them. */
 const Tile = ({ name, drawn, on, onPick }: { name: string; drawn: string; on: boolean; onPick: () => void }) => (
   <button onClick={onPick} onMouseDown={(e) => e.preventDefault()} aria-pressed={on} className={`flex min-w-0 touch-manipulation flex-col items-center gap-1 rounded-lg px-0.5 pt-2.5 pb-2 text-[13px] leading-tight font-medium lg:text-[15px] ${on ? "bg-[#f3c56b]" : "bg-black/6 hover:bg-black/12"}`}>
@@ -506,10 +527,10 @@ const Tile = ({ name, drawn, on, onPick }: { name: string; drawn: string; on: bo
 );
 
 /** One way to move. It acts as soon as it is pressed, or for as long as it is held if it has `onRelease`, and keeps the keyboard with the city, so Space still jumps after a click. */
-function Move({ name, hint, icon, on, side, busy, onPress, onRelease }: { name: string; hint: string; icon: string; on?: boolean; /** Its column on a phone, so no button moves when another comes or goes. */ side?: 1 | 2; busy?: boolean; onPress: () => void; onRelease?: () => void }) {
+function Move({ name, hint, icon, on, side, row, busy, onPress, onRelease }: { name: string; hint: string; icon: string; on?: boolean; /** Its column and row on a phone, so no button moves when another comes or goes. */ side?: 1 | 2; row?: 1 | 2 | 3; busy?: boolean; onPress: () => void; onRelease?: () => void }) {
   return (
     <button aria-pressed={on} disabled={busy} onMouseDown={(e) => e.preventDefault()} onPointerDown={(e) => { if (e.button !== 0) return; if (onRelease) e.currentTarget.setPointerCapture(e.pointerId); onPress(); }} onPointerUp={onRelease} onPointerCancel={onRelease} onKeyUp={onRelease} onBlur={onRelease} onKeyDown={(e) => { if (!e.repeat && (e.code === "Enter" || e.code === "Space")) { e.preventDefault(); onPress(); } }} onContextMenu={(e) => e.preventDefault()}
-      className={`flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-lg px-3.5 text-[15px] font-medium select-none disabled:opacity-60 pointer-coarse:min-h-15 pointer-coarse:min-w-19 pointer-coarse:flex-col pointer-coarse:gap-0.5 pointer-coarse:px-2 pointer-coarse:text-[13px] ${side === 1 ? "pointer-coarse:col-start-1" : side === 2 ? "pointer-coarse:col-start-2" : ""} ${on ? "bg-[#f3c56b] text-black" : "glass"}`}>
+      className={`flex min-h-12 touch-manipulation items-center justify-center gap-2 rounded-lg px-3.5 text-[15px] font-medium select-none disabled:opacity-60 pointer-coarse:min-h-15 pointer-coarse:min-w-19 pointer-coarse:flex-col pointer-coarse:gap-0.5 pointer-coarse:px-2 pointer-coarse:text-[13px] ${side === 1 ? "pointer-coarse:col-start-1" : side === 2 ? "pointer-coarse:col-start-2" : ""} ${row === 1 ? "pointer-coarse:row-start-1" : row === 2 ? "pointer-coarse:row-start-2" : row === 3 ? "pointer-coarse:row-start-3" : ""} ${on ? "bg-[#f3c56b] text-black" : "glass"}`}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className={busy ? "animate-pulse" : ""} aria-hidden><path d={icon} /></svg>
       {name}
       <kbd className={`rounded border px-1.5 text-[12px] leading-5 pointer-coarse:hidden ${on ? "border-black/40" : "border-white/40"}`} aria-hidden>{hint}</kbd>
