@@ -27,6 +27,10 @@
     "ru": {
       "name": "Лампанг",
       "region": "Лампанг"
+    },
+    "th": {
+      "name": "เทศบาลนครลำปาง",
+      "region": "จังหวัดลำปาง"
     }
   },
   "kind": "city",
@@ -79,36 +83,11 @@
     "facing": 182
   },
   "landmarks": [
-    {
-      "id": "w1341477708",
-      "name": "Wat Phra Kaeo Don Tao",
-      "wikidata": "Q16004337",
-      "names": {}
-    },
-    {
-      "id": "n1397568188",
-      "name": "Wat Phra Chedi Sao Lang",
-      "wikidata": "Q16004209",
-      "names": {
-        "fr": "Wat Chedi Sao"
-      }
-    },
-    {
-      "id": "w126029839",
-      "name": "Ratsadaphisek Bridge",
-      "wikidata": "Q13022456",
-      "names": {}
-    },
-    {
-      "id": "w1540924277",
-      "name": "Wat Si Rong Mueang",
-      "wikidata": "Q56119468",
-      "names": {}
-    },
-    {
-      "id": "n1482298381",
-      "name": "Baan Sao Nak"
-    }
+    {"id":"w1341477708","name":"Wat Phra Kaeo Don Tao","wikidata":"Q16004337","names":{"th":"วัดพระแก้วดอนเต้าสุชาดาราม"}},
+    {"id":"n1397568188","name":"Wat Phra Chedi Sao Lang","wikidata":"Q16004209","names":{"fr":"Wat Chedi Sao","th":"วัดพระเจดีย์ซาวหลัง"}},
+    {"id":"w126029839","name":"Ratsadaphisek Bridge","wikidata":"Q13022456","names":{"th":"สะพานรัษฎาภิเศก"}},
+    {"id":"w1540924277","name":"Wat Si Rong Mueang","wikidata":"Q56119468","names":{"th":"วัดศรีรองเมือง"}},
+    {"id":"n1482298381","name":"Baan Sao Nak"}
   ],
   "private": [
     "w1559223074",
