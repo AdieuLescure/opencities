@@ -238,6 +238,9 @@ function front(a, b, H, h) {
   if (h.eagle) { const [u, y] = [h.eagle[0] * W, Y(h.eagle[1])], m = stone("#d9d1be"); g.slab(m, f, [[-0.3, -0.7], [0, -1], [0.3, -0.7], [0.38, 0.1], [0.2, 0.55], [0.12, 0.85], [-0.14, 0.85], [-0.2, 0.55], [-0.38, 0.1]].map(([a, b]) => [u + a, y + b]), 0, 0.24); for (const e of [-1, 1]) for (let i = 0; i < 5; i++) { const p = [[0.25, 0.45 - i * 0.1], [0.75 + i * 0.05, 0.75 - i * 0.22], [1.15 - i * 0.08, 0.3 - i * 0.26], [0.7 - i * 0.05, 0.25 - i * 0.2]].map(([a, b]) => [u + e * a, y + b]); g.slab(shade2(m, 1 - 0.05 * (i % 2)), f, e > 0 ? [...p].reverse() : p, 0, 0.14 + 0.012 * i); } }
   for (const [y, u0, u1, kind] of h.balcony ?? []) balcony(f, u0 * W, u1 * W, Y(y), kind, kind === "iron" ? stone(shade(h.t, 0.8)) : trim);
   for (const u of h.dormers ?? []) dormer(f, u * W, H, h);
+  // A window in each gable that the LoD2 model has over this front.
+  const peaks = new Set(); for (const [ax, ay, az, bx, by, bz, low, gable] of data.walls) { if (gable !== 1 || max(az, bz) - low < 1.9) continue; const [px, py] = az > bz ? [ax, ay] : [bx, by], [ox, , oz] = f.at(0, 0), [tx, , tz] = f.at(1, 0), [nx, , nz] = f.at(0, 0, 1), u = (px - ox) * (tx - ox) + (-py - oz) * (tz - oz), d = (px - ox) * (nx - ox) + (-py - oz) * (nz - oz); if (abs(d) < 1.6 && u > 0 && u < W) peaks.add(round(u)); }
+  for (const u of peaks) { const y = H + 0.6; g.pane(stone(h.t), f, u - 0.68, u + 0.68, y - 0.12, y + 1.27, -0.36); g.pane(GLASS, f, u - 0.55, u + 0.55, y, y + 1.15, -0.32); for (const v of [-0.55, -0.04, 0.47]) g.pane(`paint ${h.s ?? WHITE}`, f, u + v, u + v + 0.08, y, y + 1.15, -0.29); }
   if (h.top) TOPS[h.top](f, W, H, h);
 }
 
@@ -254,11 +257,12 @@ for (const name of row) {
   const clear = ([x, y, z]) => { for (const l of lines) { const [u, d] = beside(l, x, y), n = [0, 1].map((k) => l.at(0, 0, 1)[k * 2] - l.at(0, 0)[k * 2]); if (u > -1 && u < l.long + 1 && d > -0.4 && d < 1.5) { x -= n[0] * (d + 0.4); y += n[1] * (d + 0.4); } } return [x, y, z]; };
   for (const r of data.roofs.map((r) => r.map(clear))) for (const t of ShapeUtils.triangulateShape(r.map((p) => new Vector2(p[0], p[1])), [])) { const [a, b, c] = t.map((i) => r[i]), left = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; s.tri(ROOF, ...(left ? [a, b, c] : [a, c, b]).map((p) => xyz(p, p[2] - Z))); }
   for (const [ax, ay, az, bx, by, bz, low, gable] of data.walls) {
-    // A gable over a front stands right under the end of its roof.
-    const [a, b] = [[ax, ay], [bx, by]].map((p) => (gable ? clear([...p, 0]).slice(0, 2) : p));
+    // A gable over a front (1) stands right under the end of its roof, and a dormer behind it (2) gets a window.
+    const [a, b] = [[ax, ay], [bx, by]].map((p) => (gable === 1 ? clear([...p, 0]).slice(0, 2) : p));
     // A front takes the place of the wall behind it.
-    if (low === null && [a, b].every(([x, y]) => lines.some((l) => { const [u, d] = beside(l, x, y); return u > -0.4 && u < l.long + 0.4 && abs(d) < 1.1; }))) continue;
+    if (low === null && lines.some((l) => [a, b].every(([x, y]) => { const [u, d] = beside(l, x, y); return u > -0.4 && u < l.long + 0.4 && abs(d) < 1.1; }))) continue;
     const y = low === null ? LOW : low - Z - 0.25, f = edge(a, b), m = low === null || gable ? BACK : SIDE; s.quad(m, xyz(a, y), xyz(b, y), xyz(b, bz - Z), xyz(a, az - Z));
+    if (gable === 2 && f.long > 1.2 && f.long < 4 && min(az, bz) - low > 0.8) { const p = min(0.6, f.long / 2 - 0.2), u = f.long / 2, y0 = low - Z + 0.2, y1 = min(az, bz) - Z - 0.15; g.pane(GLASS, f, u - p, u + p, y0, y1, 0.04); for (const v of [-p, -0.04, p - 0.08]) g.pane(`paint ${house.s ?? WHITE}`, f, u + v, u + v + 0.08, y0, y1, 0.07); }
     const tall = min(az, bz) - Z; if (low !== null || f.long < 2.6 || tall < 5) continue;
     const n = max(1, floor(f.long / 2.9)), k = max(1, round((tall - 1) / 3.9)), step = (tall - 0.7) / k; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const u = (f.long * (i + 0.5)) / n, y0 = 0.9 + step * j; g.pane(GLASS, f, u - 0.5, u + 0.5, y0, y0 + 1.75, 0.055); g.pane(`paint ${WHITE}`, f, u - 0.04, u + 0.04, y0, y0 + 1.75, 0.11); }
   }

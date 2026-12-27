@@ -123,6 +123,9 @@ for (const [n, keys] of [["4-13", "m9 5 6 7 8 9 10 11 12 13"], ["14-20", "14 15 
 const LATER = [
   ["wolnica-north", "Plac Wolnica, north side", "w151901713 w151901700 w151901726 w151901701 w151901733", "Doors and shop windows behind trees and the long side on the side street are guesses.", "Wolnica_Square_in_Kraków"],
   ["wolnica-east", "Plac Wolnica, east side", "w152137690 w152137749 w152137656 w152137827 w152137769", "The last house, hidden by trees, is mostly a guess.", "Wolnica_Square_in_Kraków"],
+  ["szeroka-west", "Szeroka street, west side", "w152106539 w294097401 w294097398 w152106527 w294097404 w152106540 w152106541 w152106533", "The ground floors behind cars and the first house's southern half are guesses. Number 34, behind a net on every photo, stays plain.", "Szeroka_Street_Square_in_Kraków"],
+  ["szeroka-east", "Szeroka street, east side", "w152104697 w152104747 w152104731 w152104778 w294049206 w152104720", "Ground floors behind umbrellas are guesses.", "Szeroka_Street_Square_in_Kraków"],
+  ["szeroka-south", "Szeroka street 17–20", "w152104765 w152104782 w152104742 w152104772 w294049210", "The side street front and the gate between the white houses are guesses or left out.", "Szeroka_Street_Square_in_Kraków"],
   ["wolnica-south", "Plac Wolnica, south side", "w199493815 w152137786 w152137629 w152137634", "The sides on the side streets are guesses.", "Wolnica_Square_in_Kraków"],
 ];
 for (const [row, name, ids, guessed, photos] of LATER) {
