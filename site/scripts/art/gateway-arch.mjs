@@ -35,13 +35,20 @@ function stops(step) {
 }
 const below = (ring, next, deep) => ring.map((p, i) => { const d = next[i].map((v, j) => v - p[j]), k = deep / abs(d[1]); return p.map((v, j) => v - d[j] * k); });
 
-/** Steel plates catch the light a little differently from one another. */
-const STEEL = ["metal #e3e6e8", "metal #dadee1", "metal #ebedee", "metal #d3d8dc"];
-const pick = (i, face) => STEEL[(i * 7 + face * 3 + ((i * i) % 5)) % STEEL.length];
+/** Steel plates catch the light a little differently from one another. After dark, floodlights in the ground light the two faces that look down and inward, so those are "lamp". The outer face mirrors the sky. */
+const OUTER = ["metal #e3e6e8", "metal #dadee1", "metal #ebedee", "metal #d3d8dc"], INNER = ["lamp #d3d6d9", "lamp #cdd1d4", "lamp #d8dadc", "lamp #c8ccd0"];
+const pick = (i, face) => (face ? INNER : OUTER)[(i * 7 + face * 3 + ((i * i) % 5)) % 4];
 
 export function arch() {
   const s = shape(), rings = stops(3.66).map((x) => cut(x));
   rings.unshift(below(rings[0], rings[1], 6)); rings.push(below(rings.at(-1), rings.at(-2), 6));
+  // Each face bends smoothly along the curve, so its light must change smoothly too, or the two halves of every plate show as a zigzag.
+  const at = rings.map((r) => r.map(place)), normals = new Map(), unit = (v) => v.map((q) => q / hypot(...v)), less = (p, q) => p.map((v, j) => v - q[j]);
+  const facing = at.map((r, i) => [0, 1, 2].map((f) => {
+    const n = (f + 1) % 3, [u, w] = [less(r[n], r[f]), less(plus(at[Math.min(i + 1, at.length - 1)][f], at[Math.min(i + 1, at.length - 1)][n], 1), plus(at[Math.max(i - 1, 0)][f], at[Math.max(i - 1, 0)][n], 1))], c = unit([u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]);
+    const out = less(plus(r[f], r[n], 1).map((v) => v / 2), r[(f + 2) % 3]);
+    return c[0] * out[0] + c[1] * out[1] + c[2] * out[2] < 0 ? c.map((v) => -v) : c;
+  }));
   for (let i = 0; i + 1 < rings.length; i++) {
     const [a, b] = [rings[i], rings[i + 1]].map((r) => r.map(place));
     for (let f = 0; f < 3; f++) {
@@ -49,7 +56,10 @@ export function arch() {
       const n = (f + 1) % 3, p = [a[f], a[n], b[n], b[f]], across = 2;
       for (let k = 0; k < across; k++) {
         const on = (u, v, t) => u.map((q, j) => q + (v[j] - q) * t), [t0, t1] = [k / across, (k + 1) / across];
-        s.quad(pick(i + k * 5, f), on(p[0], p[1], t0), on(p[0], p[1], t1), on(p[3], p[2], t1), on(p[3], p[2], t0));
+        const m = pick(i + k * 5, f), [x, y] = [facing[i][f], facing[i + 1][f]];
+        s.quad(m, on(p[0], p[1], t0), on(p[0], p[1], t1), on(p[3], p[2], t1), on(p[3], p[2], t0));
+        if (!normals.has(m)) normals.set(m, []);
+        normals.get(m).push(...x, ...x, ...y, ...x, ...y, ...y);
       }
     }
   }
@@ -64,7 +74,7 @@ export function arch() {
   // The red light for aircraft at the very top.
   const [t1, t2] = cut(0), top = [0, t1[1], (t1[2] + t2[2]) / 2];
   s.bar("metal #8d9194", place([0, top[1] - 0.1, 0]), place([0, top[1] + 0.55, 0]), 0.3); s.bar("lamp #d8473a", place([0, top[1] + 0.55, 0]), place([0, top[1] + 0.95, 0]), 0.34);
-  return s;
+  return { ...s, normals };
 }
 
 /** The lowest 11 m of a leg, just inside the steel, so people walk into a wall there and not through it. */
@@ -87,8 +97,7 @@ if (process.argv[1]?.endsWith("gateway-arch.mjs")) {
       const file = join(dir, `${id}.glb`);
       writeFileSync(file, glb(s));
       await addLandmark(folder, file, { id, name, building, at: AT, by: "trxphxle", source: SELF, credit: "OpenCities, from the National Park Service's equation", license: "ODbL-1.0", notes }, console.log);
-      // From far away the Arch glows after dark, as floodlights around its feet light the real one.
-      const { corners, faces: flat, ...rest } = read(`models/${id}.json`), made = { ...rest, ...fields }, faces = fields.open ? flat.map(([color, kind, ...f]) => [color, kind === "plain" ? "lit" : kind, ...f]) : flat;
+      const { corners, faces, ...rest } = read(`models/${id}.json`), made = { ...rest, ...fields };
       saveModel(folder, { ...made, corners, faces });
       writeFileSync(join(folder, "scene.json"), JSON.stringify(addToScene(read("scene.json"), { ...made, corners, faces }, read("place.json").center)));
     }

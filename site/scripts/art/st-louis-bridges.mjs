@@ -95,7 +95,8 @@ function musial(b, west, east) {
 const EADS = [[3380, -293], [4040, -381.3]], MUSIAL = [[3435, 1416.1], [4180, 1682.3]];
 if (process.argv[1]?.endsWith("st-louis-bridges.mjs")) {
   const folder = process.argv[2] ?? "places/us/st-louis", { center } = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), { from } = project(center), dir = mkdtempSync(join(tmpdir(), "st-louis-bridges-"));
-  const spot = (q) => { const { lat, lon } = from(q); return [lat, lon].map((v) => round(v * 1e7) / 1e7); };
+  // The map counts in half meters.
+  const spot = (q) => { const { lat, lon } = from(q.map((v) => v * 2)); return [lat, lon].map((v) => round(v * 1e7) / 1e7); };
   const onto = ([a, b], [x, y]) => { const l = hypot(b[0] - a[0], b[1] - a[1]); return ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l; };
   const [west, east] = [onto(MUSIAL, [3580.25, 1468]), onto(MUSIAL, [4010, 1621.5])];
   try {
