@@ -15,6 +15,10 @@
     "ru": {
       "name": "Сукхотхай",
       "region": "Сукхотхай"
+    },
+    "th": {
+      "name": "สุโขทัย",
+      "region": "จังหวัดสุโขทัย"
     }
   },
   "kind": "city",
@@ -67,11 +71,11 @@
     "facing": 279
   },
   "landmarks": [
-    {"id":"w1230262156","name":"Wat Mahathat","wikidata":"Q2552296","names":{"ja":"ワット・マハータート","de":"Wat Mahathat Sukhothai"}},
-    {"id":"w242172353","name":"Wat Si Chum","wikidata":"Q13020832","names":{"zh":"西春寺","ja":"ワット・シーチュム","de":"Wat Si Chum","it":"Wat Si Chum"}},
-    {"id":"w242171821","name":"Wat Si Sawai","wikidata":"Q1296406","names":{"zh":"西沙瓦寺","ja":"ワット・シーサワーイ","de":"Wat Sri Sawai"}},
-    {"id":"w242167791","name":"Wat Sa Si","wikidata":"Q2552377","names":{"zh":"沙西寺","ja":"ワット・サシー","de":"Wat Sa Si"}},
-    {"id":"w242167786","name":"King Ramkhamhaeng Monument","wikidata":"Q29682082","names":{"de":"Ramkhamhaeng-Denkmal","hi":"राम खमहैंग महान की मूर्ति"}}
+    {"id":"w1230262156","name":"Wat Mahathat","wikidata":"Q2552296","names":{"ja":"ワット・マハータート","de":"Wat Mahathat Sukhothai","th":"วัดมหาธาตุ"}},
+    {"id":"w242172353","name":"Wat Si Chum","wikidata":"Q13020832","names":{"zh":"西春寺","ja":"ワット・シーチュム","de":"Wat Si Chum","it":"Wat Si Chum","th":"วัดศรีชุม"}},
+    {"id":"w242171821","name":"Wat Si Sawai","wikidata":"Q1296406","names":{"zh":"西沙瓦寺","ja":"ワット・シーサワーイ","de":"Wat Sri Sawai","th":"วัดศรีสวาย"}},
+    {"id":"w242167791","name":"Wat Sa Si","wikidata":"Q2552377","names":{"zh":"沙西寺","ja":"ワット・サシー","de":"Wat Sa Si","th":"วัดสระศรี"}},
+    {"id":"w242167786","name":"King Ramkhamhaeng Monument","wikidata":"Q29682082","names":{"de":"Ramkhamhaeng-Denkmal","hi":"राम खमहैंग महान की मूर्ति","th":"พระบรมราชานุสาวรีย์พ่อขุนรามคำแหงมหาราช"}}
   ],
   "sources": [
     {
