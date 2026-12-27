@@ -41,8 +41,8 @@ function cathedral(d) {
   // The chapter house, two floors high under a pointed roof.
   { const p = box(7.7, 17, -23.4, -14.9); for (const f of around(p)) { wall(OLD, f, 0, f.long, FOOT, 28.8, [lancet(f, f.long * 0.3, 1.1, 20.6, 23.2), lancet(f, f.long * 0.7, 1.1, 20.6, 23.2), lancet(f, f.long * 0.3, 1.1, 25, 27.6), lancet(f, f.long * 0.7, 1.1, 25, 27.6)]); d.band(f, 0, f.long, 28.4, 29.1, 0.3, TRIM, [1, 1]); for (const u of [0.45, f.long - 0.45]) prop(f, u, 28); }
     const q = box(7.6, 17.1, -23.5, -14.8), c = [12.35, -19.15]; q.forEach((a, i) => d.roof(SLATE, [...a, 29.1], [...q[(i + 1) % 4], 29.1], [...c, 35.2])); pinnacle(...c, 35, 1.4, 0.2); }
-  // The David Chapel, a round-ended room of pebbles that a low passage joins to the nave.
-  { const P = "concrete #a59a88", plan = [[-12.4, 8], [-12.6, 20.4], ...arc([-16.4, 20.4], 3.9, 8, 176, 10), [-20.4, 19.6], [-24.9, 19.6], [-24.6, 8]]; for (const f of around(plan)) { k.pane(P, f, 0, f.long, FOOT, 27.6, 0); k.pane(TRIM, f, 0, f.long, 27.3, 27.8, 0.1); if (f.long > 9) for (const u of bays(1, f.long - 1, 4)) k.pane("glass #4a5660", f, u - 0.18, u + 0.18, 19.5, 26.4, 0.04); } k.lid(LEAD, plan, 27.8); }
+  // The David Chapel, a round-ended room of pebbles that a low passage joins to the nave. George Pace, who died in 1975, designed it, so it has plain walls.
+  { const P = "concrete #a59a88", plan = [[-12.4, 8], [-12.6, 20.4], ...arc([-16.4, 20.4], 3.9, 8, 176, 10), [-20.4, 19.6], [-24.9, 19.6], [-24.6, 8]]; for (const f of around(plan)) { k.pane(P, f, 0, f.long, FOOT, 27.6, 0); k.pane(TRIM, f, 0, f.long, 27.3, 27.8, 0.1); } k.lid(LEAD, plan, 27.8); }
 
   // ---------- The west front ----------
   { const f = side([-37.8, 0.4], [-37.8, -8.6]), m = f.long / 2; const door = lancet(f, m, 2.6, FOOT, 23, { cols: 2, rows: 5, deep: 1 }); door.fill = d.plain("wood #54402f")(f);

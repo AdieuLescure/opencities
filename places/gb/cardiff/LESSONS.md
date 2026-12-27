@@ -8,5 +8,5 @@
 - **A laser takes masts and thin walls for trees.** The stadium's masts and the keep had trees up to 28 m tall inside them. `gb-cardiff.mjs` takes those away. It also takes trees for walls: the knee-high ruins of Blackfriars Friary in Bute Park came out 10 m tall, so they are set to 1 m.
 - **Several towers are one block on the map,** and OpenStreetMap's height of the tower counts for the low part too. `cardiff-towers.mjs` cuts 27 of them into levels from the scan.
 - **The museum's dome was under scaffolding** when the scan was flown on 25 November 2020, and a crane stood over it. The dome's height is estimated from a photo.
-- **Recent buildings are simple shapes:** the stadium, the Millennium Centre and the Senedd. The words on the front of the Millennium Centre are left out, and plain windows stand for them.
+- **Recent buildings are simple shapes:** both stadiums, the Millennium Centre, the Senedd and the cathedral's David Chapel have their real outlines and heights with plain walls and roofs. Masts, trusses, columns, windows and words are left out, because the UK's exception for buildings doesn't mention 3D models.
 - **What is estimated:** windows, carvings, thin tips such as the top of Llandaff's spire, and the colors of all the models.
