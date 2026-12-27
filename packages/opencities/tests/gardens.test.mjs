@@ -174,7 +174,7 @@ test("a map id that is no real number is refused", () => {
   assert.equal(checkGardens({ source: "OpenStreetMap contributors", read: "2026-12-27", plants: [[`n${"9".repeat(310)}`, "shrub", [48860000, 2330000]]] }, place).length, 1);
 });
 /** A world with buildings, each given as the corners of its outline in meters east and south. */
-const worldWith = (...rings) => ({ ground: flat, floor: flat, push: () => false, near: () => rings.map((r) => ({ ring: r.map(([x, z]) => ({ x, y: -z })), low: 0, high: 10, box: { min: { x: Math.min(...r.map((p) => p[0])), z: Math.min(...r.map((p) => p[1])) }, max: { x: Math.max(...r.map((p) => p[0])), z: Math.max(...r.map((p) => p[1])) } } })) });
+const worldWith = (...rings) => ({ ground: flat, decksBy: () => [], push: () => false, near: () => rings.map((r) => ({ ring: r.map(([x, z]) => ({ x, y: -z })), low: 0, high: 10, box: { min: { x: Math.min(...r.map((p) => p[0])), z: Math.min(...r.map((p) => p[1])) }, max: { x: Math.max(...r.map((p) => p[0])), z: Math.max(...r.map((p) => p[1])) } } })) });
 test("the distance to streets and walls is measured, also from inside", () => {
   const room = roomOf(roadsOf([[6, -100, 0, 100, 0]].map(([w, ...l]) => [w, ...l.map((v) => v * 2)])), worldWith([[10, -30], [20, -30], [20, -10], [10, -10]]));
   for (const [x, z, d] of [[0, 5, 2], [0, 1, -2], [8, -20, 2], [13, -20, -3], [7, -6, 3], [-50, 60, 9]]) assert.ok(Math.abs(room(x, z) - d) < 1e-6, `${x} ${z} ${room(x, z)}`);
@@ -220,9 +220,14 @@ test("a wide hedge with sharp bends stays out of a building in its corner", () =
     for (const p of s.solid) assert.ok(room(p.x, p.z) >= p.r - 1e-6);
   }
 });
-test("nothing grows under a low building or bridge, also on a slope", () => {
+test("nothing grows under a low building or bridge, also on a slope, but it does above a tunnel", () => {
   const ring = [[-3, -3], [3, -3], [3, 3], [-3, 3]], slope = (_, z) => z * 0.2;
-  const under = (world) => { const s = planted([hedge(1, [[-20, 0], [20, 0]], { height: "3", width: "5" })], { ground: slope, room: roomOf(roadsOf([]), { ...worldWith(), ground: slope, floor: (x, _, z) => slope(x, z), ...world }) }); assert.ok(s.corners > 100); return Array.from({ length: s.corners }, (_, i) => s.place[i * 3]).some((x) => Math.abs(x) < 2.9) || s.solid.some((p) => Math.abs(p.x) < 2.9); };
-  const building = (low) => ({ near: () => worldWith(ring).near().map((s) => ({ ...s, low, high: low + 10 })) }), bridge = (high) => ({ floor: (x, y, z) => (Math.abs(x) < 3 && y >= high ? high : slope(x, z)) });
-  assert.deepEqual([under(building(3.3)), under(building(20)), under(bridge(4)), under(bridge(20))], [false, true, false, true]);
+  const under = (world) => { const s = planted([hedge(1, [[-20, 0], [20, 0]], { height: "3", width: "5" })], { ground: slope, room: roomOf(roadsOf([]), { ...worldWith(), ground: slope, ...world }) }); assert.ok(s.corners > 100); return Array.from({ length: s.corners }, (_, i) => s.place[i * 3]).some((x) => Math.abs(x) < 2.9) || s.solid.some((p) => Math.abs(p.x) < 2.9); };
+  const building = (low) => ({ near: () => worldWith(ring).near().map((s) => ({ ...s, low, high: low + 10 })) }), bridge = (high) => ({ decksBy: () => [{ ax: 0, ay: high, az: -30, bx: 0, by: high, bz: 30, half: 3 }] });
+  assert.deepEqual([under(building(3.3)), under(building(20)), under(bridge(4)), under(bridge(20)), under(bridge(-8))], [false, true, false, true, true]);
+});
+test("a hedge beside a ramp stays out of it, from the very start of the ramp", () => {
+  // The ramp is 6 m wide and rises from the ground to 5 m. The middle of the hedge is 20 cm beside it.
+  const room = roomOf(roadsOf([]), { ...worldWith(), decksBy: () => [{ ax: -40, ay: 0, az: 0, bx: 40, by: 5, bz: 0, half: 3 }] });
+  for (const off of [3.2, 3.6, 0]) { const s = planted([hedge(1, [[-30, off], [60, off]], { width: "2" })], { room }); assert.ok(s.corners > 100); for (let i = 0; i < s.corners; i++) assert.ok(room(s.place[i * 3], s.place[i * 3 + 2]) > -0.001); for (const p of s.solid) assert.ok(room(p.x, p.z) >= p.r - 1e-6); }
 });

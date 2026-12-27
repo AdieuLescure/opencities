@@ -274,20 +274,27 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
 }
 
 /** Measures how far a spot is from the nearest street or wall. It remembers what stands around the last spot, so make a new one after buildings change. */
-export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "ground" | "floor" | "push" | "near">): Room {
+export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "ground" | "push" | "near" | "decksBy">): Room {
   // Streets and buildings are found once for each square of 8 meters, from far enough for the widest street to reach it.
-  let square = "", streets: Piece[] = [], solids: Solid[] = [];
+  let square = "", streets: Piece[] = [], solids: Solid[] = [], decks: ReturnType<World["decksBy"]> = [];
   return (x, z) => {
     const i = Math.floor(x / 8), j = Math.floor(z / 8);
     if (square !== `${i},${j}`) {
       square = `${i},${j}`;
       const mx = i * 8 + 4, mz = j * 8 + 4, far = MOST + 6;
       streets = [...roads.near(mx, mz, 45)].filter((p) => roads.away(p, mx, mz) < p.width / 2 + far);
+      decks = world.decksBy(mx, mz, far);
       solids = world.near(mx, mz, far).filter(({ box: b }) => Math.hypot(Math.max(b.min.x - mx, 0, mx - b.max.x), Math.max(b.min.z - mz, 0, mz - b.max.z)) < far);
     }
     let least = MOST;
     for (const p of streets) least = Math.min(least, roads.away(p, x, z) - p.width / 2);
     const y = world.ground(x, z);
+    for (const { ax, ay, az, bx, by, bz, half } of decks) {
+      const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      const up = ay + (by - ay) * t - y;
+      // One that runs deeper is in a tunnel.
+      if (up > -1.5 && up < OVER) least = Math.min(least, Math.hypot(ax + dx * t - x, az + dz * t - z) - half);
+    }
     for (const s of solids) {
       // The outline of a 3D model also covers its courtyards, so only `push` below knows where its walls are.
       if (s.rough || s.low > y + OVER || s.high < y + 0.6) continue;
@@ -299,7 +306,7 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
       }
       least = Math.min(least, inside ? -near : near);
     }
-    return least > 0 && (world.floor(x, y + OVER, z) >= y + 0.45 || world.push({ x, y, z }, 0.05, OVER)) ? 0 : least;
+    return least > 0 && world.push({ x, y, z }, 0.05, OVER) ? 0 : least;
   };
 }
 
