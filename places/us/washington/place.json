@@ -90,6 +90,12 @@
       "license": "Public domain",
       "url": "https://naip-usdaonline.hub.arcgis.com/",
       "used": "Aerial photos"
+    },
+    {
+      "name": "DC Urban Forestry, Street Trees",
+      "license": "CC BY 4.0",
+      "url": "https://maps2.dcgis.dc.gov/dcgis/rest/services/DCGIS_DATA/Urban_Tree_Canopy/MapServer/23",
+      "used": "Positions, heights and species of street trees"
     }
   ]
 }

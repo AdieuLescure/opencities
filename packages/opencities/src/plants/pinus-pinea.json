@@ -1,0 +1,7 @@
+{
+  "id": "pinus-pinea",
+  "name": "Stone pine",
+  "scientific": "Pinus pinea",
+  "parent": "pinus",
+  "shape": "round"
+}

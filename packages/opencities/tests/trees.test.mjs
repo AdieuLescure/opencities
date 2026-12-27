@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LAYERED, SLENDER, COLUMN, CONE, OPEN, shapeFrom, shapeIn, shapeOf, OVAL, PALM, SPREADING, RED, ROUND, tallOf, SHAPES, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
+import { PALM, SPREADING, RED, shapeIn, tallOf, SHAPES, USUAL, withShape } from "../src/engine/tree-shapes.mjs";
 import { shapeTrees } from "../src/builder/tree-shapes.mjs";
 import { treeGeometry, treeShapes } from "../src/engine/detail.ts";
 
@@ -10,15 +10,6 @@ test("a tree's height and shape share one number, and a file without shapes read
   assert.equal(withShape(85, undefined), 85);
   // Three numbers a tree are kept as whole numbers up to 32767.
   assert.ok(withShape(999, SHAPES.length - 1) < 32768);
-});
-
-test("species get their shape from names as lists write them", () => {
-  const names = { "Platanus x acerifolia - London planetree": SPREADING, "Platanus × hispanica": SPREADING, "Pinus strobus - eastern white pine": CONE, "Pinus pinea": ROUND, "x Hesperotropsis leylandii": CONE, "Betula pendula": SLENDER, "Betula nigra - river birch": ROUND, "Salix babylonica": ROUND, "Tilia cordata - littleleaf linden": OVAL, "Gleditsia triacanthos var. inermis": LAYERED, "Eucalyptus saligna": OPEN, "Prunus cerasifera": RED, "Prunus ''Kanzan''": ROUND, "Fagus sylvatica Atropunicea": RED, "Cupressus sempervirens": COLUMN, "Cupressus arizonica": CONE, "Populus nigra Italica": COLUMN, "Populus nigra": ROUND, "Livistona australis": PALM, Acer: ROUND, "Unknown - Unknown": USUAL, "Non spécifié": USUAL, "": USUAL };
-  for (const [name, shape] of Object.entries(names)) assert.equal(shapeOf(name), shape, name);
-  assert.equal(shapeOf(undefined), USUAL);
-  assert.equal(shapeFrom({ leaf_type: "needleleaved" }), CONE);
-  assert.equal(shapeFrom({ leaf_type: "broadleaved", species: "Platanus x hispanica" }), SPREADING);
-  assert.equal(shapeFrom({ natural: "tree" }), USUAL);
 });
 
 test("only the shape of a tree changes, and only where a known one is close", () => {

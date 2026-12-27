@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { checkPlants, plantOf, PLANTS, shapeFrom, shapeOf } from "../src/builder/plants.mjs";
+import { COLUMN, CONE, OVAL, PALM, RED, ROUND, SHAPES, SPREADING, USUAL } from "../src/engine/tree-shapes.mjs";
+
+const maple = { id: "acer", name: "Maple", scientific: "Acer" };
+const saysOf = (...plants) => checkPlants(plants.map((p) => [`${p.id}.json`, p])).join("\n");
+
+test("the names that Washington, New York, Paris and Sydney use give the shapes they had before the catalog", () => {
+  const names = JSON.parse(readFileSync(new URL("./fixtures/tree-names.json", import.meta.url), "utf8"));
+  for (const [shape, list] of Object.entries(names)) for (const name of list) assert.equal(SHAPES[shapeOf(name)], shape, name);
+});
+
+test("the catalog passes its own check", () => assert.deepEqual(checkPlants(), []));
+
+test("the most exact entry wins, and a plant takes what it lacks from its parent", () => {
+  assert.equal(plantOf("Prunus 'Okame'").id, "prunus-okame");
+  assert.equal(plantOf("Prunus Okame").id, "prunus-okame");
+  assert.equal(plantOf("Prunus serrulata 'Kwanzan'").id, "prunus-kanzan");
+  assert.equal(plantOf("Prunus sargentii").id, "prunus");
+  assert.equal(plantOf("Phoenix canariensis").shape, "palm");
+  assert.equal(shapeOf("Fagus sylvatica 'Purpurea Pendula'"), RED);
+  assert.equal(shapeOf("Fagus sylvatica"), OVAL);
+});
+
+test("a name that starts with the common one is found, and rows without a tree have no shape", () => {
+  assert.equal(shapeOf("Longleaf pine Pinus palustris"), CONE);
+  for (const name of [undefined, null, "", "Unknown - Unknown", "Non spécifié", "No Tree"]) assert.equal(shapeOf(name), USUAL, `${name}`);
+  assert.equal(shapeOf("Notaplant imaginaria"), ROUND);
+});
+
+test("OpenStreetMap's species come first, then the kind of leaves", () => {
+  assert.equal(shapeFrom({ species: "Populus nigra", "taxon:cultivar": "Italica" }), COLUMN);
+  assert.equal(shapeFrom({ leaf_type: "broadleaved", species: "Platanus x hispanica" }), SPREADING);
+  assert.equal(shapeFrom({ leaf_type: "needleleaved" }), CONE);
+  assert.equal(shapeFrom({ leaf_type: "palm" }), PALM);
+  assert.equal(shapeFrom({ leaf_type: "broadleaved" }), ROUND);
+  assert.equal(shapeFrom({ natural: "tree" }), USUAL);
+});
+
+test("an entry that would break the catalog is refused", () => {
+  assert.equal(saysOf(maple), "");
+  assert.match(saysOf({ ...maple, parent: "sapindaceae" }), /parent "sapindaceae" isn't in the catalog/);
+  assert.match(saysOf({ ...maple, parent: "b" }, { id: "b", name: "B", scientific: "B", parent: "acer" }), /its own parent/);
+  assert.match(saysOf(maple, { id: "maple", name: "Maple", scientific: "Maplus", alsoCalled: ["Acer sp."] }), /"Acer sp\." already belongs to acer/);
+  assert.match(saysOf({ ...maple, shape: "square" }), /"shape" must be one of round/);
+  assert.match(saysOf({ ...maple, shape: "red" }), /"shape" must be one of/);
+  assert.match(saysOf({ ...maple, leaves: "blue" }), /"leaves" must be/);
+  assert.match(saysOf({ ...maple, bloom: "pink" }), /"bloom" isn't a field/);
+  assert.match(saysOf({ ...maple, name: "" }), /needs "name"/);
+  assert.match(checkPlants([["maple.json", maple]]).join(), /match the file name/);
+});
+
+test("every plant ends at a shape the map can draw", () => {
+  for (const id of PLANTS.keys()) assert.ok(shapeOf(PLANTS.get(id).scientific) > USUAL, id);
+});
