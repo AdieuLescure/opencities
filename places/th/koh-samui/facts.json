@@ -212,9 +212,8 @@
 "w1583105804":{"name":"Shell","use":"fuel"},
 "w1583105806":{"name":"สำนักงานที่ดินจังหวัดสุราษฎร์ธานี สาขาเกาะสมุย","use":"government"},
 "w1586101412":{"name":"The Strand Resort Samui","use":"hotel","website":"https://strand.love/"},
-"w545464312":{"name":"Laughing Buddha of Wat Plai Laem"},
 "w326226483":{"name":"Wat Phra Yai (Big Buddha)"},
-"w545464307":{"name":"Wat Plai Laem"},
+"w361509815":{"name":"Wat Plai Laem","use":"place_of_worship","wikidata":"Q15980279"},
 "n416628083":{"name":"Hin Ta and Hin Yai","use":"attraction"},
 "w246391044":{"name":"Chaweng Beach","use":"beach"}
 }

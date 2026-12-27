@@ -48,21 +48,21 @@
   "added": "2026-12-26",
   "view": {
     "at": [
-      9.57083,
-      100.05984
+      9.411708,
+      99.968986
     ],
-    "facing": 262,
-    "distance": 170,
-    "rise": 0.2,
-    "lookUp": 14
+    "facing": 330,
+    "distance": 80,
+    "rise": 0.12,
+    "lookUp": 8
   },
   "walk": {
     "at": [
-      9.5708,
-      100.06022
+      9.41148,
+      99.9692
     ],
-    "facing": 270,
-    "rise": -0.12
+    "facing": 317,
+    "rise": -0.15
   },
   "landmarks": [
     {
@@ -74,12 +74,29 @@
       }
     },
     {
-      "id": "w545464307",
+      "id": "w361509815",
       "name": "Wat Plai Laem",
       "wikidata": "Q15980279",
       "names": {
         "de": "Wat Plai Laem"
-      }
+      },
+      "shape": [
+        {
+          "ends": [
+            [
+              9.57128,
+              100.06702
+            ],
+            [
+              9.5715,
+              100.06722
+            ]
+          ],
+          "width": 22,
+          "low": 2,
+          "high": 16
+        }
+      ]
     },
     {
       "id": "n416628083",
@@ -128,6 +145,77 @@
       "name": "Laem Sor Pagoda"
     }
   ],
+  "private": [
+    "w1198471904",
+    "w1252197544",
+    "w1266322602",
+    "w1266324248",
+    "w1266324249",
+    "w1266324250",
+    "w1266324251",
+    "w1266324252",
+    "w1266324253",
+    "w1266324254",
+    "w1266324255",
+    "w1266324256",
+    "w1266324257",
+    "w1266354881",
+    "w1266354882",
+    "w1266354883",
+    "w1266354884",
+    "w1266354885",
+    "w1266354886",
+    "w1266354887",
+    "w1266354888",
+    "w1266354889",
+    "w1266354890",
+    "w1266354891",
+    "w1266354892",
+    "w1266354893",
+    "w1266354894",
+    "w1266354895",
+    "w1266354896",
+    "w1266354899",
+    "w1266354900",
+    "w1266354901",
+    "w1266354902",
+    "w1266354903",
+    "w1266354904",
+    "w1266354905",
+    "w1266354906",
+    "w1307160128",
+    "w1307160131",
+    "w1307160132",
+    "w1307160133",
+    "w1307160134",
+    "w1307160135",
+    "w1368012695",
+    "w1368012928",
+    "w1556495842",
+    "w1556495973",
+    "w1595190693",
+    "w169722925",
+    "w169723136",
+    "w199281360",
+    "w293644650",
+    "w293644651",
+    "w293644652",
+    "w293644653",
+    "w293644654",
+    "w293644655",
+    "w338462033",
+    "w360133447",
+    "w374283832",
+    "w440969403",
+    "w440969406",
+    "w440969407",
+    "w441091364",
+    "w445443005",
+    "w654478435",
+    "w654478485",
+    "w654478738",
+    "w709157625"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -157,25 +245,13 @@
       "name": "MrBigleg",
       "license": "ODbL-1.0",
       "url": "https://commons.wikimedia.org/wiki/File:Phra_Phuttha_Kodom_Ko_Samui.jpg",
-      "used": "Shape of Wat Phra Yai (Big Buddha)"
+      "used": "Terrace and gallery of Wat Phra Yai (Big Buddha)"
     },
     {
       "name": "MrBigleg",
       "license": "ODbL-1.0",
       "url": "https://commons.wikimedia.org/wiki/File:Laem_Sor_Temple_Pagoda_IMG_0793.jpg",
       "used": "Shape of Laem Sor Pagoda"
-    },
-    {
-      "name": "MrBigleg",
-      "license": "ODbL-1.0",
-      "url": "https://commons.wikimedia.org/wiki/File:12_Armige_Statue.jpg",
-      "used": "Shape of Wat Plai Laem"
-    },
-    {
-      "name": "MrBigleg",
-      "license": "ODbL-1.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Statue_Chinese_monk_in_Samui.jpg",
-      "used": "Shape of Laughing Buddha of Wat Plai Laem"
     }
   ]
 }
