@@ -1,5 +1,6 @@
 // Draws the landmarks of Uttaradit as light 3D models. Run: node site/scripts/art/uttaradit.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each model's notes.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/uttaradit/", import.meta.url), out = new URL("buildings/", place);
@@ -75,40 +76,28 @@ const sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
 /** Four sides of a square, each as an axis that points away from the middle. */
 const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2));
 
-const WHITE = "#efede6", SHADE = "#d9d5ca", OLD = "#c9c4b8", RED = "#9a4234", DARK = "#33291f";
+const WHITE = "#efede6", SHADE = "#d9d5ca", OLD = "#c9c4b8", DARK = "#33291f";
 /** A small bell-shaped chedi on a square foot, from `z` up, `k` high. */
 const chedi = (m, p, T, z, k, r, foot, bell) => tower(m, p, 8, T, [[z, r, foot], [z + k * 0.14, r * 0.9, foot], [z + k * 0.28, r * 0.72, foot], [z + k * 0.3, r * 0.66, bell], [z + k * 0.46, r * 0.52, bell], [z + k * 0.52, r * 0.24, bell], [z + k * 0.56, r * 0.32, bell], [z + k * 0.62, r * 0.22, bell], [z + k, 0.03, bell], [z + k + 0.01, 0.03, bell]]);
 /** A limb between two spots, thicker at one end. */
 const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring = (u, v, r) => Array.from({ length: 6 }, (_, i) => a.at(u + r * cos((i * PI) / 3), v + r * sin((i * PI) / 3)).slice(0, 2)); m.solid(ring(u0, v0, r0), z0, ring(u1, v1, r1), z1, color); };
 
-// The monument of Phraya Phichai Dap Hak: the soldier with his two swords, on a rock over dark steps, on its paved square.
+// The monument of Phraya Phichai Dap Hak: only its paved square and plain steps. The statue is from 1969, so it isn't drawn.
 {
-  const m = model([17.629656, 100.097419]), T = rad(-3), a = axis(m, [0, 0], T), STONE = "#5d5f61", BRONZE = "#3f403e", PAVE = "#d8d2c5";
-  a.box(-70, 19, -16.5, 16.5, -2, 0.14, PAVE); for (const s of [1, -1]) a.box(-66, -12, s * 13.4 - 1.2, s * 13.4 + 1.2, 0.1, 0.8, "#6f9a4a", "#7aa553");
-  tower(m, [0, 0], 8, T, [[0.14, 5.5, STONE], [0.5, 5.5, "#77797b"], [0.501, 3.8, STONE], [1.15, 3.8, "#77797b"], [1.151, 2.7, STONE], [1.6, 2.7, STONE], [1.601, 1.75, "#77736a"], [2.6, 1.6, "#6f6b62"], [4.4, 1.35, "#7f7a70"], [4.8, 1.05, "#7f7a70"], [4.81, 1.05, "#7f7a70"]]);
-  for (const s of [1, -1]) { limb(m, a, [s > 0 ? 0.15 : -0.1, s * 0.42, 4.8], [0, s * 0.24, 6.7], 0.17, 0.27, BRONZE); a.box(-0.15, 0.5, s * 0.42 - 0.16, s * 0.42 + 0.16, 4.75, 4.98, BRONZE); }
-  round(m, a, [[6.3, 0, 0, 0.42, 0.55], [6.9, 0, 0, 0.36, 0.44], [7.1, 0, 0, 0.32, 0.4], [7.8, 0, 0, 0.4, 0.58], [8.1, 0, 0, 0.26, 0.42], [8.18, 0, 0, 0.12, 0.13], [8.3, 0.03, 0, 0.13, 0.14], [8.35, 0.03, 0, 0.23, 0.21], [8.65, 0.03, 0, 0.24, 0.22], [8.85, 0.03, 0, 0.12, 0.11], [9.05, 0.03, 0, 0.03, 0.03]], BRONZE, 10);
-  for (const s of [1, -1]) { limb(m, a, [0.05, s * 0.86, 7.25], [0, s * 0.56, 7.98], 0.13, 0.17, BRONZE); limb(m, a, [0.45, s * 0.66, 6.95], [0.05, s * 0.86, 7.28], 0.09, 0.13, BRONZE); }
-  limb(m, a, [0.3, 0.72, 6.25], [0.75, 0.62, 7.7], 0.05, 0.04, "#6b6c68"); limb(m, a, [0.5, -0.6, 6.95], [0.95, -0.95, 7.5], 0.05, 0.05, "#6b6c68"); a.box(0.34, 0.42, -0.45, 0.45, 6.75, 7, "#b0403a");
-  // The low wall with the name, its two posts, and the ring of bollards.
-  a.box(9.4, 9.9, -5.6, 5.6, 0.1, 1.75, "#4f555a", "#8c9092"); a.panel(9.93, 1, [[-4.6, 0.75], [4.6, 0.75], [4.6, 1.3], [-4.6, 1.3]], "#a98a45"); a.box(9.9, 11.4, -6.2, 6.2, 0.1, 0.32, "#6b6e70");
-  for (const s of [1, -1]) tower(m, spot2(a, 9.65, s * 6.1), 4, T, [[0.1, 0.62, OLD], [1.75, 0.62, OLD], [1.751, 0.95, WHITE], [1.95, 0.95, WHITE], [2.4, 0.05, WHITE], [2.41, 0.05, WHITE]]);
-  for (let i = 0; i < 20; i++) { const t = (i * PI) / 10, p = spot2(a, 8.3 * cos(t), 8.3 * sin(t)); tower(m, p, 6, 0, [[0.1, 0.12, "#2f3032"], [0.85, 0.12, "#c79a2c"], [1.05, 0.06, "#c79a2c"], [1.06, 0.06, "#c79a2c"]]); }
-  for (const [u, v] of [[-10, 9], [-10, -9], [5, 11], [5, -11]]) { const p = spot2(a, u, v); tower(m, p, 8, 0, [[0.1, 0.35, "#4a6da0"], [0.6, 0.6, "#d9c27a"], [1, 0.55, "#4a6da0"], [1.1, 0.7, "#5f8a3c"], [1.8, 0.95, "#c9607c"], [2.3, 0.4, "#c9607c"], [2.31, 0.4, "#c9607c"]]); }
-  m.save("n8500444881", "Phraya Phichai Dap Hak Monument", "The spot is OpenStreetMap's. The height of about 9 m with its rock and steps, the simple figure, the paved square, the wall and the colors are estimated from the open photos PHRAYA PICHAI DAP HAK MONUMENT - panoramio.jpg, (1), (2) and FRONT VIEW, and Phraya Phichai Dap Hak Monument.jpg on Wikimedia Commons.", [], { from: [0, 0, -0.5] });
+  const m = model([17.629656, 100.097419]), T = rad(-3), a = axis(m, [0, 0], T), STONE = "#77797b";
+  a.box(-70, 19, -16.5, 16.5, -2, 0.14, "#d8d2c5"); for (const s of [1, -1]) a.box(-66, -12, s * 13.4 - 1.2, s * 13.4 + 1.2, 0.1, 0.8, "#6f9a4a", "#7aa553");
+  tower(m, [0, 0], 8, T, [[0.14, 5.5, STONE], [0.5, 5.5, STONE], [0.501, 3.8, STONE], [1.15, 3.8, STONE], [1.151, 2.7, STONE], [1.6, 2.7, STONE]]);
+  m.save("n8500444881", "Phraya Phichai Dap Hak Monument", "The spot is OpenStreetMap's. The steps, about 1.6 m high, the paved square, the hedges and the colors are estimated from the open photos PHRAYA PICHAI DAP HAK MONUMENT - panoramio.jpg, (1), (2) and FRONT VIEW on Wikimedia Commons. The statue on the steps is a modern work, so it is left out.", [], { from: [0, 0, -0.5] });
 }
 
-// The long white hall behind the monument, with its red roofs and pointed gables.
+// The long white hall behind the monument, as plain wings with red roofs.
 {
-  const m = model([17.629695, 100.09627]), T = rad(-3), a = axis(m, [0, 0], T), TILE = "#a35a48", TRIM = "#e9e6de", GLASS = "#5f6b72";
+  const m = model([17.629695, 100.09627]), T = rad(-3), a = axis(m, [0, 0], T), TILE = "#a35a48";
   /** A wing from `u0` to `u1` along its own axis, two floors high. */
-  const wing = (b, u0, u1, w, eave, ridge) => { b.box(u0, u1, -w, w, -2, eave + 0.4, WHITE); b.prism([[-w - 1.6, eave], [w + 1.6, eave], [0, ridge]], u0 - 0.8, u1 + 0.8, TILE, WHITE); for (const s of [1, -1]) { for (const z of [1.2, 4.8]) for (let u = u0 + 2.4; u < u1 - 1.5; u += 3.8) b.window(u, s * (w + 0.04), s, 1.25, z, z + 1.9, GLASS); b.box(u0, u1, s * w - 0.25, s * w + 0.25, 3.7, 4.1, SHADE); } };
-  /** A white gable with a pointed frame that stands out from a long roof. */
-  const front = (b, u, v, w, eave, ridge, deep) => { b.prism([[v - w, eave], [v + w, eave], [v, ridge]], u - deep, u, TILE, WHITE); for (const s of [1, -1]) { const q = [[v + s * (w + 0.5), eave - 0.3], [v, ridge + 0.5], [v, ridge - 0.7], [v + s * (w - 0.7), eave - 0.3]]; b.prism(s > 0 ? q : q.reverse(), u - 0.3, u + 0.35, TRIM); } };
-  const e = axis(m, spot2(a, 36, 0), T + PI / 2); wing(e, -37.5, 37.5, 8.5, 7.8, 13.4); for (const s of [1, -1]) { wing(axis(m, spot2(a, 0, s * 29.5), T), -46, 27.5, 7, 7.8, 12.4); front(a, 47.2, s * 29, 4.2, 7.6, 12.6, 9); } wing(axis(m, spot2(a, -39, 0), T + PI / 2), -22, 22, 7, 7.8, 12.4);
-  a.box(44, 52, -5.4, 5.4, -2, 3.8, WHITE, SHADE); for (const s of [1, -1]) for (const v of [2, 4.9]) a.box(51.1, 51.9, s * v - 0.4, s * v + 0.4, 3.8, 7.6, WHITE); front(a, 52.4, 0, 6.6, 7.4, 14.2, 14); a.panel(52.45, 1, [[-3.4, 8.1], [3.4, 8.1], [0, 12]], "#b9bfc4"); a.panel(52.05, 1, [[-1.8, 0.4], [1.8, 0.4], [1.8, 3], [-1.8, 3]], GLASS); a.panel(44.55, 1, [[-3.6, 4.2], [3.6, 4.2], [3.6, 6.8], [-3.6, 6.8]], GLASS);
-  for (let i = 0; i < 5; i++) a.box(52 + i * 0.6, 52.6 + i * 0.6, -4, 4, -2, 1.2 - i * 0.24, SHADE);
-  m.save("w1254653557", "Hall behind the monument", "The outline is OpenStreetMap's. The long front with its red roof and white gables, the height of about 14 m and the colors are estimated from the open photos PHRAYA PICHAI DAP HAK MONUMENT - panoramio.jpg and FRONT VIEW on Wikimedia Commons. The wings and the yard behind the front are a guess.");
+  const wing = (b, u0, u1, w, eave, ridge) => { b.box(u0, u1, -w, w, -2, eave + 0.4, WHITE); b.prism([[-w - 1.6, eave], [w + 1.6, eave], [0, ridge]], u0 - 0.8, u1 + 0.8, TILE, WHITE); };
+  wing(axis(m, spot2(a, 36, 0), T + PI / 2), -37.5, 37.5, 8.5, 7.8, 13.4); for (const s of [1, -1]) wing(axis(m, spot2(a, 0, s * 29.5), T), -46, 27.5, 7, 7.8, 12.4); wing(axis(m, spot2(a, -39, 0), T + PI / 2), -22, 22, 7, 7.8, 12.4);
+  a.box(44, 52, -5.4, 5.4, -2, 7.4, WHITE); a.prism([[-6.6, 7.4], [6.6, 7.4], [0, 14.2]], 38, 52.4, TILE, WHITE);
+  m.save("w1254653557", "Hall behind the monument", "The outline is OpenStreetMap's. The long front with its red roof, the height of about 14 m and the colors are estimated from the open photos PHRAYA PICHAI DAP HAK MONUMENT - panoramio.jpg and FRONT VIEW on Wikimedia Commons. The wings and the yard behind the front are a guess. No page was found that says how old it is, so it counts as modern and is only a plain shape.");
 }
 
 // Wat Phra Borommathat Thung Yang: the old chedi with its golden bell on three square terraces, the great hall, the ordination hall and the bell tower.
@@ -190,15 +179,10 @@ const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring =
   m.save("w1521913010", "Wat Phra Thaen Sila At", "The hall's outline is OpenStreetMap's. The height of about 15 m, the roofs, the three doorways, the two chedis, the shrine and the colors are estimated from the open photos Laplae - Wat Phra Thaen Si La At (2026), numbers 01, 02, 04 and 34, and วัดพระแท่น 01.jpg on Wikimedia Commons. In 2026 the roof was under repair, so its tiles follow the older photo. The shrine's spot is a guess.", ["w1539035934"], { from: [0, 0, -0.5] });
 }
 
-// Wat Tha Thanon: the tall white ordination hall, and the hall of the Buddha Luang Pho Phet with its round pink roof.
+// Wat Tha Thanon: the plain shape of the tall white ordination hall, and the hall of the Buddha Luang Pho Phet with its round pink roof.
 {
   const m = model([17.61948, 100.09862]), T = rad(-11.4), a = axis(m, [0, 0], T), TILE = "#8d4a35", CREAM = "#efe6cf", PINK = "#c4596a";
-  a.box(-19, 26, -11.5, 11.5, -2, 0.12, "#b9836b"); a.box(-15, 15, -7.4, 7.4, -2, 0.6, WHITE, SHADE); a.box(-14.2, 14.2, -6.4, 6.4, 0.6, 1.6, WHITE, SHADE); a.box(-12.6, 9, -4.9, 4.9, 1.6, 9.6, WHITE);
-  a.roof({ u0: -14, u1: 14, w: 6.9, ridge: 14.3, eave: 7.3, tile: TILE, trim: GOLD }); a.roof({ u0: -10.5, u1: 10.5, w: 6.2, ridge: 15.4, eave: 8.9, tile: TILE, trim: GOLD }); a.roof({ u0: -7, u1: 7, w: 5.6, ridge: 16.5, eave: 10.4, tile: TILE, trim: GOLD });
-  for (const d of [1, -1]) { a.gable(d * 13.2, d, 6.6, 14.3, 7.3, DEEP); a.box(Math.min(d * 12.9, d * 13.3), Math.max(d * 12.9, d * 13.3), -5.4, 5.4, 7.6, 8.3, BRIGHT); for (const v of [-4.9, -2.3, 2.3, 4.9]) tower(m, spot2(a, d * 13, v), 8, 0, [[1.6, 0.42, WHITE], [6.9, 0.36, GOLD], [7.7, 0.5, GOLD], [7.71, 0.5, GOLD]]); }
-  a.panel(9.05, 1, [[-1.1, 1.6], [1.1, 1.6], [1.1, 4.6], [0, 7.6], [-1.1, 4.6]], GOLD); a.panel(9.1, 1, [[-0.65, 1.6], [0.65, 1.6], [0.65, 4.2], [-0.65, 4.2]], "#5a2f26"); for (const v of [-3.3, 3.3]) a.panel(9.05, 1, [[v - 0.7, 2.6], [v + 0.7, 2.6], [v + 0.7, 4.8], [v, 6.4], [v - 0.7, 4.8]], GOLD);
-  for (const s of [1, -1]) for (let i = 0; i < 7; i++) { const u = -11 + i * 3.1; a.box(u - 1.65, u - 1.35, s * 5.8 - 0.3, s * 5.8 + 0.3, 1.6, 8, WHITE, GOLD); const q = (g, l, h, t) => { const c = [[u + g, l], [u - g, l], [u - g, h], [u, t], [u + g, h]].map(([x, z]) => a.at(x, s * (g > 0.6 ? 4.94 : 4.98), z)); m.face(s > 0 ? c : c.reverse(), g > 0.6 ? GOLD : "#5a2f26"); }; q(0.75, 2.6, 5, 6.7); q(0.42, 2.9, 4.9, 5.4); }
-  for (let i = 0; i < 6; i++) a.box(14.2 + i * 0.5, 14.7 + i * 0.5, -2.6, 2.6, -2, 1.4 - i * 0.24, SHADE, WHITE); for (const s of [1, -1]) { a.box(14.2, 17.4, s * 3 - 0.35, s * 3 + 0.35, -2, 1.7, WHITE); a.box(16.4, 18, s * 3.4 - 0.8, s * 3.4 + 0.8, -2, 1.5, WHITE); round(m, axis(m, spot2(a, 17.1, s * 3.4), T), [[1.5, 0, 0, 0.65, 0.4], [2.2, 0, 0, 0.5, 0.36], [2.7, 0.25, 0, 0.35, 0.3], [3.3, 0.35, 0, 0.38, 0.32], [3.8, 0.2, 0, 0.12, 0.12]], BRIGHT, 8); }
+  a.box(-19, 26, -11.5, 11.5, -2, 0.12, "#b9836b"); a.box(-15, 15, -7.4, 7.4, -2, 1.6, WHITE, SHADE); a.box(-12.6, 12.6, -4.9, 4.9, 1.6, 9.6, WHITE); a.prism([[-6.9, 7.3], [6.9, 7.3], [0, 16.5]], -14, 14, TILE, WHITE);
   // The hall of Luang Pho Phet looks toward the square on its south side.
   {
     const c = m.spot([17.619792, 100.098813]), b = axis(m, c, rad(-5.8)), f = axis(m, c, rad(-95.8));
@@ -206,27 +190,15 @@ const limb = (m, a, [u0, v0, z0], [u1, v1, z1], r0, r1, color) => { const ring =
     const arc = Array.from({ length: 11 }, (_, i) => [6.9 * cos((i * PI) / 10), 5.1 + 3.1 * sin((i * PI) / 10) ** 0.8]); b.prism(arc, -8.2, 8.2, PINK, CREAM); for (let u = -7.8; u <= 7.9; u += 0.78) tower(m, spot2(b, u, 0), 4, 0, [[8.1, 0.34, BRIGHT], [8.5, 0.34, GOLD], [8.95, 0.04, GOLD], [8.96, 0.04, GOLD]]); for (const s of [1, -1]) b.box(-8.3, 8.3, s * 6.9 - 0.2, s * 6.9 + 0.2, 4.9, 5.25, BRIGHT);
     for (const v of [-5, 0, 5]) { const half = Array.from({ length: 9 }, (_, i) => [v + 1.55 * cos((i * PI) / 8), 3.4 + 1.2 * sin((i * PI) / 8)]); f.box(5.6, 5.75, v - 1.7, v + 1.7, 0.9, 3.4, BRIGHT); f.prism(half, 5.6, 5.8, BRIGHT, "#b8472f"); f.panel(5.8, 1, [[v - 1.35, v ? 1.3 : 0.5], [v + 1.35, v ? 1.3 : 0.5], [v + 1.35, 3.3], [v - 1.35, 3.3]], v ? "#8fa39c" : DARK); }
   }
-  m.save("w532181974", "Wat Tha Thanon", "The ordination hall's outline is OpenStreetMap's, and the hall of Luang Pho Phet has one from Overture. The heights, about 16 m and 9 m, the roofs, columns, lions and colors are estimated from the open photos Temple Wat Tha Thanon.jpg, Wat Tha Thanon.jpg and THA THANON TEMPLE - UTTARADIT - panoramio, numbers 7, 9 and 11, on Wikimedia Commons. Which way the halls look is worked out from those photos. OpenStreetMap marks the paved square in front as a building, and the photos show it is open.", ["w1022766903"], { from: [0, 0, -0.5] });
+  m.save("w532181974", "Wat Tha Thanon", "The ordination hall's outline is OpenStreetMap's, and the hall of Luang Pho Phet has one from Overture. The heights, about 16 m and 9 m, the roofs and the colors are estimated from the open photos Temple Wat Tha Thanon.jpg, Wat Tha Thanon.jpg and THA THANON TEMPLE - UTTARADIT - panoramio, numbers 7, 9 and 11, on Wikimedia Commons. Which way the halls look is worked out from those photos. OpenStreetMap marks the paved square in front as a building, and the photos show it is open. The hall of Luang Pho Phet is from 1930. No page was found that says how old the ordination hall is, so it counts as modern and is only a plain shape.", ["w1022766903"], { from: [0, 0, -0.5] });
 }
 
-// The city gate of Laplae: a yellow gate over the road, with a round crest and two small towers.
+// The city gate of Laplae, as a plain shape: a beam over the road, with a round crest and two small towers.
 {
-  const m = model([17.651415, 100.04443]), T = rad(-15), a = axis(m, [0, 0], T), SAND = "#d3b874", PALE = "#dcc68c", WORN = "#b89c5c", ROOF = "#a34a3c";
-  a.box(-1.4, 1.4, -8, 8, 5.7, 7.7, SAND, WORN); a.box(-1.7, 1.7, -8, 8, 7.2, 7.7, PALE, WORN); a.box(-1.55, 1.55, -8, 8, 5.7, 5.95, WORN);
-  for (const d of [1, -1]) {
-    for (let v = -6.9; v < 7; v += 0.92) a.panel(d * 1.43, d, [[v - 0.16, 6.35], [v + 0.16, 6.35], [v + 0.16, 6.67], [v - 0.16, 6.67]], "#4b4030");
-    a.box(d * 1.4 - 0.12, d * 1.4 + 0.12, -8, -4.7, 7.7, 8.35, PALE); a.box(d * 1.4 - 0.12, d * 1.4 + 0.12, 4.7, 8, 7.7, 8.35, PALE);
-    for (const s of [1, -1]) { const q = [[s * 7.8, 5.7], [s * 7.8, 4.1], [s * 7.3, 4.3], [s * 7, 5.2], [s * 5.7, 5.4], [s * 5.7, 5.7]].map(([v, z]) => a.at(d * 1.45, v, z)); m.face((d > 0) === (s > 0) ? q.reverse() : q, WORN); m.face([...q].reverse(), WORN); }
-    a.panel(d * 0.95, d, [[-3.6, 8.3], [3.6, 8.3], [3.6, 9.1], [-3.6, 9.1]], WORN); { const c = Array.from({ length: 14 }, (_, i) => [0.72 * cos((i * PI) / 7), 11.9 + 0.72 * sin((i * PI) / 7)]); a.panel(d * 0.8, d, c, WORN); a.panel(d * 0.83, d, c.map(([v, z]) => [v * 0.72, 11.9 + (z - 11.9) * 0.72]), PALE); }
-  }
-  a.box(-0.9, 0.9, -4.6, 4.6, 7.7, 9.9, SAND, WORN); a.prism([[-5.6, 9.9], [5.6, 9.9], [5.7, 10.5], [4.6, 10.2], [2.5, 10.4], [-2.5, 10.4], [-4.6, 10.2], [-5.7, 10.5]], -1.1, 1.1, WORN); a.box(-0.8, 0.8, -2.4, 2.4, 10.3, 10.9, SAND, WORN);
-  { const crest = (k, z) => [[-2.5 * k, 10.9], [2.5 * k, 10.9], [2.4 * k, 11.9], [1.9 * k, 12.8], [1.1 * k, 13.5], [0, z], [-1.1 * k, 13.5], [-1.9 * k, 12.8], [-2.4 * k, 11.9]]; a.prism(crest(1, 14.2), -0.55, 0.55, WORN); a.prism(crest(0.8, 13.4).map(([v, z]) => [v, 10.9 + (z - 10.9) * 0.88]), -0.75, 0.75, PALE); }
-  for (const s of [1, -1]) {
-    const c = spot2(a, 0, s * 9.9), lo = Math.min(s * 7.75, s * 12.05), hi = Math.max(s * 7.75, s * 12.05); a.box(-2.2, 2.2, lo - 0.2, hi + 0.2, -2, 0.9, WORN); a.box(-2, 2, lo, hi, 0.9, 7.2, SAND); a.box(-2.25, 2.25, lo - 0.25, hi + 0.25, 7.2, 7.7, PALE); 
-    for (const t of [1, -1]) { a.box(t * 2.1 - 0.1, t * 2.1 + 0.1, lo, hi, 7.7, 8.35, PALE); a.box(-2.1, 2.1, s * 9.9 + t * 2.1 - 0.1, s * 9.9 + t * 2.1 + 0.1, 7.7, 8.35, PALE); a.panel(t * 2.03, t, [[s * 9.9 - 0.95, 1.6], [s * 9.9 + 0.95, 1.6], [s * 9.9 + 0.95, 4.6], [s * 9.9, 5.6], [s * 9.9 - 0.95, 4.6]], WORN); a.panel(t * 2.06, t, [[s * 9.9 - 0.55, 1.6], [s * 9.9 + 0.55, 1.6], [s * 9.9 + 0.55, 4], [s * 9.9, 4.6], [s * 9.9 - 0.55, 4]], "#5b3b2c"); for (const w of [1, -1]) a.box(t * 1.05 - 0.17, t * 1.05 + 0.17, s * 9.9 + w * 1.05 - 0.17, s * 9.9 + w * 1.05 + 0.17, 7.7, 9.9, WORN); }
-    tower(m, c, 4, T, [[9.7, sq(1.5), WORN], [10.1, sq(1.95), PALE], [10.4, sq(1.95), WORN], [10.41, sq(1.25), SAND], [11, sq(1.25), WORN], [11.01, sq(1.55), WORN], [11.2, sq(1.35), ROOF], [12, sq(0.75), ROOF], [12.9, sq(0.3), ROOF], [12.91, sq(0.3), PALE], [13.1, sq(0.22), PALE], [13.11, sq(0.28), PALE], [13.6, sq(0.22), PALE], [14, 0.03, PALE], [14.01, 0.03, PALE]]);
-  }
-  m.save("n9450495778", "Laplae City Gate", "The spot is OpenStreetMap's, moved a few meters onto the middle of the road. The width of about 24 m, the height of about 14 m, the crest, towers and colors are estimated from the open photos Laplae city gate another side.jpg, เมืองลับแล.JPG, ประตูเมืองลับแล.jpg and Laplae 01.JPG on Wikimedia Commons. The letters are left out.");
+  const m = model([17.651415, 100.04443]), T = rad(-15), a = axis(m, [0, 0], T), SAND = "#d3b874";
+  a.box(-1.4, 1.4, -8, 8, 5.7, 7.7, SAND); a.box(-0.9, 0.9, -4.6, 4.6, 7.7, 10.4, SAND); a.prism([[-2.5, 10.4], [2.5, 10.4], [2.4, 11.9], [1.1, 13.5], [0, 14], [-1.1, 13.5], [-2.4, 11.9]], -0.6, 0.6, SAND);
+  for (const s of [1, -1]) { a.box(-2, 2, Math.min(s * 7.75, s * 12.05), Math.max(s * 7.75, s * 12.05), -2, 7.7, SAND); tower(m, spot2(a, 0, s * 9.9), 4, T, [[7.7, sq(1.4), SAND], [11, sq(1.4), SAND], [11.01, sq(1.6), "#a34a3c"], [14, 0.03, "#a34a3c"], [14.01, 0.03, "#a34a3c"]]); }
+  m.save("n9450495778", "Laplae City Gate", "The spot is OpenStreetMap's, moved a few meters onto the middle of the road. The width of about 24 m, the height of about 14 m and the colors are estimated from the open photos Laplae city gate another side.jpg, เมืองลับแล.JPG, ประตูเมืองลับแล.jpg and Laplae 01.JPG on Wikimedia Commons. No page was found that says how old it is, so it counts as modern and is only a plain shape.");
 }
 
 // The map's own trees also stand on the paved squares and in the temple yards. Take those away.
