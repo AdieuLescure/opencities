@@ -184,7 +184,10 @@ export function orsay() {
     const edge = nave.filter((_, i) => i !== 7 && i !== 8 && i !== 9 && i !== 10).map(([y, z]) => [turn * (-6.3 - y), z]), big = [...edge, [0, 35.2]].sort((a, b) => b[0] - a[0]), inner = big.map(([u, z]) => [u * 0.84, 24.9 + (z - 24.9) * 0.86]);
     k.slab(STONE, f, [[-20.6, 24], [20.6, 24], ...big.map(([u, z]) => [u, z + 0.45])], -0.4, 0.8); k.slab(GABLE, f, [[inner.at(-1)[0], 25.6], [inner[0][0], 25.6], ...inner.filter(([, z]) => z > 25.7)], 0.8, 0.86);
     for (let i = 1; i < 14; i++) { const u = -15 + (30 * i) / 14, a = inner.findIndex(([q]) => q <= u), [p, q] = [inner[max(0, a - 1)], inner[max(1, a)]], z = p[1] + ((q[1] - p[1]) * (u - p[0])) / (q[0] - p[0] || 1); k.pane(IRON, f, u - 0.07, u + 0.07, 25.6, z, 0.92); }
-    k.pane(IRON, f, -14.5, 14.5, 28.4, 28.6, 0.93); k.pane(WALL, f, -20.6, 20.6, 0, 24, 0.6); k.block(STONE, f, -1.5, 1.5, 35, 36, -0.4, 1.2); lump(STONE, f, 0, 35.9, 0.9, 1.2, 1.3); lump(STONE, { at: (u, y, d) => f.at(-u, y, 0.4 - d) }, 0, 35.9, 0.4, 1.2, 1.3);
+    {
+      // One bar across, from edge to edge of the glass.
+      const ends = inner.slice(1).flatMap((q, i) => { const p = inner[i]; return (p[1] - 28.6) * (q[1] - 28.6) < 0 ? [p[0] + ((q[0] - p[0]) * (28.6 - p[1])) / (q[1] - p[1])] : []; }); k.pane(IRON, f, Math.min(...ends), Math.max(...ends), 28.4, 28.6, 0.93);
+    } k.pane(WALL, f, -20.6, 20.6, 0, 24, 0.6); k.block(STONE, f, -1.5, 1.5, 35, 36, -0.4, 1.2); lump(STONE, f, 0, 35.9, 0.9, 1.2, 1.3); lump(STONE, { at: (u, y, d) => f.at(-u, y, 0.4 - d) }, 0, 35.9, 0.4, 1.2, 1.3);
   }
 
   // ---- The former hotel. Its rows of windows run around the west end and along the Rue de Lille.
@@ -239,7 +242,7 @@ export function orsay() {
   slope(SLATE, cut(-88, 0.9, 22.2), cut(85, 0.9, 22.2), cut(85, 2.4, 24.9), cut(-86.2, 2.4, 24.9)); slope(ROOF, cut(-86.2, 2.4, 24.9), cut(85, 2.4, 24.9), Z(85, -27.6, 26.5), Z(-76, -27.6, 26.7)); slope(ROOF, Z(-76, -27.6, 26.7), Z(85, -27.6, 26.5), Z(85, -26.4, 25), Z(-76, -26.4, 25));
   for (const f of [east(-74.4, -6.6), west(-58.2, -6.6)]) { k.pane(WALL, f, -15.4, 15.4, 9.8, 25.4, 0); for (const u of spread(-14, 14, 6)) for (const y of [12, 16.4, 20.6]) k.pane(choose(), f, u - 0.7, u + 0.7, y, y + 2.4, 0.05); } k.pane(WALL, south(-66.5, 8.4), -8.2, 8.2, 9.8, 25.6, 0); k.pane(WALL, north(-66.5, -21.6), -8.2, 8.2, 9.8, 23.4, 0); k.pane(WALL, north(-66.5, -26.4), -9, 9, 23.2, 25.6, 0); slope(ROOF, Z(-75, -22, 10.3), Z(-58, -22, 10.3), Z(-58, 9, 10.3), Z(-75, 9, 10.3)); slope(ROOF, Z(-75, -27, 23.3), Z(-58, -27, 23.3), Z(-58, -21.6, 23.3), Z(-75, -21.6, 23.3));
   // The east end, which the neighbors mostly hide.
-  { const f = east(85, 0); k.pane(WALL, f, -34.9, 38.9, 0, 20.4, 0); k.pane(WALL, f, -34.9, -26.4, 20.4, 25, 0); k.slab(WALL, f, [[-33.9, 22], [-26.4, 22], [-26.4, 25], [-27.6, 26.5], [-32.6, 24.9]], -0.4, 0.02); roofPlane(ROOF, 82, 85, [15, 20.4], [-27, 20.4]); }
+  { const f = east(85, 0); k.pane(WALL, f, -34.9, 38.9, 0, 20.4, 0); k.pane(WALL, f, -34.9, -26.4, 20.4, 25, 0); k.slab(WALL, f, [[-33.9, 22], [-26.4, 22], [-26.4, 25], [-27.6, 26.5], [-32.6, 24.9]], -0.4, 0.02); roofPlane(ROOF, 82, 85, [15, 20.4], [-27, 20.4]); k.pane(WALL, north(83.5, -26.4), -1.6, 1.6, 20.3, 25, 0); }
   // The entrance hall on the square is recent, so it is only a plain glass block under a flat roof.
   { const p = box(-102.6, -88.4, -25.9, 10.1); s.skin(TALL, [lift(p, 0), lift(p, 4.8)], { cap: false }); k.ledge(IRON, p, [[0, 4.7], [0.6, 4.8], [0.6, 5.2], [0, 5.3]]); s.skin(CANOPY, [lift(p, 5.2), lift(box(-98, -92, -21, 5.5), 6)]); }
 
