@@ -95,17 +95,25 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
 
   // Roads are split where they cross, and often enough to bend.
   const rules = crossed.map(([over, under, u, v]) => { const c = { need: CLEAR }; over.cuts.push([u, c, "hi"]); under.cuts.push([v, c, "lo"]); return c; });
+  const own = seen?.own;
   for (const l of lines) {
     l.path = [l.points[0]];
     // A model of a small arched bridge knows the height of every step, so the road follows its curve. Otherwise people would walk on a flat plank under the arch.
-    const bent = (l.arched = Boolean(l.bridge && seen?.exact && l.segs.reduce((sum, s) => sum + Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y), 0) < SMALL));
+    const middle = (s) => own((s.a.x + s.b.x) / 2, (s.a.y + s.b.y) / 2) != null;
+    l.arched = Boolean(l.bridge && own && l.segs.some(middle) && l.segs.reduce((sum, s) => sum + Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y), 0) < SMALL);
     l.segs.forEach((s, i) => {
       const long = Math.hypot(s.b.x - s.a.x, s.b.y - s.a.y);
       let u0 = 0;
-      const go = (u1, end) => { for (let n = Math.max(1, Math.ceil(((u1 - u0) * long) / (bent && seen((s.a.x + s.b.x) / 2, (s.a.y + s.b.y) / 2) != null ? BEND : STEP))), k = 1; k <= n; k++) { const u = u0 + ((u1 - u0) * k) / n, v = k === n && end !== undefined ? end : vert(s.a.x + (s.b.x - s.a.x) * u, s.a.y + (s.b.y - s.a.y) * u); link(l.path.at(-1), v, l); l.path.push(v); } u0 = u1; return l.path.at(-1); };
+      const go = (u1, end) => { for (let n = Math.max(1, Math.ceil(((u1 - u0) * long) / (l.arched && middle(s) ? BEND : STEP))), k = 1; k <= n; k++) { const u = u0 + ((u1 - u0) * k) / n, v = k === n && end !== undefined ? end : vert(s.a.x + (s.b.x - s.a.x) * u, s.a.y + (s.b.y - s.a.y) * u); link(l.path.at(-1), v, l); l.path.push(v); } u0 = u1; return l.path.at(-1); };
       for (const [u, c, side] of s.cuts.sort((a, b) => a[0] - b[0])) c[side] = go(u);
       go(1, l.points[i + 1]);
     });
+  }
+  // The map can start such a bridge where the water does, already high up. Where nothing leads up to it, the path goes on over the model's own ends, so people can step onto it.
+  for (const l of lines) if (l.arched) for (const side of [0, 1]) {
+    const [end, before] = side ? [l.path.at(-1), l.path.at(-2)] : l.path;
+    if (V[end].out.length > 1) continue;
+    for (const [x, y] of own.past([V[end].x, V[end].y], [V[before].x, V[before].y])) { const v = vert(x, y); if (side) { link(l.path.at(-1), v, l); l.path.push(v); } else { link(v, l.path[0], l); l.path.unshift(v); } }
   }
   const N = V.length, here = V.map(() => []);
   for (const l of lines) for (const v of new Set(l.path)) here[v].push(l);

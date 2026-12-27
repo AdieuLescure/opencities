@@ -16,3 +16,5 @@ npm run new -- "Cambridge, England" --at "52.2010,0.1250" --reach 5000 --most 44
 ```
 
 Then set `osm` in `place.json` back to `relation/295355` and run `npm run border -- places/gb/cambridge`.
+
+Don't use `npm run roads` here. It leaves out the footbridges, which `npm run new` draws.

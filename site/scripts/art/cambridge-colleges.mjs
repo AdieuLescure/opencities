@@ -9,6 +9,13 @@ const NOTES = "Heights, roofs, chimneys and dormers are from the Environment Age
 const college = (o) => ({ notes: NOTES, ...o });
 
 const { PI, cos, sin } = Math, moved = (f, e) => ({ ...f, at: (s, y, o = 0) => f.at(s, y, o + e), plan: (s, o = 0) => f.plan(s, o + e) });
+/** An open doorway as wide as a short wall, dark inside, in a shallow porch of brick. `left`, `right` and `over` are how far the porch goes on around it. */
+function doorway(d, f, high, left, right, over = 0.5) {
+  d.k.pane("stone #23201d", f, 0, f.long, 0, high, 0.2);
+  for (const [a, b, y0, y1] of [[-left, 0, -1, high + over], [f.long, f.long + right, -1, high + over], [0, f.long, high, high + over]]) d.k.block(C.red, f, a, b, y0, y1, 0, 0.4);
+  for (const [a, b, y0, y1] of [[-0.18, 0, 0, high + 0.18], [f.long, f.long + 0.18, 0, high + 0.18], [0, f.long, high, high + 0.18]]) d.k.block(C.trim, f, a, b, y0, y1, 0.4, 0.46);
+  d.k.block(C.trim, f, -left - 0.05, f.long + right + 0.05, high + over, high + over + 0.16, 0, 0.48);
+}
 /** The fountain in Great Court: an eight-sided pavilion of strapwork over its steps and basin. */
 function fountain(d, c) {
   for (const [r, z] of [[4.2, 0.2], [3.7, 0.4], [3.2, 0.6]]) lathe(d, C.worn, c, 8, [[r, -0.5], [r, z]]); lathe(d, C.trim, c, 8, [[2.4, 0.5], [2.4, 1.4], [2.2, 1.4], [2.2, 1.1]]);
@@ -93,7 +100,9 @@ const LIST = {
     } }),
   queens: college({ building: "w148215563", name: "Queens' College", parts: [
     [red, ["w148215563", "w148215564", "w148215565", "w148215562", "w148215550", "w148215567"]], [{ ...chapel, ...RED }, ["w148215571"]], [red, ["w148215548", "w148215552"]]],
-    draw(d, at) { gatehouse(d, at(-595.6, 153.7), { faces: 14, w: 9, l: 8, top: 14.8, r: 1.35, up: 2.6, arch: 3, high: 5, m: C.red }); lantern(d, at(-607, 172.6), 0.8, 13, 19); } }),
+    // The map has a covered way from the Mathematical Bridge through the range by the river.
+    ways: [[2, 2.7, [-674.6, 138.75], [-664.5, 143.8]]],
+    draw(d, at) { doorway(d, side([-673.8, 140], [-673, 138.7]), 2.6, 0.4, 1.7, 0.95); doorway(d, side([-665.3, 142.6], [-666.1, 143.8]), 2.6, 1.4, 0.4); gatehouse(d, at(-595.6, 153.7), { faces: 14, w: 9, l: 8, top: 14.8, r: 1.35, up: 2.6, arch: 3, high: 5, m: C.red }); lantern(d, at(-607, 172.6), 0.8, 13, 19); } }),
   clare: college({ building: "w139308031", name: "Clare College", parts: [
     ...[["w139308031", "w139308035"], ["w139308032"], ["w139308028"]].map((ids) => [{ ...jacobean, top: "cornice", balustrade: true }, ids]), [classic, ["w139308033"]]],
     draw(d, at) { lantern(d, at(-642.3, 478.5), 2.6, 14, 21, { m: C.cream, base: 0.3 }); const t = tower(d, { at: at(-640.4, 456), turn: 12 * rad, w: 9, l: 9.6, z0: -1.5, z1: 15, m: C.cream, arch: { w: 3, h: 5, y: 0, rise: 1.5 }, top: "parapet", lines: [6.2, 10.8], stages: [{ y: 7, w: 1.5, h: 2.6, lights: 2, kind: "square", n: 3 }, { y: 11.4, w: 1.5, h: 2.4, lights: 2, kind: "square", n: 3 }] }); for (const f of [t.walls[0], t.walls[2]]) for (const u of [1.2, 2.6, f.long - 2.6, f.long - 1.2]) d.column(f, u, 0.45, 0.2, 6, 0.3, { cap: "plain", m: C.trim }); } }),

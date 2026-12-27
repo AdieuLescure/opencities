@@ -179,6 +179,11 @@ test("a path over a small arched bridge follows the curve of its model, and not 
   const made = layOut(levels(ways, { to, seen }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true });
   assert.deepEqual(Object.entries(made.deckPaths).map(([i, kind]) => [made.decks[i].length > 10, kind]), [[true, "model"]]);
   assert.equal(layOut(levels(ways, { to }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).deckPaths, undefined);
+  // When the map calls only the part over the water a bridge, and nothing leads up to it, the path still starts on the ground, where people can step onto it.
+  for (const middle of [[[-8, 0], [8, 0]], [[8, 0], [-8, 0]]]) {
+    const [[, ...deck]] = layOut(levels([way(middle, { bridge: "yes", layer: "1" })], { to, seen }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).decks;
+    for (const i of [0, deck.length - 3]) assert.ok(Math.abs(Math.abs(deck[i]) - 30) <= 1 && deck[i + 2] / 2 < 0.4, `${deck}`);
+  }
 });
 
 test("trees that fill a park evenly stay off a model's low terrace", () => {

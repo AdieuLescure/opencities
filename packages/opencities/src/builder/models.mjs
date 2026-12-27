@@ -34,12 +34,17 @@ const onLines = (models, p, found) => {
       return best;
     };
     const ends = road.ends.map((q) => nearest(...flat(q)).at);
-    return { nearest, most: road.width / 2, from: Math.min(...ends), to: Math.max(...ends) };
+    return { nearest, line, most: road.width / 2, from: Math.min(...ends), to: Math.max(...ends) };
   });
   return lines.length ? (x, y) => { for (const l of lines) { const n = l.nearest(x, y, l.most); if (n) return found(n, l); } } : undefined;
 };
-/** Measured road heights that models of bridges bring along, for `levels`: the height at a point, or undefined away from those bridges. They are `exact`, unlike a scan, which can see a lamp or a sign. */
-export const heightsAlong = (models, p) => { const at = onLines(models, p, (n) => n.up); return at && Object.assign(at, { exact: true }); };
+/** Measured road heights that models of bridges bring along, for `levels`: the height at a point, or undefined away from those bridges. They are the bridges' `own`, and exact, unlike a scan, which can see a lamp or a sign. */
+export const heightsAlong = (models, p) => {
+  const at = onLines(models, p, (n) => n.up), spot = onLines(models, p, (n, l) => ({ s: n.at, line: l.line }));
+  // A map often calls only the part over the water a bridge. `past` gives the rest of the model's line beyond that part's end, away from the point `before` it.
+  const past = (end, before) => { const a = spot(...end), b = spot(...before); if (!a || a.line !== b?.line) return []; const way = Math.sign(a.s - b.s), rest = a.line.filter((q) => (q[3] - a.s) * way > 0.5); return (way < 0 ? rest.reverse() : rest).map(([x, y]) => [x, y]); };
+  return at && Object.assign(at, { own: at, past });
+};
 /** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. */
 export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to);
 
