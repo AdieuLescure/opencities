@@ -132,11 +132,25 @@ test("places south of the equator, across the date line and in the far north are
 test("a place with something the tiles can't hold yet is refused", async () => {
   await place("falls", [5, 5], { extra: { falls: [{}] } });
   await assert.rejects(make(["falls"], "falls"), /falls has falls/);
+  await place("model", [5, 5]);
+  const file = join(work, "places/model/squares/a/s.json");
+  writeFileSync(file, JSON.stringify({ ...json(file), m: [[0, { id: "w123" }]] }));
+  await assert.rejects(make(["model"], "model"), /model has 3D landmarks/);
+});
+
+test("a construction site travels once as a tile-local outline, not a future tower", async () => {
   await place("yard", [5, 5]);
   const file = join(work, "places/yard/squares/a/s.json");
   const model = siteModel("w123", [[0, 0], [80, 0], [80, 80], [0, 80]], () => 0);
   writeFileSync(file, JSON.stringify({ ...json(file), m: [[0, model]] }));
-  await assert.rejects(make(["yard"], "yard"), /yard has 3D landmarks/);
+  await make(["yard"], "yard");
+  const tiles = [...read("yard").values()].map(({ tile }) => tile);
+  const sites = tiles.flatMap((tile) => (tile.towns ?? []).flatMap((t) => t.sites ?? []));
+  assert.equal(sites.length, 1);
+  assert.equal(sites[0][0], "w123");
+  assert.equal(sites[0].length, 9);
+  assert.ok(sites[0].slice(1).every(Number.isFinite));
+  assert.ok(tiles.every((tile) => !JSON.stringify(tile.blocks ?? {}).includes("w123")));
 });
 
 test("the simple tiles are asked for before the full ones inside them", () => {

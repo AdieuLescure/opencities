@@ -20,6 +20,8 @@ function clearing(ring) {
   return { center, radius };
 }
 
+/** @param {string} id @param {number[][]} outline @param {(x: number, z: number) => number} level
+ * @returns {import("../engine/models.ts").Model} */
 export function siteModel(id, outline, level) {
   const ring = outline.map(([x, y]) => [x / 2, y / 2]), { center: [cx, cy], radius } = clearing(ring);
   const ground = (x, y) => level(x, -y), floor = ground(cx, cy);
@@ -78,10 +80,15 @@ export function siteModel(id, outline, level) {
       const u = a + (x - a) * j / count, v = b + (y - b) * j / count;
       return [u, v, ground(u, v) + h];
     };
+    const post = (j) => [-0.2, 2.1, 2.3].map((h) => point(at(j, h)));
+    let left = post(0);
     for (let j = 0; j < count; j++) {
+      const right = post(j + 1), prev = left;
+      left = right;
       if (i === gate && count > 2 && j === Math.floor(count / 2)) continue;
-      beam(at(j, 1), at(j + 1, 1), 0.2, 2.3, j % 2 ? "#688487" : "#587478");
-      beam(at(j, 2.2), at(j + 1, 2.2), 0.25, 0.2, "#dcd7c7");
+      // The material is double-sided. A panel and its pale stripe need no hidden end faces.
+      quad(j % 2 ? "#688487" : "#587478", prev[0], right[0], right[1], prev[1]);
+      quad("#dcd7c7", prev[1], right[1], right[2], prev[2]);
     }
   });
 
@@ -90,8 +97,9 @@ export function siteModel(id, outline, level) {
   const r = Math.min(radius, 40);
   if (r > 4) {
     // Broken concrete and earth in two uneven heaps, with a stack of steel beside them.
-    for (let i = 0; i < 36; i++) {
-      const t = angle + i * 2.4, spread = Math.sqrt(i / 36);
+    const pieces = Math.min(14, Math.ceil(r));
+    for (let i = 0; i < pieces; i++) {
+      const t = angle + i * 2.4, spread = Math.sqrt(i / pieces);
       const x = r * (0.37 + 0.24 * spread * Math.cos(t)), y = r * ((i % 2 ? 0.32 : -0.4) + 0.14 * spread * Math.sin(t));
       const [a, b] = at(x, y, 0), size = Math.min(r, 30) * (0.18 - 0.13 * spread);
       const color = ["#988875", "#c3baaa", "#90745b", "#787777", "#aba395"][i % 5];
@@ -113,20 +121,26 @@ export function siteModel(id, outline, level) {
   if (r >= 14) {
     const gold = "#e6a432", dark = "#4c575a", h = Math.round(16 + r * 0.68), tail = -r * 0.34, tip = r - 1;
     const bar = (a, b, w = 0.25, color = gold) => beam(at(...a), at(...b), w, w, color);
+    // The braces lie in the sides of the lattice. Keep the main rails solid.
+    const brace = (a, b, w = 0.25) => {
+      const axis = a[1] === b[1] ? 0 : a[0] === b[0] ? 1 : 2;
+      const edge = (p, d) => point(at(...p.map((v, i) => i === axis ? v + d : v)));
+      quad(gold, edge(a, -w / 2), edge(b, -w / 2), edge(b, w / 2), edge(a, w / 2));
+    };
     beam(at(-2, 0, 0.4), at(2, 0, 0.4), 4, 1.4, "#99978e");
     for (const d of [-1, 1]) {
       for (const x of [-1, 1]) bar([x, d, 0], [x, d, h], 0.32);
       for (let z = 0, k = 1; z < h; z += 4, k *= -1) {
         const next = Math.min(h, z + 4);
-        bar([k, d, z], [-k, d, next]);
-        bar([d, k, z], [d, -k, next]);
+        brace([k, d, z], [-k, d, next]);
+        brace([d, k, z], [d, -k, next]);
       }
       bar([tail, d * 0.8, h], [tip, d * 0.8, h], 0.36);
       const count = Math.ceil((tip - tail) / 3);
       for (let i = 0; i < count; i++) {
         const x = tail + (tip - tail) * i / count, y = tail + (tip - tail) * (i + 1) / count;
-        bar([x, d * 0.8, h], [(x + y) / 2, 0, h + 1.5], 0.2);
-        bar([(x + y) / 2, 0, h + 1.5], [y, d * 0.8, h], 0.2);
+        brace([x, d * 0.8, h], [(x + y) / 2, 0, h + 1.5], 0.2);
+        brace([(x + y) / 2, 0, h + 1.5], [y, d * 0.8, h], 0.2);
       }
       bar([d, 0, h], [0, 0, h + 6], 0.35);
     }
@@ -140,5 +154,5 @@ export function siteModel(id, outline, level) {
     bar([0, 0, h + 6], [0, 0, h + 6.6], 0.5, beacon);
     bar([tip, 0, h + 1.4], [tip, 0, h + 1.9], 0.45, beacon);
   }
-  return { id, open: true, hollow: true, foot: Math.round(floor * 10), corners, faces: [...faces.values()] };
+  return { id, site: outline, open: true, hollow: true, foot: Math.round(floor * 10), corners, faces: [...faces.values()] };
 }

@@ -8,7 +8,6 @@ import { overpass, RECENT } from "./net.mjs";
 import { siteModel } from "./site-model.mjs";
 
 const filters = ['way["building"="construction"]', 'way["landuse"="construction"]'];
-const MOST = 24;
 const read = (folder, file) => JSON.parse(readFileSync(join(folder, file), "utf8"));
 
 export async function refreshSites(folder, say, extract) {
@@ -61,8 +60,19 @@ function overlaps(r, s) {
 /** Recheck when preparing a map: a new landmark or a corrected building can arrive between two site surveys. */
 export function vacant(place, scene, candidates) {
   if (!candidates.length) return [];
-  const used = new Set([...(place.completed ?? []), ...(place.unfinished ?? [])].map((b) => b.id)), held = [], sites = [];
-  const hold = (id, ring) => { if (id) used.add(id); held.push({ box: boxOf(ring), ring }); };
+  const used = new Set([...(place.completed ?? []), ...(place.unfinished ?? [])].map((b) => b.id)), held = new Map(), sites = [];
+  // Only index streets and buildings in the 250 m cells that contain a candidate.
+  function cells([w, s, e, n], visit) {
+    for (let x = Math.floor(w / 500); x <= Math.floor(e / 500); x++) {
+      for (let y = Math.floor(s / 500); y <= Math.floor(n / 500); y++) visit(`${x},${y}`);
+    }
+  }
+  for (const [, ring] of candidates) cells(boxOf(ring), (key) => held.set(key, []));
+  const hold = (id, ring) => {
+    if (id) used.add(id);
+    const box = boxOf(ring);
+    cells(box, (key) => held.get(key)?.push({ box, ring }));
+  };
   for (const b of scene.buildings) hold(b[0], pairs(b, 2));
   for (const p of scene.parts ?? []) hold(p[9], pairs(p, 10));
   for (const m of scene.models ?? []) {
@@ -80,11 +90,14 @@ export function vacant(place, scene, candidates) {
   roads(scene.decks, 3);
   for (const [id, ring] of candidates) {
     if (used.has(id)) continue;
-    const [w, s, e, n] = boxOf(ring);
-    if (held.some(({ box: [a, b, c, d], ring: other }) => a < e && b < n && c > w && d > s && overlaps(ring, other))) continue;
+    const box = boxOf(ring), [w, s, e, n] = box;
+    let taken = false;
+    cells(box, (key) => {
+      taken ||= held.get(key).some(({ box: [a, b, c, d], ring: other }) => a < e && b < n && c > w && d > s && overlaps(ring, other));
+    });
+    if (taken) continue;
     hold(id, ring);
     sites.push([id, ring]);
-    if (sites.length === MOST) break;
   }
   return sites;
 }
@@ -92,7 +105,7 @@ export function vacant(place, scene, candidates) {
 export function addSites(folder, place, scene, groundOf) {
   if (!existsSync(join(folder, "sites.json"))) return 0;
   const { sites, checked } = read(folder, "sites.json");
-  if (!/^\d{4}-\d\d-\d\d$/.test(checked) || !Array.isArray(sites) || sites.length > MOST ||
+  if (!/^\d{4}-\d\d-\d\d$/.test(checked) || !Array.isArray(sites) ||
     !sites.every(([id, ring]) => /^w\d+$/.test(id) && fits(ring, place.reach))) throw new Error("Invalid construction outlines. Run npm run sites again.");
   const ground = groundOf(scene.hills);
   const models = vacant(place, scene, sites).map(([id, ring]) => siteModel(id, ring, ground));

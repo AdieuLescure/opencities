@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { project } from "../src/builder/geo.mjs";
 import { cornersOf } from "../src/builder/models.mjs";
+import { buildScene, parksIn } from "../src/builder/scene.mjs";
 import { addSites, saveSites, vacant } from "../src/builder/sites.mjs";
 import { groundOf } from "../src/engine/hills.ts";
 import { modelGeometry } from "../src/engine/models.ts";
@@ -14,10 +15,15 @@ const square = (r) => [[-r, -r], [r, -r], [r, r], [-r, r]];
 const way = (id, tags, r) => ({ type: "way", id, tags, geometry: [...square(r), square(r)[0]].map(p.from) });
 
 test("an empty construction lot supersedes its nested tower, not at the planned height", (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "sites-")), scene = { buildings: [] };
+  const dir = mkdtempSync(join(tmpdir(), "sites-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const tower = way(1, { building: "construction", height: "374" }, 20);
-  saveSites(dir, place, scene, [tower, way(2, { landuse: "construction" }, 60)], () => {});
+  const map = { buildings: [tower], parts: [], ground: [way(2, { landuse: "construction" }, 60)] };
+  const { scene } = buildScene({ ...place, kind: "city", map });
+  assert.equal(scene.buildings.length, 0);
+  assert.equal(scene.green.length, 0);
+  assert.deepEqual(parksIn(map, place.center), []);
+  saveSites(dir, place, scene, [...map.buildings, ...map.ground], () => {});
   assert.equal(addSites(dir, place, scene, groundOf), 1);
   const [model] = scene.models, corners = cornersOf(model);
   assert.equal(model.id, "w2");
@@ -34,6 +40,17 @@ test("an empty construction lot supersedes its nested tower, not at the planned 
   assert.ok(!next.models[0].faces.some(([, kind]) => kind === "lit"));
   saveSites(dir, place, next, [way(1, { building: "apartments" }, 20)], () => {});
   assert.ok(!existsSync(join(dir, "sites.json")));
+});
+
+test("a busy map keeps every separated construction yard through preparation", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), "sites-")), scene = { buildings: [] };
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const yards = Array.from({ length: 40 }, (_, i) => ({
+    ...way(i + 1, { landuse: "construction" }, 20),
+    geometry: [...square(20), square(20)[0]].map(([x, y]) => p.from([x + (i - 20) * 60, y])),
+  }));
+  saveSites(dir, place, scene, yards, () => {});
+  assert.equal(addSites(dir, place, scene, groundOf), yards.length);
 });
 
 test("completed buildings, other models and streets crossing a site win over construction", () => {

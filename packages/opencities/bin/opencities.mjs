@@ -159,7 +159,7 @@ async function create(query) {
   const save = (name, data) => writeFileSync(join(folder, name), data);
   save("place.json", JSON.stringify(about, null, 2) + "\n");
   save("scene.json", JSON.stringify(scene));
-  if (place.kind === "city") (await import("../src/builder/sites.mjs")).saveSites(folder, about, scene, [...map.buildings, ...map.ground], say);
+  (await import("../src/builder/sites.mjs")).saveSites(folder, about, scene, [...map.buildings, ...map.ground], say);
   // A landmark that isn't a building, such as a bridge, isn't in the new map, so its facts are kept.
   const before = old?.landmarks && existsSync(join(folder, "facts.json")) ? JSON.parse(readFileSync(join(folder, "facts.json"), "utf8")) : {};
   for (const l of old?.landmarks ?? []) if (l.shape && before[l.id]) facts[l.id] = before[l.id];
