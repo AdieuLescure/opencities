@@ -355,6 +355,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const early = new THREE.Group(), later = new THREE.Group();
   for (const defines of kinds) { early.add(new THREE.Mesh(nothing, paintFor(defines))); later.add(new THREE.Mesh(nothing, paintOf(defines, { value: 0 }))); }
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
+  // Trees have a normal at each corner, which makes a program of its own.
+  const leaf = nothing.clone().setAttribute("normal", new THREE.BufferAttribute(new Float32Array(3), 3));
+  early.add(...detail.sample(leaf));
   /** Squares that just arrived, on their way to fully visible. */
   const arriving = new Set<Standing>();
   const compactOf = (g: THREE.BufferGeometry) => compact(bounds(g));
@@ -673,8 +676,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     terrainStatus: () => hills?.status() ?? null,
     /** Adds the tracks and trains of a place that has them. They come after the first view, in a file of their own. */
-    async addRails(data: Rails, rest: () => Promise<void>) {
+    async addRails(data: Rails, rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
       const { buildRails } = await import("./rails.ts"), made = await buildRails(data, ground, this.skin, rest);
+      if (!closed) await ready(made.group);
       if (closed || rails) return made.dispose();
       rails = made;
       scene.add(made.group);
@@ -867,7 +871,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       for (const own of standing) takeDown(own);
       hidden.clear();
       for (const paint of skins.values()) paint.dispose();
-      nothing.dispose();
+      nothing.dispose(); leaf.dispose();
       for (const o of [...early.children, ...later.children]) ((o as THREE.Mesh).material as THREE.Material).dispose();
       detail.dispose();
       hills?.dispose();
