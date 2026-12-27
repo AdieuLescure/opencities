@@ -144,6 +144,11 @@ export async function pragueRoofs(buildings, box, { center, drawn = [], say = ()
     const data = await sharp(b).removeAlpha().raw().toBuffer();
     for (let r = 0; r < Math.min(size, n - top); r++) { const row = r * size * 3; photo.set(data.subarray(row, row + Math.min(size, n - left) * 3), ((top + r) * n + left) * 3); }
   });
+  return fitPhotoRoofs(buildings, { up, n, half, photo }, { center, drawn, say });
+}
+
+/** The same from any city's grids of 1 m squares, row by row from the northwest: how high each roof stands in decimeters, and the color of the photo. */
+export function fitPhotoRoofs(buildings, { up, n, half, photo }, { center, drawn = [], say = () => {} }) {
   // The sunny half of a roof has its real color. Skylights and sheds don't make a clay roof gray.
   const paint = (spots) => { const seen = spots.map(([c, r]) => { const k = (r * n + c) * 3; return [photo[k], photo[k + 1], photo[k + 2]]; }).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]), clay = seen.filter(([r, g, b]) => r > g * 1.12 && r > b * 1.18), sunny = clay.length > seen.length * 0.4 ? clay.slice(clay.length >> 1) : seen.slice(seen.length >> 1); return paintOf([0, 1, 2].map((k) => sunny.reduce((s, q) => s + q[k], 0) / sunny.length)); };
   return fitRoofs(buildings, { up, n, half, center, drawn, say, paint });
@@ -181,7 +186,8 @@ export function fitRoofs(buildings, { up, n, half, center, drawn = [], say = () 
     const church = solemn(t), at = seen.map(([c, r, m]) => [(c + 0.5 - half) * 2, (half - r - 0.5) * 2, m]), level = stepped && !church && levelsOf(use, up, n, at), roof = level || shapeOf(ring, at, { church, yards: yards.length > 0 }), top = roof.eaves + roof.rise;
     let said = parseFloat(t.height);
     if (said > 0 && Math.abs(said - top) > Math.max(8, top * 0.3)) differ.push([Math.abs(said - top), `${b.type[0]}${b.id} ${t["name:en"] ?? t.name ?? ""} (map ${said} m, ${whose} ${top.toFixed(1)} m)`]);
-    if (newer && said * 0.6 > top && !church) continue;
+    // The map often knows a new building's floors and not its height.
+    if (newer && Math.max(said || 0, parseFloat(t["building:levels"]) * 3 || 0) * 0.6 > top && !church) continue;
     // Some mappers gave a hotel the height of its ground floor. A taller height on the map can be a newer building, so it stays.
     if (said < top * 0.6 && top - said > 8 && area(ring) > 150) { delete t.height; said = NaN; }
     if (!(said > 0)) added++;

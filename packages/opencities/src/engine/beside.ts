@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { buildCity, type SceneData } from "./build.ts";
 import { type Edits, flatten, type Place } from "./data.ts";
-import { type Area, inside, within } from "./area-window.ts";
+import { type Area, inside, mapFor, within } from "./area-window.ts";
 import { zeroOf } from "./sea.mjs";
 import { squaresFrom, unpack } from "./pack.ts";
 import { bringIn, type Rows } from "./squares.ts";
@@ -89,7 +89,8 @@ const UNCUT = /* glsl */ `
 `;
 
 /** Draws the cities next to this one in the same picture, so a map has no end where another one begins. Each spot is drawn by one city only. */
-export function besides({ place, low, renderer, base, get, rest, gone, eye, wake, credit }: {
+export function besides({ place, low, renderer, base, get, rest, gone, eye, wake, credit, sky }: {
+  sky: City["pictures"]["uniforms"];
   place: Place & { beside: Neighbor[] };
   /** How high the lowest ground is above the sea. */
   low: number;
@@ -164,7 +165,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     if (quit()) return;
     const from = (a: [number, number]): [number, number] => { const [e, n] = flatten(theirPlace.center)(a); return [e / 2, n / 2]; }, { near: close, mid } = theirPlace.photoSpots ?? {};
     const looked = [close, mid, theirPlace.view?.at, theirPlace.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([e, n]): [number, number] => [e, -n]);
-    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), first: true, stream: plan.stream === true }, rest);
+    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), ...(theirPlace.merry && { christmas: theirPlace.center }), first: true, stream: plan.stream === true }, rest);
     if (quit()) return city.dispose();
     let shown = false;
     const coming = bringIn({
@@ -182,6 +183,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     if (quit()) { coming.stop(); return city.dispose(); }
     shown = true;
     const slot = Array.from({ length: MOST }, (_, s) => s).find((s) => !open.some((o) => o?.slot === s)) ?? 0, own = { value: new THREE.Vector4(Number(slot === 0), Number(slot === 1), Number(slot === 2), 0) };
+    Object.assign(city.sky.material.uniforms, sky);
     teach(city.scene, own);
     // The programs are ready before the first picture that needs them.
     await renderer.compileAsync(city.scene, new THREE.PerspectiveCamera()).catch(() => {});
@@ -211,6 +213,8 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     },
     /** The neighbor a spot belongs to, or null where it is this city's own. */
     owner(x: number, z: number) { const who = ownerOf(areas, latLon(x, z)); return who ? near[who - 1] : null; },
+    /** Whether someone who roams to a spot is still on this map there. */
+    keeps: (x: number, z: number) => mapFor(areas, areas[0], latLon(x, z)) === place.id,
     /** How far a spot is inside what the neighbors cover, or null where this map ends. */
     covers: (x: number, z: number) => boxes.some((b) => Math.max(Math.abs(x - b.x), Math.abs(z - b.z)) <= b.reach),
     /** The nearest spot on a neighbor's map. */
@@ -263,6 +267,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
         shifted.updateMatrixWorld();
         o.city.follow(shifted.position, new THREE.Vector3(x, look.y - o.y, look.z - o.z), distance);
         renderer.clearStencil();
+        o.city.before(renderer);
         renderer.render(o.city.scene, shifted);
       });
       renderer.autoClear = true;
