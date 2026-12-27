@@ -41,7 +41,7 @@ The feature is off unless all of these are set on the server. Forks and local co
 | `FIRESTORE_PROJECT` | The Google Cloud project with the database |
 | `GOOGLE_AUDIENCE` | The provider that trusts Vercel: `//iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
 | `GOOGLE_ACCOUNT` | The service account that may use this one database |
-| `NEXT_PUBLIC_WEEKLY` | `1` shows the form for OpenCities Weekly on the home screen |
+| `NEXT_PUBLIC_WEEKLY` | `1` offers OpenCities Weekly: the form on the home screen, signing up, and its line on the privacy page |
 | `WEEKLY_SEND` | `1` sends OpenCities Weekly, on Saturdays from 14:00 UTC |
 | `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
 
