@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checkBlossoms } from "../src/check.mjs";
 import { shapeOf } from "../src/builder/plants.mjs";
-import { inBloom } from "../src/engine/season.ts";
+import { flowers, inBloom } from "../src/engine/season.ts";
 import { CHERRY, KANZAN, RED, ROUND } from "../src/engine/tree-shapes.mjs";
 
 const on = (month, day) => new Date(2027, month - 1, day);
@@ -12,6 +12,12 @@ test("trees flower from the first day through the last one, and never in a place
   assert.deepEqual([[3, 21], [3, 22], [4, 1], [4, 14], [4, 15], [12, 26]].map(([m, d]) => inBloom(spring, on(m, d))), [false, true, true, true, false, false]);
   assert.equal(inBloom(undefined, on(4, 1)), false);
   assert.deepEqual([[12, 31], [1, 5], [6, 1]].map(([m, d]) => inBloom({ from: "12-20", to: "01-10" }, on(m, d))), [true, true, false]);
+});
+
+test("the button wins over the calendar, but only in a place with dates", () => {
+  const spring = { from: "03-22", to: "04-14" };
+  assert.deepEqual([[true, on(12, 26)], [false, on(4, 1)], [null, on(4, 1)], [null, on(12, 26)]].map(([pressed, day]) => flowers(spring, pressed, day)), [true, false, true, false]);
+  assert.equal(flowers(undefined, true, on(4, 1)), false);
 });
 
 test("the dates of a place need two real days, a source and the day someone looked", () => {

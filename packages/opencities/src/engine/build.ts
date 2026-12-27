@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { inBloom } from "./season.ts";
+import { flowers } from "./season.ts";
 import { type Car, clearAhead, copyTraffic, joined, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
 import { buildLight, type Time } from "./light.ts";
 import { skyPictures } from "./sky.ts";
@@ -246,7 +246,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
-  const storm = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(inBloom(extras.blossoms)) }, merry = { value: 0 };
+  const storm = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(flowers(extras.blossoms, null)) }, merry = { value: 0 };
   /** What stands on each square, kept so that Christmas lights can be hung on it. */
   const homes: Rows[] = [];
   const tones = { value: ["#ff7a3d", "#ffc93c", "#5aa9ff", "#2fbf71"].map((c) => new THREE.Color(c)) }, helping = { value: 0 };
@@ -580,7 +580,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     return { o, level };
   };
   const rain = fall(5000, true), flakes = fall(6000, false);
-  let weather: "rain" | "snow" | null = null, flowers = bloom.value;
+  let weather: "rain" | "snow" | null = null, flowering = bloom.value;
 
   let rules: Rules | null = null, lanes: Car[][] = [];
   /** Where each car is, for people who bump into it. */
@@ -775,7 +775,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Brings out the cherry blossoms, or puts them away. Null follows the calendar. */
     setBloom(on: boolean | null) {
-      flowers = Number(on ?? inBloom(extras.blossoms));
+      flowering = Number(flowers(extras.blossoms, on));
     },
     /** Moves the light and weather a step toward what was chosen. */
     settle(step: number) {
@@ -785,7 +785,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       toward(helping, help);
       toward(storm, weather ? 1 : 0);
       toward(snow, weather === "snow" ? 1 : 0);
-      toward(bloom, flowers);
+      toward(bloom, flowering);
       toward(rain.level, weather === "rain" ? 0.4 : 0);
       toward(flakes.level, weather === "snow" ? 0.95 : 0);
       rain.o.visible = rain.level.value > 0.01;
