@@ -13,4 +13,4 @@ export const tilted = (v: View, pitch: number) => Math.max(PITCH[v][0], Math.min
 export const backOf = (yaw: number, pitch: number): [x: number, y: number, z: number] => [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)];
 
 /** How high someone's eyes are over their feet, or over the ground under what they ride, in meters. */
-export const EYES = { standing: 1.68, sitting: 1.35, cycling: 1.55 };
+export const EYES = { standing: 1.68, sitting: 1.35, cycling: 1.55, /* On the duck's back, above its body. */ duck: 2.2 };

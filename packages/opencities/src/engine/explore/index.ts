@@ -553,7 +553,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
 
       const sitting = driving || Boolean(aboard);
       if (view === "first") {
-        aim.set(at.x, at.y + (driving && drive.cycling ? EYES.cycling : sitting ? EYES.sitting : EYES.standing), at.z);
+        aim.set(at.x, at.y + (driving && drive.cycling ? EYES.cycling : driving && now === "duck" ? EYES.duck : sitting ? EYES.sitting : EYES.standing), at.z);
         eye.copy(aim);
         const [bx, by, bz] = backOf(yaw, pitch);
         camera.position.copy(eye);
