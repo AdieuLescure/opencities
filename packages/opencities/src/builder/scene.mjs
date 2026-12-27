@@ -8,6 +8,8 @@ import { readExtract, wholeWater } from "./extract.mjs";
 import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, mostTreesIn, raisesRails, squareBlocks, stonesIn, stonyGraves, treePlacementIn } from "./records.mjs";
 import { roofedIn } from "./records.mjs";
 import { surfacePassages, typicalRoofIn } from "./records.mjs";
+import { countsFromSea } from "./records.mjs";
+import { meetSea } from "./shore.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
@@ -233,6 +235,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // A mountain city by the sea. Past what the download holds of the coast, the heights alone say where the sea is.
   const craggy = Boolean(beyond), shores = beyond && map.beyond && land?.map((r) => [boxOf(r), insideOf(r)]);
   if (shores?.length) beyond = sinkSea(beyond, hills.low, (q) => (Math.max(...q.map(Math.abs)) > h * BEYOND ? null : shores.some(([b, on]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && on(q))));
+  if (countsFromSea(center) && hills && shores?.length) hills = meetSea(hills, coasts, (q) => shores.some(([b, on]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && on(q)));
 
   // Buildings.
   let found = [];
