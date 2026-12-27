@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { area, inside, METERS, project } from "./builder/geo.mjs";
-import { signStyle, twoLines } from "./builder/signs.mjs";
+import { latin, signStyle, twoLines } from "./builder/signs.mjs";
 import { MIN_PEOPLE } from "./builder/places.mjs";
 import { BUSY } from "./builder/roads.mjs";
 import { LANGUAGES } from "./builder/languages.mjs";
@@ -177,23 +177,36 @@ export function checkModel(m, file, { center, reach, outlines, low = 0 }) {
 }
 
 /** Each corner names two streets, with the bearing of each at that crossing. */
-export function checkSigns({ source, license, read, style, names, nodes, corners }, place) {
+export function checkSigns({ source, license, read, style, green, names, nodes, corners }, place) {
   if (source !== "OpenStreetMap contributors" || license !== "ODbL" || !DAY.test(read ?? "") || !style || style !== signStyle(place) || !Array.isArray(names) || !Array.isArray(corners)) return ["must be made with npm run signs"];
   const bad = [], [lat, lon] = place.center, wide = METERS * Math.cos(lat * Math.PI / 180);
   if (!Array.isArray(nodes) || nodes.length !== corners.length || !nodes.every((n) => Number.isSafeInteger(n) && n > 0) || new Set(nodes).size !== nodes.length) bad.push("each corner needs its own map node");
   for (const [i, n] of names.entries()) {
     if (!Array.isArray(n) || ![1, 2].includes(n.length) || !n.every((s) => text(s, 255)) || n[0] === n[1]) bad.push(`street ${i} needs a name and at most one other name`);
-    else if (n.length === 2 && !twoLines(style)) bad.push(`street ${i} has a second name that ${style} signs don't show`);
+    else if (n.length === 2 && !latin(n[1])) bad.push(`street ${i} needs a second name in Latin letters`);
   }
   const index = (i) => Number.isInteger(i) && i >= 0 && i < names.length, bearing = (a) => Number.isFinite(a) && a >= 0 && a < 360;
+  const used = new Set();
+  let plain = false;
   for (const [i, c] of corners.entries()) {
-    if (!Array.isArray(c) || c.length !== 6) { bad.push(`corner ${i} needs six numbers`); continue; }
+    if (!Array.isArray(c) || !(c.length === 6 || (c.length === 7 && c[6] === 1 && style !== "generic"))) {
+      bad.push(`corner ${i} needs six numbers, with a final 1 only for a plain sign on a map with local signs`); continue;
+    }
     const [x, y, a, u, b, v] = c;
+    const look = c[6] === 1 ? "generic" : style;
+    if (look === "generic") plain = true;
     if (!spot([x, y]) || Math.max(Math.abs(x - lat) * METERS, Math.abs(y - lon) * wide) > place.reach) bad.push(`corner ${i} is outside this map`);
-    else if (signStyle(place, [x, y]) !== style) bad.push(`corner ${i} is outside the area with ${style} signs`);
+    else if (signStyle(place, [x, y]) !== look) bad.push(`corner ${i} is outside the area with ${look} signs`);
     if (!index(a) || !index(b) || names[a]?.[0] === names[b]?.[0]) bad.push(`corner ${i} needs two different street names`);
+    else for (const j of [a, b]) {
+      used.add(j);
+      const n = names[j];
+      if (n?.length === 2 && (!twoLines(look) || (look === "generic" && latin(n[0])))) bad.push(`street ${j} has a second name that ${look} signs don't show`);
+    }
     if (!bearing(u) || !bearing(v)) bad.push(`corner ${i} needs bearings in degrees from 0 to less than 360`);
   }
+  if (used.size !== names.length) bad.push("each street name needs a corner");
+  if (green !== (plain && place.id?.startsWith("us/") ? true : undefined)) bad.push("only US maps with plain signs need green: true");
   return bad;
 }
 
