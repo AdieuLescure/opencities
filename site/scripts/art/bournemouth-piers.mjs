@@ -80,5 +80,13 @@ try {
     writeFileSync(file, glb(made.s)); floors.push(...made.floors);
     await addLandmark(folder, file, { ...o, by: "MrBigleg", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities", notes: "A simple shape drawn in code by site/scripts/art/bournemouth-piers.mjs. Its place follows OpenStreetMap and its heights the Environment Agency's laser scan. The posts, railings, details and colors are estimates." }, console.log);
   }
-  writeFileSync(join(folder, "scene.json"), JSON.stringify({ ...read("scene.json"), floors }));
+  const onDeck = (x, y) => floors.some(([width, ax, ay, , bx, by]) => { const e = bx - ax, n = by - ay, long = hypot(e, n), along = ((x - ax) * e + (y - ay) * n) / long, off = Math.abs((x - ax) * n - (y - ay) * e) / long; return along > -2 && along < long + 2 && off < width + 4; });
+  // A small nameless block on the deck, a kiosk under the covered walkway, would stick out through its roof. `gone` keeps its number, so no other building changes its look.
+  const scene = read("scene.json"), gone = [...(scene.gone ?? [])], old = new Set(gone); let at = -1;
+  scene.buildings = scene.buildings.filter(([id, , x, y]) => { do at++; while (old.has(at)); if (id || !onDeck(x, y)) return true; gone.push(at); return false; });
+  writeFileSync(join(folder, "scene.json"), JSON.stringify({ ...scene, ...(gone.length && { gone: gone.sort((a, b) => a - b) }), floors }));
+  // The laser scan took parts of the covered walkway for trees, so none may stand on a deck.
+  const bytes = readFileSync(join(folder, "trees.bin")), list = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), kept = [];
+  for (let i = 0; i < list.length; i += 3) if (!onDeck(list[i], list[i + 1])) kept.push(list[i], list[i + 1], list[i + 2]);
+  if (kept.length < list.length) { writeFileSync(join(folder, "trees.bin"), Buffer.from(Int16Array.from(kept).buffer)); console.log(`Trees taken off the decks: ${(list.length - kept.length) / 3}`); }
 } finally { if (!keep) rmSync(dir, { recursive: true }); }

@@ -6,3 +6,4 @@
 - **The piers stay simple.** Bournemouth's pier theatre and Boscombe's entrance are from around 1960, so what stands on the decks is plain blocks at the heights of the laser scan. The scan also has no sea floor, so the length of the posts is a guess.
 - **Check what the map links to.** OpenStreetMap linked the Custom House to the Wikidata page of the four bollards in front of it. `facts.json` has the right one, Q17533741, and a rebuild brings the wrong one back until OpenStreetMap is corrected.
 - **One square of the scan is missing on purpose.** SZ1080 is open sea, and the server says it has no data there.
+- The laser scan can take the roof over a pier's walkway for trees, and the map can have a kiosk under it. Walk along the deck, and look for both. The pier script takes them away.
