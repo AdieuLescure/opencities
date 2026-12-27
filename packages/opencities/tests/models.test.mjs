@@ -228,9 +228,9 @@ test("a footbridge that a city's file lists has the line, the width and the heig
   measuredPaths(town, [gulch, other]);
   assert.ok(gulch.geometry.length > 2 && gulch.tags.across === 3 && !gulch.nodes);
   assert.equal(other.geometry, ends);
-  // The ground lies 13 m below the deck.
-  const { h, lines } = levels([gulch], { to: (q) => p.to(q).map((v) => v / 2), ground: () => 5, told: heightsAlong(pathsAlong(town), p) }), path = lines[0].path;
-  assert.ok(Math.abs(h[path[path.length >> 1]] - 18.5) < 0.6);
+  // The ground lies several meters below the deck.
+  const { h, lines } = levels([gulch], { to: (q) => p.to(q).map((v) => v / 2), ground: () => 10, told: heightsAlong(pathsAlong(town), p) }), up = lines[0].path.map((v) => h[v]);
+  assert.ok(Math.abs(up[up.length >> 1] - 18.5) < 0.6 && Math.abs(up[0] - 17.6) < 0.1, `${up}`);
   assert.deepEqual(pathsAlong([0, 0]), []);
 });
 
