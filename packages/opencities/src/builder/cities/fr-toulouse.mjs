@@ -1,4 +1,4 @@
-import { shapeOf } from "../../engine/tree-shapes.mjs";
+import { shapeOf } from "../plants.mjs";
 import { franceGround, franceTrees, LIDAR } from "../france.mjs";
 import { getJson } from "../net.mjs";
 import { CANAL_TREES } from "../toulouse-canals.mjs";
