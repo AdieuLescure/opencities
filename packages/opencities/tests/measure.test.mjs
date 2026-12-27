@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { area } from "../src/builder/geo.mjs";
 import { shapeBridge } from "../src/builder/bridges.mjs";
-import { cells, fromScan, liftDecks, marksTrees, roofsOf, stoodBefore, towersOf } from "../src/builder/measure.mjs";
+import { cells, fromScan, isRoof, liftDecks, marksTrees, roofsOf, stoodBefore, towersOf } from "../src/builder/measure.mjs";
 import { depthOf, EMPTY, fillScan, pickScans, withHigh } from "../src/builder/scan.mjs";
 import { color } from "../src/builder/sections.mjs";
 
@@ -23,6 +23,11 @@ test("a tower on a wide base is found in the scan", () => {
   const towers = towersOf(ring, points.filter((p) => p[2] >= read.line));
   assert.equal(towers.length, 1);
   assert.ok(Math.abs(Math.abs(area(towers[0])) - 400) < 60);
+});
+
+test("a tree over a roof isn't a tower", () => {
+  assert.ok(isRoof(points.map((p) => [...p, true])));
+  assert.ok(!isRoof(points.map((p, i) => [...p, i % 5 === 0])));
 });
 
 test("a building the scan barely saw keeps its old height", () => {
@@ -73,6 +78,12 @@ test("a scan that marks no roofs is told apart from one that does", async () => 
   none[0] = 300;
   assert.equal(sortedOut({ roof: none, ground }), false);
   assert.equal(sortedOut({ roof: some, ground }), true);
+});
+
+test("a city can name a stadium whose roof the map doesn't mention", async () => {
+  const { roofedIn } = await import("../src/builder/records.mjs");
+  assert.deepEqual(roofedIn([33.771, -84.387]), ["w536744534"]);
+  assert.deepEqual(roofedIn([41.88, -87.63]), []);
 });
 
 test("an indoor arena isn't an open stadium", async () => {
