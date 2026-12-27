@@ -93,6 +93,7 @@
   "osm": "relation/198903",
   "wikidata": "Q23443",
   "style": "city",
+  "private": ["w562924811"],
   "maintainers": [
     "tbrecheisen"
   ],

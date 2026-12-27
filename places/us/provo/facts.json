@@ -613,7 +613,7 @@
 "w562635950":{"name":"Britney Apartment Building","use":"apartments"},
 "w562635951":{"name":"Britney Apartment Building","use":"apartments"},
 "w562635954":{"name":"Aretta Gardens Townhomes","height":4,"use":"apartments"},
-"w562924811":{"name":"The Beckstead","use":"house"},
+"w562924811":{"use":"house"},
 "w562924829":{"name":"Monson Apartments","use":"apartments"},
 "w563109621":{"name":"The Church of Jesus Christ of Latter-day Saints","use":"place_of_worship"},
 "w563150893":{"name":"The Escape Key - Provo"},
