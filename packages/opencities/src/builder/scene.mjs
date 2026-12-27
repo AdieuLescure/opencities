@@ -65,7 +65,6 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
     ...(trees ? [['node["natural"~"^(tree|peak)$"]', 'way["amenity"~"^(university|college)$"]', 'relation["amenity"~"^(university|college)$"]', 'node["amenity"~"^(university|college)$"]']] : []),
   ];
   if (raisesRails(center)) questions[2].push(RAILS);
-  questions[3].push('way["landuse"="construction"]');
   // Where the laser scan's trees are all there are, the wires over a railway must not be taken for trees.
   if (everyTreeIn(center)) questions[3].push('way["railway"="rail"]');
   // A downloaded map also shows the coast beyond the edge, so the city doesn't end in open sea.
@@ -154,8 +153,7 @@ export function withinAny(rings, side = 640) {
   return (q) => (squares.get(`${Math.floor(q[0] / side)},${Math.floor(q[1] / side)}`) ?? []).some(([b, holds]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && holds(q));
 }
 const HILLSIDE = /^(scrub|heath|grassland|shrubbery)$/;
-const isLawn = (t) => t.landuse !== "construction" && Boolean(t.leisure || t.landuse);
-const isGreen = (t) => t.natural === "wood" || t.natural === "scrub" || (t.leisure !== "stadium" && t.leisure !== "swimming_pool" && isLawn(t));
+const isGreen = (t) => t.natural === "wood" || t.natural === "scrub" || (t.leisure !== "stadium" && t.leisure !== "swimming_pool" && Boolean(t.leisure || t.landuse));
 
 /** A stadium named after its dome, such as the Superdome, has a roof, whatever is played in it. */
 export const isDome = (t) => /dome\b/i.test(t["name:en"] ?? t.name ?? "");
@@ -442,7 +440,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       if (open.length) for (const r of woods.slice(from)) clearings.set(r, open);
     }
     else if (t.leisure === "stadium" || (t.landuse === "cemetery" && stonyGraves(center))) continue;
-    else if (isLawn(t)) { const n = green.length; put(green, e, 80); if (t.landuse === "meadow") for (const r of green.slice(n)) meadows.add(r); }
+    else if (t.leisure || t.landuse) { const n = green.length; put(green, e, 80); if (t.landuse === "meadow") for (const r of green.slice(n)) meadows.add(r); }
     else if (leafy && t.natural === "scrub") put(woods, e, 1600);
     else if (HILLSIDE.test(t.natural ?? "")) put(slopes, e, 80);
     else if (t.man_made === "pier") put(piers, e, 20);
