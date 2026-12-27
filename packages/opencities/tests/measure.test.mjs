@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { area } from "../src/builder/geo.mjs";
 import { shapeBridge } from "../src/builder/bridges.mjs";
-import { cells, fromScan, isRoof, liftDecks, marksTrees, roofsOf, stoodBefore, towersOf } from "../src/builder/measure.mjs";
+import { cells, fromScan, greenOf, isRoof, liftDecks, marksTrees, roofsOf, stoodBefore, towersOf } from "../src/builder/measure.mjs";
 import { depthOf, EMPTY, fillScan, LOFTY, pickScans, withHigh } from "../src/builder/scan.mjs";
 import { color } from "../src/builder/sections.mjs";
 
@@ -23,6 +23,14 @@ test("a tower on a wide base is found in the scan", () => {
   const towers = towersOf(ring, points.filter((p) => p[2] >= read.line));
   assert.equal(towers.length, 1);
   assert.ok(Math.abs(Math.abs(area(towers[0])) - 400) < 60);
+});
+
+test("in a scan without labels, plants are what the photo shows as green, away from walls", () => {
+  const n = 20, other = new Int16Array(n * n).fill(EMPTY), house = (k) => k % n >= 8 && k % n < 12 && k >= 8 * n && k < 12 * n;
+  for (const [c, r] of [[5, 5], [9, 9], [12, 10], [15, 5]]) other[r * n + c] = 90;
+  // Everything west of the middle is green, and so is the strip beside the house.
+  const found = greenOf(other, house, n, n / 2, ([x]) => x < 8), at = (c, r) => found[r * n + c];
+  assert.deepEqual([at(5, 5), at(9, 9), at(12, 10), at(15, 5)], [90, EMPTY, EMPTY, EMPTY]);
 });
 
 test("a tree over a roof isn't a tower", () => {
@@ -89,6 +97,7 @@ test("a city can name a stadium whose roof the map doesn't mention", async () =>
 test("an indoor arena isn't an open stadium", async () => {
   const { hasRoof } = await import("../src/builder/scene.mjs");
   for (const sport of ["basketball;hockey", "ice_hockey"]) assert.equal(hasRoof({ sport }), true);
+  for (const name of ["Lee's Family Forum", "Example Arena"]) assert.equal(hasRoof({ name }), true);
   assert.equal(hasRoof({ sport: "american_football", "roof:shape": "gabled" }), true);
   assert.equal(hasRoof({ sport: "american_football", "roof:shape": "flat" }), false);
   for (const sport of [undefined, "baseball", "american_football;soccer", "field_hockey", "athletics;basketball"]) assert.equal(hasRoof({ sport }), false);
