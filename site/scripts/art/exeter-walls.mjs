@@ -13,7 +13,7 @@ const scan = async (layer) => { const { up, n } = await heights(layer, MID, HALF
 const [bare, top] = [await scan("ground"), await scan("last")], lower = (l) => [...l].sort((a, b) => a - b)[floor(l.length * 0.25)];
 
 /** Red Heavitree stone, purple volcanic stone and gray limestone, because the walls were patched for 1,800 years. Where each one is drawn is a guess. */
-const STONES = ["ashlar #8b6d60", "ashlar #87706a", "ashlar #8d786a", "ashlar #89675a", "ashlar #8e7e71"], CAP = "stone #9c8f80", CORE = "stone #7d6459", IRON = "paint #2f3437", HALF_WIDE = 0.75;
+const STONES = ["ashlar #7f6e66", "ashlar #7b6d67", "ashlar #83756c", "ashlar #7d6b64", "ashlar #857b72"], CAP = "stone #938a7e", CORE = "stone #756660", IRON = "paint #2f3437", HALF_WIDE = 0.75;
 
 /** Spots every 2.5 meters along a line and at its corners, each with the height of the wall above the ground beside it. */
 function spots(line) {

@@ -5,7 +5,7 @@
   "country": "United Kingdom",
   "names": {
     "zh": {
-      "name": "艾克斯特",
+      "name": "埃克塞特",
       "region": "英格兰"
     },
     "es": {
@@ -17,7 +17,7 @@
       "region": "Angleterre"
     },
     "ja": {
-      "name": "Exeter",
+      "name": "エクセター",
       "region": "イングランド"
     },
     "de": {
@@ -37,7 +37,7 @@
       "region": "잉글랜드"
     },
     "hi": {
-      "name": "Exeter",
+      "name": "एक्सेटर",
       "region": "England"
     },
     "pl": {
@@ -49,7 +49,7 @@
       "region": "Англия"
     },
     "he": {
-      "name": "Exeter",
+      "name": "אקסטר",
       "region": "אנגליה"
     },
     "fi": {
@@ -77,7 +77,7 @@
       "region": "England"
     },
     "th": {
-      "name": "Exeter",
+      "name": "เอ็กซิเตอร์",
       "region": "England"
     }
   },
@@ -104,16 +104,95 @@
     "recorded": 41298,
     "floors": 1533,
     "guessed": 1369,
-    "sections": 29650,
+    "sections": 29579,
     "bridges": 177,
-    "trees": 69779,
-    "mappedTrees": 69782,
+    "trees": 69765,
+    "mappedTrees": 69768,
     "joined": 3928,
     "blocks": 1826
   },
   "relief": 131,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "view": {
+    "at": [
+      50.7227,
+      -3.5299
+    ],
+    "facing": 112,
+    "distance": 270,
+    "rise": 0.27
+  },
+  "landmarks": [
+    {
+      "id": "w28230540",
+      "name": "Exeter Cathedral",
+      "wikidata": "Q1131208",
+      "names": {
+        "zh": "埃克塞特大教堂",
+        "es": "Catedral de Exeter",
+        "fr": "Cathédrale Saint-Pierre d'Exeter",
+        "ja": "エクセター大聖堂",
+        "de": "Kathedrale St. Peter",
+        "it": "Cattedrale di Exeter",
+        "pl": "Katedra w Exeter",
+        "ru": "Эксетерский собор",
+        "he": "קתדרלת אקסטר",
+        "fi": "Exeterin tuomiokirkko",
+        "ar": "كاتدرائية إكستر",
+        "tr": "Exeter Katedrali",
+        "th": "มหาวิหารเอ็กซิเตอร์"
+      }
+    },
+    {
+      "id": "w200071228",
+      "name": "Custom House",
+      "wikidata": "Q17526271",
+      "names": {}
+    },
+    {
+      "id": "w191449778",
+      "name": "Royal Albert Memorial Museum",
+      "wikidata": "Q7373646",
+      "names": {
+        "zh": "皇家亞伯特紀念博物館",
+        "es": "Royal Albert Memorial Museum",
+        "fr": "Royal Albert Memorial Museum",
+        "ja": "ロイヤル・アルバート記念博物館",
+        "de": "Royal Albert Memorial Museum & Art Gallery",
+        "pt": "Royal Albert Memorial Museum",
+        "it": "Royal Albert Memorial Museum",
+        "pl": "Royal Albert Memorial Museum",
+        "id": "Royal Albert Memorial Museum"
+      }
+    },
+    {
+      "id": "w191449762",
+      "name": "Rougemont Castle",
+      "wikidata": "Q7370785",
+      "names": {
+        "ja": "ルージュモント城",
+        "de": "Rougemont Castle",
+        "pt": "Castelo de Exeter",
+        "tr": "Rougemont Kalesi"
+      }
+    },
+    {
+      "id": "w656477599",
+      "name": "Sandy Park",
+      "wikidata": "Q864363",
+      "names": {
+        "es": "Sandy Park",
+        "fr": "Sandy Park",
+        "ja": "サンディ・パーク",
+        "de": "Sandy Park",
+        "pt": "Sandy Park",
+        "it": "Sandy Park",
+        "ko": "샌디 파크",
+        "pl": "Sandy Park"
+      }
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -155,40 +234,12 @@
       "used": "Gardens and farmland that the map doesn't have"
     }
   ],
-  "view": {
+  "walk": {
     "at": [
-      50.7224,
-      -3.5296
+      50.722974,
+      -3.530522
     ],
-    "facing": 120,
-    "distance": 620,
-    "rise": 0.42
-  },
-  "landmarks": [
-    {
-      "id": "w28230540",
-      "name": "Exeter Cathedral",
-      "wikidata": "Q1131208"
-    },
-    {
-      "id": "w200071228",
-      "name": "Custom House",
-      "wikidata": "Q17526271"
-    },
-    {
-      "id": "w191449778",
-      "name": "Royal Albert Memorial Museum",
-      "wikidata": "Q7373646"
-    },
-    {
-      "id": "w191449762",
-      "name": "Rougemont Castle",
-      "wikidata": "Q7370785"
-    },
-    {
-      "id": "w656477599",
-      "name": "Sandy Park",
-      "wikidata": "Q864363"
-    }
-  ]
+    "facing": 145,
+    "rise": -0.12
+  }
 }

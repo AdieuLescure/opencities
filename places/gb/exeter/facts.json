@@ -907,15 +907,16 @@
 "r17825361":{"name":"B&Q","height":6.2,"website":"https://www.diy.com/store/1049"},
 "r19177763":{"name":"Psychiatric Intensive Care Unit"},
 "r22241582":{"name":"Main Building","use":"office","wikidata":"Q17547877","height":27.8},
-"w191449762":{"name":"Rougemont Castle"},
-"w1130957989":{"name":"The Clock Tower"},
-"w656477599":{"name":"Sandy Park"},
-"w177547661":{"name":"St Margaret's Church, Topsham"},
 "w289166523":{"name":"Exeter City Walls"},
-"w26727040":{"name":"Exeter City Walls"},
 "w1058295356":{"name":"Exeter City Walls"},
 "w23054863":{"name":"Exeter City Walls"},
-"w23054844":{"name":"Exeter City Walls"},
+"w26727040":{"name":"Exeter City Walls"},
+"w30880643":{"name":"Exeter City Walls"},
 "w23054840":{"name":"Exeter City Walls"},
-"w30880643":{"name":"Exeter City Walls"}
+"w23054844":{"name":"Exeter City Walls"},
+"w191449762":{"name":"Rougemont Castle"},
+"w656477599":{"name":"Sandy Park"},
+"w177547661":{"name":"St Margaret's Church, Topsham"},
+"w1130957989":{"name":"The Clock Tower"},
+"w1023106911":{"name":"Old Exe Bridge"}
 }

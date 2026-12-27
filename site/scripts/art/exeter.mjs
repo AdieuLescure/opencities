@@ -15,7 +15,7 @@ export const BEER = { wall: "stone #8d826d", trim: "stone #a2967f", dark: "stone
 /** Heavitree stone, the red-brown rock of the city's walls and old churches. */
 export const RED = { wall: "stone #94604a", trim: "stone #b9a88c", dark: "stone #7c4f3e", roof: M.slate };
 /** The gray and purple volcanic stone of Rougemont. */
-export const TRAP = { wall: "stone #8a6657", trim: "stone #ab9a83", dark: "stone #70544a", roof: M.slate };
+export const TRAP = { wall: "stone #7a6a62", trim: "stone #a0947f", dark: "stone #665650", roof: M.slate };
 export const BRICK = "brick #8f5141";
 
 /** Plain shapes look darker than detailed ones, so stone and brick are lighter from far away. */
