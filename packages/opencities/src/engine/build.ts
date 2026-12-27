@@ -264,13 +264,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uBloom: bloom, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
   // The stencil lets each patch of ground darken only once, however many shadows cross it.
-  const makeShadow = (vertexShader: string, geometry: THREE.BufferGeometry) => {
-    const shadow = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader: shadowFragment, uniforms: { ...light.uniforms, uStorm: storm, uFar, uGrown: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
+  const makeShadow = (vertexShader: string, geometry: THREE.BufferGeometry, uGrown = { value: 1 }) => {
+    const shadow = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader: shadowFragment, uniforms: { ...light.uniforms, uStorm: storm, uFar, uGrown }, transparent: true, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
     shadow.renderOrder = 6;
     return shadow;
   };
-  const shadowOf = (vertexShader: string, geometry: THREE.BufferGeometry) => {
-    const shadow = makeShadow(vertexShader, geometry);
+  const shadowOf = (vertexShader: string, geometry: THREE.BufferGeometry, uGrown: { value: number }) => {
+    const shadow = makeShadow(vertexShader, geometry, uGrown);
     scene.add(shadow);
     return shadow;
   };
