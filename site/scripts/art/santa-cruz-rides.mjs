@@ -1,7 +1,7 @@
 // The rides and halls of the Santa Cruz Beach Boardwalk besides Giant Dipper and the Casino: Undertow, the Looff Carousel, the Haunted Castle, Logger's Revenge, the Sky Glider and the rides and stands along the walk.
 // Run with: node site/scripts/art/santa-cruz-rides.mjs [undertow carousel castle logger boardwalk]
 // Tracks, roofs, towers and heights come from the USGS laser scan of 2020. Colors follow openly licensed photos on Wikimedia Commons, the newest from 2023. The Ferris wheel is newer than the scan, so its size is an estimate.
-import { drawing, frame, pave, put, tracks } from "./santa-cruz-kit.mjs";
+import { drawing, frame, ground, pave, put, tracks } from "./santa-cruz-kit.mjs";
 
 const { PI, cos, sin, hypot, abs, min, max, floor } = Math, only = process.argv.slice(2);
 const WHITE = "paint #eceae4", CREAM = "paint #e9dcb6", STEEL = "paint #9aa0a4", DARK = "paint #2c2a2e", PANE = "glass #39454e", LAMP = "lamp #ffe2a6", PAVE = "concrete #c3bcae", FLAT = "concrete #a9a49b", GREY = "slate #7d8084", WOOD = "paint #6f553c", IRON = "paint #3b4a46", AQUA = "paint #3fb0b3", RED = "paint #b32f2f", GOLD = "paint #dba63a", GREEN = "paint #2f8f6a", BLUE = "paint #2f6fa8", PURPLE = "paint #5b3f86", PINK = "paint #d2567a", ORANGE = "paint #d9642a";
@@ -136,13 +136,19 @@ function logger(how) {
 /** The front edge of the walk over the sand, and how deep the walk is behind it. */
 const FRONT = [[-24, 141.6], [-3.1, 143.5], [5, 148], [46.4, 173.1], [51.3, 174.4], [52.1, 177.3], [71.6, 180.5], [72.9, 176], [126, 183.6], [126, 188.2], [185.7, 194.2], [185.7, 191.9], [236, 198.3], [236, 203], [264, 207.2], [280, 209.4], [312, 214.4], [344, 218.9], [376, 223.2], [400, 226.9], [424, 230], [448, 233.4], [464, 236.4], [480, 239.6]];
 const depth = (e) => (e < 5 ? 11 : e < 60 ? 7 : e < 236 ? 10 : 14);
+/** The street side of the grounds, from the map's outline of the Boardwalk. */
+const BACK = [[-24, 208], [1, 212], [19, 214], [75, 222], [108, 226], [126, 228], [142, 231], [178, 236], [193, 238], [227, 243], [243, 246], [277, 255], [315, 268], [343, 280], [395, 310], [445, 339], [462, 336], [480, 300]];
+/** How far north a line from west to east lies. */
+const northOf = (line, e) => { const i = max(1, min(line.length - 1, line.findIndex(([x]) => x >= e))), [a, b] = [line[i - 1], line[i]]; return a[1] + ((b[1] - a[1]) * (e - a[0])) / (b[0] - a[0]); };
+/** The walk's own height, or a little above the map's ground where that is higher. */
+const paved = (e, n) => max(level(e), ground(e, n) + 0.32);
 function boardwalk(how) {
   const k = kit(how), { d, near, far, detail, fence, tent, stand, bulbs } = k;
   // The deck. Its wall stands over the sand.
   for (let i = 0; i + 1 < FRONT.length; i++) {
     const [a, b] = [FRONT[i], FRONT[i + 1]], [za, zb] = [level(a[0]), level(b[0])], dx = b[0] - a[0], long = hypot(dx, b[1] - a[1]); 
     d.quad("concrete #57504a", [...a, 1.6], [...b, 1.6], [...b, zb], [...a, za]);
-    if (dx > 2.5) { const [ia, ib] = [[a[0] - depth(a[0]) * 0.13, a[1] + depth(a[0])], [b[0] - depth(b[0]) * 0.13, b[1] + depth(b[0])]]; d.quad(PAVE, [...a, za], [...b, zb], [...ib, zb], [...ia, za]); }
+    if (dx > 2.5) { const m = max(1, Math.ceil(dx / (far ? 24 : 3))), rows = far ? 1 : 3, at = (t, q) => { const e = a[0] + dx * t, n = a[1] + (b[1] - a[1]) * t, back = depth(a[0]) * q, p = [e - back * 0.13, n + back]; return [...p, q ? paved(...p) : level(e)]; }; for (let j = 0; j < m; j++) for (let r = 0; r < rows; r++) d.quad(PAVE, at(j / m, r / rows), at((j + 1) / m, r / rows), at((j + 1) / m, (r + 1) / rows), at(j / m, (r + 1) / rows)); }
     // East of the Fireball the railing has solid panels in aqua.
     if (a[0] > 236 && detail) { const n = Math.round(long / 2.6); for (let j = 0; j < n; j++) { const p = (t, z) => [a[0] + dx * t, a[1] + (b[1] - a[1]) * t, za + (zb - za) * t + z]; d.sheet(j % 2 ? "paint #45b3a4" : "paint #3a9f97", p((j + 0.03) / n, 0.1), p((j + 0.97) / n, 0.1), p((j + 0.97) / n, 1.05), p((j + 0.03) / n, 1.05)); } d.rod(IRON, [...a, za + 1.1], [...b, zb + 1.1], 0.09); } else fence(IRON, a, b, za, zb);
   }
@@ -215,6 +221,8 @@ function boardwalk(how) {
   // The Ferris wheel, white with colored cabins.
   { const c = [449.6, 239.6, 15.6], g = frame(c[0], c[1], 8), r = 9.2, at = (a, q, v) => [...g(q * cos(a), v), c[2] + q * sin(a)], n = 18; for (const v of [-0.9, 0.9]) { for (const u of [-5.2, 5.2]) d.rod(WHITE, [...g(u, v * 2.6), 5.9], [...g(0, v * 1.5), c[2]], 0.4); for (let i = 0; i < n; i++) { const [a, b] = [(i / n) * 2 * PI, ((i + 1) / n) * 2 * PI]; d.rod(WHITE, at(a, r, v), at(b, r, v), far ? 0.4 : 0.22); d.rod("neon #ff6a9a", at(a, r + 0.22, v), at(b, r + 0.22, v), far ? 0.3 : 0.1); if (i % 2) d.rod("lamp #ffd98a", at(a, 0.8, v * 1.2), at(a, r - 0.3, v * 1.2), far ? 0.24 : 0.07); if (detail) d.rod(WHITE, at(a, r * 0.6, v), at(b, r * 0.6, v), 0.12); if (detail || i % 3 === 0) d.rod(WHITE, at(a, 0.4, v), at(a, r, v), 0.12); if (detail) for (const q of near ? [2, 3.6, 5.2, 6.8, 8.4] : [4, 8]) d.bulb(i % 2 ? "lamp #ffd98a" : "neon #ff6a9a", at(a, q, v * 1.15), near ? 0.12 : 0.2); } }
     d.pole(GOLD, [...g(0, -1.6), c[2]], [...g(0, 1.6), c[2]], 0.6, 0.6, near ? 14 : 6); for (let i = 0; i < n; i++) { const p = at((i / n) * 2 * PI, r, 0), f = frame(p[0], p[1], 8); if (detail) d.rod(WHITE, at((i / n) * 2 * PI, r, -0.9), at((i / n) * 2 * PI, r, 0.9), 0.14); d.box(seats[i % 5], f, -0.6, 0.6, -0.7, 0.7, p[2] - 1.9, p[2] - 1, { base: true }); if (detail) { d.box(seats[i % 5], f, -0.75, 0.75, -0.75, 0.75, p[2] - 0.35, p[2] - 0.2, { base: true }); d.rod(STEEL, [...f(0, 0), p[2] - 1], [...f(0, 0), p[2]], 0.08); } } }
+  // The ground among the halls and rides is paved as far as the street.
+  { const wide = far ? 16 : 4; for (let e = -24; e < 474; e += wide) { const f = min(474, e + wide), at = (x, q) => { const [n0, n1] = [northOf(FRONT, x) + depth(x) - 4.5, northOf(BACK, x)], n = n0 + (n1 - n0) * q; return [x, n, ground(x, n) + 0.2]; }, m = max(1, Math.ceil((northOf(BACK, e) - northOf(FRONT, e)) / wide)); for (let r = 0; r < m; r++) d.quad(PAVE, at(e, r / m), at(f, r / m), at(f, (r + 1) / m), at(e, (r + 1) / m)); } }
   // Smaller rides at the river end: a drop tower, spinning arms, bumper cars, small coasters and round rides on the lower ground.
   { const p = [437.2, 275]; for (const [x, y] of [[-0.6, -0.6], [0.6, -0.6], [0.6, 0.6], [-0.6, 0.6]]) d.rod(RED, [p[0] + x, p[1] + y, 2.8], [p[0] + x, p[1] + y, 13], 0.16); if (detail) for (let z = 4; z < 13; z += 1.2) d.rod(GOLD, [p[0] - 0.6, p[1] - 0.6, z], [p[0] + 0.6, p[1] - 0.6, z + 1.2], 0.08); d.box(GOLD, frame(...p, 8), -1.1, 1.1, -1.1, 1.1, 12.8, 13.4, { base: true }); d.box(BLUE, frame(...p, 8), -1.8, 1.8, -1.3, -0.6, 6, 7.4, { base: true }); }
   for (const [e, n, r, z, a, b] of [[395, 236.4, 4.6, 5.9, RED, GOLD], [438, 237.4, 3.6, 5.9, PURPLE, WHITE], [380, 231.6, 4.8, 5.8, BLUE, WHITE], [324, 232.6, 3, 5.6, GOLD, WHITE], [448, 309, 3.8, 5.8, GREEN, WHITE], [462.6, 264, 3.4, 5.9, BLUE, GOLD], [441, 297, 3, 2.8, RED, WHITE], [463, 274, 3.2, 5.9, AQUA, WHITE], [436, 307, 2.6, 5.8, PINK, GOLD]]) { const s = far ? 6 : 14; d.turned("concrete #8b857d", [e, n], [[r, z - 0.6], [r, z + 0.3], [0, z + 0.3]], s); d.pole(b, [e, n, z], [e, n, z + 2.9], 0.4, 0.3, 8, false); tent([e, n], r * 0.55, z + 2.9, z + 4.2, a, b, 12, 0.3); if (detail) for (let i = 0; i < 8; i++) { const t = (i / 8) * 2 * PI, q = [e + r * 0.78 * cos(t), n + r * 0.78 * sin(t)]; d.rod(b, [e, n, z + 1], [...q, z + 1.1], 0.14); d.box(i % 2 ? a : b, frame(...q, (t * 180) / PI), -0.45, 0.45, -0.75, 0.75, z + 0.6, z + 1.35, { base: true }); } }
@@ -233,6 +241,6 @@ for (const [key, [id, o]] of Object.entries(every)) if (!only.length || only.inc
 // The walk stands higher than the sand and the ground behind it, so people need a floor to walk on.
 if (!only.length || only.includes("boardwalk")) pave("walk", [2.8, 6, 9, 12].flatMap((back) => {
   const strips = [[]];
-  for (const [e, n] of FRONT) if (back + 1.5 <= depth(e)) strips.at(-1).push([e - back * 0.13, n + back, level(e)]); else strips.push([]);
+  for (const [e, n] of FRONT) if (back + 1.5 <= depth(e)) strips.at(-1).push([e - back * 0.13, n + back, paved(e - back * 0.13, n + back)]); else strips.push([]);
   return strips;
 }));

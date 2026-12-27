@@ -115,7 +115,7 @@ if (process.env.GLB) { await put("santa-cruz-wharf", { spot: [-120, -245], make:
 const line = [[-435, 2.4], [-400, -28], [-360, -61.9], [-318.6, -97.5], [-298.6, -109.9], [-250, -150.8], [-207.2, -186.8], [-151.5, -233.8], [-46.5, -322.7], [-41.4, -327.1], [64.7, -416.7], [66.5, -419.7], [89.1, -495.9], [85, -513]];
 await put("santa-cruz-wharf", {
   name: "Santa Cruz Wharf", building: "r7063040", script: source, spot: [-120, -245], make: wharf, replaces: [],
-  road: { height: 7.05 - low, width: 22, raised: true, ends: [latlon(line[0]), latlon(line.at(-1))], along: line.map((p) => [...latlon(p), round((deckAt(p) + 0.02 - low) * 100) / 100]) },
+  road: { height: 7.05 - low, width: 22, raised: true, ends: [latlon(line[0]), latlon(line.at(-1))], along: line.map((p) => [...latlon(p), round((deckAt(p) + 0.14 - low) * 100) / 100]) },
   notes: "The deck's outline is OpenStreetMap's, without the end that broke off in December 2024. Its height is from the USGS laser scan of 2020. The spacing of the piles, about 4,450 in reality, is estimated, and so are the sea lions.",
 });
 await put("santa-cruz-wharf-shops", {

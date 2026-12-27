@@ -22,9 +22,16 @@ npm run roads -- places/us/santa-cruz --extract .cache/SantaCruz.osm.pbf
 
 `GLB=/some/folder` before one of them only saves the models for a look, and leaves the map alone.
 
+## Homes under redwoods
+
+- **No scan here says what is a tree,** so the highest point over many homes was a redwood, and some came out 30 to 60 m tall. `wooded` in `builder/cities/us-santa-cruz.mjs` lets `measure` look for the even points of a roof under the branches. Where it finds none, a home keeps its estimated height.
+- A roof that is even stays as tall as the scan says, so the towers and the university's halls aren't touched.
+- Highway 1 crosses a few streets with little room below. The bridges are measured, but the dip of the street under them is narrower than the map's ground can show.
+
 ## The Boardwalk
 
 - **The tracks come from the laser scan.** A track is narrow, but the survey of 2020 has enough points to follow the Giant Dipper and Logger's Revenge from hill to hill. The lines are in `santa-cruz-tracks.json`. Where a track crosses under itself, the lower one is estimated.
+- The map has no paving there, so the model draws it from the walk to the street, a little above the ground, and `floors` let people walk on the higher deck.
 - Rides change. Vertigo 360, new in 2026, isn't drawn, because we found no open source for where it stands.
 - Colors, signs and booths are from openly licensed photos on Wikimedia Commons, and the smaller ones are estimated.
 
