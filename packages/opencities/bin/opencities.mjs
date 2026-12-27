@@ -96,7 +96,7 @@ async function create(query) {
   say(rule.ok ? rule.why : `Approved in ${values.approved}.`);
 
   mkdirSync(folder, { recursive: true });
-  const records = await addRecords(map.buildings, center, box, place.code, say, map.parts);
+  const records = await addRecords(map.buildings, center, box, place.code, say, map.parts, map.ground);
   map.parts.push(...(records?.sections ?? []));
   const { greeneryIn, riversIn } = await import("../src/builder/records.mjs"), rivers = riversIn(center);
   map.ground.push(...(rivers?.ways ?? []));
