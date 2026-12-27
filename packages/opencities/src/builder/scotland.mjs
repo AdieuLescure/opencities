@@ -168,10 +168,11 @@ export function treesIn({ up, n, half }, center, { most = 38000, rough = 3.5 } =
     if (v < 35 || v > 350) continue;
     let top = true;
     for (let j = -3; j <= 3 && top; j++) for (let i = -3; i <= 3; i++) { const o = up[k + j * n + i]; if (o > v || (o === v && (j < 0 || (!j && i < 0)))) { top = false; break; } }
-    if (top && roughness(up, n, k) >= rough) tops.push({ x: c + 0.5 - half, y: half - r - 0.5, tall: Math.min(28, v / 10), lot: roll(k) });
+    if (top && roughness(up, n, k) >= rough) tops.push(k);
   }
-  const share = (t, by) => Math.min(1, by * (1.25 - Math.min(1, Math.hypot(t.x, t.y) / half)));
+  // Only where each stands is kept, because the woods around a town can have many millions.
+  const xOf = (k) => (k % n) + 0.5 - half, yOf = (k) => half - Math.floor(k / n) - 0.5, near = Float64Array.from(tops, (k) => 1.25 - Math.min(1, Math.hypot(xOf(k), yOf(k)) / half));
   let by = 4;
-  while (by > 0.02 && tops.reduce((s, t) => s + share(t, by), 0) > most) by *= 0.95;
-  return tops.filter((t) => t.lot < share(t, by)).map(({ x, y, tall }) => ({ lat: center[0] + y / METERS, lon: center[1] + x / kx, tall, scanned: true }));
+  while (by > 0.02 && near.reduce((s, v) => s + Math.min(1, by * v), 0) > most) by *= 0.95;
+  return tops.filter((k, i) => roll(k) < Math.min(1, by * near[i])).map((k) => ({ lat: center[0] + yOf(k) / METERS, lon: center[1] + xOf(k) / kx, tall: Math.min(28, up[k] / 10), scanned: true }));
 }

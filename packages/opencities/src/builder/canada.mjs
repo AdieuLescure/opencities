@@ -11,6 +11,8 @@ import { EMPTY, lowered, treesIn, unpack } from "./scotland.mjs";
 export const HRDEM = { name: "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities", license: "OGL-Canada-2.0", url: "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b", notice: "Contains information licensed under the Open Government Licence – Canada" };
 /** Each file is a square of 500 km, stored in pieces of 512 by 512 heights at several sizes. */
 export const SHEET = 500_000, PIECE = 512;
+/** How many pieces side by side are asked for at once. Always the same ones, so maps that overlap share what was read. */
+const ROW = 16;
 const STORE = "https://canelevation-dem.s3.ca-central-1.amazonaws.com/hrdem-mosaic-1m";
 /** `ground` has buildings and trees taken off, and is read every 2 m, which is plenty for bare land and a quarter of the bytes. `top` is the highest thing the laser met. */
 const LAYERS = { ground: { kind: "dtm", size: 1 }, top: { kind: "dsm", size: 0 } };
@@ -68,7 +70,7 @@ export async function heights(layer, center, half, moved = [0, 0]) {
       const s = (await openSheet(kind, name))?.sizes[size];
       if (!s) continue;
       const span = PIECE * s.cell, clamp = (v, most) => Math.min(most, Math.max(0, Math.floor(v / span))), last = Math.ceil(s.high / PIECE) - 1, c0 = clamp(e0 - s.west, s.across - 1), c1 = clamp(e1 - s.west, s.across - 1);
-      for (let r = clamp(s.top - n1, last); r <= clamp(s.top - n0, last); r++) { const key = `${name} ${r}`, w = wanted.get(key) ?? { name, r, c0, c1, blocks: [] }; w.c0 = Math.min(w.c0, c0); w.c1 = Math.max(w.c1, c1); w.blocks.push(k); wanted.set(key, w); }
+      for (let r = clamp(s.top - n1, last); r <= clamp(s.top - n0, last); r++) for (let g = Math.floor(c0 / ROW); g <= Math.floor(c1 / ROW); g++) { const key = `${name} ${r} ${g}`, w = wanted.get(key) ?? { name, r, c0: g * ROW, c1: Math.min(s.across, (g + 1) * ROW) - 1, blocks: [] }; w.blocks.push(k); wanted.set(key, w); }
     }
   }
   const queue = [...wanted.values()];
@@ -114,10 +116,45 @@ const once = (...what) => { const key = JSON.stringify(what); if (!kept.has(key)
 const around = ([s, w, n, e]) => ({ center: [(s + n) / 2, (w + e) / 2], half: Math.ceil(((n - s) * METERS) / 2) + 40 });
 
 /** What stands above the ground on a square meter grid around a center, in decimeters. Where either grid has nothing, as over water, this has nothing. */
-export async function above(center, half, moved) {
-  const [ground, all] = await Promise.all([once("ground", center, half, moved), once("top", center, half, moved)]), up = new Int16Array(all.up.length).fill(EMPTY);
-  for (let k = 0; k < up.length; k++) if (all.up[k] !== EMPTY && ground.up[k] !== EMPTY) up[k] = Math.max(0, all.up[k] - ground.up[k]);
-  return { up, n: all.n, half };
+export function above(center, half, moved) {
+  const key = JSON.stringify(["above", center, half, moved]);
+  // A map 26 km wide has 700 million spots, so this writes over the grid it no longer needs.
+  if (!kept.has(key)) kept.set(key, (async () => {
+    const { up: ground } = await once("ground", center, half, moved), { up, n } = await heights("top", center, half, moved);
+    for (let k = 0; k < up.length; k++) up[k] = up[k] === EMPTY || ground[k] === EMPTY ? EMPTY : Math.max(0, up[k] - ground[k]);
+    return { up, n, half };
+  })());
+  return kept.get(key);
+}
+
+/** Moves outlines that were drawn from other photos onto the roofs in the scan. Every strip of photos has a shift of its own, so this finds one for each square of `cell` meters, up to `far` meters in any direction: the one that puts the most edges where a roof is high right inside and nothing stands right outside. A square with fewer than `least` houses takes the ones around it too, and then the whole map. */
+export function settled(pieces, { up, n, half }, center, { cell = 1200, far = 4, least = 40 } = {}) {
+  const kx = METERS * Math.cos((center[0] * Math.PI) / 180), steps = far * 4 + 1, squares = new Map(), houses = new Map(), all = new Float64Array(steps * steps);
+  const at = (x, y) => { const c = Math.floor(x + half), r = Math.floor(half - y), v = c >= 0 && r >= 0 && c < n && r < n ? up[r * n + c] : 0; return v === EMPTY ? 0 : v; };
+  const keyed = pieces.map((q) => {
+    const ring = q.ring.map(([lon, lat]) => [(lon - center[1]) * kx, (lat - center[0]) * METERS]), key = [Math.floor(ring[0][0] / cell), Math.floor(ring[0][1] / cell)], turn = Math.sign(ring.reduce((s, [x, y], i) => { const [a, b] = ring[(i + 1) % ring.length]; return s + x * b - a * y; }, 0));
+    const fits = squares.get(key.join()) ?? squares.set(key.join(), new Float64Array(steps * steps)).get(key.join());
+    houses.set(key.join(), (houses.get(key.join()) ?? 0) + 1);
+    ring.forEach(([x, y], i) => {
+      const [a, b] = ring[(i + 1) % ring.length], long = Math.hypot(a - x, b - y), out = [((b - y) / long) * turn * 1.2, (-(a - x) / long) * turn * 1.2];
+      // The middle of a wall says more than its corners, which are often cut in photos.
+      if (long >= 5) for (let t = 2; t < long - 1; t += 2) for (let j = 0; j < steps; j++) for (let k = 0; k < steps; k++) {
+        const px = x + ((a - x) * t) / long + k / 2 - far, py = y + ((b - y) * t) / long + j / 2 - far, drop = at(px - out[0], py - out[1]) - at(px + out[0], py + out[1]);
+        if (drop > 15 && drop < 200) { fits[j * steps + k]++; all[j * steps + k]++; }
+      }
+    });
+    return { q, key };
+  });
+  const shifts = new Map();
+  for (const name of squares.keys()) {
+    const [i, j] = name.split(",").map(Number), near = houses.get(name) >= least ? [name] : [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => `${i + a},${j + b}`)).filter((k) => squares.has(k));
+    const enough = near.reduce((s, k) => s + houses.get(k), 0) >= least, fit = Array.from(all, (v, k) => (enough ? near.reduce((s, q) => s + squares.get(q)[k], 0) : v)), best = Math.max(...fit);
+    // Shifts within a meter of the true one often fit about as well, so this takes their middle.
+    let east = 0, north = 0, count = 0;
+    fit.forEach((v, k) => { if (v >= best * 0.98) { east += (k % steps) / 2 - far; north += Math.floor(k / steps) / 2 - far; count++; } });
+    shifts.set(name, [east / count, north / count]);
+  }
+  return keyed.map(({ q, key }) => { const [east, north] = shifts.get(key.join()); return { ...q, ring: q.ring.map(([lon, lat]) => [lon + east / kx, lat + north / METERS]) }; });
 }
 
 /** The bare ground, roofs and trees of one town, for `ground`, `roofs` and `trees.read` in its file. `moved` is how many meters east and north OpenStreetMap lies there from the scan. The two use different fixes of the Earth, and streets were drawn from photos, so expect a meter or two: compare walls on the map with the edges of roofs in the scan. */
@@ -137,5 +174,7 @@ export const canada = ({ moved } = {}) => ({
     say("Reading roofs from Canada's laser scan...");
     return lowered(buildings, fitRoofs(buildings, { ...(await above(center, around(box).half, moved)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true }));
   },
+  /** Outlines from another source, such as `overturePieces`, moved to where OpenStreetMap would have them. */
+  settled: async (pieces, box, center) => settled(pieces, await above(center, around(box).half, moved), center),
   trees: (options) => async (box) => { const { center, half } = around(box); return treesIn(await above(center, half, moved), center, options); },
 });

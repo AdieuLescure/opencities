@@ -83,30 +83,32 @@
   },
   "kind": "city",
   "center": [
-    47.5668,
-    -52.70775
+    47.533,
+    -52.722
   ],
-  "reach": 5000,
+  "reach": 9000,
   "population": 110525,
   "populationSource": "https://www.openstreetmap.org/relation/2805426",
   "qualifies": "St. John's has about 110,525 people.",
   "osm": "relation/2805426",
   "wikidata": "Q2082",
   "style": "stjohns",
-  "maintainers": ["demetree"],
+  "maintainers": [
+    "demetree"
+  ],
   "photos": null,
   "counts": {
-    "mapped": 10152,
-    "drawn": 10152,
-    "recorded": 10007,
-    "floors": 11,
-    "guessed": 134,
-    "sections": 4209,
-    "bridges": 107,
-    "trees": 55484,
-    "mappedTrees": 56026
+    "mapped": 19244,
+    "drawn": 44200,
+    "recorded": 43891,
+    "floors": 14,
+    "guessed": 295,
+    "sections": 10184,
+    "bridges": 196,
+    "trees": 144992,
+    "mappedTrees": 145365
   },
-  "relief": 209,
+  "relief": 212,
   "built": "2026-12-27",
   "added": "2026-12-27",
   "view": {
@@ -123,7 +125,7 @@
     {"id":"w39248805","name":"Cathedral Basilica of Saint John the Baptist","names":{"es":"Catedral basílica de San Juan Bautista","fr":"Basilique-cathédrale Saint-Jean-Baptiste de Saint-Jean","de":"Basilica Cathedral of St. John the Baptist","it":"Basilica cattedrale di Saint-Jean-Baptiste de Saint-Jean","fi":"Johannes Kastajan katedraali","id":"Basilika Santo Yohanes Pembaptis, St. John's"}},
     {"id":"w653702966","name":"Confederation Building","wikidata":"Q5159774","names":{"es":"Confederation Building"}},
     {"id":"w39248018","name":"Government House","names":{"fr":"Hôtel du Gouverneur","it":"Palazzo del Governo"}},
-    {"id":"w199699105","name":"Railway Coastal Museum","names":{"fr":"Saint-Jean de Terre-Neuve","de":"Railway Coastal Museum"}}
+    {"id":"w152636359","name":"Cape Spear Lighthouse","wikidata":"Q18668420","names":{"fr":"Phare du Cap-Spear"}}
   ],
   "sources": [
     {
@@ -136,7 +138,7 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "used": "The mountains beyond the map"
     },
     {
       "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",
@@ -144,6 +146,12 @@
       "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
       "notice": "Contains information licensed under the Open Government Licence – Canada",
       "used": "Bare ground, and heights and shapes of roofs"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints",
+      "license": "ODbL-1.0",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have"
     },
     {
       "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",

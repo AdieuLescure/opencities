@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PIECE, sheetOf, sizesOf, toAtlas } from "../src/builder/canada.mjs";
+import { PIECE, settled, sheetOf, sizesOf, toAtlas } from "../src/builder/canada.mjs";
 import { EMPTY, treesIn } from "../src/builder/scotland.mjs";
 
 test("a spot lands where PROJ puts it on Canada's atlas grid", () => {
@@ -45,4 +45,17 @@ test("a crown is a tree where the scan has one, a roof is not, and nothing stand
     return x > 35 && x < 50 && y > 35 && y < 50 ? 60 + Math.min(x - 35, 50 - x) * 6 : x > 55 ? EMPTY : 0;
   }), trees = treesIn({ up, n, half: n / 2 }, [47.5668, -52.70775]);
   assert.ok(trees.length >= 1 && trees.every((t) => t.lat > 47.5668 && t.lon < -52.70775 && t.tall > 6), JSON.stringify(trees));
+});
+
+test("outlines from other photos land on the roofs, each neighborhood by its own shift", () => {
+  const half = 1500, n = half * 2, up = new Int16Array(n * n), center = [47.5, -52.7], kx = 111320 * Math.cos((center[0] * Math.PI) / 180), pieces = [];
+  // Two neighborhoods of houses 5 m high. The outlines of the first lie 2.5 m too far east, those of the second 2 m too far north.
+  for (const [x0, y0, east, north] of [[-1100, 100, 2.5, 0], [200, 100, 0, 2]]) for (let i = 0; i < 60; i++) {
+    const x = x0 + (i % 10) * 30, y = y0 + Math.floor(i / 10) * 30;
+    for (let r = half - y - 9; r < half - y; r++) up.fill(50, r * n + x + half, r * n + x + half + 13);
+    pieces.push({ m: i, off: [x, y], ring: [[x, y], [x + 13, y], [x + 13, y + 9], [x, y + 9]].map(([a, b]) => [center[1] + (a + east) / kx, center[0] + (b + north) / 111320]) });
+  }
+  const moved = settled(pieces, { up, n, half }, center);
+  assert.equal(moved.length, 120);
+  for (const { m, off, ring } of moved) { const [x, y] = [(ring[0][0] - center[1]) * kx, (ring[0][1] - center[0]) * 111320]; assert.ok(m >= 0 && Math.abs(x - off[0]) <= 0.6 && Math.abs(y - off[1]) <= 0.6, `${x} and ${y} are not ${off}`); }
 });
