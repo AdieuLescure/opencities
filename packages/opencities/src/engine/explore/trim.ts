@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { bayOf, facadeOf, rollOf } from "../facades.ts";
+import { mansardOf, partFacade } from "../parts.ts";
 import { holds, type Solid } from "../pick.ts";
 import { FACADE, type Look } from "../shaders.ts";
 import type { World } from "./collide.ts";
@@ -46,6 +47,71 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
   mesh.count = 0;
   mesh.frustumCulled = false;
   scene.add(mesh);
+  const wall = (a: THREE.Vector2, b: THREE.Vector2, turn: number) => {
+    const length = a.distanceTo(b), nx = (b.y - a.y) / length * turn, nz = (b.x - a.x) / length * turn;
+    const x = (a.x + b.x) / 2, z = -(a.y + b.y) / 2;
+    seat.rotation.set(0, Math.atan2(nx, nz), 0, "YXZ");
+    const box = (along: number, y: number, off: number, w: number, h: number, d: number, color = stone) => {
+      seat.position.set(x + nz * along + nx * off, y, z - nx * along + nz * off);
+      seat.scale.set(w, h, d);
+      seat.updateMatrix();
+      mesh.setMatrixAt(mesh.count, seat.matrix);
+      mesh.setColorAt(mesh.count++, color);
+    };
+    return { box, length, x, z, nx, nz };
+  };
+  const attic = (ring: THREE.Vector2[], { part, group }: NonNullable<Solid["mansard"]>) => {
+    const rise = part[3] / 2, top = group.sum / group.count + part[0] / 2, tall = top - group.foot, eave = top - rise;
+    if (rise <= 0 || tall < 8 || tall > 38 || eave - group.foot < 6 || part[1]) return;
+    const facade = partFacade(part, group.height, look);
+    if (facade !== FACADE.punched && facade !== FACADE.ribbon) return;
+    const { free, deck } = mansardOf(ring, part[4], rise);
+    if (!deck) return;
+    const bay = bayOf(FACADE.punched, 0, group.height, (part[8] * 7.31) % 97, look.front);
+    // The final row of separate panes in buildingFragment. Leave room for its per-building inset variation.
+    const span = tall - (tall > 12 ? 4.6 : 0) - 1.2, floor = span / Math.round(span / 3.5);
+    const local = 1 - THREE.MathUtils.smoothstep(tall, 24, 40);
+    const sill = top - 1.2 - floor * (1 - THREE.MathUtils.lerp(0.28, look.front?.sill ?? 0.28, local));
+    const head = top - 1.2 - floor * (0.2 - 0.02 * local);
+    const half = bay * (0.5 - THREE.MathUtils.lerp(0.27, (look.front?.inset ?? 0.27) - 0.03, local));
+    for (let i = 0; i < ring.length && mesh.count + 2 <= limit; i++) {
+      const j = (i + 1) % ring.length, a = ring[i], b = ring[j];
+      if (!free[i] || a.distanceTo(b) < 5) continue;
+      const { box, length, nx, nz, x, z } = wall(a, b, 1);
+      if (Math.hypot(x - px, z - pz) > FADE + STEP + length / 2) continue;
+      box(0, eave - 0.09, 0.14, length, 0.18, 0.34);
+      box(0, eave - 0.26, 0.06, length, 0.16, 0.18);
+      if (facade !== FACADE.punched || sill < eave) continue;
+      // The two triangles share a diagonal from the start of the eave to the far deck corner.
+      // Interpolate their actual bay coordinates, but skip creased or collapsed setbacks.
+      const p = deck[i].clone().sub(a), q = deck[j].clone().sub(b);
+      if ([p, q].some((v) => Math.abs(v.y * nz - v.x * nx - rise * 0.45) > 0.02)) continue;
+      const left = p.x * nz + p.y * nx, right = q.x * nz + q.y * nx;
+      if (length + right - left < length * 0.7) continue;
+      const at = (u: number, y: number) => {
+        const v = (y - eave) / rise;
+        return u - length / 2 + right * Math.min(u / length, v) + left * Math.max(0, v - u / length);
+      };
+      seat.rotation.x = -Math.atan(0.45);
+      const jamb = (u: number, side: number, from: number, to: number) => {
+        const mid = (from + to) / 2, along = at(u, to) - at(u, from), up = (to - from) * Math.hypot(1, 0.45);
+        seat.rotation.z = -Math.atan2(along, up);
+        box(at(u, mid) + side * 0.08, mid, 0.08 - (mid - eave) * 0.45, 0.14, Math.hypot(up, along), 0.25);
+      };
+      for (let u = bay / 2; u + half + 0.22 < length && mesh.count + 5 <= limit; u += bay) {
+        for (const side of [-1, 1]) {
+          const edge = u + side * half, split = eave + rise * edge / length;
+          if (split > sill && split < head && Math.abs(right - left) > 0.01) {
+            jamb(edge, side, sill, split);
+            jamb(edge, side, split, head);
+          } else jamb(edge, side, sill, head);
+        }
+        seat.rotation.z = 0;
+        const start = at(u - half, head), end = at(u + half, head);
+        box((start + end) / 2, head + 0.09, 0.11 - (head + 0.09 - eave) * 0.45, end - start + 0.42, 0.2, 0.32);
+      }
+    }
+  };
   const draw = ({ ring, low, high, flat }: Solid) => {
     if (!flat) return;
     const [index, , height] = flat, tall = high - low, area = THREE.ShapeUtils.area(ring), turn = Math.sign(area);
@@ -67,16 +133,7 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
       }
     }
     if (front < 0) return;
-    const a = ring[front], b = ring[(front + 1) % ring.length], length = a.distanceTo(b);
-    const nx = (b.y - a.y) / length * turn, nz = (b.x - a.x) / length * turn, x = (a.x + b.x) / 2, z = -(a.y + b.y) / 2;
-    seat.rotation.y = Math.atan2(nx, nz);
-    const box = (along: number, y: number, off: number, w: number, h: number, d: number, color = stone) => {
-      seat.position.set(x + nz * along + nx * off, y, z - nx * along + nz * off);
-      seat.scale.set(w, h, d);
-      seat.updateMatrix();
-      mesh.setMatrixAt(mesh.count, seat.matrix);
-      mesh.setColorAt(mesh.count++, color);
-    };
+    const { box, length, nx, nz, x, z } = wall(ring[front], ring[(front + 1) % ring.length], turn);
     box(0, high - 0.18, 0.12, length, 0.24, 0.3);
     box(0, high - 0.39, 0.06, length, 0.18, 0.17);
     // Leave glazing open and stay below the signs, whose lower edge is 3.705 m above the street.
@@ -98,11 +155,12 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
       px = x; pz = z; previous = contact;
       mesh.count = 0;
       const distance = ({ box: { min, max } }: Solid) => Math.hypot(Math.max(min.x - x, x - max.x, 0), Math.max(min.z - z, z - max.z, 0));
-      const nearby = world.near(x, z, FADE + STEP).filter((s) => s.flat && s.ring.length <= 24 && distance(s) <= FADE + STEP);
+      const nearby = world.near(x, z, FADE + STEP).filter((s) => (s.mansard ? s.ring.length <= 50 : s.flat && s.ring.length <= 24) && distance(s) <= FADE + STEP);
       nearby.sort((a, b) => distance(a) - distance(b));
       for (const s of nearby.slice(0, small ? 64 : 128)) {
         if (mesh.count + 7 > limit) break;
-        draw(s);
+        if (s.mansard) attic(s.ring, s.mansard);
+        else draw(s);
       }
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;

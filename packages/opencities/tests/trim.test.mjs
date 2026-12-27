@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
 import { solidsOf } from "../src/engine/pick.ts";
+import { partGeometry, ROOF } from "../src/engine/parts.ts";
+import { CONTRIBUTED } from "../src/engine/data.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { trimOf } from "../src/engine/explore/trim.ts";
@@ -11,7 +13,7 @@ const ground = () => 0;
 const road = roadsOf([[6, -200, -16, 200, -16]]);
 function house(height = 16, ring = [0, 0, 24, 0, 24, 20, 0, 20]) {
   const row = ["w1", height * 2, ...ring];
-  const [solid] = solidsOf({ buildings: [row] }, ground, true, () => [1, ...row]);
+  const [solid] = solidsOf({ buildings: [row] }, ground, true, { flat: [[1, ...row]], ordinary: () => true });
   return solid;
 }
 function street(walls, small = false) {
@@ -71,5 +73,55 @@ test("one bounded batch follows movement and streamed wall replacement and leave
     assert.equal(mesh.count, 0);
     trim.dispose();
     assert.equal(scene.children.length, 0);
+  }
+});
+
+const mansard = (mask = 14, rise = 9, group = 1) => [44, 0, ROOF.mansard, rise, mask, 4, "", "", group, "w2", 0, 0, 32, 0, 32, 24, 0, 24];
+const roofWalls = (parts, terrain = ground, ordinary = () => true) => solidsOf({ buildings: [], parts }, terrain, true, { flat: [], ordinary });
+
+test("mansard eaves share the rendered group footing and dormers follow the actual attic bays", () => {
+  const parts = [mansard(), [54, 0, 0, 0, 0, 4, "", "", 1, "w2", 32, 0, 64, 0, 64, 24, 32, 24]];
+  const terrain = (x) => x * 0.05;
+  const geometry = partGeometry(parts, () => 0, terrain, STYLES.chicago);
+  const { position, aWall } = geometry.attributes;
+  const eave = position.getY(0), bay = position.getX(1) / aWall.getX(1);
+  const walls = roofWalls(parts, terrain), { trim, mesh } = street(walls);
+  const pieces = bounds(mesh);
+  assert.ok(Math.abs(pieces[0].max.y - eave) < 1e-5);
+  assert.ok(pieces[0].max.z > 0);
+  const heads = pieces.filter((b) => b.min.y > eave && b.max.x - b.min.x > 1);
+  assert.ok(heads.length >= 3);
+  heads.forEach((b, i) => {
+    assert.ok(Math.abs((b.min.x + b.max.x) / 2 - (i + 0.5) * bay) < 1e-5);
+    assert.ok(b.max.z < 0 && b.max.y < walls[0].high);
+  });
+  assert.equal(walls[0].high, 22.4);
+  trim.dispose();
+  geometry.dispose();
+});
+
+test("only free mansard slopes get trim; clipped attic panes get no surrounds", () => {
+  for (const walls of [roofWalls([mansard(15)]), roofWalls([mansard(14, 9, CONTRIBUTED)]), roofWalls([mansard()], ground, () => false)]) {
+    const { mesh, trim } = street(walls);
+    assert.equal(mesh.count, 0);
+    trim.dispose();
+  }
+  const { mesh, trim } = street(roofWalls([mansard(14, 6)]));
+  assert.equal(mesh.count, 2);
+  assert.ok(bounds(mesh).every((b) => b.max.y <= 19.00001));
+  trim.dispose();
+});
+
+test("a tapered mansard follows the two sloping triangles without exceeding the shared batch", () => {
+  const { mesh, trim } = street(roofWalls([mansard(12)]));
+  const pieces = bounds(mesh);
+  const heads = pieces.filter((b) => b.min.y > 17.5 && b.max.y - b.min.y < 0.4 && b.max.x - b.min.x > 1 && b.min.z > -2);
+  assert.ok(heads.length >= 3);
+  assert.ok(heads[0].max.x - heads[0].min.x < heads.at(-1).max.x - heads.at(-1).min.x);
+  trim.dispose();
+  for (const small of [true, false]) {
+    const dense = street(roofWalls(Array.from({ length: 80 }, (_, i) => mansard(0, 9, i))), small);
+    assert.ok(dense.mesh.count <= (small ? 192 : 384));
+    dense.trim.dispose();
   }
 });
