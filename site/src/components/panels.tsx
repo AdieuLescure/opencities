@@ -113,6 +113,9 @@ function Site({ picked: { facts, edit, id, at }, place }: { picked: Extract<Pick
   );
 }
 
+/** Kinds of building that anyone may usually walk into, so it is worth asking for their inside. Never homes, hotels, offices or schools. */
+const PUBLIC = /^(museum|gallery|library|church|cathedral|chapel|mosque|temple|synagogue|shrine|place_of_worship|train_station|townhall|theatre|arts_centre)$/;
+
 /** What Exa finds, the key facts, what is inside and where to go next. What isn't known is left out. */
 function Building({ picked: { facts: f, edit, id, at }, place }: { picked: Extract<Picked, { type: "building" }>; place: Listed }) {
   const text = useText(), { t, language } = text, [about, setAbout] = useState<About | null>(null), [all, setAll] = useState(false), open = useOpen(), found = useFound(place.id, id, Boolean(about && (f.name || about.address)));
@@ -172,6 +175,10 @@ function Building({ picked: { facts: f, edit, id, at }, place }: { picked: Extra
       </p>
       <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t("improve")} text={contributePrompt(text, { place, building: { id, name: named, at } })} />
       <p className="-mt-2 text-[15px] text-muted">{t("paste.building")}</p>
+      {named && PUBLIC.test(f.use ?? "") && !place.insides?.includes(id) && <>
+        <Copy fold color="border border-line hover:bg-surface" label={t("improve.inside")} text={contributePrompt(text, { place, building: { id, name: named, at }, inside: true })} />
+        <p className="-mt-2 text-[15px] text-muted">{t("paste.inside")}</p>
+      </>}
       {edit?.notes && <p>{edit.notes}</p>}
       <p className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
         <Out href={`https://www.openstreetmap.org/${id[0] === "w" ? "way" : "relation"}/${id.slice(1)}`}>OpenStreetMap</Out>
