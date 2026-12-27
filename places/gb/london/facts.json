@@ -23956,7 +23956,7 @@
 "r78291":{"name":"Foreign, Commonwealth and Development Office","height":24.4,"use":"government","wikidata":"Q358834"},
 "r78294":{"height":34.6,"use":"company","wikidata":"Q17527395"},
 "r78595":{"height":60,"year":"1930","architect":"Messrs Joseph","use":"commercial","wikidata":"Q3481833"},
-"r78616":{"height":24.4,"year":"1906","architect":"William Young","use":"office","wikidata":"Q58454576"},
+"r78616":{"year":"1906","architect":"William Young","use":"office","wikidata":"Q58454576","name":"Old War Office"},
 "r78961":{"name":"The Royal Mews","use":"attraction","website":"https://www.royalcollection.org.uk/default.asp?action=article&ID=31","wikidata":"Q2903817"},
 "r78962":{"name":"Highbury Corner Magistrates Court","height":14.2,"use":"courthouse"},
 "r80354":{"name":"The Royal Bank of Scotland","use":"company"},
