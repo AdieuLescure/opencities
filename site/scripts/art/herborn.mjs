@@ -1,4 +1,4 @@
-// Draws Herborn's five landmarks, the church of St. Peter, the station and the churches of Burg and Seelbach and the lookout tower, and puts them on the map, each at its own height on the slope.
+// Draws Herborn's five landmarks, the church of St. Peter, the station, the churches of Burg and Seelbach, the lookout tower and the Dillturm, and puts them on the map, each at its own height on the slope.
 // Run with: node site/scripts/art/herborn.mjs places/de/herborn
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -23,6 +23,7 @@ const LIST = [
   { key: "burg", script: "burg", name: "Evangelische Kirche Burg", building: "w350326159", notes: "Outline and heights are measured. The tower's curved eaves, the slate gable, and the windows and doors of the west and south sides are drawn by eye from a photo. The windows of the north side and the round end, and the last ones on the south side, are estimated." },
   { key: "seelbach", script: "seelbach", name: "Evangelische Kirche Seelbach", building: "w804181548", notes: "Outline, walls and heights are measured. The windows, dormers, terrace, cornices, clocks and the shape of the spire are drawn by eye from a photo. The windows of the two sides it doesn't show are estimated." },
   { key: "lookout", script: "lookout", name: "Aussichtsturm Dillblick", building: "w388023165", notes: "A simple shape, because the tower is from 2015 and its design may be protected. Its place and height are measured. The slats, the stairs and the bracing are left out." },
+  { key: "dillturm", script: "dill-tower", name: "Dillturm", building: "w145582308", notes: "Its place and the height of the roof are measured. Its width, the top story on its brackets, the openings, doors and the stub of the town wall are drawn by eye from a photo. The sides it doesn't show are estimated." },
 ];
 for (const { key, script, ...o } of LIST) {
   const file = join(out, `${script}.glb`), { at, ground: spots } = data[key], [x, y] = p.to({ lat: at[0], lon: at[1] }), up = (e, n) => ground([x + e * 2, y + n * 2]);
