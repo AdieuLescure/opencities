@@ -31,6 +31,7 @@ const HELP = `OpenCities: build our cities in 3D, together.
       --extract city.osm.pbf              Read its roads from a downloaded map file instead of asking the free service
   opencities beaches places/us/honolulu  Read its sandy beaches again
       --extract city.osm.pbf              Read them from a downloaded map file instead of asking the free service
+  opencities sites places/gb/london      Read construction sites again, optionally with --extract city.osm.pbf
   opencities roads places/us/portland    Read its roads again, with overpasses and interchanges at their right heights
       --extract city.osm.pbf              Read a downloaded map file instead of asking the free service
   opencities road-facts places/us/portland
@@ -187,6 +188,7 @@ async function create(query) {
   const save = (name, data) => writeFileSync(join(folder, name), data);
   save("place.json", JSON.stringify(about, null, 2) + "\n");
   save("scene.json", JSON.stringify(scene));
+  await (await import("../src/builder/sites.mjs")).refreshSites(folder, say, values.extract).catch((e) => say(`Construction sites couldn't be read (${e.message}). To try again: npm run sites -- ${folder}`));
   // A landmark that isn't a building, such as a bridge, isn't in the new map, so its facts are kept.
   const before = old?.landmarks && existsSync(join(folder, "facts.json")) ? JSON.parse(readFileSync(join(folder, "facts.json"), "utf8")) : {};
   for (const l of old?.landmarks ?? []) if (l.shape && before[l.id]) facts[l.id] = before[l.id];
@@ -236,6 +238,7 @@ try {
     say(`Measured ${counts.city + counts.scan + counts.sections} buildings (${counts.city} from city records and the scan, ${counts.scan} from the scan alone, ${counts.sections} that the map already drew in sections). ${counts.kept} kept their old height, and ${counts.split} are newly split into sections.`);
     if (newer.length) say(`Probably built since the scan, so check these by hand: ${newer.map(([id, was, now]) => `${id} (map ${Math.round(was)} m, scan ${Math.round(now)} m)`).join(", ")}`);
   } else if (command === "roads" && target) await refresh(target.replace(/\/$/, ""));
+  else if (command === "sites" && target) await (await import("../src/builder/sites.mjs")).refreshSites(target, say, values.extract);
   else if (command === "road-facts" && target) await (await import("../src/builder/road-facts.mjs")).addRoadFacts(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "one-way" && target) await (await import("../src/builder/one-way.mjs")).addOneWay(target.replace(/\/$/, ""), say, { extract: values.extract });
   else if (command === "trains" && target) await (await import("../src/builder/trains.mjs")).addTrains(target.replace(/\/$/, ""), say, { extract: values.extract });

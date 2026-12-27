@@ -41,7 +41,7 @@ export const reach = (solids: Solid[], x: number, y: number, z: number, dx: numb
 /** Finds a shop's building, and a free stretch of its wall that faces the street. Signs already up are in `taken`, and `plates` gives the street names nearby. The way it chooses is by zhou-boxuan. */
 export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly [x: number, z: number], taken: Map<string, Sign[]>, plates?: (x: number, z: number) => Plate[]): Sign | null {
   if (!onStreet(shop)) return null;
-  const cell = (v: number) => Math.floor(v / 12), around = world.near(px, pz, 22), base = world.ground(px, pz), names = plates?.(px, pz) ?? [];
+  const cell = (v: number) => Math.floor(v / 12), around = world.near(px, pz, 22).filter((s) => !s.site), base = world.ground(px, pz), names = plates?.(px, pz) ?? [];
   const free = (s: Sign) => {
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(`${cell(s.x) + i},${cell(s.z) + j}`) ?? []) {
       const dx = o.x - s.x, dz = o.z - s.z, along = Math.abs(dx * s.nz - dz * s.nx), off = Math.abs(dx * s.nx + dz * s.nz);
@@ -78,7 +78,7 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
   options.sort((a, b) => a.score - b.score);
   for (const { s } of options.slice(0, 5)) {
     // Seen from the street, the wall must really be there across the whole sign, with open air in front.
-    const walls = world.near(s.x, s.z, 10), low = walls.filter((w) => w.low <= s.y && w.high >= s.y), far = [0, -wide / 2, wide / 2].map((o) => {
+    const walls = world.near(s.x, s.z, 10).filter((w) => !w.site), low = walls.filter((w) => w.low <= s.y && w.high >= s.y), far = [0, -wide / 2, wide / 2].map((o) => {
       const x = s.x - s.nz * o, z = s.z + s.nx * o;
       return low.some((w) => inside(w.ring, x + s.nx * 3, z + s.nz * 3) || inside(w.ring, x + s.nx * 1.5, z + s.nz * 1.5)) ? 0 : reach(walls, x + s.nx * 3, s.y, z + s.nz * 3, -s.nx, -s.nz);
     });
