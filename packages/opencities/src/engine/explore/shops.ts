@@ -99,9 +99,15 @@ export const signFragment = (seen: number, glow: number) => /* glsl */ `
   void main() {
     // Far signs thin out dot by dot, so the skyline stays clean.
     if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(${(seen * 0.72).toFixed(1)}, ${(seen - 3).toFixed(1)}, vAway)) discard;
-    vec3 c = texture2D(uSheet, vAt).rgb;
+    vec4 ink = texture2D(uSheet, vAt);
+    vec3 c = ink.rgb;
+    float glow = ${glow.toFixed(2)};
+    #ifdef STREET_NAMES
+      if (vAt.x < 0.0) { c = vec3(0.58, 0.61, 0.62); glow = 0.0; }
+      else if (ink.a < 0.45) discard;
+    #endif
     vec3 lit = c * (uShade * 0.74 + uBeam * 0.36 * max(dot(vOut, uSun), 0.0) * (1.0 - uStorm * 0.75));
-    lit = mix(lit, c * 1.12 + 0.03, uNight * ${glow.toFixed(2)});
+    lit = mix(lit, c * 1.12 + 0.03, uNight * glow);
     gl_FragColor = vec4(mix(lit, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, vDist)), 1.0);
   }`;
 

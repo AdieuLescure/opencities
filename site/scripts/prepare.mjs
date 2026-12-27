@@ -143,7 +143,7 @@ for (const [id, folder] of source) {
   // Only what the search needs: roaming still reads the whole street.json.
   if (existsSync(join(folder, "street.json"))) writeFileSync(join(target, "shops.json"), JSON.stringify(shopList(json(join(folder, "street.json")).shops)));
   if (landmarks && !isLink(id)) stops[id] = landmarks;
-  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }) }));
+  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), signs: existsSync(join(folder, "signs.json")) || undefined }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   mkdirSync(join(target, "about"), { recursive: true });
   piecesOf(folder).forEach((p, i) => writeFileSync(join(target, "about", `${i}.json`), JSON.stringify(p)));
@@ -192,6 +192,9 @@ if (!preview) rmSync(join(output, "viewer"), { recursive: true, force: true });
 const banner = { js: `/*! OpenCities, https://opencities.dev | MIT License, (c) 2026 William Zhu and OpenCities contributors: https://github.com/william-wei-zhu/opencities/blob/main/LICENSE | City data: ODbL, visible credit required: https://github.com/william-wei-zhu/opencities/blob/main/ATTRIBUTION.md */` };
 const entryPoints = { opencities: join(root, "packages/opencities/src/engine/index.ts"), ...(preview && { trip: join(example, "trip.mjs") }) };
 await build({ entryPoints, bundle: true, splitting: true, minify: true, format: "esm", target: "es2022", outdir: output, chunkNames: "viewer/[name]-[hash]", banner, logLevel: "warning" });
+// The same public folder serves the viewer and its fonts to other sites.
+const fonts = join(root, "packages/opencities/src/engine/explore/signs/fonts");
+for (const file of readdirSync(fonts)) if (file.endsWith(".woff2")) cpSync(join(fonts, file), join(output, "viewer", file));
 if (preview) {
   // A 502 on a static dependency otherwise strands the car before Retry exists.
   // Bundle the driving example independently. Its map squares still stream.
