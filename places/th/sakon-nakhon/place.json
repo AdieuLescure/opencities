@@ -34,8 +34,8 @@
     17.158,
     104.15
   ],
-  "reach": 3000,
-  "elevation": 160.4,
+  "reach": 2500,
+  "elevation": 160.3,
   "population": 53100,
   "populationSource": "https://www.openstreetmap.org/relation/18156178",
   "qualifies": "Sakon Nakhon has about 53,100 people.",
@@ -47,23 +47,20 @@
   ],
   "photos": null,
   "counts": {
-    "mapped": 273,
-    "drawn": 21022,
+    "mapped": 261,
+    "drawn": 16736,
     "recorded": 39,
     "floors": 6,
-    "guessed": 20977,
+    "guessed": 16691,
     "sections": 71,
     "bridges": 0,
-    "trees": 60000,
+    "trees": 53922,
     "mappedTrees": 0,
-    "canopy": 73254
+    "canopy": 53922
   },
-  "relief": 21,
+  "relief": 20,
   "built": "2026-12-27",
   "added": "2026-12-27",
-  "private": [
-    "n6841621260"
-  ],
   "view": {
     "at": [
       17.16446,
@@ -87,6 +84,7 @@
       "name": "Phra That Choeng Chum",
       "wikidata": "Q2484362",
       "names": {
+        "de": "Wat Phra That Choeng Chum",
         "th": "พระธาตุเชิงชุม"
       }
     },
@@ -118,6 +116,9 @@
         "th": "พิพิธภัณฑ์ภูพาน"
       }
     }
+  ],
+  "private": [
+    "n6841621260"
   ],
   "sources": [
     {
