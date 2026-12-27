@@ -1,6 +1,7 @@
 // England's laser scan from the air, which the Environment Agency shares under the Open Government Licence: how high each square meter stands, with and without buildings.
 // Any town in England can use it. Give its file in `cities/` a `box`, and take the functions below, as `gb-liverpool.mjs` does.
 import { inflateSync } from "node:zlib";
+import { createLazPerf } from "laz-perf";
 import sharp from "sharp";
 import { METERS } from "./geo.mjs";
 import { getBytes } from "./net.mjs";
@@ -82,8 +83,32 @@ async function readTile(layer, name) {
   return out;
 }
 
+/** What a newer flight saw over one 5 km square: the highest point on each square meter, as `readTile` gives it, and empty where the flight didn't go. The agency shares such flights only as single points, in files of 1 km. A city names the ones it needs in `flown`, as in { SP0585: 2024 }, for buildings finished since the composite. */
+async function readFlight(layer, name, year) {
+  const zip = await getBytes(`https://environment.data.gov.uk/tiles/collections/survey/lidar_point_cloud/${year}/NaN/${name}`, { timeout: 1_800_000, tries: 12, whole: (b) => { try { return filesIn(b).length > 0; } catch { return false; } } });
+  const L = await createLazPerf(), out = new Int16Array(TILE * TILE).fill(EMPTY);
+  for (const f of filesIn(zip)) {
+    if (!/\.laz$/i.test(f.name)) continue;
+    const file = f.read(), at = L._malloc(file.length), laz = new L.LASZip();
+    L.HEAPU8.set(file, at);
+    laz.open(at, file.length);
+    const [sx, sy, sz] = [131, 139, 147].map((o) => file.readDoubleLE(o)), [ox, oy, oz] = [155, 163, 171].map((o) => file.readDoubleLE(o)), count = laz.getCount(), point = L._malloc(laz.getPointLength());
+    if (laz.getPointFormat() < 6) throw new Error("The Environment Agency's points came back in another form.");
+    for (let i = 0; i < count; i++) {
+      laz.getPoint(point);
+      // Which echo this is, of how many, and then its kind, of which 7 and 18 are noise.
+      const b = L.HEAPU8, echo = b[point + 14] & 15, echoes = b[point + 14] >> 4, kind = b[point + 16];
+      if (kind === 7 || kind === 18 || (layer === "first" ? echo !== 1 : echo !== echoes)) continue;
+      const v = new Int32Array(b.buffer, point, 3), e = Math.floor(v[0] * sx + ox) % TILE, n = Math.floor(v[1] * sy + oy) % TILE, k = (TILE - 1 - n) * TILE + e, up = Math.round((v[2] * sz + oz) * 10);
+      if (up > out[k]) out[k] = up;
+    }
+    laz.delete(); L._free(point); L._free(at);
+  }
+  return out;
+}
+
 /** Heights in decimeters above the sea on a square grid around a center, a spot every `cell` meters, row by row from the northwest. Squares that lie wholly at sea don't exist, and stay empty. */
-export async function heights(layer, center, half, cell) {
+export async function heights(layer, center, half, cell, flown = {}) {
   const n = Math.round((2 * half) / cell), out = new Int16Array(n * n).fill(EMPTY), grid = await gridder(), kx = METERS * Math.cos((center[0] * Math.PI) / 180);
   // The two grids are turned against each other by a degree or so, and hardly curved over 200 m, so only every 200 m is worked out in full.
   const STEP = Math.round(200 / cell), wide = Math.ceil(n / STEP) + 1, knots = Array.from({ length: wide * wide }, (_, k) => grid(center[0] + (half - (Math.floor(k / wide) * STEP + 0.5) * cell) / METERS, center[1] + (((k % wide) * STEP + 0.5) * cell - half) / kx));
@@ -94,6 +119,7 @@ export async function heights(layer, center, half, cell) {
     for (let job; (job = queue.pop()); ) {
       const [name, blocks] = job, up = await readTile(layer, name);
       if (!up) continue;
+      if (flown[name] && layer !== "ground") (await readFlight(layer, name, flown[name])).forEach((v, k) => { if (v !== EMPTY) up[k] = v; });
       const [e0, f0] = corners.get(name);
       for (const k of blocks) {
         const [a, b, c, d] = [k, k + 1, k + wide, k + wide + 1].map((q) => knots[q]), top = Math.floor(k / wide) * STEP, left = (k % wide) * STEP;
@@ -109,7 +135,7 @@ export async function heights(layer, center, half, cell) {
 
 /** The last grids at 1 m, because roofs and trees are read from the same ones. */
 const kept = new Map();
-const once = (layer, center, half) => { const key = `${layer} ${center} ${half}`; if (!kept.has(key)) kept.set(key, heights(layer, center, half, 1)); return kept.get(key); };
+const once = (layer, center, half, flown) => { const key = `${layer} ${center} ${half} ${JSON.stringify(flown)}`; if (!kept.has(key)) kept.set(key, heights(layer, center, half, 1, flown)); return kept.get(key); };
 
 const around = ([s, w, n, e]) => ({ center: [(s + n) / 2, (w + e) / 2], half: Math.ceil(((n - s) * METERS) / 2) });
 
@@ -125,22 +151,44 @@ export async function englandGround(box, say = () => {}) {
 }
 
 /** What stands above the ground on a square meter grid around a center, in decimeters, for the roofs here and for a script that shapes one landmark. `layer` is "last" or "first". */
-export async function above(layer, center, half) {
-  const [ground, all] = await Promise.all([once("ground", center, half), once(layer, center, half)]), up = new Int16Array(all.up.length).fill(EMPTY);
+export async function above(layer, center, half, flown) {
+  const [ground, all] = await Promise.all([once("ground", center, half), once(layer, center, half, flown)]), up = new Int16Array(all.up.length).fill(EMPTY);
   // Written out, because `from` makes a list of 150 million numbers first.
   for (let k = 0; k < up.length; k++) if (all.up[k] !== EMPTY && ground.up[k] !== EMPTY) up[k] = Math.max(0, all.up[k] - ground.up[k]);
   return { up, n: all.n, half };
 }
 
 /** Every roof's gutter, ridge and shape, for `roofs` in a city's file. The scan has no colors, so roofs keep the ones of the city's style. */
-export async function englandRoofs(buildings, box, { center, drawn = [], say = () => {} } = {}) {
+export async function englandRoofs(buildings, box, { center, drawn = [], say = () => {}, flown } = {}) {
   say("Reading roofs from the Environment Agency's laser scan...");
-  return fitRoofs(buildings, { ...(await above("last", center, around(box).half)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
+  return fitRoofs(buildings, { ...(await above("last", center, around(box).half, flown)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
+}
+
+/** How high raised roads and railways stand, for `decks` in a city's file. The answer takes meters east and north of the center and the height that was expected there, and gives meters above `low`, which is the map's zero above the sea. It is null where the scan shows no bridge, such as one that is newer. */
+export async function englandDecks(box, { center, low, say = () => {}, flown } = {}) {
+  say("Reading the heights of raised roads from the Environment Agency's laser scan...");
+  const { half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half, flown)]);
+  return decksIn(ground, last, { half, low });
+}
+
+/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. */
+export function decksIn(ground, last, { half, low }) {
+  const n = last.n;
+  return (east, north, expected) => {
+    const c = Math.floor(east + half), r = Math.floor(half - north), seen = [], under = ground.up[r * n + c];
+    if (!(c > 2 && r > 2 && c < n - 2 && r < n - 2) || under === EMPTY) return null;
+    // A line on the map can be a meter or two beside its bridge, so the higher half of what is around it counts.
+    for (let j = r - 2; j <= r + 2; j++) for (let i = c - 2; i <= c + 2; i++) if (last.up[j * n + i] !== EMPTY) seen.push(last.up[j * n + i]);
+    if (seen.length < 12) return null;
+    const up = seen.sort((a, b) => a - b)[Math.floor(seen.length * 0.6)], over = (up - under) / 10;
+    // Nothing stands there, or a tall building does.
+    return (over < 2 && expected - (under / 10 - low) > 4) || over > 30 ? null : up / 10 - low;
+  };
 }
 
 /** Trees at the tops of their crowns, for `trees.read` in a city's file. The laser goes through a crown and not through a roof, so a spot counts as leaves where its first echo is well above its last. `most` trees stay, fewer of them farther from the center. */
-export async function englandTrees(box, { most = 38000 } = {}) {
-  const { center, half } = around(box), { up, n } = await above("first", center, half), last = (await above("last", center, half)).up, kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
+export async function englandTrees(box, { most = 38000, flown } = {}) {
+  const { center, half } = around(box), { up, n } = await above("first", center, half, flown), last = (await above("last", center, half, flown)).up, kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
   const roll = (k) => { const x = Math.sin((k % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };
   for (let r = 3; r + 3 < n; r++) for (let c = 3; c + 3 < n; c++) {
     const k = r * n + c, v = up[k];

@@ -3,6 +3,7 @@
 - **A long wall over a hill needs the map's own ground.** `site/scripts/art/exeter-walls.mjs` reads how tall the city wall is from the laser scan, and then stands it on the ground heights in `scene.json`. With the scan's own ground, parts of the wall would float or sink, because the map's ground is smoother. Run it again after the ground changes.
 - **Trees grow over the walls.** The scan reads their tops, so each spot takes a low value of the 13 spots around it, and no part is taller than 5.5 m.
 - **The wall holds up the land behind it in many places.** By Bartholomew Street the city is up to 6 m higher than the ground outside. The map's ground is a grid of 16 m, so this drop looks gentler than it is.
+- **Bridges over a road in a cutting need the scan.** Worked out from the ground alone, five of them dived toward the A30 as steeply as 96%. `decks: englandDecks`, made for Birmingham, reads their real height, and the steepest piece is now 17%.
 - **A field needs a little height.** The map's ground under Sandy Park differs by 40 cm, so the field lies 40 cm above the spot that the stadium stands on. Lower, the ground comes through the grass.
 - **The east stand of Sandy Park is newer than the scan.** It was rebuilt in 2022, so its height is estimated.
 - **Rougemont's gatehouse stands on a slope.** Inside the castle the ground is 2 to 4 m higher than outside, so heights in the drawing count from outside.

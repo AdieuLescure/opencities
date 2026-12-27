@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { EA, englandGround, englandRoofs, englandTrees } from "../england.mjs";
+import { EA, englandDecks, englandGround, englandRoofs, englandTrees } from "../england.mjs";
 import { paintListed } from "../listed.mjs";
 
 /**
@@ -29,7 +29,7 @@ const OLD_TOWN = [[50.7268, -3.5335], [50.7278, -3.5295], [50.7255, -3.5255], [5
 
 // Exeter, on a ridge above the River Exe, from the hills of Pennsylvania down to the old port of Topsham. The laser scan measures its roofs, bare ground and trees. `mountains` draws the Haldon Hills past the map's edge.
 export default {
-  box: [50.64, -3.62, 50.80, -3.40], ground: englandGround, whole: true, hilly: true, mountains: true, step: 16, roofs, joins: true, rails: true,
+  box: [50.64, -3.62, 50.80, -3.40], ground: englandGround, whole: true, hilly: true, mountains: true, step: 16, roofs, joins: true, rails: true, decks: englandDecks,
   source: { ...EA, used: "Bare ground, and heights and shapes of roofs" },
   trees: { source: { ...EA, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { most: 70000 }), every: true },
   // April 8, 2026, had no clouds over the city. The grass was fresh, and the plowed fields showed Devon's red earth.

@@ -101,11 +101,11 @@
   "counts": {
     "mapped": 48128,
     "drawn": 44200,
-    "recorded": 41298,
-    "floors": 1533,
+    "recorded": 41308,
+    "floors": 1523,
     "guessed": 1369,
-    "sections": 29579,
-    "bridges": 177,
+    "sections": 29587,
+    "bridges": 210,
     "trees": 69765,
     "mappedTrees": 69768,
     "joined": 3928,
@@ -122,6 +122,14 @@
     "facing": 112,
     "distance": 270,
     "rise": 0.27
+  },
+  "walk": {
+    "at": [
+      50.722974,
+      -3.530522
+    ],
+    "facing": 145,
+    "rise": -0.12
   },
   "landmarks": [
     {
@@ -233,13 +241,5 @@
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Gardens and farmland that the map doesn't have"
     }
-  ],
-  "walk": {
-    "at": [
-      50.722974,
-      -3.530522
-    ],
-    "facing": 145,
-    "rise": -0.12
-  }
+  ]
 }
