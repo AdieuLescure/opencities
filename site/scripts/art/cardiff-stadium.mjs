@@ -60,7 +60,8 @@ function stadium(d) {
   tier(20, 19.5, 27, 23, 8);
   tier(25, 26, 43, 40, 18, (i) => !north(i));
   for (const [far, z0, z1, m, only] of [[21, 17, 19.5, GLASS], [27, 23, 26, GLASS], [27, 26, 46, PANEL, north]]) band(m, () => [far, z0], () => [far, z1], { toward: true, only });
-  band(PANEL, () => [20, 18.6], () => [20, 19.6], { toward: true }); band(PANEL, () => [25, 25], () => [25, 26.1], { toward: true, only: (i) => !north(i) });
+  // The ledges in front of the upper seats stand clear of the first row, or the two would flicker.
+  for (const [far, z0, z1, only] of [[20, 18.6, 19.6], [25, 25, 26.1, (i) => !north(i)]]) { band(PANEL, () => [far - 0.25, z0], () => [far - 0.25, z1], { toward: true, only }); band(PANEL, () => [far + 0.05, z1], () => [far - 0.25, z1], { only }); }
 
   // ---------- The walls ----------
   /** The lower building bulges out on both long sides, where its terraces stand clear of the roof. */
