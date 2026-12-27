@@ -31,7 +31,7 @@ const OLD_TOWN = [[50.7268, -3.5335], [50.7278, -3.5295], [50.7255, -3.5255], [5
 export default {
   box: [50.64, -3.62, 50.80, -3.40], ground: englandGround, whole: true, hilly: true, mountains: true, step: 16, roofs, joins: true, rails: true, decks: englandDecks,
   source: { ...EA, used: "Bare ground, and heights and shapes of roofs" },
-  trees: { source: { ...EA, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { most: 70000 }), every: true },
+  trees: { source: { ...EA, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { most: 70000 }), every: true, curb: true },
   // April 8, 2026, had no clouds over the city. The grass was fresh, and the plowed fields showed Devon's red earth.
   greenery: { day: "S2C_MSIL2A_20260408T112111_R037_T30UVB_20260408T150520", cover: "ESA_WorldCover_10m_2021_v200_N48W006", mapped: OLD_TOWN, source: { name: "ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021 and 2026) processed by ESA WorldCover consortium", license: "CC BY 4.0", url: "https://esa-worldcover.org/en/data-access", used: "Gardens and farmland that the map doesn't have" } },
 };

@@ -65,6 +65,9 @@ export const everyTreeIn = (center) => Boolean(cityAt(center)?.trees?.every);
 /** A city's own building stone: the usual colors for stone walls, and what to draw instead. Contributed buildings keep the colors that they give. */
 export const stonesIn = (center) => cityAt(center)?.stones ?? null;
 
+/** Whether trees that stand in a lane move to the curb, for a city whose trees are the tops of crowns that a laser scan found. */
+export const curbsTreesIn = (center) => Boolean(cityAt(center)?.trees?.curb);
+
 /** A canopy survey estimates crowns rather than locating individual trunks. */
 export const treePlacementIn = (center) => cityAt(center)?.trees?.place;
 
