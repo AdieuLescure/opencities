@@ -129,11 +129,83 @@
     "rise": -0.2
   },
   "landmarks": [
-    {"id":"w28021345","name":"Canterbury Cathedral","names":{"zh":"坎特伯雷座堂","es":"Catedral de Canterbury","fr":"Cathédrale de Canterbury","ja":"カンタベリー大聖堂","de":"Kathedrale von Canterbury","pt":"Catedral de Cantuária","it":"Cattedrale di Canterbury","ko":"캔터베리 대성당","hi":"कैंटरबरी कैथेड्रल","pl":"Katedra w Canterbury","ru":"Кентерберийский собор","he":"קתדרלת קנטרברי","fi":"Canterburyn tuomiokirkko","ar":"كاتدرائية كانتربري","id":"Katedral Canterbury","tr":"Canterbury Katedrali","vi":"Nhà thờ chính tòa Canterbury","th":"อาสนวิหารแคนเทอร์เบอรี"}},
-    {"id":"w151490626","name":"Westgate","names":{"ru":"Уэстгейт, Кентербери"}},
-    {"id":"w146809186","name":"St Augustine's Abbey","wikidata":"Q334303","names":{"zh":"圣奥古斯丁修道院","es":"Abadía de San Agustín","fr":"Abbaye Saint-Augustin de Cantorbéry","ja":"聖オーガスティン修道院","de":"Abtei St. Augustinus","pt":"Abadia de Santo Agostinho","it":"Abbazia di Sant'Agostino","hi":"सेंट ऑगस्टीन एबी","pl":"Opactwo św. Augustyna w Canterbury","ru":"Аббатство Святого Августина","he":"מנזר סנט אוגוסטין","fi":"Pyhän Augustinuksen luostari","id":"Biara Santo Agustinus","tr":"St. Augustine Manastırı","vi":"Tu viện Thánh Augustine","th":"เซนต์ออกัสตินส์แอบบีย์"}},
-    {"id":"w759626451","name":"Old Weavers' House"},
-    {"id":"w191475362","name":"St Martin's Church","names":{"zh":"圣马丁教堂（坎特伯雷）","es":"Iglesia de San Martín","fr":"Église Saint-Martin de Cantorbéry","ja":"聖マーティン教会","de":"St Martin’s Church","pt":"Igreja de São Martinho","it":"Chiesa di San Martino","hi":"सेंट मार्टिन चर्च","ru":"Церковь Святого Мартина","he":"כנסיית סנט מרטין","fi":"Pyhän Martinin kirkko","tr":"St. Martin Kilisesi","vi":"Nhà thờ thánh Martin"}}
+    {
+      "id": "w28021345",
+      "name": "Canterbury Cathedral",
+      "names": {
+        "zh": "坎特伯雷座堂",
+        "es": "Catedral de Canterbury",
+        "fr": "Cathédrale de Canterbury",
+        "ja": "カンタベリー大聖堂",
+        "de": "Kathedrale von Canterbury",
+        "pt": "Catedral de Cantuária",
+        "it": "Cattedrale di Canterbury",
+        "ko": "캔터베리 대성당",
+        "hi": "कैंटरबरी कैथेड्रल",
+        "pl": "Katedra w Canterbury",
+        "ru": "Кентерберийский собор",
+        "he": "קתדרלת קנטרברי",
+        "fi": "Canterburyn tuomiokirkko",
+        "ar": "كاتدرائية كانتربري",
+        "id": "Katedral Canterbury",
+        "tr": "Canterbury Katedrali",
+        "vi": "Nhà thờ chính tòa Canterbury",
+        "th": "อาสนวิหารแคนเทอร์เบอรี"
+      }
+    },
+    {
+      "id": "w151490626",
+      "name": "Westgate",
+      "names": {
+        "ru": "Уэстгейт, Кентербери"
+      }
+    },
+    {
+      "id": "w146809186",
+      "name": "St Augustine's Abbey",
+      "wikidata": "Q334303",
+      "names": {
+        "zh": "圣奥古斯丁修道院",
+        "es": "Abadía de San Agustín",
+        "fr": "Abbaye Saint-Augustin de Cantorbéry",
+        "ja": "聖オーガスティン修道院",
+        "de": "Abtei St. Augustinus",
+        "pt": "Abadia de Santo Agostinho",
+        "it": "Abbazia di Sant'Agostino",
+        "hi": "सेंट ऑगस्टीन एबी",
+        "pl": "Opactwo św. Augustyna w Canterbury",
+        "ru": "Аббатство Святого Августина",
+        "he": "מנזר סנט אוגוסטין",
+        "fi": "Pyhän Augustinuksen luostari",
+        "id": "Biara Santo Agustinus",
+        "tr": "St. Augustine Manastırı",
+        "vi": "Tu viện Thánh Augustine",
+        "th": "เซนต์ออกัสตินส์แอบบีย์"
+      }
+    },
+    {
+      "id": "w759626451",
+      "name": "Old Weavers' House"
+    },
+    {
+      "id": "w191475362",
+      "name": "St Martin's Church",
+      "names": {
+        "zh": "圣马丁教堂（坎特伯雷）",
+        "es": "Iglesia de San Martín",
+        "fr": "Église Saint-Martin de Cantorbéry",
+        "ja": "聖マーティン教会",
+        "de": "St Martin’s Church",
+        "pt": "Igreja de São Martinho",
+        "it": "Chiesa di San Martino",
+        "hi": "सेंट मार्टिन चर्च",
+        "ru": "Церковь Святого Мартина",
+        "he": "כנסיית סנט מרטין",
+        "fi": "Pyhän Martinin kirkko",
+        "tr": "St. Martin Kilisesi",
+        "vi": "Nhà thờ thánh Martin"
+      }
+    }
   ],
   "sources": [
     {
