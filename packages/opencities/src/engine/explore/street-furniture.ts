@@ -115,8 +115,8 @@ export function streetFurniture(scene: THREE.Scene, world: World, roads: Roads, 
       if (walls !== lastWalls || planting !== things.planting) {
         lastWalls = walls; planting = things.planting;
         for (const p of nearby) queue(p);
-      } else if (revision !== things.revision) changed(lamps, things.standing, check);
-      revision = things.revision; lamps = things.standing;
+      } else if (revision !== things.changes) changed(lamps, things.standing, check);
+      revision = things.changes; lamps = things.standing;
       if (!todo.size && !dirty) {
         if (reach < listed) { reach = listed; lastX = Infinity; return; }
         later ??= finish();
