@@ -317,6 +317,8 @@ What we have learned so far about building cities, towns and national parks, and
 - **The sun's light never sits very low.** Shadows get longer without limit as it drops, so sunrise and sunset light comes from higher than the sun you see.
 - **See-through layers draw after solid ones, whatever their order number.** A glow on the ground needs the depth test, or it paints over whatever stands on it.
 - **Which windows, lamps and crowns are lit is made up.** They aren't records of the real buildings.
+- **Rain stands only where the ground is level or sunken.** `lieOf` in `engine/explore/puddles.ts` reads the slope around each spot, and `wet` in `engine/shaders.ts` lets a street steeper than about 4% shed all of its water. A still mirror on a hill looks wrong at once. The top of a rise is level too, but nothing gathers there.
+- **Puddles mirror a small picture of how high the buildings stand,** 512 m wide and drawn again as someone walks, so nothing is drawn twice. The outlines are real and the windows in them are made up. Damp asphalt gets only a blur, or a steep street looks like a lake. Dry and snowy streets skip all of it.
 
 ## Speed
 
