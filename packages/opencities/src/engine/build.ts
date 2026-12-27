@@ -658,6 +658,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     rails: () => rails,
     /** Draws things at their real size, for someone standing in the street. */
     close(on: boolean) { real = on; traffic.geometry = on ? near.body : far.body; traffic.material = on ? near.paint : far.paint; },
+    /** The sun as it stands now, for its flare in the lens. */
+    sun: () => ({ disc: light.uniforms.uDisc.value as THREE.Vector3, tint: light.uniforms.uGlare.value as THREE.Vector3, much: (1 - light.uniforms.uNight.value) * (1 - storm.value) }),
     /** What a new surface needs to share the city's light, shadows and weather. */
     skin: { defines: extra.defines, uniforms: { uTime: time, ...extra.uniforms, ...sun } },
     /** What a landmark's detailed version needs from the city. */
