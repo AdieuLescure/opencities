@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { groundAt, treesOn } from "../src/builder/scotland.mjs";
+import { groundAt, treesIn } from "../src/builder/scotland.mjs";
 import { filesOf } from "../src/builder/wales.mjs";
 import cardiff from "../src/builder/cities/gb-cardiff.mjs";
 
@@ -22,7 +22,7 @@ test("a rough crown is a tree, and a flat roof isn't", () => {
   const half = 40, n = 80, up = new Int16Array(n * n);
   for (let j = 10; j < 30; j++) for (let i = 10; i < 30; i++) up[j * n + i] = 90;
   for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) up[(55 + j) * n + 55 + i] = 120 - 22 * Math.hypot(i, j) + ((i * 7 + j * 13) % 5) * 6;
-  const trees = treesOn({ up, n, half }, [51.48, -3.18]);
+  const trees = treesIn({ up, n, half }, [51.48, -3.18]);
   assert.equal(trees.length, 1);
   assert.ok(Math.abs(trees[0].lat - (51.48 - 15.5 / 111320)) < 2e-5 && trees[0].lon > -3.18);
 });

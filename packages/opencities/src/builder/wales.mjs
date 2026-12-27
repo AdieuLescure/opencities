@@ -8,7 +8,7 @@ import { gridder } from "./england.mjs";
 import { METERS } from "./geo.mjs";
 import { cacheDir, getBytes, getJson } from "./net.mjs";
 import { fitRoofs } from "./prague.mjs";
-import { around, EMPTY, groundAt, lowered, treesOn } from "./scotland.mjs";
+import { around, EMPTY, groundAt, lowered, treesIn } from "./scotland.mjs";
 
 const LAYER = "geonode:welsh_government_lidar_tile_catalogue_2020_2023", TILE = 1000, NONE = -9999;
 export const WALES = { name: "Welsh Government, LiDAR 1 m (2020 to 2023), edited by OpenCities", license: "OGL-UK-3.0", url: `https://datamap.gov.wales/layers/${LAYER}`, notice: "Contains public sector information licensed under the Open Government Licence v3.0. © Crown copyright, Welsh Government" };
@@ -94,5 +94,5 @@ export async function walesRoofs(buildings, box, { center, drawn = [], say = () 
 /** Every tree, for `trees.read` in a city's file. */
 export async function walesTrees(box, options) {
   const { center, half } = around(box);
-  return treesOn(await above(center, half), center, options);
+  return treesIn(await above(center, half), center, options);
 }
