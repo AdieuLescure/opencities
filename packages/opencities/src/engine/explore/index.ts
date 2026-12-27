@@ -132,7 +132,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     trip!.last ||= Math.hypot(to.x - at.x, to.z - at.z) < 40 || (mid <= far + 30 && ((at.x - to.cx) * back[0] + (at.z - to.cz) * back[1]) / (mid * far || 1) > 0.5);
     const last = trip!.last;
     if (last && (to.left <= 0 || (mid < 20 && at.y - to.high < 40))) return finish(true);
-    const dx = (last ? to.cx : to.x) - at.x, dz = (last ? to.cz : to.z) - at.z, d = Math.hypot(dx, dz) || 1, left = last ? to.left : d + far;
+    // Far above a low stop, as when leaving a very tall tower beside it, `to.left` has no end yet, and the speed would stop being a number.
+    const dx = (last ? to.cx : to.x) - at.x, dz = (last ? to.cz : to.z) - at.z, d = Math.hypot(dx, dz) || 1, left = last ? (Number.isFinite(to.left) ? to.left : mid) : d + far;
     trip!.long ||= left;
     // It ends a little to one side, so nobody stands in front of what they came to see. A narrow screen has less room for that.
     const beside = last ? 0.18 * Math.min(1, (lens?.aspect ?? 1) / 1.6) * Math.max(0, 1 - left / 200) : 0;
