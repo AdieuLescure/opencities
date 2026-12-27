@@ -5,7 +5,7 @@ import type { Piece, Roads } from "./roads.ts";
 import type { Post } from "./things.ts";
 
 export type LampSpot = readonly [x: number, y: number, z: number, wide: number];
-const REACH = 280, AGAIN = 70, MOST = 700;
+const REACH = 280, AGAIN = 70, MOST = 700, NAMED = 140;
 
 /** Joins colored pieces into one shape, so all posts of a kind are drawn at once. */
 function join(list: [g: THREE.BufferGeometry, color: string, lens?: number][]) {
@@ -105,7 +105,7 @@ export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms
         else { put(kinds[0], px, pz, Math.atan2(ix, iz), false); solid.push({ x: px, z: pz, r: 0.18, tall: 8 }); }
       });
       for (const s of country ? [] : signalsNear(roads, x, z, REACH, left)) if ((!paths || paths.edge(s.x, s.z) >= 0.3) && !indoors(s.x, s.z)) { put(kinds[1], s.x, s.z, s.turn, s.first); solid.push({ x: s.x, z: s.z, r: 0.1, tall: 4.4 }); }
-      for (const p of names?.(x, z, REACH) ?? []) { put(kinds[2], p.x, p.z, 0, false); solid.push({ x: p.x, z: p.z, r: 0.06, tall: 3.2 }); }
+      for (const p of names?.(x, z, NAMED) ?? []) { put(kinds[2], p.x, p.z, 0, false); solid.push({ x: p.x, z: p.z, r: 0.06, tall: 3.2 }); }
       for (const { m, first } of kinds) { m.instanceMatrix.needsUpdate = true; first.needsUpdate = true; }
       dim(out);
       stand(solid);
