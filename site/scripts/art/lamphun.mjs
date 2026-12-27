@@ -1,5 +1,6 @@
 // Draws the landmarks of Lamphun as light 3D models. Run: node site/scripts/art/lamphun.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each model's notes.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/lamphun/", import.meta.url), out = new URL("buildings/", place);
@@ -70,7 +71,6 @@ function axis(m, c, turn) {
   };
   return a;
 }
-const pick = (list, r) => list[Math.floor(r() * list.length)];
 
 /** A hall with its long side along the axis and roofs that step down toward both ends. */
 function hall(a, { half, w, wall, steps, base, tile, trim, horn, white, front, door, pillars }) {
@@ -82,12 +82,9 @@ function hall(a, { half, w, wall, steps, base, tile, trim, horn, white, front, d
 }
 const m0 = (a, u, v) => a.m.circle(a.at(u, v).slice(0, 2), 0.38, 8);
 
-const LEAF = ["#5c7c39", "#66873f", "#547334", "#6f9147"], chances = chance(29);
-/** A larger tree, made of two rounded steps. */
-const shade = (m, c, k) => { const t = m.circle(c, 0.25, 4), color = pick(LEAF, chances); m.solid(t, -1, t, k, "#5b4a35"); m.solid(m.circle(c, k * 0.75, 7), k * 0.8, m.circle(c, k, 7), k * 1.4, color); m.solid(m.circle(c, k, 7), k * 1.4, m.circle(c, k * 0.45, 7), k * 2.2, color); };
 /** Rounded shapes along an axis, from [height, middle along, middle across, half length, half width] rings. */
 const round = (m, a, rings, color, n = 14) => { const ring = ([, u, v, ru, rv]) => Array.from({ length: n }, (_, i) => a.at(u + ru * cos((i * 2 * PI) / n), v + rv * sin((i * 2 * PI) / n)).slice(0, 2)); for (let i = 0; i + 1 < rings.length; i++) m.solid(ring(rings[i]), rings[i][0], ring(rings[i + 1]), rings[i + 1][0], color); };
-const a4 = (deg) => (-deg * PI) / 180, spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
+const spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
 
 const BRICK = "#9a5c42", OLD = "#87503a", PALE = "#c9b79a", GREY = "#8f8a82", sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
 /** Four sides of a square, each as an axis that points away from the middle. */
@@ -131,21 +128,19 @@ const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2))
   m.save("w1474138959", "Chedi Ku Chang", "The outline is OpenStreetMap's. The height, about 14.6 m, the steps, the cloth around the chedi and the colors are estimated from the open photos Lamphun - Ku Chang กู่ช้าง ลำพูน (2026) - IMG 01.jpg, IMG 03.jpg and IMG 04.jpg on Wikimedia Commons.");
 }
 
-// Lamphun Railway Station: the wooden building with its long roof over the platform.
+/** A plain hall along the axis: a base, a body and one straight roof. */
+const simple = (a, { half, w, base, eave, ridge, wall, tile }) => { a.box(-half - 1.2, half + 1.2, -w - 0.6, w + 0.6, -4, base, SHADE); a.box(-half, half, -w * 0.8, w * 0.8, base, eave + 0.6, wall); a.prism([[-w, eave], [w, eave], [0, ridge]], -half - 1, half + 1, tile, wall); };
+
+// Lamphun Railway Station: a plain building with its long roof over the platform.
 {
-  const C = [18.59383, 99.020844], m = model(C), T = rad(90), a = axis(m, [0, 0], T), WOOD = "#8c4526", CREAM = "#d9b56a", ROOF = "#8a8378", SLAB = "#c9b89a";
+  const C = [18.59383, 99.020844], m = model(C), a = axis(m, [0, 0], rad(90)), WOOD = "#8c4526", CREAM = "#d9b56a", SLAB = "#c9b89a";
   // Along the building, `u` runs north and `v` west. The platform is on its east side.
-  a.box(-16.6, 16.6, -4.8, 4.8, -1, 0.9, SLAB); a.box(-16, 16, -4, 4, 0.9, 4.4, CREAM);
-  for (const s of [1, -1]) { for (let u = -14; u <= 14; u += 3.5) a.window(u, s * 4.05, s, u % 7 === 0 ? 0.75 : 0.95, u % 7 === 0 ? 0.9 : 1.7, 3.5, WOOD); a.box(-16.05, 16.05, Math.min(s * 4, s * 4.12), Math.max(s * 4, s * 4.12), 3.7, 4, WOOD); }
-  a.prism([[-5.2, 4.3], [5.2, 4.3], [0, 7.6]], -17, 17, "#9c3b30", CREAM);
-  a.box(-28, 78, -10.4, -4.8, -1, 0.9, SLAB);
-  const slope = [[-11, 4.7], [-5, 3.9], [-5, 4.08], [-11, 4.88]]; a.prism(slope, -26, 76, ROOF, WOOD);
-  for (let u = -24; u <= 74; u += 7) { const p = m.circle(spot2(a, u, -7.6), 0.16, 4); m.solid(p, 0.9, p, 4.4, WOOD); for (const d of [-1.8, 1.8]) { const q = m.circle(spot2(a, u, -7.6 + d), 0.1, 4); m.solid(m.circle(spot2(a, u, -7.6), 0.1, 4), 2.9, q, 4.25 - d * 0.12, WOOD); } }
-  for (const u of [-20, 60]) { for (const d of [-1.7, 1.7]) { const p = m.circle(spot2(a, u + d, -9.6), 0.12, 4); m.solid(p, 0.9, p, 3.2, WHITE); } a.box(u - 1.8, u + 1.8, -9.65, -9.55, 1.9, 3.1, WHITE); }
-  m.save("w82746581", "Lamphun Railway Station", "The outline is OpenStreetMap's, and so is the platform's line. The heights, how far the long roof over the platform reaches, the windows and the colors are estimated from the open photos Lamphun Train Station.jpg and Станция Лампхун (20260423084652).jpg, (20260423084656).jpg and (20260423084818).jpg on Wikimedia Commons, which show the platform side.");
+  a.box(-16.6, 16.6, -4.8, 4.8, -1, 0.9, SLAB); a.box(-16, 16, -4, 4, 0.9, 4.4, CREAM); a.prism([[-5.2, 4.3], [5.2, 4.3], [0, 7.6]], -17, 17, "#9c3b30", CREAM);
+  a.box(-28, 78, -10.4, -4.8, -1, 0.9, SLAB); a.box(-26, 76, -11, -5, 4.3, 4.6, "#8a8378"); for (let u = -24; u <= 74; u += 14) { const p = m.circle(spot2(a, u, -7.6), 0.18, 4); m.solid(p, 0.9, p, 4.4, WOOD); }
+  m.save("w82746581", "Lamphun Railway Station", "The outline is OpenStreetMap's, and so is the platform's line. The heights, how far the long roof over the platform reaches and the colors are estimated from the open photos Lamphun Train Station.jpg and Станция Лампхун (20260423084652).jpg, (20260423084656).jpg and (20260423084818).jpg on Wikimedia Commons, which show the platform side. No page was found that says how old it is, so it counts as modern and is only a plain shape.");
 }
 
-// Wat Phra Yuen: the stepped chedi with a standing Buddha on each side, the main hall to the east, and the ordination hall to the north.
+// Wat Phra Yuen: the stepped chedi with a standing Buddha on each side, the plain shape of the main hall to the east, and the ordination hall to the north.
 {
   const m = model([18.57607, 99.0198]), T = rad(-14), MOSS = "#77736a", STONE = "#cfcabd";
   tower(m, [0, 0], 4, T, [[-1, sq(9.6), MOSS], [0.9, sq(9.5), STONE], [1.3, sq(9.5), MOSS], [1.3001, sq(8.6), STONE], [2.6, sq(8.5), MOSS], [3, sq(8.8), MOSS], [3.0001, sq(8), STONE], [4.4, sq(7.9), MOSS], [4.8, sq(8.1), MOSS], [4.8001, sq(4.4), MOSS], [5.8, sq(4.3), "#e0b02c"], [6.9, sq(4.1), STONE], [10.2, sq(3.9), MOSS], [10.8, sq(4.4), MOSS], [11.2, sq(3.4), MOSS], [12, sq(3), STONE], [12.4, sq(2.4), MOSS], [13.2, sq(1.7), MOSS], [13.21, sq(1.7), MOSS]]);
@@ -157,8 +152,8 @@ const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2))
   }
   tower(m, [0, 0], 12, 0, [[13.2, 1.5, STONE], [14, 1.2, MOSS], [14.3, 0.7, GOLD], [15.2, 0.5, GOLD], [17.2, 0.05, GOLD], [17.21, 0.05, GOLD]]);
   const K = { wall: 0, tile: "#6e3a35", trim: "#c79a3e", horn: "#d2a22c", white: WHITE, front: "#b8923f", door: "#7c4a2c" };
-  const one = axis(m, [39.8, -8], rad(-15)), two = axis(m, m.spot([18.576343, 99.020125]), rad(-17.6)); one.m = m; two.m = m;
-  hall(one, { ...K, half: 11.6, w: 7, steps: [[13, 11.4, 6.6], [10.2, 12.4, 7.6], [7, 13.4, 8.6]], base: 2.4, white: "#e3cf9a", pillars: "#b8923f" });
+  const one = axis(m, [39.8, -8], rad(-15)), two = axis(m, m.spot([18.576343, 99.020125]), rad(-17.6)); two.m = m;
+  simple(one, { half: 11.6, w: 7, base: 2.4, eave: 6.6, ridge: 13.4, wall: "#e3cf9a", tile: "#6e3a35" });
   hall(two, { ...K, half: 10.4, w: 5.9, steps: [[12, 9.4, 5.4], [8.6, 10.4, 6.4]], base: 1.3, pillars: WHITE });
-  m.save("n1628628252", "Wat Phra Yuen", "The chedi stands on the four standing Buddhas that OpenStreetMap marks around it. The ordination hall has OpenStreetMap's outline, and the main hall Overture's. The heights, about 17 m for the chedi and 13 m for the main hall, the steps and the colors are estimated from the open photos Lamphun - Wat Phra Yuen วัดพระยืน ลำพูน (2026) - IMG 01.jpg, 05, 09, 10 and 12 on Wikimedia Commons.", ["w1450672198", "w1474105010"]);
+  m.save("n1628628252", "Wat Phra Yuen", "The chedi stands on the four standing Buddhas that OpenStreetMap marks around it. The ordination hall has OpenStreetMap's outline, and the main hall Overture's. The heights, about 17 m for the chedi and 13 m for the main hall, the steps and the colors are estimated from the open photos Lamphun - Wat Phra Yuen วัดพระยืน ลำพูน (2026) - IMG 01.jpg, 05, 09, 10 and 12 on Wikimedia Commons. No page was found that says how old the main hall is, so it counts as modern and is only a plain shape.", ["w1450672198", "w1474105010"]);
 }
