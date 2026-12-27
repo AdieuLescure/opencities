@@ -164,32 +164,75 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/provo-city-center-temple-grounds.mjs",
       "used": "Shape of Provo City Center Temple grounds"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/provo-temple-pavilion.mjs",
+      "used": "Shape of Temple grounds pavilion"
     }
   ],
   "measured": "2026-12-27",
   "heights": "Measured by the 2019 and 2016 laser scans where possible, otherwise from OpenStreetMap or estimated",
   "view": {
     "at": [
-      40.23265,
-      -111.65926
+      40.231858,
+      -111.659692
     ],
-    "facing": 80,
-    "distance": 330,
-    "rise": 0.26
+    "facing": 20,
+    "distance": 60,
+    "rise": 0.2
   },
   "walk": {
     "at": [
-      40.2331,
-      -111.6598
+      40.23222,
+      -111.65918
     ],
-    "facing": 135,
-    "rise": -0.15
+    "facing": 352,
+    "rise": -0.24
   },
   "landmarks": [
-    {"id":"w423053845","name":"Provo City Center Temple","names":{"zh":"普若佛市中心聖殿","es":"Templo del centro de la ciudad de Provo","fr":"Temple mormon de Provo City","de":"Provo City Center Tempel"}},
-    {"id":"r2129406","name":"Harold B. Lee Library","names":{"zh":"哈羅德·B·李紀念圖書館","fr":"Bibliothèque Harold B. Lee","ja":"ハロルド B. リー図書館","de":"Harold B. Lee Library","it":"Harold B. Lee Library"}},
-    {"id":"w83857518","name":"Marriott Center"},
-    {"id":"w213876673","name":"Provo Historic Courthouse"},
-    {"id":"w40746193","name":"BYU Museum of Art","names":{"es":"Brigham Young University Museum of Art","fr":"Brigham Young University Museum of Art","de":"Brigham Young University Museum of Art","it":"Brigham Young University Museum of Art","pl":"Brigham Young University Museum of Art","ru":"Brigham Young University Museum of Art","id":"Brigham Young University Museum of Art"}}
+    {
+      "id": "w423053845",
+      "name": "Provo City Center Temple",
+      "names": {
+        "zh": "普若佛市中心聖殿",
+        "es": "Templo del centro de la ciudad de Provo",
+        "fr": "Temple mormon de Provo City",
+        "de": "Provo City Center Tempel"
+      }
+    },
+    {
+      "id": "r2129406",
+      "name": "Harold B. Lee Library",
+      "names": {
+        "zh": "哈羅德·B·李紀念圖書館",
+        "fr": "Bibliothèque Harold B. Lee",
+        "ja": "ハロルド B. リー図書館",
+        "de": "Harold B. Lee Library",
+        "it": "Harold B. Lee Library"
+      }
+    },
+    {
+      "id": "w83857518",
+      "name": "Marriott Center"
+    },
+    {
+      "id": "w213876673",
+      "name": "Provo Historic Courthouse"
+    },
+    {
+      "id": "w40746193",
+      "name": "BYU Museum of Art",
+      "names": {
+        "es": "Brigham Young University Museum of Art",
+        "fr": "Brigham Young University Museum of Art",
+        "de": "Brigham Young University Museum of Art",
+        "it": "Brigham Young University Museum of Art",
+        "pl": "Brigham Young University Museum of Art",
+        "ru": "Brigham Young University Museum of Art",
+        "id": "Brigham Young University Museum of Art"
+      }
+    }
   ]
 }

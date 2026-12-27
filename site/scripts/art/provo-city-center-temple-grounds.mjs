@@ -1,54 +1,97 @@
-// The grounds of the Provo City Center Temple: a lawn on all sides, a round fountain garden in front with beds of flowers, clipped hedges along the walks, a plaza, benches, lamps, shrubs, and an iron fence with a gate.
-// Simplified from the openly licensed 2021 photos on Wikimedia Commons. The lawn is flat, so it follows the ground only roughly. No trees: the map draws those.
-//   node site/scripts/art/provo-city-center-temple-grounds.mjs OUT.glb
-import { kit, rect, gon } from "./temple-kit.mjs";
+// The grounds of the Provo City Center Temple: the fountain court, round gardens, the oval walk, the garden to the west, lawns, steps, stone planters, lamps, benches, iron fences and the flag.
+// Every bed, lawn and walk follows OpenStreetMap, in provo-city-center-temple-grounds.json, and matches the public aerial photo. The fountain is 17 feet tall, as published, and looks as it does in openly licensed photos on Wikimedia Commons, like the steps, planters, urn and lamps.
+// Typical, not recorded: which plants grow in which bed, the exact line of the fences, and how many lamps there are.
+//   node site/scripts/art/provo-city-center-temple-grounds.mjs OUT.glb   after provo-temple-ground.mjs, because it follows the land.
+import { readFileSync } from "node:fs";
+import { gon, inside, rect, roll, smooth } from "./temple-kit.mjs";
+import { grounds } from "./wasatch-grounds.mjs";
 
-const [out] = process.argv.slice(2);
+const [out] = process.argv.slice(2), { PI, abs, atan2, cos, floor, hypot, max, min, sin } = Math, TAU = 2 * PI;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/provo-city-center-temple-grounds.mjs OUT.glb");
-const k = kit(), LAWN = "dull #6f8f4e", LAWN2 = "dull #5e7f43", WALK = "stone #d3cbbb", PLAZA = "stone #cdc5b4";
-const FY = -22; // the front of the building, and the center of the fountain garden is further out
+const { beds, lawns } = JSON.parse(readFileSync(new URL("provo-city-center-temple-grounds.json", import.meta.url), "utf8")), k = grounds("us/provo", [40.23266, -111.65931]), g = k.ground;
+/** How high the temple's floor lies over the land at its middle. The temple's own script has the same number. */
+const UP = 1.15;
+const PAVE = "stone #cbc4b5", JOINT = "stone #aaa292", SAND = "ashlar #dccbab", CAP = "stone #e6d9bf", LAWN = "dull #55793b", LAWN2 = "dull #608544", IRON = "metal #24282a", BRICK = "brick #c48d70", GLOW = "lamp #ffe2b0", PATINA = "copper #2f7467", BRONZE = "metal #3a3a2c", WATER = "glass #5d9aa8", FOAM = "paint #e4f1f3";
+const SHRUB = ["paint #4a6b38", "paint #5b7d43", "paint #3f5f38", "paint #6d8a4d"], MIX = [...SHRUB, ...SHRUB, "paint #6b3542", "paint #8a9a62"], SALVIA = ["paint #5a45a8", "paint #6f58bd", "paint #4c3a94"], SUMMER = ["paint #f4efe6", "paint #d23a4e", "paint #5f48ae", "paint #f0b93a"], ROSE = ["paint #e0668c", "paint #f6eef0", "paint #c93a5c"];
 
-// Lawns: a large one over all the grounds, and a darker band of mowed turf.
-k.flat(LAWN, rect(0, 0, 150, 110), 0.02);
-k.flat(LAWN2, rect(0, 0, 124, 84), 0.03);
+// ---- Paving, lawns and beds ----
 
-// Plaza in front of the portico, with the walks that lead to the road.
-k.flat(PLAZA, rect(0, -38, 34, 14), 0.06);
-k.path(WALK, [[0, -45], [0, -60], [0, -78]], 4, 0.1, { curb: WALK });
-k.path(WALK, [[-30, -40], [-60, -40]], 3, 0.1, { curb: WALK });
-k.path(WALK, [[30, -40], [60, -40]], 3, 0.1, { curb: WALK });
-k.path(WALK, [[-36, 0], [-60, 0]], 2.5, 0.1);
-k.path(WALK, [[36, 0], [60, 0]], 2.5, 0.1);
+const SITE = [[-33.4, 100], [32.9, 100], [32.9, -118.5], [-29.4, -118.5], [-28.8, -39], [-76.2, -39], [-76, 20.2], [-33.6, 20.2]];
+k.area(PAVE, SITE, 0.1, { cell: 8 });
+for (const r of lawns) if (Math.max(...r.map((p) => p[1])) > -118) k.area((x, y) => (floor((x + y * 0.5 + 400) / 2.4) % 2 ? LAWN : LAWN2), r, 0.14, { cell: 2.6 });
+// Joints in the paving of the two courts: rings and spokes.
+const joint = (a, b, w = 0.035) => { const l = hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [(-(b[1] - a[1]) / l) * w, ((b[0] - a[0]) / l) * w], p = (q, s) => [q[0] + n[0] * s, q[1] + n[1] * s, g(...q) + 0.118]; k.quad(JOINT, p(a, -1), p(b, -1), p(b, 1), p(a, 1)); };
+const on = (r, c, a) => [c[0] + r * cos(a), c[1] + r * sin(a)], clear = (p) => !beds.some((b) => inside(p, b)) && !lawns.some((b) => inside(p, b));
+for (const [c, r0, r1] of [[[0.4, -35.1], 5.2, 9.5], [[0.8, 36.1], 4.3, 9.2], [[0.9, 68.4], 4, 6], [[0, -98], 2.6, 5]]) { for (let r = r0 + 0.8; r < r1; r += 1.5) for (let i = 0; i < 48; i++) { const [a, b] = [on(r, c, (i / 48) * TAU), on(r, c, ((i + 1) / 48) * TAU)]; if (clear(a) && clear(b)) joint(a, b); } for (let i = 0; i < 24; i++) for (let r = r0; r < r1; r += 0.7) { const [a, b] = [on(r, c, (i / 24) * TAU), on(r + 0.7, c, (i / 24) * TAU)]; if (clear(a) && clear(b)) joint(a, b); } }
+for (const x of [-16.6, 17.4]) for (let y = -116; y < -38; y += 2.2) joint([x - 1.3, y], [x + 1.3, y]); for (let y = -36; y < 98; y += 2.4) joint([-33, y], [-31.8, y]);
 
-// Round fountain garden in front, with a basin, a jet and beds of flowers in rings.
-k.disc(PLAZA, 0, -58, 0, 12, 0.12, 64);
-k.fountain(0, -58, 6, { jets: 10, high: 3.2, tiers: 2 });
-k.bed(gon(0, -58, 10, 32), { step: 0.7 });
-k.bed(gon(0, -58, 14.5, 40), { step: 0.7 });
+const RAISED = new Set([0, 1, 2, 3, 28, 29, 27, 5]), FLOWERS = { 0: SUMMER, 1: SUMMER, 2: SUMMER, 3: SUMMER, 28: ROSE, 29: ROSE, 5: ROSE, 4: SUMMER, 11: SUMMER, 7: SALVIA, 8: ROSE, 9: SALVIA, 10: ROSE, 41: SALVIA }, TEMPLE = new Set([16, 17, 21, 22, 23, 24, 25]);
+/** An outline moved in by a distance. */
+const inner = (r, by) => { const a = r.reduce((t, p, i) => { const q = r[(i + 1) % r.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0); return k.inset(a > 0 ? r : [...r].reverse(), by); };
+beds.forEach((r, i) => {
+  if (max(...r.map((p) => p[1])) < -99.5 && i === 47) return;
+  if (RAISED.has(i)) { const level = (x, y) => g(x, y) + 0.4; k.hold(r, (x, y) => g(x, y) + 0.58, { m: SAND, cap: CAP, thick: 0.36, closed: true, deep: 0.3, every: 1.6, joint: "stone #c9b896" }); k.flowers(inner(r, 0.3), { colors: FLOWERS[i] ?? SUMMER, step: 0.5, band: 0.8, high: 0.42, level, edge: null }); return; }
+  if (FLOWERS[i]) { k.flowers(r, { colors: FLOWERS[i], step: 0.52, band: 0.75, high: 0.42 }); return; }
+  k.cover(r, { m: TEMPLE.has(i) ? SHRUB : MIX, step: i === 26 || i === 46 ? 1.75 : 1.45, high: TEMPLE.has(i) ? 0.42 : 0.62, soil: "dull #5a4636", h: 0.13, edge: "stone #cfc7b7" });
+});
+// Clipped boxwood along the oval walk around the temple, and salvia inside it.
+for (const i of [16, 17, 22, 23, 21, 24, 25]) { const r = beds[i], far = r.map((p) => hypot(p[0] / 29, p[1] / 25)), run = []; r.forEach((p, j) => { const q = r[(j + 1) % r.length]; if (far[j] > 0.9 && far[(j + 1) % r.length] > 0.9) run.push([p, q]); }); for (const [a, b] of run) { const s = (p, f) => [p[0] * f, p[1] * f]; k.leafy([s(a, 0.972), s(b, 0.972)], { wide: 0.8, high: 0.75, m: "paint #3a5a30" }); for (const [x, y] of k.spots([s(a, 0.935), s(b, 0.935)], 0.5)) k.bush(x, y, 0.27, 0.66 + 0.15 * roll(x * 5 + y), SALVIA[floor(roll(x + y * 7) * 3)], { sides: 5, rings: 2 }); } }
+// White hydrangeas and roses along the lawns south of the fountain, with salvia in front.
+for (const i of [12, 13]) { const r = beds[i], c = r.reduce((t, p) => [t[0] + p[0] / r.length, t[1] + p[1] / r.length], [0, 0]), e = inner(r, 0.55); for (const [x, y, t] of k.spots([...e, e[0]], 0.62)) k.bush(x, y, 0.3, 0.5 + 0.2 * roll(x * 3 + y), SALVIA[floor(roll(x * 2 + y) * 3)], { sides: 6, rings: 2 }); const f = inner(r, 1.5); for (const [x, y] of k.spots([...f, f[0]], 1.7)) if (inside([x, y], r)) k.bush(x, y, 0.62, 1.05, roll(x + y) < 0.6 ? "paint #eef0e2" : "paint #e58aa6", { sides: 8, rings: 3 }); void c; }
 
-// Beds of flowers along the front and the sides of the walks.
-k.bed(rect(-42, -34, 14, 8), { step: 0.62 });
-k.bed(rect(42, -34, 14, 8), { step: 0.62 });
-k.bed(rect(-54, -10, 8, 18), { step: 0.62 });
-k.bed(rect(54, -10, 8, 18), { step: 0.62 });
+// ---- Steps to the doors ----
 
-// Clipped hedges around the lawns on each side of the front walk.
-k.hedge([[-44, -26], [-62, -26], [-62, -44], [-42, -44]], { closed: false, high: 1.0 });
-k.hedge([[44, -26], [62, -26], [62, -44], [42, -44]], { closed: false, high: 1.0 });
+/** A stone block with a round cap, as at the foot of every stair. */
+const block = (x, y, z0, z1, w = 0.8) => { k.prism(SAND, rect(x, y, w, w), z0, z1); k.prism(CAP, rect(x, y, w + 0.14, w + 0.14), z1, z1 + 0.12); k.lathe(CAP, x, y, [[w * 0.42, z1 + 0.12], [w * 0.45, z1 + 0.24], [w * 0.4, z1 + 0.38], [w * 0.24, z1 + 0.52], [0.01, z1 + 0.57]], 16); };
+/** An iron lamp with a lantern, on the land or at a height. */
+function lamp(x, y, high = 3.9, z = g(x, y) + 0.1) { k.lathe(IRON, x, y, [[0.2, z - 0.15], [0.2, z + 0.16], [0.13, z + 0.26], [0.12, z + 0.7], [0.07, z + 0.82], [0.05, z + high - 0.75], [0.09, z + high - 0.68], [0.05, z + high - 0.6], [0.13, z + high - 0.52]], 9); k.lathe(GLOW, x, y, [[0.12, z + high - 0.52], [0.21, z + high - 0.06]], 6); for (const [a, b] of gon(x, y, 0.17, 6)) k.bar(IRON, [x + (a - x) * 0.74, y + (b - y) * 0.74, z + high - 0.52], [x + (a - x) * 1.26, y + (b - y) * 1.26, z + high - 0.06], 0.02); k.lathe(IRON, x, y, [[0.26, z + high - 0.07], [0.22, z + high], [0.1, z + high + 0.16], [0.05, z + high + 0.22], [0.06, z + high + 0.28], [0.01, z + high + 0.4]], 6); }
+/** A terrace before a door and wide steps down from it. `n` is the way they face, `from` the wall, `deep` the terrace, and `run` where the steps end. */
+function entry(n, from, deep, wide, run) {
+  const p = (o, u) => [n[0] * o - n[1] * u, n[1] * o + n[0] * u], box = (m, o0, o1, u0, u1, z0, z1) => { const a = p(o0, u0), b = p(o1, u1); k.prism(m, rect((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, abs(a[0] - b[0]), abs(a[1] - b[1])), z0, z1); }, end = from + deep, low = g(...p(run, 0)) + 0.1, count = Math.round((UP - low) / 0.16);
+  box(SAND, from - 0.3, end, -wide / 2, wide / 2, -1.5, UP - 0.12); box(PAVE, from - 0.3, end + 0.04, -wide / 2 - 0.04, wide / 2 + 0.04, UP - 0.12, UP);
+  for (let i = 0; i < count; i++) box("stone #d8cdb6", end + ((run - end) * i) / count, end + ((run - end) * (i + 1)) / count + 0.02, -wide / 2 + 0.5, wide / 2 - 0.5, -1.5, UP - ((i + 1) * (UP - low)) / (count + 0.0001) + 0.001);
+  for (const s of [-1, 1]) { const u = s * (wide / 2 - 0.1); box(SAND, end - 0.2, run - 0.4, u - 0.25, u + 0.25, -1.5, low + 0.55); block(...p(run - 0.1, u), -1.5, low + 0.7); block(...p(end - 0.3, u), -1.5, UP + 0.55, 0.72); lamp(...p(end - 0.3, u), 2.5, UP + 1.1);
+    const v = s * (wide / 2 - 0.75), a = [...p(end - 0.1, v), UP + 0.95], b = [...p(run - 0.1, v), low + 0.95]; k.bar(IRON, a, b, 0.06); for (const t of [0, 0.5, 1]) { const q = a.map((c, i) => c + (b[i] - c) * t); k.bar(IRON, [q[0], q[1], q[2] - 1], q, 0.045); }
+    // A planter of flowers on each side of the door.
+    const [x, y] = p(from + 0.75, s * 2.1); k.prism(CAP, rect(x, y, 0.75, 0.75), UP, UP + 0.14); k.lathe(CAP, x, y, [[0.2, UP + 0.14], [0.16, UP + 0.3], [0.38, UP + 0.52], [0.44, UP + 0.72], [0.4, UP + 0.74]], 14); for (let i = 0; i < 6; i++) { const [a2, b2] = gon(x, y, 0.22, 6)[i]; k.bush(a2, b2, 0.2, 0.36, i % 2 ? "paint #d2456b" : "paint #5f8547", { z: UP + 0.68, sides: 6, rings: 2 }); } }
+}
+entry([0, -1], 13.75, 3.6, 9, 20.2); entry([0, 1], 13.75, 2.6, 9, 19.6); entry([1, 0], 23.6, 2.4, 7.6, 29);
 
-// Shrubs at the building's corners, and benches and lamps along the walks.
-for (const [x, y] of [[-34, -17], [34, -17], [-34, 17], [34, 17], [-26, -32], [26, -32]]) k.shrub(x, y, 1.1, 1.6, { cone: true });
-for (const [x, y, t] of [[-20, -40, 0], [20, -40, 0], [-58, 0, 90], [58, 0, 90]]) k.bench(x, y, t);
-for (const [x, y] of [[-22, -36], [22, -36], [-40, -40], [40, -40], [-62, -20], [62, -20], [-62, 20], [62, 20], [-6, -70], [6, -70]]) k.lamp(x, y, { tall: 3.4 });
+// ---- The fountain ----
 
-// The iron fence around the grounds, with a gate in the middle of the front.
-k.fence([[-72, -52], [-9, -52]], { high: 1.8, wall: 0 });
-k.fence([[9, -52], [72, -52], [72, 52], [-72, 52], [-72, -52]], { high: 1.8, wall: 0 });
-k.box("gold #d4a24a", -9, -52, 0.5, 0.5, 0, 2.6);
-k.box("gold #d4a24a", 9, -52, 0.5, 0.5, 0, 2.6);
+{ const [x, y] = [0.4, -35.1], z = g(x, y) + 0.1, L = (m, line, n = 40, o) => k.lathe(m, x, y, line.map(([r, h]) => [r, z + h]), n, o);
+  L(SAND, [[4.62, -0.4], [4.62, 0.6]], 56, { cap: false }); L(CAP, [[4.62, 0.58], [4.74, 0.6], [4.74, 0.74], [4.1, 0.76], [4.1, 0.2]], 56, { cap: false }); for (let i = 0; i < 40; i++) for (const [h0, h1, s] of [[0.02, 0.29, 0], [0.31, 0.58, 0.5]]) { const a = ((i + s) / 40) * TAU, q = (e, h) => [x + 4.635 * cos(a + e), y + 4.635 * sin(a + e), z + h]; k.quad("stone #bfae8c", q(-0.0025, h0), q(0.0025, h0), q(0.0025, h1), q(-0.0025, h1)); }
+  k.disc(WATER, x, y, 0, 4.12, 0.52, 56);
+  // Bronze: a wide basin, a carved stem, a great bowl, a second stem and bowl, and a finial like a pine cone.
+  L(PATINA, [[2.35, 0.2], [2.35, 0.32], [2.22, 0.42], [2.2, 0.86], [2.32, 0.98], [2.44, 1.04], [2.44, 1.14], [2.26, 1.16], [2.2, 0.98]], 48, { cap: false }); k.disc(WATER, x, y, 0, 2.24, 1.14, 40);
+  L("copper #245c54", [[0.74, 1], [0.74, 1.2], [0.62, 1.3], [0.58, 1.42], [0.44, 1.55], [0.4, 1.9], [0.52, 2.12], [0.54, 2.3], [0.36, 2.5], [0.32, 2.68], [0.5, 2.78]], 20); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, r = (q, h) => [x + q * cos(a), y + q * sin(a), z + h]; k.bar(PATINA, r(0.66, 1.25), r(0.45, 1.75), 0.12); k.bar(PATINA, r(0.45, 1.75), r(0.6, 2.2), 0.1); k.bar(PATINA, r(0.6, 2.2), r(0.36, 2.55), 0.09); }
+  L(BRONZE, [[0.4, 2.72], [0.75, 2.8], [1.2, 3.02], [1.5, 3.3], [1.62, 3.5]], 40, { cap: false }); L(PATINA, [[1.6, 3.48], [1.72, 3.54], [1.7, 3.62], [1.52, 3.6], [1.1, 3.4]], 40, { cap: false }); k.disc(WATER, x, y, 0, 1.54, 3.65 - 0.02, 36); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, r = (q, h) => [x + q * cos(a), y + q * sin(a), z + h]; k.bar(PATINA, r(0.7, 2.79), r(1.27, 3.05), 0.09); k.bar(PATINA, r(1.27, 3.05), r(1.63, 3.5), 0.08); }
+  L("copper #245c54", [[0.34, 3.5], [0.3, 3.75], [0.2, 3.9], [0.26, 4.12], [0.29, 4.26], [0.18, 4.42], [0.26, 4.5]], 16); L(BRONZE, [[0.24, 4.46], [0.5, 4.52], [0.86, 4.7], [1.1, 4.95]], 36, { cap: false }); L(PATINA, [[1.09, 4.93], [1.18, 4.98], [1.16, 5.05], [1.02, 5.03], [0.7, 4.85]], 36, { cap: false }); k.disc(WATER, x, y, 0, 1.04, 5.06, 30);
+  L(BRONZE, [[0.16, 4.9], [0.14, 5.12], [0.1, 5.18], [0.2, 5.28], [0.22, 5.42], [0.15, 5.56], [0.05, 5.68], [0.01, 5.74]], 12);
+  for (const [r, h0, h1, n] of [[1.71, 1.16, 3.55, 40], [1.17, 3.66, 5, 28]]) for (let i = 0; i < n; i++) { const a = ((i + 0.3 * roll(i)) / n) * TAU, q = (e, h) => [x + e * cos(a), y + e * sin(a), z + h]; k.bar(FOAM, q(r, h1), q(r + 0.03, h0 + (h1 - h0) * 0.4), 0.02); k.bar(FOAM, q(r + 0.03, h0 + (h1 - h0) * 0.4), q(r + 0.04, h0), 0.013); }
+  for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * TAU, q = (t) => [x + (2.35 + 1.5 * t) * cos(a), y + (2.35 + 1.5 * t) * sin(a), z + 0.85 + 1.9 * t * (1 - t) - 0.36 * t]; for (let j = 0; j < 7; j++) k.bar(FOAM, q(j / 7), q((j + 1) / 7), 0.035 - j * 0.002); L; } k.lamps.push([x, y, 1.2, "water"]); }
 
-// The sign at the front: a stone block with a plate.
-k.box("stone #e2d9c8", -10, -80, 12, 1.2, 0, 1.6);
-k.box("stone #e2d9c8", 10, -80, 12, 1.2, 0, 1.6);
+// ---- The urns, benches, lamps and flag ----
 
+/** A bronze urn on a foot, full of flowers. */
+function urn(x, y, z, s = 1) { const L = (m, line, n = 24) => k.lathe(m, x, y, line.map(([r, h]) => [r * s, z + h * s]), n); L(BRONZE, [[0.55, 0], [0.55, 0.1], [0.4, 0.18], [0.24, 0.34], [0.2, 0.62], [0.32, 0.82], [0.24, 1], [0.5, 1.16], [0.95, 1.34], [1.18, 1.56], [1.24, 1.66], [1.12, 1.7]]); for (let i = 0; i < 20; i++) { const a = i * 2.4, r = 0.95 * s * Math.sqrt((i + 0.5) / 20); k.bush(x + r * cos(a), y + r * sin(a), 0.26 * s, (0.4 + 0.35 * (1 - i / 20)) * s, i % 3 === 0 ? "paint #e07aa0" : i % 3 === 1 ? "paint #6a9150" : "paint #f3eff0", { z: z + 1.6 * s, sides: 6, rings: 2 }); } }
+urn(0.8, 36.1, g(0.8, 36.1) + 0.45, 1.1); urn(0, -98, g(0, -98) + 0.2, 0.9); urn(0.9, 68.4, g(0.9, 68.4) + 0.2, 1);
+for (const [x, y, tx, ty] of [[-7.5, -105.8, 0, -98], [7.9, -105.8, 0, -98], [-7.3, -42.5, 0.4, -35], [8.4, -42.8, 0.4, -35], [-4.1, -51.2, 0, -51], [5.1, -50.9, 0, -51], [-5.8, 66.4, 1, 68], [-3.8, 63.2, 1, 68], [5.6, 63, 1, 68], [7.7, 66.4, 1, 68], [-59.1, -15.1, -55, -5], [-70.8, -0.6, -60, 0], [-70.9, 2, -60, 1], [-5.6, 42.1, 1, 36], [-8.2, 35.8, 1, 36], [7, 42.3, 1, 36], [9.7, 35.9, 1, 36]]) k.bench(x, y, (atan2(ty - y, tx - x) * 180) / PI + 90, { wood: "paint #2c3032", iron: IRON });
+for (const [x, y] of [[-29.2, 14.5], [-29.6, -12], [29.8, 14], [30, -12.5], [-20.2, 23.8], [21.4, 23.6], [-14.6, 30], [16.2, 30], [-15, 46], [16.6, 46], [-15, 58.5], [16.8, 58.5], [-15, 72], [16.8, 72], [-9.5, 81.6], [11, 81.6], [-22, 88.5], [23, 88.5], [-11.6, -20.6], [12.6, -20.6], [-16.4, -36.8], [17.4, -36.8], [-9.5, -39.8], [10.4, -39.8], [-17.9, -50], [18.4, -50], [-17.9, -66], [18.4, -66], [-17.9, -82], [18.4, -82], [-10.5, -98.8], [10.8, -98.8], [-17.9, -108], [18.4, -108], [-33, -14.5], [-33, 17], [-45, -14.6], [-45, 16.4], [-60, -13], [-61, 14], [-41.5, 5.2], [-41.5, -4.2], [-56, 6.3], [-56, -4.8], [-33, -34], [-52, -35], [-70, -35], [-33, 40], [-33, 60], [-33, 80]]) lamp(x, y);
+{ const [x, y] = [22.6, -36.6], z = g(x, y); k.lathe("metal #d5d9db", x, y, [[0.22, z], [0.22, z + 0.25], [0.09, z + 0.3], [0.045, z + 12]], 10); k.lathe("gold #d4a53c", x, y, [[0.02, z + 12], [0.11, z + 12.1], [0.01, z + 12.22]], 10); const W = 2.7, H = 1.6, wave = (u) => 0.16 * sin(u * 2.6) * min(1, u), p = (u, v) => [x + 0.06 + u, y + wave(u), z + 11.8 - v - u * 0.06]; for (let i = 0; i < 13; i++) for (let j = 0; j < 12; j++) { const [u0, u1] = [j, j + 1].map((t) => (t / 12) * W), [v0, v1] = [i, i + 1].map((t) => (t / 13) * H), m = i < 7 && j < 5 ? "paint #2b3a6b" : i % 2 ? "paint #f3f1ec" : "paint #b3303b", q = [p(u0, v1), p(u1, v1), p(u1, v0), p(u0, v0)]; k.quad(m, ...q); k.quad(m, ...[...q].reverse()); } for (let i = 0; i < 5; i++) for (let j = 0; j < 6; j++) for (const s of [-1, 1]) { const u = 0.1 + j * 0.18, v = 0.1 + i * 0.17, c = p(u, v), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => [c[0] + a * 0.03, c[1] + s * 0.008, c[2] + b * 0.03]); k.quad("paint #ffffff", ...(s < 0 ? q : q.reverse())); } }
+
+// ---- Fences, with brick posts ----
+
+const pier = (x, y, big = 1) => { const z = g(x, y), w = 0.62 * big; k.prism(SAND, rect(x, y, w + 0.1, w + 0.1), z - 0.3, z + 0.35); k.prism(BRICK, rect(x, y, w, w), z + 0.35, z + 1.75 * big); k.prism(CAP, rect(x, y, w + 0.2, w + 0.2), z + 1.75 * big, z + 1.75 * big + 0.14); k.lathe(CAP, x, y, [[w * 0.46, z + 1.75 * big + 0.14], [w * 0.46, z + 1.75 * big + 0.22], [w * 0.36, z + 1.75 * big + 0.36], [w * 0.2, z + 1.75 * big + 0.46], [0.01, z + 1.75 * big + 0.5]], 12); };
+function fence(points, every = 12) { k.fence(points, { high: 1.5, iron: IRON, bars: 0.3, postWide: 0 }); for (const [x, y, t] of k.spots(points, 3, 0.01)) { k.slab(IRON, x, y, 0.09, 0.09, 0, 1.68, t); k.post(IRON, x, y, [[0.03, 1.66], [0.08, 1.74], [0.08, 1.8], [0.05, 1.88], [0.01, 1.92]], 7); } for (const [x, y] of k.spots(points, every, 0.01)) pier(x, y); pier(...points.at(-1)); }
+for (const l of [[[32.9, -97], [32.9, -39.5]], [[32.9, -33.2], [32.9, -4.5]], [[32.9, 4.5], [32.9, 51.5]], [[32.9, 55.5], [32.9, 94]], [[-29, -97], [-28.8, -39.2]], [[-31, -38.6], [-76, -38.6], [-76, -20]]]) fence(l);
+// Stairs down to the rooms under the gardens: only their walls and rails, because the map's land stays closed.
+for (const s of [-1, 1]) { const a = s < 0 ? [[-16.3, -30.2], [-21.8, -30.2], [-22.3, -28], [-20, -23.2]] : [[17.2, -30.4], [22, -30.2], [22.8, -28.4], [19.4, -22]]; const w = [...a.slice(0, 2), ...a.slice(2)]; k.hold(w, (x, y) => g(x, y) + 0.55, { m: SAND, cap: CAP, thick: 0.34, deep: 0.3, every: 1.6, joint: "stone #c9b896" }); k.fence(w, { high: 1.45, wall: 0.55, iron: IRON, bars: 0.28, postWide: 0 }); }
+
+// ---- Small evergreens and garden trees that the map doesn't draw ----
+
+for (const s of [-1, 1]) for (const y of [-13.1, 13]) { for (const x of [8.8, 10.1, 12.9]) k.cone(s * x, y * 1.03, 0.6, 3.1 + roll(x + y) * 0.9, "paint #33543a", { column: true }); for (const x of [7.2, 15.2]) k.bush(s * x, y * 1.05, 0.85, 1.25, "paint #55793f"); }
+for (const [x, y] of [[-9.2, -17.5], [9.6, -17.5], [-9, 18.8], [9.6, 18.8]]) k.small(x, y, 3, 1.3, "paint #6f9450", { clumps: 7 });
+for (const [x, y] of [[-27, -47], [27, -47], [26.5, 35], [-24.5, 36], [28.5, 20], [27, -20]]) k.small(x, y, 3.4, 1.5, "paint #6d2f3c", { clumps: 7 });
+void smooth;
 k.save(out);
