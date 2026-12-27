@@ -98,7 +98,7 @@
 "w486774022":{"name":"Dokki Police Station","use":"police"},
 "w486774023":{"name":"Faisal Islamic Bank","use":"bank"},
 "w510732343":{"name":"Valley Temple of Menkaure","use":"temple","wikidata":"Q1585619"},
-"w540058405":{"name":"The Great Sphinx","year":"6000 BC","use":"sphinx","wikidata":"Q130958","height":20},
+"w540058405":{"name":"Great Sphinx of Giza","year":"6000 BC","use":"sphinx","wikidata":"Q130958"},
 "w547646546":{"name":"French Embassy","use":"diplomatic","website":"https://eg.ambafrance.org/"},
 "w547646550":{"name":"Coptic Deacons House","use":"residential"},
 "w547646553":{"name":"Pharaonic Boat","use":"pub"},

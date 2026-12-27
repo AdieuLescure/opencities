@@ -80,7 +80,7 @@
     "recorded": 8254,
     "floors": 79,
     "guessed": 725,
-    "sections": 354,
+    "sections": 349,
     "bridges": 1132,
     "trees": 60290,
     "mappedTrees": 290,
@@ -91,6 +91,48 @@
   "relief": 77,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "view": {
+    "at": [
+      29.9768,
+      31.1325
+    ],
+    "facing": 318,
+    "distance": 1150,
+    "rise": 0.3
+  },
+  "walk": {
+    "at": [
+      29.97445,
+      31.13905
+    ],
+    "facing": 300,
+    "rise": 0.05
+  },
+  "landmarks": [
+    {
+      "id": "w4420397",
+      "name": "Great Pyramid of Giza",
+      "wikidata": "Q37200"
+    },
+    {
+      "id": "w540058405",
+      "name": "Great Sphinx",
+      "wikidata": "Q130958"
+    },
+    {
+      "id": "w4420396",
+      "name": "Pyramid of Khafre"
+    },
+    {
+      "id": "r16783121",
+      "name": "Grand Egyptian Museum",
+      "wikidata": "Q2583681"
+    },
+    {
+      "id": "r19540751",
+      "name": "Cairo University"
+    }
+  ],
   "private": [
     "w1389909663",
     "w1524457352",
@@ -132,6 +174,12 @@
       "license": "CC BY 4.0",
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Where the ground is green and trees stand, and where there is farmland"
+    },
+    {
+      "name": "OpenCities, giza-monuments.mjs",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/giza-monuments.mjs",
+      "used": "Shape of Great Pyramid of Giza"
     }
   ]
 }
