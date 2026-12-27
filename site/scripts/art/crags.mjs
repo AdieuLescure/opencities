@@ -17,9 +17,9 @@ export const apart = ([x, y], line, closed = true) => {
   return least;
 };
 
-/** The scan around one spot. Everything here is in meters east and north of `home`, and meters above the sea. */
-export async function scanAround(home, half) {
-  const [bare, all] = await Promise.all(["ground", "top"].map((l) => levels(l, home, half))), KX = METERS * cos((home[0] * PI) / 180), n = half * 2;
+/** The scan around one spot. Everything here is in meters east and north of `home`, and meters above the sea. `from` reads another country's scan in the way that Scotland's `levels` does. */
+export async function scanAround(home, half, from = levels) {
+  const [bare, all] = await Promise.all(["ground", "top"].map((l) => from(l, home, half))), KX = METERS * cos((home[0] * PI) / 180), n = half * 2;
   const read = (grid) => (x, y) => { const i = floor(x + half), j = floor(half - y), v = i < 0 || j < 0 || i >= n || j >= n ? EMPTY : grid.up[j * n + i]; return v === EMPTY ? null : v / 10; }, raw = read(bare), top = read(all);
   const ground = (x, y) => { const u = x - 0.5, v = y - 0.5, i = floor(u), j = floor(v), at = (a, b) => raw(i + a + 0.5, j + b + 0.5) ?? 0; return mix(mix(at(0, 0), at(1, 0), u - i), mix(at(0, 1), at(1, 1), u - i), v - j); };
   /** How high bushes stand, smoothed over 3 m. Trees are left to the map, which draws them itself. */
