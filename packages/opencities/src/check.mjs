@@ -514,6 +514,8 @@ export function checkChristmas(plan, { center, reach }) {
 const INSIDE = 2 * MB;
 /** Kinds of building in `facts.json` that people live in. */
 const HOMES = /^(apartments?|bungalow|detached|dormitory|house|residential|semidetached_house|terrace)$/;
+/** Kinds of building whose inside is about security, even where a part of it is open. */
+const SECURE = /^(barracks|bunker|diplomatic|embassy|military|police|prison)$/;
 /** The most triangles an inside can have, and the most lamps and beams at one time of day, so a phone can draw it. */
 const INSIDE_TRIANGLES = 60_000, INSIDE_LIGHTS = 4;
 /** A room's model must hold everything itself, in plain shapes and colors. */
@@ -552,6 +554,7 @@ export function checkInterior(x, file, known, { use, homes = [] } = {}) {
   for (const k of ["name", "by", "license", "notes"]) if (!text(x[k], k === "notes" ? 1000 : 100)) say(`needs "${k}"`);
   if (homes.includes(x.id)) say(`${x.id} is a private home, so it can't have an inside`);
   else if (HOMES.test(use ?? "")) say(`the map says ${x.id} is a place where people live ("${use}"), so it can't have an inside. If the map is wrong, fix it on OpenStreetMap`);
+  if (SECURE.test(use ?? "")) say(`the map says ${x.id} is a secured place ("${use}"), so it can't have an inside`);
   if (link(x.public?.source, "a source") || !DAY.test(x.public?.checked ?? "")) say("needs \"public\", with the \"source\" page that says anyone may visit, and \"checked\", the date you looked. Only public places get an inside");
   if (!spot(x.door) || !(x.reach >= 1 && x.reach <= 60)) say("needs \"door\" as [latitude, longitude], and \"reach\" from 1 to 60 meters");
   if (!meters(x.start?.at, 2) || !Number.isFinite(x.start?.facing)) say("\"start\" needs \"at\" as [east, north] and \"facing\"");
