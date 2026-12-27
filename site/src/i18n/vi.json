@@ -226,6 +226,7 @@
   "time.afternoon": "Buổi chiều",
   "time.sunset": "Hoàng hôn",
   "time.night": "Ban đêm",
+  "time.open": "Các cửa hàng sáng đèn đang mở cửa. Giờ địa phương: {time}.",
   "music": "Âm nhạc",
   "music.on": "Bật nhạc",
   "music.off": "Tắt nhạc",

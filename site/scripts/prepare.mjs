@@ -57,8 +57,8 @@ if (preview) for (const file of [join(example, "index.html"), join(example, "tri
 rmSync(preview ? output : to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 // The viewer's own code divides a map into squares, so the site and the viewer always agree.
-const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { STYLES } from "./styles.ts"; export { sizeOf } from "../weight.mjs"; export { shopList } from "../../../../site/src/lib/find.ts";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
-const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, STYLES, sizeOf, shopList } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
+const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { STYLES } from "./styles.ts"; export { sizeOf } from "../weight.mjs"; export { planLights } from "./open-plan.ts"; export { shopList } from "../../../../site/src/lib/find.ts";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
+const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, STYLES, sizeOf, shopList, planLights } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
 const integrity = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
 const list = [], credits = {}, works = {}, sizes = {}, stops = {}, came = joined(root), known = [];
 // GitHub usernames ignore capitals, so the same person always lands on one line.
@@ -136,6 +136,9 @@ for (const [id, folder] of source) {
   if (place.photos) await Promise.all(["near", "mid", "far"].map((n) => sharp(join(folder, `${n}-small.webp`)).resize(512).webp({ quality: 60 }).toFile(join(target, `${n}-first.webp`))));
   // The map needs only the names and heights of a park's sights.
   if (existsSync(join(folder, "sights.json"))) writeFileSync(join(target, "sights.json"), JSON.stringify({ sights: Object.fromEntries(Object.entries(json(join(folder, "sights.json")).sights).map(([k, { kind, name, at, height, elevation, names }]) => [k, { kind, name, at, height, elevation, names }])) }));
+  // Which shops light the streets after dark, and when. Only the hours and a spot on the wall, so it is a small part of street.json.
+  const street = existsSync(join(folder, "street.json")) ? json(join(folder, "street.json")) : null, lights = street && planLights(drawn, street, place.center);
+  if (lights) writeFileSync(join(target, "hours.json"), JSON.stringify(lights));
   // On the site, trees and photos still load whole. By tiles, Philadelphia lost its distant woods and sharp ground.
   const scenery = preview ? await prepareScenery(target, existsSync(join(folder, "trees.bin")) ? readFileSync(join(folder, "trees.bin")) : null,
     place.photos ? PHOTO_BANDS.map((n) => join(folder, `${n}.webp`)) : null) : undefined;
@@ -144,7 +147,7 @@ for (const [id, folder] of source) {
   // Only what the search needs: roaming still reads the whole street.json.
   if (existsSync(join(folder, "street.json"))) writeFileSync(join(target, "shops.json"), JSON.stringify(shopList(json(join(folder, "street.json")).shops)));
   if (landmarks && !isLink(id)) stops[id] = landmarks;
-  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }) }));
+  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(lights && { clock: lights.zone }) }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   mkdirSync(join(target, "about"), { recursive: true });
   piecesOf(folder).forEach((p, i) => writeFileSync(join(target, "about", `${i}.json`), JSON.stringify(p)));

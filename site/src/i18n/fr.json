@@ -226,6 +226,7 @@
   "time.afternoon": "Après-midi",
   "time.sunset": "Coucher du soleil",
   "time.night": "Nuit",
+  "time.open": "Les commerces éclairés sont ouverts en ce moment. Heure locale : {time}.",
   "music": "Musique",
   "music.on": "Activer la musique",
   "music.off": "Couper la musique",

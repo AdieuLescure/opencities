@@ -226,6 +226,7 @@
   "time.afternoon": "下午",
   "time.sunset": "日落",
   "time.night": "夜晚",
+  "time.open": "亮灯的店铺正在营业。当地时间：{time}",
   "music": "音乐",
   "music.on": "打开音乐",
   "music.off": "关闭音乐",
