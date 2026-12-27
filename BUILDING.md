@@ -320,6 +320,7 @@ What we have learned so far about building cities, towns and national parks, and
 - **A narrow footbridge needs measuring by hand.** A scan shows its deck in one or two spots across, so the usual reader takes the ground instead. List it under `footbridges` in the city's file in `builder/cities/`, with its line and heights, and let the line go on until the map's ground meets it, or people can't walk onto it. Durham has five.
 - **England's scan can give the heights too.** Add `decks: englandDecks` to an English city's file in `builder/cities/`, and `npm run new` and `npm run roads` read each raised road from the 1 m scan. Durham's New Elvet Bridge was up to 2 m off without it, which also lifted the street beside it into a step.
 - **A scan sees only the top road.** Where two raised roads cross, the lower one's scanned height is really the upper one's, so it is worked out from the road on either side instead.
+- **A bridge closed to cars needs a road of its own to walk on,** because a model alone lets people fall through. The map's path is that road when its bridge has a name. It follows the `along` line of a model, as wide as the model's `road`. `npm run roads` keeps these paths now, as `npm run new` does.
 - **A post never stands on another road,** and a ramp's solid sides leave room for the roads beside it.
 - **A freeway in a trench stays on the ground,** and the streets over it go up, because the ground can only be cut open for a small square or stairs. See "Cut the ground open" below.
 
