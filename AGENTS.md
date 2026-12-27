@@ -95,6 +95,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/bridges/<name>.json` | **Contributed bridges** |
 | `places/<country>/<place>/models/<name>.json` | **Contributed 3D models** |
 | `places/<country>/<place>/road-facts.json` | What OpenStreetMap says about each street in `scene.json`: its name, which way traffic goes, lanes, speed limit, sidewalks and bike lanes. Made by a command. To correct one, fix it on OpenStreetMap and run the command again. See "What the map says about a street" in `BUILDING.md` |
+| `packages/opencities/src/plants/<id>.json` | **Contributed plants**, shared by every place. See "Add a plant" |
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
 | `places/<country>/<place>/sights.json` | The pages of a park's named peaks and waterfalls, by OpenStreetMap node such as `n6256710614`. Made by a command. To correct one, fix it on OpenStreetMap or Wikidata and run the command again |
@@ -270,6 +271,29 @@ Write `businesses/<name>.json`. `building` is optional and puts the tag on that 
   "by": "your-github-username"
 }
 ```
+
+## Add a plant
+
+The map draws a tree by its species. The catalog of plants says how each one looks, and every place shares it. To add or correct one, write `packages/opencities/src/plants/<id>.json`. You don't need to change any code:
+
+```json
+{
+  "id": "prunus-kanzan",
+  "name": "Kanzan cherry",
+  "scientific": "Prunus 'Kanzan'",
+  "parent": "prunus",
+  "alsoCalled": ["Prunus serrulata 'Kanzan'", "Prunus serrulata 'Kwanzan'"]
+}
+```
+
+- **A genus, a species and a garden variety are all one kind of entry.** `parent` is the `id` of the wider one, such as `prunus` for the genus. Leave it out at the top.
+- `shape` is `round`, `cone`, `palm`, `column`, `slender`, `spreading`, `oval`, `layered` or `open`, and `leaves` is `green` or `red`. A plant takes what it doesn't say from its parent, so add them only when it looks different. Without any, it is round and green. Red leaves are drawn only on a round tree.
+- `alsoCalled` lists other names that cities use, as they write them. Capital letters, quotes, `x` and `var.` make no difference. The longest name that matches wins, so "Prunus 'Kanzan' Select" finds this entry, and a cherry that the catalog doesn't know finds `prunus`.
+- **Add a plant when it looks different from its parent, or when a list uses a name that the catalog misses.** A tree without an entry is drawn round, so nothing breaks.
+- Never change an `id`, even when botanists rename the plant. Put the new name in `scientific` and the old one in `alsoCalled`.
+- `npm run check` names a broken entry, a missing parent and a name that two entries claim.
+- **A change shows on the map only after the trees are made again,** with `npm run tree-shapes -- places/us/new-york` for each place it matters to. Washington uses `node site/scripts/art/washington-trees.mjs` instead.
+- **To connect a city's own tree list,** add `trees` to its file in `packages/opencities/src/builder/cities/`, and give each tree `shape: shapeOf(name)` from `builder/plants.mjs`. `us-washington.mjs` is a short example.
 
 ## Add a place
 
