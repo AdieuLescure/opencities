@@ -2,18 +2,11 @@
   "id": "w23511096",
   "name": "National Assembly of Pakistan",
   "by": "MoNav26",
-  "facts": {
-    "height": {
-      "value": 22.9,
-      "source": "https://en.wikipedia.org/wiki/Parliament_House,_Islamabad",
-      "checked": "2026-12-28"
-    }
-  },
   "shapeSources": [
     "https://api.openstreetmap.org/api/0.6/way/23511096/full.json",
-    "https://en.wikipedia.org/wiki/Parliament_House,_Islamabad"
+    "https://senate.gov.pk/en/parliament.php"
   ],
-  "notes": "White modernist pavilion with broad overhanging roof slab and recessed colonnaded body estimated from photos to match the published 22.9 m height.",
+  "notes": "White modernist pavilion with broad overhanging roof slab and recessed colonnaded body estimated from photos. No source we found gives its height, so 22.9 m is an estimate from the five floors that the Senate names.",
   "sections": [
     {
       "outline": [
