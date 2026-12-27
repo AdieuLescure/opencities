@@ -1,6 +1,8 @@
 import { ShapeUtils, Vector2, Vector3 } from "three";
 import { boxOf, inside } from "./geo.mjs";
 
+const beacon = "#ef4232";
+
 /** Find space for the whole jib, even in a narrow or concave lot. Coordinates here are meters east, north and up. */
 function clearing(ring) {
   const [w, s, e, n] = boxOf(ring);
@@ -32,7 +34,7 @@ export function siteModel(id, outline, level) {
     return index;
   };
   const face = (color, ...indices) => {
-    if (!faces.has(color)) faces.set(color, [color, "plain"]);
+    if (!faces.has(color)) faces.set(color, [color, color === beacon ? "lit" : "plain"]);
     faces.get(color).push(...indices);
   };
   const quad = (color, a, b, c, d) => face(color, a, b, c, a, c, d);
@@ -88,15 +90,19 @@ export function siteModel(id, outline, level) {
   const r = Math.min(radius, 40);
   if (r > 4) {
     // Broken concrete and earth in two uneven heaps, with a stack of steel beside them.
-    for (let i = 0; i < 17; i++) {
-      const x = r * (0.37 + 0.16 * Math.cos(i * 2.4)), y = r * ((i % 2 ? 0.32 : -0.4) + 0.15 * Math.sin(i * 2.4));
-      const [a, b] = at(x, y, 0), h = ground(a, b), size = Math.min(3.8, r * (0.12 + 0.02 * (i % 4)));
-      const base = Array.from({ length: 5 }, (_, k) => {
-        const u = a + size * Math.cos(1.257 * k + i), v = b + size * Math.sin(1.257 * k + i);
-        return point([u, v, ground(u, v) - 0.3]);
-      });
-      const top = point([a + size * 0.23, b, h + size * (0.65 + 0.17 * (i % 3))]);
-      base.forEach((v, k) => face(["#988875", "#c3baaa", "#90745b", "#787777"][i % 4], v, base[(k + 1) % 5], top));
+    for (let i = 0; i < 36; i++) {
+      const t = angle + i * 2.4, spread = Math.sqrt(i / 36);
+      const x = r * (0.37 + 0.24 * spread * Math.cos(t)), y = r * ((i % 2 ? 0.32 : -0.4) + 0.14 * spread * Math.sin(t));
+      const [a, b] = at(x, y, 0), size = Math.min(r, 30) * (0.18 - 0.13 * spread);
+      const color = ["#988875", "#c3baaa", "#90745b", "#787777", "#aba395"][i % 5];
+      const base = [], top = [];
+      for (let k = 0; k < 4; k++) {
+        const u = size * Math.cos(t + 1.57 * k), v = size * Math.sin(t + 1.57 * k) * 0.79;
+        base.push(point([a + u, b + v, ground(a + u, b + v) - 0.2]));
+        top.push(point([a + u * 0.55, b + v * 0.46, ground(a, b) + 0.25 + size * (0.48 + 0.24 * Math.sin(k + t))]));
+      }
+      quad(color, ...top);
+      base.forEach((v, k) => quad(color, v, base[(k + 1) % 4], top[(k + 1) % 4], top[k]));
     }
     for (let i = 0; i < 4; i++) {
       const y = r * (0.2 + i * 0.09);
@@ -131,6 +137,8 @@ export function siteModel(id, outline, level) {
     beam(at(1.2, 0, h - 0.9), at(3.1, 0, h - 0.9), 2.7, 1.3, "#38515b");
     bar([tip * 0.7, 0, h], [tip * 0.7, 0, h * 0.48], 0.16, dark);
     bar([tip * 0.7, 0, h * 0.48], [tip * 0.7, 0, h * 0.48 - 1.3], 0.85, "#c8542c");
+    bar([0, 0, h + 6], [0, 0, h + 6.6], 0.5, beacon);
+    bar([tip, 0, h + 1.4], [tip, 0, h + 1.9], 0.45, beacon);
   }
   return { id, open: true, hollow: true, foot: Math.round(floor * 10), corners, faces: [...faces.values()] };
 }

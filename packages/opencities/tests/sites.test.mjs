@@ -24,11 +24,14 @@ test("an empty construction lot supersedes its nested tower, not at the planned 
   assert.ok(model.open && model.hollow);
   assert.ok(corners.every(([x, z, y]) => Math.abs(x) < 310 && Math.abs(y) < 310 && z < 600));
   assert.ok(corners.some(([, z]) => z > 300));
+  const lights = model.faces.filter(([, kind]) => kind === "lit").flatMap((face) => face.slice(2));
+  assert.ok(lights.length && lights.every((i) => corners[i][1] > 300));
   assert.ok(modelGeometry([model], () => 0).attributes.position.array.every(Number.isFinite));
   const next = { buildings: [] };
   saveSites(dir, place, next, [tower], () => {});
   addSites(dir, place, next, groundOf);
   assert.ok(cornersOf(next.models[0]).every(([, z]) => z < 50));
+  assert.ok(!next.models[0].faces.some(([, kind]) => kind === "lit"));
   saveSites(dir, place, next, [way(1, { building: "apartments" }, 20)], () => {});
   assert.ok(!existsSync(join(dir, "sites.json")));
 });
