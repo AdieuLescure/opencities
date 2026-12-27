@@ -43,6 +43,8 @@ export function desk(): Desk | null {
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": m.id },
         body: JSON.stringify({ from: "OpenCities <hello@opencities.dev>", to: [m.to], ...letter(words, m.kind, await nameOf(m.city, m.language), m.go, m.stop), headers: { "List-Unsubscribe": `<${oneClick(mine, id)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }),
       });
+      // The same email went out before, only its words changed since.
+      if (r.status === 409 && (await r.clone().text()).includes("invalid_idempotent_request")) return true;
       // Never the address: it would stay in the logs.
       if (!r.ok) console.error(`Resend answered ${r.status} to a ${m.kind} email`);
       return r.ok;

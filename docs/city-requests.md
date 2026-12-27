@@ -1,0 +1,49 @@
+# "Tell me when my city is here"
+
+Someone who searches for a city that isn't on the map can ask for one email on the day it goes live. The number of people who wait for each city shows contributors what to build next.
+
+## What happens
+
+1. The search doesn't find a city, but the list of the world's cities knows it. One line offers an email
+2. The first email asks to confirm. Until then nothing else is sent
+3. Every hour the site looks for cities that went live. It opens the city's page and its map first, and writes only when both answer
+4. After that email the address is deleted from our list. Unconfirmed addresses are deleted after 7 days
+
+## Where things are
+
+| Part | File |
+| --- | --- |
+| The rules: asking, confirming, stopping, sending, deleting | `site/src/lib/wishes.ts` |
+| The database, over plain web requests | `site/src/lib/firestore.ts` |
+| The settings, the sign-in at Google, and Resend | `site/src/lib/wish-desk.ts` |
+| The words and look of the emails | `site/src/lib/mail.ts`, and `mail.` in `site/src/i18n` |
+| The form and the most wanted cities | `site/src/components/wish.tsx` |
+| The page that the emails lead to | `site/src/app/wish` |
+| The world's cities, from Natural Earth (public domain) | `site/assets/cities`, made by `site/scripts/world-cities.mjs` |
+
+## What to keep
+
+- **The browser never talks to the database.** `firestore.rules` refuses everyone, and the site's server has its own access
+- **The public list has a number for each city,** and nothing about anyone. Only cities from the world list can be on it, so nobody can write on it
+- **Opening a link changes nothing.** Some mail programs open every link by themselves, so confirming takes a press on a button
+- **The answer is the same** whether an address is on the list already or not
+- **Addresses never go into logs,** and the page behind the emails isn't counted, because its link has a key
+- **The world list loads only** when someone searches for a city that isn't here
+
+## Settings
+
+The feature is off unless all of these are set on the server. Forks and local copies need none of them.
+
+| Name | What it is |
+| --- | --- |
+| `NEXT_PUBLIC_WISHES` | `1` shows the form and the list |
+| `FIRESTORE_PROJECT` | The Google Cloud project with the database |
+| `GOOGLE_AUDIENCE` | The provider that trusts Vercel: `//iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
+| `GOOGLE_ACCOUNT` | The service account that may use this one database |
+| `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
+| `WISH_SECRET` | A long random text. It signs the links and makes codes from addresses. Changing it breaks the links in emails already sent |
+| `CRON_SECRET` | Another long random text. Vercel sends it with the hourly round |
+
+There is no key for Google anywhere: Vercel vouches for the site, and Google gives it a pass for an hour.
+
+To try it without real services, set `FIRESTORE_HOST` to the Firestore emulator, `RESEND_HOST` to a small server that takes `POST /emails`, and `WISH_SITE` to the local address.

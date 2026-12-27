@@ -18,6 +18,11 @@ test("a city is on the map by its number, or by its name when it is close", () =
   const here = hereOf(world, [{ id: "pt/lisbon", name: "Lisbon", center: [38.7, -9.1], wikidata: "Q2", walk: { at: [1, 2] } }, { id: "us/springfield", name: "Springfield", center: [39.8, -89.65] }]);
   assert.deepEqual(here, { Q2: { id: "pt/lisbon", name: "Lisbon", at: [1, 2] }, Q1: { id: "us/springfield", name: "Springfield", at: [39.8, -89.65] } });
 });
+test("another spelling of a name is still the same city", () => {
+  const list = [["Q61", "Washington", "", "US", 38.9, -77.04], ["Q8", "Buri Ram", "", "TH", 15, 103.1], ["Q9", "Hamburg", "", "DE", 53.55, 10]];
+  const here = hereOf(list, [{ id: "us/washington", name: "Washington, DC", center: [38.89, -77.02] }, { id: "th/buriram", name: "Buriram", center: [14.99, 103.1] }, { id: "de/wedel", name: "Wedel", center: [53.58, 9.7] }]);
+  assert.deepEqual(Object.values(here).map((p) => p.id), ["us/washington", "th/buriram"]);
+});
 test("the list holds each city once, with a number", () => {
   const folder = new URL("../assets/cities/", import.meta.url), en = JSON.parse(readFileSync(new URL("en.json", folder))), ids = new Set(en.map(([id]) => id));
   assert.equal(ids.size, en.length); assert.ok(en.length > 7000 && en.every(([id, name]) => /^Q\d+$/.test(id) && name));
