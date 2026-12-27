@@ -38,6 +38,12 @@ export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
 /** How many mapped trees are drawn, where that is more than usual. */
 export const mostTreesIn = (center) => cityAt(center)?.mostTrees;
 
+/** Whether a city's list of trees holds every tree there is, so none are made up for its parks and woods. */
+export const everyTreeIn = (center) => Boolean(cityAt(center)?.trees?.every);
+
+/** A city's own building stone: the usual colors for stone walls, and what to draw instead. Contributed buildings keep the colors that they give. */
+export const stonesIn = (center) => cityAt(center)?.stones ?? null;
+
 /** A canopy survey estimates crowns rather than locating individual trunks. */
 export const treePlacementIn = (center) => cityAt(center)?.trees?.place;
 
