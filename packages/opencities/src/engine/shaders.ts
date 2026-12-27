@@ -5,7 +5,7 @@ export const LIGHT = { sky: "#4a80b4", mid: "#9dbfd6", horizon: "#ecdcc6", storm
 /** Where the sun is: east, up, south. Shadows on the ground use the same direction. */
 export const SUN = [-0.62, 0.6, 0.5] as const;
 
-export type Look = { walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: string[]; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
+export type Look = { walls: string[]; roofs: string[]; ground: string; road: string; green: string; /** The country beyond an inland map's edge. */ wild?: string; /** Colors of pitched tile roofs, where small buildings usually have them. */ tiles?: import("./house-roofs.ts").TilePalette; /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** Country roads: no sidewalks, crossings, street lamps or traffic lights. */ country?: boolean; /** How common glass fronts are, where 1 is typical and 0.5 is half as many. */ glass?: number; /** How much of the aerial photo shows on streets and roofs, where 1 is all of it. In narrow streets a photo mostly shows leaning buildings. Parks always show it. */ photo?: number; /** Above this many meters over the map's zero, the ground shows all of the photo. For a mountain beside a town whose photo is from a satellite, too coarse for its streets. */ open?: number; /** The color of bare cliffs in high mountains, where snow in the photo stays white on them. Without it, cliffs are pale granite. */ rock?: string; /** How far the air is clear in a park, or in a city in the mountains, in meters, where 11,000 is typical. Thin mountain air is clearer. */ clear?: number; /** The far edge of the country around a park fades into the sky, for a map seen from high up in clear air. */ fades?: boolean };
 
 /** The time of day. See light.ts. */
 const day = /* glsl */ `
@@ -173,6 +173,21 @@ export const buildingFragment = /* glsl */ `
       #ifdef PHOTO
       // Low roofs show the real one. Photos lean on tall buildings, so those keep a typical roof.
       if (!known && facade < 3.5 && n.y > ROOF) paint = mix(paint, fromAbove(vPos.xz), uPhoto * uTown * 0.92 * (1.0 - smoothstep(26.0, 48.0, tall)));
+      #endif
+      #ifdef CLAY_ROOFS
+      // The rolls and overlaps of an interlocking tile, from sampa.world's
+      // clay roof material. Keep the rounded ridge visible past the last row.
+      if (known && vWall.y < -1.5 && n.y > 0.4 && vDist < 260.0) {
+        float down = -vWall.y - 2.0;
+        vec2 tile = vec2(vWall.x / 0.18 + seed, down / 0.34), px = fwidth(tile);
+        float fade = 1.0 - smoothstep(0.3, 1.0, max(px.x, px.y));
+        float roll = cos(6.283185 * tile.x);
+        float lip = 1.0 - smoothstep(0.0, 0.17, fract(tile.y));
+        float fired = hash(vec3(floor(tile), seed));
+        float rim = 1.0 - smoothstep(0.065, 0.135 + 0.14 * px.y, down);
+        float cap = rim * (1.0 - smoothstep(0.35, 1.4, px.y));
+        paint *= 1.0 + fade * (0.10 * (fired - 0.5) - 0.115 * roll - 0.18 * lip) + 0.19 * cap;
+      }
       #endif
       // Weathering, which fades before it could shimmer.
       float close = 1.0 - smoothstep(500.0, 1800.0, vDist);

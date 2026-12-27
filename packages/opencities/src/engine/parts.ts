@@ -3,11 +3,12 @@ import { cornersOf } from "./corners.ts";
 import { CONTRIBUTED } from "./data.ts";
 import { BAY, facadeOf, pairs, rollOf } from "./facades.ts";
 import { footing, type Ground } from "./hills.ts";
+import { CLAY, houseRoof, type TilePalette } from "./house-roofs.ts";
 import { FACADE } from "./shaders.ts";
 
 /** One real section of a building, as OpenStreetMap or a contributor describes it. Heights are half meters. */
 export type Part = [top: number, base: number, roof: number, rise: number, turn: number, look: number, wall: string, roofColor: string, group: number, id: string | 0, ...ring: number[]];
-const ROOF = { point: 1, dome: 2, gable: 3, slope: 4, mansard: 5, arcade: 6 };
+export const ROOF = { point: 1, dome: 2, gable: 3, slope: 4, mansard: 5, arcade: 6 };
 /** Moves the chosen sides of an outline inward. Null when it is too narrow for that. */
 export function setBack(ring: THREE.Vector2[], free: boolean[], by: number) {
   const n = ring.length, sides = ring.map((a, i) => { const d = ring[(i + 1) % n].clone().sub(a).normalize(), k = free[i] ? by : 0; return { d, p: new THREE.Vector2(a.x - d.y * k, a.y + d.x * k) }; });
@@ -25,7 +26,8 @@ export function setBack(ring: THREE.Vector2[], free: boolean[], by: number) {
 const LOOKS = [null, FACADE.glass, FACADE.ribbon, FACADE.plain, FACADE.punched, FACADE.lit];
 
 /** Gives small, simple, low buildings a pitched tile roof. Typical of the place, not recorded for each building. */
-export function pitched(buildings: [id: string | 0, height: number, ...ring: number[]][], tiles: string[]) {
+export function pitched(buildings: [id: string | 0, height: number, ...ring: number[]][], palette: TilePalette) {
+  const tiles = Array.isArray(palette) ? palette : palette.colors;
   const flat: typeof buildings = [], tiled: Part[] = [];
   buildings.forEach((b, index) => {
     const [id, height, ...numbers] = b, ring = pairs(numbers), area = Math.abs(THREE.ShapeUtils.area(ring));
@@ -35,6 +37,11 @@ export function pitched(buildings: [id: string | 0, height: number, ...ring: num
     const [l, w] = [span(along), span(new THREE.Vector2(-along.y, along.x))], narrow = Math.min(l, w);
     // A ridge only fits an outline close to a rectangle.
     if (height > 20 || area > 1100 || narrow > 26 || area < l * w * 0.78 || rollOf(index, 7) > 0.85) return void flat.push(b);
+    const clay = !Array.isArray(palette) && houseRoof(id, index, height, area, l, w, along.angle(), palette.clay);
+    if (clay) {
+      tiled.push([height + clay.rise, 0, ROOF[clay.roof], clay.rise, clay.turn, CLAY, "", clay.color, 100_000 + index, id, ...numbers]);
+      return;
+    }
     const rise = Math.round(Math.min(3.4, narrow * 0.2) * 2);
     tiled.push([height + rise, 0, ROOF.point, rise, 0, 0, "", tiles[Math.floor(rollOf(index, 8) * tiles.length)], 100_000 + index, id, ...numbers]);
   });
@@ -83,6 +90,12 @@ export function partGeometry(parts: Part[], known: (id: string | 0) => number, g
       if (Math.abs(n.y) > 0.02 ? n.y < 0 : away < 0) n.negate();
       const steep = n.y < 0.5 && rise > 12 && roof !== ROOF.dome && facade !== FACADE.plain;
       const side = Math.hypot(n.x, n.z) || 1;
+      // On clay roofs the first coordinate runs along the eaves and
+      // the second counts down the slope from the ridge in meters.
+      if (look === CLAY && side > 0.01) {
+        for (const p of [a, b, d]) put(p, [n.x, n.y, n.z], ((p[0] - c.x) * -n.z - (p[1] - c.y) * n.x) / side, -2 - (top - p[2]) / side, roofPaint);
+        return;
+      }
       for (const p of [a, b, d]) put(p, [n.x, n.y, n.z], steep ? (p[0] * -n.z - p[1] * n.x) / side / BAY[facade] : 0, steep ? p[2] : -1, steep ? wallPaint : roofPaint);
     };
     const cover = (points: THREE.Vector2[], up: (p: THREE.Vector2) => number) => {
