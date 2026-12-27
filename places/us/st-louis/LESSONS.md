@@ -21,3 +21,9 @@
 - **Union Station is three outlines on the map:** the head house, its clock tower, and a large outline with the train shed around both.
 - **The river bridges needed their undersides.** The map's roads across Eads Bridge and the Stan Musial bridge were within 1 m of the scan, but stood on plain posts, and the map draws the Musial bridge's pylons as two solid blocks 133 m high. The models bring the arches, pylons and cables, and their `road` takes the posts away.
 - **`project(center).from` reads half meters.** Fed meters, it put both river bridges 1.9 km too far west, and every check still passed. Only the pictures showed it, so look at each model where it should stand.
+
+## On the tour
+
+- **List only what people should face in `also`.** With the train shed in Union Station's list, the tour stopped behind the shed and looked away from the station. Now it stops in front of the clock tower.
+- **Start people east of the Arch,** on the levee. The Arch then frames downtown, and both legs are in view.
+- **The tour shows the Arch from its side.** It looks for a spot from which the middle of a landmark is in view, and the middle of the Arch is air. Its page and the opening view show it from the front.
