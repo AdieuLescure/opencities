@@ -34,6 +34,8 @@ export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 
 /** Whether small houses are joined into blocks as soon as there are more buildings than can be drawn, for a city where mappers drew every house of each terrace. Leaving the smallest out would empty those streets. */
 export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
+/** Whether the smallest of those blocks keep four corners. Without it, some come out as thin triangles. */
+export const squareBlocks = (center) => Boolean(cityAt(center)?.square);
 
 /** How many mapped trees are drawn, where that is more than usual. */
 export const mostTreesIn = (center) => cityAt(center)?.mostTrees;
