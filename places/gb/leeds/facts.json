@@ -42,7 +42,7 @@
 "w27613349":{"name":"Gamble Hill Grange","height":47,"use":"apartments","website":"http://ukhousing.wikia.com/wiki/Gamble_Hill_Grange"},
 "w27767020":{"name":"Joseph's Well","use":"commercial","website":"http://www.josephswell.com","wikidata":"Q6288485"},
 "w27776429":{"name":"Leeds General Infirmary Visitors Car Park","height":17,"use":"parking"},
-"w27779500":{"name":"Leeds Town Hall","height":20,"use":"townhall","website":"https://www.leedstownhall.co.uk/","wikidata":"Q2017744"},
+"w27779500":{"name":"Leeds Town Hall","use":"townhall","website":"https://www.leedstownhall.co.uk/","wikidata":"Q2017744"},
 "w27895928":{"name":"Poplar Court 2","height":41.4,"use":"apartments","website":"http://ukhousing.wikia.com/wiki/Poplar_Court_2"},
 "w27895929":{"name":"Poplar Mount 2","height":41.4,"use":"apartments","website":"http://ukhousing.wikia.com/wiki/Poplar_Mount_2"},
 "w27895930":{"name":"Poplar Mount 1","height":41.4,"use":"apartments","website":"http://ukhousing.wikia.com/wiki/Poplar_Mount_1"},
@@ -57,7 +57,7 @@
 "w28516878":{"name":"1 Whitehall Quay","height":22.9,"use":"commercial"},
 "w28516879":{"name":"2 Whitehall Quay","height":29.2,"use":"commercial"},
 "w28517104":{"name":"Princes Exchange","height":34.2,"use":"commercial"},
-"w28930190":{"name":"Corn Exchange","use":"retail","website":"https://www.leedscornexchange.co.uk/","wikidata":"Q6515948"},
+"w28930190":{"name":"Leeds Corn Exchange","use":"retail","website":"https://www.leedscornexchange.co.uk/","wikidata":"Q6515948"},
 "w28941248":{"name":"DoubleTree by Hilton Leeds City Centre","height":51.6,"use":"hotel","website":"https://www.hilton.com/en/hotels/lbaccdi-doubletree-leeds-city-centre/","wikidata":"Q37858682"},
 "w28941249":{"name":"Watermans Place","height":22.5,"use":"residential","wikidata":"Q66928040"},
 "w29018861":{"name":"Bridgewater Place","height":112,"use":"office","wikidata":"Q500732"},
@@ -3041,5 +3041,6 @@
 "r20272399":{"name":"B&M Home Store with Garden Centre","height":8.9,"website":"https://www.bmstores.co.uk/stores/leeds-armley-77"},
 "r20658521":{"name":"Trinity Leeds","height":19.6,"use":"retail"},
 "r21386283":{"name":"Fat Hippo","use":"retail","website":"https://fathippo.co.uk/locations/leeds/","height":14.2},
-"r21684177":{"name":"St Mary's Hospital","use":"hospital","website":"https://www.nhs.uk/services/hospital/st-mary-s-hospital/RGD17","wikidata":"Q30292959","height":7.4}
+"r21684177":{"name":"St Mary's Hospital","use":"hospital","website":"https://www.nhs.uk/services/hospital/st-mary-s-hospital/RGD17","wikidata":"Q30292959","height":7.4},
+"w156853488":{"name":"Kirkstall Abbey"}
 }
