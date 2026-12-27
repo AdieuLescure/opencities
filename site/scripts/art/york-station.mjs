@@ -1,6 +1,7 @@
 // York station: the curved roof over its platforms and the building in front, drawn in code. Run: node site/scripts/art/york-station.mjs places/gb/york
 // The curve, the four arches and the heights are read from the Environment Agency's laser scan.
 // The columns, ribs, glass and brick follow openly licensed photos on Geograph (https://www.geograph.org.uk/photo/5398361, /5716781, /8445341 and /7654885).
+import { readFileSync } from "node:fs";
 import { M, around, bays, mix, side, york } from "./york-kit.mjs";
 
 const { PI, cos, max, round, sin } = Math, d = york(), { k } = d, { s: set } = k;
@@ -64,5 +65,12 @@ k.square(BUFF, ...at(-86, 78, false), [[0.7, 12], [0.7, 15.4], [0.85, 15.5], [0.
 // Tearooms and offices on the western platform.
 part(-62, 14, -14.5, -0.4, 6.4, { windows: 1 });
 
+// Roofs over the platforms beyond the ends of the shed. Their outlines are from OpenStreetMap.
+const roofs = JSON.parse(readFileSync(new URL("york-station.json", import.meta.url), "utf8"));
+for (const plan of Object.values(roofs)) {
+  k.lid(ROOF, plan, 5.7); k.lid(FLOOR, plan, 0.35);
+  for (const f of around(plan)) { k.pane(WHITE, f, 0, f.long, 5.1, 5.7, 0); d.back(WHITE, f, 0, f.long, 5.1, 5.7, -0.05); k.pane(PALE, f, 0, f.long, 0, 0.35, 0); if (f.long > 20) for (const c of bays(0, f.long, round(f.long / 11))) k.square(WHITE, ...f.plan(c, -2.2), [[0.16, 0.35], [0.16, 5.7]]); }
+}
+
 let count = 0; for (const p of set.sets.values()) count += p.length / 9; console.log(round(count), "triangles", set.sets.size, "colors");
-await d.place(process.argv[2], { home: [53.958, -1.0932], id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645"], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The spots of the columns and tracks, the windows and the colors are estimated from openly licensed photos on Geograph." });
+await d.place(process.argv[2], { home: [53.958, -1.0932], id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645", ...Object.keys(roofs)], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The spots of the columns and tracks, the windows and the colors are estimated from openly licensed photos on Geograph." });
