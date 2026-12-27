@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { squareOf, toGrid } from "../src/builder/england.mjs";
-import { fitRoofs, levelsOf } from "../src/builder/prague.mjs";
+import { fitRoofs, levelsOf, linesOf } from "../src/builder/prague.mjs";
 import { buildScene, withinAny } from "../src/builder/scene.mjs";
 
 const deg = (d, m, s) => d + m / 60 + s / 3600;
@@ -50,6 +50,24 @@ test("a tower finished after the scan keeps the floors that the map gives it", (
   const fitted = (tags) => { const b = square(tags, center); fitRoofs([b], { up, n, half: n / 2, center, newer: true }); return parseFloat(b.tags.height); };
   assert.ok(Number.isNaN(fitted({ "building:levels": "50" })));
   assert.equal(fitted({ "building:levels": "2" }), 6);
+});
+
+test("a tower on a podium stands on it, where the map has one height or number of floors for both", () => {
+  const center = [52.48, -1.9], n = 200, up = new Int16Array(n * n).fill(120);
+  for (let r = 80; r < 105; r++) for (let c = 80; c < 105; c++) up[r * n + c] = 1000;
+  for (const tags of [{ height: "102" }, { "building:levels": "33" }]) {
+    const b = square(tags, center), { sections } = fitRoofs([b], { up, n, half: n / 2, center, newer: true, stepped: true });
+    assert.equal(parseFloat(b.tags.height), 12);
+    assert.deepEqual(sections.map((s) => parseFloat(s.tags.height)), [100]);
+  }
+});
+
+test("an outline that the map draws as several lines is one outline", () => {
+  const [a, b, c, d] = [[0, 0], [0, 1], [1, 1], [1, 0]].map(([lat, lon]) => ({ lat, lon })), way = (role, ...geometry) => ({ role, geometry });
+  const rings = linesOf({ type: "relation", members: [way("outer", a, b, c), way("outer", a, d, c), way("inner", a, b, c, a)] }, "outer");
+  assert.equal(rings.length, 1);
+  assert.equal(rings[0].length, 5);
+  assert.deepEqual(rings[0][0], rings[0][4]);
 });
 
 test("no tree grows on a football pitch, and some grow in the park around it", () => {
