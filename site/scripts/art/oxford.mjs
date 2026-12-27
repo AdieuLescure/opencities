@@ -34,9 +34,9 @@ export function boxOf(id, by = 0) {
 /**
  * Puts one landmark on the map: `node oxford-colleges.mjs places/gb/oxford brasenose`. With `--save folder` it only writes a file to look at.
  * `building` is the map id that opens its page, `parts` lists [style, ids] for whatever the kit can draw by itself, and `draw` adds the rest by hand.
- * A landmark that isn't a building has its own `id` and spot, `at`. `foot` is the height of the ground it stands on, when that isn't the scan's. `also` lists map ids that `draw` covers, and `ways` the arches that people can walk through: [width, height, one end, the other end].
+ * A landmark that isn't a building has its own `id` and spot, `at`. `foot` is the height of the ground it stands on, when that isn't the scan's. `also` lists map ids that `draw` covers, `plain` draws a simpler version for far away, and `ways` lists the arches that people can walk through: [width, height, one end, the other end].
  */
-export async function build({ building, name, notes, parts = [], also = [], draw, ways, step, open, hollow, id, partly, foot, at: place }, places, only) {
+export async function build({ building, name, notes, parts = [], also = [], draw, plain, ways, step, open, hollow, id, partly, foot, at: place }, places, only) {
   const ids = [...new Set([...parts.flatMap(([, list]) => list), ...also])], all = [building, ...ids].filter((q) => shapes.has(q)).flatMap(outline).flat().concat(place ? [place] : []), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const mid = [(min(...xs) + max(...xs)) / 2, (min(...ys) + max(...ys)) / 2].map(Math.round), at = [CENTER[0] + mid[1] / METERS, CENTER[1] + mid[0] / EAST], half = Math.ceil(max(max(...xs) - mid[0], max(...ys) - mid[1])) + 25;
   const seen = await surveyed(at, half, flight(2023)), raw = seenFrom(seen, -mid[0], -mid[1]), groups = parts.map(([style, list]) => ({ style, list, plan: joined(list.map(outline)) }));
@@ -50,11 +50,12 @@ export async function build({ building, name, notes, parts = [], also = [], draw
   draw?.(d, scan, groups);
   // The map draws the city center as one level. So a college on a slope stands on its higher ground, and the lower side goes a little into the earth instead of floating.
   const beside = groups.flatMap((g) => g.plan.flat()).flatMap(([x, y]) => [[x + 1.5, y], [x - 1.5, y], [x, y + 1.5], [x, y - 1.5]].map((p) => scan.ground(...p))).filter(Number.isFinite).sort((a, b) => a - b), zero = foot ?? Math.round((beside[floor(beside.length * 0.85)] ?? scan.ground(...mid)) * 10) / 10;
-  d.lower(zero); for (const list of d.k.s.sets.values()) for (let i = 0; i < list.length; i += 3) { list[i] -= mid[0]; list[i + 2] += mid[1]; }
+  const lowered = (q) => { q.lower(zero); for (const list of q.k.s.sets.values()) for (let i = 0; i < list.length; i += 3) { list[i] -= mid[0]; list[i + 2] += mid[1]; } return q; };
+  lowered(d); const simple = plain && london(); if (simple) { plain(simple, scan); lowered(simple); }
   if (!places) return { file: d.save(), mid, zero, step: [dx, dy], groups };
   const dir = mkdtempSync(join(tmpdir(), "oxford-")), path = join(dir, "model.glb"), spot = ([x, y]) => [CENTER[0] + y / METERS, CENTER[1] + x / EAST].map((v) => Math.round(v * 1e6) / 1e6);
-  writeFileSync(path, d.save());
-  await addLandmark(places, path, { id, building: building ?? id, name, at, by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, National LIDAR Programme", replaces: ids.filter((q) => q !== building), notes, open, hollow, partly, far, ...(ways && { gates: ways.map(([width, height, ...ends]) => ({ width, height, ends: ends.map(spot) })) }) }, console.log);
+  writeFileSync(path, d.save()); if (simple) writeFileSync(join(dir, "plain.glb"), simple.save());
+  await addLandmark(places, path, { id, building: building ?? id, name, at, by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, National LIDAR Programme", replaces: ids.filter((q) => q !== building), notes, open, hollow, partly, far, ...(simple && { plain: join(dir, "plain.glb") }), ...(ways && { gates: ways.map(([width, height, ...ends]) => ({ width, height, ends: ends.map(spot) })) }) }, console.log);
   rmSync(dir, { recursive: true });
 }
 /** Reads what to do from the command line and does it for each landmark in a list, or only for those that are named. */

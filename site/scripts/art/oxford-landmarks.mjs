@@ -46,6 +46,24 @@ const LIST = {
     // The dome of lead with ribs, and the lantern.
     const [r, y] = d.dome(M.lead, ...c, 8.9, y3 + 0.6, 8.6, { ribs: 16, stop: 0.86, n: 48, steps: 12, bend: 1.06, wide: 0.3 }), y4 = y + 0.2;
     k.turned(trim, ...c, [[r + 0.3, y - 0.3], [r + 0.4, y4], [2, y4 + 0.05]], 24); k.turned(wall, ...c, [[1.15, y4], [1.15, y4 + 3]], 16); wheel(c, 1.17, 8, (f) => k.pane(M.glass, f, 4.75, 5.25, y4 + 0.6, y4 + 2.6, 0.02), turn); d.ring(...c, 1.7, y4, y4 + 3, 8, 0.2, { m: trim, turn: 0.5 }); k.turned(trim, ...c, [[1.6, y4 + 3], [2.15, y4 + 3.15], [2.15, y4 + 3.4], [1.7, y4 + 3.45]], 24); k.turned(M.lead, ...c, [[1.7, y4 + 3.4], [1.55, y4 + 4.2], [0.9, y4 + 5], [0.3, y4 + 5.4], [0.2, y4 + 6]], 20); d.ball(...c, y4 + 5.9, 0.4, M.gold);
+  }, plain(d) {
+    // The same building with few corners, for far away: columns with six sides, and panes laid on the walls.
+    const { k } = d, c = [-68.3, 48.3], z = 63.7, N = 16, turn = 13 * RAD, y1 = z + 6.6, top = z + 19.2, y3 = z + 28.8, pane = (f, w, y0, y, e = 0.06) => k.pane(M.glass, f, 5 - w / 2, 5 + w / 2, y0, y, e);
+    wheel(c, 15.2, N, (f, i) => {
+      const w = 15.2 * Math.tan(PI / N), out = i % 2 ? 0 : 0.85; k.pane(wall, f, 5 - w, 5 + w, z - 1.5, y1, 0);
+      if (!out) k.pane(wall, f, 5 - w, 5 + w, y1 - 0.5, y1, 0.02); else { k.block(wall, f, 5 - 2.7, 5 + 2.7, z - 1.5, y1 - 0.6, 0, out); k.slab(trim, f, [[2, y1 - 0.6], [8, y1 - 0.6], [5, y1 + 0.9]], -0.4, out + 0.2); }
+      pane(f, 2.3, z + 0.6, z + 4.4, out + 0.06);
+    }, turn);
+    k.turned(trim, ...c, [[15.5, y1 - 0.45], [15.6, y1], [13.6, y1 + 0.05]], N * 2);
+    wheel(c, 13.5, N, (f, i) => { const w = 13.5 * Math.tan(PI / N); k.pane(wall, f, 5 - w, 5 + w, y1, top - 1.9, 0); if (i % 2) k.pane(dark, f, 4.3, 5.7, y1 + 2.4, y1 + 5.8, 0.06); else pane(f, 1.7, y1 + 2.4, y1 + 5.8); pane(f, 1.4, y1 + 7.2, y1 + 8.8); }, turn);
+    wheel(c, 13.7, N, (f) => { k.block(trim, f, 3.77, 6.23, y1, y1 + 1.2, -0.3, 1.05); for (const u of [4.4, 5.6]) k.turned(wall, ...f.plan(u, 0.4), [[0.56, y1 + 1.2], [0.5, top - 2.9], [0.75, top - 2.2]], 6); }, turn + PI / N);
+    k.turned(trim, ...c, [[13.4, top - 2.2], [14.5, top - 2.2], [14.5, top - 1], [15.6, top - 0.4], [15.5, top], [14.7, top], [14.7, top + 1.35], [14.3, top + 1.35], [14.3, top + 0.02]], N * 3); k.lid(M.lead, ngon(c, 14.3, N * 3, turn), top + 0.2);
+    wheel(c, 14.45, N, (f, i, a, x) => k.turned(trim, ...x, [[0.5, top + 1.3], [0.5, top + 1.7], [0.7, top + 2.4], [0.1, top + 3.3]], 6), turn + PI / N);
+    wheel(c, 8.9, 24, (f, i) => { const w = 8.9 * Math.tan(PI / 24); k.pane(wall, f, 5 - w, 5 + w, top, y3, 0); if (i % 3 === 0) pane(f, 1.5, top + 4, top + 7.4); }, turn);
+    wheel(c, 8.9, 8, (f) => { for (const u of [4.3, 5.7]) k.slab(wall, { at: (e, y, o) => f.at(u + o, y, e) }, [[0, top], [2.7, top], [2.7, top + 1.6], [1.5, top + 3.6], [0.8, top + 6.8], [0, top + 7.4]], -0.32, 0.32); }, turn + PI / 8);
+    k.turned(trim, ...c, [[8.8, y3 - 0.9], [9.8, y3 - 0.3], [9.8, y3 + 0.05], [9.1, y3 + 0.1], [8.9, y3 + 0.7]], 32);
+    k.turned(M.lead, ...c, Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * 0.86 * (PI / 2); return [8.9 * cos(a), y3 + 0.6 + 9 * sin(a)]; }), 32);
+    const y4 = y3 + 0.6 + 9 * sin(0.86 * (PI / 2)); k.turned(trim, ...c, [[2.4, y4 - 0.3], [2.4, y4 + 0.2], [1.4, y4 + 0.25], [1.3, y4 + 3], [1.8, y4 + 3.1], [1.8, y4 + 3.4]], 12); k.turned(M.lead, ...c, [[1.7, y4 + 3.4], [1.2, y4 + 4.4], [0.15, y4 + 5]], 12); k.turned(M.gold, ...c, [[0.1, y4 + 5], [0.4, y4 + 5.4], [0.05, y4 + 5.9]], 8);
   } }),
   bodleian: fine({ building: "r62123", name: "Bodleian Library", parts: [
     [{ kind: "tudor", floors: 3, w: 2.5, lights: 4, tall: 2.4, transom: 0.55, ...LEADED, pinnacle: 2.6, buttress: 0.35, chimneys: false, dormers: false }, ["r62123"]], [{ kind: "chapel", ...OLD, ...LEADED, pinnacle: 3.4 }, ["w114320058"]], [{ kind: "tudor", floors: 2, w: 2.6, lights: 4, tall: 3, transom: 0.55, ...OLD, ...LEADED, chimneys: false, dormers: false, pinnacle: 2.6, buttress: 0.6 }, ["w114575324"]],
