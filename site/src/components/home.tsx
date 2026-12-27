@@ -49,6 +49,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // The weather and time of day stay the same from one city to the next.
   const [sky, setSky] = useState<Sky>(null), skyNow = useRef<Sky>(null);
   const change = (to: Sky) => { skyNow.current = to; setSky(to); city.current?.weather(to); };
+  // Null until someone presses the flower, so the trees bloom by themselves in spring.
+  const [bloom, setBloom] = useState<boolean | null>(null), bloomNow = useRef<boolean | null>(null);
+  const flower = (to: boolean) => { bloomNow.current = to; setBloom(to); city.current?.bloom(to); };
   // Shown once, the first time someone touches the map.
   const [hint, setHint] = useState<"new" | "shown" | "done">("new");
   useEffect(() => { if (hint !== "shown") return; const t = setTimeout(() => setHint("done"), 5000); return () => clearTimeout(t); }, [hint]);
@@ -272,7 +275,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       if (p) reveal(same);
     },
   }), [reveal, enter]);
-  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.time(timeNow.current); pinNow.current(c, null); }, []);
+  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.bloom(bloomNow.current); c.time(timeNow.current); pinNow.current(c, null); }, []);
 
   useEffect(() => {
     if (!seen) return;
@@ -488,7 +491,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             </>}
             <Music place={id} below={walk === "walk"} />
             <TimeOfDay time={time} onChange={pass} below={walk === "walk"} />
-            <Weather sky={sky} onChange={change} below={walk === "walk"} />
+            <Weather sky={sky} onChange={change} below={walk === "walk"} blossoms={place.blossoms && { days: place.blossoms, on: bloom, onChange: flower }} />
             {headset.ready && !walk && !world && state === "ready" && <Tool name={t("walk.vr")} d={VR} onClick={() => { setIntoVr(true); setWalk("pick"); }} />}
             <span ref={setVrSlot} className="contents" />
             </div>
