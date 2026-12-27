@@ -4,20 +4,32 @@ Checked 2026-12-27. Map geometry and recorded heights are from
 [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
 via the [BBBike Seoul extract](https://download.bbbike.org/osm/bbbike/Seoul/).
 
-[G1 Seoul](../../../site/scripts/art/seoul-g1.mjs) uses the
-[mapped site boundary](https://www.openstreetmap.org/way/1136100460)
-and [Seoul's 104 m planning limit](https://news.seoul.go.kr/citybuild/archives/531439),
-not a measured roof height. The [north view](https://www.mk.co.kr/en/special-edition/12230015)
-and [Hyundai Engineering's evening photo](https://biz.chosun.com/en/en-realestate/2026/04/17/XSRUP2EAAVGUFEB5VTT6VWSXPU/)
-show the completed towers. Footprints, the lower tower's height, terrace
-levels and panel spacing are estimates. No photo or plan is embedded.
+Five modern works are drawn as plain shapes only, with
+[the same tools](../../../site/scripts/art/seoul-plain.mjs). They follow the mapped
+outlines and heights where there are any, in plain colors, and leave out all
+designed detail.
 
-[Jongno Tower](https://www.openstreetmap.org/way/1206228046) uses the
-mapped heights and profiles of the [base](https://www.openstreetmap.org/way/142096703),
-[upper block](https://www.openstreetmap.org/way/1203371172) and supporting cores.
-The [architect's description and photographs](https://vinoly.com/works/jongno-tower/)
-inform the 10 m projecting frame, curved glazing and open ring. The profiles
-are simplified and the lattice, colors and spacing are estimates.
+- [Jongno Tower](https://www.openstreetmap.org/way/1206228046) has a mapped
+  [50 m base](https://www.openstreetmap.org/way/142096703), a
+  [block up to 90 m](https://www.openstreetmap.org/way/1203371172) and
+  supports of [133 m](https://www.openstreetmap.org/way/1203368744),
+  [133 m](https://www.openstreetmap.org/way/1203368745) and
+  [120 m](https://www.openstreetmap.org/way/1203371173). The opening is a plain
+  gap. The slab above it is an estimate.
+- G1 Seoul is two plain blocks inside the
+  [mapped site](https://www.openstreetmap.org/way/1136100460). The taller one
+  uses [Seoul's 104 m planning limit](https://news.seoul.go.kr/citybuild/archives/531439),
+  not a measured roof height. Both footprints and the lower height are estimates.
+- [Orakai Insadong Suites](https://www.openstreetmap.org/way/1214925482) is its
+  mapped outline up to the mapped 91 m.
+- Nakwon Arcade is its mapped [podium](https://www.openstreetmap.org/way/239346929)
+  up to 26 m and [apartments](https://www.openstreetmap.org/way/626418050) up to
+  55 m. It stays open over Samil-daero. The piers and 5.6 m headroom are estimates.
+- The [Statue of King Sejong](https://www.openstreetmap.org/way/380883710) shows
+  only its stepped base. The figure is left out.
+  [Seoul Future Heritage](https://futureheritage.seoul.go.kr/futureHeritageMeet/futureHeritage/view.do?htNo=393)
+  gives the 4.2 m height of the base. Its steps and colors are estimates. It
+  replaces the [underground gallery](https://www.openstreetmap.org/way/380883714) block.
 
 The quarter outlines, house selection and roof palette adapt
 [Jetpack City’s hanok work](https://github.com/andyszy/jetpack-city/blob/7f5feb5fbf4e2d2fd9d2552577df54a4f7f09d66/src/worker/hanok.ts).
@@ -30,17 +42,11 @@ rectangular, L- and U-shaped wings. The curved tile pitches, 30 cm eaves,
 timber bays and plaster panels are approximations. Irregular plots and
 other lanes retain simpler roofs.
 
-The [Jetpack City Seoul exports](https://github.com/andyszy/jetpack-city/tree/2672772388eb350dbbbdf2b2271e715d4c6752f1)
-credit OpenStreetMap contributors and Overture Maps. The MIT notice below
-applies to the models and adapted code. No photographs, commercial signs,
+The [Jetpack City Seoul export](https://github.com/andyszy/jetpack-city/tree/2672772388eb350dbbbdf2b2271e715d4c6752f1)
+credits OpenStreetMap contributors and Overture Maps. The MIT notice below
+applies to the model and adapted code. No photographs, commercial signs,
 flags, modern sculptures or reliefs were imported.
 
-- [Orakai](https://www.openstreetmap.org/way/1214925482) has a mapped
-  91 m roof. The mast reaching about 105 m is an estimate.
-- The [Nakwon podium](https://www.openstreetmap.org/way/239346929) and
-  [apartments](https://www.openstreetmap.org/way/626418050) share one
-  model. The shops, pier locations, equipment reaching about 62 m and
-  5.6 m headroom are estimates. The model is open over Samil-daero.
 - [Tapgol Park](https://www.openstreetmap.org/relation/11504980) uses the
   architecture from [the source drawing](https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f89ba0c060c27da3c30a3e3db3/src/landmarks/seoul/tapgol.ts).
   Its walls, gate, pavilion, pagoda, shelter, offices, benches and lamps
@@ -61,17 +67,21 @@ The model replaces both outlines. The roof pitches, clock,
 window spacing and colors are estimates from a
 [side view](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_01_(cropped).jpg).
 
-The [King Sejong monument](https://www.openstreetmap.org/way/380883710)
-is represented by an original seated pictogram, not a copy of the sculpture.
-[Seoul Future Heritage](https://futureheritage.seoul.go.kr/futureHeritageMeet/futureHeritage/view.do?htNo=393)
-gives the southward orientation and the 6.2 m by 4.3 m figure on a 4.2 m
-pedestal. The stepped base and colors are estimates. The model replaces the
-[underground gallery](https://www.openstreetmap.org/way/380883714) block.
-
-The [palace generator](../../../site/scripts/art/seoul-palace.mjs) follows
-the mapped rings of the [palace grounds](https://royal.khs.go.kr/ROYAL/contents/R701000000.do?schGroupCode=gbg&schGroupCodeNm=%EA%B2%BD%EB%B3%B5%EA%B6%81).
-For unmeasured buildings with tower-like estimates, it uses 6 m for galleries,
-10 m for halls and 8 m for outbuildings. The
+The automatic height estimates drew old halls as towers. The
+[palace generator](../../../site/scripts/art/seoul-palace.mjs) corrects every
+building without a recorded height on these grounds, using
+[their mapped outlines](../../../site/scripts/art/seoul-grounds.mjs):
+Gyeongbokgung, Changdeokgung, Changgyeonggung, Jongmyo, Deoksugung,
+Unhyeongung, Seonggyungwan and Sajikdan. The heights are estimates, not
+measurements: 6 m for galleries and small buildings, 7 m for medium ones and
+9 or 10 m for halls. A few larger halls and gates have their own estimates in the
+script, such as 21.5 m for the two tiers of Injeongjeon and 10.5 m for Jeongjeon at
+Jongmyo. No official page we could open gives their height. The map also marks
+all of Unhyeongung as one building over the real ones inside, so the script
+leaves [that outline](https://www.openstreetmap.org/way/184444070) out. The tiled roofs follow the mapped outlines,
+and their pitch is an estimate. The
+[Grand Greenhouse](https://encykorea.aks.ac.kr/Article/E0077593) is 10.5 m tall,
+as the Encyclopedia of Korean Culture says. The
 [Gyeonghoeru pavilion](https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1111102240000.html)
 uses 48 supports and [approximate dimensions](https://pynce43.tistory.com/566775),
 not the automatic 7.4 m estimate. [Geunjeongmun](https://encykorea.aks.ac.kr/Article/E0002441)
