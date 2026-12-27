@@ -79,10 +79,10 @@
   },
   "kind": "city",
   "center": [
-    50.79519,
-    -1.12108
+    50.80148,
+    -1.13103
   ],
-  "reach": 3500,
+  "reach": 2800,
   "population": 80190,
   "populationSource": "https://www.openstreetmap.org/relation/127211",
   "qualifies": "Gosport has about 80,190 people.",
@@ -95,22 +95,22 @@
   "photos": [
     700,
     1610,
-    3675
+    2940
   ],
   "counts": {
-    "mapped": 25684,
-    "drawn": 31667,
-    "sections": 52265,
-    "bridges": 39,
-    "trees": 61597,
-    "mappedTrees": 2814,
-    "measured": 31492,
-    "notMeasured": 311,
-    "scanned": 5981,
-    "chimneys": 13904,
-    "guessed": 311
+    "mapped": 11184,
+    "drawn": 16261,
+    "sections": 33786,
+    "bridges": 33,
+    "trees": 47357,
+    "mappedTrees": 1445,
+    "measured": 16101,
+    "notMeasured": 160,
+    "scanned": 5077,
+    "chimneys": 7140,
+    "guessed": 160
   },
-  "relief": 13,
+  "relief": 20,
   "built": "2026-12-26",
   "added": "2026-12-26",
   "sources": [
@@ -146,11 +146,41 @@
     }
   ],
   "landmarks": [
-    {"id":"w251494849","name":"Holy Trinity Church","wikidata":"Q17533961","names":{}},
-    {"id":"r3926183","name":"Royal Hospital Haslar","names":{"es":"Royal Hospital Haslar","fr":"Royal Hospital Haslar","ja":"ハスラー王立病院","de":"Royal Hospital Haslar","pt":"Royal Hospital Haslar","it":"Royal Hospital Haslar","ru":"Королевский госпиталь Хаслар","id":"Royal Hospital Haslar"},"wikidata":"Q7374298"},
-    {"id":"w494680539","name":"Submarine Escape Training Tank"},
-    {"id":"w494978273","name":"St Mary's Church, Alverstoke","wikidata":"Q26526170","names":{}},
-    {"id":"w281091681","name":"Alverbank Hotel"}
+    {
+      "id": "w251494849",
+      "name": "Holy Trinity Church",
+      "wikidata": "Q17533961",
+      "names": {}
+    },
+    {
+      "id": "r3926183",
+      "name": "Royal Hospital Haslar",
+      "names": {
+        "es": "Royal Hospital Haslar",
+        "fr": "Royal Hospital Haslar",
+        "ja": "ハスラー王立病院",
+        "de": "Royal Hospital Haslar",
+        "pt": "Royal Hospital Haslar",
+        "it": "Royal Hospital Haslar",
+        "ru": "Королевский госпиталь Хаслар",
+        "id": "Royal Hospital Haslar"
+      },
+      "wikidata": "Q7374298"
+    },
+    {
+      "id": "w494680539",
+      "name": "Submarine Escape Training Tank"
+    },
+    {
+      "id": "w494978273",
+      "name": "St Mary's Church, Alverstoke",
+      "wikidata": "Q26526170",
+      "names": {}
+    },
+    {
+      "id": "w281091681",
+      "name": "Alverbank Hotel"
+    }
   ],
   "view": {
     "at": [
@@ -167,5 +197,15 @@
       -1.11975
     ],
     "facing": 99
+  },
+  "photoSpots": {
+    "near": [
+      50.79519,
+      -1.12108
+    ],
+    "mid": [
+      50.79519,
+      -1.12108
+    ]
   }
 }
