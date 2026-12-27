@@ -1,5 +1,6 @@
 // Draws the landmarks of Mae Sot as light 3D models. Run: node site/scripts/art/mae-sot.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each model's notes.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/mae-sot/", import.meta.url), out = new URL("buildings/", place);
@@ -70,7 +71,6 @@ function axis(m, c, turn) {
   };
   return a;
 }
-const pick = (list, r) => list[Math.floor(r() * list.length)];
 
 /** A hall with its long side along the axis and roofs that step down toward both ends. */
 function hall(a, { half, w, wall, steps, base, tile, trim, horn, white, front, door, pillars }) {
@@ -82,14 +82,11 @@ function hall(a, { half, w, wall, steps, base, tile, trim, horn, white, front, d
 }
 const m0 = (a, u, v) => a.m.circle(a.at(u, v).slice(0, 2), 0.38, 8);
 
-const LEAF = ["#5c7c39", "#66873f", "#547334", "#6f9147"], chances = chance(29);
-/** A larger tree, made of two rounded steps. */
-const shade = (m, c, k) => { const t = m.circle(c, 0.25, 4), color = pick(LEAF, chances); m.solid(t, -1, t, k, "#5b4a35"); m.solid(m.circle(c, k * 0.75, 7), k * 0.8, m.circle(c, k, 7), k * 1.4, color); m.solid(m.circle(c, k, 7), k * 1.4, m.circle(c, k * 0.45, 7), k * 2.2, color); };
 /** Rounded shapes along an axis, from [height, middle along, middle across, half length, half width] rings. */
 const round = (m, a, rings, color, n = 14) => { const ring = ([, u, v, ru, rv]) => Array.from({ length: n }, (_, i) => a.at(u + ru * cos((i * 2 * PI) / n), v + rv * sin((i * 2 * PI) / n)).slice(0, 2)); for (let i = 0; i + 1 < rings.length; i++) m.solid(ring(rings[i]), rings[i][0], ring(rings[i + 1]), rings[i + 1][0], color); };
-const a4 = (deg) => (-deg * PI) / 180, spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
+const spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
 
-const BRICK = "#9a5c42", OLD = "#87503a", PALE = "#c9b79a", GREY = "#8f8a82", sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
+const sq = (h) => h * Math.SQRT2, rad = (deg) => (deg * PI) / 180;
 /** Four sides of a square, each as an axis that points away from the middle. */
 const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2));
 
@@ -108,20 +105,12 @@ const sides = (m, c, T) => [0, 1, 2, 3].map((i) => axis(m, c, T + (i * PI) / 2))
   m.save("w301651245", "Wat Chumphon Khiri", "The chedi and the hall have OpenStreetMap's outlines. The heights, about 30 m for the chedi and 11 m for the hall, the steps, the small chedis and the colors are estimated from the open photos Maesot2.jpg and (02f) Wat Chumphon Khiri (NgnL)-09363, 09365, 09371 and 09373.jpg on Wikimedia Commons. The number of small chedis, and that this hall has the gable in the photos, are guesses.", ["w301651226"]);
 }
 
-// Wat Mani Phraison: Chedi Wihan Samphutthe, a square building covered with small gray chedis around a tall one.
+// Wat Mani Phraison: Chedi Wihan Samphutthe, as plain square steps with a point.
 {
-  const m = model([16.71607, 98.57383]), c = [0, 0], T = rad(-6.4), GRAY = "#8b877e", DARK = "#6f6b64", CLAY = "#b88a58", F = sides(m, c, T), WALLS = "#dcd7cb";
-  tower(m, c, 4, T, [[-1, sq(9.3), WALLS], [3.6, sq(9.3), GRAY], [3.61, sq(9.7), DARK], [4.2, sq(9.7), GRAY]]);
-  for (const s of F) { s.panel(9.33, 1, [[-1.1, 0], [1.1, 0], [1.1, 2.5], [-1.1, 2.5]], "#4e4238"); for (const v of [-7.4, -5, 5, 7.4]) s.box(9.3, 9.6, v - 0.25, v + 0.25, -1, 3.6, "#c9c3b5"); }
-  /** A small chedi, 2.3 `k` high. */
-  const small = (p, z, k) => tower(m, p, 6, 0, [[z, 0.62 * k, GRAY], [z + 0.5 * k, 0.6 * k, DARK], [z + 0.9 * k, 0.36 * k, GRAY], [z + 1.5 * k, 0.14 * k, DARK], [z + 2.3 * k, 0.02, DARK], [z + 2.31 * k, 0.02, DARK]]);
-  // Each step has a row of arches with sitting Buddhas, and a row of small chedis on its edge.
-  [[8.8, 4.2, 1.7, 12, 1], [7.5, 5.9, 1.3, 11, 0.95], [6.3, 7.2, 1.2, 9, 0.9], [5.1, 8.4, 1.1, 8, 0.85], [4, 9.5, 1, 6, 0.8]].forEach(([r, z, up, n, k], i) => {
-    tower(m, c, 4, T, [[z, sq(r), i % 2 ? DARK : GRAY], [z + up, sq(r), GRAY], [z + up + 0.01, sq(r), GRAY]]);
-    for (const s of F) for (let j = 0; j < n; j++) { const v = -r + ((j + 0.5) * 2 * r) / n; small(spot2(s, r - 0.55, v + (r / n) * 0.9), z + up, k); if (i < 2) { const w = (r / n) * 0.62; s.prism([[v - w, z + 0.1], [v + w, z + 0.1], [v + w, z + up * 0.6], [v, z + up * 1.05], [v - w, z + up * 0.6]], r, r + 0.3, CLAY, CLAY); s.panel(r + 0.31, 1, [[v - w * 0.66, z + 0.15], [v + w * 0.66, z + 0.15], [v + w * 0.66, z + up * 0.55], [v, z + up * 0.85], [v - w * 0.66, z + up * 0.55]], "#d8cdbd"); s.box(r + 0.3, r + 0.42, v - w * 0.3, v + w * 0.3, z + 0.15, z + up * 0.55, "#c79b86"); } }
-  });
-  tower(m, c, 14, 0, [[10.4, 3.1, GRAY], [11.2, 3, DARK], [11.5, 2.5, GRAY], [12.4, 2.4, DARK], [12.7, 2.1, GRAY], [13.8, 1.8, CLAY], [14.1, 1.4, GRAY], [14.9, 1.25, DARK], [15.1, 1.3, CLAY], [15.5, 1.05, GRAY], [16.1, 0.95, DARK], [16.3, 1.02, CLAY], [16.7, 0.8, GRAY], [17.3, 0.72, DARK], [17.5, 0.78, CLAY], [17.9, 0.55, GRAY], [19, 0.32, DARK], [19.2, 0.5, "#9a8a62"], [19.8, 0.32, "#9a8a62"], [21.4, 0.03, "#9a8a62"], [21.41, 0.03, "#9a8a62"]]);
-  m.save("w548042728", "Wat Mani Phraison", "The outline of Chedi Wihan Samphutthe is OpenStreetMap's, which also says that it has 223 small pagodas; about 190 are drawn. The height, about 21 m, the steps and the colors are estimated from the open photos Mae Sot temple01.JPG and Mae Sot temple02.JPG on Wikimedia Commons, which show the upper part from one side. The walls below and the doors are guesses. The temple's halls keep their plain blocks.");
+  const m = model([16.71607, 98.57383]), c = [0, 0], T = rad(-6.4), GRAY = "#8b877e", WALLS = "#dcd7cb";
+  tower(m, c, 4, T, [[-1, sq(9.3), WALLS], [4.2, sq(9.3), WALLS]]); for (const [r, z, top] of [[8.8, 4.2, 5.9], [7.5, 5.9, 7.2], [6.3, 7.2, 8.4], [5.1, 8.4, 9.5], [4, 9.5, 10.5]]) tower(m, c, 4, T, [[z, sq(r), GRAY], [top, sq(r), GRAY]]);
+  tower(m, c, 14, 0, [[10.4, 3.1, GRAY], [15, 1.3, GRAY], [21.4, 0.03, GRAY], [21.41, 0.03, GRAY]]);
+  m.save("w548042728", "Wat Mani Phraison", "The outline of Chedi Wihan Samphutthe is OpenStreetMap's. The height, about 21 m, the steps and the colors are estimated from the open photos Mae Sot temple01.JPG and Mae Sot temple02.JPG on Wikimedia Commons, which show the upper part from one side. The building is from 1986, so it is only a plain shape, without its many small pagodas and figures. The temple's halls keep their plain blocks.");
 }
 
 // The Friendship Bridge: a long concrete road bridge over the Moei River, on pairs of round piers.
