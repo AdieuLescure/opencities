@@ -203,10 +203,11 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
   if (seen) {
     // A measured road stays exactly where it was seen, even below what is typical, and everything that joins or crosses it follows by the same rules.
     const scan = new Map(), upper = new Set(rules.map((c) => c.hi)), lower = new Set(rules.map((c) => c.lo));
+    // Over water it is always asked, because a short bridge between two high quays would otherwise dip to the river like a road on a hill.
     // Where two raised roads cross, the higher answer belongs to the upper one, whatever was worked out so far.
     const expect = (v) => (upper.has(v) === lower.has(v) ? h[v] : upper.has(v) ? 1e4 : -1e4);
     for (const l of lines) if (l.bridge) {
-      const found = l.path.map((v) => (h[v] > V[v].g + 0.3 ? seen(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
+      const found = l.path.map((v) => (h[v] > V[v].g + 0.3 || wet([V[v].x, V[v].y]) ? seen(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
       if (known.length < 2 || known.length < asked * 0.4) continue;
       // A sign or a lamp over the road stands out from what is around it.
       const even = found.map((up, i) => { const near = found.slice(Math.max(0, i - 2), i + 3).filter((v) => v != null).sort((a, b) => a - b); return up != null && near.length > 1 ? Math.min(up, near[near.length >> 1]) : up; });
@@ -304,9 +305,9 @@ export function layOut({ V, h, lines, flat, here }, { wet, h: edge, clip, simpli
   for (const l of flat) lay(ROADS[l.kind], l.points, l.one);
   const isIn = (v) => Math.abs(V[v].x * 2) <= edge && Math.abs(V[v].y * 2) <= edge;
   for (const l of lines) {
-    // A road is drawn on the ground until it is well clear of it, so its raised part starts without a step.
+    // A road is drawn on the ground until it is well clear of it, so its raised part starts without a step. Not where a bridge leaves a quay, because a street down the wall would show beneath it.
     const run = (is, save) => { let path = []; const end = () => { if (path.length > 1) save(path); path = []; }; for (let i = 0; i + 1 < l.path.length; i++) { const [a, b] = [l.path[i], l.path[i + 1]]; if (a === b) continue; if (is(a, b)) { if (!path.length) path.push(a); path.push(b); } else end(); } end(); };
-    run((a, b) => Math.min(lift(a), lift(b)) < 0.6, (path) => { if (!l.surfaceKind || l.surfaceKind === "lanes") lay(ROADS[l.kind], path, l.one); });
+    run((a, b) => Math.min(lift(a), lift(b)) < 0.6 && Math.max(lift(a), lift(b)) < 2, (path) => { if (!l.surfaceKind || l.surfaceKind === "lanes") lay(ROADS[l.kind], path, l.one); });
     run((a, b) => Math.max(lift(a), lift(b)) > 0.06 && isIn(a) && isIn(b), (path) => {
       if (!l.bridge) banks.push(decks.length);
       if (l.surfaceKind) deckPaths[decks.length] = l.surfaceKind;

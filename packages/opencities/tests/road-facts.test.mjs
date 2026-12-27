@@ -224,6 +224,14 @@ const strand = way({ name: "Strand", highway: "primary" }, [0, 0], [400, 0]), wo
 /** Answers as the free service does, and remembers what it was asked. */
 const service = (asked) => async (query, filter) => { asked.push(filter); return filter.includes("service") ? [works] : [strand]; };
 
+/** The question about named bridges that are closed to cars. */
+const closed = (q) => String(q).includes("man_made");
+test("a named bridge for people on foot is still there after the roads are read again", () => around({ roads: [], water: [[100, -300, 500, -300, 500, 300, 100, 300]] }, async (folder, read) => {
+  const foot = way({ name: "Pont des Arts", highway: "footway", bridge: "yes", layer: "1" }, [0, 0], [600, 0]), street = way({ name: "Strand" }, [0, 0], [0, 400]);
+  await refreshRoads(folder, () => {}, async (query) => (closed(query) ? [foot] : [street]));
+  assert.equal(read("scene.json").decks.length, 1);
+}));
+
 test("a place that asks for access roads gets their facts too, and no other place asks for them", async () => {
   await around({}, async (folder, read) => {
     const asked = [];
@@ -233,14 +241,15 @@ test("a place that asks for access roads gets their facts too, and no other plac
     const written = read("road-facts.json");
     await addRoadFacts(folder, () => {}, { read: service(asked) });
     assert.deepEqual(read("road-facts.json"), written, "both commands read the same roads");
-    assert.deepEqual(asked.slice(0, 2), asked.slice(2), "and ask for them in the same words, so nothing is downloaded twice");
+    const streets = asked.filter((q) => !closed(q));
+    assert.deepEqual(streets.slice(0, 2), streets.slice(2), "and ask for them in the same words, so nothing is downloaded twice");
   }, { access: true });
   await around({}, async (folder, read) => {
     const asked = [];
     await refreshRoads(folder, () => {}, service(asked));
     assert.equal(read("scene.json").roads.length, 1);
-    assert.equal(asked.length, 1);
-    assert.doesNotMatch(asked[0], /access|service/, "a kind of our own is never asked for");
+    assert.equal(asked.length, 2, "its streets, and its named bridges that are closed to cars");
+    assert.doesNotMatch(asked.find((q) => !closed(q)), /access|service/, "a kind of our own is never asked for");
   });
 });
 
@@ -254,7 +263,7 @@ test("a new place uses the roads it has just read, and nothing else on the map b
 test("roads that were read again are kept when their facts can't be saved", () => around({ roads: [] }, async (folder, read) => {
   mkdirSync(join(folder, "road-facts.json"));
   const said = [];
-  await refreshRoads(folder, (m) => said.push(m), async () => [way({ name: "Strand" }, [0, 0], [400, 0])]);
+  await refreshRoads(folder, (m) => said.push(m), async (query) => (closed(query) ? [] : [way({ name: "Strand" }, [0, 0], [400, 0])]));
   assert.equal(read("scene.json").roads.length, 1);
   assert.match(said.at(-1), /npm run road-facts/);
 }));

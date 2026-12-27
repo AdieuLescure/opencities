@@ -100,6 +100,9 @@ export const countsFromSea = (center) => Boolean(cityAt(center)?.fromSea);
 /** The bare ground's height, where a city publishes it. Satellite heights include the tops of tall buildings, which look like hills. */
 export async function cityGround(center, box, say, ways) { return (await cityAt(center)?.ground?.(box, say, ways)) ?? null; }
 
+/** What a scan saw from above, for the height of a city's bridges, as a function of latitude and longitude, or null. */
+export async function citySurface(center, box, say) { return (await cityAt(center)?.surface?.(box, say)) ?? null; }
+
 /** Whom to credit for the bare ground, where that isn't already the source of the building heights. */
 export const groundCredit = (center) => cityAt(center)?.groundSource ?? null;
 /** Whether that ground covers the whole map, so the world's heights are used only beyond it. */
