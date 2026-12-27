@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { noSpikes } from "../src/builder/ground.mjs";
 import { folds, roofRow } from "../src/builder/mansard.mjs";
 import { buildScene } from "../src/builder/scene.mjs";
-import { quarterOf, roughness, unpack } from "../src/builder/scotland.mjs";
+import { lowered, quarterOf, roughness, unpack } from "../src/builder/scotland.mjs";
 
 test("each quarter of a 10 km square has its own file", () => {
   assert.equal(quarterOf(325100, 673500), "NT27SE");
@@ -62,10 +62,11 @@ test("where the scan holds every tree, none are made up for a wood, and none sta
   assert.ok(build([0, 0]) > 100);
 });
 
-test("a measured roof is lower where its slopes would run into each other", () => {
+test("in Scotland a measured roof is lower where its slopes would run into each other, and elsewhere it stays as measured", () => {
   const plain = [[0, 0], [60, 0], [60, 60], [0, 60]], bays = [...Array(6)].flatMap((_, i) => [[i * 10, 0], [i * 10 + 5, 0], [i * 10 + 5, 6], [i * 10 + 10, 6]]), wavy = [...bays, [60, 60], [0, 60]];
   assert.deepEqual([folds(plain, 0, 9), folds(wavy, 0, 9), folds(wavy, 0, 1)], [false, true, false]);
-  const roof = (ring) => roofRow({ ring, box: [0, 0, 60, 60], size: 900, typical: true, how: 2, height: 20, official: { eaves: 20, rise: 9, shape: 5, color: "" } }, () => 0, 0.5);
-  assert.deepEqual(roof(plain).slice(0, 4), [58, 0, 5, 18]);
-  assert.ok(roof(wavy)[0] < 58);
+  const house = (ring) => ({ ring, box: [0, 0, 60, 60], size: 900, typical: true, how: 2, height: 20, official: { eaves: 20, rise: 9, shape: 5, color: "" } }), row = (b) => roofRow(b, () => 0, 0.5).slice(0, 4);
+  const scottish = (ring) => { const b = house(ring); assert.equal(lowered([b, {}], "kept"), "kept"); return b; };
+  assert.deepEqual([row(house(plain)), row(house(wavy)), row(scottish(plain))], Array(3).fill([58, 0, 5, 18]));
+  assert.ok(row(scottish(wavy))[0] < 58);
 });
