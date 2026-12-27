@@ -43,7 +43,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 4. **Improve two or three landmarks.** Simple shapes are fine, and anyone can add detail later.
 5. **Look at it** with `npm run dev`, and take the whole tour.
 6. **Run `npm run ready -- us/portland`.** It compares your branch with the newest rules, fills in names, runs every check, measures the speed, takes the pictures and writes the description of the pull request. Fix what it names and run it again.
-7. **Open the pull request** with that description. If `main` moves while you wait, a maintainer merges it for you. We review at most 5 city, 5 building and 1 app-level pull request per person per day, so if your person has more open, tell them that the rest wait for the next day.
+7. **Open the pull request** with that description. If `main` moves while you wait, a maintainer merges it for you. We review at most 5 city, 5 building and 2 app-level pull requests per person per day, so if your person has more open, tell them that the rest wait for the next day.
 
 `places/fi/turku` ([#31](https://github.com/william-wei-zhu/opencities/pull/31)) is a good one to copy. What we corrected most often:
 
@@ -217,7 +217,7 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 - Export it as one glTF Binary file (`.glb`), with its pictures inside and without Draco or Meshopt compression. Blender can do this.
 - Use meters, with up as +Y, east as +X and north as -Z. Put its base at height 0. Use `--scale` and `--turn` (clockwise degrees) if it was made another way.
 - Its origin goes in the middle of the building. Use `--at "lat, lon"` to put it somewhere else. A tower that the map doesn't count as a building always needs it.
-- Name the materials after what they are, because the name decides the surface: `brick`, `ashlar` (stone blocks), `stone`, `concrete`, `slate`, `lead`, `copper`, `metal`, `gold`, `glass`, `paint` or `lamp`. Stone joints, bricks and weathering are drawn for you, so plain colors are enough. Anything made of `lamp` glows after dark, from far away too, so it suits a tower that is lit at night.
+- Name the materials after what they are, because the name decides the surface: `brick`, `ashlar` (stone blocks), `stone`, `concrete`, `slate`, `lead`, `copper`, `metal`, `gold`, `glass`, `paint`, `lamp` or `neon`. Stone joints, bricks and weathering are drawn for you, so plain colors are enough. `neon` glows after dark in its own color. Anything made of `lamp` glows after dark in a warm tone, from far away too, so it suits a tower that is lit at night.
 - Use pictures for things such as clock faces and signs. A texture can repeat, up to 32 times across one triangle, and a model can have 16 pictures.
 - Use as much detail as you like. The command simplifies it to about 250,000 triangles for computers and 45,000 for phones. `npm run check` allows at most 1,200 KB for the full file, and 600 KB for the phone file.
 
@@ -231,7 +231,7 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 
 **Other options, and the fields in `models/<id>.json`**
 
-- `building` is the landmark's map id. `replaces` lists any other map ids the model stands in for. Add `"partly": true` (`--partly`) when it covers only one wing, so the rest of the building stays. Check that the wing's old block doesn't show through. Add `"hollow": true` (`--hollow`) when other buildings stand inside its outline, as within a city wall. Otherwise a click on any of them opens the model's page.
+- `building` is the landmark's map id. `replaces` lists any other map ids the model stands in for. Add `"partly": true` (`--partly`) when it covers only one wing, so the rest of the building stays. Check that the wing's old block doesn't show through. Add `"hollow": true` (`--hollow`) when other buildings stand inside its outline, as within a city wall. Otherwise a click on any of them opens the model's page. Add `"open": true` (`--open`) when people walk through or under it, such as the canopy over Fremont Street in Las Vegas. Otherwise the whole model stops them.
 - `houses` keeps a page for every house in a row that is one model. `--houses` writes it from the outlines on the map: each house's `building`, which is the model's own or in `replaces`, and its `outline`. A tap then opens the house under it. The houses keep their own names in `facts.json`, so `name` is only for the model.
 - `at` is the model's own spot, as `[lat, lon]`.
 - `corners` holds `[east, up, north]` for each corner in whole decimeters from that spot. Each corner is written as the difference from the one before it.

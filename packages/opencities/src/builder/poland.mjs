@@ -1,7 +1,7 @@
 // Buildings measured from the air by Poland's survey office (GUGiK), which anyone may use for any purpose if they name the source.
 // One file covers a county, such as Warsaw. Each building is a block with a flat top, at the middle height of the laser points on its roof.
 import { inflateRawSync } from "node:zlib";
-import { readHeights as readTiff } from "./australia.mjs";
+import { readHeights as readPicture } from "./australia.mjs";
 import { boxOf, fromMercator } from "./geo.mjs";
 import { getBytes } from "./net.mjs";
 
@@ -112,7 +112,7 @@ export const POLAND_GROUND = { name: "Główny Urząd Geodezji i Kartografii (GU
 const TERRAIN = "https://mapy.geoportal.gov.pl/wss/service/PZGIK/NMT/GRID1/WCS/DigitalTerrainModelFormatTIFF";
 
 /** Reads the bare ground inside a box of [south, west, north, east], one height every 10 m, and returns a way to ask for it in meters above the sea. The answer is undefined where the survey has none, such as abroad, so the world's heights stay there. */
-export async function polandTerrain([s, w, n, e], say = () => {}) {
+export async function polandGrid([s, w, n, e], say = () => {}) {
   say("Reading bare ground heights from Poland's survey office...");
   // The service leaves whole sheets blank when one request covers many of them, so the map is read in pieces of 2 km. It also drops many requests, so each is tried often.
   const STEP = 10, SIDE = 200, WIDE = STEP * SIDE, corners = [[w, s], [e, s], [w, n], [e, n]].map(([x, y]) => toGrid([x, y])), edge = (k, pick, by) => Math.floor((pick(...corners.map((c) => c[k])) + by) / WIDE);
@@ -120,7 +120,7 @@ export async function polandTerrain([s, w, n, e], say = () => {}) {
   for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) queue.push([i, j]);
   await Promise.all(Array.from({ length: 2 }, async () => {
     for (let q; (q = queue.pop()); ) {
-      const [x, y] = q.map((v) => v * WIDE), piece = readTiff(await getBytes(`${TERRAIN}?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=DTM_PL-KRON86-NH_TIFF&FORMAT=image/tiff&SUBSET=x(${x},${x + WIDE})&SUBSET=y(${y},${y + WIDE})&SCALESIZE=x(${SIDE}),y(${SIDE})`, { timeout: 20_000, tries: 12 }));
+      const [x, y] = q.map((v) => v * WIDE), piece = readPicture(await getBytes(`${TERRAIN}?SERVICE=WCS&REQUEST=GetCoverage&VERSION=2.0.1&COVERAGEID=DTM_PL-KRON86-NH_TIFF&FORMAT=image/tiff&SUBSET=x(${x},${x + WIDE})&SUBSET=y(${y},${y + WIDE})&SCALESIZE=x(${SIDE}),y(${SIDE})`, { timeout: 20_000, tries: 12 }));
       if (piece.width !== SIDE || piece.height !== SIDE) throw new Error("The ground heights came back in another size.");
       // Zero stands for no height.
       piece.up.forEach((v, k) => { if (v) up[((j1 - q[1]) * SIDE + Math.floor(k / SIDE)) * across + (q[0] - i0) * SIDE + (k % SIDE)] = v; });
