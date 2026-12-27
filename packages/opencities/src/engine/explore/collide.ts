@@ -71,6 +71,15 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
     return up;
   };
 
+  /** Someone who stands on a cliff or an uneven roof and walks into its next step stays there. Out past the outline could be a hundred meters away, at the foot of the cliff. */
+  const besideOf = (s: Solid, p: { x: number; y: number; z: number }, climb: number): [number, number] | null => {
+    for (const far of [0.15, 0.3, 0.6]) for (let k = 0; k < 12; k++) {
+      const x = p.x + Math.cos((k * Math.PI) / 6) * far, z = p.z + Math.sin((k * Math.PI) / 6) * far;
+      if (inside(s, x, z) && Math.abs(roof(s, x, z) - p.y) <= climb) return [x, z];
+    }
+    return null;
+  };
+
   return {
     ground, setSolids,
     /** The highest thing under someone's feet: the ground, a roof or a bridge. */
@@ -118,8 +127,11 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
           if (gate && Math.abs(gate.side) <= gate.room + 1e-6) continue;
           if (gate && roof(s, p.x, p.z) > p.y + STEP) { const by = Math.sign(gate.side) * gate.room - gate.side; p.x += gate.sin * by; p.z += gate.cos * by; moved = touched = true; continue; }
           // Above this part of the roof there is no wall. From outside, look just past the edge.
-          const past = isIn || near < 1e-6 ? 0 : -(near + 0.4) / near, high = roof(s, p.x + nx * past, p.z + nz * past);
-          if (high <= p.y + (p.y > ground(p.x, p.z) + 2 ? CLIMB : STEP)) continue;
+          const past = isIn || near < 1e-6 ? 0 : -(near + 0.4) / near, high = roof(s, p.x + nx * past, p.z + nz * past), climb = p.y > ground(p.x, p.z) + 2 ? CLIMB : STEP;
+          if (high <= p.y + climb) continue;
+          // First somewhere right here at about the same height, so nobody on a roof or a cliff is moved down.
+          const back = isIn ? besideOf(s, p, climb) : null;
+          if (back) { [p.x, p.z] = back; moved = touched = true; continue; }
           // A 3D model's outline also covers its courtyards and gardens. Step back to the nearest open spot, not out of the whole outline.
           const free = isIn && s.rough ? clear(s, p, roof) : null;
           if (free) { p.x = free[0]; p.z = free[1]; moved = touched = true; continue; }
