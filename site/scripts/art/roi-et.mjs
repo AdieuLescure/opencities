@@ -81,7 +81,7 @@ const beam = (m, p, q, w, color) => { const x = q[0] - p[0], y = q[1] - p[1], l 
 {
   const m = model([16.06219, 103.65849]), base = [[-11.6, -7.1], [3.9, -6.6], [3.7, 1.1], [-11.9, 0.5]];
   m.solid(base, -1, base, 8.3, CREAM);
-  const a = axis(m, [-13, -34.4], deg(-2.4));
+  const a = axis(m, [-12.6, -34.1], deg(-2.4));
   a.box(-14, 14, -6.5, 6.5, -1, 1.5, WHITE); a.box(-12, 12, -5, 5, 1.5, 8.5, WHITE);
   a.gable(-14.5, 14.5, 7.6, 7.5, 15.5, BROWN, WHITE); a.gable(-11.5, 11.5, 5.6, 11, 19, BROWN, WHITE); a.gable(-8.5, 8.5, 4.6, 13.5, 21, BROWN, WHITE);
   m.save("n3633967718", "Luangpho Yai", `Only the plain base and the temple's hall. The standing Buddha itself is left out, because the statue was finished in 1973, according to https://en.wikipedia.org/wiki/Luangpho_Yai. That page's two heights, 59.2 m for the statue and 67.55 m with its base, give the base about 8.3 m. The outlines are from Overture. The hall has no known date, so it is a simple shape, with its height of about 21 m and its colors estimated from "Wat Burapha Phiram, Roi Et (I).jpg" on Wikimedia Commons.`, { open: true });
@@ -89,7 +89,7 @@ const beam = (m, p, q, w, color) => { const x = q[0] - p[0], y = q[1] - p[1], l 
 
 // The ordination hall of Wat Klang Ming Mueang, from the late Ayutthaya period.
 {
-  const m = model([16.06184, 103.65444]), a = axis(m, [33.1, 48.6], deg(0.9));
+  const m = model([16.06184, 103.65444]), a = axis(m, [33.6, 48.9], deg(0.9));
   a.box(-10.6, 10.6, -6.9, 6.9, -1, 0.7, WHITE); a.box(-10, 10, -6.25, 6.25, 0.7, 1.9, PINK);
   a.box(-6.6, 6.6, -4.3, 4.3, 1.9, 7.2, PINK);
   // Porch posts at both ends, the taller ones in the middle, and posts along the sides.
