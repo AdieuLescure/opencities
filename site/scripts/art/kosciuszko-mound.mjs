@@ -1,5 +1,5 @@
-// Kościuszko Mound in Kraków: the grassy cone of 1823 with its two spiral paths, the round top with flags, and the ground under it.
-// The map's own ground has a corner only every 32 m, which made the mound too low and too sharp. Heights here come from GUGiK's open surface model (0.5 m), read every 0.7 m along 160 lines from the top. The paths are OpenStreetMap's, moved by up to 1.2 m onto the terraces in that surface. The railing, flags and colors are read by eye from openly licensed photos.
+// Kościuszko Mound in Kraków: the grassy cone of 1823 with its two spiral paths, the round top, and the ground under it.
+// The map's own ground has a corner only every 32 m, which made the mound too low and too sharp. Heights here come from GUGiK's open surface model (0.5 m), read every 0.7 m along 160 lines from the top. The paths are OpenStreetMap's, moved by up to 1.2 m onto the terraces in that surface. The railing, boulder and colors are read by eye from openly licensed photos.
 //   node site/scripts/art/kosciuszko-mound.mjs --ground         writes the ground into the `pits` of place.json and clears the trees
 //   node site/scripts/art/kosciuszko-mound.mjs kosciuszko-mound.glb
 import { readFileSync, writeFileSync } from "node:fs";
@@ -30,7 +30,7 @@ if (file === "--ground") {
   writeFileSync(url, text.replace(/ {2}"pits": .*\n/, `  "pits": ${JSON.stringify([...pits, pit])},\n`).replace(/"trees": ?\d+/, (t) => t.replace(/\d+/, kept.length / 3))); console.log(`${floorPieces.length} pieces, ${SIDES} corners on the rim`); process.exit();
 }
 
-const GRASS = "paint #5f7a34", PATH = "stone #8b857b", CURB = "stone #d9d5cb", PAVING = "stone #a59d90", IRON = "metal #3a3d3f", POLE = "metal #d5d7d8", WHITE = "paint #f1efe9", RED = "paint #c8202f", BOULDER = "stone #857f77";
+const GRASS = "paint #5f7a34", PATH = "stone #8b857b", CURB = "stone #d9d5cb", PAVING = "stone #a59d90", IRON = "metal #3a3d3f", BOULDER = "stone #857f77";
 const s = shape(), ZERO = map(0, 0), P = (x, y, z) => [x, z - ZERO, -y];
 // The slopes, with a corner every 0.7 m where the terraces are, and wider ones beyond the foot.
 const rings = [...Array.from({ length: 50 }, (_, i) => i * STEP), 36, 38, 40.5, 43, RIM], polar = (r, k) => { const a = (k / LINES) * 2 * PI, q = r === RIM ? rim(a) + 0.25 : r; return [q * cos(a), q * sin(a)]; };
@@ -50,12 +50,7 @@ for (const line of paths) {
   }
 }
 
-// The top: a railing around the round terrace, a boulder in the middle and two flags.
+// The top: a railing around the round terrace, and a boulder in the middle. The flags on it are left out, because the site never shows a country.
 const TOP = heights[0][0]; summit.forEach(([x, y], i) => { const [p, q] = summit[(i + 1) % summit.length], z = measured(x, y), w = measured(p, q); s.bar(IRON, P(x, y, z - 0.1), P(x, y, z + 1.1), 0.06); if (hypot(p - x, q - y) < 3) for (const h of [0.55, 1.1]) s.bar(IRON, P(x, y, z + h), P(p, q, w + h), 0.05); });
 const stone = Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * 2 * PI, k = 0.75 + 0.2 * sin(i * 2.7); return [k * cos(a), k * sin(a)]; }); s.skin(BOULDER, [[1, 0], [1.05, 0.35], [0.62, 0.75]].map(([k, h]) => stone.map(([x, y]) => P(x * k, y * k, TOP - 0.35 + h))));
-for (const [x, y] of [[-1.9, 0.9], [1.7, 1.3]]) {
-  s.bar(POLE, P(x, y, TOP - 0.4), P(x, y, TOP + 7), 0.09);
-  // Each flag hangs in small waves, white over red.
-  const wave = (t) => 0.16 * sin(t * 4.2) * t, at = (t, z) => P(x + 0.05 + t, y + wave(t), z); for (let i = 0; i < 6; i++) { const [a, b] = [i * 0.35, (i + 1) * 0.35]; for (const [m, lo, hi] of [[RED, 5.5, 6.2], [WHITE, 6.2, 6.9]]) { s.quad(m, at(a, TOP + lo), at(b, TOP + lo), at(b, TOP + hi), at(a, TOP + hi)); s.quad(m, at(b, TOP + lo), at(a, TOP + lo), at(a, TOP + hi), at(b, TOP + hi)); } }
-}
 writeFileSync(file, glb(s)); let n = 0; for (const p of s.sets.values()) n += p.length / 9; console.log(`${file}: ${n} triangles, top ${TOP} m, ${(TOP - ZERO).toFixed(1)} m above the map's ground`);
