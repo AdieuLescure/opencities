@@ -5,15 +5,15 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
-import { EA } from "../../../packages/opencities/src/builder/england.mjs";
+import { above, EA, heights } from "../../../packages/opencities/src/builder/england.mjs";
 import { bow, box, grow, masonry } from "./masonry.mjs";
 import { mix } from "./tools.mjs";
 
 export { box, grow, mix };
-const { PI, cos, sin, hypot, max, min } = Math;
+const { PI, cos, floor, sin, hypot, max, min } = Math;
 
 /** Magnesian limestone from Tadcaster, creamy where it was renewed and gray higher up, under lead, slate and clay pantiles. The far-away version keeps 18 colors, so use few. */
-export const M = { stone: "ashlar #d5c8a9", trim: "stone #dfd4b9", worn: "ashlar #c0b498", dark: "stone #9f957f", pane: "slate #39424a", lead: "lead #aeb9c0", tile: "slate #a2603f", oak: "paint #4a3b2f", iron: "metal #2c2e30", grass: "paint #66824a", path: "stone #a79f8e", lamp: "lamp #f0d9a0" };
+export const M = { stone: "ashlar #d5c8a9", trim: "stone #dfd4b9", worn: "ashlar #c0b498", dark: "stone #9f957f", pane: "slate #39424a", lead: "stone #a9aba8", tile: "slate #a2603f", oak: "paint #4a3b2f", iron: "metal #2c2e30", grass: "paint #6d8545", path: "stone #a79f8e", lamp: "lamp #f0d9a0" };
 
 /** A wall from one corner to the next, with the outside on the right. `at(s, y, d)` is s meters along it as seen from outside, and d meters out. */
 export function side(a, b, out = 0) {
@@ -23,6 +23,12 @@ export function side(a, b, out = 0) {
 export const around = (plan) => plan.map((p, i) => side(p, plan[(i + 1) % plan.length]));
 /** A plan with `n` sides around a spot. `r` reaches its corners, and `turn` is where the first one is, in degrees from the u axis. */
 export const ring = ([x, y], r, n = 8, turn = 0) => Array.from({ length: n }, (_, i) => { const a = ((turn + (i * 360) / n) * PI) / 180; return [x + r * cos(a), y + r * sin(a)]; });
+/** The laser scan around a spot, as a function of meters east and north of it: `ground` in meters above the sea, or `last` and `first` in meters above the ground. */
+export async function reader(layer, at, half) {
+  const { up, n } = layer === "ground" ? await heights("ground", at, half, 1) : await above(layer, at, half);
+  const get = (c, r) => { const v = up[max(0, min(n - 1, r)) * n + max(0, min(n - 1, c))]; return v < -1000 ? 0 : v / 10; };
+  return (x, y) => { const c = x + half - 0.5, r = half - y - 0.5, i = floor(c), j = floor(r); return mix(mix(get(i, j), get(i + 1, j), c - i), mix(get(i, j + 1), get(i + 1, j + 1), c - i), r - j); };
+}
 /** Evenly spaced middles of `n` bays between two spots. */
 export const bays = (a, b, n) => Array.from({ length: n }, (_, i) => a + ((b - a) * (i + 0.5)) / n);
 

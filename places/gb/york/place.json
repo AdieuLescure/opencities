@@ -5,7 +5,7 @@
   "country": "United Kingdom",
   "names": {
     "zh": {
-      "name": "York",
+      "name": "约克",
       "region": "英格兰"
     },
     "es": {
@@ -100,21 +100,54 @@
   "photos": null,
   "most": 44200,
   "counts": {
-    "mapped": 44929,
+    "mapped": 44925,
     "drawn": 44200,
     "recorded": 43406,
     "floors": 104,
     "guessed": 690,
-    "sections": 22495,
+    "sections": 22473,
     "bridges": 174,
-    "trees": 86746,
+    "trees": 86657,
     "mappedTrees": 41322,
-    "joined": 729,
-    "blocks": 266
+    "joined": 725,
+    "blocks": 272
   },
   "relief": 17,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "view": {
+    "at": [
+      53.9617,
+      -1.082
+    ],
+    "facing": 20,
+    "distance": 420,
+    "rise": 0.42
+  },
+  "landmarks": [
+    {
+      "id": "w28750371",
+      "name": "York Minster"
+    },
+    {
+      "id": "w402955086",
+      "name": "The Shambles",
+      "wikidata": "Q7763628"
+    },
+    {
+      "id": "r2755833",
+      "name": "Clifford's Tower"
+    },
+    {
+      "id": "w28759787",
+      "name": "Micklegate Bar"
+    },
+    {
+      "id": "w59292078",
+      "name": "National Railway Museum",
+      "wikidata": "Q579958"
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",

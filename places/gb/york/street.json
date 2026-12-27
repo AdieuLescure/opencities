@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-27","timeZone":"Europe/London","raised":{"w88112328":0,"w88121245":0,"w128011236":3.4,"w162139810":3.4,"w226035082":2.5,"w226035087":2.5,"w278616099":3.4,"w596114658":0,"w886494100":"bridge"},"buried":["w102599679"],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-27","timeZone":"Europe/London","raised":{"w128011236":3.4,"w162139810":3.4,"w226035082":2.5,"w226035087":2.5,"w278616099":3.4,"w886494100":"bridge"},"buried":["w102599679"],"shops":[
 {"id":"n10012188276","name":"The Amnesty Bookshop","kind":"books","at":[53.95716,-1.08612],"address":"19 Micklegate","checked":"2026-04-19"},
 {"id":"n10035140577","name":"Timpson","kind":"shoe_repair;key_cutting","at":[53.9869,-1.04895]},
 {"id":"n10114126395","name":"Screwfix","kind":"doityourself","at":[53.99,-1.04595],"address":"Monks Cross Drive","website":"https://www.screwfix.com/stores/UC8/york-monks-cross","hours":"Mo-Fr 07:00-20:00; Sa 07:00-18:00; Su 09:00-16:00"},

@@ -1,0 +1,11 @@
+# Lessons from York
+
+- **How to build it again.** Run `npm run new` with the numbers in `place.json` and an extract of the area. BBBike has none for York, but [Slice OSM](https://slice.openstreetmap.us) makes one in a minute. Then set `osm` back to `relation/134353`, run `npm run border`, and run these in `site/scripts/art/`, each with `places/gb/york`: `york-minster.mjs`, `york-bars.mjs`, `york-walls.mjs`, `cliffords-tower.mjs`, `shambles.mjs`, `york-station.mjs`, `railway-museum.mjs`, `st-marys-abbey.mjs` and `york-churches.mjs`. They share `york-kit.mjs`.
+- **York is flat, but its walls stand on hills.** The map draws no hills when the ground rises less than 25 m. So the grass banks under the walls and the mound under Clifford's Tower are part of their models, read from the laser scan and measured from the street beside them.
+- **Heights are above the nearest street.** The ground slopes from 18 m above the sea at the Minster to 9 m by the river. A flat map puts both at the same height, so each model counts from its own street.
+- **The central tower of the Minster is 61 m tall in the scan.** The Skyscraper Center says 61.3 m. Other pages say 71 or 72 m, which the scan rules out.
+- **The scan is from before 2022.** Clifford's Tower was in scaffolding, and it had no wooden deck yet.
+- **Roofs have no colors on the map.** `builder/cities/gb-york.mjs` gives most houses inside the medieval walls orange clay tiles, the terraces around them slate, and later houses brown or red tiles. The share of each is a guess from photos. Medieval churches are drawn in pale limestone.
+- **A curved station needs one rule.** The platforms follow a circle with a radius of about 433 m. `york-station.mjs` measures everything along that curve, so its arches, columns and tracks all bend together.
+- **Three rows on the map were one block each in the Shambles.** Where one house ends and the next begins is a guess from steps in the roofs, and the shops, their colors and signs are made up.
+- **Still plain:** the Guildhall, the Mansion House, King's Manor, St William's College, the Merchant Adventurers' Hall, the Castle Museum and most churches. The Railway Museum's new Central Hall isn't drawn, because no open data shows it yet.

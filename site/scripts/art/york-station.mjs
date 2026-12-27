@@ -1,0 +1,68 @@
+// York station: the curved roof over its platforms and the building in front, drawn in code. Run: node site/scripts/art/york-station.mjs places/gb/york
+// The curve, the four arches and the heights are read from the Environment Agency's laser scan.
+// The columns, ribs, glass and brick follow openly licensed photos on Geograph (https://www.geograph.org.uk/photo/5398361, /5716781, /8445341 and /7654885).
+import { M, around, bays, mix, side, york } from "./york-kit.mjs";
+
+const { PI, cos, max, round, sin } = Math, d = york(), { k } = d, { s: set } = k;
+const BUFF = "brick #c0a26f", PALE = "stone #cdb78a", ROOF = "slate #6d7276", GLAZED = "paint #bcc6ca", UNDER = "paint #55524e", SKY = "paint #cfd8dc", RIB = "paint #8c877b", WHITE = "paint #e6e2d6", BLUE = "paint #2c3b50", FLOOR = "stone #a39c90", BED = "stone #665f56", RAIL = "metal #8d8881", GLASS = "slate #46525a", GLOW = "lamp #d9b472";
+
+// The platforms bend around a spot far to the west. `t` runs north along the curve and `e` is how far east of its western edge, both in meters.
+const CENTER = [-459.4, 90], R = 433.3, SHIFT = [[-187, -4.5], [-140, -1], [-100, 1], [-60, 2], [-20, 2], [10, 0], [41, -2.5]];
+const shift = (t) => { const i = max(0, SHIFT.findIndex(([u]) => u >= t) - 1), [a, b] = [SHIFT[i], SHIFT[i + 1]]; return mix(a[1], b[1], (t - a[0]) / (b[0] - a[0])); };
+const at = (t, e, own = true) => { const r = R + e + (own ? shift(t) : 0), a = t / R; return [CENTER[0] + r * cos(a), CENTER[1] + r * sin(a)]; }, up = ([x, y], z) => [x, z, -y];
+const T = Array.from({ length: 23 }, (_, i) => mix(-187, 41, i / 22)), EDGES = [0, 17.5, 42, 60, 71.5], TOPS = [14, 15.3, 14, 12], FOOT = 8.2, STEPS = 12;
+
+for (let q = 0; q < 4; q++) {
+  const [a, b] = [EDGES[q], EDGES[q + 1]], c = (a + b) / 2, half = (b - a) / 2, bow = Array.from({ length: STEPS + 1 }, (_, i) => { const w = PI * (1 - i / STEPS); return [c + half * cos(w), FOOT + (TOPS[q] - FOOT) * sin(w)]; });
+  for (let j = 0; j + 1 < T.length; j++) for (let i = 0; i < STEPS; i++) {
+    const [p, r] = [bow[i], bow[i + 1]], glass = i >= 4 && i < 8, piece = (m, g, low) => { const z = [up(at(T[j], p[0]), p[1] - low), up(at(T[j], r[0]), r[1] - low), up(at(T[j + 1], r[0]), r[1] - low), up(at(T[j + 1], p[0]), p[1] - low)]; d.face(m, [0, g, 0], ...z); };
+    piece(glass ? GLAZED : ROOF, 1, 0); piece(glass ? SKY : UNDER, -1, 0.05);
+    // A rib every ten meters, which hangs a little below the roof.
+    const n = (t, [e, y], low) => up(at(t, e), y - low);
+    for (const [t0, t1] of [[T[j], T[j] + 0.5]]) { d.face(RIB, [0, -1, 0], n(t0, p, 0.55), n(t0, r, 0.55), n(t1, r, 0.55), n(t1, p, 0.55)); d.face(RIB, [0, 0, 1], n(t0, p, 0.55), n(t0, r, 0.55), n(t0, r, 0.05), n(t0, p, 0.05)); d.face(RIB, [0, 0, -1], n(t1, p, 0.55), n(t1, r, 0.55), n(t1, r, 0.05), n(t1, p, 0.05)); }
+  }
+  // The glazed screens at both ends, with bars like a fan.
+  for (const [t, z] of [[-187, 1], [41, -1]]) {
+    const hub = [c, FOOT], spot = ([e, y], o = 0) => { const v = up(at(t, e), y); return [v[0], v[1], v[2] + z * o]; };
+    const inner = bow.map(([e, y]) => [mix(c, e, 0.42), mix(FOOT, y, 0.42)]);
+    for (let i = 0; i < STEPS; i++) for (const g of [z, -z]) { d.face(GLAZED, [0, 0, g], spot(inner[i]), spot(inner[i + 1]), spot(bow[i + 1]), spot(bow[i])); d.face(ROOF, [0, 0, g], spot(hub), spot(inner[i]), spot(inner[i + 1])); }
+    for (let i = 1; i < STEPS; i++) set.bar(WHITE, spot(inner[i], 0.05), spot(bow[i], 0.05), 0.22, -0.22);
+    for (let i = 0; i < STEPS; i++) { set.bar(WHITE, spot(inner[i], 0.05), spot(inner[i + 1], 0.05), 0.25, -0.25); set.bar(WHITE, spot(bow[i], 0.05), spot(bow[i + 1], 0.05), 0.4, -0.4); }
+    set.bar(WHITE, spot([a, FOOT]), spot([b, FOOT]), 0.45, -0.45);
+  }
+}
+// White iron columns with blue feet, and the gutters that they carry.
+for (const e of [17.5, 42, 60]) for (let j = 0; j < T.length; j++) {
+  k.turned(BLUE, ...at(T[j], e), [[0.45, 0.2], [0.45, 1.5]], 8); k.turned(WHITE, ...at(T[j], e), [[0.33, 1.5], [0.27, 6.6], [0.6, 7.3], [0.6, 7.6]], 8);
+  if (j + 1 < T.length) for (const [o, z] of [[-0.45, -1], [0.45, 1]]) d.face(RIB, [z, 0, 0], up(at(T[j], e + o), 7.5), up(at(T[j + 1], e + o), 7.5), up(at(T[j + 1], e + o), FOOT + 0.2), up(at(T[j], e + o), FOOT + 0.2));
+  if (j + 1 < T.length) d.face(RIB, [0, -1, 0], up(at(T[j], e - 0.45), 7.5), up(at(T[j + 1], e - 0.45), 7.5), up(at(T[j + 1], e + 0.45), 7.5), up(at(T[j], e + 0.45), 7.5));
+}
+// Platforms, tracks, and the brick walls along both sides, with round windows over the arches.
+const strip = (m, e0, e1, y, foot) => { for (let j = 0; j + 1 < T.length; j++) { const p = [at(T[j], e0), at(T[j], e1), at(T[j + 1], e1), at(T[j + 1], e0)]; d.face(m, [0, 1, 0], ...p.map((q) => up(q, y))); if (foot !== undefined) { d.face(PALE, [-1, 0, 0], up(p[0], foot), up(p[3], foot), up(p[3], y), up(p[0], y)); d.face(PALE, [1, 0, 0], up(p[1], foot), up(p[2], foot), up(p[2], y), up(p[1], y)); } } };
+strip(BED, 0, 71.5, 0.05); for (const [a, b] of [[0, 3.5], [14, 21.5], [37.5, 46], [57, 71.5]]) strip(FLOOR, a, b, 0.35, 0.02); for (const e of [6, 11, 24.4, 29.7, 34.7, 49, 54]) for (const o of [-0.72, 0.72]) strip(RAIL, e + o - 0.06, e + o + 0.06, 0.12);
+for (let j = 0; j + 1 < T.length; j++) for (const [e, out] of [[0, false], [71.5, true]]) {
+  if (out && T[j] > -122 && T[j] < -20) continue; // The front building stands here.
+  const ends = [at(T[j], e), at(T[j + 1], e)];
+  for (const inside of [false, true]) { const f = out !== inside ? side(...ends) : side(ends[1], ends[0]), m = f.long / 2; k.wall(BUFF, f, 0, f.long, 0, FOOT + 0.2, 0, [{ u0: m - 1.6, u1: m + 1.6, y0: 1.3, y1: 4.9, arch: true, deep: 0.25, fill: (h, z) => k.pane(inside && j % 2 ? GLOW : GLASS, f, h.u0, h.u1, h.y0, h.y1, z) }]); d.band(PALE, f, 0, f.long, 5.6, 0.3, 0.12); k.hoop(PALE, f, [m, 6.8], [[0.95, 0], [0.95, 0.1], [0.7, 0.1], [0.7, 0.02]], 12); for (let i = 0; i < 12; i++) { const w = (i / 6) * PI, v = ((i + 1) / 6) * PI; set.tri(GLASS, f.at(m, 6.8, 0.03), f.at(m + 0.7 * cos(w), 6.8 + 0.7 * sin(w), 0.03), f.at(m + 0.7 * cos(v), 6.8 + 0.7 * sin(v), 0.03)); } }
+}
+
+// The building in front. Each part is four corners on the curve, and a height.
+const part = (t0, t1, e0, e1, h, { arches = 0, rail = false, roof = null, windows = 0, wide = 3.4 } = {}) => {
+  const plan = [at(t0, e1, false), at(t1, e1, false), at(t1, e0, false), at(t0, e0, false)];
+  around(plan).forEach((f, i) => {
+    const front = i === 0, n = max(1, round(f.long / 4.9)), holes = arches && i !== 2 ? bays(1, f.long - 1, n).map((c) => ({ u0: c - wide / 2, u1: c + wide / 2, y0: 0.05, y1: arches, arch: true, deep: 0.7, fill: (q, z) => { k.pane(GLASS, f, q.u0, q.u1, q.y0, q.y1, z); for (const x of [0.25, 0.5, 0.75]) k.block(PALE, f, mix(q.u0, q.u1, x) - 0.06, mix(q.u0, q.u1, x) + 0.06, 0, q.y1 - 0.25, z, z + 0.08); k.block(PALE, f, q.u0, q.u1, 2.7, 2.85, z, z + 0.08); if (front) k.pane(GLOW, f, q.u0 + 0.2, q.u1 - 0.2, 0.7, 2.6, z + 0.03); } })) : [];
+    if (windows && f.long > 3) for (const c of bays(0.8, f.long - 0.8, max(1, round(f.long / 3.6)))) for (let j = 0; j < windows; j++) { const y = 1 + j * 3.9; if (y + 2.6 < h) holes.push({ u0: c - 0.65, u1: c + 0.65, y0: y, y1: y + 2.4, arch: true, rise: 0.4, deep: 0.25, fill: (q, z) => { k.pane((i + j) % 3 ? GLASS : GLOW, f, q.u0, q.u1, q.y0, q.y1, z); k.block(WHITE, f, c - 0.05, c + 0.05, q.y0, q.y1, z, z + 0.06); k.block(WHITE, f, q.u0, q.u1, y + 1.2, y + 1.3, z, z + 0.06); } }); }
+    k.wall(BUFF, f, 0, f.long, 0, h, 0, holes); d.band(PALE, f, 0, f.long, h, 0.5, 0.35);
+    if (arches && i !== 2) { d.band(PALE, f, 0, f.long, 3.4, 0.22, 0.12); for (const h2 of holes) d.hood(f, { ...h2, rise: (h2.u1 - h2.u0) / 2 }, PALE, 0.3, 0.12); }
+    if (rail) { k.block(PALE, f, 0, f.long, h + 0.2, h + 0.4, -0.5, -0.05); k.block(PALE, f, 0, f.long, h + 1.1, h + 1.3, -0.5, -0.05); d.back(PALE, f, 0, f.long, h + 0.2, h + 0.4, -0.5); d.back(PALE, f, 0, f.long, h + 1.1, h + 1.3, -0.5); const m = round(f.long / 0.5); for (const c of bays(0, f.long, m)) k.square(PALE, ...f.plan(c, -0.28), [[0.12, h + 0.4], [0.12, h + 1.1]]); for (const c of [...bays(1, f.long - 1, n).map((v) => v - (f.long - 2) / n / 2), f.long - 0.4]) k.square(PALE, ...f.plan(max(0.4, c), -0.28), [[0.42, h], [0.42, h + 1.45], [0.5, h + 1.5], [0.05, h + 1.65]]); }
+  });
+  if (roof) { const m = plan.reduce(([x, y], p) => [x + p[0] / 4, y + p[1] / 4], [0, 0]), small = plan.map((p) => [mix(p[0], m[0], 0.55), mix(p[1], m[1], 0.55)]); d.slopes(ROOF, plan, h, small, roof); k.lid(M.lead, small, roof); } else k.lid(M.lead, plan, h);
+};
+part(-122, -20, 72.5, 81, 5.8, { windows: 1 }); part(-93, -54.5, 81, 102.5, 7.2, { arches: 5.6, rail: true });
+part(-88, -66, 74, 82, 12, { windows: 3, roof: 13.4 }); part(-62, -45, 72.5, 92, 9.4, { windows: 2, roof: 11.4 }); part(-137, -121, 72.5, 88, 4, { windows: 1 }); part(-45, -21, 72.5, 80, 5.8, { windows: 1 });
+k.square(BUFF, ...at(-86, 78, false), [[0.7, 12], [0.7, 15.4], [0.85, 15.5], [0.85, 15.9], [0.05, 16]]);
+// Tearooms and offices on the western platform.
+part(-62, 14, -14.5, -0.4, 6.4, { windows: 1 });
+
+let count = 0; for (const p of set.sets.values()) count += p.length / 9; console.log(round(count), "triangles", set.sets.size, "colors");
+await d.place(process.argv[2], { home: [53.958, -1.0932], id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645"], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The spots of the columns and tracks, the windows and the colors are estimated from openly licensed photos on Geograph." });
