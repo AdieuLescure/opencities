@@ -426,6 +426,7 @@
   "privacy.wish.use": "Bunları yalnızca bunun için kullanırız: onay için bir e-posta ve şehir yayına girince bir e-posta. Bir şehri kaç kişinin beklediğini herkes görebilir, ama kim olduklarını asla.",
   "privacy.wish.keep": "Sonra adresini listemizden sileriz. Onaylamazsan 7 gün sonra sileriz. Her e-postada seni hemen listeden çıkaran bir bağlantı vardır.",
   "privacy.wish.week": "OpenCities Weekly istersen adresini ve dilini abonelikten çıkana kadar saklarız. Her e-postada bunun için bir bağlantı vardır. Yeni yer olmayan hafta e-posta gelmez.",
+  "privacy.wish.total": "Günde bir kez PostHog’a iki toplam göndeririz: kaç kişinin OpenCities Weekly aldığı ve kaç kişinin bir şehir beklediği. Listeden oraya başka hiçbir şey gitmez.",
   "privacy.wish.host": "Liste, Google’ın veritabanı Firestore’da tutulur. E-postaları <a>Resend</a> gönderir ve 30 gün saklar. İstek yağmurunu önlemek için IP adresinden üretilen bir kodu da yaklaşık bir gün saklarız.",
   "privacy.services": "Kullandığımız hizmetler",
   "privacy.services.host": "Site Vercel'de barındırılıyor. Vercel, sayfaları göstermek ve güvende tutmak için IP adresin gibi temel istek bilgilerini işler. Harita dosyalarını Cloudflare iletir ve aynı bilgileri işler.",

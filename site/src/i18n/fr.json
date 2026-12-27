@@ -426,6 +426,7 @@
   "privacy.wish.use": "Nous ne les utilisons que pour cela : un e-mail de confirmation, et un autre quand la ville est en ligne. Tout le monde peut voir combien de personnes attendent une ville, mais jamais qui.",
   "privacy.wish.keep": "Ensuite, nous effaçons votre adresse de notre liste. Sans confirmation, nous l’effaçons après 7 jours. Chaque e-mail contient un lien qui vous retire aussitôt de la liste.",
   "privacy.wish.week": "Si vous demandez OpenCities Weekly, nous gardons votre adresse et votre langue jusqu’à votre désabonnement. Chaque e-mail a un lien pour cela. Une semaine sans nouveau lieu n’a pas d’e-mail.",
+  "privacy.wish.total": "Une fois par jour, nous envoyons à PostHog deux totaux : combien de personnes reçoivent OpenCities Weekly et combien attendent une ville. Rien d’autre de la liste n’y est envoyé.",
   "privacy.wish.host": "La liste se trouve dans Firestore, une base de données de Google. <a>Resend</a> envoie les e-mails et les garde 30 jours. Pour éviter les flots de demandes, nous gardons aussi pendant environ un jour un code tiré de votre adresse IP.",
   "privacy.services": "Les services que nous utilisons",
   "privacy.services.host": "Le site est hébergé par Vercel, qui traite des informations de base sur les requêtes, comme votre adresse IP, pour livrer les pages et les sécuriser. Cloudflare livre les fichiers des cartes et traite les mêmes informations.",
