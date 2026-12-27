@@ -691,6 +691,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** The trees, once they have loaded. */
     trees: detail.trees,
+    grove: detail.grove,
     streamTrees: Boolean(extras.scenery),
     treesReady: detail.treesReady,
     treesFailed: detail.treesFailed,
