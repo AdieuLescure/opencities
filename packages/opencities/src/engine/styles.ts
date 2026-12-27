@@ -25,6 +25,8 @@ export const STYLES: Record<string, Look> = {
   kyoto: { walls: ["#d5c9b4", "#9c8268", "#b9ae9d", "#e0d9ca", "#7f6652", "#c4b094", "#aaa399"], roofs: ["#a3a29d", "#85888a", "#bab7ae"], ground: "#a29e93", road: "#606266", green: "#57743f", tiles: ["#54595e", "#62676b", "#4a4f55", "#6b6a68"], wild: "#4f6a3b", glass: 0.35, photo: 0.35, clear: 30_000 },
   // Cream limestone and plaster, with gray zinc roofs.
   paris: { walls: ["#dccba8", "#d2c09b", "#e0d4b8", "#d6c5a2", "#c9b998", "#dccfb3"], roofs: ["#8f979d", "#7f888f", "#a3a8aa"], ground: "#aba292", road: "#6b6a69", green: "#5f7a48", glass: 0.2, photo: 0.35 },
+  // White and cream render and gray granite, under blue-gray slate, among hedges and oak woods.
+  brittany: { walls: ["#ece7dc", "#e4dccb", "#efece4", "#d8cfbd", "#b3aa99", "#e8e0d0"], roofs: ["#8d9094", "#a5a6a5", "#73787e"], ground: "#8f9a70", road: "#636569", green: "#5f7d42", tiles: ["#565c64", "#4c525a", "#646a71", "#5c6068"], wild: "#5f7446", glass: 0.15 },
   // Blond limestone, bright where it was cleaned and gray-brown where it wasn't, with pale render, under low roofs of faded clay tile.
   bordeaux: { walls: ["#d9c8a4", "#cdb98f", "#e2d5b8", "#c4b08a", "#bcae93", "#ddd0b4", "#e4dccb"], roofs: ["#a8a49b", "#8f8e8a", "#bdb8ad"], ground: "#aca28f", road: "#676768", green: "#607b46", tiles: ["#b27d5f", "#a5694d", "#bd8d6e", "#97644c"], glass: 0.2, photo: 0.4 },
   // Bordeaux's stone and clay tile. The hills blur the painted ground, so more of the photo shows.
