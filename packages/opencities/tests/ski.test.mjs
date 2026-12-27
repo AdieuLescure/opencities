@@ -125,11 +125,21 @@ test("skiing into a tree fast throws them down, and slowly only stops them", () 
   assert.ok(fast.z <= 5 && slow.z <= 5);
 });
 
-test("a sharp turn throws them down when fast, but not a gentle one or a slow one", () => {
-  const at = (speed) => Object.assign(skier(), { speed });
-  assert.equal(run(at(26), slope(0.1), 1, { steer: 1 }), true);
-  assert.equal(run(at(26), slope(0.1), 1, { steer: 0.5 }), false);
-  assert.equal(run(at(12), slope(0), 1, { steer: 1 }), false);
+test("a long sharp turn throws them down when very fast, but not a short one, a gentle one or a slow one", () => {
+  // Already going down the slope, not starting out level and flying off it.
+  const at = (speed) => Object.assign(skier(), { speed, vy: -0.6 * speed });
+  assert.equal(run(at(36), slope(0.6), 2, { steer: 1 }), true);
+  assert.equal(run(at(36), slope(0.6), 0.9, { steer: 1 }), false);
+  assert.equal(run(at(36), slope(0.6), 2, { steer: 0.5 }), false);
+  assert.equal(run(at(22), slope(0), 2, { steer: 1 }), false);
+});
+
+test("meeting a trunk squarely throws them down, but clipping its edge doesn't", () => {
+  /** A round trunk 5 m ahead, `aside` meters off their line. They touch it within 0.55 m. */
+  const trunk = (aside) => ({ floor: () => 0, push: (p) => { const dx = p.x - aside, dz = p.z - 5, far = Math.hypot(dx, dz); if (far >= 0.55) return false; p.x = aside + (dx / far) * 0.55; p.z = 5 + (dz / far) * 0.55; return true; } });
+  const fast = () => Object.assign(skier(), { speed: 20 });
+  assert.equal(run(fast(), trunk(0.1), 1), true);
+  assert.equal(run(fast(), trunk(0.45), 1), false);
 });
 
 /** Rolls a ball for up to some seconds, and tells when it broke. */

@@ -38,8 +38,10 @@ const STICK = 0.35;
 const lift = (vy: number, kept: number) => (vy > 0 ? vy * kept : vy);
 /** Hitting the snow or a tree harder than this throws them down. */
 const HARD = 14, BUMP = 11;
-/** So does turning nearly as far as the skis go, for this long, above this speed: about 80 km/h. */
-const SHARP = 0.85, CARELESS = 0.7, FAST = 22;
+/** How squarely they must meet a tree or a wall to be thrown, as the cosine of the angle from head-on: within about 35 degrees. A clip of the edge only slows them. */
+const SQUARE = 0.82;
+/** So does turning nearly as far as the skis go, for this long, above this speed: about 95 km/h. */
+const SHARP = 0.85, CARELESS = 1.1, FAST = 26;
 
 export const start = (x: number, y: number, z: number, heading: number): Run => ({ x, y, z, heading, speed: 0, vy: 0, air: false, edging: 0, safe: 0, meters: 0 });
 /** How fast the skis can be turned, in radians a second. Less the faster they go. */
@@ -92,7 +94,7 @@ export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
       // Only what stands in the way counts. Brushing past slows them a little.
       const ahead = ((x - p.x) * Math.sin(r.heading) + (z - p.z) * Math.cos(r.heading)) / (far / n || 1);
       // A crash sends them back off what they hit.
-      if (!spared && ahead > 0.5 && r.speed > BUMP) { fall(); r.speed *= -0.45; }
+      if (!spared && ahead > SQUARE && r.speed > BUMP) { fall(); r.speed *= -0.45; }
       else r.speed *= 1 - 0.5 * Math.max(0, Math.min(1, ahead));
       break;
     }
