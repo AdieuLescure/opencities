@@ -18,6 +18,7 @@
     "languages": "node packages/opencities/bin/opencities.mjs languages",
     "street": "node packages/opencities/bin/opencities.mjs street",
     "postboxes": "node packages/opencities/bin/opencities.mjs postboxes",
+    "gardens": "node packages/opencities/bin/opencities.mjs gardens",
     "landmark": "node packages/opencities/bin/opencities.mjs landmark",
     "border": "node packages/opencities/bin/opencities.mjs border",
     "elevation": "node packages/opencities/bin/opencities.mjs elevation",

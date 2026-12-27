@@ -14,7 +14,7 @@ export const CAR = { wide: 0.95, long: 2.2, tall: 1.4 };
 
 /** The things in the street that stop people and cars, besides buildings. */
 export function thingsOf(ground: Ground, roads: Roads) {
-  const trees = new Map<number, Post[]>(), posts = new Map<number, Post[]>(), boxes = new Map<number, Post[]>(), onRoad = new Map<Post, boolean>();
+  const trees = new Map<number, Post[]>(), posts = new Map<number, Post[]>(), boxes = new Map<number, Post[]>(), hedges = new Map<number, Post[]>(), onRoad = new Map<Post, boolean>();
   let cars: Block[] = [];
   /** One number for each square. Text took twice as long, and Warsaw has 178,000 trees to sort when someone starts to walk. */
   const square = (i: number, j: number) => i * 65536 + j, key = (x: number, z: number) => square(Math.floor(x / CELL), Math.floor(z / CELL));
@@ -39,12 +39,14 @@ export function thingsOf(ground: Ground, roads: Roads) {
     stand(list: Post[]) { posts.clear(); for (const p of list) put(posts, p); },
     /** The postboxes that stand now. */
     box(list: Post[]) { boxes.clear(); for (const p of list) put(boxes, p); },
+    /** The hedges and shrubs close by, each as a row of posts. */
+    hedge(list: Post[]) { hedges.clear(); for (const p of list) put(hedges, p); },
     /** The traffic close enough to touch. */
     drive(list: Block[]) { cars = list; },
     /** Moves a round body out of anything it is in. Returns whether it touched something. */
     push(p: Spot, radius: number, tall: number) {
       let touched = false;
-      for (let i = Math.floor((p.x - 2) / CELL); i <= Math.floor((p.x + 2) / CELL); i++) for (let j = Math.floor((p.z - 2) / CELL); j <= Math.floor((p.z + 2) / CELL); j++) for (const from of [trees, posts, boxes]) for (const t of from.get(square(i, j)) ?? []) {
+      for (let i = Math.floor((p.x - 2) / CELL); i <= Math.floor((p.x + 2) / CELL); i++) for (let j = Math.floor((p.z - 2) / CELL); j <= Math.floor((p.z + 2) / CELL); j++) for (const from of [trees, posts, boxes, hedges]) for (const t of from.get(square(i, j)) ?? []) {
         const dx = p.x - t.x, dz = p.z - t.z, far = Math.hypot(dx, dz), room = radius + t.r;
         if (far >= room) continue;
         const base = ground(t.x, t.z);

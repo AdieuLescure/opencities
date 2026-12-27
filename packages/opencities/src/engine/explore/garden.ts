@@ -1,165 +1,326 @@
 import * as THREE from "three";
+import { unpack, USUAL } from "../garden-kinds.mjs";
 import type { World } from "./collide.ts";
+import type { Roads } from "./roads.ts";
+import type { Post } from "./things.ts";
 
-// ponytail: a test of hedges and flower beds from the map, for two gardens. Heights without a tag and all flower colors are guesses.
-type Line = [lat: number, lon: number][];
-/** `garden.json`. `area` means that the line goes around the hedge, not along it. */
-export type GardenFile = { hedges: { line: Line; high: number; wide: number; area?: boolean }[]; beds: Line[]; shrubs: [lat: number, lon: number][] };
-type Flat = THREE.Vector2; // x is east and y is north, in meters
+type Kind = "hedge" | "block" | "bed" | "shrub";
+/** `gardens.json`, which the builder writes. A height or width of 0 isn't on the map. */
+export type GardenFile = { plants: [id: string, kind: Kind, line: number[], high?: number, wide?: number][] };
+/** East and south, in meters. */
+type Spot = [x: number, z: number];
+export type Plant = { kind: Kind; line: Spot[]; high: number; wide: number; seed: number; box: [x0: number, z0: number, x1: number, z1: number] };
+/** `cards` and `corners` are the most that are ever drawn. `leaves` is how far plants have leaves, and `reach` how far they are drawn at all. */
+export type Limits = { cards: number; corners: number; leaves: number; reach: number; thick: number };
+export const DESKTOP: Limits = { cards: 60_000, corners: 60_000, leaves: 110, reach: 240, thick: 1 };
+export const PHONE: Limits = { cards: 18_000, corners: 24_000, leaves: 60, reach: 120, thick: 0.5 };
+/** Everything is drawn again after this many meters, a little in each frame. People bump into what stands within `SOLID` meters. */
+const AGAIN = 10, SOLID = 45, FULL = 16, SPAN = 3;
+/** Shorter than this, people step over it. */
+const LOW = 0.45;
 
-const REACH = 140, AGAIN = 25, MOST = 130_000;
-const FLOWERS = [["#f4f1ea", "#e58fb0", "#b85c9e"], ["#f0c53a", "#e9803a", "#f6ead0"], ["#8d6cc0", "#c9b6ea", "#f4f1ea"], ["#d23c4b", "#f0a7b2", "#f7efe6"], ["#5b6fc4", "#d5dcf5", "#f3d25a"]];
-const rgb = (c: string) => new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace).toArray();
+const rgb = (c: string) => new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace).toArray() as Rgb;
+type Rgb = [number, number, number];
+const GREENS = ["#5d7d38", "#557436", "#668440", "#4e6d35"].map(rgb), SOIL = rgb("#4c4a2a");
+/** The map hardly ever says what flowers in a bed, so these are guesses. Each bed gets one mix. */
+const FLOWERS = [["#f4f1ea", "#e58fb0", "#b85c9e"], ["#f0c53a", "#e9803a", "#f6ead0"], ["#8d6cc0", "#c9b6ea", "#f4f1ea"], ["#d23c4b", "#f0a7b2", "#f7efe6"], ["#5b6fc4", "#d5dcf5", "#f3d25a"]].map((l) => l.map(rgb));
+const FLOWER = 2;
 
-const vertex = /* glsl */ `
+/** The same numbers from 0 to 1 every time for one plant, so nothing jumps when it is drawn again. */
+function dice(seed: number) { let s = (seed % 2147483646) + 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const turned = (r: Spot[]) => r.reduce((s, [x, z], i) => { const [a, b] = r[(i + 1) % r.length]; return s + x * b - a * z; }, 0);
+
+/** Reads the file into meters. */
+export function plantsOf(file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number]): Plant[] {
+  return file.plants.map(([id, kind, steps, high, wide]) => {
+    let line = unpack(steps).map((p) => [...spot(p)] as Spot);
+    // Outlines run so that the way out is always on the same side.
+    if ((kind === "block" || kind === "bed") && turned(line) > 0) line = line.reverse();
+    const thick = kind === "hedge" ? wide || USUAL.wide : 0, xs = line.map((p) => p[0]), zs = line.map((p) => p[1]), pad = thick + 1;
+    return { kind, line, high: high || (kind === "shrub" ? 1.2 : USUAL.high), wide: thick, seed: Number(id.slice(1)), box: [Math.min(...xs) - pad, Math.min(...zs) - pad, Math.max(...xs) + pad, Math.max(...zs) + pad] };
+  });
+}
+const awayFrom = ({ box: [a, b, c, d] }: Plant, x: number, z: number) => Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - z, 0, z - d));
+/** Cuts a line into pieces of at most `SPAN` meters, so each follows the ground. */
+function cut(line: Spot[]) {
+  const out: Spot[] = [line[0]];
+  for (let i = 1; i < line.length; i++) { const [a, b] = [line[i - 1], line[i]], n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / SPAN)); for (let k = 1; k <= n; k++) out.push([a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n]); }
+  return out;
+}
+/** Both sides of a hedge along a line, with its corners closed. */
+export function sidesOf(line: Spot[], wide: number) {
+  const closed = line.length > 3 && line[0][0] === line[line.length - 1][0] && line[0][1] === line[line.length - 1][1], n = line.length;
+  const way = (i: number): Spot => { const a = line[i], b = line[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; };
+  const left: Spot[] = [], right: Spot[] = [];
+  for (let i = 0; i < n; i++) {
+    const b = i < n - 1 ? way(i) : closed ? way(0) : way(n - 2), a = i ? way(i - 1) : closed ? way(n - 2) : b, mx = -(a[1] + b[1]), mz = a[0] + b[0], m = Math.hypot(mx, mz);
+    // A sharp corner would reach far out, so it is cut off at one and a half times the width.
+    const k = m > 0.01 ? Math.min(1.5, 2 / m) * (wide / 2) : wide / 2, ox = m > 0.01 ? (mx / m) * k : -b[1] * k, oz = m > 0.01 ? (mz / m) * k : b[0] * k;
+    left.push([line[i][0] + ox, line[i][1] + oz]); right.push([line[i][0] - ox, line[i][1] - oz]);
+  }
+  return { left, right, closed };
+}
+/** Triangles that fill an outline, none longer than about `SPAN` meters, so they follow the ground. */
+export function* fill(ring: Spot[]): Generator<[Spot, Spot, Spot]> {
+  const flat = ring.map(([x, z]) => new THREE.Vector2(x, z)), stack = THREE.ShapeUtils.triangulateShape(flat, []).map((t) => t.map((i) => ring[i]) as [Spot, Spot, Spot]);
+  while (stack.length) {
+    const [a, b, c] = stack.pop()!, ab = Math.hypot(a[0] - b[0], a[1] - b[1]), bc = Math.hypot(b[0] - c[0], b[1] - c[1]), ca = Math.hypot(c[0] - a[0], c[1] - a[1]), most = Math.max(ab, bc, ca);
+    if (most <= SPAN * 1.4) { yield [a, b, c]; continue; }
+    const [p, q, r] = most === ab ? [a, b, c] : most === bc ? [b, c, a] : [c, a, b], mid: Spot = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    stack.push([p, mid, r], [mid, q, r]);
+  }
+}
+
+/** Room for one drawing. Another is filled while this one shows. */
+export function sheetOf(limits: Limits) {
+  return { cards: 0, corners: 0, casts: 0, solid: [] as Post[],
+    at: new Float32Array(limits.cards * 4), face: new Int8Array(limits.cards * 4), tint: new Uint8Array(limits.cards * 4),
+    place: new Float32Array(limits.corners * 3), out: new Int8Array(limits.corners * 4), paint: new Uint8Array(limits.corners * 4),
+    /** Shadows: where a corner stands, and how far above the ground the thing that casts it is. */
+    cast: new Float32Array(limits.corners * 4) };
+}
+export type Sheet = ReturnType<typeof sheetOf>;
+
+/** Plants everything around a person into a sheet, the nearest first. It stops after each small piece, so it can be spread over many frames. `free` tells whether a spot isn't in a road or a building. */
+export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, limits: Limits, ground: (x: number, z: number) => number, free: (x: number, z: number) => boolean): Generator<void, void> {
+  sheet.cards = sheet.corners = sheet.casts = 0; sheet.solid = [];
+  const { at, face, tint, place, out, paint, cast } = sheet;
+  const near = plants.map((p) => ({ p, d: awayFrom(p, x, z) })).filter((n) => n.d < limits.reach).sort((a, b) => a.d - b.d);
+  /** How many of its leaves a spot gets. Far off they are fewer and larger, and cover the same. */
+  const share = (px: number, pz: number) => { const d = Math.hypot(px - x, pz - z); return d > limits.leaves ? 0 : limits.thick * (d < FULL ? 1 : Math.max(0.1, (FULL / d) ** 1.5)); };
+  const size = (part: number) => Math.min(2.6, 1 / Math.sqrt(part));
+  let roll = dice(1);
+  /** One leaf spray or flower. `sky` is how much light reaches it. */
+  const card = (px: number, py: number, pz: number, big: number, nx: number, ny: number, nz: number, c: readonly number[], kind: number, sky: number) => {
+    if (sheet.cards >= limits.cards) return;
+    const i = sheet.cards++ * 4, l = 127 / (Math.hypot(nx, ny, nz) || 1);
+    at[i] = px; at[i + 1] = py; at[i + 2] = pz; at[i + 3] = big;
+    face[i] = nx * l; face[i + 1] = ny * l; face[i + 2] = nz * l; face[i + 3] = roll() * 254 - 127;
+    for (let k = 0; k < 3; k++) tint[i + k] = Math.min(255, c[k] * 255);
+    tint[i + 3] = kind * 64 + Math.max(0, Math.min(63, sky * 63));
+  };
+  const corner = (px: number, py: number, pz: number, nx: number, ny: number, nz: number, c: readonly number[]) => {
+    const i = sheet.corners++;
+    place[i * 3] = px; place[i * 3 + 1] = py; place[i * 3 + 2] = pz;
+    out[i * 4] = nx * 127; out[i * 4 + 1] = ny * 127; out[i * 4 + 2] = nz * 127;
+    for (let k = 0; k < 3; k++) paint[i * 4 + k] = c[k] * 255;
+  };
+  const green = (i: number): Rgb => { const t = GREENS[i % GREENS.length], k = 0.82 + 0.36 * roll(); return [t[0] * k * (0.92 + 0.2 * roll()), t[1] * k, t[2] * k]; };
+  const stand = (px: number, pz: number, r: number, tall: number) => { if (tall >= LOW && Math.hypot(px - x, pz - z) < SOLID) sheet.solid.push({ x: px, z: pz, r, tall }); };
+
+  /** One upright side of a hedge, seen from outside when `a` is to the left. */
+  const wall = (a: Spot, b: Spot, high: number, seed: number) => {
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    if (long < 0.02 || sheet.corners + 6 > limits.corners) return;
+    const dx = (b[0] - a[0]) / long, dz = (b[1] - a[1]) / long, nx = dz, nz = -dx, ya = ground(...a), yb = ground(...b), c = GREENS[seed % GREENS.length];
+    // The inside sits a little behind the leaves.
+    const ax = a[0] - nx * 0.05, az = a[1] - nz * 0.05, bx = b[0] - nx * 0.05, bz = b[1] - nz * 0.05, top = high - 0.05;
+    for (const [px, py, pz] of [[ax, ya - 0.2, az], [bx, yb - 0.2, bz], [bx, yb + top, bz], [ax, ya - 0.2, az], [bx, yb + top, bz], [ax, ya + top, az]]) corner(px, py, pz, nx, 0, nz, c);
+    for (const [px, py, pz, up] of [[ax, ya, az, 0], [bx, yb, bz, 0], [bx, yb, bz, high], [ax, ya, az, 0], [bx, yb, bz, high], [ax, ya, az, high]]) { const i = sheet.casts++ * 4; cast[i] = px; cast[i + 1] = py; cast[i + 2] = pz; cast[i + 3] = up; }
+    const part = share((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), grow = size(part);
+    if (part) for (let k = Math.floor(long * high * 95 * part + roll()); k > 0; k--) {
+      const t = roll(), u = roll(), off = 0.05 * roll();
+      card(a[0] + (b[0] - a[0]) * t + nx * off, ya + (yb - ya) * t + high * u, a[1] + (b[1] - a[1]) * t + nz * off, Math.min(high, (0.15 + 0.1 * roll()) * grow), nx + 0.8 * (roll() - 0.5), 0.1 + 0.5 * roll(), nz + 0.8 * (roll() - 0.5), green(seed), roll() * 2 | 0, 0.42 + 0.55 * u);
+    }
+  };
+  /** The flat top of a hedge, or the soil of a bed when `high` is 0. */
+  const top = ([a, b, c]: [Spot, Spot, Spot], high: number, seed: number, flowers?: Rgb[]) => {
+    if (sheet.corners + 3 > limits.corners) return;
+    const [ya, yb, yc] = [ground(...a), ground(...b), ground(...c)], up = high ? high - 0.05 : 0.045, size2 = Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2;
+    const tone = flowers ? SOIL.map((s, k) => s * 0.55 + 0.45 * (flowers[0][k] * 0.4 + flowers[1][k] * 0.6)) : GREENS[seed % GREENS.length];
+    for (const [p, y] of [[a, ya], [b, yb], [c, yc]] as const) corner(p[0], y + up, p[1], 0, 1, 0, tone);
+    const part = share((a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3), grow = size(part), shift = seed % 100;
+    if (part) for (let k = Math.floor(size2 * (flowers ? 90 : 85) * part + roll()); k > 0; k--) {
+      let u = roll(), v = roll();
+      if (u + v > 1) { u = 1 - u; v = 1 - v; }
+      const px = a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v, pz = a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v, y = ya + (yb - ya) * u + (yc - ya) * v;
+      if (!flowers) { card(px, y + high + 0.05 * roll() - 0.02, pz, (0.15 + 0.1 * roll()) * grow, 0.8 * (roll() - 0.5), 1, 0.8 * (roll() - 0.5), green(seed), roll() * 2 | 0, 1); continue; }
+      // Plants of one color stand together, and make low waves.
+      const wave = Math.sin(px * 0.9 + shift) + Math.sin(pz * 1.1 - shift) + Math.sin((px - pz) * 0.6), tall = 0.32 + 0.035 * wave + 0.1 * roll();
+      if (roll() < 0.6) card(px, y + tall * (0.3 + 0.45 * roll()), pz, (0.22 + 0.1 * roll()) * grow, roll() - 0.5, 0.45, roll() - 0.5, green(seed + 1), roll() * 2 | 0, 0.45 + 0.3 * roll());
+      else { const c2 = flowers[(Math.floor(wave * 1.4 + 10) + (roll() < 0.18 ? 1 : 0)) % 3], t = 0.88 + 0.12 * roll(); card(px, y + tall, pz, (0.07 + 0.055 * roll()) * grow, 0.9 * (roll() - 0.5), 1, 0.9 * (roll() - 0.5), [c2[0] * t, c2[1] * t, c2[2] * t], FLOWER, 0.9); }
+    }
+  };
+  for (const { p } of near) {
+    const { line, high, wide, seed } = p;
+    if (p.kind === "shrub") {
+      const [[px, pz]] = line;
+      if (free(px, pz)) {
+        roll = dice(seed);
+        const r = high * (0.45 + 0.15 * roll()), y = ground(px, pz), part = share(px, pz) || 0.03, grow = size(part);
+        for (let k = Math.ceil(230 * Math.min(1, high) * part); k > 0; k--) { const a = roll() * 6.283, v = roll() * 1.05 - 0.05, c = Math.sqrt(1 - v * v), d = 0.7 + 0.32 * roll(), nx = Math.cos(a) * c, nz = Math.sin(a) * c; card(px + nx * r * d, y + high * (0.1 + 0.85 * Math.max(0, v) * d), pz + nz * r * d, (0.3 + 0.14 * roll()) * Math.min(1.3, high) * Math.min(1.8, grow), nx, v + 0.15, nz, green(seed), roll() * 2 | 0, 0.25 + 0.7 * Math.max(0, v) * d); }
+        stand(px, pz, r * 0.7, high * 0.9);
+      }
+      yield;
+    } else if (p.kind === "hedge") {
+      const mid = cut(line), { left, right, closed } = sidesOf(mid, wide);
+      let before = false;
+      for (let i = 1; i < mid.length; i++) {
+        const [a, b] = [mid[i - 1], mid[i]], is = free((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+        // Each piece has its own dice, so a piece looks the same whatever happened to the others.
+        roll = dice(seed + i * 7919);
+        if (is) {
+          wall(right[i - 1], right[i], high, seed); wall(left[i], left[i - 1], high, seed);
+          top([left[i - 1], right[i - 1], right[i]], high, seed); top([left[i - 1], right[i], left[i]], high, seed);
+          if (!before && !(closed && i === 1)) wall(left[i - 1], right[i - 1], high, seed);
+          // A wide hedge is a few rows of posts, because people bump into round things.
+          const long = Math.hypot(b[0] - a[0], b[1] - a[1]), rows = Math.ceil(wide / 1.6), r = wide / rows / 2;
+          for (let s = 0, n = Math.max(1, Math.ceil(long / r)); s < n; s++) for (let q = 0; q < rows; q++) { const o = (q + 0.5) / rows, t = (s + 0.5) / n, e = [left[i - 1][0] + (left[i][0] - left[i - 1][0]) * t, left[i - 1][1] + (left[i][1] - left[i - 1][1]) * t], f = [right[i - 1][0] + (right[i][0] - right[i - 1][0]) * t, right[i - 1][1] + (right[i][1] - right[i - 1][1]) * t]; stand(e[0] + (f[0] - e[0]) * o, e[1] + (f[1] - e[1]) * o, r, high); }
+        } else if (before) wall(right[i - 1], left[i - 1], high, seed);
+        before = is;
+        if (i === mid.length - 1 && is && !closed) wall(right[i], left[i], high, seed);
+        yield;
+      }
+    } else {
+      const bed = p.kind === "bed", colors = bed ? FLOWERS[seed % FLOWERS.length] : undefined;
+      let n = 0;
+      for (const t of fill(line)) {
+        roll = dice(seed + ++n * 7919);
+        if (free((t[0][0] + t[1][0] + t[2][0]) / 3, (t[0][1] + t[1][1] + t[2][1]) / 3)) top(t, bed ? 0 : high, seed, colors);
+        yield;
+      }
+      if (bed) continue;
+      const edge = cut([...line, line[0]]);
+      for (let i = 1; i < edge.length; i++) {
+        const [a, b] = [edge[i - 1], edge[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        roll = dice(seed + (i + n) * 7919);
+        if (free((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) {
+          wall(b, a, high, seed);
+          for (let s = 0, m = Math.ceil(long / 0.35); s < m; s++) { const k = (s + 0.5) / m; stand(a[0] + (b[0] - a[0]) * k + ((b[1] - a[1]) / long) * 0.3, a[1] + (b[1] - a[1]) * k - ((b[0] - a[0]) / long) * 0.3, 0.3, high); }
+        }
+        yield;
+      }
+    }
+  }
+}
+
+const lit = /* glsl */ `
+  uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar, uSnow;
+  vec3 lit(vec3 c, vec3 n, float open) {
+    c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y) * open * 0.85);
+    return c * (uShade * 0.85 * (0.35 + 0.65 * open) + uBeam * 0.42 * max(dot(n, uSun) * 0.75 + 0.25, 0.0) * open * (1.0 - uStorm * 0.75));
+  }
+  vec3 far(vec3 c, float d) { return mix(c, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, d)); }`;
+const cardVertex = /* glsl */ `
   attribute vec4 aAt; attribute vec4 aFace; attribute vec4 aTint;
-  varying vec2 vUv; varying vec3 vTint; varying float vKind; varying vec3 vOut; varying float vDist; varying float vOpen;
+  varying vec2 vUv; varying vec3 vTint; varying vec3 vOut; varying float vKind; varying float vOpen; varying float vDist;
   void main() {
     vec3 n = normalize(aFace.xyz), side = normalize(cross(abs(n.y) > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0), n)), up = cross(n, side);
-    float c = cos(aFace.w), s = sin(aFace.w);
+    float turn = aFace.w * 3.1416 / 127.0, c = cos(turn), s = sin(turn);
     vec2 q = vec2(position.x * c - position.y * s, position.x * s + position.y * c) * aAt.w;
     vec4 mv = viewMatrix * vec4(aAt.xyz + side * q.x + up * q.y, 1.0);
-    vUv = position.xy + 0.5; vTint = aTint.rgb; vKind = floor(aTint.w); vOpen = fract(aTint.w); vOut = n; vDist = -mv.z;
+    vUv = position.xy + 0.5; vTint = aTint.rgb / 255.0; vKind = floor(aTint.w / 64.0); vOpen = mod(aTint.w, 64.0) / 63.0; vOut = n; vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
   }`;
-const light = /* glsl */ `
-  uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar;
-  vec3 lit(vec3 c, vec3 n, float open) { float d = dot(n, uSun); return c * (uShade * 0.85 * (0.35 + 0.65 * open) + uBeam * 0.42 * max(d * 0.75 + 0.25, 0.0) * open * (1.0 - uStorm * 0.75)); }
-  vec3 far(vec3 c, float d) { return mix(c, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, d)); }`;
-const fragment = /* glsl */ `
-  uniform sampler2D uLeaves; ${light}
-  varying vec2 vUv; varying vec3 vTint; varying float vKind; varying vec3 vOut; varying float vDist; varying float vOpen;
+const cardFragment = /* glsl */ `
+  uniform sampler2D uLeaves; ${lit}
+  varying vec2 vUv; varying vec3 vTint; varying vec3 vOut; varying float vKind; varying float vOpen; varying float vDist;
   void main() {
     vec3 c = vTint;
+    vec4 t = texture2D(uLeaves, vec2((vKind + clamp(vUv.x, 0.02, 0.98)) * 0.5, clamp(vUv.y, 0.02, 0.98)));
     if (vKind > 1.5) {
-      // Five petals around a yellow eye.
-      vec2 p = vUv - 0.5; float r = length(p) * 2.0, petal = 0.62 + 0.36 * abs(cos(atan(p.y, p.x) * 2.5));
+      // Five petals around a yellow eye. From across the street it is a plain dot.
+      vec2 p = vUv - 0.5;
+      float r = length(p) * 2.0, petal = mix(0.62 + 0.36 * abs(cos(atan(p.y, p.x) * 2.5)), 0.85, smoothstep(12.0, 30.0, vDist));
       if (r > petal) discard;
       c = mix(vec3(0.86, 0.68, 0.2), c * (0.78 + 0.26 * r), smoothstep(0.16, 0.26, r));
     } else {
-      // The small leaves in the third row of the sheet.
-      vec2 cell = vec2(vKind * 0.25, 0.25) + clamp(vUv, 0.02, 0.98) * 0.25;
-      vec4 t = texture2D(uLeaves, cell);
-      if (t.a < 0.4) discard;
+      if (t.a < mix(0.4, 0.22, smoothstep(10.0, 60.0, vDist))) discard;
       c *= t.rgb * 1.9;
     }
-    vec3 n = normalize(vOut);
-    gl_FragColor = vec4(far(lit(c, n, 0.25 + 0.75 * vOpen), vDist), 1.0);
+    gl_FragColor = vec4(far(lit(c, normalize(vOut), 0.25 + 0.75 * vOpen), vDist), 1.0);
   }`;
-const solidVertex = /* glsl */ `attribute vec3 aColor; varying vec3 vColor; varying vec3 vOut; varying float vDist; varying vec3 vAt;
-  void main() { vColor = aColor; vOut = normal; vAt = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
-const solidFragment = /* glsl */ `${light} varying vec3 vColor; varying vec3 vOut; varying float vDist; varying vec3 vAt;
-  float h(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
-  void main() { gl_FragColor = vec4(far(lit(vColor * (0.7 + 0.6 * h(floor(vAt * 14.0))), normalize(vOut), 0.6), vDist), 1.0); }`;
+const bodyVertex = /* glsl */ `
+  attribute vec4 aOut; attribute vec4 aPaint;
+  varying vec3 vPaint; varying vec3 vOut; varying vec3 vAt; varying float vDist;
+  void main() { vPaint = aPaint.rgb / 255.0; vOut = aOut.xyz; vAt = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+/** Behind the leaves are more leaves, painted on the side and darker. Far off, where nothing stands in front of them, they are as light as the others. */
+const bodyFragment = /* glsl */ `
+  uniform sampler2D uLeaves; uniform float uLeafy, uPictured; ${lit}
+  varying vec3 vPaint; varying vec3 vOut; varying vec3 vAt; varying float vDist;
+  vec4 spray(vec2 p) {
+    // Every second row starts half a spray further on. The change from one spray to the next must not count as a change in size.
+    vec2 q = vec2(p.x + 0.5 * floor(p.y), p.y);
+    return textureGrad(uLeaves, vec2(clamp(fract(q.x), 0.02, 0.98) * 0.5, clamp(fract(q.y), 0.02, 0.98)), dFdx(p) * vec2(0.5, 1.0), dFdy(p) * vec2(0.5, 1.0));
+  }
+  void main() {
+    vec3 n = normalize(vOut);
+    float away = smoothstep(uLeafy * 0.4, uLeafy, vDist);
+    vec2 p = n.y > 0.5 ? vAt.xz : vec2(dot(vAt.xz, vec2(-n.z, n.x)), vAt.y);
+    vec3 c = vPaint * 0.42;
+    vec4 low = spray(p * 5.3 + 0.37), high = spray(vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 4.1);
+    c = mix(c, vPaint * low.rgb * 1.15, smoothstep(0.25, 0.5, low.a)); c = mix(c, vPaint * high.rgb * 1.5, smoothstep(0.25, 0.5, high.a));
+    c = mix(vPaint * 0.6, c, uPictured);
+    gl_FragColor = vec4(far(lit(mix(c, mix(c, vPaint, 0.65), away), n, mix(0.6 + 0.3 * n.y, 0.85 + 0.1 * n.y, away)), vDist), 1.0);
+  }`;
+/** Each corner slides along the sunlight until it meets the ground. */
+const castVertex = /* glsl */ `
+  attribute vec4 aCast; uniform vec3 uSun; varying float vDist;
+  void main() { vec3 p = aCast.xyz; p.xz -= uSun.xz / max(uSun.y, 0.12) * aCast.w; p.y += 0.035; vec4 mv = viewMatrix * vec4(p, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+const castFragment = /* glsl */ `
+  uniform float uStorm, uFar, uDark; uniform vec3 uGround; varying float vDist;
+  void main() { gl_FragColor = vec4(vec3(0.13, 0.16, 0.24) * uGround, uDark * (1.0 - uStorm * 0.8) * (1.0 - smoothstep(60.0, 130.0, vDist))); }`;
 
-export function gardenOf(scene: THREE.Scene, world: World, uniforms: Record<string, THREE.IUniform>, file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number]) {
-  const flat = (l: Line): Flat[] => l.map((p) => { const [x, z] = spot(p); return new THREE.Vector2(x, -z); });
-  const open = (l: Flat[]) => (l.length > 3 && l[0].distanceTo(l[l.length - 1]) < 0.05 ? l.slice(0, -1) : l);
-  const hedges = file.hedges.map((h, i) => ({ ...h, i, line: h.area ? open(flat(h.line)) : flat(h.line) })), beds = file.beds.map((l, i) => ({ i, line: open(flat(l)) })), shrubs = file.shrubs.map(spot);
-  const sheet = new THREE.TextureLoader().load("/drive/leaves.webp");
-  sheet.anisotropy = 4;
-  const leaves = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, side: THREE.DoubleSide, uniforms: { ...uniforms, uLeaves: { value: sheet } } });
-  const solid = new THREE.ShaderMaterial({ vertexShader: solidVertex, fragmentShader: solidFragment, side: THREE.DoubleSide, uniforms });
-  const shade = new THREE.MeshBasicMaterial({ color: "#10160f", transparent: true, opacity: 0.34, depthWrite: true, side: THREE.DoubleSide });
-  const card = new THREE.InstancedBufferGeometry();
-  card.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); card.setIndex([0, 1, 2, 0, 2, 3]);
-  const rows = (["aAt", "aFace", "aTint"] as const).map((name) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); card.setAttribute(name, a); return a; });
-  const cards = new THREE.Mesh(card, leaves); cards.frustumCulled = false; cards.renderOrder = 10;
-  const body = new THREE.Mesh(new THREE.BufferGeometry(), solid), dark = new THREE.Mesh(new THREE.BufferGeometry(), shade);
-  body.frustumCulled = dark.frustumCulled = false; body.renderOrder = 10; dark.renderOrder = 9;
-  scene.add(dark, body, cards);
-  let count = 0, seed = 1, position: number[] = [], normal: number[] = [], color: number[] = [], dim: number[] = [];
-  const roll = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const put = (x: number, y: number, n: number, size: number, face: [number, number, number], tint: number[], kind: number, sky: number) => {
-    if (count >= MOST) return;
-    rows[0].setXYZW(count, x, y, -n, size); rows[1].setXYZW(count, ...face, roll() * 6.28); rows[2].setXYZW(count++, tint[0], tint[1], tint[2], kind + Math.min(0.99, Math.max(0, sky)));
+/** The two leaf sprays with small leaves, cut from the trees' own picture. */
+async function spraysOf(small: boolean) {
+  const image = await new THREE.ImageLoader().loadAsync(`/drive/leaves${small ? "-small" : ""}.webp`), canvas = document.createElement("canvas"), part = image.width / 4;
+  canvas.width = 256; canvas.height = 128;
+  canvas.getContext("2d")!.drawImage(image, 0, part * 2, part * 2, part, 0, 0, 256, 128);
+  const t = new THREE.CanvasTexture(canvas);
+  t.anisotropy = 4;
+  return t;
+}
+
+/** The hedges, shrubs and flower beds near a person. `solid` hears what people can bump into. */
+export function gardenOf(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, file: GardenFile, spot: (at: [number, number]) => readonly [x: number, z: number], small: boolean, solid: (list: Post[]) => void) {
+  const plants = plantsOf(file, spot), limits = small ? PHONE : DESKTOP, leafy = { value: limits.leaves }, picture: THREE.IUniform<THREE.Texture | null> = { value: null }, pictured = { value: 0 };
+  const leaves = new THREE.ShaderMaterial({ vertexShader: cardVertex, fragmentShader: cardFragment, side: THREE.DoubleSide, uniforms: { ...uniforms, uLeaves: picture } });
+  const body = new THREE.ShaderMaterial({ vertexShader: bodyVertex, fragmentShader: bodyFragment, side: THREE.DoubleSide, uniforms: { ...uniforms, uLeafy: leafy, uLeaves: picture, uPictured: pictured } });
+  // Only the first shadow on a spot is drawn, so two never add up to a darker one.
+  const shade = new THREE.ShaderMaterial({ vertexShader: castVertex, fragmentShader: castFragment, side: THREE.DoubleSide, transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, uniforms });
+  const free = (x: number, z: number) => {
+    for (const p of roads.near(x, z, 1)) if (roads.away(p, x, z) < p.width / 2) return false;
+    const y = world.ground(x, z);
+    return world.floor(x, y + 0.5, z) < y + 0.45 && !world.push({ x, y, z }, 0.05, 1);
   };
-  /** Three corners, each east, up and north. */
-  const face = (a: number[], b: number[], c: number[], n: [number, number, number], tint: number[]) => { for (const [x, y, z] of [a, b, c]) { position.push(x, y, -z); normal.push(...n); color.push(...tint); } };
-  const BARK = rgb("#3a4c25"), EARTH = rgb("#38371f");
-  const SUN = (uniforms.uSun?.value as THREE.Vector3 | undefined) ?? new THREE.Vector3(-0.6, 0.6, 0.5);
-  const triangles = (ring: Flat[]) => THREE.ShapeUtils.triangulateShape(ring, []).map((t) => t.map((i) => ring[i]));
-  /** A leafy skin over one flat side of a hedge. `across` and `up` span it from `from`. */
-  const green = (i: number) => { const t = rgb(["#5d7d38", "#557436", "#668440", "#4e6d35"][i % 4]), k = 0.82 + 0.36 * roll(); return [t[0] * k * (0.92 + 0.2 * roll()), t[1] * k, t[2] * k]; };
-  const wall = (a: Flat, b: Flat, high: number, i: number) => {
-    const long = a.distanceTo(b);
-    if (long < 0.02) return;
-    const dx = (b.x - a.x) / long, dy = (b.y - a.y) / long, nx = dy, ny = -dx, ya = world.ground(a.x, -a.y), yb = world.ground(b.x, -b.y);
-    const p = (q: Flat, y: number) => [q.x - nx * 0.05, y, q.y - ny * 0.05];
-    face(p(a, ya - 0.2), p(b, yb - 0.2), p(b, yb + high - 0.05), [nx, 0, -ny], BARK); face(p(a, ya - 0.2), p(b, yb + high - 0.05), p(a, ya + high - 0.05), [nx, 0, -ny], BARK);
-    const part = share((a.x + b.x) / 2, (a.y + b.y) / 2), grow = 1 / Math.sqrt(part);
-    for (let k = 0, n = Math.ceil(long * high * 95 * part); k < n; k++) {
-      const t = roll(), u = roll(), x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t, wob = 0.05 * roll();
-      put(x + nx * wob, ya + (yb - ya) * t + high * u, y + ny * wob, (0.15 + 0.1 * roll()) * grow, [nx + 0.8 * (roll() - 0.5), 0.1 + 0.5 * roll(), -ny + 0.8 * (roll() - 0.5)], green(i), Math.floor(roll() * 2), 0.42 + 0.55 * u);
-    }
-    // Where the sun does not reach, on the side away from it.
-    const sx = (-SUN.x / SUN.y) * high, sy = (SUN.z / SUN.y) * high, g = (x: number, y: number) => [x, world.ground(x, -y) + 0.035, -y];
-    const [c, d, e, f] = [g(a.x, a.y), g(b.x, b.y), g(b.x + sx, b.y + sy), g(a.x + sx, a.y + sy)];
-    dim.push(...c, ...d, ...e, ...c, ...e, ...f);
+  let gone = false, cx = Infinity, cz = Infinity, walls: unknown, steps: ReturnType<typeof planting> | null = null, shown = 0;
+  const make = () => {
+    const sheet = sheetOf(limits), card = new THREE.InstancedBufferGeometry(), hull = new THREE.BufferGeometry(), dark = new THREE.BufferGeometry();
+    card.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); card.setIndex([0, 1, 2, 0, 2, 3]);
+    const each = [new THREE.InstancedBufferAttribute(sheet.at, 4), new THREE.InstancedBufferAttribute(sheet.face, 4), new THREE.InstancedBufferAttribute(sheet.tint, 4)], whole = [new THREE.BufferAttribute(sheet.place, 3), new THREE.BufferAttribute(sheet.out, 4), new THREE.BufferAttribute(sheet.paint, 4)], casts = new THREE.BufferAttribute(sheet.cast, 4);
+    ["aAt", "aFace", "aTint"].forEach((n, i) => card.setAttribute(n, each[i])); ["position", "aOut", "aPaint"].forEach((n, i) => hull.setAttribute(n, whole[i]));
+    dark.setAttribute("position", casts); dark.setAttribute("aCast", casts);
+    const meshes = [new THREE.Mesh(dark, shade), new THREE.Mesh(hull, body), new THREE.Mesh(card, leaves)];
+    for (const [i, m] of meshes.entries()) { m.frustumCulled = false; m.visible = false; m.renderOrder = [6, 10, 10.2][i]; scene.add(m); }
+    return { sheet, meshes, show() {
+      card.instanceCount = sheet.cards; hull.setDrawRange(0, sheet.corners); dark.setDrawRange(0, sheet.casts);
+      // Only the part in use goes to the graphics chip.
+      for (const [list, n] of [[each, sheet.cards], [whole, sheet.corners], [[casts], sheet.casts]] as const) for (const a of list) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; }
+      meshes[0].visible = sheet.casts > 0; meshes[1].visible = sheet.corners > 0; meshes[2].visible = sheet.cards > 0 && !!picture.value;
+    }, hide() { for (const m of meshes) m.visible = false; } };
   };
-  const top = (ring: Flat[], high: number, i: number) => {
-    for (const [a, b, c] of triangles(ring)) {
-      const y = (q: Flat) => world.ground(q.x, -q.y) + high - 0.05, area = Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
-      face([a.x, y(a), a.y], [b.x, y(b), b.y], [c.x, y(c), c.y], [0, 1, 0], BARK);
-      const part = share((a.x + b.x + c.x) / 3, (a.y + b.y + c.y) / 3), grow = 1 / Math.sqrt(part);
-      for (let k = 0, n = Math.floor(area * 85 * part + roll()); k < n; k++) {
-        let u = roll(), v = roll(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
-        const x = a.x + (b.x - a.x) * u + (c.x - a.x) * v, z = a.y + (b.y - a.y) * u + (c.y - a.y) * v;
-        put(x, world.ground(x, -z) + high + 0.05 * roll() - 0.02, z, (0.15 + 0.1 * roll()) * grow, [0.8 * (roll() - 0.5), 1, 0.8 * (roll() - 0.5)], green(i), Math.floor(roll() * 2), 0.98);
-      }
-    }
-  };
-  const around = (ring: Flat[], high: number, i: number) => { const r = THREE.ShapeUtils.isClockWise(ring) ? [...ring].reverse() : ring; r.forEach((p, k) => wall(p, r[(k + 1) % r.length], high, i)); top(r, high, i); };
-  /** How much of the full detail a spot gets, from how far away it is. Fewer leaves are larger, so they cover the same. */
-  const share = (x: number, y: number) => { const d = Math.hypot(x - cx, y + cz); return d < 22 ? 1 : Math.max(0.09, 22 / d) ** 1.4; };
-  const near = (l: Flat[], x: number, z: number) => l.some((p) => Math.hypot(p.x - x, p.y + z) < REACH);
-  let cx = Infinity, cz = Infinity;
+  let pages: ReturnType<typeof make>[] | null = null;
+  void spraysOf(small).then((t) => { if (gone) t.dispose(); else { picture.value = t; pictured.value = 1; if (pages && !steps) pages[shown].show(); } }, (e) => console.warn("Hedges keep their plain sides:", e));
   return {
-    get size() { return { cards: count, triangles: position.length / 9 + dim.length / 9 + count * 2 }; },
-    follow(x: number, z: number) {
-      if (Math.hypot(x - cx, z - cz) < AGAIN) return;
-      cx = x; cz = z; count = 0; position = []; normal = []; color = []; dim = [];
-      for (const h of hedges) {
-        if (!near(h.line, x, z)) continue;
-        seed = h.i * 7919 + 17;
-        if (h.area) { around(h.line, h.high, h.i); continue; }
-        for (let k = 1; k < h.line.length; k++) {
-          // Each piece reaches half its width past its ends, so corners close.
-          const a = h.line[k - 1], b = h.line[k], d = b.clone().sub(a), long = d.length();
-          if (long < 0.05) continue;
-          d.multiplyScalar(h.wide / 2 / long);
-          const s = new THREE.Vector2(-d.y, d.x), ends = k === 1 ? 0 : 1;
-          around([a.clone().sub(d.clone().multiplyScalar(ends)).sub(s), b.clone().add(d).sub(s), b.clone().add(d).add(s), a.clone().sub(d.clone().multiplyScalar(ends)).add(s)], h.high, h.i);
+    /** `contact` changes when walls around the person arrive or change. */
+    follow(x: number, z: number, contact?: unknown) {
+      if (Math.hypot(x - cx, z - cz) >= AGAIN || contact !== walls) {
+        // While a drawing is on its way, it is finished first, or someone fast would never see one.
+        if (!steps) {
+          cx = x; cz = z; walls = contact;
+          if (!pages) { if (!plants.some((p) => awayFrom(p, x, z) < limits.reach)) return; pages = [make(), make()]; }
+          steps = planting(plants, x, z, pages[1 - shown].sheet, limits, world.ground, free);
         }
       }
-      shrubs.forEach(([sx, sz], i) => {
-        if (Math.hypot(sx - x, sz - z) > REACH) return;
-        seed = i * 6007 + 29;
-        const r = 0.65 + 0.25 * roll(), y = world.ground(sx, sz);
-        for (let k = 0; k < 230; k++) { const u = roll() * 6.28, v = roll() * 1.05 - 0.05, c = Math.sqrt(1 - v * v), n: [number, number, number] = [Math.cos(u) * c, v + 0.15, Math.sin(u) * c], d = 0.7 + 0.32 * roll(); put(sx + n[0] * r * d, y + 0.12 + v * r * 1.5 * d, -(sz + n[2] * r * d), 0.36 + 0.14 * roll(), n, green(i), Math.floor(roll() * 2), 0.25 + 0.7 * v * d); }
-      });
-      for (const b of beds) {
-        if (!near(b.line, x, z)) continue;
-        seed = b.i * 104729 + 71;
-        const own = FLOWERS[b.i % FLOWERS.length].map(rgb), drift = roll() * 100;
-        for (const [p, q, r] of triangles(b.line)) {
-          const y = (v: Flat) => world.ground(v.x, -v.y) + 0.045, area = Math.abs((q.x - p.x) * (r.y - p.y) - (r.x - p.x) * (q.y - p.y)) / 2;
-          face([p.x, y(p), p.y], [q.x, y(q), q.y], [r.x, y(r), r.y], [0, 1, 0], EARTH);
-          const part = share((p.x + q.x + r.x) / 3, (p.y + q.y + r.y) / 3), grow = Math.min(2.2, 1 / Math.sqrt(part));
-          for (let k = 0, n = Math.floor(area * 95 * part + roll()); k < n; k++) {
-            let u = roll(), v = roll(); if (u + v > 1) { u = 1 - u; v = 1 - v; }
-            const px = p.x + (q.x - p.x) * u + (r.x - p.x) * v, pz = p.y + (q.y - p.y) * u + (r.y - p.y) * v, g = world.ground(px, -pz);
-            // Plants of one kind stand together, and the taller kinds make low waves.
-            const wave = Math.sin(px * 0.9 + drift) + Math.sin(pz * 1.1 - drift) + Math.sin((px + pz) * 0.6), high = 0.32 + 0.035 * wave + 0.1 * roll();
-            if (k % 5 < 3) put(px, g + high * (0.3 + 0.45 * roll()), pz, (0.22 + 0.1 * roll()) * grow, [roll() - 0.5, 0.45, roll() - 0.5], green(b.i + 1), Math.floor(roll() * 2), 0.45 + 0.3 * roll());
-            else { const tone = own[(Math.floor(wave * 1.4 + 10) + (roll() < 0.18 ? 1 : 0)) % 3], t = 0.88 + 0.2 * roll(); put(px, g + high, pz, (0.07 + 0.055 * roll()) * grow, [0.9 * (roll() - 0.5), 1, 0.9 * (roll() - 0.5)], tone.map((c) => c * t), 2, 0.9); }
-          }
-        }
-      }
-      card.instanceCount = count;
-      for (const a of rows) a.needsUpdate = true;
-      for (const [mesh, list] of [[body, [["position", position], ["normal", normal], ["aColor", color]]], [dark, [["position", dim]]]] as const) { mesh.geometry.dispose(); mesh.geometry = new THREE.BufferGeometry(); for (const [name, a] of list) mesh.geometry.setAttribute(name, new THREE.Float32BufferAttribute(a, 3)); }
+      if (!steps || !pages) return;
+      const end = performance.now() + 1;
+      let step;
+      do { step = steps.next(); } while (!step.done && performance.now() < end);
+      if (!step.done) return;
+      steps = null;
+      pages[shown].hide(); shown = 1 - shown; pages[shown].show();
+      solid(pages[shown].sheet.solid);
     },
-    dispose() { for (const m of [cards, body, dark]) { m.removeFromParent(); m.geometry.dispose(); } leaves.dispose(); solid.dispose(); shade.dispose(); sheet.dispose(); },
+    dispose() { gone = true; steps = null; solid([]); for (const { meshes } of pages ?? []) for (const m of meshes) { m.removeFromParent(); m.geometry.dispose(); } leaves.dispose(); body.dispose(); shade.dispose(); picture.value?.dispose(); },
   };
 }
