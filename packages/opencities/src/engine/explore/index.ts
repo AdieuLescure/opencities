@@ -194,7 +194,6 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     if (skis) {
       // In a snowball, the jump button asks to get out.
       if (skis.ball) { skis.out = true; return false; }
-      if (skis.climb > 0) return false;
       if (!skis.run.air) skis.hop = true;
       return !skis.run.air;
     }
@@ -625,14 +624,12 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
           air = b.air; rising = b.vy;
           if (broke) {
             s.snow.burst(b);
-            s.run = s.kit.start(at.x, at.y, at.z, turn);
-            s.run.meters = b.meters; s.run.air = b.air; s.run.vy = b.air ? b.vy : 0;
+            s.run = s.kit.backOn(b, turn);
             s.ball = null; s.climb = s.kit.CLIMB_OUT;
           }
-        } else if (s.climb > 0) {
-          s.climb = Math.max(0, s.climb - dt);
-          air = false; rising = 0;
         } else {
+          // Climbing up out of the snow takes nothing from how fast they go.
+          s.climb = Math.max(0, s.climb - dt);
           r.x = at.x; r.y = at.y; r.z = at.z;
           const fell = s.kit.skiStep(r, { steer, tuck, brake, hop: s.hop }, slope, dt);
           if (Math.abs(r.x) > reach || Math.abs(r.z) > reach) r.speed = 0;

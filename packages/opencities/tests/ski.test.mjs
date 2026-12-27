@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BREAKS, ESCAPE, pace, rollStep, skiStep, start, startBall, TOP } from "../src/engine/explore/ski.ts";
+import { backOn, BREAKS, ESCAPE, pace, rollStep, skiStep, start, startBall, TOP } from "../src/engine/explore/ski.ts";
 
 /** Ground that drops `down` meters for each meter toward +z, with a cliff at `edge` if there is one. */
 const slope = (down, edge = Infinity, drop = 0) => ({ floor: (x, y, z) => -z * down - (z > edge ? drop : 0), push: () => false });
@@ -83,6 +83,17 @@ test("only the speed straight into the snow makes a landing hard", () => {
   assert.equal(run(drop(), slope(1), 0.1), false);
   // The same across the slope.
   assert.equal(run(drop(), { floor: (x) => -x, push: () => false }, 0.02), false);
+});
+
+test("out of a snowball they keep its speed, and nothing throws them down for a moment", () => {
+  const b = ball(20), r = backOn(b, 0);
+  assert.equal(r.speed, 20);
+  const tree = { floor: () => 0, push: (p) => (p.z > 5 ? ((p.z = 5), true) : false) };
+  assert.equal(run(r, tree, 1), false);
+  // The moment passes.
+  run(r, slope(0), 1);
+  r.speed = 20; r.z = 0;
+  assert.equal(run(r, tree, 1), true);
 });
 
 test("skiing into a tree fast throws them down, and slowly only stops them", () => {

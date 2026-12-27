@@ -16,6 +16,8 @@ export type Run = {
   air: boolean;
   /** Seconds they have been turning hard while fast. */
   edging: number;
+  /** Seconds left in which nothing throws them down. */
+  safe: number;
   /** How far they have skied, over the ground. */
   meters: number;
 };
@@ -35,7 +37,7 @@ const HARD = 14, BUMP = 11;
 /** So does turning nearly as far as the skis go, for this long, above this speed: about 80 km/h. */
 const SHARP = 0.85, CARELESS = 0.7, FAST = 22;
 
-export const start = (x: number, y: number, z: number, heading: number): Run => ({ x, y, z, heading, speed: 0, vy: 0, air: false, edging: 0, meters: 0 });
+export const start = (x: number, y: number, z: number, heading: number): Run => ({ x, y, z, heading, speed: 0, vy: 0, air: false, edging: 0, safe: 0, meters: 0 });
 /** How fast the skis can be turned, in radians a second. Less the faster they go. */
 export const turning = (speed: number) => 2.2 / (1 + speed / 18);
 /** How far the ground rises for each meter ahead. */
@@ -48,9 +50,11 @@ export const gradeOf = (world: Pick<Slope, "floor">, r: { x: number; y: number; 
 export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
   let fell = false;
   const fall = () => { fell = true; r.edging = 0; };
+  const spared = r.safe > 0;
+  r.safe = Math.max(0, r.safe - dt);
   const steer = Math.max(-1, Math.min(1, keys.steer));
   // A bump that lifts the skis for a moment doesn't start the count again.
-  r.edging = Math.abs(steer) > SHARP && r.speed > FAST ? r.edging + dt : 0;
+  r.edging = !spared && Math.abs(steer) > SHARP && r.speed > FAST ? r.edging + dt : 0;
   if (r.edging > CARELESS && !r.air) fall();
   const rate = turning(r.speed) * (keys.brake ? 1.3 : 1) * (r.air ? 0.4 : 1);
   r.heading -= steer * rate * dt;
@@ -83,7 +87,7 @@ export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
       // Only what stands in the way counts. Brushing past slows them a little.
       const ahead = ((x - p.x) * Math.sin(r.heading) + (z - p.z) * Math.cos(r.heading)) / (far / n || 1);
       // A crash sends them back off what they hit.
-      if (ahead > 0.5 && r.speed > BUMP) { fall(); r.speed *= -0.45; }
+      if (!spared && ahead > 0.5 && r.speed > BUMP) { fall(); r.speed *= -0.45; }
       else r.speed *= 1 - 0.5 * Math.max(0, Math.min(1, ahead));
       break;
     }
@@ -96,7 +100,7 @@ export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
     if (r.y <= floor) {
       // How hard the skis meet the snow is only their speed straight into it, so landing along a slope is soft.
       const grade = gradeOf(world, r, r.heading), across = gradeOf(world, r, r.heading - Math.PI / 2);
-      if ((grade * r.speed - r.vy) / Math.hypot(1, grade, across) > HARD) fall();
+      if (!spared && (grade * r.speed - r.vy) / Math.hypot(1, grade, across) > HARD) fall();
       r.y = floor; r.vy = 0; r.air = false;
     }
   } else {
@@ -130,6 +134,11 @@ export const pace = (b: Pick<Ball, "vx" | "vz">) => Math.hypot(b.vx, b.vz);
 export const radiusOf = (rolled: number) => Math.min(BIG, SMALL + rolled * GROWTH);
 /** How long someone takes to climb up out of a broken snowball, in seconds. */
 export const CLIMB_OUT = 0.8;
+/** Nothing throws them down for this long after a snowball breaks. */
+export const SPARED = 1.5;
+
+/** Back on skis where the snowball broke, going on as fast as it was. */
+export const backOn = (b: Ball, heading: number): Run => ({ ...start(b.x, b.y, b.z, heading), speed: Math.min(TOP, pace(b)), air: b.air, vy: b.air ? b.vy : 0, safe: SPARED, meters: b.meters });
 
 export const startBall = (r: Run): Ball => ({ x: r.x, y: r.y, z: r.z, vx: Math.sin(r.heading) * r.speed, vy: r.air ? r.vy : 0, vz: Math.cos(r.heading) * r.speed, air: r.air, age: 0, meters: r.meters, rolled: 0, radius: SMALL });
 
