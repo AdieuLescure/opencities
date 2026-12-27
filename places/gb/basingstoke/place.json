@@ -131,20 +131,40 @@
       "license": "OGL-UK-3.0",
       "url": "http://hampshire.geodata.soton.ac.uk/",
       "used": "Photos of the ground and roof colors"
-    },
-    {
-      "name": "maldoteth",
-      "license": "MIT",
-      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/basingstoke_anvil.py",
-      "used": "Shape of The Anvil"
     }
   ],
   "landmarks": [
-    {"id":"w182543708","name":"The Anvil","names":{}},
-    {"id":"w28082741","name":"Milestones Museum","names":{}},
-    {"id":"r6187565","name":"Fanum House","names":{"zh":"法納姆大廈"}},
-    {"id":"w539694224","name":"Willis Museum","names":{"ja":"ウィリス博物館"}},
-    {"id":"w237671512","name":"St Michael's Church","names":{"hi":"सेंट माइकल्स चर्च, बेसिंगस्टोक"}}
+    {
+      "id": "w182543708",
+      "name": "The Anvil",
+      "names": {}
+    },
+    {
+      "id": "w28082741",
+      "name": "Milestones Museum",
+      "names": {}
+    },
+    {
+      "id": "r6187565",
+      "name": "Fanum House",
+      "names": {
+        "zh": "法納姆大廈"
+      }
+    },
+    {
+      "id": "w539694224",
+      "name": "Willis Museum",
+      "names": {
+        "ja": "ウィリス博物館"
+      }
+    },
+    {
+      "id": "w237671512",
+      "name": "St Michael's Church",
+      "names": {
+        "hi": "सेंट माइकल्स चर्च, बेसिंगस्टोक"
+      }
+    }
   ],
   "view": {
     "at": [
