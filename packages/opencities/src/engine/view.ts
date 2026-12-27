@@ -709,6 +709,27 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     looking = false;
     closeUp();
   };
+  /** Waits for the next picture, to save it. */
+  let shot: ((picture: Blob | null) => void) | null = null;
+  /** The picture on the screen, with the credit that the map licenses require. It must be read right after it is drawn. */
+  const keep = (done: (picture: Blob | null) => void) => {
+    const out = document.createElement("canvas"), c = out.getContext("2d");
+    if (!c) return done(null);
+    out.width = view.width; out.height = view.height;
+    c.drawImage(view, 0, 0);
+    const size = Math.max(11, Math.round(out.width / 90)), pad = size / 2, lines: string[] = [];
+    c.font = `500 ${size}px system-ui,sans-serif`;
+    for (const part of (credit.textContent ?? "").split(" | ")) {
+      const longer = lines.length ? `${lines[lines.length - 1]} | ${part}` : part;
+      if (lines.length && c.measureText(longer).width <= out.width - pad * 2) lines[lines.length - 1] = longer; else lines.push(part);
+    }
+    const wide = Math.max(...lines.map((l) => c.measureText(l).width)) + pad * 2, tall = lines.length * size * 1.4 + pad;
+    c.fillStyle = "rgba(10,10,10,.6)";
+    c.fillRect(out.width - wide, out.height - tall, wide, tall);
+    c.fillStyle = "#fff"; c.textAlign = "right"; c.textBaseline = "top";
+    lines.forEach((l, i) => c.fillText(l, out.width - pad, out.height - tall + pad / 2 + i * size * 1.4));
+    out.toBlob(done, "image/jpeg", 0.92);
+  };
   const draw = (now: number) => {
     frame = 0;
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
@@ -756,7 +777,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value);
     } else renderer.render(city.scene, camera);
     city.finish(renderer);
-    placeTags();
+    if (shot) { const done = shot; shot = null; keep(done); }
+    // A picture of the city, without names over it.
+    if (person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
+    else placeTags();
     if ((!still || person) && visible && !resting && !worn && !frame && !gone()) frame = requestAnimationFrame(draw);
   };
   /** Takes the headset off. The page goes on once the session has really ended. */
@@ -1398,6 +1422,11 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         creatingVehicle = loadingVehicle = false;
         if (rendererClosing) disposeRenderer();
       }
+    },
+    /** The next picture of the city as a JPEG, with the credit on it, or null when there is none to take. */
+    snapshot(): Promise<Blob | null> {
+      if (!person || worn || resting || !visible || gone()) return Promise.resolve(null);
+      return new Promise((done) => { shot?.(null); shot = done; wake(); });
     },
     /** Puts a person in the city, on the street nearest to a spot, to the place's own starting spot, or to the middle of the view if someone has moved it. Facing is a compass direction in degrees. With a stop of the tour, they start in the air a short flight from it. With `where`, they arrive exactly at the spot, at that height above the sea and looking that way, as someone who was invited there. */
     async explore(folder: string, avatar: string, at?: [lat: number, lon: number], facing = 0, stop?: Landmark, where?: { y: number; facing: number }) {
