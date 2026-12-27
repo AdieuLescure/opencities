@@ -324,7 +324,8 @@ function floors(V, here, { wet, known }) {
     if (!stays && !g.some((k) => sea[k])) return;
     if (stays) for (const k of g) want[k] = Math.max(want[k], V[k].g + CLEAR);
     // The road is already high when it gets to the water, and climbs from where it leaves the ground.
-    const reach = new Map(g.map((k) => [k, V[k].out.length < 2 || V[k].out.some(([o]) => !isBridge[o]) ? V[k].g : Infinity]));
+    // Between quay walls, the ground under its first few meters is already the river, so it starts from the street beside it.
+    const reach = new Map(g.map((k) => { const street = V[k].out.filter(([o]) => !isBridge[o]).map(([o]) => V[o].g); return [k, V[k].out.length < 2 || street.length ? Math.max(V[k].g, ...street) : Infinity]; }));
     const spread = (get, set, better, by) => { for (let edge = g; edge.length; ) { const next = new Set(); for (const a of edge) for (const [b, d] of V[a].out) if (isBridge[b] && better(get(a) + d * by, get(b))) { set(b, get(a) + d * by); next.add(b); } edge = [...next]; } };
     spread((k) => reach.get(k), (k, v) => reach.set(k, v), (v, now) => v < now - 0.01, CLIMB);
     spread((k) => want[k], (k, v) => { want[k] = v; }, (v, now) => v > now + 0.01, -CLIMB);
