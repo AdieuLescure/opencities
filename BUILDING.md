@@ -299,6 +299,8 @@ What we have learned so far about building cities, towns and national parks, and
 
 - **All light comes from one set of values.** `engine/light.ts` holds the colors and sun position for each time, and every shader reads them. Don't write a sun direction or light color into a shader.
 - **The sun's light never sits very low.** Shadows get longer without limit as it drops, so sunrise and sunset light comes from higher than the sun you see.
+- **Draw the sky from `disc`, not `sun`.** The first frame and devices without half-float color targets use the gradient. Fade the drawn air into that same horizon so it meets the haze, and apply the film curve only to the dome, never the whole city. The picture's alpha is how much sunlight or starlight gets through.
+- **Count sky textures separately.** `speed` counts shapes, not the two RGBA16F pictures. At 2048 by 512 they take 16 MiB together (4 MiB at 1024 by 256). The star chart adds 8 MiB after night is chosen. Check frame time during the redraw, not just during the 40 seconds of rest. With reduced motion, draw one complete picture when ready and when the hour changes: there may be no next frame.
 - **See-through layers draw after solid ones, whatever their order number.** A glow on the ground needs the depth test, or it paints over whatever stands on it.
 - **Which windows, lamps and crowns are lit is made up.** They aren't records of the real buildings.
 
