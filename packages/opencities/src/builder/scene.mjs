@@ -271,6 +271,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       const ring = tidy(simplify(q.ring.map(([lon, lat]) => p.to({ lat, lon })), 0.7));
       if (ring && area(ring) >= 12 && Math.max(...middle(ring).map(Math.abs)) <= h * 0.985 && !under.some((on) => on(middle(ring)))) houses.push({ id: 0, n: i, t: q.m ? { height: String(q.m) } : {}, ring, size: area(ring), box: boxOf(ring) });
     }
+    // A statue on a wide, low terrace covers little ground, so a house drawn around its spot goes too.
+    const spots = models.filter((m) => !m.road).map(({ at: [lat, lon] }) => p.to({ lat, lon }));
+    houses = houses.filter((b) => b.id || !spots.some((q) => inside(q, b.ring)));
   } else if (found.length > most) {
     // In a city split by water, the shore the map is centered on stays fullest. Elsewhere, small and far goes first.
     const home = land?.length > 1 ? land.find((r) => inside([0, 0], r)) : null, box = home && boxOf(home);
@@ -505,6 +508,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   if (measured) { const cells = new Map(), key = (x, y) => Math.floor(x / 100) * 1e5 + Math.floor(y / 100); for (const b of found) for (let x = Math.floor(b.box[0] / 100); x <= Math.floor(b.box[2] / 100); x++) for (let y = Math.floor(b.box[1] / 100); y <= Math.floor(b.box[3] / 100); y++) { const k = x * 1e5 + y; (cells.get(k) ?? cells.set(k, []).get(k)).push(b); } const open = ([x, y]) => !(cells.get(key(x, y)) ?? []).some((b) => x >= b.box[0] && x <= b.box[2] && y >= b.box[1] && y <= b.box[3] && inside([x, y], b.outer ?? b.ring)); mappedTrees.splice(0, mappedTrees.length, ...mappedTrees.filter(open)); }
   let trees = (craggy && hills ? mappedTrees.filter((q) => !tooSteep(q, up)) : mappedTrees).slice(0, mostTreesIn(center) ?? (everyTree ? 90000 : measured ? 85000 : MAPPED));
   for (const [x, y] of trees) taken.add(spot(x, y));
+  // Trees that only fill a park evenly stay off a landmark's own terrace. Real ones may stand there.
+  const terraces = models.map((m) => coverOf(m, center, false, 5)), terraced = ([x, y]) => terraces.some((on) => x >= on.box[0] && x <= on.box[2] && y >= on.box[1] && y <= on.box[3] && on([x, y]));
   const listed = measured && new Set(trees.map(([x, y]) => `${Math.floor(x / 200)},${Math.floor(y / 200)}`));
   const spread = (all, apart, tall, room) => {
     // Where every treetop is known, typical trees only fill woods that the list doesn't reach.
@@ -516,7 +521,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       for (let x = x0; x < x1; x += step) for (let y = y0; y < y1; y += step) {
         n++;
         const q = [Math.round(x + roll(n, 3) * step), Math.round(y + roll(n, 4) * step)];
-        if (inside(q, r) && !taken.has(spot(...q)) && !wetAt(q) && !(craggy && tooSteep(q, up))) trees.push([...q, tall * (0.65 + 0.6 * roll(n, 5))]);
+        if (inside(q, r) && !taken.has(spot(...q)) && !wetAt(q) && !(craggy && tooSteep(q, up)) && !terraced(q)) trees.push([...q, tall * (0.65 + 0.6 * roll(n, 5))]);
       }
     }
   };
