@@ -42,11 +42,17 @@ The order matters: when two of them pull against each other, the higher one wins
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
 - **Never merge your own.** Ask one of the others.
 - **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies.
-- **Review at most 5 a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn. The rest wait for the next day, and that says nothing about their quality. This lists what somebody had merged today. Add the ones that we sent back with questions:
+- **Review at most 5 cities, 5 buildings and 1 app-level change a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn. The three don't share: somebody who used up their cities can still have 5 buildings reviewed.
+  - **City:** a new place, or a change to a whole place, such as its streets.
+  - **Building:** only buildings, landmark models or businesses in a place that is already live.
+  - **App-level:** it changes the engine, the site or other code that every city uses, also when it comes with a city.
+  - **When somebody has reached a limit,** their other pull requests of that kind stay unassigned until the next day. That says nothing about their quality. Take one from somebody who still has room.
+  - **Never sit idle because of a limit.** If nothing within the limits is left for you, take one that is over, from a first-time contributor first. The limit doesn't hold back its merge either: a clear go is merged right away, without waiting for the next day.
+  - **To count,** this lists what somebody had merged today. Add the ones that we sent back with questions:
 
-  ```sh
-  gh pr list -R william-wei-zhu/opencities --state merged --author USERNAME --search "merged:>=$(date +%Y-%m-%dT00:00:00%z)"
-  ```
+    ```sh
+    gh pr list -R william-wei-zhu/opencities --state merged --author USERNAME --search "merged:>=$(date +%Y-%m-%dT00:00:00%z)"
+    ```
 - **Shared code, copyright and names** have rules of their own, in "What you can decide yourself" below.
 - **Read every line of code before you run or merge it.** Whatever is on `main` runs when the site is built, and that build can read the site's secrets.
 - **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. If a merge breaks something, revert it on `main`, and the site goes back.
@@ -55,7 +61,13 @@ GitHub can't tell these kinds of change apart, so it lets all four push to `main
 
 ## What you can decide yourself
 
-**Decide as much as you can, and go with your own recommendation.** When it is very clear, act on it without waiting for William, also for a change to the whole site. When it is a close call, bring it to him with what you suggest. Contributors shouldn't wait for an answer that you can give. These rules come from questions that reviewers asked William, so the same ones don't have to wait again.
+**A clear go is merged, without asking anyone.** When a pull request passes every check and your recommendation is clearly go, merge it right away with the usual credit and thank-you, also when it changes the whole site. Every check stays: this saves only the wait for a yes. Bring William only:
+
+- a no go. Ask the contributor right away for what they can fix, without waiting for him
+- a close call, with what you suggest
+- what "Always ask William" and "Flag these for William too" list below
+
+Contributors shouldn't wait for an answer that you can give. These rules come from questions that reviewers asked William, so the same ones don't have to wait again.
 
 **Shared code**
 
