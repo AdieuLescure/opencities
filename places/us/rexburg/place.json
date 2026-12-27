@@ -169,26 +169,11 @@
   "measured": "2026-12-27",
   "heights": "Measured by the 2018 laser scan where possible, otherwise from OpenStreetMap or estimated",
   "landmarks": [
-    {
-      "id": "w289415710",
-      "name": "Rexburg Idaho Temple"
-    },
-    {
-      "id": "w289575690",
-      "name": "Rexburg Tabernacle"
-    },
-    {
-      "id": "w299928003",
-      "name": "BYU–Idaho Center"
-    },
-    {
-      "id": "w289575678",
-      "name": "Madison County Courthouse"
-    },
-    {
-      "id": "w289299526",
-      "name": "Legacy Flight Museum"
-    }
+    {"id":"w289415710","name":"Rexburg Idaho Temple","names":{"zh":"愛達荷雷克斯堡聖殿","es":"Templo de Rexburg","fr":"Temple mormon de Rexburg","pt":"Templo de Rexburg"}},
+    {"id":"w289575690","name":"Rexburg Tabernacle"},
+    {"id":"w299928003","name":"BYU–Idaho Center"},
+    {"id":"w289575678","name":"Madison County Courthouse","names":{}},
+    {"id":"w289299526","name":"Legacy Flight Museum"}
   ],
   "view": {
     "at": [
