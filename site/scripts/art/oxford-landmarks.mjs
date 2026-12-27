@@ -56,7 +56,7 @@ const LIST = {
     // King James I sits between Fame and the University on the fourth floor.
     k.block(dark, f, f.long / 2 - 1.8, f.long / 2 + 1.8, 80.2, 83.2, 0, 0.05); k.block(trim, f, f.long / 2 - 1.8, f.long / 2 + 1.8, 80, 80.3, 0, 0.8); for (const [u, h] of [[-1.2, 1.9], [0, 2.2], [1.2, 1.9]]) d.figure(...f.plan(f.long / 2 + u, 0.42), 80.3, h, trim);
   } }),
-  sheldonian: fine({ building: "w27582068", name: "Sheldonian Theatre", also: ["w27582068"], draw(d) {
+  sheldonian: fine({ foot: 64.6, building: "w27582068", name: "Sheldonian Theatre", also: ["w27582068"], draw(d) {
     const { k } = d, z = 64.6, ring = outline("w27582068")[0], mid = z + 6.4, eave = z + 13.9, front = side(ring[0], ring[2]), rest = ring.slice(2).map((p, i, l) => side(p, l[i + 1] ?? ring[0])), black = "paint #3a3f45";
     // The round side: blind arches of rough stone below, and plain walls with windows above.
     for (const f of rest) {
@@ -92,7 +92,7 @@ const LIST = {
     const e = grow(ring, -0.5), q = (i, j, t, h) => [mix(e[i][0], e[j][0], t), mix(e[i][1], e[j][1], t), h], a = q(0, 3, 0.5, z + 16.4), b = q(1, 2, 0.5, z + 16.4), r0 = [mix(a[0], b[0], 0.2), mix(a[1], b[1], 0.2), z + 16.6], r1 = [mix(a[0], b[0], 0.8), mix(a[1], b[1], 0.8), z + 16.6]; const lo = e.map((p) => [...p, eave + 0.7]); d.roof(M.lead, lo[0], lo[1], r1, r0); d.roof(M.lead, lo[2], lo[3], r0, r1); d.roof(M.lead, lo[1], lo[2], r1); d.roof(M.lead, lo[3], lo[0], r0);
     for (const [i, u] of [[0, 0.5], [0, 38.9], [2, 0.5], [2, 38.9], [0, 12.4], [0, 27.4]]) { const f = sides[i], p = f.plan(Math.min(u, f.long - 0.5), -0.1); d.box(trim, p[0] - 0.4, p[0] + 0.4, p[1] - 0.4, p[1] + 0.4, eave + 1.8, eave + 2.3); d.figure(...p, eave + 2.3, 2.7, "lead #6d7274"); } for (const u of [-7, 0, 7]) { const f = sides[2], y = u ? eave + 1.9 : eave + 3; d.figure(...f.plan(f.long / 2 + u, 5), y, 2.7, "lead #6d7274"); }
   } }),
-  bridge: fine({ building: "w62333303", name: "Bridge of Sighs", also: ["w62333303"], open: true, step: [0, 0], draw(d) {
+  bridge: fine({ foot: 63.9, building: "w62333303", name: "Bridge of Sighs", also: ["w62333303"], open: true, step: [0, 0], draw(d) {
     const { k } = d, z = 63.9, A = [-53.4, 160.6], B = [-54.2, 170.2], l = hypot(B[0] - A[0], B[1] - A[1]), t = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], n = [-t[1], t[0]], W = 1.95, at = (s, w) => [A[0] + t[0] * s + n[0] * w, A[1] + t[1] * s + n[1] * w], floor = z + 4.5, top = z + 7.7, r = 3.35;
     // A flat arch over the lane. Its underside is stone too.
     const under = (u) => z + 1.6 + 2.6 * Math.sqrt(Math.max(0, 1 - ((u - l / 2) / r) ** 2));
@@ -109,7 +109,7 @@ const LIST = {
     const z = 58, at = [423.2, -142.4], a = 48.4 * RAD, y1 = z + 35, t = tower(d, { at, turn: a, w: 7.7, z0: z - 1.5, z1: y1, m: wall, trim, top: "open", mids: 1, pins: 8.6, turrets: { r: 0.86, up: 1.7, cap: "none" }, lines: [z + 7.4, z + 14.4, z + 20.6, z + 32.6], stages: [{ y: z + 2.4, h: 2.4, w: 1.1, lights: 2 }, { y: z + 9.6, h: 2, w: 0.9, lights: 1 }, { y: z + 16.4, h: 2.2, w: 1, lights: 1 }, { y: z + 22.2, h: 8.8, w: 2.1, n: 2, lights: 2, kind: "bell", transom: 0.5, edge: 0.13 }] });
     for (const q of t.plan) { lathe(d, trim, q, 8, [[1.05, y1 + 1.6], [1.05, y1 + 1.9], [0.72, y1 + 2.1]], a); pinnacle(d, q, 0.62, y1 + 1.9, 7.2, trim, a); for (let i = 0; i < 4; i++) { const b = a + PI / 4 + (i * PI) / 2; pinnacle(d, [q[0] + 0.85 * cos(b), q[1] + 0.85 * sin(b)], 0.17, y1 + 1.4, 2.8, trim, b); } }
   } }),
-  carfax: fine({ building: "w311139684", name: "Carfax Tower", also: ["w311139684"], draw(d) {
+  carfax: fine({ foot: 63.8, building: "w311139684", name: "Carfax Tower", also: ["w311139684"], draw(d) {
     const z = 63.8, a = 20 * RAD, m = OLD.wall, s = OLD.trim, t = tower(d, { at: [-355.4, -116.9], turn: a, w: 7.4, l: 7.3, z0: z - 1.5, z1: z + 22, m, trim: s, lines: [z + 7.8, z + 14.6], corners: 1.1, arch: { w: 2.3, h: 3.6, y: z, sides: [0] }, stages: [{ y: z + 16, h: 3.8, w: 1.9, lights: 2, kind: "bell" }, { y: z + 9.4, h: 2, w: 1, lights: 1, sides: [1, 2, 3] }] });
     turret(d, t.p(3.6, -3.6), 1.35, z - 1.5, z + 24.6, { m, trim: s, turn: a, lines: [z + 7.8, z + 14.6, z + 22] });
     // The clock, with two men who strike the quarters on bells.
@@ -130,7 +130,7 @@ const LIST = {
     const a = PI / 8 - PI / 8, y = eave; for (const f of around(ngon(c, 5.7, 8, a))) { d.front(f, 0, f.long, y, y + 11.4, [{ y: [y + 1.2, y + 7], w: 2.1, at: [f.long / 2], cols: 4, rows: 8, frame: 0.24 }], { m: wall }); for (const u of [0.35, f.long - 0.35]) d.pilaster(f, u, 0.55, y + 0.4, y + 8.2, { cap: "leaf", m: wall, trim, out: 0.24 }); d.band(f, 0, f.long, y + 8.2, y + 8.6, 0.3, trim, [0.4, 0.4]); k.block(dark, f, f.long / 2 - 1.7, f.long / 2 + 1.7, y + 8.9, y + 10.5, 0, 0.1); d.limb(trim, [...f.plan(f.long / 2 - 1.3, 0.2), y + 9.4], [...f.plan(f.long / 2 + 0.9, 0.25), y + 9.9], 0.26, 0.32, 7); d.cornice(f, 0, f.long, y + 11.5, { out: 0.7, h: 0.9, m: trim, teeth: 0.5, ends: [0.4, 0.4] }); }
     lathe(d, M.lead, c, 8, [[5.9, y + 11.4], [1.5, y + 13.4], [1.4, y + 14]], a); for (const e of [-0.7, 0.7]) d.figure(c[0] + e, c[1], y + 14, 1.7, dark); d.ball(...c, y + 15.4, 0.95, M.copper, 14);
   } }),
-  museum: fine({ building: "w25999883", name: "Oxford University Museum of Natural History", parts: [[{ kind: "plain", ...OLD, ...SLATE }, ["w99873920"]]], also: ["w25999883"], step: [0, 0], draw(d) {
+  museum: fine({ foot: 61.5, building: "w25999883", name: "Oxford University Museum of Natural History", parts: [[{ kind: "plain", ...OLD, ...SLATE }, ["w99873920"]]], also: ["w25999883"], step: [0, 0], draw(d) {
     const z = 61.5, { k } = d, s = { ...STONE, wall: "ashlar #c9b68e", roof: M.slate, cap: M.lead }, sky = { roof: "slate #93a4aa", cap: "paint #d9dcd8" }, row = { w: 1.7, h: 2.9, lights: 2 }, two = [{ ...row, y: 1.8 }, { ...row, y: 8.2, h: 3.4 }], c = church(d, { at: [-178.9, 625.5], turn: -69.1, z }, s, [
       { u: [-34.6, 26.4], v: [-27, -16], h: [0, 14.4], ridge: 21.8, bays: 14, win: { n: two.map((r) => ({ ...r, n: 14 })), s: two.map((r) => ({ ...r, n: 14 })) }, ends: { w: { w: 3, y: 8, h: 5.6, lights: 3 }, e: { w: 3, y: 8, h: 5.6, lights: 3 } }, top: "eaves", cross: false },
       { u: [-34.6, -24], v: [-16, 27.8], h: [0, 12.6], ridge: 19.6, along: "v", bays: 10, win: { w: two.map((r) => ({ ...r, h: 2.9, n: 10 })) }, ends: { n: { w: 3, y: 7, h: 5, lights: 3 } }, skip: "s", top: "eaves", cross: false }, { u: [17.4, 28], v: [-16, 27.8], h: [0, 12.6], ridge: 19.6, along: "v", bays: 10, win: { e: two.map((r) => ({ ...r, h: 2.9, n: 10 })) }, ends: { n: { w: 3, y: 7, h: 5, lights: 3 } }, skip: "s", top: "eaves", cross: false },
@@ -145,7 +145,7 @@ const LIST = {
     // The laboratory beside it is a copy of the Abbot's Kitchen at Glastonbury.
     const q = c.p([29.6, -14.6]); lathe(d, s.wall, q, 8, [[4.9, z - 1.5], [4.9, z + 8]], a); lathe(d, s.trim, q, 8, [[4.9, z + 7.8], [5.15, z + 7.9], [5.15, z + 8.2], [4.9, z + 8.3]], a); lathe(d, M.slate, q, 8, [[5, z + 8.2], [1.4, z + 17], [1.3, z + 17.2]], a); lathe(d, s.wall, q, 8, [[1.2, z + 17], [1.2, z + 20], [1.4, z + 20.2], [0.05, z + 23.4]], a); for (const w of around(ngon(q, 4.9, 8, a)).filter((_, i) => i % 2)) { const p = w.plan(w.long / 2, 0.7); d.k.turned(s.wall, ...p, [[0.8, z - 1.5], [0.75, z + 12], [0.95, z + 12.2], [0.05, z + 14.4]], 8); }
   } }),
-  ashmolean: fine({ building: "r1337584", name: "Ashmolean Museum", parts: [[{ kind: "georgian", ...SLATE, top: "cornice", pilasters: "leaf", chimneys: false, dormers: false, doors: 0, floors: 3 }, ["w134120759"]]], also: ["r1337584"], draw(d) {
+  ashmolean: fine({ foot: 62.6, building: "r1337584", name: "Ashmolean Museum", parts: [[{ kind: "georgian", ...SLATE, top: "cornice", pilasters: "leaf", chimneys: false, dormers: false, doors: 0, floors: 3 }, ["w134120759"]]], also: ["r1337584"], draw(d) {
     const { k } = d, z = 62.6, g = frame({ at: [-505.8, 276.9], turn: 15.5, z }), pale = "stone #d6cfc0";
     // The galleries added behind it are plain blocks.
     for (const [u0, u1, v0, v1, h] of [[-25, 28, 0, 29.5, 20.4], [28, 37.6, 4, 28.5, 18.8], [-54, -36, 4, 27, 19], [-36, -25, -2, 27, 14.6], [-49, -21, -16, 0, 14.6], [-54, -21, -33.5, -20, 15.4]]) { const ring = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(g.p); for (const f of around(ring)) { k.wall(pale, f, 0, f.long, z - 1.5, z + h, 0, []); d.curb(trim, f, 0, f.long, z + h, z + h + 0.7, -0.4, 0.05); for (let y = 4; y < h - 1; y += 5) d.band(f, 0, f.long, z + y, z + y + 0.12, 0.08, trim, [1, 1]); } k.lid("lead #a3a7a6", ring, z + h); }
@@ -155,7 +155,7 @@ const LIST = {
     wing(-21, -6, -34.6, 0, 17.6, 21, [0, 1, 3]); wing(-6, 38, -16, 0, 14.8, 17, [0]);
     const f = side(g.p([-6, -16]), g.p([38, -16])), u = 18.6; k.block(trim, f, u - 8, u + 8, z - 1.5, z + 1.8, 0, 5.4); k.pane(wall, f, u - 7.4, u + 7.4, z + 1.8, z + 14, 0.35); portico(d, f, u, { w: 12.6, n: 4, e: 4, z0: z + 1.8, z1: z + 13, r: 0.8, cap: "ionic", rise: 2.6, over: 1.9, steps: z }); k.pane(M.door, f, u - 1.4, u + 1.4, z + 1.8, z + 7, 0.4); d.figure(...f.plan(u, 4.6), z + 17.4, 2.4, trim);
   } }),
-  schools: fine({ building: "w60860891", name: "Examination Schools", parts: [[{ kind: "jacobean", ...SLATE, floors: 2, top: "open", dormers: false }, ["w60860891"]]], draw(d) {
+  schools: fine({ foot: 60.3, building: "w60860891", name: "Examination Schools", parts: [[{ kind: "jacobean", ...SLATE, floors: 2, top: "open", dormers: false }, ["w60860891"]]], draw(d) {
     const z = 60.3, c = [201.9, -67.9]; lathe(d, wall, c, 8, [[1.7, z + 16], [1.7, z + 21], [2, z + 21.2], [2, z + 21.5]]); wheel(c, 1.7, 8, (f) => d.k.pane(M.glass, f, 4.7, 5.3, z + 18, z + 20.6, 0.03)); lathe(d, M.lead, c, 8, [[1.9, z + 21.5], [1.7, z + 22.6], [0.8, z + 23.6], [0.3, z + 24.4], [0.05, z + 26]]);
   } }),
   townhall: fine({ building: "r12885061", name: "Oxford Town Hall", parts: [[{ kind: "jacobean", ...SLATE, top: "open", floors: 3 }, ["r12885061"]]], draw(d) {
@@ -163,7 +163,7 @@ const LIST = {
   } }),
   randolph: fine({ building: "w130731852", name: "The Randolph Hotel", parts: [[{ kind: "victorian", ...SLATE, wall: "brick #b99f70", trim: "stone #d9cbaa", floors: 4 }, ["w130731852"]]] }),
   prison: fine({ building: "w30668671", name: "Malmaison Oxford", parts: [[{ kind: "tudor", ...OLD, ...SLATE, floors: 3, chimneys: false }, ["w30668671"]]] }),
-  martyrs: fine({ id: "n16252895", at: [-412.3, 231.2], name: "Martyrs' Memorial", draw(d) {
+  martyrs: fine({ foot: 64.3, id: "n16252895", at: [-412.3, 231.2], name: "Martyrs' Memorial", draw(d) {
     // Three stages of a six-sided spire on steps, with the bishops standing under canopies in the middle one.
     const { k } = d, c = [-412.3, 231.2], z = 64.3, m = "stone #c3b08a", t = STONE.trim, a = 0.14, ring = (r) => ngon(c, r, 6, a), corner = (r, i, e = 0.5) => { const q = a + ((i + e) / 6) * 2 * PI; return [c[0] + r * cos(q), c[1] + r * sin(q)]; };
     for (let i = 0; i < 6; i++) lathe(d, t, c, 6, [[4.6 - i * 0.42, z - 0.6 + i * 0.28], [4.6 - i * 0.42, z + 0.2 + i * 0.28], [0, z + 0.2 + i * 0.28]], a);

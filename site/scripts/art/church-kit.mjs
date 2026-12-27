@@ -32,7 +32,7 @@ function part(d, g, o, s) {
   const ring = [[a, c], [b, c], [b, e], [a, e]].map(g.p), walls = Object.fromEntries(around(ring).map((f, i) => ["senw"[i], f])), roofed = o.roof ?? "ridge", gables = roofed === "ridge" ? (along === "u" ? "ew" : "ns") : "";
   for (const [n, f] of Object.entries(walls)) {
     if (skip.includes(n)) continue;
-    const isEnd = gables.includes(n), many = (along === "u") === "ns".includes(n) ? o.bays ?? 1 : 1, rows = [o.win?.[n] ?? (!isEnd && o.win?.w ? o.win : null)].flat().filter(Boolean), holes = [];
+    const isEnd = gables.includes(n), many = (along === "u") === "ns".includes(n) ? o.bays ?? 1 : 1, rows = [typeof o.win?.w === "number" ? (isEnd ? null : o.win) : o.win?.[n]].flat().filter(Boolean), holes = [];
     for (const r of rows) for (const u of r.at ?? bays(r.from ?? 0, f.long - (r.to ?? 0), r.n ?? many)) {
       const h = { u0: u - r.w / 2, u1: u + r.w / 2, y0: z + r.y, y1: z + r.y + r.h, deep: 0.42, arch: true, rise: r.rise ?? r.w * 0.8 };
       h.fill = tracery(d, f, { lights: r.lights ?? 3, transom: r.transom ?? 0, m: t.trim, wheel: r.wheel ?? true }); holes.push(h); k.block(t.trim, f, h.u0 - 0.2, h.u1 + 0.2, h.y0 - 0.25, h.y0, 0, 0.18);

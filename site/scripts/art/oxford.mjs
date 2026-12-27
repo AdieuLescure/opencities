@@ -13,10 +13,14 @@ const { abs, atan2, cos, floor, hypot, max, min, PI } = Math, CENTER = [51.753, 
 const shapes = new Map(Object.entries(JSON.parse(readFileSync(new URL("oxford.json", import.meta.url), "utf8")).outlines).map(([id, rings]) => [id, rings.map((r) => Array.from({ length: r.length / 2 }, (_, i) => [r[i * 2] / 10, r[i * 2 + 1] / 10]))]));
 export const outline = (id) => shapes.get(id) ?? (() => { throw new Error(`oxford.json has no outline of ${id}.`); })();
 
-/** The golden limestone of the old city, with its lighter moldings and weathered feet, and the roofs over it. Few colors, because the version for far away keeps only 18. */
-export const STONE = { wall: "ashlar #cbb58c", trim: "stone #d8c6a0", dark: "stone #b29d78", roof: "slate #857c6d", stack: "stone #c2ad87" };
+/** The golden limestone of the old city, with its lighter moldings and weathered feet, and the roofs over it. Few colors, because the version for far away keeps only 18. The viewer's sun makes stone paler up close, so these are deeper than the real ones. */
+export const STONE = { wall: "stone #b69c6e", trim: "stone #c5b085", dark: "stone #9f885b", roof: "slate #857c6d", stack: "stone #ae9263" };
 /** Darker and grayer stone, which hasn't been cleaned or replaced lately. */
-export const OLD = { wall: "ashlar #bba882", trim: "stone #cdbb95", dark: "stone #a08d6c", roof: "slate #7b7468", stack: "stone #b3a07c" };
+export const OLD = { wall: "stone #a98f64", trim: "stone #b9a37a", dark: "stone #8f7b56", roof: "slate #7b7468", stack: "stone #a0875e" };
+/** Dull lead and slate: the kit's own mirror the blue sky too much on wide roofs. */
+M.lead = "lead #77746d"; M.slate = "slate #66645f";
+/** Plain shapes look darker than detailed ones, so stone and brick are lighter from far away. */
+const far = (c) => { const [r, g, b] = [c >> 16, (c >> 8) & 255, c & 255], k = r - b > 25 ? 1.24 : 1.06; return [r, g, b].reduce((v, q) => v * 256 + min(255, Math.round(q * k)), 0); };
 export const LEADED = { roof: M.lead }, SLATE = { roof: M.slate };
 
 /** A rectangle around an outline, turned with its longest side: its middle, size and direction. */
@@ -30,9 +34,9 @@ export function boxOf(id, by = 0) {
 /**
  * Puts one landmark on the map: `node oxford-colleges.mjs places/gb/oxford brasenose`. With `--save folder` it only writes a file to look at.
  * `building` is the map id that opens its page, `parts` lists [style, ids] for whatever the kit can draw by itself, and `draw` adds the rest by hand.
- * A landmark that isn't a building has its own `id` and spot, `at`. `also` lists map ids that `draw` covers, and `ways` the arches that people can walk through: [width, height, one end, the other end].
+ * A landmark that isn't a building has its own `id` and spot, `at`. `foot` is the height of the ground it stands on, when that isn't the scan's. `also` lists map ids that `draw` covers, and `ways` the arches that people can walk through: [width, height, one end, the other end].
  */
-export async function build({ building, name, notes, parts = [], also = [], draw, ways, step, open, hollow, id, partly, at: place }, places, only) {
+export async function build({ building, name, notes, parts = [], also = [], draw, ways, step, open, hollow, id, partly, foot, at: place }, places, only) {
   const ids = [...new Set([...parts.flatMap(([, list]) => list), ...also])], all = [building, ...ids].filter((q) => shapes.has(q)).flatMap(outline).flat().concat(place ? [place] : []), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const mid = [(min(...xs) + max(...xs)) / 2, (min(...ys) + max(...ys)) / 2].map(Math.round), at = [CENTER[0] + mid[1] / METERS, CENTER[1] + mid[0] / EAST], half = Math.ceil(max(max(...xs) - mid[0], max(...ys) - mid[1])) + 25;
   const seen = await surveyed(at, half, flight(2023)), raw = seenFrom(seen, -mid[0], -mid[1]), groups = parts.map(([style, list]) => ({ style, list, plan: joined(list.map(outline)) }));
@@ -44,12 +48,13 @@ export async function build({ building, name, notes, parts = [], also = [], draw
     g.found = range(d, g.plan, scan, others, { ...STONE, ...g.style });
   }
   draw?.(d, scan, groups);
-  const zero = Math.round(scan.ground(...mid) * 10) / 10 || Math.round(min(...[0, 1, 2, 3].map((k) => scan.ground(mid[0] + 20 * cos((k * PI) / 2), mid[1] + 20 * Math.sin((k * PI) / 2)))) * 10) / 10;
+  // The map draws the city center as one level. So a college on a slope stands on its higher ground, and the lower side goes a little into the earth instead of floating.
+  const beside = groups.flatMap((g) => g.plan.flat()).flatMap(([x, y]) => [[x + 1.5, y], [x - 1.5, y], [x, y + 1.5], [x, y - 1.5]].map((p) => scan.ground(...p))).filter(Number.isFinite).sort((a, b) => a - b), zero = foot ?? Math.round((beside[floor(beside.length * 0.85)] ?? scan.ground(...mid)) * 10) / 10;
   d.lower(zero); for (const list of d.k.s.sets.values()) for (let i = 0; i < list.length; i += 3) { list[i] -= mid[0]; list[i + 2] += mid[1]; }
   if (!places) return { file: d.save(), mid, zero, step: [dx, dy], groups };
   const dir = mkdtempSync(join(tmpdir(), "oxford-")), path = join(dir, "model.glb"), spot = ([x, y]) => [CENTER[0] + y / METERS, CENTER[1] + x / EAST].map((v) => Math.round(v * 1e6) / 1e6);
   writeFileSync(path, d.save());
-  await addLandmark(places, path, { id, building, name, at, by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, National LIDAR Programme", replaces: ids.filter((q) => q !== building), notes, open, hollow, partly, ...(ways && { gates: ways.map(([width, height, ...ends]) => ({ width, height, ends: ends.map(spot) })) }) }, console.log);
+  await addLandmark(places, path, { id, building: building ?? id, name, at, by: "jasoncartwright", source: "https://environment.data.gov.uk/survey", license: "ODbL-1.0", credit: "Environment Agency, National LIDAR Programme", replaces: ids.filter((q) => q !== building), notes, open, hollow, partly, far, ...(ways && { gates: ways.map(([width, height, ...ends]) => ({ width, height, ends: ends.map(spot) })) }) }, console.log);
   rmSync(dir, { recursive: true });
 }
 /** Reads what to do from the command line and does it for each landmark in a list, or only for those that are named. */

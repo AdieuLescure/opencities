@@ -145,7 +145,7 @@ const LIST = {
       { u: [0.7, 12.7], v: [7.4, 10.7], h: [0, 6.4], ridge: 8.6, bays: 2, win: w, skip: "s", top: "battlements" }, { u: [-8.9, -5.8], v: [-10.7, -7.4], h: [0, 5.6], ridge: 6.8, along: "v", ends: { s: { w: 1.5, y: 0.1, h: 2.8, lights: 1 } }, skip: "n", top: "battlements" },
     ]).tower([-14.6, 4.4], { w: 6.6, z1: 21.4, corners: 0.9, lines: [8.6, 14.6], stages: [{ y: 15.6, h: 3.4, w: 1.4, lights: 2, kind: "bell" }, { y: 3, h: 3.4, w: 1.4, lights: 2, sides: [2] }] });
   } }),
-  barnabas: holy({ building: "w304699783", name: "St Barnabas Church", also: ["w304699783"], draw(d) {
+  barnabas: holy({ foot: 57.5, building: "w304699783", name: "St Barnabas Church", also: ["w304699783"], draw(d) {
     // A Romanesque church of cement over rubble with bands of brick, and a bell tower like those of Italy.
     const brick = "brick #a56a50", s = { wall: "stone #cbbfa6", trim: "stone #dcd2bc", dark: "stone #b0a48c", roof: M.slate, stripes: [[2.4, 0.25, brick], [4.4, 0.25, brick], [8, 0.25, brick], [11.6, 0.25, brick]] }, z = 57.5, w = { w: 1.2, y: 8.7, h: 2.4, lights: 1, rise: 0.6 };
     const c = church(d, { at: [-1154.7, 551.7], turn: 41, z }, s, [
@@ -155,7 +155,7 @@ const LIST = {
     ]), t = c.tower([10.8, -8.3], { w: 5.6, z1: 30.8, corners: 0.5, top: "parapet", lines: [12, 18, 24], stages: [{ y: 25.4, h: 3.4, w: 1.1, n: 3, lights: 1, kind: "bell", edge: 0.14, rise: 0.55 }, { y: 19.4, h: 2.8, w: 1, n: 2, lights: 1, kind: "bell", edge: 0.14, rise: 0.5 }, { y: 13.4, h: 2.4, w: 0.9, n: 1, lights: 1, rise: 0.45 }] });
     lathe(d, "tile #8d5b48", c.p([10.8, -8.3]), 4, [[3, z + 31.6], [0.05, z + 35]], c.turn()); void t;
   } }),
-  philipjames: holy({ building: "w42504649", name: "St Philip and St James Church", also: ["w42504649"], draw(d) {
+  philipjames: holy({ foot: 63.2, building: "w42504649", name: "St Philip and St James Church", also: ["w42504649"], draw(d) {
     const pink = "stone #b98d76", s = { ...stone, roof: "slate #80604f", stripes: [[3.2, 0.35, pink], [6.2, 0.35, pink], [9.4, 0.35, pink]] }, z = 63.2, w = { w: 1.5, y: 1.9, h: 2.9, lights: 2, rise: 1.2 }, spot = [8.5, -0.9];
     const c = church(d, { at: [-758.3, 1268.2], turn: 21, z }, s, [
       { u: [-18.9, 4.9], v: [-5, 3.3], h: [0, 12], ridge: 18, bays: 5, win: { w: 1.3, y: 7.8, h: 2.6, lights: 2, rise: 1 }, ends: { w: { w: 3.4, y: 4.6, h: 8, lights: 4 } }, skip: "e", top: "eaves", buttress: 0.5 },
