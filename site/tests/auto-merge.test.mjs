@@ -3,7 +3,7 @@ import test from "node:test";
 import { looksAfter, reasonFor, stopped } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
-const good = { draft: false, conflicts: false, knownAuthor: true, labels: [], touched: undefined, checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
+const good = { draft: false, conflicts: false, knownAuthor: true, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
 const why = (more) => reasonFor({ ...good, ...more });
 
 test("a small change to one place goes in by itself", () => assert.equal(why({}), null));
@@ -30,6 +30,10 @@ test("every check has to pass, and only GitHub's own count", () => {
   assert.match(why({ checks: [] }), /hasn't passed/);
   assert.match(why({ checks: good.checks.map((c) => (c.name === "tests" ? { ...c, result: "FAILURE" } : c)) }), /"tests"/);
   assert.match(why({ checks: good.checks.map((c) => ({ ...c, app: "somebody-else" })) }), /hasn't passed/);
+});
+test("Claude has to pass it too", () => {
+  assert.match(why({ review: "FAILURE" }), /found something/);
+  for (const review of [undefined, "PENDING", "ERROR"]) assert.match(why({ review }), /hasn't passed it/);
 });
 test("drafts, newcomers, held ones and ones that a person started wait", () => {
   assert.match(why({ draft: true }), /draft/);

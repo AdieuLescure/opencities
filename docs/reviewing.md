@@ -222,7 +222,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 **It goes in by itself** when all of this is true:
 
 - It changes only files in `buildings/`, `bridges/` and `businesses/`, `postboxes.json`, `SOURCES.md` or `LESSONS.md`, at most 40, in one place that is already live
-- All three checks passed on its newest version, and it joins `main` cleanly
+- All three checks and Claude's review passed on its newest version, and it joins `main` cleanly
 - The contributor has something merged already, and it isn't a draft
 - Nothing in it links to a closed map or site, has a phone number or an email address, or says that it is a private home
 - No reviewer has commented on it
@@ -235,6 +235,16 @@ William decided this on December 27, 2026: single buildings, and small features 
 - **When something is wrong,** revert the merge on `main`, add the label `taken-back`, and tell the contributor kindly what to change
 - **Two taken back among the last ten** stop the job, until somebody has improved the rules
 - **Thank everyone** with `npm run thank -- NUMBER`, as after every merge
+
+## Claude reads every pull request
+
+A job on GitHub lets Claude read each new version and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page.
+
+- **Small changes to one place** go live by themselves only when it passes
+- **For everything else it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
+- **It reads text only,** so it never replaces a look at the map
+- **To run it again,** open "Claude review" under Actions and type the number
+- **When it can't answer,** nothing breaks: the pull request waits for a person
 
 ## The fast lane for buildings
 
