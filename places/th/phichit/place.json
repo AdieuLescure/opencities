@@ -50,24 +50,24 @@
   "added": "2026-12-26",
   "view": {
     "at": [
-      16.42722,
-      100.34312
+      16.30284,
+      100.31572
     ],
-    "facing": 50,
-    "distance": 75,
+    "facing": 62,
+    "distance": 85,
     "rise": 0.3,
-    "lookUp": 6
+    "lookUp": 5
   },
   "walk": {
     "at": [
-      16.42722,
-      100.34298
+      16.30282,
+      100.31515
     ],
-    "facing": 95,
-    "rise": -0.05
+    "facing": 88,
+    "rise": -0.02
   },
   "landmarks": [
-    {"id":"n13686486804","name":"Phaya Chalawan Crocodile"},
+    {"id":"n13686486804","name":"Phaya Chalawan Crocodile","shape":[{"ends":[[16.42705,100.3431],[16.42737,100.3431]],"width":14,"low":0,"high":6}]},
     {"id":"n13703303308","name":"Wat Pho Prathap Chang","wikidata":"Q54398960","names":{"de":"Wat Pho Prathap Chang","th":"วัดโพธิ์ประทับช้าง"}},
     {"id":"n13688336316","name":"Wat Mahathat, Old Phichit"},
     {"id":"w236162747","name":"Bueng Si Fai Aquarium"},
