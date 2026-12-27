@@ -1300,6 +1300,9 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
  return {follow(x:number,z:number,contact:Solid[],facing:number,trees:Int16Array|null,plates:ReturnType<typeof platesOf>|null,shops:ReturnType<typeof shopsOf>|null){
   const rev = (plates?.revision() ?? 0) + (shops?.revision() ?? 0)
   mesh.visible=district>=0&&night.value<.3
-  if(mesh.visible&&(stamp!==rev||last!==contact||previous!==trees||Math.cos(look-facing)<.35||Math.hypot(x-x0,z-z0)>12)){last=contact;x0=x;z0=z;look=facing;previous=trees;rebuild(x,z,facing)}
+  if(mesh.visible&&(stamp!==rev||last!==contact||previous!==trees||Math.cos(look-facing)<.35||Math.hypot(x-x0,z-z0)>12)){last=contact;x0=x;z0=z;look=facing;previous=trees;stamp=rev
+    const signs = [...(plates?.up() ?? []).filter(p => !p.style.post), ...(shops?.up() ?? [])]
+    rebuild(x,z,facing,signs)
+  }
  },dispose(){mesh.removeFromParent();mesh.geometry.dispose();atlas.dispose();material.dispose()}}
 }
