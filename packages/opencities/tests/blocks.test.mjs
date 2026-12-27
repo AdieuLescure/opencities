@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { betweenStreets, grain, mergeHouses, outlineOf } from "../src/builder/blocks.mjs";
 import { area, inside } from "../src/builder/geo.mjs";
-import { buildScene } from "../src/builder/scene.mjs";
+import { ashore, buildScene } from "../src/builder/scene.mjs";
 import { deckGeometry } from "../src/engine/hills.ts";
 import { partGeometry } from "../src/engine/parts.ts";
 
@@ -56,11 +56,25 @@ test("houses that another map adds stay apart where there is room, and are joine
 
 test("a building keeps its number when the map is built again, so its walls don't change", () => {
   const house = (id, x, tags = {}) => ({ type: "way", id, tags: { building: "house", height: "8", ...tags }, geometry: [[0, 0], [0, 10], [10, 10], [10, 0], [0, 0]].map(([a, b]) => ({ lat: b / 111320, lon: (a + x) / 111320 })) });
-  const built = (buildings, numbers) => buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings, parts: [], ground: [] }, numbers }).scene, gable = { "roof:shape": "gabled" };
+  const built = (buildings, numbers) => buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings, parts: [], ground: [], numbers } }).scene, gable = { "roof:shape": "gabled" };
   const first = built([house(2, 40, gable), house(3, 80, gable)]), old = new Map(first.parts.map((p) => [p[9], p[8]]));
   const again = built([house(1, 0, gable), house(2, 40, gable), house(3, 80)], old), now = new Map(again.parts.map((p) => [p[9], p[8]]));
   assert.deepEqual([now.get("w2"), now.get("w3")], [old.get("w2"), old.get("w3")]);
   assert.equal(new Set(now.values()).size, 3);
   // A flat roof that someone recorded doesn't become a typical pitched one.
   assert.deepEqual([built([house(1, 0)]), built([house(1, 0, { "roof:shape": "flat" })])].map((s) => s.parts.length), [0, 1]);
+});
+
+test("a house from a city's own list keeps the roof that a laser measured, when there is room for every house", () => {
+  const ring = [[0.001, 0.001], [0.0012, 0.001], [0.0012, 0.0011], [0.001, 0.0011]], more = [{ ring, m: 8, official: { eaves: 5, rise: 3, shape: 1, across: 0 } }, { ring: ring.map(([x, y]) => [x + 0.001, y]), m: 6 }];
+  const { scene } = buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings: [], parts: [], ground: [] }, more, most: 100 });
+  assert.equal(scene.buildings.length, 1);
+  assert.equal(scene.parts.length, 1);
+  assert.equal(scene.parts[0][9], 0);
+});
+
+test("a river that runs on into the sea ends at the coast, and one that crosses a spit is cut on both sides", () => {
+  assert.deepEqual(ashore([0, 0, 10, 0, 20, 0], ([x]) => x < 13), [[0, 0, 10, 0, 13, 0]]);
+  assert.deepEqual(ashore([20, 0, 8, 0, 0, 0], ([x]) => x > 4 && x < 13), [[13, 0, 8, 0, 5, 0]]);
+  assert.deepEqual(ashore([0, 0, 5, 0], () => false), []);
 });

@@ -1,14 +1,25 @@
 # Jak współtworzyć projekt
 
-[English](../../CONTRIBUTING.md) | [简体中文](zh.md) | [Español](es.md) | [Français](fr.md) | [日本語](ja.md) | [Deutsch](de.md) | [Português (Brasil)](pt.md) | [Italiano](it.md) | [한국어](ko.md) | [हिन्दी](hi.md) | Polski | [Русский](ru.md) | [עברית](he.md) | [Suomi](fi.md) | [العربية](ar.md) | [Bahasa Indonesia](id.md) | [Türkçe](tr.md) | [Tiếng Việt](vi.md) | [नेपाली](ne.md)
+[English](../../CONTRIBUTING.md) | [简体中文](zh.md) | [Español](es.md) | [Français](fr.md) | [日本語](ja.md) | [Deutsch](de.md) | [Português (Brasil)](pt.md) | [Italiano](it.md) | [한국어](ko.md) | [हिन्दी](hi.md) | Polski | [Русский](ru.md) | [עברית](he.md) | [Suomi](fi.md) | [العربية](ar.md) | [Bahasa Indonesia](id.md) | [Türkçe](tr.md) | [Tiếng Việt](vi.md) | [नेपाली](ne.md) | [ไทย](th.md)
 
 Najłatwiej pozwolić, aby Twoja AI zajęła się przygotowaniem. Skopiuj polecenie z [opencities.dev](https://opencities.dev/pl) albo powiedz swojemu agentowi, aby przeczytał [AGENTS.md](../../AGENTS.md).
+
+## Nasze pięć zasad
+
+1. **Otwartość.** Nie dodawaj niczego nielegalnego ani prywatnego. Dodawaj tylko to, z czego każdy może korzystać: własną pracę albo źródła na otwartej licencji, z ich podaniem. Nigdy nie kopiuj z map Google, Apple ani innych zamkniętych map. Jeśli nie masz pewności co do praw, pomiń to.
+   - **[Nigdy nie pokazuj kraju](../../AGENTS.md#name-places-without-a-country)** na stronie: ani nazwy, kodu, flagi, ani granicy, tylko miasto i jego stan lub prowincję.
+2. **Szybkość.** Każde miejsce mieści się w naszych [limitach szybkości](../../README.md#keep-every-place-fast), także na telefonie. Nie musi być tak szybkie, jak to możliwe.
+3. **Wierność prawdziwemu miejscu.** Nie pokazuj niczego oczywiście fałszywego i nikogo celowo nie wprowadzaj w błąd. Drobne pomyłki nie szkodzą, bo można je później poprawić.
+4. **Prostota.** Można dodawać więcej, dopóki nie zapełnia to ekranu przyciskami, etykietami lub panelami i nie przytłacza ludzi.
+5. **Radość.** Gdy pierwsze cztery są spełnione, daj tyle radości, na ile pozwalają dostępne źródła: twórcom oraz graczom, którzy chcą po prostu cieszyć się miejscem, zwłaszcza gdy zwiedzają je jako awatar.
 
 ## Co dzieje się z pull requestem
 
 1. **Automatyczna kontrola** sprawdza format, położenie, rozmiar i źródła.
 2. **Człowiek** ogląda wynik w 3D.
 3. Po scaleniu zmiana trafia na opencities.dev, a Twoja nazwa użytkownika z GitHuba na stronę współtwórców.
+
+**Dziennie sprawdzamy od jednej osoby najwyżej 5 pull requestów z miastami, 5 z budynkami i 1 dotyczący całej aplikacji,** żeby każdy doczekał się swojej kolejki. Możesz otworzyć więcej, a reszta poczeka do następnego dnia. Całej aplikacji dotyczy zmiana w przeglądarce map, na stronie lub w innym kodzie, z którego korzystają wszystkie miasta, także gdy przychodzi razem z miastem.
 
 ## Dobre pomysły na początek
 
