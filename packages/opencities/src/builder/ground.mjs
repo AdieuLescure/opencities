@@ -219,6 +219,12 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20250712T112141_R037_T30UVF_20250712T145316"], { range: "1000,4000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2025", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Only around Exmoor. June 23, 2020 had no clouds, the fields were green and the heather was dark. In a dry August the fields are brown.
+  exmoor: {
+    country: "gb", area: [51.0, -3.9, 51.3, -3.4],
+    at: satellite(["S2B_MSIL2A_20200623T112119_R037_T30UVB_20200823T204415"], { range: "1,3000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2020", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
 };
 
 /** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. */
