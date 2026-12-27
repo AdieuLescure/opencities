@@ -131,14 +131,62 @@
       "license": "ODbL-1.0",
       "url": "https://wiki.openstreetmap.org/wiki/Surrey_Air_Survey",
       "used": "Photos of the ground and roof colors"
+    },
+    {
+      "name": "maldoteth",
+      "license": "MIT",
+      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/guildford_castle.py",
+      "used": "Shape of Guildford Castle"
     }
   ],
   "landmarks": [
-    {"id":"w25219142","name":"Guildford Cathedral","names":{"zh":"吉爾福德座堂","fr":"Cathédrale de Guildford","ja":"ギルフォード大聖堂","de":"Kathedrale von Guildford","pt":"Catedral de Guildford","it":"Cattedrale di Guildford","pl":"Katedra w Guildford","ru":"Гилфордский собор","fi":"Guildfordin katedraali","th":"มหาวิหารกิลด์ฟอร์ด"}},
-    {"id":"w35954768","name":"Guildford Castle","names":{"fr":"Château de Guildford","ja":"ギルフォード城","de":"Guildford Castle","pt":"Castelo de Guildford","pl":"Zamek Guildford","tr":"Guildford Kalesi"}},
-    {"id":"w56324472","name":"Yvonne Arnaud Theatre","names":{"zh":"伊馮·阿諾劇院"}},
-    {"id":"w25801519","name":"G Live","names":{}},
-    {"id":"w23216854","name":"Guildford Spectrum","names":{"fi":"Guildford Spectrum"}}
+    {
+      "id": "w25219142",
+      "name": "Guildford Cathedral",
+      "names": {
+        "zh": "吉爾福德座堂",
+        "fr": "Cathédrale de Guildford",
+        "ja": "ギルフォード大聖堂",
+        "de": "Kathedrale von Guildford",
+        "pt": "Catedral de Guildford",
+        "it": "Cattedrale di Guildford",
+        "pl": "Katedra w Guildford",
+        "ru": "Гилфордский собор",
+        "fi": "Guildfordin katedraali",
+        "th": "มหาวิหารกิลด์ฟอร์ด"
+      }
+    },
+    {
+      "id": "w35954768",
+      "name": "Guildford Castle",
+      "names": {
+        "fr": "Château de Guildford",
+        "ja": "ギルフォード城",
+        "de": "Guildford Castle",
+        "pt": "Castelo de Guildford",
+        "pl": "Zamek Guildford",
+        "tr": "Guildford Kalesi"
+      }
+    },
+    {
+      "id": "w56324472",
+      "name": "Yvonne Arnaud Theatre",
+      "names": {
+        "zh": "伊馮·阿諾劇院"
+      }
+    },
+    {
+      "id": "w25801519",
+      "name": "G Live",
+      "names": {}
+    },
+    {
+      "id": "w23216854",
+      "name": "Guildford Spectrum",
+      "names": {
+        "fi": "Guildford Spectrum"
+      }
+    }
   ],
   "view": {
     "at": [
