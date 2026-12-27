@@ -12,7 +12,7 @@ const cityAt = ([lat, lon]) => CITIES.find(({ box: [s, w, n, e] }) => lat > s &&
 export async function cityTrees(center, box, shapesOnly = false) {
   const trees = cityAt(center)?.trees;
   if (!trees || (shapesOnly && trees.positionsOnly)) return null;
-  return { list: await trees.read(box), source: trees.source, shapeSource: trees.shapeSource, whole: Boolean(trees.whole), measured: Boolean(trees.measured) };
+  return { list: await trees.read(box), source: trees.source, shapeSource: trees.shapeSource, whole: Boolean(trees.whole), neat: Boolean(trees.neat), treeless: trees.treeless ?? [], measured: Boolean(trees.measured) };
 }
 
 /** A survey that names trees already on the map, without planting new ones. */
