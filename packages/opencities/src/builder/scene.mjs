@@ -10,6 +10,8 @@ import { measuredPaths, pathsAlong } from "./records.mjs";
 import { roofedIn } from "./records.mjs";
 import { surfacePassages, typicalRoofIn } from "./records.mjs";
 import { countsFromSea } from "./records.mjs";
+import { lakeShoreIn } from "./records.mjs";
+import { roadSurveyIn } from "./records.mjs";
 import { meetSea } from "./shore.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
@@ -227,7 +229,7 @@ export function includeCompleted(map, ids) {
 export const treeHeight = (e) => Math.min(30, Math.max(3, number(e.tags.height) ?? 6 + 5 * roll(e.id, 2)));
 
 /** `canopy` says whether a spot is under a treetop in the aerial photo. Without one, trees fill the mapped woods evenly. */
-export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], dryTrees = false, neatTrees = false, treeless = [], measured = false, canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity }) {
+export function buildScene({ center, reach, kind, map, hills = null, bridges = [], models = [], planted = [], dryTrees = false, neatTrees = false, treeless = [], measured = false, canopy = null, leafy = false, most = mostFor(reach), beyond = null, fame = {}, home, towers = false, more = [], looked = [], treeline = Infinity, raised = null }) {
   const p = project(center), half = halfOf(reach), h = half * 2, far = reach * 2, known = knownBridges([...bridges, ...roadsOver(models)], p);
   const line = (g) => (g ?? []).filter(Boolean).map(p.to);
   // On a wide map people look from a few spots, given as [lat, lon], and not from the middle.
@@ -236,7 +238,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const holes = (e) => (e.type === "way" ? [] : join(e.members.filter((m) => m.type === "way" && m.role === "inner").map((m) => line(m.geometry)))).filter((c) => c.length > 3).map((c) => c.slice(0, -1));
   const idOf = (e) => e.type[0] + e.id;
 
-  const coasts = map.ground.filter((e) => e.tags?.natural === "coastline").map((e) => line(e.geometry)), land = landFrom(coasts, map.beyond ? h * BEYOND : h);
+  const coasts = map.ground.filter((e) => e.tags?.natural === "coastline").map((e) => line(e.geometry));
+  if (!coasts.length) coasts.push(...(lakeShoreIn(center)?.(map.ground, line) ?? []));
+  const land = landFrom(coasts, map.beyond ? h * BEYOND : h);
   // A mountain city by the sea. Past what the download holds of the coast, the heights alone say where the sea is.
   const craggy = Boolean(beyond), shores = beyond && map.beyond && land?.map((r) => [boxOf(r), insideOf(r)]);
   if (shores?.length) beyond = sinkSea(beyond, hills.low, (q) => (Math.max(...q.map(Math.abs)) > h * BEYOND ? null : shores.some(([b, on]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && on(q))));
@@ -487,7 +491,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
 
   // Every road's height, worked out from what it crosses.
   const up = groundFrom(hills);
-  const lines = [...models, ...pathsAlong(center, hills?.low)], twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, told: heightsAlong(lines, p) });
+  const lines = [...models, ...pathsAlong(center, hills?.low)], surveyedRoads = roadSurveyIn(center, p, hills?.low ?? 0);
+  const seen = raised ? Object.assign((x, y) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : raised(x, y)), { sure: true }) : undefined;
+  const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, told: heightsAlong(lines, p), seen, surveyed: surveyedRoads });
   toMiddle(solved.V, models, p);
   const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(lines, p) });
   // Paths come first in the list.
@@ -557,7 +563,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     return standing(all, { room: FOREST, closed, away: (q) => (eyes.length ? fromEyes(q) : Math.hypot(q[0], q[1]) / 2) });
   };
   // A list of every treetop leaves no room for typical trees, and treetops that hang over a roof don't grow through it.
-  if (measured) { const cells = new Map(), key = (x, y) => Math.floor(x / 100) * 1e5 + Math.floor(y / 100); for (const b of found) for (let x = Math.floor(b.box[0] / 100); x <= Math.floor(b.box[2] / 100); x++) for (let y = Math.floor(b.box[1] / 100); y <= Math.floor(b.box[3] / 100); y++) { const k = x * 1e5 + y; (cells.get(k) ?? cells.set(k, []).get(k)).push(b); } const open = ([x, y]) => !(cells.get(key(x, y)) ?? []).some((b) => x >= b.box[0] && x <= b.box[2] && y >= b.box[1] && y <= b.box[3] && inside([x, y], b.outer ?? b.ring)); mappedTrees.splice(0, mappedTrees.length, ...mappedTrees.filter(open)); }
+  if (measured) { const cells = new Map(), key = (x, y) => Math.floor(x / 100) * 1e5 + Math.floor(y / 100); for (const b of found) for (let x = Math.floor(b.box[0] / 100); x <= Math.floor(b.box[2] / 100); x++) for (let y = Math.floor(b.box[1] / 100); y <= Math.floor(b.box[3] / 100); y++) { const k = x * 1e5 + y; (cells.get(k) ?? cells.set(k, []).get(k)).push(b); } const open = ([x, y]) => !(cells.get(key(x, y)) ?? []).some((b) => x >= b.box[0] && x <= b.box[2] && y >= b.box[1] && y <= b.box[3] && inside([x, y], b.outer ?? b.ring)); const free = mappedTrees.filter(open); mappedTrees.length = 0; for (const t of free) mappedTrees.push(t); }
   let trees = (craggy && hills ? mappedTrees.filter((q) => !tooSteep(q, up)) : mappedTrees).slice(0, mostTreesIn(center) ?? (everyTree ? 90000 : measured ? 85000 : MAPPED));
   if (survey.length) trees = surveyed();
   for (const [x, y] of trees) taken.add(spot(x, y));
