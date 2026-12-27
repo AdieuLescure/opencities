@@ -108,7 +108,7 @@
     "recorded": 35611,
     "floors": 45,
     "guessed": 420,
-    "sections": 11247,
+    "sections": 11245,
     "bridges": 50,
     "trees": 84765,
     "mappedTrees": 58200
@@ -118,13 +118,28 @@
   "added": "2026-12-27",
   "view": {
     "at": [
-      53.23431,
-      -0.5372
+      53.2349,
+      -0.5402
     ],
-    "facing": 100,
-    "distance": 900,
-    "rise": 0.3
+    "facing": 99,
+    "distance": 310,
+    "rise": 0.32
   },
+  "walk": {
+    "at": [
+      53.23437,
+      -0.53895
+    ],
+    "facing": 97,
+    "rise": 0.05
+  },
+  "landmarks": [
+    {"id":"w747923968","name":"Lincoln Cathedral","names":{"zh":"林肯座堂","es":"Catedral de Lincoln","fr":"Cathédrale de Lincoln","ja":"リンカン大聖堂","de":"Kathedrale von Lincoln","pt":"Catedral de Lincoln","it":"Cattedrale di Lincoln","ko":"링컨 대성당","pl":"Katedra w Lincoln","ru":"Линкольнский собор","he":"קתדרלת לינקולן","fi":"Lincolnin tuomiokirkko","ar":"كاتدرائية لينكن","tr":"Lincoln Katedrali","th":"มหาวิหารลิงคอล์น"}},
+    {"id":"w343197023","name":"Lincoln Castle","wikidata":"Q727760","names":{"zh":"林肯城堡","es":"Castillo de Lincoln","fr":"Château de Lincoln","ja":"リンカン城","de":"Lincoln Castle","pt":"Castelo de Lincoln","it":"Castello di Lincoln","pl":"Zamek w Lincoln","ru":"Замок Линкольн","tr":"Lincoln Kalesi"}},
+    {"id":"w727871510","name":"High Bridge","wikidata":"Q3135362","names":{"zh":"高橋","es":"High Bridge","fr":"High Bridge"}},
+    {"id":"w395862180","name":"Newport Arch","names":{}},
+    {"id":"n4611884919","name":"IBCC Memorial Spire"}
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -166,38 +181,16 @@
       "used": "Positions and heights of trees"
     },
     {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
       "name": "Contains modified Copernicus Sentinel data 2026",
       "license": "Copernicus Sentinel data terms (free, full and open)",
       "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
       "used": "Aerial photos"
-    },
-    {
-      "name": "Environment Agency, National LIDAR Programme",
-      "license": "ODbL-1.0",
-      "url": "https://internationalbcc.co.uk/about-ibcc/the-spire/",
-      "used": "Shape of IBCC Memorial Spire"
-    }
-  ],
-  "landmarks": [
-    {
-      "id": "w747923968",
-      "name": "Lincoln Cathedral"
-    },
-    {
-      "id": "w343197023",
-      "name": "Lincoln Castle"
-    },
-    {
-      "id": "w727871510",
-      "name": "High Bridge"
-    },
-    {
-      "id": "w395862180",
-      "name": "Newport Arch"
-    },
-    {
-      "id": "n4611884919",
-      "name": "IBCC Memorial Spire"
     }
   ]
 }

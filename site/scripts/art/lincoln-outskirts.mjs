@@ -45,8 +45,8 @@ await draw("mill", 157, {
 
 // The memorial spire: two tall wedges of rusting steel with a gap that points at the cathedral, inside rings of low steel walls. It is newer than the laser scan and kept simple.
 await draw("spire", 8.6, {
-  building: "n4611884919", id: "lincoln-ibcc-spire", name: "IBCC Memorial Spire", at: [53.213925, -0.530968], source: "https://internationalbcc.co.uk/about-ibcc/the-spire/",
-  notes: "Drawn in site/scripts/art/lincoln-outskirts.mjs as a simple shape. The height, the width at the foot and the direction are from the memorial's own page, and the paved circle is from OpenStreetMap. The thickness of the wedges and the places of the low walls are estimated from open photos.",
+  building: "n4611884919", id: "lincoln-ibcc-spire", name: "IBCC Memorial Spire", at: [53.213925, -0.530968], source: "https://www.openstreetmap.org/copyright",
+  notes: "Drawn in site/scripts/art/lincoln-outskirts.mjs as a simple shape. The height, the width at the foot and the direction are from the memorial's own page, https://internationalbcc.co.uk/about-ibcc/the-spire/, and the paved circle is from OpenStreetMap. The thickness of the wedges and the places of the low walls are estimated from open photos.",
 }, (k) => {
   const { s } = k, STEEL = ["metal #7d4a30", "metal #8a5235"], TOP = 31.09, q = (m, ...p) => s.quad(m, ...p.map(([x, y, h]) => [x, h, -y]));
   // Each wedge is thick along the gap and thin outside, like a slice of a wing

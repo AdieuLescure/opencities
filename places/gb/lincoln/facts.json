@@ -9,7 +9,7 @@
 "w70405107":{"name":"Hilton House","year":"C18","use":"apartments"},
 "w70405110":{"name":"Bath House"},
 "w70406267":{"name":"Castle view Indian Cuisine","use":"house"},
-"w71746513":{"name":"St Peter at Gowt’s with St Andrew’s","use":"church","wikidata":"Q7591464"},
+"w71746513":{"name":"St Peter at Gowts","use":"church","wikidata":"Q7591464"},
 "w71746515":{"name":"Unitarian Chapel","use":"church","wikidata":"Q26668109"},
 "w71746522":{"name":"Kine","height":8.6,"use":"pub"},
 "w71746523":{"name":"Serenity Financial Planning","use":"financial"},
@@ -606,7 +606,7 @@
 "w724789495":{"name":"King & Co.","height":9.9,"use":"estate_agent"},
 "w725195133":{"name":"Lincoln Central Library","use":"library","website":"https://www.better.org.uk/library/lincolnshire/lincoln-central-library","wikidata":"Q26668057"},
 "w725196095":{"name":"Broadgate Dental Laboratory","use":"dentist"},
-"w725200251":{"name":"St Swithins","year":"1869","use":"church","wikidata":"Q7591804"},
+"w725200251":{"name":"St Swithin's Church","year":"1869","use":"church","wikidata":"Q7591804"},
 "w725678477":{"name":"Lady Rose's Edwardian Tea Room","use":"cafe"},
 "w725678479":{"name":"Hidden Hearing"},
 "w725681081":{"name":"Vestry Hall Coffee","use":"cafe"},
@@ -966,7 +966,7 @@
 "r21017712":{"name":"Hayes Wharf","height":12,"use":"residential"},
 "r21017713":{"name":"Roman Wharf Care Home","use":"residential","website":"https://romanwharfcarehome.net/"},
 "w343197023":{"name":"Lincoln Castle"},
-"w727871510":{"name":"High Bridge"},
 "w516609983":{"name":"Ellis' Mill"},
+"w727871510":{"name":"High Bridge"},
 "n4611884919":{"name":"IBCC Memorial Spire"}
 }

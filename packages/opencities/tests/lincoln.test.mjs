@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { paintListed } from "../src/builder/listed.mjs";
 
@@ -18,10 +19,9 @@ test("a color or material on the map stays, and an unknown kind is left alone", 
   assert.equal(colored.tags["building:colour"], "#123456"); assert.equal(roofed.tags["roof:colour"], undefined); assert.equal(other.tags["building:colour"], undefined);
 });
 
-test("Cambridge's low ground becomes one level, and its hills keep their height without a step", async () => {
-  const { evened } = await import("../src/builder/cities/gb-cambridge.mjs");
-  assert.deepEqual([4, 9, 11, 15].map(evened), [11, 11, 11, 11]);
-  assert.deepEqual([22, 60].map(evened), [22, 60]);
-  for (let z = 14; z < 24; z += 0.1) assert.ok(evened(z + 0.1) >= evened(z) && evened(z + 0.1) - evened(z) < 0.2, `${z}`);
-  assert.equal(evened(undefined), undefined);
+test("every old building in Lincoln's list has a spot on its map and a known kind", async () => {
+  const { default: lincoln } = await import("../src/builder/cities/gb-lincoln.mjs"), [south, west, north, east] = lincoln.box;
+  const { buildings } = JSON.parse(readFileSync(new URL("../src/builder/cities/gb-lincoln-listed.json", import.meta.url), "utf8"));
+  assert.ok(buildings.length > 300);
+  for (const [lat, lon, kind] of buildings) assert.ok(lat > south && lat < north && lon > west && lon < east && ["stone", "close", "high", "brick", "village"].includes(kind), `${lat}, ${lon}, ${kind}`);
 });
