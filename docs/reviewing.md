@@ -280,6 +280,30 @@ Use the commit that the report names, and run the review again if the pull reque
 
 **One landmark's 3D model counts as a building** when the pull request changes only that landmark: its files in `models/` and `near/`, its own lines in `scene.json`, `facts.json` and `place.json`, and its license notice in `SOURCES.md`. `npm run review -- buildings` doesn't take these yet, so do the same by hand: merge the newest `main` in a worktree, run `npm run check -- places/sg/singapore` and `npm test`, compare `scene.json` with `main` to see that only that landmark's blocks left, and take the two pictures. Lau Pa Sat (#86) was the first.
 
+## The inside of a building
+
+An inside is reviewed like the outside, under the [six principles](#our-six-principles). Give each one its own review, not the fast lane. `npm run review -- 31` lists the `.glb` model as a file that can run, because it isn't one of the data files it knows. `npm run check` reads it, so read the rest and go on with `--read`. [docs/interiors.md](interiors.md) has the rules for contributors.
+
+**Law, privacy and politics.** If one of these fails, don't merge.
+
+- [ ] Open the `public` page. It says that anyone may visit this room, and it is the building's own page or an official one
+- [ ] Not a home, hotel room, staff or service area, police station, prison, embassy or military building
+- [ ] Nothing shows security: guard posts, cameras, safes, secure rooms or escape routes
+- [ ] No flags, national emblems, party symbols, slogans, portraits of leaders or country names
+- [ ] No art that may still be protected, and no logos, ads or people's names
+- [ ] Every source may be used, has its credit in `SOURCES.md`, and the model has an open `license`. Plans marked private or confidential are never used
+- [ ] No pictures were copied or traced from Google, Apple, Bing, Yelp or Tripadvisor
+
+**Speed.** `npm run check` holds each inside to 2 MB, 60,000 triangles and 4 lights at one time of day, with no pictures. Never raise a limit to let one in. It loads only when someone goes in, so a pull request with only insides needs no speed test.
+
+**Walk in,** on a computer, and on a phone if you can:
+
+- [ ] **Go inside** shows at the real door, the room appears within a few seconds, and walking stays smooth
+- [ ] Walls and columns stop people, all three views work, day and night, and **Go outside** brings them back to the door
+- [ ] It looks like the real room, with nothing plainly wrong
+
+**Ask William** when the building's ownership, history or use is disputed or politically sensitive, when a place of worship or memorial may not welcome this, or when you aren't sure about a right or a source.
+
 ## Do each thing once
 
 Don't repeat what the command already did:
