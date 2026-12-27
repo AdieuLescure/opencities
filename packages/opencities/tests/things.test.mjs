@@ -49,7 +49,7 @@ test("a bus stops people at its own sides, ends and roof, even on a long step", 
   things.drive([bus], { x: 0, y: 1, z: 0 });
   const back = { x: 9, y: 3, z: 0 }, side = { x: 15, y: 1, z: 1.5 };
   assert.ok(things.push(back, 0.35, 1.8) && things.push(side, 0.35, 1.8));
-  assert.ok(Math.abs(back.x - 8.75) < 1e-6 && Math.abs(side.z - 1.65) < 1e-6);
+  assert.ok(Math.abs(back.x - 8.75) < 1e-6 && Math.abs(side.z - 1.625) < 1e-6);
   assert.equal(things.push({ x: 15, y: 4.6, z: 0 }, 0.35, 1.8), false);
   things.drive([{ ...bus, ...KINDS[2] }]);
   assert.equal(things.push({ x: 15, y: 1, z: 1.3 }, 0.35, 1.8), false);

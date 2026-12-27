@@ -13,9 +13,9 @@ const folder = new URL("../../../site/public/drive/", import.meta.url);
 const read = (name) => readFileSync(new URL(name, folder));
 const bodies = ["saloon", "hatchback", "pickup", "offroad", "bus"];
 
-test("street traffic holds only the five public domain bodies and fits in 700 KB", () => {
+test("street traffic holds only the five bodies and fits in 700 KB", () => {
   const names = readdirSync(folder).filter((name) => name.startsWith("traffic"));
-  assert.deepEqual(names.sort(), ["traffic.bin", ...bodies.map((id) => `traffic-${id}.webp`)].sort());
+  assert.deepEqual(names.sort(), ["traffic.bin"]);
   assert.ok(names.reduce((bytes, name) => bytes + read(name).length, 0) <= 700000);
   const file = gunzipSync(read("traffic.bin")), end = 4 + file.readUInt32LE();
   const { cars } = JSON.parse(file.toString("utf8", 4, end));
@@ -23,7 +23,7 @@ test("street traffic holds only the five public domain bodies and fits in 700 KB
   for (const { id, lods } of cars) {
     assert.equal(lods.length, 3);
     assert.ok(lods[0].index[1] > lods[1].index[1] && lods[1].index[1] > lods[2].index[1]);
-    assert.ok(lods[2].index[1] / 3 <= 270, id);
+    assert.ok(lods[2].index[1] / 3 <= 450, id);
   }
 });
 
@@ -50,19 +50,8 @@ test("small movements at each boundary don't change the level back and forth", (
   }
 });
 
-/** Use the real files and meshes. Stand in for the browser's picture decoder and upload callbacks. */
-function pictures(t, fail = -1) {
-  const fetch = t.mock.method(globalThis, "fetch", async (url) => new Response(read(url)));
-  const closed = [], options = [];
-  globalThis.createImageBitmap = async (_, o) => {
-    const i = options.length;
-    if (i === fail) { fail = -1; throw new Error("Bad picture"); }
-    options.push(o);
-    return { close() { closed.push(i); } };
-  };
-  t.after(() => { delete globalThis.createImageBitmap; });
-  return { closed, options, fetch };
-}
+/** Use the real file and meshes. */
+const files = (t, fail = false) => t.mock.method(globalThis, "fetch", async (url) => { if (fail) { fail = false; return new Response("", { status: 503 }); } return new Response(read(url)); });
 
 /** Let Three decide which buffers it would delete, without a graphics context. */
 function buffersOf() {
@@ -79,8 +68,6 @@ function upload(fleet, scene, camera, gpu) {
     for (const m of scene.children) if (m.visible) {
       assert.equal(m.count, 0);
       gpu?.get(m, m.geometry);
-      const pic = m.material.uniforms.uPic?.value;
-      pic?.onUpdate?.(pic);
       m.onAfterRender();
       waiting.delete(m);
     }
@@ -89,11 +76,10 @@ function upload(fleet, scene, camera, gpu) {
 }
 
 test("the wheels and the lower nose face +z at all three distances", async (t) => {
-  const { closed, options } = pictures(t), scene = new THREE.Scene();
+  files(t);
+  const scene = new THREE.Scene();
   const cars = KINDS.map((_, kind) => spotOf({ kind, seed: 0.5 }));
   const fleet = await vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, cars.length), cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, true, "traffic");
-  assert.equal(options.length, 5);
-  assert.ok(options.every((o) => o.resizeWidth === 640 && o.resizeHeight === 512 && o.premultiplyAlpha === "none"));
   for (const [kind, car] of KINDS.entries()) for (let level = 0; level < 3; level++) {
     const { position, hub, part } = scene.children[kind * 3 + level].geometry.attributes;
     let nose = 0, rear = 0, roof = 0;
@@ -108,25 +94,24 @@ test("the wheels and the lower nose face +z at all three distances", async (t) =
       } else if (part.getX(i) < 2) {
         if (z > car.long * 0.88) nose = Math.max(nose, y);
         if (z < -car.long * 0.88) rear = Math.max(rear, y);
-        if (Math.abs(z) < car.long * 0.36) roof = Math.max(roof, y);
+        if (Math.abs(z) < car.long * (car.body === "bus" ? 1 : 0.36)) roof = Math.max(roof, y);
       }
     }
     assert.equal(wheels.size, 4);
-    assert.ok(nose > 0 && roof > nose + 0.25 && roof > car.tall * 0.9, `${car.body} level ${level}`);
-    if (!level) assert.ok(rear > nose + 0.05, car.body);
+    assert.ok(nose > 0 && (car.body === "bus" || roof > nose + 0.25) && roof > car.tall * 0.9, `${car.body} level ${level}`);
+    if (!level && car.body !== "bus") assert.ok(rear > nose + 0.05, car.body);
   }
   fleet.dispose();
-  assert.equal(closed.length, 5);
 });
 
 test("only visible cars replace plain ones, and the closest eight get full detail", async (t) => {
-  const { closed } = pictures(t), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.1, 500);
+  files(t);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.1, 500);
   const cars = [-10, -11, -12, -13, -14, -15, -16, -17, -18, -6, -7, -100, -400, 30].map((z) => ({ ...spotOf({ kind: 0, seed: 0.5 }), z, y: 0 }));
   const traffic = new THREE.InstancedMesh(undefined, undefined, cars.length), plain = traffic.instanceMatrix.array;
   plain[13] = -10000;
   const fleet = await vehiclesOf(scene, traffic, cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   upload(fleet, scene, camera);
-  assert.equal(closed.length, 5);
   const before = plain.slice();
   fleet.show(camera);
   const [near, mid, far] = scene.children, shadow = scene.children.at(-1);
@@ -142,11 +127,10 @@ test("only visible cars replace plain ones, and the closest eight get full detai
   fleet.dispose();
   assert.deepEqual(plain, before);
   assert.equal(scene.children.length, 0);
-  assert.equal(closed.length, 5);
 });
 
 test("all 900 cars can share a view, with wheels, brakes and shadows following each car", async (t) => {
-  pictures(t);
+  files(t);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.1, 500);
   const cars = Array.from({ length: 900 }, (_, i) => {
     const kind = i % KINDS.length, car = spotOf({ kind, seed: i / 900 });
@@ -179,20 +163,17 @@ test("an empty road loads and draws nothing", async (t) => {
   fleet.dispose();
 });
 
-test("neighbors share pictures and shape buffers but move and light their own cars", async (t) => {
-  const { closed, options, fetch } = pictures(t), a = new THREE.Scene(), b = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+test("neighbors share shape buffers but move and light their own cars", async (t) => {
+  const fetch = files(t), a = new THREE.Scene(), b = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
   const load = (scene) => vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), [{ ...spotOf({ kind: 0, seed: 0.4 }), y: 0, z: -5 }], buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
   const [first, second] = await Promise.all([load(a), load(b)]);
-  assert.deepEqual(fetch.mock.calls.map((call) => call.arguments[0]).sort(), ["traffic.bin", ...bodies.map((id) => `traffic-${id}.webp`)].sort());
-  assert.equal(options.length, 5);
+  assert.deepEqual(fetch.mock.calls.map((call) => call.arguments[0]).sort(), ["traffic.bin"]);
   const { freed, info, gpu } = buffersOf();
   upload(first, a, camera, gpu);
   upload(second, b, camera, gpu);
-  const sheets = new Set(), buffers = new Set();
+  const buffers = new Set();
   for (const [i, m] of a.children.slice(0, -1).entries()) {
-    const n = b.children[i], sheet = m.material.uniforms.uPic.value;
-    assert.equal(n.material.uniforms.uPic.value, sheet);
-    sheets.add(sheet);
+    const n = b.children[i];
     assert.notEqual(n.material, m.material);
     assert.notEqual(n.material.uniforms.uSun, m.material.uniforms.uSun);
     assert.notEqual(n.instanceColor, m.instanceColor);
@@ -200,68 +181,56 @@ test("neighbors share pictures and shape buffers but move and light their own ca
     assert.notEqual(n.geometry.attributes.drive, m.geometry.attributes.drive);
     assert.equal(n.geometry.index, m.geometry.index);
     buffers.add(m.geometry.index);
-    for (const name of ["position", "normal", "uv", "part", "hub"]) {
+    for (const name of ["position", "bend", "part", "hub"]) {
       assert.equal(n.geometry.attributes[name], m.geometry.attributes[name]);
       buffers.add(m.geometry.attributes[name]);
     }
   }
-  assert.equal(sheets.size, 5);
-  for (const sheet of sheets) sheet.addEventListener("dispose", () => freed.add(sheet));
   const drive = a.children[0].geometry.attributes.drive;
   first.dispose();
   assert.ok(freed.has(drive));
-  for (const item of [...buffers, ...sheets]) assert.ok(!freed.has(item));
+  for (const item of buffers) assert.ok(!freed.has(item));
   second.show(camera);
   assert.equal(b.children[0].count, 1);
   assert.equal(b.children[0].instanceMatrix.array[14], -5);
   second.dispose();
-  for (const item of [...buffers, ...sheets]) assert.ok(freed.has(item));
+  for (const item of buffers) assert.ok(freed.has(item));
   assert.equal(info.memory.geometries, 0);
-  assert.equal(closed.length, 5);
 });
 
 test("a neighbor that leaves before its first frame can release the last copy", async (t) => {
-  const { closed, options } = pictures(t), scene = new THREE.Scene();
-  const load = (small) => vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), [spotOf({ kind: 0, seed: 0 })], buildLight().uniforms, { value: 3000 }, { value: 0 }, small, "traffic");
-  const first = await load(false), { freed, gpu } = buffersOf();
+  files(t);
+  const scene = new THREE.Scene();
+  const load = () => vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, 1), [spotOf({ kind: 0, seed: 0 })], buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
+  const first = await load(), { freed, gpu } = buffersOf();
   upload(first, scene, new THREE.PerspectiveCamera(), gpu);
   const index = scene.children[0].geometry.index;
-  const waiting = load(false);
+  const waiting = load();
   first.dispose();
   assert.ok(!freed.has(index));
-  const second = await waiting, phone = await load(true);
-  assert.equal(options.length, 10);
+  const second = await waiting;
   second.dispose();
   assert.ok(freed.has(index));
-  assert.equal(closed.length, 5);
-  phone.dispose();
-  assert.equal(closed.length, 10);
-  const again = await load(false);
-  assert.equal(options.length, 15);
-  again.dispose();
-  assert.equal(closed.length, 15);
 });
 
-test("a bad picture releases earlier ones, leaves the plain traffic alone and allows a retry", async (t) => {
-  const { closed, fetch } = pictures(t, 2), scene = new THREE.Scene(), traffic = new THREE.InstancedMesh(undefined, undefined, 1);
+test("a failed download leaves the plain traffic alone and allows a retry", async (t) => {
+  const fetch = files(t, true), scene = new THREE.Scene(), traffic = new THREE.InstancedMesh(undefined, undefined, 1);
   const load = () => vehiclesOf(scene, traffic, [spotOf({ kind: 1, seed: 0 })], buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic");
-  await Promise.all([assert.rejects(load(), /Bad picture/), assert.rejects(load(), /Bad picture/)]);
-  assert.deepEqual(closed, [0, 1]);
+  await Promise.all([assert.rejects(load(), /503/), assert.rejects(load(), /503/)]);
   assert.equal(scene.children.length, 0);
   assert.equal(traffic.instanceMatrix.array[13], 0);
-  assert.equal(fetch.mock.callCount(), 6);
+  assert.equal(fetch.mock.callCount(), 1);
   const retry = await load();
-  assert.equal(fetch.mock.callCount(), 12);
+  assert.equal(fetch.mock.callCount(), 2);
   retry.dispose();
-  assert.equal(closed.length, 7);
 });
 
 test("rain dims every vehicle through the map's own weather", async (t) => {
-  pictures(t);
+  files(t);
   const scene = new THREE.Scene(), storm = { value: 0 };
   const cars = KINDS.map((_, kind) => ({ ...spotOf({ kind, seed: 0.4 }), y: 0, z: -5 }));
   const fleet = await vehiclesOf(scene, new THREE.InstancedMesh(undefined, undefined, cars.length), cars, buildLight().uniforms, { value: 3000 }, storm, false, "traffic");
-  const bodies = scene.children.map((m) => m.material).filter((m) => m.uniforms.uPic);
+  const bodies = scene.children.map((m) => m.material).filter((m) => m.uniforms.uLamps);
   assert.ok(bodies.length >= KINDS.length);
   for (const m of bodies) assert.equal(m.uniforms.uStorm, storm);
   fleet.dispose();

@@ -1,4 +1,4 @@
-// Vehicles by Open Robotics (CC BY 3.0), prepared by Danno Mayer's Jetpack City (MIT). See DATA-LICENSE.md.
+// Traffic beside someone who roams. site/scripts/art/traffic.mjs makes the shapes, which are original designs.
 import * as THREE from "three";
 import { KINDS, type Kind } from "../fleet-kinds.ts";
 import type { VehicleSpot } from "../lanes.ts";
@@ -7,23 +7,10 @@ import { fog } from "../shaders.ts";
 
 type Light = ReturnType<typeof buildLight>["uniforms"];
 type Piece = [start: number, count: number];
-type Shape = { pos: Piece; nor: Piece; uv: Piece; part: Piece; hub: Piece; index: Piece };
+type Shape = { pos: Piece; nor: Piece; part: Piece; hub: Piece; index: Piece };
 type Body = { id: Kind["body"]; long: number; lods: Shape[] };
 
 const paints = ["#efefeb", "#f7f7f4", "#e2e4e6", "#28292d", "#323439", "#595b60", "#74787e", "#989ca1", "#b9bcc1", "#ced0cf", "#364e70", "#96332e", "#35584a"].map((c) => new THREE.Color(c));
-/** Bounds of the head lamps on each sheet, to keep the grille from lighting up. */
-const lenses: Record<Kind["body"], THREE.Vector4> = {
-  saloon: new THREE.Vector4(274, 818, 367, 932), hatchback: new THREE.Vector4(264, 852, 401, 982),
-  pickup: new THREE.Vector4(927, 733, 1003, 825), offroad: new THREE.Vector4(870, 482, 951, 565),
-  bus: new THREE.Vector4(551, 562, 617, 584),
-};
-/** The far shapes lose the lenses. Keep their centers, front then back. */
-const lamps: Record<Kind["body"], THREE.Vector4> = {
-  saloon: new THREE.Vector4(0.64, 0.75, 0.79, 0.96), hatchback: new THREE.Vector4(0.67, 0.76, 0.71, 1.09),
-  pickup: new THREE.Vector4(0.81, 0.95, 0.92, 1.05), offroad: new THREE.Vector4(0.69, 1.16, 0.9, 1.21),
-  bus: new THREE.Vector4(0.94, 1, 1.07, 1.38),
-};
-
 /** The same seed also picks the kind, so use a different part of it. */
 export function paintOf(kind: number, seed: number) {
   const pick = (seed * 613) % 1;
@@ -38,18 +25,18 @@ export function levelOf(distance: number, last: number, small: boolean) {
 }
 
 const vertex = /* glsl */ `
-  attribute float part; attribute vec2 hub; attribute vec3 drive;
+  attribute float part; attribute vec2 hub; attribute vec3 drive; attribute vec4 bend;
   uniform vec3 uSize;
-  varying vec3 vColor, vOut, vRay, vAt; varying vec2 vPic; varying float vPart, vBrake, vDist;
+  varying vec3 vColor, vOut, vRay, vAt; varying float vPart, vBrake, vDist, vOpen;
   void main() {
-    vec3 p = position / 4000.0, n = normal;
-    if (part == 2.0 || part == 3.0) {
+    vec3 p = position / 4000.0, n = bend.xyz;
+    if (hub.x > 0.0) {
       vec2 center = hub / 4000.0;
       mat2 turn = mat2(drive.x, drive.y, -drive.y, drive.x);
       p.yz = center + turn * (p.yz - center);
       n.yz = turn * n.yz;
     }
-    vAt = p; vPart = part; vPic = uv; vColor = instanceColor; vBrake = drive.z;
+    vAt = p; vPart = part; vOpen = bend.w / 2047.0; vColor = instanceColor; vBrake = drive.z;
     vOut = normalize(mat3(instanceMatrix) * (n / uSize));
     vec4 world = modelMatrix * instanceMatrix * vec4(p * uSize, 1.0);
     vRay = world.xyz - cameraPosition;
@@ -59,46 +46,41 @@ const vertex = /* glsl */ `
 
 const fragment = /* glsl */ `
   ${fog}
-  uniform vec3 uSky, uMid; uniform sampler2D uPic; uniform float uHalf, uStorm; uniform vec4 uLens, uLamps;
-  varying vec3 vColor, vOut, vRay, vAt; varying vec2 vPic; varying float vPart, vBrake, vDist;
+  uniform vec3 uSky, uMid; uniform float uHalf, uStorm; uniform vec4 uLamps;
+  varying vec3 vColor, vOut, vRay, vAt; varying float vPart, vBrake, vDist, vOpen;
   void main() {
     vec3 n = normalize(vOut);
-    vec3 light = uShade * (0.68 + 0.12 * n.y) + uBeam * (0.45 * max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75));
-    vec4 t = texture2D(uPic, vPic);
-    vec3 c;
-    if (vPart < 1.5) {
-      // Alpha names the surface. Even the darkest glass is solid.
-      float paint = smoothstep(0.53, 0.78, t.a);
-      float pane = vPart > 0.5 ? 1.0 : 1.0 - smoothstep(0.12, 0.41, t.a);
-      c = mix(t.rgb * mix(vec3(1.0), vColor, paint), vec3(0.016, 0.024, 0.036), pane) * light;
-      float away = length(vRay);
-      vec3 ray = vRay / max(away, 0.001), r = reflect(ray, n);
-      // The same gray as the sky itself in rain.
-      vec3 sky = mix(uHorizon, mix(uMid, uHorizon * 0.88, uStorm), smoothstep(0.0, 0.34, r.y));
-      sky = mix(sky, mix(uSky, uHorizon * 0.68, uStorm), smoothstep(0.34, 0.94, r.y));
-      vec3 street = vec3(0.20, 0.19, 0.18) * uGround;
-      vec3 reflection = mix(street, sky, smoothstep(-0.12, 0.16, r.y));
-      float edge = pow(1.0 - clamp(-dot(ray, n), 0.0, 1.0), 4.0);
-      float gloss = paint * (0.055 + 0.32 * edge) + pane * (0.14 + 0.62 * edge);
-      c = mix(c, reflection, gloss) + uBeam * (paint + pane) * 0.55 * pow(max(dot(r, uSun), 0.0), 250.0) * (1.0 - uStorm);
-      // Only the fixed red and clear lenses near the bumpers, never the paint.
-      if (abs(vAt.z) > uHalf - 0.85 && abs(vAt.x) > 0.44 && vAt.y > 0.48 && vAt.y < 1.65) {
-        float lens = (1.0 - paint) * (1.0 - pane);
-        vec2 offset = (vec2(abs(vAt.x), vAt.y) - (vAt.z > 0.0 ? uLamps.xy : uLamps.zw)) / vec2(0.20, 0.13);
-        float spot = 1.0 - smoothstep(0.18, 1.0, dot(offset, offset)), far = smoothstep(42.0, 78.0, away);
-        if (vAt.z < 0.0) {
-          float red = smoothstep(0.055, 0.25, t.r - 2.0 * max(t.g, t.b));
-          c += vec3(1.0, 0.036, 0.012) * mix(red * lens, spot, far) * (0.05 + 0.43 * uNight + 0.85 * vBrake);
-        } else {
-          vec2 p = vPic * vec2(1280.0, 1024.0);
-          float white = all(greaterThan(p, uLens.xy)) && all(lessThan(p, uLens.zw)) ? smoothstep(0.07, 0.42, min(t.r, min(t.g, t.b))) : 0.0;
-          c += vec3(1.0, 0.94, 0.80) * mix(white * lens, spot, far) * (0.08 + 1.3 * uNight);
-        }
-      }
-    } else if (vPart < 2.5) c = vec3(0.022) * light;
-    else if (vPart < 3.5) c = t.rgb * light * 1.12;
-    else if (vPart < 4.5) c = vec3(0.80, 0.81, 0.77) * light;
-    else c = vec3(0.012) * light;
+    float sun = max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75), part = floor(vPart + 0.5);
+    // Creases and wheel arches are darker, as measured when the shapes were made.
+    vec3 light = (uShade * (0.68 + 0.12 * n.y) + uBeam * 0.45 * sun) * vOpen;
+    vec3 c = vec3(0.022), lit = vec3(0.0);
+    float gloss = 0.02, rise = 0.1, spark = 0.0;
+    float away = length(vRay), front = step(0.0, vAt.z);
+    if (part == 0.0) { c = vColor; gloss = 0.055; rise = 0.45; spark = 1.0; }
+    else if (part == 1.0) { c = vec3(0.016, 0.024, 0.036); gloss = 0.14; rise = 0.62; spark = 1.0; }
+    else if (part == 2.0) { gloss = 0.0; rise = 0.03; }
+    else if (part == 3.0) { c = vec3(0.40, 0.41, 0.43); gloss = 0.10; rise = 0.3; spark = 0.3; }
+    else if (part == 4.0) { c = vec3(0.80, 0.81, 0.77); gloss = 0.0; }
+    else if (part == 6.0) { c = vec3(0.34, 0.35, 0.37); gloss = 0.45; rise = 0.4; spark = 0.6; }
+    else if (part == 7.0) { c = vec3(0.78, 0.80, 0.83); gloss = 0.10; rise = 0.5; spark = 1.0; lit = vec3(1.0, 0.94, 0.80) * front * (0.08 + 1.3 * uNight); }
+    else if (part == 8.0) { c = vec3(0.30, 0.007, 0.009); gloss = 0.06; rise = 0.5; spark = 1.0; lit = vec3(1.0, 0.036, 0.012) * (0.03 + 0.43 * uNight + 0.85 * vBrake); }
+    else if (part == 9.0) { c = vec3(0.62, 0.19, 0.02); gloss = 0.06; rise = 0.5; spark = 1.0; }
+    else if (part == 10.0) { c = vec3(0.045, 0.048, 0.054); gloss = 0.08; rise = 0.5; spark = 1.0; }
+    else if (part == 11.0) { c = vec3(0.006); gloss = 0.0; rise = 0.0; }
+    c *= light;
+    vec3 ray = vRay / max(away, 0.001), r = reflect(ray, n);
+    // The same gray as the sky itself in rain.
+    vec3 sky = mix(uHorizon, mix(uMid, uHorizon * 0.88, uStorm), smoothstep(0.0, 0.34, r.y));
+    sky = mix(sky, mix(uSky, uHorizon * 0.68, uStorm), smoothstep(0.34, 0.94, r.y));
+    vec3 street = vec3(0.20, 0.19, 0.18) * uGround;
+    vec3 reflection = mix(street, sky, smoothstep(-0.12, 0.16, r.y)) * mix(0.35, 1.0, vOpen);
+    c = mix(c, reflection, gloss + rise * pow(1.0 - clamp(-dot(ray, n), 0.0, 1.0), 4.0));
+    c += uBeam * spark * vOpen * 0.55 * pow(max(dot(r, uSun), 0.0), 250.0) * (1.0 - uStorm);
+    // From far away a lamp is smaller than a pixel, so let it spread.
+    vec2 offset = (vec2(abs(vAt.x), vAt.y) - mix(uLamps.zw, uLamps.xy, front)) / vec2(0.20, 0.13);
+    float spot = (1.0 - smoothstep(0.18, 1.0, dot(offset, offset))) * step(uHalf - 0.85, abs(vAt.z));
+    vec3 glow = front > 0.5 ? vec3(1.0, 0.94, 0.80) * (0.08 + 1.3 * uNight) : vec3(1.0, 0.036, 0.012) * (0.05 + 0.43 * uNight + 0.85 * vBrake);
+    c += mix(lit, glow * spot, smoothstep(42.0, 78.0, away));
     gl_FragColor = vec4(haze(c, vDist), 1.0);
   }`;
 
@@ -140,7 +122,7 @@ async function fetchFile(url: string) {
 }
 
 /** The arrays are ready for the graphics chip, still in the units of the file. */
-async function shapesOf(url: string, small: boolean) {
+async function shapesOf(url: string) {
   const r = await fetchFile(`${url}.bin`);
   const file = await new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
   const at = 4 + new DataView(file).getUint32(0, true);
@@ -150,48 +132,61 @@ async function shapesOf(url: string, small: boolean) {
   function view<T extends THREE.TypedArray>(Type: new (b: ArrayBuffer, at: number, n: number) => T, [start, n]: Piece) {
     return new Type(file, at + start, n);
   }
+  /** The file holds the steps from one corner to the next. */
+  function sum<T extends THREE.TypedArray>(a: T, width: number) {
+    for (let i = width; i < a.length; i++) a[i] += a[i - width];
+    return a;
+  }
+  /** The file holds the half with x > 0. Add the other one. */
   function geometry(l: Shape) {
+    const pos = sum(view(Int16Array, l.pos), 3), nor = sum(view(Int16Array, l.nor), 4), index = sum(view(Uint16Array, l.index), 1);
+    const n = pos.length / 3, both = <T extends Int16Array | Uint8Array>(a: T, width: number, flip: boolean) => {
+      const out = new (a.constructor as new (n: number) => T)(a.length * 2);
+      out.set(a); out.set(a, a.length);
+      if (flip) for (let i = a.length; i < out.length; i += width) out[i] = -out[i];
+      return new THREE.BufferAttribute(out, width);
+    };
+    const faces = new Uint16Array(index.length * 2);
+    faces.set(index);
+    for (let i = 0; i < index.length; i += 3) faces.set([index[i] + n, index[i + 2] + n, index[i + 1] + n], index.length + i);
     const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(view(Int16Array, l.pos), 3));
-    g.setAttribute("normal", new THREE.BufferAttribute(view(Int8Array, l.nor), 3, true));
-    g.setAttribute("uv", new THREE.BufferAttribute(view(Uint16Array, l.uv), 2, true));
-    g.setAttribute("part", new THREE.BufferAttribute(view(Uint8Array, l.part), 1));
-    g.setAttribute("hub", new THREE.BufferAttribute(view(Int16Array, l.hub), 2));
-    return g.setIndex(new THREE.BufferAttribute(view(Uint16Array, l.index), 1));
+    g.setAttribute("position", both(pos, 3, true));
+    g.setAttribute("bend", both(nor, 4, true));
+    g.setAttribute("part", both(view(Uint8Array, l.part), 1, false));
+    g.setAttribute("hub", both(view(Int16Array, l.hub), 2, false));
+    return g.setIndex(new THREE.BufferAttribute(faces, 1));
   }
-  const pictures = await Promise.all(cars.map(async ({ id }) => (await fetchFile(`${url}-${id}.webp`)).blob()));
-  const models = new Map<Kind["body"], { half: number; sheet: THREE.Texture<ImageBitmap>; shapes: THREE.BufferGeometry[] }>();
-  function dispose() {
-    for (const { sheet, shapes } of models.values()) {
-      if (sheet.onUpdate) sheet.image.close();
-      sheet.dispose();
-      for (const g of shapes) g.dispose();
+  /** The middle of the head lamps, then of the tail lamps. */
+  function lampsOf({ attributes: { position, part } }: THREE.BufferGeometry) {
+    const sums = [0, 0, 0, 0, 0, 0];
+    for (let i = 0; i < part.count / 2; i++) {
+      const head = position.getZ(i) > 0;
+      if (part.getX(i) !== (head ? 7 : 8)) continue;
+      const k = head ? 0 : 3;
+      sums[k] += position.getX(i) / 4000; sums[k + 1] += position.getY(i) / 4000; sums[k + 2]++;
     }
+    const [x, y, n, u, v, m] = sums;
+    return new THREE.Vector4(x / n, y / n, u / m, v / m);
   }
-  try {
-    for (const [i, body] of cars.entries()) {
-      const shapes = body.lods.map(geometry);
-      const bitmap = await createImageBitmap(pictures[i], { premultiplyAlpha: "none", colorSpaceConversion: "none", ...(small && { resizeWidth: 640, resizeHeight: 512 }) });
-      const sheet = new THREE.Texture(bitmap);
-      sheet.flipY = false; sheet.colorSpace = THREE.SRGBColorSpace; sheet.needsUpdate = true;
-      sheet.onUpdate = () => { bitmap.close(); sheet.onUpdate = null; };
-      models.set(body.id, { half: body.long / 2, sheet, shapes });
-    }
-  } catch (error) { dispose(); throw error; }
-  return { models, dispose };
+  const models = new Map<Kind["body"], { half: number; lamps: THREE.Vector4; shapes: THREE.BufferGeometry[] }>();
+  for (const body of cars) {
+    const shapes = body.lods.map(geometry);
+    models.set(body.id, { half: body.long / 2, lamps: lampsOf(shapes[0]), shapes });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  }
+  return { models, dispose() { for (const { shapes } of models.values()) for (const g of shapes) g.dispose(); } };
 }
 
 /** Neighboring maps draw with the same renderer. Count them even while the file is coming. */
 const shared = new Map<string, { users: number; file: ReturnType<typeof shapesOf> }>();
-async function borrow(url: string, small: boolean) {
-  const key = `${small}:${url}`;
-  const entry = shared.get(key) ?? { users: 0, file: shapesOf(url, small).catch((error) => { shared.delete(key); throw error; }) };
-  shared.set(key, entry);
+async function borrow(url: string) {
+  const entry = shared.get(url) ?? { users: 0, file: shapesOf(url).catch((error) => { shared.delete(url); throw error; }) };
+  shared.set(url, entry);
   entry.users++;
   const file = await entry.file;
   return {
     models: file.models,
-    release() { if (--entry.users === 0) { shared.delete(key); file.dispose(); } },
+    release() { if (--entry.users === 0) { shared.delete(url); file.dispose(); } },
   };
 }
 
@@ -201,7 +196,7 @@ const FINE = 8;
 export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMesh, cars: readonly VehicleSpot[], light: Light, far: THREE.IUniform<number>, storm: THREE.IUniform<number>, small: boolean, url: string) {
   const count = cars.length;
   if (!count) return { show() {}, dispose() {} };
-  const file = await borrow(url, small);
+  const file = await borrow(url);
   const capacity = new Uint32Array(KINDS.length);
   for (const car of cars) capacity[car.kind]++;
   const meshes: ReturnType<typeof batch>[] = [], materials: THREE.ShaderMaterial[] = [];
@@ -233,9 +228,10 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
   let ready = 0;
   try {
     for (const [kind, { body, across, along }] of KINDS.entries()) {
-      const { half, sheet, shapes } = file.models.get(body)!;
-      const uniforms = { ...light, uFar: far, uStorm: storm, uPic: { value: sheet }, uLens: { value: lenses[body] }, uLamps: { value: lamps[body] }, uHalf: { value: half }, uSize: { value: new THREE.Vector3(across, along, along) } };
-      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment });
+      const { half, lamps, shapes } = file.models.get(body)!;
+      const uniforms = { ...light, uFar: far, uStorm: storm, uLamps: { value: lamps }, uHalf: { value: half }, uSize: { value: new THREE.Vector3(across, along, along) } };
+      // The mark keeps the shadows of trees and buildings off the cars. On hills those shadows hang half a meter above the road.
+      const material = new THREE.ShaderMaterial({ uniforms, vertexShader: vertex, fragmentShader: fragment, stencilWrite: true, stencilRef: 1, stencilZPass: THREE.ReplaceStencilOp });
       materials.push(material);
       for (let level = 0; level < 3; level++) {
         const base = shapes[level], g = new THREE.BufferGeometry().setIndex(base.index);

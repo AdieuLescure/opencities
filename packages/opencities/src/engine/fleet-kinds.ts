@@ -10,12 +10,12 @@ const kind = (body: Kind["body"], across: number, along: number, length: number,
   ({ body, across, along, long: length / 2, wide: width / 2, tall: height * along, front: front * along, rear: rear * along, wheel: wheel * along });
 
 export const KINDS: Kind[] = [
-  kind("saloon", 0.97, 1, 4.6, 1.85, 1.54, 1.455, 1.411, 0.305),
-  kind("hatchback", 0.99, 1.13, 4.55, 1.85, 1.59, 1.212, 1.335, 0.325),
-  kind("hatchback", 0.92, 1, 4.05, 1.75, 1.59, 1.212, 1.335, 0.325),
-  kind("pickup", 0.95, 1, 5.75, 2.05, 1.89, 1.925, 1.683, 0.428),
-  kind("offroad", 0.92, 0.97, 4.75, 2.05, 2.1, 1.712, 1.571, 0.456),
-  kind("bus", 1, 0.97, 11.8, 2.6, 3.61, 3.12, 2.75, 0.576),
+  kind("saloon", 1, 1, 4.68, 1.84, 1.46, 1.41, 1.38, 0.33),
+  kind("hatchback", 1, 1.05, 4.4, 1.78, 1.5, 1.3, 1.27, 0.32),
+  kind("hatchback", 0.96, 0.95, 3.98, 1.71, 1.5, 1.3, 1.27, 0.32),
+  kind("pickup", 1, 1, 5.64, 2, 1.84, 1.78, 1.68, 0.4),
+  kind("offroad", 1, 1, 4.7, 1.92, 1.77, 1.42, 1.39, 0.375),
+  kind("bus", 1, 1, 11.8, 2.55, 3.2, 3.1, 2.75, 0.48),
 ];
 
 /** Jetpack City's typical mix, leaving out trucks and emergency vehicles. */

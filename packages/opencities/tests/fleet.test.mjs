@@ -46,7 +46,7 @@ test("the same roads get the same fleet, and the original draws still put every 
   const i = cars.indexOf(buses[0]), p = city.cars[i];
   traffic.getMatrixAt(i, matrix);
   const scale = new THREE.Vector3().setFromMatrixScale(matrix);
-  assert.ok(Math.abs(scale.z * 9 - 11.8) < 1e-5 && Math.abs(scale.x * 3.64 - 2.6) < 1e-5 && Math.abs(scale.y * 2.86 - p.tall) < 1e-5);
+  assert.ok(Math.abs(scale.z * 9 - 11.8) < 1e-5 && Math.abs(scale.x * 3.64 - 2.55) < 1e-5 && Math.abs(scale.y * 2.86 - p.tall) < 1e-5);
   city.close(false);
   city.update(0);
   traffic.getMatrixAt(i, matrix);
