@@ -6,6 +6,7 @@ Every city should feel like part of the same map. These are the shared standards
 - **True proportions.** Never stretch a building to make it stand out.
 - **Local materials.** Each place has a style in `packages/opencities/src/engine/styles.ts` with its typical wall, roof, ground and street colors. Brick towns should look like brick towns.
 - **Local windows.** Set `front` in a style to `terrace`, `stone` or `panel` for closer rows of windows, tall openings or wide panes with dark frames. These are estimates for ordinary buildings, not records of individual facades. Leave it out for the general mix.
+- **Surface light.** Up close, ordinary walls and roofs use the grain of brick, plaster, concrete or tile to suggest shallow relief in sunlight. Tile has a tighter highlight than masonry. Keep these effects subtle and let them fade before they shimmer.
 - **Calm colors.** Use the color of the material in soft daylight. Save strong colors for buildings that really have them.
 - **Shapes before details.** Get the height, setbacks and roof right first. The viewer adds windows.
 - **Enough, not more.** Most buildings need 1 to 10 sections. Famous ones may need 40.
