@@ -6,6 +6,7 @@ import { checkFurniture } from "../src/check.mjs";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { AROUND, facing, furniturePlan, inWalkway, nearCrossing, placeItem } from "../src/engine/explore/furniture.ts";
 import { furnitureShape } from "../src/engine/explore/furniture-shapes.ts";
+import { postsOf } from "../src/engine/explore/posts.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { streetFurniture } from "../src/engine/explore/street-furniture.ts";
 import { thingsOf } from "../src/engine/explore/things.ts";
@@ -194,6 +195,25 @@ test("a mapped bench faces the closest path or street, tilts with a gentle hill 
   assert.ok(things.push({ x: 10, y: 0, z: 0.84 }, 0.1, 1.8));
   assert.ok(!things.push({ x: 10, y: 0.5, z: 0 }, 0.35, 1.8));
   assert.ok(things.room(10, 0));
+});
+
+test("late New York street plates clear a hydrant and the end of a bench without moving the camera", () => {
+  const things = thingsOf(flat, none), scene = new THREE.Scene(), walls = [], world = worldOf(walls, flat, []);
+  const posts = postsOf(scene, none, world, {}, [], () => {}, false, things.stand);
+  const data = file({ hydrant: [["n1", 0, 0]], bench: [["n2", 10, 0, 0, 1]] });
+  const drawn = streetFurniture(scene, world, none, things, data, spot, {}, false, { land, id: "us/new-york" }, false, []);
+  const follow = () => { posts.follow(0, 0, 0); for (let i = 0; i < 40; i++) drawn.follow(0, 0, walls); };
+  follow();
+  assert.deepEqual(things.furniture.map((p) => p.x), [0, 10]);
+  posts.named(() => [{ x: 0, z: 0 }, { x: 11.5, z: 0 }]);
+  follow();
+  assert.deepEqual(things.furniture.map((p) => p.kind), ["hydrant", "bench"]);
+  for (const item of things.furniture) for (const p of item.posts) {
+    for (const x of [0, 11.5]) assert.ok(Math.hypot(p.x - x, p.z) >= 1.2);
+  }
+  posts.named(() => []); follow();
+  assert.deepEqual(things.furniture.map((p) => p.x), [0, 10]);
+  drawn.dispose(); posts.dispose();
 });
 
 test("a post that comes late moves only its neighbor, then gives the spot back. Lamps, walls and leaving work too", () => {
