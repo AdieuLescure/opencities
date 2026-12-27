@@ -138,6 +138,28 @@ export async function englandRoofs(buildings, box, { center, drawn = [], say = (
   return fitRoofs(buildings, { ...(await above("last", center, around(box).half)), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
 }
 
+/** How high raised roads and railways stand, for `decks` in a city's file. The answer takes meters east and north of the center and the height that was expected there, and gives meters above `low`, which is the map's zero above the sea. It is null where the scan shows no bridge, such as one that is newer. */
+export async function englandDecks(box, { center, low, say = () => {} } = {}) {
+  say("Reading the heights of raised roads from the Environment Agency's laser scan...");
+  const { half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half)]);
+  return decksIn(ground, last, { half, low });
+}
+
+/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. */
+export function decksIn(ground, last, { half, low }) {
+  const n = last.n;
+  return (east, north, expected) => {
+    const c = Math.floor(east + half), r = Math.floor(half - north), seen = [], under = ground.up[r * n + c];
+    if (!(c > 2 && r > 2 && c < n - 2 && r < n - 2) || under === EMPTY) return null;
+    // A line on the map can be a meter or two beside its bridge, so the higher half of what is around it counts.
+    for (let j = r - 2; j <= r + 2; j++) for (let i = c - 2; i <= c + 2; i++) if (last.up[j * n + i] !== EMPTY) seen.push(last.up[j * n + i]);
+    if (seen.length < 12) return null;
+    const up = seen.sort((a, b) => a - b)[Math.floor(seen.length * 0.6)], over = (up - under) / 10;
+    // Nothing stands there, or a tall building does.
+    return (over < 2 && expected - (under / 10 - low) > 4) || over > 30 ? null : up / 10 - low;
+  };
+}
+
 /** Trees at the tops of their crowns, for `trees.read` in a city's file. The laser goes through a crown and not through a roof, so a spot counts as leaves where its first echo is well above its last. `most` trees stay, fewer of them farther from the center. */
 export async function englandTrees(box, { most = 38000 } = {}) {
   const { center, half } = around(box), { up, n } = await above("first", center, half), last = (await above("last", center, half)).up, kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];

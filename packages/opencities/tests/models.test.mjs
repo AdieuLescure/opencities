@@ -186,6 +186,15 @@ test("a street follows the deck that a model measured, also where the map would 
   assert.ok(Math.abs(middle({ told: (x) => (Math.abs(x) <= 45 ? 31 : undefined) }) - 31) < 0.3);
 });
 
+test("an approach that a model measured keeps its height, and a street under the bridge doesn't get it", () => {
+  const p = project(center), way = (points, tags = {}) => ({ tags: { highway: "residential", ...tags }, geometry: points.map((q) => p.from(q.map((v) => v * 2))) });
+  const ways = [way([[-200, 0], [-40, 0]]), way([[-40, 0], [40, 0]], { bridge: "yes" }), way([[40, 0], [200, 0]]), way([[0, -200], [0, 200]])], told = (x, y, inside) => (Math.abs(y) < 4 && Math.abs(x) < (inside ? 80 : 84) ? 8 : undefined);
+  const { V, h, lines } = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), told }), at = (x, y, is) => { const v = lines.filter(is).flatMap((l) => l.path).sort((a, b) => Math.hypot(V[a].x - x, V[a].y - y) - Math.hypot(V[b].x - x, V[b].y - y))[0]; return h[v]; };
+  assert.ok(Math.abs(at(-70, 0, (l) => !l.bridge) - 8) < 0.1);
+  assert.ok(at(-150, 0, (l) => !l.bridge) < 5);
+  assert.ok(at(0, 1, (l) => !l.bridge) < 1);
+});
+
 test("trees that fill a park evenly stay off a model's low terrace", () => {
   const ring = [[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]].map(([e, n]) => { const [lat, lon] = at(e, n); return { lat, lon }; });
   const wood = { type: "way", id: 9, tags: { natural: "wood" }, geometry: ring }, spot = at(0, 0);

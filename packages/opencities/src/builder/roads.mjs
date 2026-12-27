@@ -221,6 +221,12 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
         if (!scan.has(v)) scan.set(v, Math.max(up, V[v].g));
       });
     }
+    // The map draws an approach as an ordinary street. Where a model measured that too, it goes on from the bridge's end at those heights.
+    const next = told ? lines.flatMap((l) => (l.bridge ? [l.path[0], l.path.at(-1)] : [])).filter((v) => scan.has(v) && told(V[v].x, V[v].y) !== undefined) : [];
+    for (const v of next) for (const [o, , l] of V[v].out) {
+      const up = l.bridge || scan.has(o) ? undefined : told(V[o].x, V[o].y, true);
+      if (up !== undefined) { scan.set(o, Math.max(up, V[o].g)); next.push(o); }
+    }
     // A scan from the air sees only the upper road where two cross, so the lower one's height there isn't its own.
     const under = new Map();
     for (const c of rules) if (scan.has(c.hi) && scan.has(c.lo) && scan.get(c.hi) - scan.get(c.lo) < LEAST) for (const v of walk(V, [c.lo], wide[c.hi] / 2 + 12).keys()) if (scan.has(v) && scan.get(c.hi) - scan.get(v) < LEAST) under.set(v, Math.min(under.get(v) ?? Infinity, Math.max(V[v].g, scan.get(c.hi) - CLEAR)));

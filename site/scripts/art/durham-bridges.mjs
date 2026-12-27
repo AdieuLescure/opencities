@@ -59,12 +59,14 @@ function bridge({ from, facing, ends: [first, last], bend = () => 0, half: [righ
     }
     for (const [u, w] of [[a, 1], [b, -1]]) flat(stone, [[u, -right, base(u)], [u, left, base(u)], [u, left, y0], [u, -right, y0]], [w, 0, 0]);
   }
-  /** The road's line for the map: [lat, lon, height above the map's lowest ground] at each spot. */
-  const road = (spots, width, { across, ends = [first - 0.5, last + 0.5] } = {}) => { const line = spots.map((q) => { const [u, y] = Array.isArray(q) ? q : [q, top(q)]; return [...real(u, (left - right) / 2), +(y - hills.low).toFixed(2)]; }); return { height: +(top(middle) - hills.low).toFixed(2), width, ...(across && { across }), ends: ends.map((u) => real(u, (left - right) / 2)), along: line }; };
+  /** The road's line for the map: [lat, lon, height above the map's lowest ground] at each spot. A spot is `u`, or [u, height, meters to the left of the middle]. */
+  const road = (spots, width, { across, ends = [first - 0.5, last + 0.5] } = {}) => { const line = spots.map((q) => { const [u, y, v = 0] = Array.isArray(q) ? q : [q, top(q)]; return [...real(u, (left - right) / 2 + v), +(y - hills.low).toFixed(2)]; }); return { height: +(top(middle) - hills.low).toFixed(2), width, ...(across && { across }), ends: ends.map((u) => real(u, (left - right) / 2)), along: line }; };
   return { ...k, s, flat, box, stack, along, faces, top, crest, ground, base, road, middle, at: home, first, last, sink, right, left, zero };
 }
 /** A low wall on both sides, with its inner face, a coping and a ledge under it. The walls along the map's own road hide in it, so it is a little thicker than the real one. */
 function parapets(b, stone, cap, { thick = 0.4, ledge = 0.18, step = 6 } = {}) {
+  // Each wall is closed at its two ends.
+  for (const [v, w] of b.faces) for (const [u, way, down] of [[b.first, -1, b.sink[0]], [b.last, 1, b.sink[1]]]) { const i = v - w * thick, y = b.top(u) - down - 0.1; b.flat(stone, [[u, v, y], [u, i, y], [u, i, b.crest(u)], [u, v, b.crest(u)]], [way, 0, 0]); }
   for (const [v, w] of b.faces) b.along(b.first, b.last, step, (p, q) => { const i = v - w * thick; b.flat(stone, [[p, i, b.top(p) - 0.2], [q, i, b.top(q) - 0.2], [q, i, b.crest(q)], [p, i, b.crest(p)]], [0, -w, 0]); b.box(cap, p, q, ...[v + w * 0.1, i - w * 0.06].sort((x, y) => x - y), b.crest, (u) => b.crest(u) + 0.18); if (ledge) b.box(cap, p, q, ...[v, v + w * ledge].sort((x, y) => x - y), (u) => b.top(u) - 0.25, (u) => b.top(u) + 0.05); });
 }
 /** The paving lies just below the map's own road, and as far below it as `sink` says at the two ends. */
@@ -92,7 +94,7 @@ const BRIDGES = {
   },
   /** The old bridge to Elvet: seven pointed cutwaters, and low arches that go on over the banks. */
   async elvet() {
-    const stone = "ashlar #93815f", ring = "stone #a08c69", tips = [10.1, 21.7, 33.1, 45, 57.8, 70.6, 83.5], deck = [[-6, 42.45], [0, 42.7], [12, 42.2], [24, 41.7], [40, 40.95], [60, 39.9], [80, 38.85], [92, 38.05], [104, 37]], top = between(deck), spans = [[1.6, 8.2], ...tips.slice(1).map((u, i) => [tips[i] + 1.95, u - 1.95]), [85.4, 92.6]];
+    const stone = "ashlar #93815f", ring = "stone #a08c69", tips = [10.1, 21.7, 33.1, 45, 57.8, 70.6, 83.5], deck = [[-6, 43.05], [0, 42.8], [12, 42.25], [24, 41.7], [40, 40.95], [60, 39.9], [80, 38.85], [92, 38.05], [104, 37]], top = between(deck), spans = [[1.6, 8.2], ...tips.slice(1).map((u, i) => [tips[i] + 1.95, u - 1.95]), [85.4, 92.6]];
     const b = bridge({ from: [54.776131, -1.573945], facing: -25.62, sink: [0.3, 0.65], ends: [-6, 98], half: [5.5, 4.9], deck, foot: [[-6, 41], [2, 37], [10, 34.6], [20, 32.4], [30, 30.5], [62, 30.5], [70, 31.6], [80, 33.2], [90, 35], [98, 36.4]], arches: spans.map(([a, c]) => { const y = top((a + c) / 2) - 1.5; return [a, c, y - (c - a) * 0.62, y]; }), stone, ring, under: "stone #7a6b50", parapet: 1.05, pointed: 0.35, thick: 0.6 });
     parapets(b, stone, TRIM, { ledge: 0, thick: 0.7 }); paving(b, "stone #8b8478");
     // A pointed cutwater on both sides of each pier. A few climb to the parapet.
@@ -100,7 +102,7 @@ const BRIDGES = {
       const foot = b.base(u), high = b.top(u) - (i % 3 === 1 ? 0.2 : 2.6), shape = (o, l) => [[u - 1.9 - o, v], [u + 1.9 + o, v], [u + 0.25, v + w * (l + o)], [u - 0.25, v + w * (l + o)]];
       b.stack(DARK, [[shape(0.35, 2.7), foot], [shape(0.35, 2.7), b.ground(u) + 1.1], [shape(0, 2.6), b.ground(u) + 1.4]], false); b.stack(stone, [[shape(0, 2.6), b.ground(u) + 1.2], [shape(-0.1, 2.4), high]], false); b.stack(TRIM, [[shape(0.12, 2.5), high], [shape(0.12, 2.5), high + 0.15], [[[u, v]], min(high + 2.2, b.crest(u) + 0.1)]], false);
     }
-    return [b, "elvet-bridge", "Elvet Bridge", "w543404121", b.road([[-14, 43.4], -6, 0, 12, 24, 40, 60, 80, 92, 98, [106, 36.95]], 8, { across: 8.3 }), "The deck's line, slope and height are measured from the scan, and the seven piers with their pointed cutwaters stand where OpenStreetMap's outline has them. The arches, the caps of the cutwaters and the colors are estimated from an open photo, and the arches on the banks are guesses."];
+    return [b, "elvet-bridge", "Elvet Bridge", "w543404121", b.road([[-27.5, 44.05, -3.5], [-15.5, 43.55, -2.2], [-7, 43.15], 0, 12, 24, 40, 60, 80, 92, 98, [106, 36.95]], 8, { across: 8.3, ends: [-27.4, 98.5] }), "The deck's line, slope and height are measured from the scan, and the seven piers with their pointed cutwaters stand where OpenStreetMap's outline has them. The arches, the caps of the cutwaters and the colors are estimated from an open photo, and the arches on the banks are guesses."];
   },
   /** Three round arches below the cathedral, with half a hexagon on each pier that goes up into a seat in the parapet. */
   async prebends() {
@@ -115,12 +117,12 @@ const BRIDGES = {
   },
   /** Two wide, low arches between the castle's rock and Framwellgate. */
   async framwellgate() {
-    const stone = "ashlar #998562", ring = "stone #a8946f", b = bridge({ from: [54.776104, -1.578444], facing: -7.52, ends: [-12.6, 72], half: [4.9, 4], deck: [[-12.6, 39.1], [0, 39.9], [14, 40.25], [28, 40.6], [44, 40.5], [55.5, 40.35], [67, 39.72], [72, 39.98]], foot: [[-10, 38.6], [-3, 35], [3, 30.5], [6, 29], [54, 29], [58, 32], [66, 37.6], [74, 39.6]], arches: [[2.4, 27.6, 33.4, 38.9], [31.4, 56, 33.4, 38.95]], stone, ring, under: "stone #7a6b50", parapet: 0.95, thick: 0.75 });
+    const stone = "ashlar #998562", ring = "stone #a8946f", b = bridge({ from: [54.776104, -1.578444], facing: -7.52, ends: [-12.6, 72], half: [4.9, 4], deck: [[-12.6, 39.4], [0, 39.85], [14, 40.25], [28, 40.6], [44, 40.5], [55.5, 40.4], [66, 40.2], [72, 40.35]], foot: [[-10, 38.6], [-3, 35], [3, 30.5], [6, 29], [54, 29], [58, 32], [66, 37.6], [74, 39.6]], arches: [[2.4, 27.6, 33.4, 38.9], [31.4, 56, 33.4, 38.95]], stone, ring, under: "stone #7a6b50", parapet: 0.95, thick: 0.75 });
     parapets(b, stone, TRIM, { ledge: 0.22, thick: 0.6 }); paving(b, "stone #8b8478");
     for (const [v, w] of b.faces) { const u = 29.5, y = b.top(u) - 1.4, shape = (o, l) => [[u - 1.9 - o, v], [u + 1.9 + o, v], [u + 0.2, v + w * (l + o)], [u - 0.2, v + w * (l + o)]]; b.stack(DARK, [[shape(0.4, 2.6), 27], [shape(0.4, 2.6), 31.6], [shape(0, 2.5), 31.9]], false); b.stack(stone, [[shape(0, 2.5), 31.8], [shape(0, 2.3), y - 1.6]], false); b.stack(TRIM, [[shape(0.1, 2.4), y - 1.6], [[[u, v]], y + 0.8]], false); }
     // Ribs under both arches
     for (const [a, c] of [[2.4, 27.6], [31.4, 56]]) for (const v of [-3, -0.5, 2]) for (let i = 0; i < 12; i++) { const q = (j) => { const x = -cos((j / 12) * PI); return [(a + c) / 2 + ((c - a) / 2) * x, 33.4 + 5.5 * sqrt(max(0, 1 - x * x))]; }, [[p, y], [r, z]] = [q(i), q(i + 1)]; b.flat(ring, [[p, v - 0.35, y - 0.3], [r, v - 0.35, z - 0.3], [r, v + 0.35, z - 0.3], [p, v + 0.35, y - 0.3]], [0, 0, -1]); for (const w of [-1, 1]) b.flat(ring, [[p, v + w * 0.35, y - 0.3], [r, v + w * 0.35, z - 0.3], [r, v + w * 0.35, z + 0.1], [p, v + w * 0.35, y + 0.1]], [0, w, 0]); }
-    return [b, "framwellgate-bridge", "Framwellgate Bridge", "w4810544", b.road([[-18, 39.1], -12.6, 0, 14, 28, 44, 55.5, [72, 40.3], [82, 40.35]], 6.5, { across: 6.8, ends: [-17, 74.5] }), "The deck's line, width and height are measured from the scan. The two arches, the pier between them, the ribs and the colors are estimated, from Historic England's words in the list of protected buildings and from what the river leaves in the scan."];
+    return [b, "framwellgate-bridge", "Framwellgate Bridge", "w4810544", b.road([[-28, 39.15], [-18, 39.3], -12.6, 0, 14, 28, 44, 55.5, 66, 72, [82, 40.55]], 6.5, { across: 6.8, ends: [-27.5, 74.5] }), "The deck's line, width and height are measured from the scan. The two arches, the pier between them, the ribs and the colors are estimated, from Historic England's words in the list of protected buildings and from what the river leaves in the scan."];
   },
 };
 for (const name of process.argv[3] ? [process.argv[3]] : Object.keys(BRIDGES)) {
