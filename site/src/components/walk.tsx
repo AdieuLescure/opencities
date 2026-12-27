@@ -545,7 +545,7 @@ export function Walk({ places, area: areaId, box, layer, listen, dress, onCross,
         </button>}
       </div>
       {dressing && chooser}
-      {door && !big && !driving && !hovering && !high && !ride.aboard && <button onClick={() => void goIn()} disabled={entering === "loading"} title="Enter" className="absolute inset-x-0 bottom-44 z-30 mx-auto min-h-12 w-fit max-w-[calc(100%-2rem)] rounded-lg bg-[#f3c56b] px-6 text-lg font-semibold text-black shadow-2xl hover:brightness-105 disabled:opacity-60">{entering === "loading" ? t("walk.loading") : t("walk.enter", { name: door.name })}</button>}
+      {door && !big && !driving && !hovering && !high && !ride.aboard && <button onClick={() => void goIn()} disabled={entering === "loading"} title="Enter" className="absolute inset-x-0 top-[28%] z-30 mx-auto min-h-12 w-fit max-w-[calc(100%-2rem)] rounded-lg bg-[#f3c56b] px-6 text-lg font-semibold text-black shadow-2xl hover:brightness-105 disabled:opacity-60">{entering === "loading" ? t("walk.loading") : t("walk.enter", { name: door.name })}</button>}
       {door && entering === "failed" && <p role="alert" className="absolute inset-x-6 top-1/3 z-30 mx-auto w-fit glass rounded-lg px-4 py-2 text-[15px]">{t("walk.failed")}</p>}
       {/* The key starts the animation again on every press. */}
       {shared && <div key={shared.at} role="status" className="shared absolute top-16 left-3 max-lg:top-17 z-40 flex w-[min(17rem,calc(100%-1.5rem))] items-start gap-2.5 rounded-xl bg-white py-2.5 px-3 text-start text-black shadow-2xl">

@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { loadAvatar } from "./explore/avatar.ts";
 import { backOf, EYES, tilted, type View, zoomed } from "./explore/views.ts";
 import type { buildLight } from "./light.ts";
-import { keepIn, roomFor, type RoomFile } from "./room.ts";
+import { cameraAt, keepIn, type RoomFile } from "./room.ts";
 
 /** Indoors people go at their own pace, not at the city's. Meters per second. */
 const WALK = 4, RUN = 8, RADIUS = 0.35;
@@ -22,13 +22,13 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
     old.dispose();
   });
   // Soft light from all around, a lamp under the opening, and the sun through it.
-  const sky = new THREE.HemisphereLight(0xfff3df, 0x8f8272, 1.9), lamp = new THREE.PointLight(0xfff0d8, 1.1, 0, 0), sun = new THREE.SpotLight(0xfff0c4, 2.2, 0, 0.145, 0.15, 0);
+  const sky = new THREE.HemisphereLight(0xfff3df, 0x9d9080, 2.25), lamp = new THREE.PointLight(0xfff0d8, 0.4, 0, 0), sun = new THREE.SpotLight(0xfff0c4, 1, 0, 0.145, 0.15, 0);
   lamp.position.set(0, 30, 0);
   sun.position.set(0, 72.8, 6.3); sun.target.position.set(0, 0, -9);
   scene.add(hall, sky, lamp, sun, sun.target, person.group, person.jets);
 
-  const at = new THREE.Vector3(room.start.at[0], 0, -room.start.at[1]), held = new Set<string>(), eye = new THREE.Vector3(), aim = new THREE.Vector3(), size = new THREE.Vector2();
-  let yaw = (-room.start.facing * Math.PI) / 180, turn = yaw + Math.PI, pitch = -0.08, view: View = "behind", sideways = 0, forward = 0, away = 4.6, gone = false;
+  const at = new THREE.Vector3(room.start.at[0], 0, -room.start.at[1]), held = new Set<string>(), aim = new THREE.Vector3(), size = new THREE.Vector2();
+  let yaw = (-room.start.facing * Math.PI) / 180, turn = yaw + Math.PI, pitch = -0.08, view: View = "behind", sideways = 0, forward = 0, gone = false;
   const spin = { yaw: 0, pitch: 0, far: 4.6 };
   return {
     scene, camera, held, at,
@@ -73,14 +73,12 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
         return;
       }
       aim.set(at.x, 1.5, at.z);
-      const way = still ? backOf(spin.yaw, spin.pitch) : backOf(yaw, pitch), want = still ? spin.far : 4.6, most = roomFor(room, aim, way, want);
-      // In at once, so a wall never fills the view, and out slowly.
-      away = most < away ? most : away + (most - away) * Math.min(1, dt * 6);
-      person.group.visible = away > 1.2;
-      eye.set(aim.x + way[0] * away, Math.max(0.3, aim.y + way[1] * away), aim.z + way[2] * away);
-      camera.position.copy(eye);
-      // With no room behind, look on past the person.
-      camera.lookAt(aim.x - way[0], aim.y - way[1], aim.z - way[2]);
+      const way = still ? backOf(spin.yaw, spin.pitch) : backOf(yaw, pitch), eye = cameraAt(room, aim, way, still ? spin.far : 4.6);
+      person.group.visible = Math.hypot(eye.x - aim.x, eye.y - aim.y, eye.z - aim.z) > 1.2;
+      camera.position.set(eye.x, eye.y, eye.z);
+      // Moved by a wall, it turns to keep the person in view.
+      if (eye.slid) camera.lookAt(aim);
+      else camera.lookAt(aim.x - way[0], aim.y - way[1], aim.z - way[2]);
     },
     leave() { if (gone) return; gone = true; person.dispose(); owned.forEach((o) => o.dispose()); sun.dispose(); },
   };

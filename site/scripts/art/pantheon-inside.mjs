@@ -21,7 +21,7 @@ const band = (m, a0, a1, r0, y0, r1, y1, n = max(1, Math.round((a1 - a0) / (3 * 
 const ring = (m, r0, y0, r1, y1) => band(m, 0, 2 * PI, r0, y0, r1, y1);
 
 // The floor: squares of stone, each with a circle or a smaller square set in it.
-ring(GREY, 0, 0, R + DEEP, 0);
+ring(GREY, 0, 0, R + DEEP + 0.5, 0);
 const CELL = 2.6, flat = (m, x, n, half, y) => s.quad(m, [x - half, y, -n + half], [x + half, y, -n + half], [x + half, y, -n - half], [x - half, y, -n - half]);
 for (let i = -9; i <= 9; i++) for (let j = -9; j <= 9; j++) {
   const x = i * CELL, n = j * CELL;

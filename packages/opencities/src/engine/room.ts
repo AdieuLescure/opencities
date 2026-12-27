@@ -47,13 +47,15 @@ export function ceilingAt({ ceiling: { wall, dome, niche } }: Pick<RoomFile, "ce
   return r < dome ? wall + Math.sqrt(dome * dome - r * r) : niche ?? wall;
 }
 
-/** How far the camera can go from what it looks at, along a way one meter long, before it meets the floor, a wall or the ceiling. */
-export function roomFor(room: Pick<RoomFile, "outline" | "ceiling">, from: { x: number; y: number; z: number }, way: [number, number, number], want: number) {
-  let far = 0;
-  while (far < want) {
-    const next = Math.min(want, far + 0.25), x = from.x + way[0] * next, y = from.y + way[1] * next, z = from.z + way[2] * next;
-    if (y < 0.3 || !onFloor(room, x, z) || y > ceilingAt(room, x, z) - 0.5) break;
-    far = next;
-  }
-  return far;
+/** Where the camera goes to look at a spot from so far back, along a way one meter long. It slides along walls instead of closing in, and rises when there is no room behind. `slid` says a wall moved it. */
+export function cameraAt(room: Pick<RoomFile, "outline" | "columns" | "ceiling">, from: { x: number; y: number; z: number }, way: [number, number, number], far: number) {
+  const eye = { x: from.x + way[0] * far, y: from.y + way[1] * far, z: from.z + way[2] * far }, { x, z } = eye;
+  keepIn(room, eye, 0.3);
+  // Never around the edge of a niche, where the wall would hide the person.
+  const n = Math.ceil(Math.hypot(eye.x - from.x, eye.z - from.z) / 0.1);
+  for (let i = 1; i <= n; i++) if (!onFloor(room, from.x + ((eye.x - from.x) * i) / n, from.z + ((eye.z - from.z) * i) / n)) { const k = Math.max(0, i - 3) / n; eye.x = from.x + (eye.x - from.x) * k; eye.z = from.z + (eye.z - from.z) * k; break; }
+  const slid = Math.hypot(eye.x - x, eye.z - z) > 0.01, flat = Math.hypot(eye.x - from.x, eye.z - from.z);
+  if (slid && flat < 2.5) eye.y = Math.max(eye.y, from.y + (2.5 - flat));
+  eye.y = Math.max(0.3, Math.min(eye.y, ceilingAt(room, eye.x, eye.z) - 0.5));
+  return { ...eye, slid };
 }
