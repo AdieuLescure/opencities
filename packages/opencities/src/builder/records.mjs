@@ -36,6 +36,18 @@ export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
+/** Local roof estimates for buildings without detailed sections. */
+export const typicalRoofIn = (center) => cityAt(center)?.typicalRoof;
+
+/** Mapped as tunnels, but actually at street level under a raised building. */
+export function surfacePassages(center, ways) {
+  const passages = cityAt(center)?.passages;
+  if (passages) for (const way of ways) if (passages.has(way.id) && way.tags?.tunnel === "yes") {
+    delete way.tags.tunnel;
+    delete way.tags.layer;
+  }
+}
+
 /** Stadiums with a roof that the map doesn't mention, by map id. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 
