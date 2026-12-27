@@ -15,7 +15,9 @@ The viewer's optional [surfaces.webp](packages/opencities/src/engine/surfaces.we
 | Blue | [Concrete001](https://github.com/zuujis-cc0/ambientcg-materials-concrete/blob/d1ceaaa85373c38fa812616db114e285edd8365a/Concrete001/1K-JPG/Concrete001_1K-JPG_Color.jpg) | 3 by 2.1 |
 | Alpha | [RoofingTiles001](https://github.com/zuujis-cc0/ambientcg-materials-roofing-tiles/blob/ba81f654dd32b1537b5f3c6263ce1d081c9b9ea5/RoofingTiles001/1K-JPG/RoofingTiles001_1K-JPG_Color.jpg) | 2 by 2 |
 
-Each map was resized to 256 by 256 and converted to grayscale. We subtracted each mean, multiplied contrast by 3, 4, 2 and 1.5 respectively, rounded to steps of 8 and limited the result to 96 either side of 128. The four channels share one lossless WebP so they can repeat and filter independently without seams. If you host the maps yourself, put it at the root of `places/`, beside `index.json`. Without it, the viewer uses procedural surfaces.
+Each map was resized to 256 by 256 and converted to grayscale. To keep the mortar lines without repeating broad patches of light and shade, we subtracted a Gaussian blur (sigma 10 pixels, radius 30) that wraps across both edges. In channel order, we multiplied the remaining detail by 1.65, 2, 2/3 and 0.5, rounded to steps of 4 and limited it to 48, 20, 24 and 32 either side of 128. Each channel was centered to average 128 so the city's colors stay the same.
+
+The four channels share one lossless WebP so they can repeat and filter independently without seams. If you host the maps yourself, put it at the root of `places/`, beside `index.json`. Without it, the viewer uses procedural surfaces.
 
 ## The credit to copy
 
