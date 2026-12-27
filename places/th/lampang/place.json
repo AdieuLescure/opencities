@@ -53,13 +53,13 @@
     "guessed": 2757,
     "sections": 88,
     "bridges": 100,
-    "trees": 44344,
+    "trees": 44054,
     "mappedTrees": 54,
-    "joined": 67435,
+    "joined": 67440,
     "blocks": 36958
   },
   "relief": 61,
-  "built": "2026-12-26",
+  "built": "2026-12-27",
   "added": "2026-12-26",
   "view": {
     "at": [
@@ -110,6 +110,25 @@
       "name": "Baan Sao Nak"
     }
   ],
+  "private": [
+    "w1559223074",
+    "w1559264222",
+    "w1584846235",
+    "w1584846239",
+    "w1593340418",
+    "w1593340444",
+    "w1597581142",
+    "w1597656723",
+    "w736401096",
+    "w1539044954",
+    "w1574979384",
+    "w1589695390",
+    "w681494732",
+    "w681494733",
+    "w681494738",
+    "w681494739",
+    "w681494742"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -146,25 +165,12 @@
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/copyright",
       "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
     }
-  ],
-  "private": [
-    "w1559223074",
-    "w1559264222",
-    "w1584846235",
-    "w1584846239",
-    "w1593340418",
-    "w1593340444",
-    "w1597581142",
-    "w1597656723",
-    "w736401096",
-    "w1539044954",
-    "w1574979384",
-    "w1589695390",
-    "w681494732",
-    "w681494733",
-    "w681494738",
-    "w681494739",
-    "w681494742"
   ]
 }
