@@ -111,9 +111,11 @@ const simple = (a, { half, w, base, eave, ridge, wall, tile }) => { a.box(-half 
 {
   const m = model([19.175803, 99.88915]), a = axis(m, [0, 0], rad(18.7));
   a.box(-18, 18, -11, 11, -2, 1.2, WHITE, "#c9b8a6"); a.box(-12.4, 12.4, -4, 4, 1.2, 5.4, "#f1ece2"); a.prism([[-5.9, 4.3], [5.9, 4.3], [0, 14.2]], -14, 14, "#aeb2b8", "#f1ece2");
-  // The map's ground rises toward the shore, so the way across climbs with it.
-  const up = (u) => 1.25 + ((u - 18) / 27) * 2.2, side = (v) => [a.at(18, v, -2), a.at(45, v, -2), a.at(45, v, up(45)), a.at(18, v, up(18))]; m.face(side(-3.2), SHADE); m.face(side(3.2).reverse(), SHADE); m.face([a.at(18, -3.2, up(18)), a.at(45, -3.2, up(45)), a.at(45, 3.2, up(45)), a.at(18, 3.2, up(18))], "#b9775a"); m.face([a.at(45, -3.2, -2), a.at(45, 3.2, -2), a.at(45, 3.2, up(45)), a.at(45, -3.2, up(45))], SHADE);
-  m.save("w534387042", "Wat Si Khom Kham", "The outline is OpenStreetMap's. The ordination hall's height, about 14 m, the terrace, the way across the water and the colors are estimated from the open photo Phayao - Ubosot (ordination hall) at Wat Si Khom Kham Jan 2024.jpg on Wikimedia Commons, which shows the front. The hall is from 1985, so it is only a plain shape. The main hall with the great Buddha keeps its plain block, because the open photos show only its inside.");
+  // The map's water rises toward the shore, so the way across climbs faster and ends on land, and the whole model stands 0.7 m higher.
+  const up = (u) => 1.25 + 2.05 * Math.min(1, (u - 18) / 24), TILE = "#b9775a";
+  for (const [u0, u1] of [[18, 42], [42, 56]]) { const side = (v) => [a.at(u0, v, -2), a.at(u1, v, -2), a.at(u1, v, up(u1)), a.at(u0, v, up(u0))]; m.face(side(-3.2), SHADE); m.face(side(3.2).reverse(), SHADE); m.face([a.at(u0, -3.2, up(u0)), a.at(u1, -3.2, up(u1)), a.at(u1, 3.2, up(u1)), a.at(u0, 3.2, up(u0))], TILE); }
+  m.face([a.at(56, -3.2, -2), a.at(56, 3.2, -2), a.at(56, 3.2, up(56)), a.at(56, -3.2, up(56))], SHADE);
+  m.save("w534387042", "Wat Si Khom Kham", "The outline is OpenStreetMap's. The ordination hall's height, about 14 m, the terrace, the way across the water and the colors are estimated from the open photo Phayao - Ubosot (ordination hall) at Wat Si Khom Kham Jan 2024.jpg on Wikimedia Commons, which shows the front. The hall is from 1985, so it is only a plain shape. The main hall with the great Buddha keeps its plain block, because the open photos show only its inside.", [], { from: [0, 0, -0.7] });
 }
 
 // Wat Phra That Chom Thong: the plain shape of the golden chedi on the hill, and its galleries.
