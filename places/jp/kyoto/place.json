@@ -99,16 +99,16 @@
   "counts": {
     "mapped": 298275,
     "drawn": 44200,
-    "recorded": 42448,
-    "floors": 237,
-    "guessed": 1515,
-    "sections": 18747,
+    "recorded": 41788,
+    "floors": 232,
+    "guessed": 2180,
+    "sections": 19625,
     "bridges": 357,
     "trees": 66848,
     "mappedTrees": 6848,
-    "joined": 254065,
-    "blocks": 72588,
-    "canopy": 468193
+    "joined": 254075,
+    "blocks": 71884,
+    "canopy": 468048
   },
   "relief": 312,
   "built": "2026-12-27",
@@ -119,8 +119,8 @@
       135.7852
     ],
     "facing": 311,
-    "distance": 180,
-    "rise": 0.22,
+    "distance": 140,
+    "rise": 0.34,
     "lookUp": 4
   },
   "walk": {
@@ -161,6 +161,36 @@
       "license": "CC BY 4.0",
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Where there is farmland, and where wild trees stand"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
     },
     {
       "name": "OpenStreetMap contributors",

@@ -3,6 +3,8 @@
 import sharp from "sharp";
 import { fromTiles, sharpen } from "./japan.mjs";
 import { formOf } from "./lazio.mjs";
+import { boxOf, inside, middle } from "./geo.mjs";
+import { GROUNDS } from "./kyoto-grounds.mjs";
 import { getBytes } from "./net.mjs";
 
 /** Around Kyoto, [south, west, north, east]. */
@@ -53,26 +55,38 @@ export const filled = (known) => (lat, lon, world) => {
 
 /** Smoked clay tiles, new and weathered. No map records the colors, so these are typical ones, picked by the building's number. */
 const SMOKED = ["#565c61", "#62686c", "#4c5257", "#6a6c6c", "#5b6266"], WOOD = ["#8b6d55", "#a68f76", "#77604d", "#c3b39b"];
-/** The grounds of the best-known temples, shrines and palaces, [south, west, north, east]. Many halls there are drawn as plain buildings, and they are wood under tiles too. */
-const GROUNDS = [
-  [34.9935, 135.7825, 34.9968, 135.787], [34.9655, 135.7715, 34.969, 135.78], [35.0378, 135.7265, 35.041, 135.731], [35.012, 135.7455, 35.016, 135.751], [34.9788, 135.7455, 34.9825, 135.7495],
-  [35.0035, 135.7815, 35.007, 135.786], [35.0262, 135.797, 35.0275, 135.7995], [35.0095, 135.7915, 35.013, 135.795], [35.029, 135.712, 35.0325, 135.7155], [34.99, 135.7495, 34.9935, 135.7535],
-  [34.9893, 135.7565, 34.993, 135.76], [35.0025, 135.7765, 35.0045, 135.78], [34.9745, 135.7715, 34.979, 135.776], [35.021, 135.7595, 35.028, 135.765],
-];
-const inGrounds = ([lon, lat]) => GROUNDS.some(([s, w, n, e]) => lat > s && lat < n && lon > w && lon < e);
+/** The wooden house of Kada no Azumamaro and the small shrine to him, beside the gate of Fushimi Inari. Both are just outside the grounds on the map. */
+const HOUSE = [[34.96674, 135.7725], [34.96674, 135.7731], [34.967, 135.7731], [34.967, 135.7725]];
+const HOLY = [...Object.values(GROUNDS), HOUSE].map((r) => ({ r, box: boxOf(r) }));
+/** Whether a building, as [longitude, latitude] corners, stands in the grounds of a temple, a shrine or a palace. */
+const inGrounds = (line) => { const [lon, lat] = middle(line); return HOLY.some(({ r, box: [s, w, n, e] }) => lat > s && lat < n && lon > w && lon < e && inside([lat, lon], r)); };
 /** Leaves out heights that can't be a hall's. Under tall trees and on steep slopes the measurement from the air caught the treetops, so a shed of 40 m² came out 20 m tall. */
-export const plausible = (list) => list.filter((q) => !q.m || !inGrounds(q.ring[0]) || q.m <= 5 + 0.75 * Math.sqrt(formOf(q.ring).size));
+export const plausible = (list) => list.filter((q) => !q.m || !inGrounds(q.ring) || q.m <= tallest(formOf(q.ring).size));
+/** The tallest that each building in the grounds can be, by its tags. */
+const most = new WeakMap(), tallest = (size) => 5 + 0.75 * Math.sqrt(size);
+/** Whether a height is another building's. The survey draws some temples as one outline, so 19 buildings of Chion-in all got the 21 m of its largest hall, a shed of 19 m² too. */
+export const shared = (tags, m) => m > (most.get(tags) ?? Infinity);
+/** Whether a building in the grounds serves the temple or shrine: the map gives it no use, or one such as an office, a ticket booth, a storehouse or toilets. Shops, hotels and museums aren't. */
+const serves = (t) => /^(yes|house|detached|residential|terrace|semidetached_house|service|shed|hut|stable|warehouse|storehouse|toilets)$/.test(t.building) ? !t.shop && !/^(hotel|museum|guest_house|hostel)$/.test(t.tourism) && !/^(restaurant|cafe|school|kindergarten|hospital)$/.test(t.amenity) : t.office === "religion" || /^(ticket|religion)$/.test(t.shop) || (Boolean(t.religion) && !t.tourism);
 /** The roof of a building that the map has no roof for. Halls of temples and shrines are wood under a tall hipped roof, and low houses have a tiled gable. Taller and larger buildings are concrete, so they stay flat. */
 export function smoked(tags, line, id = 0) {
   if (!tags.building || line.length < 4) return null;
   // Mappers called some Buddhist halls shrines, Kiyomizu-dera's too. In English those are temples.
   if (tags.building === "shrine" && tags.religion === "buddhist") tags.building = "temple";
   const { size, full, wide } = formOf(line), color = SMOKED[(id * 7919) % SMOKED.length], given = tags["roof:shape"] || tags["roof:material"] || tags["roof:colour"], plain = /^(yes|house|detached|residential|terrace|semidetached_house)$/.test(tags.building);
-  if (/^(temple|shrine|gatehouse|pagoda)$/.test(tags.building) || (plain && size < 3000 && inGrounds(line[0]))) {
+  // Tiles are gray here, not the builder's red.
+  if (tags["roof:material"] === "roof_tiles") tags["roof:colour"] ??= color;
+  const holy = inGrounds(line);
+  if (holy) most.set(tags, tallest(size));
+  // Mappers drew many halls and sheds in the grounds as plain buildings, which would get an apartment block's windows.
+  if (/(^|;)(temple|shrine|gatehouse|pagoda)($|;)/.test(tags.building) || (holy && size < 3000 && serves(tags))) {
     tags["building:colour"] ??= WOOD[(id * 7919) % WOOD.length];
     if (!given) tags["roof:colour"] = color;
-    if (!tags["roof:shape"] && full > 0.6 && size > 12) { tags["roof:shape"] = "hipped"; tags["roof:height"] ??= (Math.min(9, wide * 0.36)).toFixed(1); }
-    return { color, bare: true };
+    // Mappers call the roof of a great gate "hipped-and-gabled", which the builder doesn't know.
+    if (tags["roof:shape"] === "hipped-and-gabled") delete tags["roof:shape"];
+    // A hall with wings gets a roof that slopes in along every wall.
+    if (size > 12) { tags["roof:shape"] ??= full > 0.6 ? "hipped" : "mansard"; if (tags["roof:shape"] !== "flat") tags["roof:height"] ??= Math.min(9, wide * 0.36).toFixed(1); }
+    return { color, bare: true, keep: holy };
   }
   return { color, whole: !given && full > 0.72 && size < 1200 && plain, low: 3.5, high: 11, shape: size < 260 ? 3 : 1, rise: Math.min(3.2, wide * 0.2) };
 }
