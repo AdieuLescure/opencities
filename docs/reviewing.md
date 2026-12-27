@@ -14,27 +14,88 @@ For maintainers and their AI agents. This is the order that worked, so a review 
 
 If you happen to notice something from the right side, mention it in the thank-you comment as an idea. Don't go looking for it, and don't fix it first.
 
-Every pull request is merged under the newest rules. Main moves quickly, so if the work is good, bring it up to date yourself and tell the contributor what you changed. Don't send it back for something you can fix in a few minutes.
+Every pull request is merged under the newest rules. Main moves quickly, so if the work is good, bring it up to date yourself and tell the contributor what you changed.
+
+**When it doesn't meet a requirement, ask the contributor to fix it,** such as a logo, a source without an open license, or a place over the speed limits. Say in one comment what to change and why, and let them handle it. Bringing it up to date with `main` stays your job.
+
+## Our five principles
+
+**Have a question? Try these first,** whether you are a person or an AI agent. If a rule on this page or one of these principles answers it, go ahead without asking. Ask William only when it is still unclear, and say which principles you tried and what you suggest. What "Always ask William" lists below still goes to him. [CONTRIBUTING.md](../CONTRIBUTING.md#our-five-principles) has them for contributors.
+
+| Principle | Ask yourself | If not |
+| --- | --- | --- |
+| **1. Openness** | Is it legal, free of anything private, and may everyone use it, with the right credit? Does the site [never show a country](../AGENTS.md#name-places-without-a-country): no name, code, flag or border, only the city and its state or province? | Leave it out, or use a simple shape |
+| **2. Speed** | Does it stay within every [speed limit](../README.md#keep-every-place-fast), and do the other cities too? It doesn't have to be as fast as possible | Make it lighter first |
+| **3. True to the real place** | Is it free of anything obviously false or misleading on purpose? | Fix what is obviously false. Leave small mistakes for later, and don't be strict about them |
+| **4. Simplicity** | Does the screen stay clear of extra buttons and panels that overwhelm people? | Find a simpler way, or leave it out |
+| **5. Delight** | Does it give as much delight as the available sources allow, to developers and to players, above all when exploring as an avatar? | Suggest what would add more, but don't hold the merge for it |
+
+The order matters: when two of them pull against each other, the higher one wins. Once the first four are met, go for as much delight as you can.
 
 ## Who can merge
 
 | Who | What they merge |
 | --- | --- |
-| **Ben** (`Grimnoth`) and **Boxuan** (`zhou-boxuan`) | Buildings and cities |
-| **William** (`william-wei-zhu`) | Everything, and he alone decides about the whole site, licenses, privacy, secrets and costs |
+| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`) and **Rafael** (`kovashikawa`) | Buildings and cities, and shared changes when the recommendation is very clear |
+| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, and so do close calls that the five principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
 
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
 - **Never merge your own.** Ask one of the others.
-- **Merge at most 5 a day from one contributor,** counting what all of us merged, so everyone gets a turn. The rest wait for the next day, and that says nothing about their quality. This lists what somebody had merged today:
+- **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies.
+- **Review at most 5 cities, 5 buildings and 1 app-level change a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn. The three don't share: somebody who used up their cities can still have 5 buildings reviewed.
+  - **City:** a new place, or a change to a whole place, such as its streets.
+  - **Building:** only buildings, landmark models or businesses in a place that is already live.
+  - **App-level:** it changes the engine, the site or other code that every city uses, also when it comes with a city.
+  - **When somebody has reached a limit,** their other pull requests of that kind stay unassigned until the next day. That says nothing about their quality. Take one from somebody who still has room.
+  - **Never sit idle because of a limit.** If nothing within the limits is left for you, take one that is over, from a first-time contributor first. The limit doesn't hold back its merge either: a clear go is merged right away, without waiting for the next day.
+  - **To count,** this lists what somebody had merged today. Add the ones that we sent back with questions:
 
-  ```sh
-  gh pr list -R william-wei-zhu/opencities --state merged --author USERNAME --search "merged:>=$(date +%Y-%m-%dT00:00:00%z)"
-  ```
-- **A small shared change that comes with a city,** such as its own style or a new option that only it uses, can go in with it when no live city changes. If a live city could change, or you aren't sure, ask William before you merge.
+    ```sh
+    gh pr list -R william-wei-zhu/opencities --state merged --author USERNAME --search "merged:>=$(date +%Y-%m-%dT00:00:00%z)"
+    ```
+- **Shared code, copyright and names** have rules of their own, in "What you can decide yourself" below.
 - **Read every line of code before you run or merge it.** Whatever is on `main` runs when the site is built, and that build can read the site's secrets.
 - **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. If a merge breaks something, revert it on `main`, and the site goes back.
 
-GitHub can't tell these kinds of change apart, so it lets all three push to `main`. Keeping to this is up to us.
+GitHub can't tell these kinds of change apart, so it lets all four push to `main`. Keeping to this is up to us.
+
+## What you can decide yourself
+
+**A clear go is merged, without asking anyone.** When a pull request passes every check and your recommendation is clearly go, merge it right away with the usual credit and thank-you, also when it changes the whole site. Every check stays: this saves only the wait for a yes. Bring William only:
+
+- a no go. Ask the contributor right away for what they can fix, without waiting for him
+- what "Always ask William" and "Flag these for William too" list below
+
+**On a close call, decide by the five principles,** go with your own recommendation, and tell William afterwards. Ask him only when the principles don't settle it. Example: the Royal Yacht Britannia (#289).
+
+Contributors shouldn't wait for an answer that you can give. These rules come from questions that reviewers asked William, so the same ones don't have to wait again.
+
+**Shared code**
+
+- **Merge it with the city** when all three are true: every live city stays the same until it is built again, you read every changed line, and a test covers it. A style or an option that only the new city uses needs no test. Name the shared change in the thank-you. Examples: trees that stay off sports pitches (#134), and where trees stand on wide town maps (#160).
+- **A small change that live cities feel now** is yours to merge too, when the full review passes, you compared at least one other live city before and after, nothing there looks or works worse, and it stays within every speed limit. Say in the thank-you what changed for every city. Examples: how people walk inside a courtyard (#129), and faster floors in sunken squares (#174).
+- **Protect the speed.** A place that gets much more detail may open a little later, within every limit. A shared change must keep the other cities within every limit too. If one speed run fails, follow "Do each thing once" before you decide.
+- **When two pull requests do the same thing,** compare them, keep the one that is faster and works for more cities, and tell both contributors why.
+- **It is very clear** when the full review passes, other cities stay within every speed limit, nothing on the live site looks or works worse, and it can be undone by reverting one merge. If one of these is missing, or two reviewers disagree, it is a close call.
+- **Always ask William** about a new dependency, a cost or a large download, a license, privacy, secrets, and taking away something people use. Example: a new package for reading scans (#131).
+- **Flag these for William too, even when every test passes:** an obvious change to what people see on the screen in the whole app, such as a new button or panel, because it can crowd the screen. And any new equipment or gear, such as a vehicle or something to carry or wear.
+- **Something for one city only,** such as its night lights, goes ahead when every test passes and the recommendation is clear.
+- **Split large engine work without asking.** When a city brings more than about 200 new lines in `packages/opencities/src/engine/`, ask the contributor to open a pull request for the city first, and one for the engine part, which gets its own review as a change to the whole site. Examples: Las Vegas (#97) and Copenhagen (#149).
+
+**Copyright and names**
+
+- **When there is a real copyright doubt about a model, it gets a simple shape,** without asking William. This goes for a recent building and for a monument that may still be protected. Ask the contributor to make it simple. If even a simple shape would copy a statue or artwork, leave it out. `BUILDING.md` says what we found for each country. Examples: the Wawel Dragon (#174), and the Elisabeth Bridge and Liberty Statue (#164).
+- **A detailed model that is already on the map isn't permission** to add more detail to it, or to make another one like it. Example: The Shard (#228).
+- **A working ship in the UK may have a detailed model,** also when its designer died less than 70 years ago, because we read UK law as treating the shape of a useful object differently from a building. We checked only UK law. Example: the Royal Yacht Britannia (#289).
+- **No business names or logos on buildings,** except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says.
+
+**When something still has to go to William,** always give him all three, in plain words and in one place:
+
+1. **Context:** what it is, with its name and number, and what changes for live cities
+2. **Pros and cons:** what speaks for it and what against it
+3. **Your recommendation**
+
+Go on with everything that doesn't depend on the answer.
 
 ## Three kinds of pull request
 
@@ -44,7 +105,7 @@ Decide which kind it is before you start, because each has its own review.
 | --- | --- | --- |
 | **A building** | One building, landmark model or business in a place that is already live, with no effect on anything else | The fast lane below. No speed test, no live check and two pictures. Several are reviewed and merged together. A cloud session can do it |
 | **A city** | A new place, or a large change to one | The full checklist. One pull request in one session at a time. A cloud session can do it |
-| **The whole site** | Code, or anything else that other places can feel | William approves each one. Never review or merge it in a cloud session |
+| **The whole site** | Code, or anything else that other places can feel | The full checklist, on your own computer. Merge it when the recommendation is very clear, as "What you can decide yourself" says. Never review or merge it in a cloud session |
 
 When in doubt, take the slower kind.
 
@@ -56,7 +117,7 @@ When in doubt, take the slower kind.
 
 The report starts with what needs a person:
 
-- **Shared by every city:** changes that other places can feel. The owner decides about these, so give a recommendation and ask before you merge any of it. Follow every function that a changed call reaches, because no check builds the other cities again
+- **Shared by every city:** changes that other places can feel. "What you can decide yourself" says which ones you may merge. For a close call, decide by the five principles and tell William afterwards. Follow every function that a changed call reaches, because no check builds the other cities again
 - **Phone numbers and email addresses** that mappers typed into a name, an address or a website
 - **One sheet** with all the pictures, `sheet.jpg`
 
@@ -121,7 +182,7 @@ Don't repeat what the command already did:
 | The pictures in the report | Look once at the sheet, and at a single picture only when something on it looks odd. The command flies the tour, so open Chrome only if it fails, or the change touches the tour or the viewer |
 | Speed | Only for a city or the whole site, never for a building. The one run in the report. If it is over a limit, run it again when the computer is less busy, three runs at most, and without London |
 | Checks before the push | Skip them if they passed on a `main` from the last hour and the newest `main` merges without conflicts. GitHub runs them again on `main` |
-| Names of private people | Act on one you notice. Don't search the files for them. The command finds phone numbers and email addresses |
+| Names of private people | Act on one you notice: take out the name and address, and list the home's map id under `"private"` in `place.json`, so a rebuild keeps them out. Don't search the files for them. The command finds phone numbers and email addresses |
 | Tunes | No new ones before January 17, 2027. See step 7 |
 
 Never skip these: reading code before it runs, the automatic checks, and one look at the pictures.
@@ -132,7 +193,7 @@ Copy this into your notes for each review.
 
 **1. Read before you run**
 
-- [ ] Take the oldest open pull request first: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
+- [ ] Take first-time contributors first, then the oldest open pull request: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
 - [ ] Read the description, and every change outside `places/`. Read scripts before you run them, because they are someone else's code
 - [ ] See what changed in the rules since the branch started: `git diff $(git merge-base origin/main <branch>) origin/main -- AGENTS.md BUILDING.md`
 
@@ -165,7 +226,7 @@ A few minutes at most. The report lists them all.
 **6. Merge and finish**
 
 - [ ] Push the fixes to the contributor's branch, so the pull request stays theirs
-- [ ] Merge once the checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough, and `main` runs them again. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code. Only the three people in "Who can merge" can update `main`. Use `npm run finish`, or merge locally with `--no-ff` and push from your own account
+- [ ] Merge once the checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough, and `main` runs them again. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code. Only the four people in "Who can merge" can update `main`. Use `npm run finish`, or merge locally with `--no-ff` and push from your own account
 - [ ] Follow "After a merge" in [AGENTS.md](../AGENTS.md): check the live site, thank the contributor and clean up. Thank them as soon as the live page and their certificate work. The check on `main` takes about 3 minutes and repeats what already passed, so look at it last, before you clean up
 
 **7. Give it a tune**

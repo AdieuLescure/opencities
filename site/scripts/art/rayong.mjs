@@ -1,4 +1,4 @@
-// Landmarks of Rayong, drawn in code: Phra Chedi Klang Nam on its island in the river, the old ordination hall of Wat Pa Pradu, and the ordination halls of Wat Lum Mahachai Chumphon and Wat Khot Thimtharam.
+// Landmarks of Rayong, drawn in code: Phra Chedi Klang Nam on its island in the river, the old ordination hall of Wat Pa Pradu, and the modern ordination halls of Wat Lum Mahachai Chumphon and Wat Khot Thimtharam as plain shapes.
 // The height of the chedi is published (see `notes`). Where everything stands comes from OpenStreetMap and Overture outlines, and the rest is estimated from openly licensed photos on Wikimedia Commons.
 // Run with: node site/scripts/art/rayong.mjs places/th/rayong GITHUB_USERNAME [chedi|pradu|lum|khot]
 // To look at the shapes only: node site/scripts/art/rayong.mjs --test FOLDER
@@ -23,8 +23,6 @@ const plate = (g, m, points, z, thick) => {
 };
 /** Something turned on a wheel, from [height, radius] pairs. */
 const lathe = (g, m, list, { n = 32, x = 0, z = 0 } = {}) => g.skin(m, list.map(([y, r]) => round(r, y, n, x, z)), { base: true });
-/** A stepped base under a hall, from [height, how far it reaches out] pairs. */
-const plinth = (g, m, w, l, list) => g.skin(m, list.map(([y, k]) => rect(0, 0, 2 * (w + k), 2 * (l + k), y)), { base: true });
 /** Steps going down toward the south. */
 const steps = (g, m, w, z, y, n, run = 0.32, low = -0.4) => { for (let i = 0; i < n; i++) block(g, m, -w / 2, w / 2, low, y - (i * y) / n, z + i * run, z + (i + 1) * run); };
 /** A pointed arch, `w` wide and `h` high. */
@@ -120,59 +118,30 @@ function drawPradu() {
   return g;
 }
 
-/** A window or door in a gilded frame that ends in a point, on the side toward the south. */
-function framed(s, { x, y, z, w, h, tip, frame, door, inner }) {
-  block(s, frame, x - w * 0.78, x + w * 0.78, y - 0.32, y, z, z + 0.3); for (const e of [-1, 1]) block(s, frame, x + e * w * 0.64 - w * 0.13, x + e * w * 0.64 + w * 0.13, y, y + h, z, z + 0.24);
-  block(s, door, x - w * 0.5, x + w * 0.5, y, y + h, z, z + 0.08); block(s, inner, x - w * 0.3, x + w * 0.3, y + 0.12, y + h - 0.12, z, z + 0.12); block(s, frame, x - w * 0.85, x + w * 0.85, y + h, y + h + 0.22, z, z + 0.32);
-  plate(s, frame, leaf(x, y + h + 0.2, w * 1.5, tip), z + 0.24, 0.24); plate(s, door, leaf(x, y + h + 0.24, w * 0.8, tip * 0.55), z + 0.28, 0.1);
+/** A plain roof along z in one color, with a lower slope and a steep one, and a flat gable at each end. `w` and `y` are how far out and how high the eaves, the bend and the ridge are. */
+function plainRoof(g, tile, wall, z, { w: [eave, bend], y: [low, mid, ridge] }) {
+  plate(g, tile, [[-eave, low], [eave, low], [bend, mid], [0, ridge], [-bend, mid]], z, 2 * z);
+  sides(g, (s) => plate(s, wall, [[-bend * 0.8, mid], [bend * 0.8, mid], [0, mid + (ridge - mid) * 0.8]], z + 0.05, 0.1), [0, 2]);
 }
 
-/** The ordination hall of Wat Lum: a cross of steep orange roofs in three tiers, with a porch at each end. */
+// The next two halls are modern, so they are only plain forms: the base, the walls and the roofs, without windows, ornaments or patterns.
+
+/** The ordination hall of Wat Lum: a cross of two plain halls, with a lower porch at each end. */
 function drawLum() {
-  const g = shape(), WALL = "stone #e6ddc6", WHITE = "stone #eeece6", PEACH = "stone #cfa283", TILE = "slate #b5502b", GILT = "gold #b5852f", TRIM = "gold #8d6031", BOARD = "paint #a5382c", WOOD = "paint #8f2f28", BLUE = "paint #42527e", B = 1.3, E = 6.5, A = 3.1;
-  const o = { tiles: [TILE], trim: TRIM, board: BOARD, wood: WOOD, gable: BLUE, finial: 1.8 };
-  /** One pair of arms along z, `L` long to the wall and `P` to the end of the porch. */
-  const arms = (L, P) => {
-    const s = shape();
-    for (const [k, y0, y1] of [[0.95, -1, 0.3], [0.75, 0.3, 0.55], [0.5, 0.55, 0.95], [0.65, 0.95, B]]) block(s, PEACH, -A - k, A + k, y0, y1, -P - k * 0.3, P + k * 0.3);
-    block(s, WALL, -A, A, B, E, -L, L);
-    // Three roofs, each a little higher and shorter than the one before.
-    [[0, 0], [1.15, 0.5], [2.3, 1]].forEach(([back, up]) => roof(s, { ...o, from: -L - 0.6 + back, to: L + 0.6 - back, slopes: [[[0, 11.6 + up], [2.35, 8.35 + up]], [[2.45, 8 + up], [3.3, 7.3 + up]], [[3.35, 6.95 + up], [4.05, 6.45 + up]]] }));
-    // The porch roof is lower and narrower.
-    roof(s, { ...o, from: -P - 0.35, to: P + 0.35, slopes: [[[0, 8.7], [1.75, 6.5]], [[1.85, 6.2], [2.4, 5.8]], [[2.45, 5.5], [2.95, 5.15]]], finial: 1.5 });
-    sides(s, (t) => {
-      for (const x of [-A, A]) for (const z of [L - 0.05, L - 2.1]) { if (z < A) continue; block(t, WHITE, x - 0.24, x + 0.24, B, E, z - 0.24, z + 0.24); block(t, GILT, x - 0.33, x + 0.33, E - 1.05, E - 0.1, z - 0.33, z + 0.33); }
-      for (const x of [-2.05, 2.05]) { lathe(t, WHITE, [[B, 0.26], [B + 3.1, 0.22]], { n: 14, x, z: P - 0.35 }); lathe(t, GILT, [[B + 3, 0.24], [B + 3.75, 0.36]], { n: 14, x, z: P - 0.35 }); t.bar(BOARD, [x, 5.15, L], [x, 5.15, P], 0.24, 0.3); }
-      // A gilded lace hangs under the front of the porch.
-      plate(t, GILT, [[-2.2, 5.1], [-1.6, 4.3], [0, 4.85], [1.6, 4.3], [2.2, 5.1], [0, 5.35]], P - 0.2, 0.14); framed(t, { x: 0, y: B, z: L, w: 1.3, h: 2.35, tip: 1.3, frame: GILT, door: BOARD, inner: TRIM });
-      steps(t, PEACH, 2.6, P + 0.28, B, 4, 0.2);
-    }, [0, 2]);
-    return s;
-  };
-  add(g, arms(7.2, 9.3)); add(g, arms(5.7, 7.6).turn(90));
-  // Windows on the walls between the arms.
-  for (const [c, wide] of [[5.15, [1, 3]], [4.4, [0, 2]]]) sides(g, (s) => { for (const e of [-1, 1]) framed(s, { x: e * (c), y: B + 0.75, z: A, w: 0.95, h: 1.9, tip: 1.25, frame: GILT, door: BOARD, inner: TRIM }); }, wide);
+  const g = shape(), WALL = "paint #e6ddc6", BASE = "paint #cfa283", TILE = "paint #b5502b", B = 1.3, A = 3.1;
+  for (const [L, P, turn] of [[7.2, 9.3, 0], [5.7, 7.6, 90]]) {
+    const s = shape(); block(s, BASE, -A - 0.8, A + 0.8, -1, B, -P - 0.3, P + 0.3); block(s, WALL, -A, A, B, 7.4, -L, L); block(s, WALL, -2.2, 2.2, B, 5.4, -P, P);
+    plainRoof(s, TILE, WALL, L + 0.6, { w: [4.05, 2.4], y: [6.8, 8.9, 12.7] }); plainRoof(s, TILE, WALL, P + 0.35, { w: [2.95, 1.8], y: [5.15, 6.4, 8.7] });
+    add(g, s.turn(turn));
+  }
   return g;
 }
 
-/** The new ordination hall of Wat Khot: long and high, with rose tiles in three stacked slopes. */
+/** The new ordination hall of Wat Khot: one long plain hall under a high roof, with a low porch at each end. */
 function drawKhot() {
-  const g = shape(), WALL = "stone #dbd3c0", BASE = "stone #cfc7b6", TILE = "slate #a14f48", BOARD = "paint #8c6574", TRIM = "paint #6f4a3c", WOOD = "paint #7c4a4e", GABLE = "stone #b3aa92", GILT = "gold #a9803c", BLUE = "paint #5d6b86", RED = "paint #7e2f28", B = 1.4, E = 7.4, W = 6.3, L = 14.6;
-  plinth(g, BASE, W, L, [[-1, 1.5], [0.4, 1.5], [0.45, 1.2], [0.9, 1.1], [0.95, 0.85], [B, 0.85]]); block(g, WALL, -W, W, B, E, -L, L);
-  const o = { tiles: [TILE], trim: TRIM, board: BOARD, wood: WOOD, gable: GABLE, finial: 2.5 }, slopes = (u) => [[[0, 14.3 + u], [4.6, 9.4 + u]], [[4.75, 8.7 + u], [6.4, 7.75 + u]], [[6.5, 7.15 + u], [8, 6.45 + u]]];
-  roof(g, { ...o, from: -L - 1.5, to: L + 1.5, slopes: slopes(0) }); roof(g, { ...o, from: -L + 3.1, to: L - 3.1, slopes: slopes(1) });
-  sides(g, (s) => {
-    for (let i = 0; i < 9; i++) { const x = -L + 0.35 + (i * (2 * L - 0.7)) / 8; block(s, WALL, x - 0.27, x + 0.27, B, E - 0.6, W, W + 0.2); block(s, GILT, x - 0.38, x + 0.38, E - 1.25, E - 0.6, W, W + 0.36); s.bar(GILT, [x, E - 2.3, W + 0.2], [x, E - 1.25, W + 1], 0.16, 0.34);
-      if (i < 8) { const c = x + (L - 0.35) / 8; framed(s, { x: c, y: B + 0.8, z: W, w: 1.1, h: 2, tip: 1.2, frame: BLUE, door: RED, inner: GILT }); s.bar(BLUE, [c, B + 3.9, W + 0.14], [c, B + 5, W + 0.14], 0.24); s.bar(GILT, [c, B + 4.9, W + 0.14], [c, B + 5.7, W + 0.14], 0.1); } }
-  }, [1, 3]);
-  sides(g, (s) => {
-    // Columns under the gable, three doors, and a low porch over the stairs.
-    for (const x of [-6, -3.3, 3.3, 6]) { block(s, WALL, x - 0.32, x + 0.32, B, E, L + 0.15, L + 0.79); block(s, GILT, x - 0.42, x + 0.42, E - 0.95, E - 0.2, L + 0.05, L + 0.89); } block(s, GILT, -6.4, 6.4, E - 0.25, E + 0.15, L, L + 0.85);
-    for (const x of [-4.6, 0, 4.6]) framed(s, { x, y: B, z: L, w: 1.4, h: 2.6, tip: 1.5, frame: GILT, door: RED, inner: GILT });
-    block(s, BASE, -2.9, 2.9, -1, B, L + 0.8, L + 4.6); for (const x of [-2.4, 2.4]) { block(s, WALL, x - 0.25, x + 0.25, B, 4.7, L + 3.9, L + 4.4); block(s, GILT, x - 0.33, x + 0.33, 4.1, 4.7, L + 3.82, L + 4.48); }
-    steps(s, BASE, 3, L + 4.6, B, 5, 0.26);
-  }, [0, 2]);
-  roof(g, { ...o, from: -L - 5.2, to: L + 5.2, slopes: [[[0, 7.05], [1.9, 5.5]], [[2, 5.2], [3.1, 4.65]]], finial: 1.3 });
+  const g = shape(), WALL = "paint #dbd3c0", BASE = "paint #cfc7b6", TILE = "paint #a14f48", B = 1.4, W = 6.3, L = 14.6;
+  block(g, BASE, -W - 1.2, W + 1.2, -1, B, -L - 1.2, L + 1.2); block(g, BASE, -2.9, 2.9, -1, B, -L - 4.6, L + 4.6); block(g, WALL, -W, W, B, 7.6, -L, L); block(g, WALL, -2.4, 2.4, B, 4.9, -L - 4.4, L + 4.4);
+  plainRoof(g, TILE, WALL, L + 1.5, { w: [8, 4.7], y: [6.45, 9.3, 15.3] }); plainRoof(g, TILE, WALL, L + 5.2, { w: [3.1, 1.9], y: [4.65, 5.5, 7.05] });
   return g;
 }
 
@@ -180,10 +149,10 @@ const DRAWN = "Drawn in code by site/scripts/art/rayong.mjs.", FILE = "https://c
 const photo = (name) => FILE + encodeURI(name.replaceAll(" ", "_"));
 /** `turn` is how far the drawing's south side is turned clockwise. */
 const ALL = {
-  chedi: { draw: drawChedi, turn: 11, o: { id: "phra-chedi-klang-nam", name: "Phra Chedi Klang Nam", building: "n2711505254", at: [12.666094, 101.241866], source: photo("(2022) พระเจดีย์กลางน้ำ อ.เมือง จ.ระยอง (1).jpg"), notes: `${DRAWN} The height of 10 m is from https://travel.trueid.net/detail/Avnk8B0gEpVz, and is taken as the chedi without the platform of 2.7 m under it. ${OUTLINE} The shape, the colors and which side has the stairs are estimated from two photos in the same set.` } },
-  pradu: { draw: drawPradu, turn: -85, o: { id: "wat-pa-pradu", name: "Wat Pa Pradu", building: "w168899785", at: [12.682872, 101.279645], source: photo("(2022) วัดป่าประดู่ อ.เมือง จ.ระยอง,Wat Pa Pradu,Rayong (28).jpg"), notes: `${DRAWN} This is the temple's old ordination hall. ${OUTLINE} Which outline is this hall was worked out from the photo. ${NONE} The height of about 11 m to the ridge, the shape and the colors are estimated from the photo. The back, which no photo shows, is plain. The hall of the reclining Buddha and the white fence aren't drawn.` } },
-  lum: { draw: drawLum, turn: 71, o: { id: "wat-lum-mahachai-chumphon", name: "Wat Lum Mahachai Chumphon", building: "w168899998", at: [12.679665, 101.282537], source: photo("อุโบสถหลังใหม่ วัดลุ่ม.JPG"), notes: `${DRAWN} This is the temple's ordination hall. ${OUTLINE} ${NONE} The height of about 13 m to the ridge, the shape and the colors are estimated from this photo and others in the same category.` } },
-  khot: { draw: drawKhot, turn: -88, o: { id: "wat-khot-thimtharam", name: "Wat Khot Thimtharam", building: "n4626780495", at: [12.679359, 101.272915], source: photo("อุโบสถ(หลังใหม่)วัดโขดทิมทาราม.JPG"), notes: `${DRAWN} This is the temple's new ordination hall. ${OUTLINE} ${NONE} The height of about 15 m to the ridge, the shape and the colors are estimated from the photo. The porches at both ends are in the outline but not in the photo, so their shape is a guess. The old hall isn't drawn.` } },
+  chedi: { draw: drawChedi, turn: 11, o: { id: "phra-chedi-klang-nam", name: "Phra Chedi Klang Nam", building: "n2711505254", at: [12.666094, 101.241866], source: photo("(2022) พระเจดีย์กลางน้ำ อ.เมือง จ.ระยอง (1).jpg"), notes: `${DRAWN} The height of 10 m is from https://travel.trueid.net/detail/Avnk8B0gEpVz, and is taken as the chedi without the platform of 2.7 m under it. The same page says it was built in 1873 (B.E. 2416). ${OUTLINE} The shape, the colors and which side has the stairs are estimated from two photos in the same set.` } },
+  pradu: { draw: drawPradu, turn: -85, o: { id: "wat-pa-pradu", name: "Wat Pa Pradu", building: "w168899785", at: [12.682872, 101.279645], source: photo("(2022) วัดป่าประดู่ อ.เมือง จ.ระยอง,Wat Pa Pradu,Rayong (28).jpg"), notes: `${DRAWN} This is the temple's old ordination hall, built in 1906 (B.E. 2449) according to http://www.gi-cbt.buu.ac.th/location.php?id=72. ${OUTLINE} Which outline is this hall was worked out from the photo. ${NONE} The height of about 11 m to the ridge, the shape and the colors are estimated from the photo. The back, which no photo shows, is plain. The hall of the reclining Buddha and the white fence aren't drawn.` } },
+  lum: { draw: drawLum, turn: 71, o: { id: "wat-lum-mahachai-chumphon", name: "Wat Lum Mahachai Chumphon", building: "w168899998", at: [12.679665, 101.282537], source: photo("อุโบสถหลังใหม่ วัดลุ่ม.JPG"), notes: `${DRAWN} This is the temple's ordination hall in the form of a cross, finished in 1982 according to https://www.travelconnext.com/en/directory/wat-loom-mahachai-chumphon-2015120421550718261. Because it is modern, it is a plain shape on purpose: only the base, the walls and the roofs, without windows, ornaments or patterns. ${OUTLINE} ${NONE} The height of about 13 m to the ridge and the plain colors are estimated from the photo.` } },
+  khot: { draw: drawKhot, turn: -88, o: { id: "wat-khot-thimtharam", name: "Wat Khot Thimtharam", building: "n4626780495", at: [12.679359, 101.272915], source: photo("อุโบสถ(หลังใหม่)วัดโขดทิมทาราม.JPG"), notes: `${DRAWN} This is the temple's new ordination hall. No page with its date was found, so it counts as modern and is a plain shape on purpose, without windows, ornaments or patterns. ${OUTLINE} ${NONE} The height of about 15 m to the ridge and the plain colors are estimated from the photo. The porches at both ends are in the outline but not in the photo, so their height is a guess. The old hall isn't drawn.` } },
 };
 
 const [folder, by, only] = process.argv.slice(2);
