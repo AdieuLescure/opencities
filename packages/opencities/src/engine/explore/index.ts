@@ -226,10 +226,14 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
   const plated = PLATED[id];
-  void Promise.all([file, plated ? roadFacts().catch(() => null) : null]).then(([f, facts]) => {
+  void Promise.all([file, plated ? roadFacts().catch(() => null) : null, plated?.other?.areas().catch(() => null)]).then(([f, facts, areas]) => {
     if (closed()) return;
     // Plates first, so that shop signs leave them room.
-    if (facts && plated) plates = platesOf(city.scene, walls, roads, (i) => facts.road(i)?.name, outsideOf(plated.not?.map((ring) => ring.map(spot))), plated.style, surface, city.closeUp.small);
+    if (facts && plated) {
+      const { style, not, other } = plated, usual = outsideOf(areas?.map((ring) => ring.map(spot)));
+      plates = platesOf(city.scene, walls, roads, (i) => facts.road(i)?.name, outsideOf(not?.map((ring) => ring.map(spot))), (p) => (other && !usual(p) ? other.style : style), style, net, surface, city.closeUp.small);
+      if (style.post) posts.named(plates.posts);
+    }
     if (!f) return;
     if (f.paths) {
       streets.paths(f.paths);

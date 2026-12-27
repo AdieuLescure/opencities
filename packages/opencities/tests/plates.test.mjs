@@ -4,8 +4,8 @@ import test from "node:test";
 import { groundOf } from "../src/engine/hills.ts";
 import { solidsOf } from "../src/engine/pick.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
-import { cornersOf, mount, outsideOf, stripOf } from "../src/engine/explore/plates.ts";
-import { AMSTERDAM, LONDON, PARIS, PLATED } from "../src/engine/explore/plate-styles.ts";
+import { cornersOf, mount, onPost, outsideOf, stripOf } from "../src/engine/explore/plates.ts";
+import { AMSTERDAM, LONDON, NEW_YORK, PARIS, PLATED } from "../src/engine/explore/plate-styles.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { roadFactsOf } from "../src/engine/road-facts.ts";
 import { project } from "../src/builder/geo.mjs";
@@ -21,6 +21,16 @@ test("a long name takes two lines", () => {
   assert.deepEqual(AMSTERDAM.lines("Bellamydwarsstraat"), ["BELLAMYDWARS", "STRAAT"], "a long Dutch word goes on without a hyphen");
   assert.deepEqual(AMSTERDAM.lines("Kalverstraat"), ["KALVERSTRAAT"]);
 });
+test("New York writes names short, but not when that would lose the name", () => {
+  const short = { "West 42nd Street": "W 42 St", "5th Avenue": "5 Av", "West Street": "West St", "North End Avenue": "North End Av", "West Broadway": "W Broadway", "Park Avenue South": "Park Av S", "Avenue of the Americas": "Avenue of the Americas", "West 155th Street (surface)": "W 155 St", Broadway: "Broadway" };
+  for (const [name, on] of Object.entries(short)) assert.deepEqual(NEW_YORK.lines(name), [on]);
+});
+test("four posts at a crossing, each with both names and off both streets", () => {
+  const roads = [[12, -100, 0, 0, 0, 100, 0], [8, 0, -100, 0, 0, 0, 100]], all = cornersOf(roads, (i) => ["Main Street", "Oak Street"][i], undefined, undefined, true).all();
+  assert.equal(all.length, 8);
+  assert.equal(new Set(all.map((c) => `${c.post.x},${c.post.z}`)).size, 4);
+  for (const { post, name } of all) { assert.ok(Math.abs(post.z) > 6 && Math.abs(post.x) > 4); assert.equal(Math.abs(name === "Main Street" ? post.dx : post.dz), 1); }
+});
 test("no plates where nothing meets", () => {
   const names = (i) => (i < 2 ? "Rue A" : undefined);
   assert.equal(cornersOf([[6, 0, 0, 200, 0], [6, 200, 0, 400, 0]], names).all().length, 0);
@@ -34,7 +44,7 @@ for (const id of Object.keys(PLATED)) test(`plates in ${id} are on outside walls
   const read = (f) => JSON.parse(readFileSync(new URL(`../../../places/${id}/${f}`, import.meta.url), "utf8")), scene = read("scene.json"), place = read("place.json"), facts = roadFactsOf(read("road-facts.json"), scene), nameOf = (i) => facts.road(i)?.name, ground = groundOf(scene.hills);
   const world = worldOf(solidsOf(scene, ground, true), ground, scene.decks ?? []), { style, not } = PLATED[id], { to } = project(place.center), spot = ([lat, lon]) => { const [x, y] = to({ lat, lon }); return [x / 2, -y / 2]; };
   // One corner in every few, because London has 60,000.
-  const all = cornersOf(scene.roads, nameOf, outsideOf(not?.map((ring) => ring.map(spot))), style.bare).all(), corners = all.filter((_, i) => i % Math.ceil(all.length / 3000) === 0), plates = corners.map((c) => mount(world, c, style)).filter(Boolean), net = roadsOf(scene.roads);
+  const all = cornersOf(scene.roads, nameOf, outsideOf(not?.map((ring) => ring.map(spot))), style.bare, style.post).all(), corners = all.filter((_, i) => i % Math.ceil(all.length / 3000) === 0), net = roadsOf(scene.roads), plates = corners.map((c) => (c.post ? onPost(world, net, c, style) : mount(world, c, style))).filter(Boolean);
   assert.ok(plates.length > corners.length * 0.2, `${plates.length} of ${corners.length}`);
   let astray = 0;
   for (const p of plates) {

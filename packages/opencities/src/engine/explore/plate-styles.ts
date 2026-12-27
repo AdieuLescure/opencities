@@ -9,6 +9,10 @@ export type Style = {
   /** From the outside in: a color, and how far it is from the edge. The last one is behind the letters. */
   colors: [color: string, inset: number][];
   ink: string; font: string; left?: boolean;
+  /** On posts at the corners instead of walls, each reaching out over the sidewalk of its own street, with the name on both sides. */
+  post?: boolean;
+  /** The end of a name that is written small and high, as in "42 St". */
+  raised?: RegExp;
   /** Streets with no houses beside them that would carry their name. */
   bare: RegExp;
 };
@@ -41,8 +45,22 @@ export const AMSTERDAM: Style = {
   bare: /(brug|tunnel|Brug|Tunnel|Ringweg[\w-]*)$/,
 };
 
-/** The cities with plates. `not` is what their maps also show where plates look different, or where we don't know. */
-export const PLATED: Record<string, { style: Style; not?: Ring[] }> = {
+const SHORT: Record<string, string> = { Street: "St", Avenue: "Av", Place: "Pl", Drive: "Dr", Boulevard: "Blvd", Highway: "Hwy", Parkway: "Pkwy", Road: "Rd", Court: "Ct", Lane: "La", Plaza: "Plz", West: "W", East: "E", North: "N", South: "S" };
+/** White on green with a white frame, in upper and lower case, with a short ending and no "nd" or "th" after a number: https://forgotten-ny.com/2021/05/street-signs-greenpoint/ and https://forgotten-ny.com/2014/04/the-perversity-of-street-sign-replacement/. There is one for each street at every corner: https://comptroller.nyc.gov/wp-content/uploads/documents/MD19_082F.pdf */
+export const NEW_YORK: Style = {
+  lines(name) {
+    const words = name.replace(/ \(.*\)$/, "").replace(/\b(\d+)(st|nd|rd|th)\b/, "$1").replace(/^Saint /, "St ").split(" "), last = words.length - 1;
+    // "West Street" and "North End Avenue" keep their first word, because it is the name.
+    return [words.map((w, i) => (i === last && last > 0) || (i === last - 1 && i > 0 && /^(West|East|North|South)$/.test(words[last])) || (i === 0 && /^(West|East|North|South)$/.test(w) && !(words[1] in SHORT) && !/^(End|Side)$/.test(words[1] ?? "End")) ? SHORT[w] ?? w : w).join(" ")];
+  },
+  tall: [0.36, 0.36], colors: [["#f3f3ef", 0], ["#0b6b47", 0.05]], ink: "#ffffff", font: '600 $px "Highway Gothic", Interstate, Overpass, "Helvetica Neue", Arial, sans-serif', post: true, raised: / (St|Av|Pl|Dr|Blvd|Hwy|Pkwy|Rd|Ct|La|Plz)$/,
+  bare: /\b(Bridge|Tunnel|Expressway|Turnpike|Extension|Spur|Walkway|Walk|Greenway|Transverse|Loop|Level|Connector|Ramp|Path|Trail|FDR Drive|Center Drive|West Drive|East Drive)\b/,
+};
+/** The same in reddish brown, in historic districts: https://forgotten-ny.com/2014/04/the-perversity-of-street-sign-replacement/ */
+const HISTORIC: Style = { ...NEW_YORK, colors: [["#f3f3ef", 0], ["#6e3226", 0.05]] };
+
+/** The cities with plates. `other` is where they have another style. `not` is what their maps also show where plates look different, or where we don't know. */
+export const PLATED: Record<string, { style: Style; not?: Ring[]; other?: { style: Style; areas: () => Promise<Ring[]> } }> = {
   // Neuilly, Levallois and Clichy, past the city's border.
   "fr/paris": { style: PARIS, not: [[[48.90076, 2.32036], [48.89963, 2.31853], [48.89596, 2.30755], [48.88987, 2.29505], [48.88946, 2.2915], [48.88657, 2.28566], [48.88295, 2.28099], [48.8787, 2.27996], [48.87796, 2.27749], [48.88028, 2.25889], [48.93, 2.25], [48.93, 2.32]]] },
   // Hackney, which has green ones, and Lewisham, which has blue ones. Their borders are from OpenStreetMap, relations 51806 and 184724, simplified.
@@ -51,4 +69,6 @@ export const PLATED: Record<string, { style: Style; not?: Ring[] }> = {
     [[51.4288, -0.0751], [51.4262, -0.01], [51.4689, -0.0131], [51.4681, -0.0151], [51.4745, -0.0228], [51.4802, -0.0169], [51.4815, -0.0264], [51.4868, -0.0234], [51.4935, -0.0299], [51.4929, -0.0401], [51.49, -0.0425], [51.4879, -0.054], [51.4692, -0.0523], [51.4635, -0.0457], [51.4569, -0.0462], [51.455, -0.0417], [51.4499, -0.0461], [51.4503, -0.0576], [51.448, -0.0616], [51.4412, -0.0651], [51.4376, -0.0634]],
   ] },
   "nl/amsterdam": { style: AMSTERDAM },
+  // Not New Jersey, west of the middle of the Hudson. Some corners in Midtown have blue signs, and we found no list of them, so they are green here.
+  "us/new-york": { style: NEW_YORK, not: [[[40.6, -74.055], [40.68, -74.05], [40.7, -74.025], [40.72, -74.025], [40.74, -74.017], [40.76, -74.011], [40.79, -73.989], [40.82, -73.968], [40.85, -73.951], [40.85, -74.3], [40.6, -74.3]]], other: { style: HISTORIC, areas: () => import("./plates-new-york.ts").then((m) => m.DISTRICTS) } },
 };
