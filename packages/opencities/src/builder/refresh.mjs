@@ -41,9 +41,10 @@ export async function refreshRoads(folder, say = () => {}, read = (q) => overpas
   const filter = `way["highway"~"^(${Object.keys(ROADS).filter((k) => k !== "access").join("|")})$"]`, box = [a.lat, a.lon, b.lat, b.lon];
   // The longer private roads of a place that asks for them, such as those of a port or a hospital.
   const streets = await ask(filter), access = place.access ? asAccess(await ask('way["highway"="service"][!"service"][!"tunnel"]'), streets) : [];
-  const ways = [...streets, ...access].filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
   // Read here, because the list of cities itself needs this file.
-  const { raisesRails } = await import("./records.mjs");
+  const { raisesRails, surfacePassages } = await import("./records.mjs");
+  surfacePassages(place.center, streets);
+  const ways = [...streets, ...access].filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
   if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
   // Heights from a scan are better than worked out ones.
   const old = scene.decks ?? [], seen = /scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined;

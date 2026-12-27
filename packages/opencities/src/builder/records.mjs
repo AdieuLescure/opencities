@@ -29,6 +29,18 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
+/** Local roof estimates for buildings without detailed sections. */
+export const typicalRoofIn = (center) => cityAt(center)?.typicalRoof;
+
+/** Mapped as tunnels, but actually at street level under a raised building. */
+export function surfacePassages(center, ways) {
+  const passages = cityAt(center)?.passages;
+  if (passages) for (const way of ways) if (passages.has(way.id) && way.tags?.tunnel === "yes") {
+    delete way.tags.tunnel;
+    delete way.tags.layer;
+  }
+}
+
 /** Whether small houses are joined into blocks as soon as there are more buildings than can be drawn, for a city where mappers drew every house of each terrace. Leaving the smallest out would empty those streets. */
 export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
 /** How many mapped trees are drawn, where that is more than usual. */
