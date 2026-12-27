@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 import { saveFar } from "./stockholm-kit.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
-import { saveFar } from "./stockholm-kit.mjs";
 import { along, glb, shape } from "./tools.mjs";
 
 const { PI, cos, sin, hypot, floor, max } = Math, folder = fileURLToPath(new URL("../../../places/se/stockholm/", import.meta.url));
