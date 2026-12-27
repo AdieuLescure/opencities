@@ -108,7 +108,7 @@ test("the weekly email comes once a week, from the next week on, until someone l
   await answer(d, id, true); d.clock += 7 * DAY;
   assert.deepEqual([d.lists("weekly"), await weeklies(d, about)], [0, 0]);
 });
-test("a week begins on Monday", () => { const at = (s) => weekOf(Date.parse(s)); assert.equal(at("2026-12-28T00:00:00Z") - at("2026-12-27T23:59:59Z"), 1); assert.equal(at("2027-01-03T12:00:00Z"), at("2026-12-28T00:00:00Z")); });
+test("a week begins on Saturday", () => { const at = (s) => weekOf(Date.parse(s)); assert.equal(at("2027-01-02T00:00:00Z") - at("2027-01-01T23:59:59Z"), 1); assert.equal(at("2027-01-08T12:00:00Z"), at("2027-01-02T00:00:00Z")); });
 test("a trial goes only to who is marked for it, once, and changes nothing for the others", async () => {
   const d = desk(), about = { city: "Q597", go: "https://x.test/lisbon" };
   for (const email of ["a@example.org", "b@example.org"]) { await ask(d, { ...lisbon, email, city: WEEKLY }); await answer(d, idIn(d.mails.at(-1)), false); }

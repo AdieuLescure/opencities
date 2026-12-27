@@ -51,7 +51,6 @@
   "mail.live.once": "Tämä oli ainoa sähköpostimme kaupungista {city}.",
   "mail.live.button": "Siirry: {city}",
   "mail.stop": "Peru tilaus",
-  "week.text": "Uusimmat kaupunkimme sähköpostiisi kerran viikossa",
   "week.send": "Tilaa",
   "week.done": "Olet listalla. Ensimmäinen OpenCities Weekly tulee ensi viikolla.",
   "week.stop": "Perutaanko OpenCities Weekly?",

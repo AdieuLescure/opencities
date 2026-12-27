@@ -51,7 +51,6 @@
   "mail.live.once": "นี่เป็นอีเมลฉบับเดียวของเราเกี่ยวกับ {city}",
   "mail.live.button": "ไปที่ {city}",
   "mail.stop": "ยกเลิกการรับอีเมล",
-  "week.text": "เมืองใหม่ล่าสุดของเราทางอีเมล สัปดาห์ละครั้ง",
   "week.send": "สมัครรับ",
   "week.done": "คุณอยู่ในรายชื่อแล้ว OpenCities Weekly ฉบับแรกจะมาสัปดาห์หน้า",
   "week.stop": "หยุดรับ OpenCities Weekly ไหม",

@@ -11,8 +11,8 @@ export const DAY = 86_400_000, KEPT = 7 * DAY;
 /** What someone asks for who wants the weekly email instead of one city. They are on a list of their own, `weekly`, until they leave it. */
 export const WEEKLY = "weekly";
 const listOf = (city: string) => (city === WEEKLY ? "weekly" : "waiting");
-/** Weeks begin on Monday, in UTC. January 5, 1970 was one. */
-export const weekOf = (now: number) => Math.floor((now - 4 * DAY) / (7 * DAY));
+/** Weeks begin on Saturday, in UTC, the day OpenCities Weekly goes out. January 3, 1970 was one. */
+export const weekOf = (now: number) => Math.floor((now - 2 * DAY) / (7 * DAY));
 /** How often one connection may ask in an hour, one address may be written to in a day, and everybody together may ask in a day. */
 export const LIMITS = { connection: 5, address: 3, all: 2000 };
 

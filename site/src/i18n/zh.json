@@ -51,7 +51,6 @@
   "mail.live.once": "这是我们关于{city}的唯一一封邮件。",
   "mail.live.button": "前往{city}",
   "mail.stop": "退订",
-  "week.text": "每周一封邮件，介绍最新城市",
   "week.send": "订阅",
   "week.done": "你已在名单上。第一期 OpenCities Weekly 下周寄到。",
   "week.stop": "不再接收 OpenCities Weekly？",

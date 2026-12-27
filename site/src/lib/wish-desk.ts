@@ -82,9 +82,9 @@ export async function round(d: Desk) {
     if (!place || !(await up(pathOf(place.id))) || !(await up(`/places/${place.id}/place.json`))) return null;
     return `${d.site}${pathOf(place.id)}?at=${place.at.map((n) => n.toFixed(6)).join(",")},0,0`;
   });
-  // On Mondays from 14:00 UTC, and later in the week for whoever is left. Off until the site's owner turns it on.
+  // On Saturdays from 14:00 UTC, and later in the week for whoever is left. Off until the site's owner turns it on.
   let weekly = 0;
-  const due = process.env.WEEKLY_SEND === "1" && (d.now() - 4 * 86_400_000) % (7 * 86_400_000) >= 14 * 3_600_000, trial = (await trials(d)).length > 0;
+  const due = process.env.WEEKLY_SEND === "1" && (d.now() - 2 * 86_400_000) % (7 * 86_400_000) >= 14 * 3_600_000, trial = (await trials(d)).length > 0;
   if (due || trial) {
     // When GitHub doesn't answer, a later round tries again, so none goes out without its thank-you.
     const places = await weekNow(d).then((w) => w.places, () => []);

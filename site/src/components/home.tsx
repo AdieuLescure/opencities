@@ -442,7 +442,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
                   </div>
                   <Explorers />
                   <Contributors />
-                  <Weekly places={places} />
+                  <Weekly />
                 </div>
               </>
             )}

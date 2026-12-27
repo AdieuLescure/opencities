@@ -42,7 +42,7 @@ The feature is off unless all of these are set on the server. Forks and local co
 | `GOOGLE_AUDIENCE` | The provider that trusts Vercel: `//iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
 | `GOOGLE_ACCOUNT` | The service account that may use this one database |
 | `NEXT_PUBLIC_WEEKLY` | `1` shows the form for OpenCities Weekly on the home screen |
-| `WEEKLY_SEND` | `1` sends OpenCities Weekly, on Mondays from 14:00 UTC |
+| `WEEKLY_SEND` | `1` sends OpenCities Weekly, on Saturdays from 14:00 UTC |
 | `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
 
 The secret that signs the links in the emails is made by the site itself and kept in its database (`own/secret`). Deleting it breaks the links in emails already sent.
