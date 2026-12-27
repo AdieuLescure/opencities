@@ -18,5 +18,5 @@
     "https://commons.wikimedia.org/wiki/File:Warszawa,_Ko%C5%9Bci%C3%B3%C5%82_Naj%C5%9Bwi%C4%99tszego_Zbawiciela_-_fotopolska.eu_(310289).jpg",
     "https://parafiazbawiciela.org/historia/"
   ],
-  "notes": "The shape on the map is the 3D model in models/. These notes are about the simpler shape that stood here first, by dzienisz, whose sources are kept. Outline, tower footprints, nave and transept footprint and the box over the crossing are from OpenStreetMap. The heights (76 m towers, 34 m nave, 35 m box, 15 m chapels) are those OpenStreetMap volunteers gave its building parts; GUGiK's servers could not be reached to confirm them with a laser scan, so 76 m is approximate. Nave and transept are simplified to two gabled rectangles; the side dome and gable ornaments are left out. Where the white tower shafts end (50 m), the eaves height and all colors are estimated from the photo."
+  "notes": "The shape on the map is the 3D model in models/. It stands in for a simpler shape by dzienisz, made from OpenStreetMap building parts and a photo, whose facts and sources are kept here. The 76 m is the height OpenStreetMap volunteers gave the towers, not a laser scan."
 }
