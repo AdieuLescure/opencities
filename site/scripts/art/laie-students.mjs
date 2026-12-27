@@ -1,4 +1,4 @@
-// Two students who stop to talk on the walk between the ballroom and the Cannon Activities Center: he holds a trumpet, and she a camera. They are made up in the plain style of the map's own figures, and show no real person.
+// Two students who stop to talk on the walk between the ballroom and the Cannon Activities Center: he holds a trumpet, and she a camera. A personal touch by the contributor, for a couple who met here: simple, unnamed figures in the plain style of the map, not portraits.
 //   node site/scripts/art/laie-students.mjs OUT.glb
 import { parts } from "./laie-parts.mjs";
 import { roll } from "./temple-kit.mjs";
