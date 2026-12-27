@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addressOf, answer, ask, clean, DAY, fits, LIMITS, tell, wanted } from "../src/lib/wishes.ts";
+import { addressOf, answer, ask, clean, DAY, firstThisHour, fits, LIMITS, tell, wanted } from "../src/lib/wishes.ts";
 
 /** A database in memory with the same rules: all of it or none. */
 function memory() {
@@ -86,4 +86,9 @@ test("a link works only with its own key", async () => {
 test("only something that can be an email address is taken", () => {
   for (const x of ["a@b.co", " ana.maria+x@mail.example.org ", "名@例え.jp"]) assert.ok(addressOf(x), x);
   for (const x of ["", "a@b", "a b@c.de", "a@b.co,c@d.ef", "<a@b.co>", "a@b.co\nBcc: x@y.zz", `${"a".repeat(260)}@b.co`, 5, null]) assert.equal(addressOf(x), null, String(x));
+});
+test("the round starts once an hour", async () => {
+  const d = desk(); d.clock = 3_600_000 * 500_000;
+  assert.deepEqual([await firstThisHour(d), await firstThisHour(d)], [true, false]);
+  d.clock += 3_600_000; assert.equal(await firstThisHour(d), true);
 });

@@ -6,7 +6,7 @@ Someone who searches for a city that isn't on the map can ask for one email on t
 
 1. The search doesn't find a city, but the list of the world's cities knows it. One line offers an email
 2. The first email asks to confirm. Until then nothing else is sent
-3. Every hour the site looks for cities that went live. It opens the city's page and its map first, and writes only when both answer
+3. The site looks for cities that went live, at most once an hour, when someone opens the search or the Contribute page. A daily job does the same, so old addresses are deleted even when nobody visits. It opens the city's page and its map first, and writes only when both answer
 4. After that email the address is deleted from our list. Unconfirmed addresses are deleted after 7 days
 
 ## Where things are
@@ -42,7 +42,7 @@ The feature is off unless all of these are set on the server. Forks and local co
 | `GOOGLE_ACCOUNT` | The service account that may use this one database |
 | `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
 | `WISH_SECRET` | A long random text. It signs the links and makes codes from addresses. Changing it breaks the links in emails already sent |
-| `CRON_SECRET` | Another long random text. Vercel sends it with the hourly round |
+| `CRON_SECRET` | Another long random text. Vercel sends it with the daily job |
 
 There is no key for Google anywhere: Vercel vouches for the site, and Google gives it a pass for an hour.
 

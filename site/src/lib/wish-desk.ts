@@ -3,9 +3,9 @@ import { join } from "node:path";
 import { getVercelOidcToken } from "@vercel/functions/oidc";
 import { SITE } from "./brand.ts";
 import { firestore } from "./firestore.ts";
-import { type Language, textIn } from "./language.ts";
+import { type Language, pathOf, textIn } from "./language.ts";
 import { letter } from "./mail.ts";
-import { type Desk, oneClick } from "./wishes.ts";
+import { clean, type Desk, oneClick, tell } from "./wishes.ts";
 
 // Everything the city requests need from outside. Without these settings, as in forks and local copies, the feature is off and nothing is asked or kept.
 const { FIRESTORE_PROJECT: project, GOOGLE_AUDIENCE: audience, GOOGLE_ACCOUNT: account, RESEND_API_KEY: key, WISH_SECRET: secret, FIRESTORE_HOST: host, RESEND_HOST: post = "https://api.resend.com" } = process.env;
@@ -51,4 +51,16 @@ export function desk(): Desk | null {
     },
   };
   return mine;
+}
+
+/** Writes to everybody whose city went live, and deletes what is too old. */
+export async function round(d: Desk) {
+  const here = await arrived(), up = async (path: string) => { try { return (await fetch(d.site + path, { cache: "no-store", signal: AbortSignal.timeout(10_000) })).ok; } catch { return false; } };
+  const sent = await tell(d, async (city) => {
+    const place = here[city];
+    // Only when its page and its map answer, so nobody lands on a broken one. The link starts them on its streets.
+    if (!place || !(await up(pathOf(place.id))) || !(await up(`/places/${place.id}/place.json`))) return null;
+    return `${d.site}${pathOf(place.id)}?at=${place.at.map((n) => n.toFixed(6)).join(",")},0,0`;
+  });
+  return { sent, deleted: await clean(d) };
 }

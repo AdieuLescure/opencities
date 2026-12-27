@@ -68,6 +68,9 @@ export async function tell(desk: Desk, open: (city: string) => Promise<string | 
   return sent;
 }
 
+/** Whether nobody has started the round in this hour yet. Only the first one who asks hears yes. */
+export const firstThisHour = async ({ store, now }: Pick<Desk, "store" | "now">) => (await store.commit([{ count: `limits/round-${Math.floor(now() / 3_600_000)}`, by: 1, data: { at: now() } }]))?.[0] === 1;
+
 /** Deletes requests that nobody confirmed for 7 days, and yesterday's limits. */
 export async function clean({ store, now }: Desk, most = 300) {
   let gone = 0;

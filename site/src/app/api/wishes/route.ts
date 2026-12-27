@@ -1,14 +1,17 @@
+import { after } from "next/server";
 import { LANGUAGES } from "@/lib/language";
-import { cities, desk } from "@/lib/wish-desk";
-import { addressOf, ask, wanted } from "@/lib/wishes";
+import { cities, desk, round } from "@/lib/wish-desk";
+import { addressOf, ask, firstThisHour, wanted } from "@/lib/wishes";
 
 const no = (status: number) => new Response(null, { status, headers: { "Cache-Control": "no-store" } });
 
-/** The most wanted cities: a number for each, and nothing about anyone. Everybody shares an answer for 5 minutes. */
+export const maxDuration = 120;
+/** The most wanted cities: a number for each, and nothing about anyone. Everybody shares an answer for 5 minutes. Once an hour, the first answer also starts a look for cities that went live. */
 export async function GET(request: Request) {
   if (new URL(request.url).search) return no(400);
   const d = desk();
   if (!d) return no(503);
+  after(async () => { try { if (await firstThisHour(d)) await round(d); } catch (e) { console.error("The hourly round:", e instanceof Error ? e.message : ""); } });
   try {
     const known = await cities();
     return Response.json({ wanted: (await wanted(d, 20)).flatMap(({ city, people }) => { const c = known.get(city); return c ? [{ city, people, name: c.name, country: c.country }] : []; }).slice(0, 10) }, { headers: { "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600" } });
