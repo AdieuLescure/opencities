@@ -5,10 +5,10 @@ import { SITE } from "./brand.ts";
 import { firestore } from "./firestore.ts";
 import { type Language, pathOf, textIn } from "./language.ts";
 import { letter } from "./mail.ts";
-import { clean, type Desk, oneClick, tell } from "./wishes.ts";
+import { clean, type Desk, oneClick, secretOf, tell } from "./wishes.ts";
 
 // Everything the city requests need from outside. Without these settings, as in forks and local copies, the feature is off and nothing is asked or kept.
-const { FIRESTORE_PROJECT: project, GOOGLE_AUDIENCE: audience, GOOGLE_ACCOUNT: account, RESEND_API_KEY: key, WISH_SECRET: secret, FIRESTORE_HOST: host, RESEND_HOST: post = "https://api.resend.com" } = process.env;
+const { FIRESTORE_PROJECT: project, GOOGLE_AUDIENCE: audience, GOOGLE_ACCOUNT: account, RESEND_API_KEY: key, FIRESTORE_HOST: host, RESEND_HOST: post = "https://api.resend.com" } = process.env;
 
 /** A pass for the database that lasts an hour. Vercel vouches for this site, so there is no stored key that could leak. */
 let pass: { token: string; until: number } | null = null;
@@ -32,10 +32,14 @@ async function nameOf(city: string, language: string) {
   return own.find(([id]) => id === city)?.[1] ?? (await cities()).get(city)?.name ?? (await arrived())[city]?.name ?? city;
 }
 
-export function desk(): Desk | null {
-  if (!project || !secret || !key || (!host && (!audience || !account))) return null;
+let secret: string | null = null;
+/** Everything the city requests need, or nothing when this site doesn't take them. */
+export async function desk(): Promise<Desk | null> {
+  if (!project || !key || (!host && (!audience || !account))) return null;
+  const store = firestore(project, google, host);
+  secret ??= await secretOf(store);
   const mine: Desk = {
-    store: firestore(project, google, host), secret, site: process.env.WISH_SITE ?? SITE, now: Date.now,
+    store, secret, site: process.env.WISH_SITE ?? SITE, now: Date.now,
     async send(m) {
       const words = textIn((await import(`../i18n/${m.language}.json`)).default, m.language as Language), id = m.id.split("/")[1];
       const r = await fetch(`${post}/emails`, {

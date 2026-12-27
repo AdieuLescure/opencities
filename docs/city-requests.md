@@ -41,8 +41,8 @@ The feature is off unless all of these are set on the server. Forks and local co
 | `GOOGLE_AUDIENCE` | The provider that trusts Vercel: `//iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
 | `GOOGLE_ACCOUNT` | The service account that may use this one database |
 | `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
-| `WISH_SECRET` | A long random text. It signs the links and makes codes from addresses. Changing it breaks the links in emails already sent |
-| `CRON_SECRET` | Another long random text. Vercel sends it with the daily job |
+
+The secret that signs the links in the emails is made by the site itself and kept in its database (`own/secret`). Deleting it breaks the links in emails already sent.
 
 There is no key for Google anywhere: Vercel vouches for the site, and Google gives it a pass for an hour.
 

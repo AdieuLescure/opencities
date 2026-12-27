@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { addressOf, answer, ask, clean, DAY, firstThisHour, fits, LIMITS, tell, wanted } from "../src/lib/wishes.ts";
+import { addressOf, answer, ask, clean, DAY, firstThisHour, fits, LIMITS, secretOf, tell, wanted } from "../src/lib/wishes.ts";
 
 /** A database in memory with the same rules: all of it or none. */
 function memory() {
@@ -91,4 +91,8 @@ test("the round starts once an hour", async () => {
   const d = desk(); d.clock = 3_600_000 * 500_000;
   assert.deepEqual([await firstThisHour(d), await firstThisHour(d)], [true, false]);
   d.clock += 3_600_000; assert.equal(await firstThisHour(d), true);
+});
+test("the site makes its own secret once", async () => {
+  const store = memory(), a = await secretOf(store);
+  assert.match(a, /^[0-9a-f]{64}$/); assert.equal(await secretOf(store), a);
 });

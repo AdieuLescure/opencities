@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Store } from "./firestore.ts";
 
 /**
@@ -66,6 +66,14 @@ export async function tell(desk: Desk, open: (city: string) => Promise<string | 
     if (sent >= most) break;
   }
   return sent;
+}
+
+/** The secret that signs the links and makes codes from addresses. The site makes it the first time and keeps it in its database, so nobody ever sees or types it. */
+export async function secretOf(store: Store) {
+  const read = async () => (await store.get("own/secret"))?.is;
+  const is = (await read()) ?? ((await store.commit([{ add: "own/secret", data: { is: randomBytes(32).toString("hex") } }])), await read());
+  if (!is) throw new Error("The database has no secret");
+  return String(is);
 }
 
 /** Whether nobody has started the round in this hour yet. Only the first one who asks hears yes. */
