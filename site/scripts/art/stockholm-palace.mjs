@@ -128,7 +128,7 @@ for (const [k, f] of Object.entries(court)) {
 
 // The three-tailed flag, always flying over the north side.
 { const u = 0, v = 52, z = 33.7, w = 5.6, h = 3.4; s.bar("metal #e6e4dc", P(u, v, 22.5), P(u, v, 37.1), 0.22); s.skin(GOLD, [[37, 0.12], [37.2, 0.26], [37.5, 0.05]].map(([y, r]) => Array.from({ length: 6 }, (_, i) => { const [x, , q] = P(u, v, 0), g = (i / 6) * 2 * PI; return [x + r * cos(g), y, q - r * sin(g)]; })));
-  const cloth = (m, x0, x1, z0, z1, x2 = x1, z2) => { const a = P(u + x0, v, z + z0), b = P(u + x1, v, z + z0), c = P(u + x2, v, z + (z2 ?? z1)), d = P(u + x0, v, z + z1); s.quad(m, a, b, c, d); s.quad(m, d, c, b, a); }, BLUE = "paint #2a62a5", YELLOW = "paint #f1c52f", bar = h * 0.2, low = (h - bar) / 2;
+  const cloth = (m, x0, x1, z0, z1, x2 = x1, z2) => { const a = P(u + x0, v, z + z0), b = P(u + x1, v, z + z0), c = P(u + x2, v, z + (z2 ?? z1)), d = P(u + x0, v, z + z1); const back = [d, c, b, a].map((q) => { const [x, y, up] = P(0, 0.06, 0); return [q[0] + x, q[1] + y, q[2] + up]; }); s.quad(m, a, b, c, d); s.quad(m, ...back); }, BLUE = "paint #2a62a5", YELLOW = "paint #f1c52f", bar = h * 0.2, low = (h - bar) / 2;
   cloth(BLUE, 0.1, 1.7, 0, low); cloth(BLUE, 0.1, 1.7, low + bar, h); cloth(YELLOW, 1.7, 2.4, 0, h); cloth(YELLOW, 0.1, 1.7, low, low + bar); cloth(BLUE, 2.4, w, 0, low, w - 1.5); cloth(BLUE, 2.4, w - 1.5, low + bar, h, w); cloth(YELLOW, 2.4, w - 0.4, low, low + bar); }
 
 // ---------------------------------------------------------------- the lower wings

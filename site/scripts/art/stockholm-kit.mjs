@@ -68,7 +68,7 @@ export function kit({ o: O, u: U, trim: TRIM, pane: PANE, bars: BARS, into }) {
       /** A smooth band along a line of spots, such as the edge of a curved gable. It is `thick` to each side. */
       band(m, line, thick, o0, o1) {
         const l = line.filter((p, i) => !i || Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]) > 0.02), side = l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [(-(b[1] - a[1]) / d) * thick, ((b[0] - a[0]) / d) * thick]; return [[p[0] + n[0], p[1] + n[1]], [p[0] - n[0], p[1] - n[1]]]; });
-        for (let i = 0; i + 1 < l.length; i++) { const [a, b] = side[i], [c, d] = side[i + 1], both = (p, q, r, v) => { s.quad(m, p, q, r, v); s.quad(m, v, r, q, p); }; both(at(...a, o1), at(...b, o1), at(...d, o1), at(...c, o1)); both(at(...a, o0), at(...c, o0), at(...d, o0), at(...b, o0)); both(at(...a, o0), at(...a, o1), at(...c, o1), at(...c, o0)); both(at(...b, o0), at(...d, o0), at(...d, o1), at(...b, o1)); }
+        for (let i = 0; i + 1 < l.length; i++) { const [a, b] = side[i], [c, d] = side[i + 1], one = (...q) => s.quad(m, ...q); one(at(...a, o1), at(...b, o1), at(...d, o1), at(...c, o1)); one(at(...a, o0), at(...c, o0), at(...d, o0), at(...b, o0)); one(at(...a, o0), at(...a, o1), at(...c, o1), at(...c, o0)); one(at(...b, o0), at(...d, o0), at(...d, o1), at(...b, o1)); }
       },
       /** A round body beside the wall, from [height, radius] pairs. */
       lathe(m, t, out, list, n = 10) { const c = at(t, 0, out); s.skin(m, list.map(([z, r]) => Array.from({ length: n }, (_, i) => { const g = (i / n) * 2 * PI; return [c[0] + r * cos(g), c[1] + z, c[2] - r * sin(g)]; }))); },
