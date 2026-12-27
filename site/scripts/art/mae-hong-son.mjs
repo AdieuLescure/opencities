@@ -1,4 +1,4 @@
-// Temples of Mae Hong Son as light 3D models: the two chedis of Wat Phra That Doi Kong Mu, the lakeside twins Wat Chong Klang and Wat Chong Kham, Wat Hua Wiang and Wat Kam Ko.
+// Temples of Mae Hong Son as light 3D models, detailed for the old ones and simple for the modern or undated ones: the two chedis of Wat Phra That Doi Kong Mu, the lakeside twins Wat Chong Klang and Wat Chong Kham, Wat Hua Wiang and Wat Kam Ko.
 // Spots and outlines are from OpenStreetMap. Two heights are published, and the rest is estimated from openly licensed photos on Wikimedia Commons, named in each file.
 // Run after "npm run new", then run "npm run new" again: node site/scripts/art/mae-hong-son.mjs GITHUB_USERNAME
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -36,6 +36,8 @@ function axis(m, c, turn) {
     box: (u0, u1, v0, v1, low, high, color, top = color) => m.solid(rect(u0, u1, v0, v1), low, rect(u0, u1, v0, v1), high, color, top),
     /** A sloped skirt of roof with four sides, and a trimmed edge. `s` is how far it draws in. */
     skirt(u0, u1, v0, v1, low, high, s, tile, trim) { a.box(u0 - 0.12, u1 + 0.12, v0 - 0.12, v1 + 0.12, low - 0.4, low, trim); m.solid(rect(u0, u1, v0, v1), low, rect(u0 + s, u1 - s, v0 + s, v1 - s), high, tile); },
+    /** A plain sloped roof with four sides. `s` is how far it draws in. */
+    roof: (u0, u1, v0, v1, low, high, s, color) => m.solid(rect(u0, u1, v0, v1), low, rect(u0 + s, u1 - s, v0 + s, v1 - s), high, color),
     /** A shape seen from the end, as [v, up] corners counterclockwise, pulled along the axis. */
     prism(shape, u0, u1, color, end = color) { const n = shape.length; for (let i = 0; i < n; i++) { const p = shape[i], q = shape[(i + 1) % n]; m.face([at(u1, ...p), at(u0, ...p), at(u0, ...q), at(u1, ...q)], color); } m.face(shape.map((p) => at(u1, ...p)), end); m.face(shape.map((p) => at(u0, ...p)).reverse(), end); },
     /** A gabled roof along the axis with bright boards and small spikes at both ends. */
@@ -118,13 +120,6 @@ const NAMES = `"Wat Chong Klang and Wat Chong Kham.jpg"`;
   const b = axis(m, a.flat(14.5, -0.6), deg(-1)); b.box(-5.2, 5.2, -3.8, 3.8, -2, 0.7, SHADE); b.box(-4.4, 4.4, -3, 3, 0.6, 3.4, WHITE); b.skirt(-5.4, 5.4, -4, 4, 3.4, 5, 2.2, "#8d9092", SILVER); crown(m, b.flat(0, 0), deg(-1), 4.8, 1.9, 4, 1.15, 12, "#8d9092", SILVER, WOOD);
   m.save("w761317486", "Chedi of Wat Chong Klang", `The outlines are from OpenStreetMap. The Fine Arts Department's Chiang Mai archives say the chedi is 32 sok high, a Thai length of 0.5 m, so 16 m: https://finearts.go.th/chiangmaiarchives/view/43541 . The same height comes out of ${NAMES}, measured against the hall's outline. The pavilion (12 m) and the colors are estimated from "Chedi of Wat Chong Klang.jpg" and "Chong Klang and Chong Kham Temple.jpg" on Wikimedia Commons.`, ["w761317487"]);
 }
-// The small well pavilion by the road, open on all eight sides.
-{
-  const m = model([19.298401, 97.967173]); tower(m, [0, 0], 16, 0, [[-1.5, 4.1, "#3c7a72"], [0.5, 4.1, SEA]]); tower(m, [0, 0], 12, 0, [[0.4, 1.4, "#3c7a72"], [1.2, 1.4, SEA]]); tower(m, [0, 0], 8, 0, [[1.1, 0.6, GOLD], [1.7, 0.5, GOLD], [2.3, 0.2, GOLD]]);
-  for (const c of ringOf([0, 0], 2, 8, 0)) tower(m, c, 6, 0, [[0.4, 0.13, SEA], [3.2, 0.13, SEA]]);
-  let z = 3.1; for (const r of [2.7, 1.9, 1.35]) { tower(m, [0, 0], 8, 0, [[z, r, SILVER], [z + 0.35, r, TEAL], [z + 0.7, r * 0.72, RED], [z + 1.35, r * 0.68, RED]]); z += 1.3; } tower(m, [0, 0], 8, 0, [[z, 0.8, SILVER], [z + 0.3, 0.7, TEAL], [z + 0.9, 0.35, SEA], [z + 1.9, 0.12, GOLD], [z + 3, 0.02, GOLD]]);
-  m.save("w546978956", "Well pavilion of Wat Chong Klang", `The outline is from OpenStreetMap. The height of about 10 m, the roofs and the colors are estimated from "Wat Chong Klang 1.jpg" on Wikimedia Commons.`);
-}
 // The white hall of the large Buddha, Luang Pho To, between the two temples.
 {
   const m = model([19.298125, 97.96765]), a = axis(m, [0, 0], deg(75.3));
@@ -134,41 +129,49 @@ const NAMES = `"Wat Chong Klang and Wat Chong Kham.jpg"`;
   for (const [u, v, k] of [[8, -2.9, 1], [8, 2.9, 1], [-8, -2.9, 1], [-8, 2.9, 1], [0, 0, 1.4]]) { const c = a.flat(u, v); tower(m, c, 4, a.turn, [[9.2, 1.1 * k, GOLD], [9.5, 0.95 * k, RED], [10.5, 0.95 * k, GOLD], [10.8, 1.1 * k, GOLD], [11.3, 0.5 * k, BRIGHT], [12, 0.25, GOLD], [12.6 + k, 0.02, GOLD]]); } for (const v of [-4.6, 4.6]) lion(m, a.flat(12, v), a.turn, 1.15);
   m.save("w546978955", "Viharn Luang Pho To", `The outline is from OpenStreetMap. The heights (9 m to the roof, about 14 m to the middle spire) and the colors are estimated from "Wat Chong Kham 3.jpg" on Wikimedia Commons, with the outline as the scale. Where the spires at the back stand is from ${NAMES}.`);
 }
-// Wat Chong Kham: a wide raised wooden hall with silver lace along its green roofs, and a tall stacked spire.
+// The ones below are new or have no known date, so they are simple shapes: the main parts as plain forms at the right height, in plain colors, without ornaments.
+/** Plain roofs stacked on each other, each smaller than the one below, with a plain point on top. */
+const stack = (m, c, turn, z, half, tiers, step, top, tile) => { let h = half; for (let i = 0; i < tiers; i++) { tower(m, c, 4, turn, [[z + i * step, h * Q, tile], [z + (i + 1) * step, h * 0.62 * Q, tile]]); h *= 0.78; } tower(m, c, 4, turn, [[z + tiers * step - 0.1, h * 0.6 * Q, tile], [top, 0.05, tile]]); };
+/** A plain round chedi: a base in steps, a bell and a point. */
+const chedi = (m, sides, turn, rings, bellAt, r, tip, top) => { tower(m, [0, 0], sides, turn, rings); tower(m, [0, 0], 16, 0, [[bellAt, r, WHITE], [bellAt + (tip - bellAt) * 0.55, r * 0.75, WHITE], [tip, r * 0.3, WHITE]]); tower(m, [0, 0], 12, 0, [[tip - 0.05, r * 0.3, GOLD], [top, 0.03, GOLD]]); };
+const SIMPLE = "It is a simple shape on purpose, with only the main parts and plain colors";
+
+// The small well pavilion by the road, under three round roofs.
+{
+  const m = model([19.298401, 97.967173]); tower(m, [0, 0], 12, 0, [[-1.5, 4.1, SEA], [0.5, 4.1, SEA]]); tower(m, [0, 0], 8, 0, [[0.4, 1.8, TEAL], [3.2, 1.8, TEAL]]);
+  for (const [z, r, top] of [[3.1, 2.8, 4.6], [4.5, 2, 5.9], [5.8, 1.4, 7.2]]) tower(m, [0, 0], 8, 0, [[z, r, TEAL], [top, r * 0.45, TEAL]]); tower(m, [0, 0], 8, 0, [[7.1, 0.6, TEAL], [10, 0.03, TEAL]]);
+  m.save("w546978956", "Well pavilion of Wat Chong Klang", `${SIMPLE}, because no date was found for it. The outline is from OpenStreetMap. The height of about 10 m is estimated from "Wat Chong Klang 1.jpg" on Wikimedia Commons.`);
+}
+
+// Wat Chong Kham: a wide hall under two green roofs, with a tall and a low stack of roofs on it.
 {
   const m = model([19.297978, 97.967983]), a = axis(m, [-2, -4], deg(-12.4));
-  a.box(-13.2, 13.2, -13.8, 13.8, -2, 0.3, SHADE); for (let u = -12.6; u <= 12.6; u += 3.6) for (let v = -13.2; v <= 13.2; v += 3.77) a.box(u - 0.2, u + 0.2, v - 0.2, v + 0.2, 0.2, 5.4, WOOD);
-  a.box(-13.2, 13.2, -13.8, 13.8, 1.5, 1.9, DARK); a.box(-10.6, 10.6, -11, 11, 1.8, 5.4, WOOD); a.box(-13.2, 13.2, 13.6, 13.8, 1.9, 2.8, RED); a.box(-13.2, 13.2, -13.8, -13.6, 1.9, 2.8, RED); for (const s of [1, -1]) a.box(s * 13.1 - 0.1, s * 13.1 + 0.1, -13.8, 13.8, 1.9, 2.8, RED);
-  a.skirt(-14.4, 14.4, -15, 15, 5.4, 7, 4.4, TEAL, SILVER); a.box(-9.2, 9.2, -9.8, 9.8, 6.8, 7.6, WOOD); a.skirt(-11, 11, -11.6, 11.6, 7.5, 9, 4.6, TEAL, SILVER);
-  for (const [s, v] of [[1, 15.4], [-1, -15.4]]) { a.box(-4, 4, Math.min(s * 13.8, s * 18.6), Math.max(s * 13.8, s * 18.6), 1.5, 1.9, DARK); a.block(-0.1, v + s * 0.6, 4.4, 4.6, 5.2, 5.4, 8, TEAL, SILVER, WOOD, true); for (const u of [-3.7, 3.7]) a.box(u - 0.2, u + 0.2, s * 18.4 - 0.2, s * 18.4 + 0.2, 0, 5.4, WOOD); }
-  for (const u of [-9.4, 9.4]) a.block(u, 13.6, 3, 3, 5, 5.5, 7.4, TEAL, SILVER, WOOD, true);
-  crown(m, a.flat(0, 2), a.turn, 8.6, 4, 6, 1.5, 21.5, TEAL, SILVER, WOOD); crown(m, a.flat(0, -7.4), a.turn, 8.2, 2.7, 3, 1.35, 14, TEAL, SILVER, WOOD, TEAL);
-  m.save("w761317482", "Wat Chong Kham", `The outline is from OpenStreetMap. The roofs, the heights (about 21.5 m to the tip of the spire) and the colors are estimated from ${NAMES} and "Wat Chong Kham 1.jpg" on Wikimedia Commons, with the outline as the scale.`);
+  a.box(-13.2, 13.2, -13.8, 13.8, -2, 1.9, SHADE); a.box(-11.6, 11.6, -12.2, 12.2, 1.8, 5.4, WOOD); a.roof(-14.4, 14.4, -15, 15, 5.4, 7.6, 4.4, TEAL); a.roof(-10.4, 10.4, -11, 11, 7.2, 9.2, 4.6, TEAL);
+  for (const s of [1, -1]) { const b = axis(m, a.flat(0, 0), a.turn + (s * PI) / 2); b.box(12, 18.4, -3.8, 3.8, -2, 5.4, WOOD); b.prism([[-4.6, 5.4], [4.6, 5.4], [0, 8]], 11, 19, TEAL); }
+  stack(m, a.flat(0, 2), a.turn, 8.6, 4, 6, 1.5, 21.5, TEAL); stack(m, a.flat(0, -7.4), a.turn, 8.2, 2.7, 3, 1.35, 14, TEAL);
+  m.save("w761317482", "Wat Chong Kham", `${SIMPLE}, because no date was found for today's hall. The outline is from OpenStreetMap. The height of about 21.5 m is estimated from ${NAMES} and "Wat Chong Kham 1.jpg" on Wikimedia Commons, with the outline as the scale.`);
 }
 
-// Wat Hua Wiang: a white chedi with golden bands and a ring of niches.
+// Wat Hua Wiang: a white chedi on round steps.
 {
-  const m = model([19.302573, 97.966355]); tower(m, [0, 0], 16, 0, [[-1.5, 6.6, SHADE], [0.7, 6.6, WHITE], [0.71, 5.5, WHITE], [2, 5.3, SHADE], [2.3, 5.4, WHITE], [2.31, 4.9, WHITE], [3.4, 4.7, GOLD], [3.6, 4.8, WHITE], [3.61, 4.2, WHITE], [4.6, 4, GOLD], [4.8, 4.1, WHITE], [4.81, 3.6, WHITE], [5.6, 3.4, GOLD], [5.8, 3.5, WHITE], [6.2, 3, WHITE]]);
-  bell(m, [0, 0], 6.1, 2.5, 8.4, { rings: GOLD, band: GOLD, trim: GOLD }); umbrella(m, [0, 0], 13.4, 0.8, 3.6, BRIGHT);
-  for (let k = 0; k < 8; k++) { const t = (k * PI) / 4 + deg(15); niche(m, [5.3 * cos(t), 5.3 * sin(t)], t, 0.7, 1.7, 2.6, { trim: "#b3593c", spire: 3.2 }); }
-  m.save("w1104620404", "Wat Hua Wiang", `The outline is from OpenStreetMap. The height of about 17 m, the niches and the colors are estimated from "วัดหัวเวียง - panoramio.jpg" and "วัดหัวเวียง - panoramio - ----=UT=----.jpg" on Wikimedia Commons, with the outline as the scale.`);
+  const m = model([19.302573, 97.966355]);
+  chedi(m, 16, 0, [[-1.5, 6.6, WHITE], [0.7, 6.6, WHITE], [0.71, 5.4, WHITE], [2.3, 5.4, WHITE], [2.31, 4.6, WHITE], [4.2, 4.6, WHITE], [4.21, 3.7, WHITE], [6.2, 3.7, WHITE]], 6.1, 2.8, 12.5, 17);
+  m.save("w1104620404", "Wat Hua Wiang", `${SIMPLE}, because no date was found for it. The outline is from OpenStreetMap. The height of about 17 m is estimated from "วัดหัวเวียง - panoramio.jpg" and "วัดหัวเวียง - panoramio - ----=UT=----.jpg" on Wikimedia Commons, with the outline as the scale.`);
 }
-// Its hall beside the chedi, with pillars of colored glass and red tiles.
+// Its hall beside the chedi, under two red roofs.
 {
   const m = model([19.302772, 97.966406]), a = axis(m, [0, 0], deg(254.9)), TILE = "#8c4634";
-  a.box(-13.2, 13.2, -7.5, 7.5, -2, 0.7, SHADE); a.box(-10.6, 9, -5.2, 5.2, 0.6, 4.8, WHITE); for (let u = -12.2; u <= 12.3; u += 3.05) for (const s of [1, -1]) tower(m, a.flat(u, s * 6.7), 8, 0, [[0.6, 0.27, "#a99a86"], [4.7, 0.25, "#a99a86"]]);
-  a.skirt(-13.6, 13.6, -8, 8, 4.7, 6.4, 3, TILE, GOLD); a.box(-9.4, 9.4, -3.9, 3.9, 6.2, 7.4, DARK); a.skirt(-11, 11, -5.8, 5.8, 7.2, 8.7, 2.8, TILE, GOLD); a.block(-1.2, 0, 6.4, 3, 8.4, 10, 12, TILE, GOLD, RED); a.block(-1.2, 0, 4.4, 2.3, 10.4, 11.4, 13, TILE, GOLD, RED); crown(m, a.flat(9.6, 0), a.turn, 6.4, 2.2, 4, 1.25, 15.5, TILE, GOLD, RED);
-  m.save("w1104620408", "Viharn of Wat Hua Wiang", `The outline is from OpenStreetMap. The roofs, the heights (about 13 m to the ridge, 15.5 m to the spire) and the colors are estimated from the same two photos as the chedi beside it.`);
+  a.box(-13.2, 13.2, -7.5, 7.5, -2, 0.7, SHADE); a.box(-11.6, 11.6, -6, 6, 0.6, 4.8, WHITE); a.roof(-13.6, 13.6, -8, 8, 4.7, 7.4, 3.4, TILE); a.box(-8.6, 8.6, -3.8, 3.8, 7.2, 9, WHITE); a.prism([[-4.8, 9], [4.8, 9], [0, 13]], -9.6, 9.6, TILE, WHITE); stack(m, a.flat(9.6, 0), a.turn, 6.4, 2.2, 4, 1.25, 15.5, TILE);
+  m.save("w1104620408", "Viharn of Wat Hua Wiang", `${SIMPLE}, because the maintainers' list dates today's hall to 1974. The outline is from OpenStreetMap. The heights (about 13 m to the ridge, 15.5 m to the point) are estimated from the same two photos as the chedi beside it.`);
 }
 
-// Wat Kam Ko: a square hall whose golden roofs rise like a crown, and the chedi behind it.
+// Wat Kam Ko: a square hall with roofs stacked on it, and the chedi behind it.
 {
   const m = model([19.297826, 97.963786]), a = axis(m, [0, 0], 0), TILE = "#7d3a2c";
-  a.box(-7, 7, -6.7, 6.7, -2, 0.6, SHADE); a.box(-5.6, 5.6, -5.4, 5.4, 0.5, 4, RED); for (const u of [-6.3, -2.1, 2.1, 6.3]) for (const v of [-6, 6]) a.box(u - 0.2, u + 0.2, v - 0.2, v + 0.2, 0.5, 4.1, WOOD); a.skirt(-7.4, 7.4, -7.1, 7.1, 4, 5.8, 3, TILE, GOLD);
-  a.block(5.4, 0, 2.6, 3.6, 4, 4.6, 7.6, TILE, GOLD, WOOD); a.block(-5.4, 0, 2.6, 3.6, 4, 4.6, 7.6, TILE, GOLD, WOOD); crown(m, [0, 0], 0, 5.6, 3.6, 5, 1.35, 15.5, TILE, GOLD, WOOD);
-  m.save("w490728520", "Wat Kam Ko", `The outline is from OpenStreetMap. The stacked roofs, the height of about 15.5 m and the colors are estimated from "Wat Kum Ko.jpg" on Wikimedia Commons, which shows the temple's entrance from the front only. That the mapped square is this building is our best reading of the photo.`);
+  a.box(-7, 7, -6.7, 6.7, -2, 0.6, SHADE); a.box(-6, 6, -5.8, 5.8, 0.5, 4, RED); a.roof(-7.4, 7.4, -7.1, 7.1, 4, 6, 3, TILE); stack(m, [0, 0], 0, 5.6, 3.6, 5, 1.35, 15.5, TILE);
+  m.save("w490728520", "Wat Kam Ko", `${SIMPLE}, because no date was found for it. The outline is from OpenStreetMap. The height of about 15.5 m is estimated from "Wat Kum Ko.jpg" on Wikimedia Commons, which shows the temple's entrance from the front only. That the mapped square is this building is our best reading of the photo.`);
 }
 {
-  const m = model([19.298007, 97.963763]); tower(m, [0, 0], 4, 0, [[-1.5, 4.2 * Q, SHADE], [0.9, 4.2 * Q, WHITE], [0.91, 3.5 * Q, WHITE], [1.8, 3.3 * Q, GOLD], [2, 3.4 * Q, WHITE], [2.01, 2.8 * Q, WHITE], [3, 2.6 * Q, WHITE]]); bell(m, [0, 0], 2.9, 2, 6.4, { rings: GOLD, band: GOLD, trim: GOLD }); umbrella(m, [0, 0], 8.6, 0.6, 2.4, BRIGHT);
-  m.save("w1104620420", "Chedi of Wat Kam Ko", `The outline is from OpenStreetMap. The height of about 11 m is estimated, and only its golden tip shows in "Wat Kum Ko.jpg" on Wikimedia Commons, so the lower part follows the other chedis in town.`);
+  const m = model([19.298007, 97.963763]); chedi(m, 4, 0, [[-1.5, 4.2 * Q, WHITE], [0.9, 4.2 * Q, WHITE], [0.91, 3.2 * Q, WHITE], [3, 3.2 * Q, WHITE]], 2.9, 2.2, 8, 11);
+  m.save("w1104620420", "Chedi of Wat Kam Ko", `${SIMPLE}, because no date was found for it. The outline is from OpenStreetMap. The height of about 11 m is estimated, because only its tip shows in "Wat Kum Ko.jpg" on Wikimedia Commons.`);
 }
