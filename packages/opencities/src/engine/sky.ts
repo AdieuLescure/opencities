@@ -11,11 +11,12 @@ export const horizon = /* glsl */ `
     return mix(12.92 * c, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c));
   }
   vec3 airAt(vec3 d) {
-    // The lowest row of the drawn sky is the horizon all around, without clouds.
+    // The lowest row of the drawn sky is the horizon all around, without clouds. By night and with a low sun, the city's own color leads.
     vec3 c = uHorizon;
-    if (uAir > 0.) c = mix(c, film(textureLod(uDome, vec2(atan(d.z, d.x) * .15915494 + .5, 0.), 0.).rgb * .74), mix(.6, .35, min(uNight * 4., 1.)) * uAir);
-    // Air glows most where someone looks toward the sun.
-    return c + (1. - min(c, 1.)) * uGlare * pow(max(dot(d, uDisc), 0.), 6.) * .45 * uAir;
+    float high = smoothstep(.08, .35, uDisc.y);
+    if (uAir > 0.) c = mix(c, film(textureLod(uDome, vec2(atan(d.z, d.x) * .15915494 + .5, 0.), 0.).rgb * .74), mix(.25, .6, high * (1. - min(uNight * 4., 1.))) * uAir);
+    // Air glows most where someone looks toward the sun, and a low sun leaves it orange.
+    return c + (1. - min(c, 1.)) * uGlare * mix(uHorizon, vec3(1.), high) * pow(max(dot(d, uDisc), 0.), 6.) * mix(.25, .45, high) * uAir;
   }
 `;
 
