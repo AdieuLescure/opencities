@@ -1,6 +1,6 @@
-// Stockholm's landmarks, drawn in code and put on the map: City Hall, Riddarholm Church and the Avicii Arena as 3D models, and the Vasa Museum as sections.
+// Stockholm's landmarks, drawn in code and put on the map: City Hall and Riddarholm Church as 3D models, and the Vasa Museum as sections.
 // Plans are from OpenStreetMap. Proportions and colors are estimated from openly licensed photos, listed in SOURCES.md in its folder.
-// Run with: node site/scripts/art/stockholm.mjs [city-hall|riddarholm|arena|vasa]. Run it after npm run new.
+// Run with: node site/scripts/art/stockholm.mjs [city-hall|riddarholm|vasa]. Run it after npm run new.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,7 +9,7 @@ import { addLandmark } from "../../../packages/opencities/src/builder/landmark.m
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { along, glb, shape } from "./tools.mjs";
 
-const { PI, cos, sin, hypot, asin, sqrt, floor, max } = Math, folder = fileURLToPath(new URL("../../../places/se/stockholm/", import.meta.url));
+const { PI, cos, sin, hypot, floor, max } = Math, folder = fileURLToPath(new URL("../../../places/se/stockholm/", import.meta.url));
 const { center } = JSON.parse(readFileSync(`${folder}place.json`, "utf8")), { from } = project(center), wanted = process.argv[2], SELF = "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm.mjs";
 const latLon = ([x, y]) => { const p = from([x, y]); return [p.lat, p.lon].map((v) => Math.round(v * 1e7) / 1e7); };
 
@@ -131,26 +131,6 @@ function riddarholm() {
   return { b, o };
 }
 
-// ---------------------------------------------------------------- Avicii Arena, the Globe
-function arena() {
-  const map = JSON.parse(readFileSync(new URL("./stockholm-arena.json", import.meta.url), "utf8")), ring = map.map(({ lat, lon }) => project(center).to({ lat, lon }));
-  const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]), o = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2], b = plan(o), R = 55, TOP = 85, MID = TOP - R;
-  // Square panels in 24 rings, in two whites that show the joints. The ball is cut off where its base begins.
-  const N = 48, low = asin((11 - MID) / R), rows = 18, a = (k) => low + ((PI / 2 - low) * k) / rows, p = (i, k) => { const t = (i / N) * 2 * PI, e = a(k); return b.at([o[0] + 2 * R * cos(e) * cos(t), o[1] + 2 * R * cos(e) * sin(t)], MID + R * sin(e)); };
-  for (let k = 0; k < rows; k++) for (let i = 0; i < N; i++) { const m = (i + k) % 2 ? "paint #e6e6e1" : "paint #dddeda"; if (k === rows - 1) b.s.tri(m, p(i, k), p(i + 1, k), p(i, k + 1)); else b.s.quad(m, p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1)); }
-  // Round windows in groups of three rows.
-  for (let g = 0; g < 8; g++) for (let i = 0; i < 5; i++) for (let k = 0; k < 3; k++) {
-    const t = ((g + 0.5) / 8) * 2 * PI + (i - 2) * 0.075, e = asin((26 + k * 3 - MID) / R), n = [cos(e) * cos(t), sin(e), -cos(e) * sin(t)], side = [-sin(t), 0, -cos(t)], up = [-sin(e) * cos(t), cos(e), sin(e) * sin(t)], c = n.map((v, j) => v * (R + 0.12) + (j === 1 ? MID : 0));
-    const q = (w) => c.map((v, j) => v + 0.85 * (side[j] * cos(w) + up[j] * sin(w)));
-    for (let w = 0; w < 10; w++) b.s.tri(PANE, c, q((w / 10) * 2 * PI), q(((w + 1) / 10) * 2 * PI));
-  }
-  const foot = sqrt(R * R - (11 - MID) ** 2);
-  b.lathe("concrete #8f918c", o, [[-3, foot - 1.5], [10.4, foot - 1.5]], N); b.lathe("metal #6d726f", o, [[10.2, foot + 0.6], [11.1, foot + 0.6]], N);
-  for (let i = 0; i < N; i += 1) { const t = ((i + 0.5) / N) * 2 * PI, r = foot - 0.6; b.lathe("concrete #a3a49f", [o[0] + 2 * r * cos(t), o[1] + 2 * r * sin(t)], [[-3, 0.5], [10.4, 0.5]], 6); }
-  b.lathe("metal #c9cac6", o, [[84.6, 2.5], [85, 2.4]], 16);
-  return { b, o };
-}
-
 // ---------------------------------------------------------------- Vasa Museum, as sections
 function vasa() {
   const scene = JSON.parse(readFileSync(`${folder}scene.json`, "utf8")), id = "w27288534", ROOFS = ["flat", "pointed", "dome", "gable", "slope"], file = `${folder}buildings/${id}.json`;
@@ -173,7 +153,6 @@ function vasa() {
 const MODELS = {
   "city-hall": [cityHall, { id: "stockholm-city-hall", name: "Stockholm City Hall", building: "r29368", notes: "Drawn in code. The plan is from OpenStreetMap, and the height of 106 m from the City of Stockholm. Heights of the brickwork, lantern, roofs and turrets, and the windows, are estimated from openly licensed photos on Wikimedia Commons by Pudelek (CC BY-SA 4.0) and of Stockholm town hall (CC BY-SA 4.0). Architect: Ragnar Östberg." }],
   riddarholm: [riddarholm, { id: "riddarholm-church", name: "Riddarholm Church", building: "w23841420", notes: "Drawn in code. The plan is from OpenStreetMap, and the height of 86.6 m from the Skyscraper Center. Heights of the parts, the pattern of the cast iron spire, the windows and the chapels are estimated from an openly licensed photo on Wikimedia Commons (CC BY 3.0)." }],
-  arena: [arena, { id: "avicii-arena", name: "Avicii Arena", building: "w25431325", notes: "Drawn in code as a simple ball. Its width of 110 m is published, and its height of 85 m is OpenStreetMap's. The panels, round windows and base are estimated from an openly licensed photo on Wikimedia Commons (CC BY-SA 4.0). Architect: Berg Arkitektkontor." }],
 };
 for (const [key, [draw, about]] of Object.entries(MODELS)) {
   if (wanted && wanted !== key) continue;

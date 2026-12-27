@@ -93,6 +93,9 @@
   "osm": "node/25929985",
   "wikidata": "Q1754",
   "style": "stockholm",
+  "private": [
+    "w41386346"
+  ],
   "maintainers": [
     "jgerell"
   ],
@@ -103,13 +106,13 @@
     "recorded": 1623,
     "floors": 13147,
     "guessed": 11230,
-    "sections": 10321,
+    "sections": 10322,
     "bridges": 1287,
     "trees": 55511,
     "mappedTrees": 6533
   },
   "relief": 54,
-  "built": "2026-12-26",
+  "built": "2026-12-27",
   "added": "2026-12-26",
   "view": {
     "at": [

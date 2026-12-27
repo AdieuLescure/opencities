@@ -822,7 +822,7 @@
 "w41156392":{"name":"Betonggalleriet","height":7.4,"website":"http://www.betonggalleriet.se/"},
 "w41201402":{"name":"Kontorshuset","use":"government"},
 "w41222142":{"name":"Tp Örby"},
-"w41386346":{"name":"Villa Ekstrom","use":"residential"},
+"w41386346":{"use":"residential"},
 "w41386925":{"name":"Skärsätra vattentorn","use":"residential"},
 "w41387197":{"name":"AGA:s optiktorn","height":14.2},
 "w41387221":{"use":"apartments","wikidata":"Q106474579"},
