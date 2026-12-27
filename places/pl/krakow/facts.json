@@ -3214,7 +3214,7 @@
 "r172473":{"name":"Pawilon Administracyjny","height":10.5,"use":"office"},
 "r172948":{"name":"Dom Parafialny","height":11.9},
 "r214262":{"name":"Collegium Novum","height":14.2,"use":"university","wikidata":"Q2983000"},
-"r214263":{"name":"Collegium Maius","height":17.6,"use":"university","wikidata":"Q919596"},
+"r214263":{"name":"Collegium Maius","use":"university","wikidata":"Q919596"},
 "r214264":{"name":"Franciscan Convent","height":20,"use":"convent","website":"https://www.franciszkanska.pl/"},
 "r214617":{"name":"Klasztor Dominikanów","height":10,"use":"monastery"},
 "r215787":{"name":"Akademia Sztuk Teatralnych","height":16.8,"year":"1878","use":"university","wikidata":"Q30171408"},
