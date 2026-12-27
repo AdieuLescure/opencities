@@ -90,15 +90,16 @@ for (const plan of Object.values(platforms)) {
   floors.push(few);
 }
 const kept = rails.platforms.filter(([x, y]) => !floors.some((f) => f.some((p) => hypot(p[0] + (HOME[1] - center[1]) * KX - x / 10, p[1] + (HOME[0] - center[0]) * METERS - y / 10) < 20)));
+// The paving lies almost on the ground, because people walk on the map's ground and would sink into anything higher.
 // Each side of the paving is shorter than 9 m, because the viewer paints a yellow line along longer ones.
-for (const [t0, t1, e0, e1, y] of [[-136.5, -10, 36, 71.5, 1.1], [-91, -62.5, 0.2, 14, 1.1], [-187, -136.5, 49.6, 71.5, 0.2], [-10, 41, 52.9, 71.5, 0.2]]) {
+for (const [t0, t1, e0, e1, y] of [[-136.5, -10, 36, 71.5, 0.1], [-91, -62.5, 0.2, 14, 0.1], [-187, -136.5, 49.6, 71.5, 0.1], [-10, 41, 52.9, 71.5, 0.1]]) {
   const go = (a, b) => { const n = ceil(hypot(b[0] - a[0], b[1] - a[1]) / 7); return Array.from({ length: n }, (_, i) => [...at(mix(a[0], b[0], i / n), mix(a[1], b[1], i / n)), y]); };
   floors.push([...go([t0, e0], [t0, e1]), ...go([t0, e1], [t1, e1]), ...go([t1, e1], [t1, e0]), ...go([t1, e0], [t0, e0])]);
 }
 const packed = (f) => { let last = [0, 0, 0]; return f.flatMap(([x, y, z]) => { const now = [x + (HOME[1] - center[1]) * KX, y + (HOME[0] - center[0]) * METERS, z].map((v) => round(v * 10)), step = now.map((v, i) => v - last[i]); last = now; return step; }); };
 writeFileSync(`${process.argv[2]}/rails.json`, JSON.stringify({ ...rails, platforms: [...kept, ...floors.map(packed)] }) + "\n");
 // Kiosks stand on the platforms. The scan sees only the roof above them, so their height is a guess. The café on the footbridge is over the newsagent.
-for (const [id, plan] of Object.entries(kiosks)) { const base = id === UPSTAIRS ? 4.3 : 0.3, high = id === UPSTAIRS ? 7.4 : 4.3; d.prism(id === UPSTAIRS ? WHITE : BUFF, M.lead, turned(plan), base, high); for (const f of around(turned(plan))) { k.block(BLUE, f, 0, f.long, high - 0.7, high - 0.15, 0, 0.12); if (f.long > 3) k.pane(GLOW, f, 0.6, f.long - 0.6, id === UPSTAIRS ? 5 : 1.9, high - 0.9, 0.03); } }
+for (const [id, plan] of Object.entries(kiosks)) { const base = id === UPSTAIRS ? 4.3 : 0, high = id === UPSTAIRS ? 7.4 : 4.3; d.prism(id === UPSTAIRS ? WHITE : BUFF, M.lead, turned(plan), base, high); for (const f of around(turned(plan))) { k.block(BLUE, f, 0, f.long, high - 0.7, high - 0.15, 0, 0.12); if (f.long > 3) k.pane(GLOW, f, 0.6, f.long - 0.6, id === UPSTAIRS ? 5 : 1.9, high - 0.9, 0.03); } }
 
 let count = 0; for (const p of set.sets.values()) count += p.length / 9; console.log(round(count), "triangles", set.sets.size, "colors");
 await d.place(process.argv[2], { home: HOME, id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645", ...Object.keys(roofs), ...Object.keys(kiosks)], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The platforms and kiosks have their outlines from OpenStreetMap. The height of the kiosks, the spots of the columns, the windows and the colors are estimated from openly licensed photos on Geograph." });
