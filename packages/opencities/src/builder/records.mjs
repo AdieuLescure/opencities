@@ -32,6 +32,9 @@ export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 /** Stadiums with a roof that the map doesn't mention, by map id. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 
+/** Whether small houses are joined into blocks as soon as there are more buildings than can be drawn, for a city where mappers drew every house of each terrace. Leaving the smallest out would empty those streets. */
+export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
+
 /** How many mapped trees are drawn, where that is more than usual. */
 export const mostTreesIn = (center) => cityAt(center)?.mostTrees;
 
@@ -62,6 +65,10 @@ export const groundCredit = (center) => cityAt(center)?.groundSource ?? null;
 export const wholeGround = (center) => Boolean(cityAt(center)?.whole);
 /** Whether wide rivers and lakes must be leveled although the bare ground is known, because its survey took ships for land. */
 export const needsCalm = (center) => Boolean(cityAt(center)?.calm);
+/** Whether a city's low ground is one even level, which is then drawn as sharply as a flat map. */
+export const isLevel = (center) => Boolean(cityAt(center)?.level);
+/** Whether streets for walking and cycling, and the bridges that carry them, are drawn. */
+export const drawsPaths = (center) => Boolean(cityAt(center)?.paths);
 /** Whether a coastal plain should stay flat so streets stay sharp instead of blurring across a wide terrain grid. */
 export const isFlat = (center) => Boolean(cityAt(center)?.flat);
 /** Whether tall buildings must be taken out of the world's ground heights here. A number is how tall they must be, in meters, for a city with ordinary houses on a real slope. */
