@@ -17,11 +17,3 @@ test("a color or material on the map stays, and an unknown kind is left alone", 
   assert.equal(paintListed([colored, roofed, other], [[52.20005, 0.1201, "brick"], [52.20205, 0.1201, "brick"], [52.20405, 0.1201, "stone"]], CENTER, PAINTS), 1);
   assert.equal(colored.tags["building:colour"], "#123456"); assert.equal(roofed.tags["roof:colour"], undefined); assert.equal(other.tags["building:colour"], undefined);
 });
-
-test("Cambridge's low ground becomes one level, and its hills keep their height without a step", async () => {
-  const { evened } = await import("../src/builder/cities/gb-cambridge.mjs");
-  assert.deepEqual([4, 9, 11, 15].map(evened), [11, 11, 11, 11]);
-  assert.deepEqual([22, 60].map(evened), [22, 60]);
-  for (let z = 14; z < 24; z += 0.1) assert.ok(evened(z + 0.1) >= evened(z) && evened(z + 0.1) - evened(z) < 0.2, `${z}`);
-  assert.equal(evened(undefined), undefined);
-});

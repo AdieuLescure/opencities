@@ -2,7 +2,7 @@
 // The points and names are Historic England's open list (OGL-UK-3.0). It doesn't say what a building is made of, so the material is estimated: sandstone for churches and for the streets that Grainger, Dobson and their time built in the center, brick for the rest.
 import { writeFileSync } from "node:fs";
 
-const SERVICE = "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query", OUT = "packages/opencities/src/builder/cities/gb-newcastle-listed.json";
+const SERVICE = "https://services-eu1.arcgis.com/ZOdPfBS3aqqDYPUQ/arcgis/rest/services/National_Heritage_List_for_England_NHLE_v02_VIEW/FeatureServer/0/query", OUT = "packages/opencities/src/builder/cities/gb-newcastle-and-gateshead-listed.json";
 const ask = new URLSearchParams({ where: "1=1", geometry: "-1.70,54.905,-1.515,55.012", geometryType: "esriGeometryEnvelope", inSR: "4326", outSR: "4326", outFields: "Name", f: "json", resultRecordCount: "2000" });
 const { features } = await (await fetch(`${SERVICE}?${ask}`)).json();
 /** What isn't a building. */

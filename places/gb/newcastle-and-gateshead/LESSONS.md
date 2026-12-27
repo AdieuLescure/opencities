@@ -10,7 +10,8 @@ node site/scripts/art/st-james-park.mjs places/gb/newcastle-and-gateshead
 1. The extract is BBBike's `Newcastle`. Give Node more memory: `NODE_OPTIONS=--max-old-space-size=11000`.
 2. `new` draws the football ground as a plain block again, so its script has to run after every rebuild. The other models stay.
 3. `new` also knows only Newcastle. Take `names`, `qualifies` and `region` in `place.json`, and Gateshead's ring in `border.json`, from git again. Gateshead is `relation/140462`.
-4. To change a landmark, edit its script in `site/scripts/art/` and run it with `places/gb/newcastle-and-gateshead`, never the files in `models/` or `buildings/`:
+4. After a change to a railway bridge, run `npm run trains -- places/gb/newcastle-and-gateshead --extract .cache/Newcastle.osm.pbf`.
+5. To change a landmark, edit its script in `site/scripts/art/` and run it with `places/gb/newcastle-and-gateshead`, never the files in `models/` or `buildings/`:
    - `tyne-bridges.mjs`: the six bridges. Add `tyne`, `high-level`, `swing`, `king-edward`, `metro` or `millennium` for one of them.
    - `newcastle-castle.mjs`: the keep, the Black Gate and Grey's Monument.
    - `newcastle-cathedral.mjs`, `newcastle-all-saints.mjs`, `newcastle-station.mjs` and `st-james-park.mjs`.
@@ -21,7 +22,9 @@ node site/scripts/art/st-james-park.mjs places/gb/newcastle-and-gateshead
 
 - **A building under a bridge got the height of the bridge.** The scan sees only the deck, so Aspire on Pipewellgate and the Bridge Tavern on Akenside Hill came out taller than the road over them, and stopped people who walked across. Both have their own height in `buildings/` now. Look for this in every city with high bridges.
 - **The railway runs onto a cliff.** East of the station the ground drops 8 m along a stone wall. The map's ground only slopes there, so both viaducts ended in the air. The model of the High Level Bridge carries the tracks on a stone block as far as the station.
-- **Two towers had swapped places with their neighbors.** At Cruddas Park the map gave the height of the tower to the shops beside it. Comparing the drawn height with the scan for every building over 20 m found it.
+- **Trains run on the upper deck of the High Level Bridge.** Without the scan they shared the road's deck below. The bridges' models have no rails, because `rails.json` draws them.
+- **Run the bridge scripts one after another.** They share a temporary file, so two at once save the same shape twice.
+- **A tower and the shops beside it had swapped heights** at Cruddas Park. Comparing the drawn height with the scan for every building over 20 m found it.
 - **The football ground's field is a little too high,** at 65.8 m above the sea. The map's ground reaches that height there, and would cover a lower field.
 - **The strips of sand in the river by the Swing Bridge are real.** They are the long timber jetties that protect its piers.
 - **One tour stop lies far out.** The Angel of the North is 5 km south of the bridges, which is why the map reaches 5,500 m.
@@ -32,4 +35,6 @@ node site/scripts/art/st-james-park.mjs places/gb/newcastle-and-gateshead
 - The tips of the spires of the cathedral and All Saints', where the scan has only a few points.
 - The rows of seats at St James' Park, and the size of the ribs, columns and lamps of the bridges.
 - The Millennium Bridge, the Glasshouse and the Angel of the North are plain shapes on purpose, because their designs are recent.
+- The ground's color, because England has no open aerial photo that the builder can read.
 - Cars drive on the Swing Bridge, and it is never open.
+- What the trains look like, and how often they run.

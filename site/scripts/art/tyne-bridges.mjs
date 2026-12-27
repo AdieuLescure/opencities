@@ -5,11 +5,9 @@
 import { between, frame, lowest, pieces, put, rect, ring } from "./tyne-kit.mjs";
 
 const { PI, abs, cos, max, min, sign, sin, sqrt } = Math, place = process.argv[2] ?? "places/gb/newcastle-and-gateshead", LOW = lowest(place);
-const TARMAC = "stone #57585a", BALLAST = "stone #776f66", RAIL = "metal #6d5b4e";
+const TARMAC = "stone #57585a", BALLAST = "stone #776f66";
 /** The line a street follows over a bridge, for the map: [lat, lon, height above the map's lowest ground]. `spots` are [u, v, height]. */
 const road = (b, spots, width, [from, to], v = 0) => ({ height: +(b.zero + 0.2 - LOW).toFixed(2), width, ends: [b.spot(from, v), b.spot(to, v)], along: spots.map(([u, w, y]) => [...b.spot(u, w), +(y - LOW).toFixed(2)]) });
-/** Two rails on sleepers of ballast, along [u, v] spots. */
-const track = (b, line, top) => { for (let i = 1; i < line.length; i++) for (const r of [-0.74, 0.74]) { const [[a, p], [c, q]] = [line[i - 1], line[i]]; b.rod(RAIL, [a, p + r, top(a) + 0.08], [c, q + r, top(c) + 0.08], 0.09, 0.16); } };
 
 const BRIDGES = {
   /** The steel arch of 1928. Its two trusses rise through the deck, between two pairs of granite towers. */
@@ -98,7 +96,7 @@ const BRIDGES = {
     const deck = [[-39, -41], [-33, -38.5], [-27, -37], [-21, -32.5], [-15, -27.8], [-9, -24], [-3, -20.6], [3, -17], [9, -14.6], [15, -12.3], [21, -10], [27, -8.2], [33, -6.5], [39, -5], [48, -3.6], [60, W], [336, W], [348, -3.6], [354, -4.3], [360, -5.5], [366, -7.5], [372, -8.6], [378, -10], [384, -12], [390, -15], [396, -17.5], [402, -20], [408, -23], [408, -7], [403, -5], [411, -5], [411, 6.5], [403, 6.5], [408, 10], [408, 21.2], [402, 19.2], [396, 17], [390, 15.5], [384, 14], [378, 13], [372, 11.7], [366, 11], [360, 9.8], [348, E], [60, E], [45, 10.3], [3, 10.5], [3, -1.2], [6, -3.2], [3, -5.4], [-3, -7.2], [-9, -10.4], [-15, -14.8], [-21, -18], [-27, -21], [-33, -22.6], [-39, -25.5]];
     lid(BALLAST, deck, TOP - 0.04); lid(SHADE, deck, TOP - 1.7, -1);
     const n = deck.length; deck.forEach((p, i) => {
-      if (p[0] === -39 && deck[(i + 1) % n][0] === -39) return; // Open to the tracks in the west
+      if ([-39, 408].includes(p[0]) && deck[(i + 1) % n][0] === p[0]) return; // Open where the tracks leave the bridge
       const q = deck[(i + 1) % n], d = [q[0] - p[0], q[1] - p[1]], l = sqrt(d[0] ** 2 + d[1] ** 2), out = [d[1] / l, -d[0] / l, 0], off = (c, o) => [c[0] + out[0] * o, c[1] + out[1] * o];
       flat(IRON, [[...p, TOP - 1.75], [...q, TOP - 1.75], [...q, TOP], [...p, TOP]], out);
       for (const [y, w, h] of [[TOP - 1.65, 0.35, 0.22], [TOP - 0.55, 0.4, 0.3], [TOP + 0.05, 0.4, 0.2], [TOP + 0.98, 0.34, 0.2]]) rod(IRON, [...off(p, 0), y], [...off(q, 0), y], w, h);
@@ -151,20 +149,11 @@ const BRIDGES = {
     // West of the castle both viaducts run onto the high ground of the station. The map's ground only slopes up to it, so a stone block carries the tracks there, as the scan shows it. Its spots are meters east and north of the castle's side of the tracks.
     const yard = ([x, y]) => { const e = x - 29.84, n = y + 24.27, t = (-53.16 * PI) / 180; return [e * cos(t) + n * sin(t), n * cos(t) - e * sin(t)]; };
     const edge = [[2, 9], [4, 20], [-4, 24], [-14, 20], [-27, 15], [-39, 11], [-51, 8.5], [-67, 5], [-95, 0], [-126, -5], [-122, -22.5], [-88, -18], [-59, -17], [-41, -18], [-27, -20], [-20, -21.5], [-16, -9], [-15, 1], [-9, 4], [-5, 7]], block = edge.map(yard);
-    lid(BALLAST, block, TOP + 0.05); edge.forEach((p, i) => {
+    lid(BALLAST, block, TOP - 0.05); edge.forEach((p, i) => {
       const j = (i + 1) % edge.length, [a, c] = [block[i], block[j]], out = [a[1] - c[1], c[0] - a[0], 0];
-      flat(STONE, [[...a, 25], [...c, 25], [...c, TOP + 0.05], [...a, TOP + 0.05]], out); flat(TRIM, [[...a, TOP - 0.9], [...c, TOP - 0.9], [...c, TOP - 0.5], [...a, TOP - 0.5]].map((q) => { const l = sqrt(out[0] ** 2 + out[1] ** 2); return [q[0] + (out[0] / l) * 0.06, q[1] + (out[1] / l) * 0.06, q[2]]; }), out);
+      flat(STONE, [[...a, 25], [...c, 25], [...c, TOP - 0.05], [...a, TOP - 0.05]], out); flat(TRIM, [[...a, TOP - 0.9], [...c, TOP - 0.9], [...c, TOP - 0.5], [...a, TOP - 0.5]].map((q) => { const l = sqrt(out[0] ** 2 + out[1] ** 2); return [q[0] + (out[0] / l) * 0.06, q[1] + (out[1] / l) * 0.06, q[2]]; }), out);
       if (i >= 16 || (i >= 10 && i < 15)) { rod(TRIM, [...a, TOP + 0.45], [...c, TOP + 0.45], 0.4, 0.9); rod(TRIM, [...a, TOP + 0.95], [...c, TOP + 0.95], 0.55, 0.16); }
     });
-    for (const line of [
-      [[-20.9, -18.3], [-26.8, -16.7], [-41, -14.4], [-58.9, -12.8], [-79.1, -13], [-88, -13.9], [-122, -19.1]],
-      [[-19.5, -11.9], [-28.8, -9.9], [-42.3, -7.8], [-57.3, -7.2], [-70, -7.9], [-101.3, -7.8], [-124, -8.3]],
-      [[-0.1, 11.7], [-10.8, 7.5], [-22.1, 3.4], [-43.4, -2.6], [-70, -7.9]],
-      [[-2.1, 16.9], [-9.9, 13.5], [-24.4, 8.1], [-49.7, 1], [-74.5, -3.7], [-101.3, -7.8]],
-      [[-3.2, 20], [-17.9, 14.3], [-39.3, 7.4], [-67.4, 1.6], [-94.8, -2.9], [-124, -7.8]],
-    ]) track(b, line.map(yard), () => TOP + 0.05);
-    // The rails, on the map's own lines
-    const top = () => TOP - 0.02; for (const line of [[[-39.4, -32.1], [-28.7, -24.2], [-12.3, -14.6], [-1.2, -9.2], [10.7, -4.3], [21.6, -0.7], [32, 2], [40.8, 4], [54.4, 6.1], [66.8, 7.2], [100, 7], [254.4, 6.6], [315.2, 5.9], [333.9, 5.9], [351.5, 6.8], [364.8, 8.4], [376.2, 10.3], [387.2, 13]], [[-35.1, -37.1], [-23.4, -28.5], [-11.6, -21.2], [1.4, -14.5], [15.9, -8.2], [29.3, -3.8], [43.2, -0.1], [51.9, 1.2], [70, 1.2], [205, 1.2], [314.1, 1.6], [334.4, 0.9], [345.6, -0.2], [359.4, -1.8], [375.2, -4.8], [390.1, -9.8]], [[314.1, 1.6], [334.2, 2.3], [350.7, 3.4], [365.3, 5], [380.5, 7.8], [388.6, 9.8]]]) track(b, line, top);
     for (const u of PIERS) for (const v of [-3.6, 10.3]) if (v > 0) { rod("metal #7f8684", [u + 1.4, v, TOP + 2], [u + 1.4, v, TOP + 8.2], 0.24); rod("metal #7f8684", [u + 1.4, v, TOP + 7.2], [u + 1.4, 1.2, TOP + 7.2], 0.12); }
     return [b, { id: "high-level-bridge", name: "High Level Bridge", building: "w560206595", replaces: ["w11624384", "w163835898", "w30118214", "w820965028", "w163835919", "w810025204", "w163835908", "w163751278", "w163835945", "w522138544", "w163835938", "w163835944", "w242987529"], road: road(b, [[-12, 4.2, 28.3], [0, 4.2, 28.5], [20, 4.1, 28.8], [47, 3.6, ROAD], [80, 3.4, ROAD], [200, 3.4, ROAD], [334, 3.4, ROAD], [362, 3.2, ROAD], [390, 3, 28.9], [409, 2.8, 29]], 6.4, [6, 404], 3.4), notes: "The two decks, the parapets' height, the spans and the shape of both ends are measured from the scan, and the piers stand where OpenStreetMap has them. The ribs, the columns, the stones and the arches on the banks are read from open photos, and their sizes are estimated." }];
   },
@@ -251,9 +240,6 @@ const BRIDGES = {
       // Arches, as dark brick hollows in the wall
       const g = ground((p[0] + q[0]) / 2) + 0.3, r = Math.min(3.4, l / 2 - 0.8), spring = Math.min(TOP - 5.2 - r, g + 14); if (spring > g + 1) { const pts = [[l / 2 - r, g - 3]]; for (let j = 0; j <= 10; j++) { const t = PI * (1 - j / 10); pts.push([l / 2 + r * cos(t), spring + r * sin(t)]); } pts.push([l / 2 + r, g - 3]); flat(BRICK, pts.map(([t, y]) => at(t, y, 0.05)), out); for (let j = 1; j < 11; j++) rod(TRIM, at(...pts[j], 0.06), at(...pts[j + 1], 0.06), 0.3, 0.55); }
     });
-    // Four tracks that part, a little east of the map's own lines so they lie on the deck
-    const tracks = [[[0.9, -25.3], [80.3, -20], [272.8, -7.2], [278, -6.9], [293, -6.3], [303.2, -6.7], [315, -7.4], [329.1, -9.4], [338.6, -11.1], [350, -14.2], [359.3, -17.3], [371, -21.8], [383.9, -27.8], [399.3, -36.4], [410, -43.8]], [[0.7, -22.1], [80, -16.8], [272.6, -3.7], [277, -3.4], [289.3, -2.6], [307.8, -3.3], [317.7, -4.1], [329.2, -5.8], [339.7, -7.9], [350.9, -10.7], [365, -15.7], [380.8, -22.3], [391.1, -27.7], [401, -33.3], [410.9, -39.9]], [[0.4, -19], [79.4, -13.6], [272.3, -0.4], [293.9, 1], [303.7, 1.2], [316, 0.5], [333.1, -1], [352.4, -5.6], [359.9, -8.1], [369.5, -11.5], [386.2, -19.4], [403.5, -29.2], [413, -35.8]], [[0.2, -15.9], [79.2, -10.5], [272.1, 2.6], [292.2, 4.9], [300.4, 6.2], [312.8, 9.7], [319.7, 12.2], [328.7, 15.9], [337.5, 20.6], [346, 26.8], [353.1, 32.4], [361.2, 39.6], [367, 45.6]]];
-    const east = between([[0, 2.4], [270, 1.6], [320, 0.6], [350, 0]]); for (const t of tracks) track(b, t.map(([u, v]) => [u, shift(v + east(u), u)]), () => TOP);
     for (const u of [20, 50, 79.3, 106, 128, 150, 178, 206, 228, 250, 276.2, 300]) { const w = u > 290 ? 1.35 : 1, h = u === 178 ? 9 : 7; for (const s of [-1, 1]) rod(GREY, [u, s * (H + 0.6) * w, TOP], [u, s * (H + 0.6) * w, TOP + h], 0.3); for (const o of [0, 0.7]) rod(GREY, [u, -(H + 0.6) * w, TOP + h - o], [u, (H + 0.6) * w, TOP + h - o], 0.14); }
     return [b, { id: "king-edward-vii-bridge", name: "King Edward VII Bridge", building: "w560206601", replaces: ["w41129060", "w239586739", "w239586709", "w248923425", "w222403477", "w239586712", "w222403479", "w239586706"], road: { ...road(b, [[-3, 0, TOP], [180, 0, TOP], [300, 0, TOP]], 4, [-3, 300]) }, notes: "The deck's line, its height and the fan in Gateshead are measured from the scan, and the piers stand where OpenStreetMap has them. The lattice, the arches in the piers and the masts are read from open photos, and their sizes are estimated." }];
   },
@@ -270,7 +256,6 @@ const BRIDGES = {
     }
     for (let i = 0; i <= N; i += 1) rod(STEEL, [at(i), -4.9, crest(at(i))], [at(i), 4.9, crest(at(i))], 0.4);
     for (const u of [40, 78, 316]) for (const v of [-3.4, 3.4]) box(GREY, u - 1, u + 1, v - 1, v + 1, 3, TOP(u) - 1.4);
-    for (const line of [[[0, 1.5], [88, 1.5], [298, 2.2], [356, 2.2]], [[0, -2.4], [60, -1.8], [270, -2.4], [356, -1.5]]]) track(b, pieces(0, 356, 30).flatMap(([a, c], i) => (i ? [c] : [a, c])).map((u) => [u, between(line)(u)]), (u) => TOP(u) - 0.05);
     return [b, { id: "queen-elizabeth-ii-metro-bridge", name: "Queen Elizabeth II Metro Bridge", building: "w560206596", road: road(b, [0, 80, 199, 270, 356].map((u) => [u, 0, TOP(u)]), 4, [0, 356]), notes: "A plain shape on purpose. The height of the track, the curve of the trusses and the two piers in the river are measured from the scan. The panels are estimated." }];
   },
   /** The tilting footbridge of 2001, as a plain shape: a steel arch that leans over the river, and a curved deck that hangs from it. */

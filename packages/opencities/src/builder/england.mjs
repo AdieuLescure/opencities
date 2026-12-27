@@ -165,14 +165,14 @@ export async function englandRoofs(buildings, box, { center, drawn = [], say = (
 }
 
 /** How high raised roads and railways stand, for `decks` in a city's file. The answer takes meters east and north of the center and the height that was expected there, and gives meters above `low`, which is the map's zero above the sea. It is null where the scan shows no bridge, such as one that is newer. */
-export async function englandDecks(box, { center, low, say = () => {}, flown } = {}) {
+export async function englandDecks(box, { center, low, say = () => {}, flown, tallest } = {}) {
   say("Reading the heights of raised roads from the Environment Agency's laser scan...");
   const { half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half, flown)]);
-  return decksIn(ground, last, { half, low });
+  return decksIn(ground, last, { half, low, tallest });
 }
 
-/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. */
-export function decksIn(ground, last, { half, low }) {
+/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. Anything more than `tallest` meters above the ground is taken for a building, so a city with higher bridges says how high they are. */
+export function decksIn(ground, last, { half, low, tallest = 30 }) {
   const n = last.n;
   return (east, north, expected) => {
     const c = Math.floor(east + half), r = Math.floor(half - north), seen = [], under = ground.up[r * n + c];
@@ -182,7 +182,7 @@ export function decksIn(ground, last, { half, low }) {
     if (seen.length < 12) return null;
     const up = seen.sort((a, b) => a - b)[Math.floor(seen.length * 0.6)], over = (up - under) / 10;
     // Nothing stands there, or a tall building does.
-    return (over < 2 && expected - (under / 10 - low) > 4) || over > 30 ? null : up / 10 - low;
+    return (over < 2 && expected - (under / 10 - low) > 4) || over > tallest ? null : up / 10 - low;
   };
 }
 
