@@ -65,7 +65,7 @@ const door = (f, u, w, y0, y1, m = DOOR) => b.arch(f, u, w, y0, y1, { rise: w / 
 { const c = [2, 7]; g.lathe(GREY, c, 28, [[2.1, 0.15], [2.1, 0.36]]); g.lathe(BLACK, c, 28, [[1.4, 0.36], [1.4, 0.55], [1.2, 0.7], [1.25, 1.1], [1.42, 1.3], [1.42, 1.45], [1.1, 1.45], [1.1, 1.2]]); }
 
 // ————— The roofs. LoD2 has them in slivers, so each wing gets two clean slopes at its heights: [from, to, ridge, its height, eave and height on each side].
-const wing = (along, a, z, r, top, sides) => { for (const [e, h] of sides) { const k = (top - h) / Math.abs(r - e), o = e + (e > r ? 0.4 : -0.4), y = h - 0.4 * k + 0.12, P = (t, c, v) => (along ? [t, c, v] : [c, t, v]), q = [P(a, o, y), P(z, o, y), P(z, r, top + 0.12), P(a, r, top + 0.12)], v = q.map(([x, w, u]) => xyz([x, w], u)); s.quad(ROOF, ...v); s.quad(ROOF, ...[...v].reverse()); } s.bar(RIDGE, ...[a, z].map((t) => xyz(along ? [t, r] : [r, t], top + 0.16)), 0.26); };
+const wing = (along, a, z, r, top, sides) => { for (const [e, h] of sides) { const k = (top - h) / Math.abs(r - e), o = e + (e > r ? 0.4 : -0.4), y = h - 0.4 * k + 0.12, P = (t, c, v) => (along ? [t, c, v] : [c, t, v]), q = [P(a, o, y), P(z, o, y), P(z, r, top + 0.12), P(a, r, top + 0.12)], v = q.map(([x, w, u]) => xyz([x, w], u)); s.quad(ROOF, ...v); s.quad(ROOF, ...[...v].reverse().map(([p, h, n]) => [p, h - 0.25, n])); } s.bar(RIDGE, ...[a, z].map((t) => xyz(along ? [t, r] : [r, t], top + 0.16)), 0.26); };
 wing(false, -10, 22, 20.2, 22.4, [[15.6, 14.7], [24.95, 14.25]]);
 wing(true, -22.5, 24.5, 22, 22.3, [[17.7, 14.9], [28.9, 12.65]]);
 wing(false, -10, 22, -16.4, 20.6, [[-12.4, 14.6], [-22, 13.2]]);
