@@ -90,6 +90,7 @@
     {"id":"n1641043444","name":"Phung Chang Cave","shape":[{"ends":[[8.4429,98.5155],[8.4429,98.516]],"width":50,"low":20,"high":75}]},
     {"id":"w1561656796","name":"Phang Nga Museum"}
   ],
+  "private": ["w665172253"],
   "sources": [
     {
       "name": "OpenStreetMap contributors",

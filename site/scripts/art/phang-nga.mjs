@@ -2,7 +2,7 @@
 // Drawn by eye from openly licensed photos on Wikimedia Commons, so the details, the colors and most sizes are estimates. In meters, y up.
 //   node site/scripts/art/phang-nga.mjs tapu tapu.glb      (or mosque)
 import { writeFileSync } from "node:fs";
-import { abs, clamp, cos, egg, hypot, join, lighten, max, mesh, min, noise, PI, sin } from "./sculpt.mjs";
+import { abs, clamp, cos, egg, hypot, join, lighten, max, mesh, min, noise, sin } from "./sculpt.mjs";
 import { along, glb, rect, round, shape } from "./tools.mjs";
 
 const s = shape(), smooth = new Map();
@@ -41,56 +41,19 @@ async function tapu() {
 }
 
 function mosque() {
-  // A white hall about 22 m square, with an arcade and two towers on the side toward the village, and a round bay on each flank.
-  const WHITE = "plain #eeebe2", GOLD = "gold #c99a34", PLUM = "stone #4a3440", RED = "stone #6e3330", GLASS = "glass #5b7480", SHADE = "plain #c9a468", MIRROR = "metal #9aa3a4", BASE = "stone #b9ab8f", W = 11, D = 10.8, P = 1.2, T = 8.6;
-  s.box(BASE, 0, 0, 2 * W + 1, 2 * D + 1, -3, P);
-  s.box(WHITE, 0, -1.4, 2 * W, 2 * D - 2.8, P, T);
-  s.box(WHITE, 0, 0, 2 * W + 0.8, 2 * D + 0.8, T, T + 0.75); s.box(GOLD, 0, 0, 2 * W + 1, 2 * D + 1, T + 0.32, T + 0.52); s.box("concrete #cfc8b6", 0, 0, 2 * W, 2 * D, T + 0.75, T + 0.8);
-  // A pointed or round-headed opening in a wall, as [across, up] points. `put` places them.
-  const head = (w, y0, y1, tip = 0) => { const pts = [[-w, y0], [w, y0]]; for (let i = 0; i <= 10; i++) { const a = (i / 10) * PI; pts.push([w * cos(a), y1 - w + w * sin(a) + tip * (1 - abs(cos(a)))]); } return pts; };
-  const fill = (m, pts, put, o) => { const c = put(0, (pts[0][1] + pts.at(-1)[1]) / 2, o); pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; s.tri(m, c, put(p[0], p[1], o), put(q[0], q[1], o)); }); };
-  const window = (w, y0, y1, put, tip) => { fill(GOLD, head(w + 0.17, y0 - 0.17, y1 + 0.17, tip), put, 0.05); fill(GLASS, head(w, y0, y1, tip), put, 0.09); };
-  const rail = (a, b, y) => { const n = Math.round(hypot(b[0] - a[0], b[1] - a[1]) / 0.55); for (let i = 0; i <= n; i++) { const t = i / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; s.box(WHITE, x, z, 0.2, 0.2, y, y + 0.7); } s.bar(WHITE, [a[0], y + 0.8, a[1]], [b[0], y + 0.8, b[1]], 0.34, 0.2); };
-  const C = [[-W, D], [W, D], [W, -D], [-W, -D]]; C.forEach((c, i) => rail(c, C[(i + 1) % 4], T + 0.75));
-  // The arcade: columns covered in small mirrors, white arches edged in gold, and pointed doors behind.
-  const n = 7, step = (2 * W) / n, front = (cx) => (u, y, o) => [cx + u, y, D + o];
-  for (let i = 0; i <= n; i++) { const x = -W + i * step, k = clamp(x, -W + 0.35, W - 0.35); s.skin(MIRROR, [[P, 0.26], [6, 0.26]].map(([y, r]) => round(r, y, 10, k, D - 0.35))); s.skin(GOLD, [[6, 0.27], [6.15, 0.42], [6.35, 0.36]].map(([y, r]) => round(r, y, 10, k, D - 0.35))); }
-  for (let i = 0; i < n; i++) {
-    const put = front(-W + (i + 0.5) * step), r = step / 2 - 0.2, arc = Array.from({ length: 11 }, (_, k) => { const a = PI - (k / 10) * PI; return [r * cos(a), 6.3 + r * 0.85 * sin(a)]; });
-    for (const o of [0, -0.6]) for (let k = 1; k < arc.length; k++) { const [a, b] = [arc[k - 1], arc[k]], q = [put(a[0], a[1], o), put(b[0], b[1], o), put(b[0], T, o), put(a[0], T, o)]; s.quad(WHITE, ...(o ? q.reverse() : q)); }
-    for (let k = 1; k < arc.length; k++) { const [a, b] = [arc[k - 1], arc[k]]; s.quad(SHADE, put(b[0], b[1], 0), put(a[0], a[1], 0), put(a[0], a[1], -0.6), put(b[0], b[1], -0.6)); s.bar(GOLD, put(a[0], a[1], 0.03), put(b[0], b[1], 0.03), 0.16); }
-    for (const k of [-1, 1]) s.quad(WHITE, ...[[k * r, 6.3], [k * step / 2, 6.3], [k * step / 2, T], [k * r, T]].map(([u, y]) => put(u, y, 0))[k > 0 ? "slice" : "reverse"]());
-    window(1.05, P + 0.1, 4.6, (u, y, o) => [-W + (i + 0.5) * step + u, y, D - 2.8 + o], 0.55);
-  }
-  rail([-W, D - 0.3], [-step / 2, D - 0.3], P); rail([step / 2, D - 0.3], [W, D - 0.3], P);
-  s.box(SHADE, 0, D - 1.4, 2 * W, 2.8, T - 0.15, T);
-  for (let i = 0; i < 5; i++) s.box(BASE, 0, D + 0.7 + i * 0.32, step, 0.34, -3, P - (i + 1) * 0.22);
-  // Tall gold-edged windows on the other sides, with a round bay in the middle of each flank.
-  for (const k of [-1, 1]) {
-    const put = (z) => (u, y, o) => [k * (W + o), y, z - k * u];
-    for (const z of [-9.2, -7.7, -6.2, 4.4, 5.7, 7]) window(0.42, 2.4, 6.6, put(z));
-    for (const z of [-10.5, -5.1, 3.4]) s.skin(MIRROR, [P, T].map((y) => round(0.24, y, 8, k * W, z)));
-    const bay = (r, y) => Array.from({ length: 24 }, (_, i) => { const a = (i / 24) * 2 * PI; return [k * W * 0.9 + r * cos(a), y, -0.9 - r * sin(a)]; });
-    s.skin(WHITE, [[P, 3.4], [T, 3.4]].map(([y, r]) => bay(r, y))); s.skin(GOLD, [[T + 0.3, 3.75], [T + 0.52, 3.75]].map(([y, r]) => bay(r, y))); s.skin(WHITE, [[T, 3.65], [T + 0.32, 3.65]].map(([y, r]) => bay(r, y)));
-    for (let i = -2; i <= 2; i++) { const a = i * 0.42, c = cos(a), d = sin(a); window(0.45, 2.4, 6.6, (u, y, o) => [k * (W * 0.9 + (3.4 + o) * c - u * d), y, -0.9 - k * ((3.4 + o) * d + u * c)]); }
-  }
-  for (const x of [-9, -7.5, -6, 6, 7.5, 9, -2.2, -0.8, 0.8, 2.2]) window(0.42, 2.4, 6.6, (u, y, o) => [x - u, y, -D - o]);
-  const dome = (x, z, y, r, squash = 1) => { s.skin(GOLD, [[0, 0.86], [0.12, 0.97], [0.3, 1.04], [0.5, 1], [0.7, 0.84], [0.86, 0.6], [0.97, 0.32], [1.06, 0.12], [1.22, 0.05], [1.4, 0.02]].map(([t, k]) => round(r * k, y + t * r * 1.15 * squash, 32, x, z))); const top = y + 1.4 * r * 1.15 * squash; for (let i = 0; i < 9; i++) { const a = 0.9 + (i / 9) * 4.5 + 0.45, b = a + 0.5; s.bar(GOLD, [x + 0.32 * sin(a), top + 0.3 - 0.32 * cos(a) * -1, z], [x + 0.32 * sin(b), top + 0.3 + 0.32 * cos(b), z], 0.08); } };
-  // Two towers: a white square foot, a dark red cornice, two eight-sided storeys in dark tiles and a gold dome.
+  // Its foundation was laid in 2011, so it may still be protected by copyright. It is a simple shape on purpose: the main parts in plain colors, without ornament. Please keep it simple.
+  // A hall about 22 m square, a round bay on each flank, two towers toward the village and three domes.
+  const WALL = "plain #eeebe2", DOME = "plain #c99a34", DARK = "plain #6b5560", W = 11, P = 1.2, T = 8.6;
+  s.box("plain #b9ab8f", 0, 0, 23, 22.6, -3, P); s.box(WALL, 0, 0, 22, 21.6, P, T); s.box(WALL, 0, 0, 22.8, 22.4, T, T + 0.75);
+  for (const k of [-1, 1]) s.skin(WALL, [round(3.4, P, 16, k * W * 0.9, -0.9), round(3.4, T, 16, k * W * 0.9, -0.9)]);
+  const dome = (x, z, y, r) => s.skin(DOME, [[0, 1], [0.35, 0.94], [0.7, 0.71], [0.94, 0.34], [1, 0.02]].map(([t, k]) => round(r * k, y + t * r * 1.1, 16, x, z)));
   for (const x of [-8.1, 8.1]) {
-    const z = 7.9, oct = (r, y) => Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 8) * 2 * PI; return [x + r * cos(a), y, z - r * sin(a)]; }), sq = (h, y) => rect(x, z, 2 * h, 2 * h, y);
-    s.skin(WHITE, [sq(2.1, T + 0.7), sq(2.1, 12.4)]); s.skin(RED, [sq(2.1, 12.4), sq(2.75, 13.4)]); s.skin(WHITE, [sq(2.85, 13.4), sq(2.85, 13.75)], { base: true });
-    for (let i = 0; i < 4; i++) { const a = (i * PI) / 2, put = (c) => (u, y, o) => { const p = c + u, q = 2.1 + o; return [x + p * cos(a) + q * sin(a), y, z + q * cos(a) - p * sin(a)]; }; for (const c of [-0.8, 0.8]) { const g = (w, y0, y1, m, o) => s.quad(m, ...[[-w, y0], [w, y0], [w, y1], [-w, y1]].map(([u, y]) => put(c)(u, y, o))); g(0.5, 9.9, 11.8, WHITE, 0.04); g(0.42, 10, 11.7, GLASS, 0.07); } }
-    const R = [[-2.6, -2.6], [2.6, -2.6], [2.6, 2.6], [-2.6, 2.6]].map(([a, b]) => [x + a, z + b]); R.forEach((c, i) => rail(c, R[(i + 1) % 4], 13.75));
-    for (const [r, y0, y1] of [[2.15, 13.75, 16.6], [1.95, 16.95, 19.5]]) {
-      s.skin(PLUM, [oct(r, y0), oct(r, y1)]); s.skin(WHITE, [oct(r + 0.28, y1), oct(r + 0.34, y1 + 0.35)], { base: true });
-      for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * PI, q = r * cos(PI / 8), put = (u, y, o) => [x + (q + o) * sin(a) + u * cos(a), y, z + (q + o) * cos(a) - u * sin(a)]; fill(WHITE, head(0.5, y0 + 0.35, y1 - 0.4), put, 0.04); fill(GLASS, head(0.35, y0 + 0.5, y1 - 0.58), put, 0.08); }
-    }
-    dome(x, z, 19.85, 1.95, 0.85);
+    const z = 7.9, sq = (h, y) => rect(x, z, 2 * h, 2 * h, y);
+    s.skin(WALL, [sq(2.1, T + 0.75), sq(2.1, 13.4)]); s.skin(WALL, [sq(2.7, 13.4), sq(2.7, 13.75)], { base: true });
+    s.skin(DARK, [round(2.1, 13.75, 8, x, z), round(2, 19.85, 8, x, z)]); dome(x, z, 19.85, 1.95);
   }
-  // The large dome in the middle, and two smaller ones at the back.
-  s.skin(WHITE, [round(3.9, T + 0.75, 32, 0, -1.5), round(3.9, T + 2.1, 32, 0, -1.5)]); dome(0, -1.5, T + 2.1, 3.6, 0.85);
-  for (const x of [-8, 8]) { s.box(WHITE, x, -7.8, 4.2, 4.2, T + 0.75, T + 1.5); dome(x, -7.8, T + 1.5, 1.75); }
+  s.skin(WALL, [round(3.9, T + 0.75, 16, 0, -1.5), round(3.9, T + 2.1, 16, 0, -1.5)]); dome(0, -1.5, T + 2.1, 3.6);
+  for (const x of [-8, 8]) dome(x, -7.8, T + 0.75, 1.75);
   // The front faces the village, a little north of east.
   s.turn(180 - 82);
 }
