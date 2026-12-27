@@ -79,43 +79,11 @@
     "rise": -0.35
   },
   "landmarks": [
-    {
-      "id": "w1451636580",
-      "name": "Phra That Choeng Chum",
-      "wikidata": "Q2484362",
-      "names": {
-        "de": "Wat Phra That Choeng Chum",
-        "th": "พระธาตุเชิงชุม"
-      }
-    },
-    {
-      "id": "n5744746389",
-      "name": "Sakon Nakhon City Gate",
-      "names": {
-        "th": "ประตูเมืองสกลนคร"
-      }
-    },
-    {
-      "id": "w1450972271",
-      "name": "Phra That Dum",
-      "names": {
-        "th": "พระธาตุดุม"
-      }
-    },
-    {
-      "id": "w1443908528",
-      "name": "Achan Man Phurithatto Museum",
-      "names": {
-        "th": "พิพิธภัณฑ์อาจารย์มั่น ภูริทัตโต"
-      }
-    },
-    {
-      "id": "w1443908529",
-      "name": "Phu Phan Museum",
-      "names": {
-        "th": "พิพิธภัณฑ์ภูพาน"
-      }
-    }
+    {"id":"w1451636580","name":"Phra That Choeng Chum","wikidata":"Q2484362","names":{"de":"Wat Phra That Choeng Chum","th":"พระธาตุเชิงชุม"}},
+    {"id":"n5744746389","name":"Sakon Nakhon City Gate","names":{"th":"ประตูเมืองสกลนคร"}},
+    {"id":"w1450972271","name":"Phra That Dum","names":{"th":"พระธาตุดุม"}},
+    {"id":"w1443908528","name":"Achan Man Phurithatto Museum","names":{"th":"พิพิธภัณฑ์อาจารย์มั่น ภูริทัตโต"}},
+    {"id":"w1443908529","name":"Phu Phan Museum","names":{"th":"พิพิธภัณฑ์ภูพาน"}}
   ],
   "private": [
     "n6841621260"
