@@ -1,4 +1,4 @@
-import { AHN, BAG3D, dutchRoofs, dutchTrees } from "../netherlands.mjs";
+import { AHN, BAG3D, dutchRoofs, dutchTrees, heights } from "../netherlands.mjs";
 
 // Haarlem. Inside the old moat each house is drawn in its measured levels, because most have a lower house behind the one in front.
 const OLD_TOWN = [[52.3812, 4.6364], [52.3853, 4.6345], [52.3772, 4.6335], [52.3808, 4.6438], [52.3760, 4.6375]];
@@ -11,8 +11,20 @@ export function tidy(buildings) {
   for (let i = buildings.length - 1; i >= 0; i--) { const { id, tags } = buildings[i]; if (tags?.["bridge:support"]) buildings.splice(i, 1); else if (LOW[id] && tags) tags.height ??= String(LOW[id]); }
   return buildings;
 }
+/** The city and the polders lie between 5 m under the sea and 3 m over it, so they are drawn as one even level, and the quays and streets stay sharp. Only the dunes in the west and a few real mounds rise from there. The world's usual heights put a false hill of 10 m under the old town. */
+const LEVEL = 3;
+/** The middle height of the open ground around a spot in the laser scan's bare ground, in meters. The scan has none under buildings and on water. `up` is a square grid in decimeters, `n` wide, with one number for each meter from the northwest. */
+export function groundAt(up, n, c, r, near = 14) {
+  const seen = [];
+  for (let j = Math.max(0, r - near); j <= Math.min(n - 1, r + near); j += 2) for (let i = Math.max(0, c - near); i <= Math.min(n - 1, c + near); i += 2) if (up[j * n + i] > -300) seen.push(up[j * n + i]);
+  return Math.max(LEVEL, seen.length > 8 ? seen.sort((a, b) => a - b)[seen.length >> 1] / 10 : LEVEL);
+}
+async function ground([s, w, n, e]) {
+  const center = [(s + n) / 2, (w + e) / 2].map((v) => Math.round(v * 1e6) / 1e6), half = Math.ceil(((n - s) * 111320) / 2) + 20, up = await heights("dtm", center, half), kx = 111320 * Math.cos((center[0] * Math.PI) / 180);
+  return (lat, lon) => groundAt(up, half * 2, Math.round((lon - center[1]) * kx + half), Math.round(half - (lat - center[0]) * 111320));
+}
 export default {
-  box: [52.33, 4.55, 52.44, 4.72], joins: true, square: true,
+  box: [52.33, 4.55, 52.44, 4.72], joins: true, square: true, ground, groundSource: { ...AHN, used: "Bare ground" }, level: true, hilly: true, whole: true,
   roofs: (buildings, box, more) => dutchRoofs(tidy(buildings), box, { ...more, focus: OLD_TOWN, near: 500, water: -0.6, cast: CAST }),
   source: { ...BAG3D, used: "Heights, levels and shapes of roofs" },
   trees: { source: { ...AHN, used: "Positions and heights of trees" }, read: (box) => dutchTrees(box, { most: 40000 }), every: true },
