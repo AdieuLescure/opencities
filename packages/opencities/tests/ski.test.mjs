@@ -76,6 +76,15 @@ test("a high drop throws them down", () => {
   assert.ok(r.y === -30 && !r.air);
 });
 
+test("only the speed straight into the snow makes a landing hard", () => {
+  // Coming down at 17 m/s is a hard hit on the flat, but only 12 of it goes into a slope of 45 degrees.
+  const drop = () => Object.assign(skier(), { y: 0.1, vy: -17, air: true });
+  assert.equal(run(drop(), slope(0), 0.1), true);
+  assert.equal(run(drop(), slope(1), 0.1), false);
+  // The same across the slope.
+  assert.equal(run(drop(), { floor: (x) => -x, push: () => false }, 0.02), false);
+});
+
 test("skiing into a tree fast throws them down, and slowly only stops them", () => {
   const tree = { floor: () => 0, push: (p) => (p.z > 5 ? ((p.z = 5), true) : false) };
   const fast = skier(), slow = skier();

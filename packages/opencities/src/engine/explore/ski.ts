@@ -94,8 +94,9 @@ export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
     r.y += r.vy * dt;
     const floor = world.floor(r.x, r.y + 1.5, r.z);
     if (r.y <= floor) {
-      // How hard the skis meet the snow: landing along a slope is soft.
-      if (gradeOf(world, r, r.heading) * r.speed - r.vy > HARD) fall();
+      // How hard the skis meet the snow is only their speed straight into it, so landing along a slope is soft.
+      const grade = gradeOf(world, r, r.heading), across = gradeOf(world, r, r.heading - Math.PI / 2);
+      if ((grade * r.speed - r.vy) / Math.hypot(1, grade, across) > HARD) fall();
       r.y = floor; r.vy = 0; r.air = false;
     }
   } else {
