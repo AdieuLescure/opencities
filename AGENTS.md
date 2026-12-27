@@ -437,7 +437,7 @@ Clean up as soon as your work is in `main` and its check on GitHub has passed. D
 4. **Remove the worktree,** if you made one, from another folder: `git worktree remove ../opencities-sydney`. If it refuses, find out why instead of forcing it.
 5. **Delete the branch** on your computer with `git branch -d your-branch`, and on GitHub with `git push origin --delete your-branch`. Use `-D` only after a squashed pull request that you checked in step 1.
 
-**Reviewing someone else's pull request?** Follow the checklist in [docs/reviewing.md](docs/reviewing.md). It starts with the three kinds of pull request: a building takes the fast lane and can be batched, a city gets the full review in one session at a time, and a change to the whole site needs William's approval and is never reviewed in a cloud session.
+**Reviewing someone else's pull request?** Follow the checklist in [docs/reviewing.md](docs/reviewing.md). It starts with the three kinds of pull request: a building takes the fast lane and can be batched, a city gets the full review in one session at a time, and a change to the whole site gets the full review, never in a cloud session. A clear go is merged without asking William, and "What you can decide yourself" there lists what still goes to him.
 
 **If you merged someone else's pull request for a maintainer,** finish these too, without waiting to be asked:
 
