@@ -39,6 +39,9 @@ export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
+/** Dry docks that stay full of water, such as one with a museum ship in it, by map id. */
+export const floodedIn = (center) => cityAt(center)?.flooded ?? [];
+
 /** Local roof estimates for buildings without detailed sections. */
 export const typicalRoofIn = (center) => cityAt(center)?.typicalRoof;
 
