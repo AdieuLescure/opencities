@@ -357,7 +357,8 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
             g.setAttribute("aBand", new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3));
             const m = new THREE.Mesh(g, mid ? reduced : material);
             m.frustumCulled = false;
-            m.renderOrder = 11;
+            // Before the simple trees, so none is colored in behind a leafy one.
+            m.renderOrder = 10.5;
             meshes[key] = m;
             scene.add(m);
             growing = undefined;

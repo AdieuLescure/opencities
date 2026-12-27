@@ -786,7 +786,9 @@ export const treeLight = /* glsl */ `
         cut -= 0.16 * smoothstep(0.71, 0.98, vUp);
         if (vForm == 0.0) cut -= 0.08;
       }
-      if (noise(vPos * (needles ? vec3(4.6, 8.4, 4.6) : vec3(2.6)) + 7.0) > cut + (1.0 - close)) discard;
+      cut += 1.0 - close;
+      // Noise never passes 1, so most of a crown needs no look at it.
+      if (cut < 1.0 && noise(vPos * (needles ? vec3(4.6, 8.4, 4.6) : vec3(2.6)) + 7.0) > cut) discard;
     }
     #endif
     vec3 green = mix(vec3(0.22, 0.28, 0.15), vec3(0.34, 0.37, 0.21), vSeed);
