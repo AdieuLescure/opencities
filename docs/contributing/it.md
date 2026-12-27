@@ -4,13 +4,17 @@
 
 Il modo più semplice è lasciare che la tua IA prepari tutto. Copia un prompt da [opencities.dev](https://opencities.dev), oppure chiedi al tuo agente di programmazione di leggere [AGENTS.md](../../AGENTS.md). Il file è in inglese, ma il tuo agente può parlare con te in italiano.
 
-## I nostri cinque principi
+## I nostri sei principi
 
-1. **Apertura.** Aggiungi solo ciò che tutti possono usare: il tuo lavoro, oppure fonti con licenza aperta, citandole. Non copiare mai da Google, Apple o altre mappe chiuse. Se hai dubbi sui diritti, lascialo fuori.
-2. **Velocità.** La mappa si apre in fretta e si muove in modo fluido, anche sul telefono. Un nuovo dettaglio non dovrebbe rallentarla molto, e non deve mai rallentare le altre città.
-3. **Fedeltà al luogo reale.** Misura dove puoi e segnala ciò che è stimato.
-4. **Semplicità.** Deve restare facile da usare e da capire. Soprattutto, non riempire lo schermo di altri pulsanti, etichette o pannelli.
-5. **Meraviglia.** Aggiungi un dettaglio quando è interessante e rende la città più bella per chi la visita.
+1. **Apertura.** Non aggiungere nulla di illegale o di privato. Aggiungi solo ciò che tutti possono usare: il tuo lavoro, oppure fonti con licenza aperta, citandole. Non copiare mai da Google, Apple o altre mappe chiuse. Se hai dubbi sui diritti, lascialo fuori.
+   - **[Non mostrare mai un paese](../../AGENTS.md#name-places-without-a-country)** sul sito: né nome, né codice, né bandiera, né confine, solo la città e il suo stato o la sua provincia.
+2. **Funziona e non rompe nulla.** Tutti i controlli passano, il tour funziona e gli altri luoghi restano come sono.
+3. **Velocità.** Ogni luogo resta entro i nostri [limiti di velocità](../../README.md#keep-every-place-fast), anche sul telefono. Non deve essere il più veloce possibile.
+4. **Fedeltà al luogo reale.** Non mostrare nulla di palesemente falso e non ingannare nessuno di proposito. I piccoli errori vanno bene, perché si possono correggere in seguito.
+5. **Semplicità.** La modifica non sovraccarica lo schermo.
+6. **Meraviglia.** Quando i primi cinque sono rispettati, rendi il luogo piacevole quanto le fonti disponibili permettono: per chi sviluppa e per chi gioca e vuole solo godersi il posto, soprattutto esplorandolo con un avatar.
+
+**Non aggiungere musica, per favore.** Il sito ha la sua.
 
 ## Cosa succede alla tua pull request
 
@@ -18,7 +22,7 @@ Il modo più semplice è lasciare che la tua IA prepari tutto. Copia un prompt d
 2. **Una persona** guarda il risultato in 3D.
 3. Una volta accettata, appare su opencities.dev e il tuo nome utente GitHub compare nella pagina dei collaboratori.
 
-**Esaminiamo al massimo 5 pull request al giorno per persona,** così arriva il turno di tutti. Puoi aprirne di più, e le altre aspettano il giorno dopo.
+**Al giorno esaminiamo per persona al massimo 5 pull request di città, 5 di edifici e 1 per tutta l'app,** così arriva il turno di tutti. Puoi aprirne di più, e le altre aspettano il giorno dopo. Riguarda tutta l'app ciò che cambia il visualizzatore, il sito o altro codice usato da tutte le città, anche se arriva insieme a una città.
 
 ## Buoni primi contributi
 
