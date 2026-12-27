@@ -76,7 +76,7 @@ export default {
   // Most recorded heights are towers, so houses aren't compared with them.
   towers: true,
   // Coconut palms stand in most gardens. The share of the typical trees is a guess, because no open survey counts them here.
-  palms: 0.45,
+  palms: () => 0.45,
   // On December 27, 2026, the map gave these heights that don't fit their floors, such as 50 m for two. The first list keeps the map's floors.
   // The second has the floors that a better source gives: https://cordialproperty.com/about-us/, https://nikunjambuilders.com/Projects/nikunjam_meridian, and page 14 of https://cag.gov.in/uploads/download_audit_report/2016/Kerala_LSGIs_Report_5_2016_Chapter_3.pdf.
   // Nobody knows the third: 22 floors on a tuition center of 17 by 9 m, 11 on a small temple, and 60 m on the roofs around Padmanabhaswamy Temple.

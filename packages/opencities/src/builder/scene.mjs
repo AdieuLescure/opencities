@@ -7,7 +7,7 @@ import { readExtract, wholeWater } from "./extract.mjs";
 // What only some cities ask for is looked up here, so a new option never touches the long lines below.
 import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, mostTreesIn, raisesRails, squareBlocks, stonesIn, stonyGraves, treePlacementIn } from "./records.mjs";
 import { roofedIn } from "./records.mjs";
-import { comparesKinds, palmsIn, trueFloorsIn } from "./records.mjs";
+import { comparesKinds, trueFloorsIn } from "./records.mjs";
 import { surfacePassages, typicalRoofIn } from "./records.mjs";
 import { countsFromSea } from "./records.mjs";
 import { meetSea } from "./shore.mjs";
@@ -15,6 +15,7 @@ import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
 import { PALM, withShape } from "../engine/tree-shapes.mjs";
+import { palmsIn } from "./records.mjs";
 import { shapeFrom } from "./plants.mjs";
 import { overpass } from "./net.mjs";
 import { arcadeRows, arcadesOf } from "./arcades.mjs";
@@ -626,10 +627,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     spread(woods, 7, kind === "park" ? 19 : 12, 45000);
     if (kind !== "park") spread(green, 22, 9, 9000);
   }
-  // Where palms are common, some of the typical trees are palms.
-  const palms = palmsIn(center);
-  if (palms) trees = trees.map(([x, y, t, shape], i) => [x, y, t, shape ?? (roll(i, 9) < palms ? PALM : undefined)]);
   const list = new Int16Array(trees.length * 3);
+  const palms = palmsIn(center);
+  if (palms) trees = trees.map(([x, y, t, shape], i) => { const q = p.from([x, y]); return [x, y, t, shape || (roll(i, 9) < palms(q.lat, q.lon) ? PALM : shape)]; });
   trees.forEach(([x, y, t, shape], i) => list.set([x, y, withShape(Math.round(t * 10), shape)], i * 3));
 
   const flat = (rings) => rings.map((r) => r.flat()), sand = sandIn(map.ground, p, h);

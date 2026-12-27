@@ -33,6 +33,9 @@ export const groundStep = (center) => cityAt(center)?.step ?? null;
 /** Whether raised railways are drawn as well as raised roads. */
 export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 
+/** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
+export const palmsIn = (center) => cityAt(center)?.palms ?? null;
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
@@ -68,8 +71,6 @@ export const stonesIn = (center) => cityAt(center)?.stones ?? null;
 /** A canopy survey estimates crowns rather than locating individual trunks. */
 export const treePlacementIn = (center) => cityAt(center)?.trees?.place;
 
-/** The share of typical trees that are palms, from 0 to 1. Trees that the map records keep their own shape. */
-export const palmsIn = (center) => cityAt(center)?.palms ?? 0;
 
 /** How many floors a building has, by map id, where the map's own height is plainly a mistake. Null means that nobody knows, so it gets the usual height for its size. */
 export const trueFloorsIn = (center) => cityAt(center)?.trueFloors ?? {};
