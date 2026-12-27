@@ -17,6 +17,8 @@ export const STYLES: Record<string, Look> = {
   visby: { walls: ["#e6dfd0", "#d9c08f", "#ede8dd", "#c9c2b1", "#dbb59c", "#d8cdb8", "#b7ae9c"], roofs: ["#a45d44", "#8d8a84", "#9b5842", "#ad664b", "#76777a"], ground: "#a39e91", road: "#67676a", green: "#637d48", tiles: ["#b0593a", "#a65036", "#bb6745", "#97503b"], wild: "#6b7550", glass: 0.25, rock: "#aaa492" },
   // Yellow stock brick, red brick, Portland stone and white stucco, with slate roofs.
   london: { walls: ["#a58d62", "#8f5a46", "#cfcabd", "#b39a6c", "#e2dccd", "#9a958a"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#a09c93", road: "#5f6064", green: "#5f7d47", tiles: ["#565c62", "#666a6d", "#7a5546", "#4d5358"], glass: 0.6 },
+  // Gray-brown Pennant sandstone with pale Bath stone around the windows, red and buff brick, cream and white render, and Portland stone, under Welsh slate and brown tiles.
+  cardiff: { walls: ["#968b7c", "#a3644f", "#cfc5b1", "#857b6e", "#bb9a74", "#dcd6c9", "#b0705a", "#a69b8a"], roofs: ["#86888b", "#999791", "#6c7176"], ground: "#9d9a90", road: "#5f6164", green: "#5a7d43", tiles: ["#575d64", "#636970", "#4d535a", "#775648"], wild: "#64794a", glass: 0.5 },
   // Gray and buff Craigleith sandstone, much of it darkened by two centuries of coal smoke, a little red sandstone and pale harled render, under Scots and Welsh slate, below dark volcanic crags.
   edinburgh: { walls: ["#a8977a", "#8d7f68", "#b8a481", "#756a59", "#b09b78", "#cbbd9c", "#9a8b6d", "#a17c5f", "#d2c7b0"], roofs: ["#8b8983", "#9b978d", "#706f6c"], ground: "#a09c91", road: "#5f6063", green: "#5f7f45", tiles: ["#565b61", "#62666a", "#4c5157", "#6a6662", "#86604f"], wild: "#75794a", rock: "#7f766b", glass: 0.35, photo: 0.3, clear: 30_000 },
   // Ochre, cream and gray plaster over limestone, with red-brown clay tiles and some dark slate.
@@ -123,6 +125,8 @@ export const STYLES: Record<string, Look> = {
   "tel-aviv": { walls: ["#f0ece2", "#e6ddcb", "#efe9db", "#ddd2ba", "#e9e2d2", "#d8cdb4"], roofs: ["#c9c4b8", "#b3aea2", "#d6d1c4"], ground: "#b0a58f", road: "#62605c", green: "#5d7a44", tiles: ["#a8674a", "#b0755a", "#94604a", "#a98068"], glass: 0.3 },
   // Jerusalem stone, a pale limestone from cream to honey that the city requires on its walls, under flat pale roofs, with clay tiles on some houses, among pines and olives on dry hills.
   jerusalem: { walls: ["#ddceb0", "#d3c19f", "#e4d8bf", "#cbb692", "#d9c9a9", "#e0d2b6"], roofs: ["#cbc4b5", "#b8b0a1", "#d8d2c5"], ground: "#b7a98c", road: "#66635f", green: "#687a4a", tiles: ["#a8674a", "#b0755a", "#98604a", "#b58a6c"], wild: "#8f8a62", glass: 0.15 },
+  // White and cream limestone with pale flat concrete roofs on dry hills, and blue-gray glass in the newest towers.
+  amman: { walls: ["#e3d8c3", "#d8c9ab", "#ece4d3", "#cbb894", "#dfd2b8", "#d3c4a9"], roofs: ["#d2cdbc", "#bdb6a8", "#e0dbcf"], ground: "#b8aa8d", road: "#67645f", green: "#687a49", wild: "#918b64", glass: 0.2 },
   // Pale and yellow plaster, painted wood, gray concrete and some red brick, under gray, brown and black metal roofs. The roof colors were measured in the city's own photo.
   turku: { walls: ["#d8d0bf", "#c9b98d", "#bdb8ae", "#e4e0d6", "#97604e", "#b9a994"], roofs: ["#878683", "#95938f", "#a9a29a", "#787873"], ground: "#a09e95", road: "#646569", green: "#627a48", tiles: ["#888979", "#686d5d", "#555d51", "#7d5a4c", "#9c9889"], wild: "#5d6e4c", glass: 0.4 },
   // Red and brown brick and pale plaster, with clay and dark gray tiles, as in towns on the lower Elbe.
