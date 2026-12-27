@@ -1,0 +1,179 @@
+{
+ "id": "w155823144",
+ "name": "Le Comœdia",
+ "by": "AdieuLescure",
+ "shapeSources": [
+  "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+  "https://geoservices.ign.fr/bdortho"
+ ],
+ "notes": "Heights and roofs were measured in IGN's laser scan. The wall color and windows are estimated.",
+ "sections": [
+  {
+   "outline": [
+    [44.498735, 0.164698],
+    [44.4987499, 0.1647438],
+    [44.498967, 0.1646056],
+    [44.498954, 0.1645656],
+    [44.498816, 0.164651]
+   ],
+   "top": 9.9,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 0.8,
+   "slopeToward": 246
+  },
+  {
+   "outline": [
+    [44.49875, 0.164744],
+    [44.4987768, 0.1648234],
+    [44.4989931, 0.1646857],
+    [44.498967, 0.1646056]
+   ],
+   "top": 11.8,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 3.3,
+   "slopeToward": 247
+  },
+  {
+   "outline": [
+    [44.4987768, 0.1648234],
+    [44.4987864, 0.1648519],
+    [44.4990025, 0.1647143],
+    [44.4989931, 0.1646857]
+   ],
+   "top": 11.9,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 0.9,
+   "slopeToward": 65
+  },
+  {
+   "outline": [
+    [44.4990025, 0.1647143],
+    [44.4990475, 0.1646856],
+    [44.4989992, 0.1645375],
+    [44.498954, 0.1645656]
+   ],
+   "top": 13.8,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 2.5,
+   "slopeToward": 157
+  },
+  {
+   "outline": [
+    [44.4990475, 0.1646856],
+    [44.4990865, 0.1646608],
+    [44.4990608, 0.16459],
+    [44.499034, 0.164516],
+    [44.4989992, 0.1645375]
+   ],
+   "top": 13.5,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 3.7,
+   "slopeToward": 330
+  },
+  {
+   "outline": [
+    [44.4987864, 0.1648519],
+    [44.498802, 0.164898],
+    [44.4988149, 0.1649374],
+    [44.4990059, 0.1648158],
+    [44.4989779, 0.16473]
+   ],
+   "top": 11,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 4,
+   "slopeToward": 62
+  },
+  {
+   "outline": [
+    [44.4988149, 0.1649374],
+    [44.49882, 0.164953],
+    [44.498824, 0.164966],
+    [44.4988901, 0.1649157],
+    [44.498883, 0.164894]
+   ],
+   "top": 9.3,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 2.8,
+   "slopeToward": 220
+  },
+  {
+   "outline": [
+    [44.4988901, 0.1649157],
+    [44.498895, 0.164912],
+    [44.4990087, 0.1648245],
+    [44.4990059, 0.1648158],
+    [44.498883, 0.164894]
+   ],
+   "top": 7,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [44.4990087, 0.1648245],
+    [44.4990285, 0.1648093],
+    [44.4989984, 0.1647169],
+    [44.4989779, 0.16473]
+   ],
+   "top": 11.9,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 4.8,
+   "slopeToward": 128
+  },
+  {
+   "outline": [
+    [44.4990285, 0.1648093],
+    [44.4990759, 0.1647728],
+    [44.4990475, 0.1646856],
+    [44.4989984, 0.1647169]
+   ],
+   "top": 13.9,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 2.9,
+   "slopeToward": 155
+  },
+  {
+   "outline": [
+    [44.4990759, 0.1647728],
+    [44.499116, 0.164742],
+    [44.4990865, 0.1646608],
+    [44.4990475, 0.1646856]
+   ],
+   "top": 13.7,
+   "wall": "#d9cfb9",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 3.7,
+   "slopeToward": 334
+  }
+ ]
+}

@@ -1,0 +1,115 @@
+{
+ "id": "w155589063",
+ "name": "Église Saint-Pierre",
+ "by": "AdieuLescure",
+ "shapeSources": [
+  "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+  "https://geoservices.ign.fr/bdortho"
+ ],
+ "notes": "Heights and roofs were measured in IGN's laser scan. The wall color is estimated, and the windows are left out.",
+ "sections": [
+  {
+   "outline": [
+    [44.4938478, 0.1741729],
+    [44.493819, 0.174462],
+    [44.493817, 0.174485],
+    [44.49382, 0.174503],
+    [44.493826, 0.174519],
+    [44.493841, 0.17454],
+    [44.493853, 0.174546],
+    [44.4938565, 0.1745476],
+    [44.4939125, 0.1741928]
+   ],
+   "top": 7.7,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 2,
+   "slopeToward": 186
+  },
+  {
+   "outline": [
+    [44.493872, 0.174156],
+    [44.49385, 0.174151],
+    [44.4938478, 0.1741729],
+    [44.4939125, 0.1741928],
+    [44.4939166, 0.1741671]
+   ],
+   "top": 10.4,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 6.7,
+   "slopeToward": 234
+  },
+  {
+   "outline": [
+    [44.4938565, 0.1745476],
+    [44.493866, 0.174552],
+    [44.493882, 0.174552],
+    [44.493894, 0.174545],
+    [44.493907, 0.174535],
+    [44.4939182, 0.1745166],
+    [44.4938641, 0.1744999]
+   ],
+   "top": 7.2,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 1.6,
+   "slopeToward": 65
+  },
+  {
+   "outline": [
+    [44.4939036, 0.1745121],
+    [44.4939511, 0.1742112],
+    [44.4939116, 0.174199],
+    [44.4938641, 0.1744999]
+   ],
+   "top": 7.5,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 1.8,
+   "slopeToward": 9
+  },
+  {
+   "outline": [
+    [44.4939182, 0.1745166],
+    [44.493921, 0.174512],
+    [44.493925, 0.174498],
+    [44.493931, 0.17446],
+    [44.4939582, 0.1742134],
+    [44.4939511, 0.1742112],
+    [44.4939036, 0.1745121]
+   ],
+   "top": 6.4,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 2.3,
+   "slopeToward": 10
+  },
+  {
+   "outline": [
+    [44.4939582, 0.1742134],
+    [44.493962, 0.174179],
+    [44.49394, 0.174173],
+    [44.4939166, 0.1741671],
+    [44.4939116, 0.174199]
+   ],
+   "top": 8,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 4.9,
+   "slopeToward": 318
+  }
+ ]
+}

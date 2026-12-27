@@ -1,0 +1,43 @@
+{
+ "id": "w155714123",
+ "name": "Musée Albert Marzelles",
+ "by": "AdieuLescure",
+ "shapeSources": [
+  "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+  "https://geoservices.ign.fr/bdortho"
+ ],
+ "notes": "Heights and roofs were measured in IGN's laser scan. The wall color and windows are estimated.",
+ "sections": [
+  {
+   "outline": [
+    [44.498815, 0.166],
+    [44.4988372, 0.1660547],
+    [44.4989075, 0.165999],
+    [44.498883, 0.165947]
+   ],
+   "top": 11.9,
+   "wall": "#d8cbab",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 1.8,
+   "slopeToward": 238
+  },
+  {
+   "outline": [
+    [44.4988372, 0.1660547],
+    [44.49886, 0.166111],
+    [44.4988854, 0.1660908],
+    [44.498933, 0.166053],
+    [44.4989075, 0.165999]
+   ],
+   "top": 11.8,
+   "wall": "#d8cbab",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 1.8,
+   "slopeToward": 66
+  }
+ ]
+}

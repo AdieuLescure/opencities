@@ -1,0 +1,203 @@
+{
+  "id": "fr/marmande",
+  "name": "Marmande",
+  "region": "Nouvelle-Aquitaine",
+  "country": "France",
+  "names": {
+    "zh": {
+      "name": "马尔芒德",
+      "region": "新阿基坦大区"
+    },
+    "es": {
+      "name": "Marmande",
+      "region": "Nueva Aquitania"
+    },
+    "fr": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "ja": {
+      "name": "マルマンド",
+      "region": "ヌーヴェル＝アキテーヌ地域圏"
+    },
+    "de": {
+      "name": "Marmande",
+      "region": "Neu-Aquitanien"
+    },
+    "pt": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "it": {
+      "name": "Marmande",
+      "region": "Nuova Aquitania"
+    },
+    "ko": {
+      "name": "마르망드",
+      "region": "누벨아키텐"
+    },
+    "hi": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "pl": {
+      "name": "Marmande",
+      "region": "Nowa Akwitania"
+    },
+    "ru": {
+      "name": "Марманд",
+      "region": "Новая Аквитания"
+    },
+    "he": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "fi": {
+      "name": "Marmande",
+      "region": "Uusi-Akvitania"
+    },
+    "ar": {
+      "name": "Marmande",
+      "region": "آكيتين الجديدة"
+    },
+    "id": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "tr": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "vi": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "ne": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    },
+    "th": {
+      "name": "Marmande",
+      "region": "Nouvelle-Aquitaine"
+    }
+  },
+  "kind": "city",
+  "center": [
+    44.4975,
+    0.1655
+  ],
+  "reach": 2500,
+  "population": 17239,
+  "populationSource": "https://www.openstreetmap.org/relation/113569",
+  "qualifies": "Marmande has about 17,239 people.",
+  "osm": "relation/113569",
+  "wikidata": "Q210742",
+  "style": "bordeaux",
+  "maintainers": [
+    "AdieuLescure"
+  ],
+  "photos": [
+    500,
+    1150,
+    2625
+  ],
+  "counts": {
+    "mapped": 11547,
+    "drawn": 11547,
+    "recorded": 10921,
+    "floors": 0,
+    "guessed": 626,
+    "sections": 1934,
+    "bridges": 17,
+    "trees": 14267,
+    "mappedTrees": 367,
+    "canopy": 13900
+  },
+  "relief": 37,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "IGN, LiDAR HD",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://www.data.gouv.fr/datasets/mnt-lidar-hd",
+      "used": "Ground heights"
+    },
+    {
+      "name": "IGN, BD TOPO",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/bdtopo",
+      "used": "Heights of buildings up to the gutter, and what their roofs and walls are made of"
+    },
+    {
+      "name": "IGN, BD ORTHO",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/bdortho",
+      "used": "Aerial photos, and where trees stand in parks"
+    }
+  ],
+  "view": {
+    "at": [
+      44.4974,
+      0.164
+    ],
+    "facing": 38,
+    "distance": 150,
+    "rise": 0.32
+  },
+  "landmarks": [
+    {
+      "id": "w155591116",
+      "name": "Église Notre-Dame",
+      "names": {
+        "zh": "马尔芒德圣母教堂",
+        "fr": "Église Notre-Dame de Marmande",
+        "hi": "मार्मांद का नोत्र-डैम गिरजाघर",
+        "tr": "Notre-Dame de Marmande Kilisesi"
+      }
+    },
+    {
+      "id": "w155714123",
+      "name": "Musée Albert Marzelles"
+    },
+    {
+      "id": "w155712582",
+      "name": "Gare de Marmande",
+      "wikidata": "Q3096984",
+      "names": {
+        "zh": "马尔芒德站",
+        "fr": "Gare de Marmande",
+        "hi": "मार्मांद रेलवे स्टेशन",
+        "pl": "Gare de Marmande"
+      }
+    },
+    {
+      "id": "w155589063",
+      "name": "Église Saint-Pierre",
+      "names": {
+        "fr": "Église Saint-Pierre de Granon"
+      }
+    },
+    {
+      "id": "w155584649",
+      "name": "Chapelle Saint-Vincent",
+      "names": {
+        "fr": "Chapelle Saint-Vincent de Coussan"
+      }
+    }
+  ],
+  "walk": {
+    "at": [
+      44.49795,
+      0.16355
+    ],
+    "facing": 125,
+    "rise": -0.12
+  }
+}

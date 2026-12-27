@@ -1,0 +1,113 @@
+{
+ "id": "w155712575",
+ "name": "Mairie de Marmande",
+ "by": "AdieuLescure",
+ "shapeSources": [
+  "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+  "https://geoservices.ign.fr/bdortho",
+  "https://commons.wikimedia.org/wiki/File:Marmande_H%C3%B4tel_de_ville.jpg"
+ ],
+ "notes": "Heights and roofs were measured in IGN's laser scan. The wall color and windows are estimated from a photo.",
+ "sections": [
+  {
+   "outline": [
+    [44.4989097, 0.1662597],
+    [44.498857, 0.166308],
+    [44.49889, 0.166378],
+    [44.498907, 0.166362],
+    [44.498901, 0.166351],
+    [44.4989366, 0.166317]
+   ],
+   "top": 4.4,
+   "wall": "#e0d6bd",
+   "roofColor": "#8f6a57",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [44.498936, 0.1662355],
+    [44.4989097, 0.1662597],
+    [44.4989366, 0.166317],
+    [44.498943, 0.166311],
+    [44.4989438, 0.1663128],
+    [44.4989638, 0.1662945]
+   ],
+   "top": 10.1,
+   "wall": "#e0d6bd",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 1.4,
+   "slopeToward": 160
+  },
+  {
+   "outline": [
+    [44.4991579, 0.1660315],
+    [44.499092, 0.166092],
+    [44.499091, 0.166088],
+    [44.499012, 0.16616],
+    [44.499014, 0.166164],
+    [44.498936, 0.1662355],
+    [44.4989638, 0.1662945],
+    [44.4991857, 0.1660908]
+   ],
+   "top": 10.9,
+   "wall": "#e0d6bd",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 2,
+   "slopeToward": 236
+  },
+  {
+   "outline": [
+    [44.499189, 0.166003],
+    [44.4991579, 0.1660315],
+    [44.4991857, 0.1660908],
+    [44.4992169, 0.1660622]
+   ],
+   "top": 10,
+   "wall": "#e0d6bd",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 1.4,
+   "slopeToward": 306
+  },
+  {
+   "outline": [
+    [44.4989374, 0.1663187],
+    [44.4989438, 0.1663128],
+    [44.498975, 0.166379],
+    [44.499073, 0.16629],
+    [44.499074, 0.166294],
+    [44.4990985, 0.1662719],
+    [44.4990653, 0.1662013]
+   ],
+   "top": 11.1,
+   "wall": "#e0d6bd",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 2.3,
+   "slopeToward": 67
+  },
+  {
+   "outline": [
+    [44.4990985, 0.1662719],
+    [44.499153, 0.166223],
+    [44.49915, 0.166218],
+    [44.499248, 0.166128],
+    [44.4992169, 0.1660622],
+    [44.4990653, 0.1662013]
+   ],
+   "top": 11.3,
+   "wall": "#e0d6bd",
+   "roofColor": "#8f6a57",
+   "windows": "separate",
+   "roof": "slope",
+   "roofHeight": 2.6,
+   "slopeToward": 36
+  }
+ ]
+}

@@ -1,0 +1,199 @@
+{
+ "id": "w155584649",
+ "name": "Chapelle Saint-Vincent",
+ "by": "AdieuLescure",
+ "shapeSources": [
+  "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+  "https://geoservices.ign.fr/bdortho"
+ ],
+ "notes": "Heights and roofs were measured in IGN's laser scan. The wall color is estimated, and the windows are left out.",
+ "sections": [
+  {
+   "outline": [
+    [44.4787731, 0.1450338],
+    [44.4787456, 0.1451179],
+    [44.4787844, 0.1451059]
+   ],
+   "top": 9,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 4.4,
+   "slopeToward": 142
+  },
+  {
+   "outline": [
+    [44.4787456, 0.1451179],
+    [44.478742, 0.145129],
+    [44.478775, 0.14515],
+    [44.4787775, 0.145166],
+    [44.4787932, 0.1451612],
+    [44.4787844, 0.1451059]
+   ],
+   "top": 10.3,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 5.7,
+   "slopeToward": 223
+  },
+  {
+   "outline": [
+    [44.4787979, 0.1449576],
+    [44.4787731, 0.1450338],
+    [44.4787932, 0.1451612],
+    [44.4788283, 0.1451503]
+   ],
+   "top": 11,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 3,
+   "slopeToward": 207
+  },
+  {
+   "outline": [
+    [44.478867, 0.1449279],
+    [44.478861, 0.144924],
+    [44.478818, 0.144896],
+    [44.4787979, 0.1449576],
+    [44.4788041, 0.1449968],
+    [44.4788744, 0.1449752]
+   ],
+   "top": 11,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 3.4,
+   "slopeToward": 214
+  },
+  {
+   "outline": [
+    [44.4789189, 0.1449615],
+    [44.47889, 0.144943],
+    [44.478867, 0.1449279],
+    [44.4788744, 0.1449752]
+   ],
+   "top": 12.7,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 3.7,
+   "slopeToward": 52
+  },
+  {
+   "outline": [
+    [44.4788349, 0.1449874],
+    [44.4788041, 0.1449968],
+    [44.4788177, 0.1450828],
+    [44.4788484, 0.1450733]
+   ],
+   "top": 11,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 2.1,
+   "slopeToward": 207
+  },
+  {
+   "outline": [
+    [44.4788283, 0.1451503],
+    [44.4788591, 0.1451408],
+    [44.4788484, 0.1450733],
+    [44.4788177, 0.1450828]
+   ],
+   "top": 11,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 2.3,
+   "slopeToward": 27
+  },
+  {
+   "outline": [
+    [44.478937, 0.144973],
+    [44.4789189, 0.1449615],
+    [44.4788349, 0.1449874],
+    [44.4788591, 0.1451408],
+    [44.4788866, 0.1451324]
+   ],
+   "top": 10.9,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 3,
+   "slopeToward": 24
+  },
+  {
+   "outline": [
+    [44.4787775, 0.145166],
+    [44.478781, 0.145188],
+    [44.478806, 0.145203],
+    [44.4788171, 0.1451958],
+    [44.4788107, 0.1451557]
+   ],
+   "top": 10.9,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 1.5,
+   "slopeToward": 110
+  },
+  {
+   "outline": [
+    [44.4788171, 0.1451958],
+    [44.478826, 0.14519],
+    [44.478831, 0.145211],
+    [44.4788492, 0.1452241],
+    [44.4788371, 0.1451476],
+    [44.4788107, 0.1451557]
+   ],
+   "top": 10.5,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 5.9,
+   "slopeToward": 42
+  },
+  {
+   "outline": [
+    [44.4788492, 0.1452241],
+    [44.478856, 0.145229],
+    [44.4788674, 0.1451931],
+    [44.4788591, 0.1451408],
+    [44.4788371, 0.1451476]
+   ],
+   "top": 6.6,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 2.1,
+   "slopeToward": 28
+  },
+  {
+   "outline": [
+    [44.4788674, 0.1451931],
+    [44.4788866, 0.1451324],
+    [44.4788591, 0.1451408]
+   ],
+   "top": 8.8,
+   "wall": "#cbbb98",
+   "roofColor": "#8f6a57",
+   "windows": "none",
+   "roof": "slope",
+   "roofHeight": 4.4,
+   "slopeToward": 104
+  }
+ ]
+}
