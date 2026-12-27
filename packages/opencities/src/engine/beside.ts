@@ -151,7 +151,7 @@ export function besides({ border = borderMaterials(), place, low, renderer, base
   shared.uCutBox.value.set(x0, z0, cols * dx, rows * dz);
   type Open = { /** Which of the mask's colors is its own. */ slot: number; own: { value: THREE.Vector4 }; city: City; x: number; z: number; y: number; stop: () => void };
   const open: (Open | null)[] = near.map(() => null), asked = near.map(() => 0), tries = near.map(() => 0);
-  let street = false, closed = false, ready = false, help = false, time: Parameters<City["setTime"]>[0] | null = null, weather: Parameters<City["setWeather"]>[0] = null;
+  let street = false, closed = false, ready = false, help = false, time: Parameters<City["setTime"]>[0] | null = null, weather: Parameters<City["setWeather"]>[0] = null, bloom: boolean | null = null;
   let calm = { key: "", since: 0 }, again: ReturnType<typeof setTimeout> | undefined;
   const over = () => closed || gone();
   const sizes = near.map((a) => a.shapes ?? 0), room = ROOM - (place.shapes ?? 0);
@@ -195,7 +195,7 @@ export function besides({ border = borderMaterials(), place, low, renderer, base
     if (quit()) return;
     const from = (a: [number, number]): [number, number] => { const [e, n] = flatten(theirPlace.center)(a); return [e / 2, n / 2]; }, { near: close, mid } = theirPlace.photoSpots ?? {};
     const looked = [close, mid, theirPlace.view?.at, theirPlace.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([e, n]): [number, number] => [e, -n]);
-    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), ...(theirPlace.merry && { christmas: theirPlace.center }), first: true, stream: plan.stream === true }, rest);
+    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), ...(theirPlace.merry && { christmas: theirPlace.center }), blossoms: theirPlace.blossoms, first: true, stream: plan.stream === true }, rest);
     if (quit()) return city.dispose();
     let shown = false;
     const coming = bringIn({
@@ -207,7 +207,7 @@ export function besides({ border = borderMaterials(), place, low, renderer, base
     });
     await coming.opening;
     if (quit()) { coming.stop(); return city.dispose(); }
-    city.setHelp(help); if (time) city.setTime(time); city.setWeather(weather);
+    city.setHelp(help); if (time) city.setTime(time); city.setWeather(weather); city.setBloom(bloom);
     for (let n = 0; n < 3; n++) city.settle(1);
     await city.load(renderer, wake, rest);
     if (quit()) { coming.stop(); return city.dispose(); }
@@ -306,6 +306,7 @@ export function besides({ border = borderMaterials(), place, low, renderer, base
     },
     setHelp(on: boolean) { help = on; each(({ city }) => city.setHelp(on)); },
     setTime(t: Parameters<City["setTime"]>[0]) { time = t; each(({ city }) => city.setTime(t)); },
+    setBloom(on: boolean | null) { bloom = on; each(({ city }) => city.setBloom(on)); },
     setWeather(w: Parameters<City["setWeather"]>[0]) { weather = w; each(({ city }) => city.setWeather(w)); },
     restore() { each(({ city }) => city.restore(renderer, wake)); },
     /** Keep just the other side of the crossing warm, including the view looking back. */

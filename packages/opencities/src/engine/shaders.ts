@@ -803,6 +803,7 @@ const tree = /* glsl */ `
     if (shape < 8.5) return vec3(p.x * 1.3, 0.6 + 0.4 * up, p.z * 1.3);
     if (shape < 9.5) return vec3(p.x * 0.85, 0.54 + 0.46 * up, p.z * 0.85);
     if (shape < 10.5) return vec3(p.x, 0.26 + 0.73 * up, p.z);
+    if (shape > 14.5) return vec3(p.x * 1.35, 0.44 + 0.46 * up, p.z * 1.35);
     if (aLeaf < 0.5) return vec3(p.x, shape < 11.5 ? 0.74 : shape < 12.5 ? 0.91 : 0.6, p.z);
     if (shape < 11.5) return vec3(p.x * 2.65, 0.58 + 0.42 * up * up, p.z * 2.65);
     if (shape < 12.5) return vec3(p.x * 1.12, 0.76 + 0.24 * up * up, p.z * 1.12);
@@ -861,7 +862,10 @@ export const treeLight = /* glsl */ `
   flat varying float vForm;
   float treeGrain() { return fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); }
   bool twigsHere() { return vTwigs > 0.0 && treeGrain() < vTwigs; }
-  uniform float uStorm;
+  uniform float uStorm; uniform float uBloom;
+  #ifdef TWIGS
+  float flowering = 0.0; // how much of this spray is in flower, which leaves.ts sets first
+  #endif
   #ifdef FESTIVE
   uniform float uFestive; uniform float uTime; uniform vec3 uMiddle;
   #endif
@@ -881,6 +885,13 @@ export const treeLight = /* glsl */ `
     vec3 scale = needles ? vec3(1.7, 3.8, 1.7) : vec3(1.5);
     if (vForm == 0.0 && vLeaf < 0.5) scale = vec3(5.2, 2.1, 5.2);
     float close = 1.0 - smoothstep(350.0, 1100.0, vDist), clump = noise(vPos * scale);
+    // A cherry in flower. The flowers sit in small sprays with gaps between them, so the sky and the branches show through.
+    #ifdef TWIGS
+    float bloom = flowering;
+    #else
+    float bloom = vShape > 14.5 ? uBloom : 0.0;
+    #endif
+    float spray = bloom > 0.0 ? noise(vPos * 2.1 + 3.0) * 0.55 + noise(vPos * 5.3) * 0.45 : 0.0;
     // Leaves end raggedly, so the outline never looks like a ball.
     #ifndef TWIGS
     if (vLeaf > 0.5 && !is(3.0) && close > 0.0) {
@@ -897,6 +908,9 @@ export const treeLight = /* glsl */ `
       // Noise never passes 1, so most of a crown needs no look at it.
       if (cut < 1.0 && noise(vPos * (needles ? vec3(4.6, 8.4, 4.6) : vec3(2.6)) + 7.0) > cut) discard;
     }
+    // For someone standing beside it, each spray breaks up into single flowers.
+    float foot = bloom > 0.0 ? bloom * (1.0 - smoothstep(18.0, 70.0, vDist)) : 0.0;
+    if (vLeaf > 0.5 && (spray < 0.43 * close * bloom || (foot > 0.0 && noise(vPos * 17.0) + spray * 0.5 < 0.72 * foot))) discard;
     #endif
     vec3 green = mix(vec3(0.22, 0.28, 0.15), vec3(0.34, 0.37, 0.21), vSeed);
     vec3 bark = vec3(0.34, 0.29, 0.24);
@@ -921,7 +935,28 @@ export const treeLight = /* glsl */ `
     else if (is(12.0)) { green *= vec3(0.56, 0.72, 0.69); bark = vec3(0.42, 0.29, 0.22); }
     else if (is(13.0)) { green *= vec3(0.78, 0.99, 0.78); bark = vec3(0.49, 0.44, 0.38); }
     else if (is(14.0)) green *= vec3(0.76, 0.85, 0.73);
+    else if (vShape > 14.5) {
+      bark = vec3(0.20, 0.16, 0.15);
+      #ifdef TWIGS
+      bark *= 1.6; // the picture of the bark has its own dark cracks
+      #endif
+    }
     vec3 c = (vLeaf > 0.5 ? green * (1.0 + close * (clump - 0.5) * 0.75) : bark) * tint;
+    if (bloom > 0.0 && vLeaf > 0.5) {
+      // Kanzan is pink, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
+      bool pink = is(16.0);
+      vec3 petal = pink ? mix(vec3(0.95, 0.36, 0.55), vec3(0.98, 0.47, 0.64), vSeed) : mix(vec3(0.95, 0.84, 0.88), vec3(1.02, 0.95, 0.96), vSeed);
+      petal *= 1.0 + close * (clump - 0.5) * 0.3;
+      petal = mix(petal * (pink ? vec3(0.66, 0.50, 0.54) : vec3(0.78, 0.69, 0.73)), petal, smoothstep(0.40, 0.66, spray));
+      #ifdef TWIGS
+      petal *= tint;
+      #else
+      float near = 1.0 - smoothstep(60.0, 260.0, vDist);
+      petal *= 1.0 + near * (noise(vPos * 13.0) - 0.5) * 0.5;
+      petal = mix(petal, vec3(0.50, 0.24, 0.27), near * step(pink ? 0.80 : 0.86, noise(vPos * 9.0 + 5.0)) * 0.6);
+      #endif
+      c = mix(c, petal, bloom);
+    }
     c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y + (clump - 0.5) * 0.6) * 0.85);
     float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;
