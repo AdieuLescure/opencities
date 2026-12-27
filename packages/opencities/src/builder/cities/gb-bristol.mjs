@@ -1,4 +1,5 @@
-import { EA, englandGround, englandRoofs, englandTrees } from "../england.mjs";
+import { EA, EMPTY, englandGround, englandRoofs, englandTrees, heights } from "../england.mjs";
+import { METERS } from "../geo.mjs";
 
 /** Named bridges that are closed to cars, by map id, as [lat, lon, meters above the sea]. Their decks are read by hand from the same scan, because they are only 2 to 4 m wide. Each line goes on past the bridge until the map's own ground is as high, so people can walk onto it. The Harbour Walkway is newer than the scan, so its height is a guess: just above the water, or above the bank where the map draws that into the water. */
 const FOOTBRIDGES = {
@@ -35,9 +36,38 @@ const FOOTBRIDGES = {
   1562564932: [[51.449664, -2.5775, 6.9], [51.449574, -2.57742, 6.9], [51.449502, -2.577356, 7.1], [51.44938, -2.577325, 7.3], [51.449278, -2.577299, 7.6], [51.449177, -2.577274, 7.8], [51.449075, -2.577248, 8]],
 };
 
+/** The height of a measured bridge, by its map id, at a point in meters from the map's center. Undefined for every other road. */
+function roadSurvey(p, low) {
+  const lines = Object.fromEntries(Object.entries(FOOTBRIDGES).map(([id, l]) => [id, l.map(([lat, lon, up]) => [...p.exact({ lat, lon }).map((v) => v / 2), up - low])]));
+  return (id, x, y) => {
+    let best;
+    for (const [i, [bx, by, b]] of (lines[id] ?? []).entries()) if (i) {
+      const [ax, ay, a] = lines[id][i - 1], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))), off = Math.hypot(ax + dx * t - x, ay + dy * t - y);
+      if (!(off >= best?.off)) best = { off, up: a + (b - a) * t };
+    }
+    return best?.up;
+  };
+}
+
+/** Low road bridges by [latitude, longitude, meters around it]: Old Market Roundabout and Winterstoke Underpass. The scan leaves less room under them than the road below needs on this map, and the street beside one jumped by 2 m, so their heights are worked out. */
+const LOW = [[51.45565, -2.58372, 65], [51.44074, -2.62475, 40]];
+
+/** How high the scan sees a road on a bridge, in meters above the sea: the middle of 25 spots, so a car or a railing doesn't count. Many streets here cross a river or a railway far below them, and sagged into it when their heights were worked out. */
+async function bridges([south, west, north, east], say = () => {}) {
+  say("Reading the heights of bridges from the Environment Agency's laser scan...");
+  const center = [(south + north) / 2, (west + east) / 2], half = Math.ceil(((north - south) * METERS) / 2) + 5, { up, n } = await heights("last", center, half, 1), kx = METERS * Math.cos((center[0] * Math.PI) / 180);
+  return (lat, lon) => {
+    if (LOW.some(([a, b, r]) => Math.hypot((lat - a) * METERS, (lon - b) * kx) < r)) return null;
+    const c = Math.floor((lon - center[1]) * kx + half), r = Math.floor(half - (lat - center[0]) * METERS), seen = [];
+    if (c < 2 || r < 2 || c > n - 3 || r > n - 3) return null;
+    for (let j = r - 2; j <= r + 2; j++) for (let i = c - 2; i <= c + 2; i++) if (up[j * n + i] !== EMPTY) seen.push(up[j * n + i]);
+    return seen.length > 12 ? seen.sort((a, b) => a - b)[seen.length >> 1] / 10 : null;
+  };
+}
+
 // Bristol, whose Avon Gorge falls about 80 m in 100 m, so the ground needs a height every 10 m, and bare rock on its cliffs. The laser scan measures its roofs, bare ground and trees.
 export default {
-  box: [51.35, -2.75, 51.56, -2.45], ground: englandGround, whole: true, mountains: true, step: 10, roofs: englandRoofs, joins: true, footbridges: FOOTBRIDGES,
+  box: [51.35, -2.75, 51.56, -2.45], ground: englandGround, whole: true, mountains: true, step: 10, roofs: englandRoofs, joins: true, footbridges: FOOTBRIDGES, roadSurvey, bridges,
   source: { ...EA, used: "Bare ground, heights and shapes of roofs, and towers that the map has no sections for" },
   trees: { source: { ...EA, used: "Positions and heights of trees" }, read: englandTrees },
 };
