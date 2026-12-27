@@ -27,6 +27,10 @@
     "ru": {
       "name": "Пхитсанулок",
       "region": "Пхитсанулок"
+    },
+    "th": {
+      "name": "เทศบาลนครพิษณุโลก",
+      "region": "จังหวัดพิษณุโลก"
     }
   },
   "kind": "city",
@@ -80,11 +84,11 @@
     "facing": 270
   },
   "landmarks": [
-    {"id":"w390676925","name":"Wat Phra Si Rattana Mahathat","wikidata":"Q1481294","names":{"zh":"帕西雷达纳玛哈泰寺","es":"Wat Phra Sri Rattana Mahathat","fr":"Wat Phra Si Rattana Mahathat","ja":"ワット・プラシーラッタナーマハータート","de":"Wat Phra Si Rattana Mahathat","pl":"Wat Phra Si Rattana Mahathat","id":"Wat Phra Si Rattana Mahathat"}},
-    {"id":"w438328123","name":"Wat Ratchaburana","wikidata":"Q1364089","names":{"de":"Wat Ratchaburana"}},
+    {"id":"w390676925","name":"Wat Phra Si Rattana Mahathat","wikidata":"Q1481294","names":{"zh":"帕西雷达纳玛哈泰寺","es":"Wat Phra Sri Rattana Mahathat","fr":"Wat Phra Si Rattana Mahathat","ja":"ワット・プラシーラッタナーマハータート","de":"Wat Phra Si Rattana Mahathat","pl":"Wat Phra Si Rattana Mahathat","id":"Wat Phra Si Rattana Mahathat","th":"วัดพระศรีรัตนมหาธาตุ"}},
+    {"id":"w438328123","name":"Wat Ratchaburana","wikidata":"Q1364089","names":{"de":"Wat Ratchaburana","th":"วัดราชบูรณะ"}},
     {"id":"w474202408","name":"King Naresuan Shrine","also":["w254010790"]},
-    {"id":"w1420166845","name":"Wat Chedi Yot Thong","wikidata":"Q2552275","names":{"zh":"契迪尤通寺","de":"Wat Chedi Yot Thong"}},
-    {"id":"w1257258421","name":"Wat Aranyik","wikidata":"Q2552257","names":{"fr":"Wat Aranyik","de":"Wat Aranyik"}}
+    {"id":"w1420166845","name":"Wat Chedi Yot Thong","wikidata":"Q2552275","names":{"zh":"契迪尤通寺","de":"Wat Chedi Yot Thong","th":"วัดเจดีย์ยอดทอง"}},
+    {"id":"w1257258421","name":"Wat Aranyik","wikidata":"Q2552257","names":{"fr":"Wat Aranyik","de":"Wat Aranyik","th":"วัดอรัญญิก"}}
   ],
   "sources": [
     {
