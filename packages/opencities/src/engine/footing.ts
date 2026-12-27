@@ -28,21 +28,23 @@ function topOf({ ring, faces, box }: Platform, x: number, z: number) {
 
 /** What the railways of a place put under someone's feet: banks, bridges and platforms, just as they are drawn. A square of the map is sorted when someone first comes near it, so a big city costs nothing until then. */
 export function footingOf({ tracks, platforms }: Pick<Rails, "tracks" | "platforms">) {
-  // Each piece of track is seven numbers: both ends, and what kind it is.
+  // Each piece of track is eight numbers: both ends, what kind it is, and whether its line begins (1) or ends (2) here.
   const pieces: number[] = [], stands = platforms.map(platformOf), squares = new Map<string, { rails: number[]; stands: Platform[] }>();
-  for (const t of tracks) { const line = lineOf(t, 1); for (let i = 0; i + 1 < line.length; i++) pieces.push(line[i].x, line[i].y, line[i].z, line[i + 1].x, line[i + 1].y, line[i + 1].z, t[0]); }
-  const all = new Float32Array(pieces), found = { far: 0, y: 0 };
-  /** How far a spot is from a piece of track, and how high the rails are there. */
+  for (const t of tracks) { const line = lineOf(t, 1); for (let i = 0; i + 1 < line.length; i++) pieces.push(line[i].x, line[i].y, line[i].z, line[i + 1].x, line[i + 1].y, line[i + 1].z, t[0], (i ? 0 : 1) + (i + 2 < line.length ? 0 : 2)); }
+  const all = new Float32Array(pieces), found = { far: 0, y: 0, past: false };
+  /** How far a spot is from a piece of track, how high the rails are there, and whether it lies past the end of the line. */
   const from = (i: number, x: number, z: number) => {
-    const ax = all[i], az = all[i + 2], dx = all[i + 3] - ax, dz = all[i + 5] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+    const ax = all[i], az = all[i + 2], dx = all[i + 3] - ax, dz = all[i + 5] - az, along = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), t = Math.max(0, Math.min(1, along));
     found.far = Math.hypot(x - ax - dx * t, z - az - dz * t); found.y = all[i + 1] + (all[i + 4] - all[i + 1]) * t;
+    const over = (Math.abs(along - 0.5) - 0.5) * Math.hypot(dx, dz);
+    found.past = over > 0.5 && (along < 0 ? (all[i + 7] & 1) > 0 : all[i + 7] > 1);
     return found;
   };
   const near = (x: number, z: number) => {
     const i = Math.floor(x / CELL), j = Math.floor(z / CELL), key = `${i},${j}`, known = squares.get(key);
     if (known) return known;
     const mx = (i + 0.5) * CELL, mz = (j + 0.5) * CELL, off = CELL / 2 + REACH, made = { rails: [] as number[], stands: stands.filter(({ box }) => box[0] <= mx + off && box[2] >= mx - off && box[1] <= mz + off && box[3] >= mz - off) };
-    for (let k = 0; k < all.length; k += 7) {
+    for (let k = 0; k < all.length; k += 8) {
       if (Math.min(all[k], all[k + 3]) > mx + off || Math.max(all[k], all[k + 3]) < mx - off || Math.min(all[k + 2], all[k + 5]) > mz + off || Math.max(all[k + 2], all[k + 5]) < mz - off) continue;
       if (from(k, mx, mz).far < CELL * 0.71 + REACH) made.rails.push(k);
     }
@@ -55,9 +57,10 @@ export function footingOf({ tracks, platforms }: Pick<Rails, "tracks" | "platfor
     for (const k of near(x, z).rails) { const at = from(k, x, z); if (at.far < far && Math.abs(at.y - y) < 4) { far = at.far; kind = all[k + 6]; } }
     return kind;
   };
+  /** How high the bank of a track is. It ends where its line does, so none reaches out under a bridge. */
   const bank = (x: number, z: number) => {
     let up = -Infinity;
-    for (const k of near(x, z).rails) if (all[k + 6] < 2) { const { far, y } = from(k, x, z); if (far < REACH) up = Math.max(up, y - 0.2 - Math.max(0, far - HALF) * FALL); }
+    for (const k of near(x, z).rails) if (all[k + 6] < 2) { const { far, y, past } = from(k, x, z); if (far < REACH && !past) up = Math.max(up, y - 0.2 - Math.max(0, far - HALF) * FALL); }
     return up;
   };
   /** A platform stands on the ground, unless the track beside it is on a bridge. */
