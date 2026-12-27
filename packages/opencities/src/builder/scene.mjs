@@ -469,7 +469,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Every road's height, worked out from what it crosses.
   const up = groundFrom(hills);
   // Heights that a model or a scan measured come before the ones worked out here.
-  const along = heightsAlong(models, p), twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(drivable, { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, seen: overhead ? (x, y, expected) => along?.(x, y) ?? overhead(x, y, expected) : along });
+  const along = heightsAlong(models, p), twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(drivable, { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, seen: overhead ? (x, y, expected) => along?.(x, y) ?? overhead(x, y, expected) : along, doubt: overhead && ((x, y) => along?.(x, y) == null) });
   const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(models, p) });
   // Paths come first in the list.
   oneWay.roads = oneWay.roads.map((i) => i + roads.length);

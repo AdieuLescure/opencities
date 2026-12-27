@@ -132,7 +132,7 @@ function roadsOf(scene) {
 
 /** Works out how high every point of the net is. Bridges clear what the scene draws under them, long ones stay up between, and no track climbs faster than a train can. */
 export function raise({ nodes, links }, { ground, roads, bridges, wet }) {
-  const level = (l) => (l.tunnel ? -9 : l.layer), need = new Float64Array(nodes.length).fill(-Infinity), cap = new Float64Array(nodes.length).fill(Infinity), most = new Map(), pairs = [];
+  const level = (l) => (l.tunnel ? -9 : l.layer), need = new Float64Array(nodes.length).fill(-Infinity), cap = new Float64Array(nodes.length).fill(Infinity), most = new Map(), placed = new Set(), pairs = [];
   for (const n of nodes) {
     n.under = ground(n.x, n.y);
     n.low = max(n.under, ground(n.x + 2, n.y), ground(n.x - 2, n.y), ground(n.x, n.y + 2), ground(n.x, n.y - 2)) + 0.32;
@@ -140,24 +140,25 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet }) {
     n.up = n.low;
   }
   const lift = (l, v) => { for (const n of [l.a, l.b]) need[n] = max(need[n], v); };
-  // What a bridge crosses, and roads that share one with the tracks.
+  // What a bridge crosses, and roads that share one with the tracks. A place that raises its railway bridges with its roads has them there too, narrower than any road.
+  const own = (r, A, B) => r.up !== undefined && r.width < 4 && along(B.x - A.x, B.y - A.y, r.c - r.a, r.d - r.b);
   const tracks = new Squares();
   links.forEach((l, i) => { if (!l.tunnel) { const A = nodes[l.a], B = nodes[l.b]; tracks.add(A.x, A.y, B.x, B.y, i); } });
   const press = (l, v) => { for (const n of [l.a, l.b]) cap[n] = min(cap[n], max(v, nodes[n].low)); };
   links.forEach((l, i) => {
     if (l.tunnel) return;
     // Tracks on the ground stay under the bridges over them.
-    if (!l.bridge) { const A = nodes[l.a], B = nodes[l.b]; for (const r of roads.near(A.x, A.y, B.x, B.y)) { const c = r.up === undefined ? null : cross(A.x, A.y, B.x, B.y, r.a, r.b, r.c, r.d); if (c) press(l, r.up + (r.to - r.up) * c[1] - UNDER); } return; }
+    if (!l.bridge) { const A = nodes[l.a], B = nodes[l.b]; for (const r of roads.near(A.x, A.y, B.x, B.y)) { const c = r.up === undefined || own(r, A, B) ? null : cross(A.x, A.y, B.x, B.y, r.a, r.b, r.c, r.d); if (c) press(l, r.up + (r.to - r.up) * c[1] - UNDER); } return; }
     const A = nodes[l.a], B = nodes[l.b], mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
     for (const r of roads.near(A.x, A.y, B.x, B.y, 8)) {
       const up = r.up === undefined ? null : r.up, t = up === null ? null : toLine(mx, my, r.a, r.b, r.c, r.d), here = up === null ? 0 : r.up + (r.to - r.up) * t[1];
-      if (up !== null && t[0] < r.width / 2 + 1 && along(B.x - A.x, B.y - A.y, r.c - r.a, r.d - r.b) && here > max(A.under, B.under) + 3) {
+      if (up !== null && t[0] < r.width / 2 + 1 && along(B.x - A.x, B.y - A.y, r.c - r.a, r.d - r.b) && (own(r, A, B) || here > max(A.under, B.under) + 3)) {
         // One bridge for both. The map says when the tracks are on the lower deck.
         const layer = layerOf(bridges, mx, my, B.x - A.x, B.y - A.y);
-        if (layer === null || layer <= l.layer) { l.shared = true; for (const n of [l.a, l.b]) most.set(n, here + 0.35); } else for (const n of [l.a, l.b]) most.set(n, max(nodes[n].low, here - UNDER));
+        if (own(r, A, B) || layer === null || layer <= l.layer) { l.shared = true; for (const n of [l.a, l.b]) { most.set(n, here + 0.35); if (own(r, A, B)) placed.add(n); } } else for (const n of [l.a, l.b]) most.set(n, max(nodes[n].low, here - UNDER));
         continue;
       }
-      const c = cross(A.x, A.y, B.x, B.y, r.a, r.b, r.c, r.d); if (!c) continue;
+      const c = own(r, A, B) ? null : cross(A.x, A.y, B.x, B.y, r.a, r.b, r.c, r.d); if (!c) continue;
       const layer = layerOf(bridges, A.x + (B.x - A.x) * c[0], A.y + (B.y - A.y) * c[0], r.c - r.a, r.d - r.b);
       if (layer !== null && layer > l.layer) { if (r.up !== undefined) press(l, r.up + (r.to - r.up) * c[1] - UNDER); continue; }
       l.over = true;
@@ -174,6 +175,7 @@ export function raise({ nodes, links }, { ground, roads, bridges, wet }) {
     if (seen[i] || !n.inner) return;
     const group = [i]; seen[i] = 1;
     for (let k = 0; k < group.length; k++) for (const l of nodes[group[k]].links) for (const o of [links[l].a, links[l].b]) if (nodes[o].inner && !seen[o]) { seen[o] = 1; group.push(o); }
+    if (group.some((k) => placed.has(k))) return;
     const xs = group.map((k) => nodes[k].x), ys = group.map((k) => nodes[k].y), size = (v) => v.reduce((a, b) => max(a, b)) - v.reduce((a, b) => min(a, b)), long = hypot(size(xs), size(ys)), river = group.filter((k) => wet(nodes[k].x, nodes[k].y));
     if (long >= 160) for (const k of group) need[k] = max(need[k], nodes[k].under + VIADUCT);
     else if (river.length) for (const k of group) need[k] = max(need[k], nodes[k].under + min(VIADUCT, 2 + long * 0.05));
