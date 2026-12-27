@@ -357,6 +357,7 @@
   "about.open.code": "所有代码和城市数据都在 <a>GitHub 上</a>公开。",
   "about.open.free": "免费使用，包括商业项目。任何人都可以下载地图，无需密钥，也无需注册。",
   "about.open.change": "任何人都可以提出修改，每次修改都是公开的。",
+  "about.open.build": "开发者可以用 <a>opencities 软件包</a>，在任何一座城市上搭建自己的 3D 世界。",
   "about.real": "哪些是真实的",
   "about.real.map": "建筑轮廓、街道和水域来自 OpenStreetMap。",
   "about.real.scan": "最初四座城市的许多高度来自公开的激光扫描。其余来自地图或为估算值。",

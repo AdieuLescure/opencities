@@ -59,13 +59,13 @@ const city = await loadCity("us/chicago", { at: [41.8789, -87.6359], radius: 100
 scene.add(city.group); // your own three.js scene, in meters
 ```
 
-The [package's page](packages/opencities/npm/README.md) shows the rest, including plain data for other tools. There are examples to copy for [three.js](examples/three), [React](examples/react) and [CesiumJS](examples/cesium).
+The [package's page](packages/opencities/npm/README.md) shows the rest, including plain data for other tools. There are [examples](examples/README.md) to copy for [three.js](examples/three), [React](examples/react) and [CesiumJS](examples/cesium).
 
 There is no key and no sign-up. If your site limits what it may load with a Content Security Policy, allow both `https://opencities.dev` and `https://maps.opencities.dev`, where the large map files are.
 
 - **Every place and its id:** `https://opencities.dev/places/index.json`
 - **Controls:** pass `onReady: (city) => {}` to get `zoom`, `turn`, `tilt`, `reset`, `goTo([lat, lon])`, `select(buildingId)`, `weather("snow")` and `time("night")`. Pass `onPick: (picked) => {}` to know what someone clicked. `mountCity` returns a function that removes the city.
-- **Plain data:** `place.json`, `scene.json`, `facts.json` and `edits.json` in `https://opencities.dev/places/us/chicago/`. [AGENTS.md](AGENTS.md) explains the formats. Large files may answer with a redirect to `maps.opencities.dev`, so let your code follow it (`curl -L`). Keep starting from these addresses, because the folders on `maps.opencities.dev` get a new name whenever a place changes. `files` in a place's `place.json` always has the current one.
+- **Plain data:** `loadCityData` in the [package](packages/opencities/npm/README.md) reads it for you, in meters. The files themselves are `place.json`, `scene.json`, `facts.json` and `edits.json` in `https://opencities.dev/places/us/chicago/`. [AGENTS.md](AGENTS.md) explains the formats. Large files may answer with a redirect to `maps.opencities.dev`, so let your code follow it (`curl -L`). Keep starting from these addresses, because the folders on `maps.opencities.dev` get a new name whenever a place changes. `files` in a place's `place.json` always has the current one.
 
 To let your agent search the map, paste this:
 

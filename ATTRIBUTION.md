@@ -30,7 +30,8 @@ Map: OpenCities (opencities.dev), © OpenStreetMap contributors (openstreetmap.o
 
 | What you use | What to do |
 | --- | --- |
-| The map from `opencities.js` | **Required:** keep the credit in the corner readable. It already names OpenCities and the place's sources, so you don't need to add another |
+| The map from `opencities.js`, or `mountCity` in the npm package | **Required:** keep the credit in the corner readable. It already names OpenCities and the place's sources, so you don't need to add another |
+| A city from `loadCity` or `loadCityData` in the npm package | **Required:** show `city.credit` where people can see it. `city.credit.html` is ready for a web page, and `city.credit.text` for everything else |
 | City data in your own viewer, app or game | **Required:** show the credit on the map, or in a credits or about screen that is easy to find |
 | Pictures or videos of the map | **Required:** put the credit in the picture, the caption, the description or the end credits |
 | A copy or a changed version of the city data | **Required:** keep the credits and license notices, and share the changed data under the ODbL |

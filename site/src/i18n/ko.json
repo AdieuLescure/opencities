@@ -357,6 +357,7 @@
   "about.open.code": "모든 코드와 도시 데이터는 <a>GitHub</a>에 공개되어 있습니다.",
   "about.open.free": "상업용 프로젝트를 포함해 무료입니다. 누구나 키나 가입 없이 지도를 내려받을 수 있습니다.",
   "about.open.change": "누구나 변경을 제안할 수 있고, 모든 변경 내용은 공개됩니다.",
+  "about.open.build": "개발자는 <a>opencities 패키지</a>로 어느 도시 위에나 자신만의 3D 세계를 만들 수 있습니다.",
   "about.real": "실제와 같은 부분",
   "about.real.map": "건물 윤곽, 거리, 물은 OpenStreetMap에서 가져왔습니다.",
   "about.real.scan": "처음 네 도시의 많은 건물 높이는 공공 레이저 스캔으로 측정했습니다. 나머지는 지도에서 가져왔거나 추정한 값입니다.",
