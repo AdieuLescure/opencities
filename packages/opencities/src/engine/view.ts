@@ -51,6 +51,8 @@ export type Options = {
   place: string;
   /** Where the place folders are served. */
   base?: string;
+  /** Address of the street traffic models, without the file extension. */
+  trafficUrl?: string;
   /** Open the original scene in one piece. When omitted, use squares where available. */
   streamBuildings?: boolean;
   /** Require streamed squares and never download the complete scene as a fallback. */
@@ -158,7 +160,7 @@ export function landingChecks(resolve: () => void) {
   };
 }
 
-async function start(el: HTMLElement, { place: id, base = "https://opencities.dev/places", label, onPick, onStop, onTileError, streamBuildings, requireSquares, camera: initialPose, onEdge }: Options, life: AbortController) {
+async function start(el: HTMLElement, { place: id, base = "https://opencities.dev/places", trafficUrl, label, onPick, onStop, onTileError, streamBuildings, requireSquares, camera: initialPose, onEdge }: Options, life: AbortController) {
   const gone = () => life.signal.aborted;
   const folder = `${base}/${id}`;
   const get = async <T>(name: string, fallback?: T, request?: RequestInit, at = folder): Promise<T> => {
@@ -280,7 +282,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (gone()) { disposeRenderer(); life.signal.throwIfAborted(); }
   const from = (a: [number, number]): [number, number] => { const [x, y] = flatten(place.center)(a); return [x / 2, y / 2]; }, { near, mid } = place.photoSpots ?? {};
   const taken = { ...(near && { near: from(near) }), ...(mid && { mid: from(mid) }) }, looked = [near, mid, place.view?.at, place.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([x, y]): [number, number] => [x, -y]);
-  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), ...(place.clock && { hours: `${folder}/hours.json` }), blossoms: place.blossoms, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
+  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), country: place.id.split("/")[0], left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), ...(place.clock && { hours: `${folder}/hours.json` }), blossoms: place.blossoms, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
   const city = await buildCity(data, STYLES[place.style] ?? STYLES.city, extras, breath).catch((error) => {
     disposeRenderer(); throw error;
   });
@@ -646,7 +648,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     for (let i = 0; i < traffic.count; i++) {
       traffic.getMatrixAt(i, trafficMatrix);
       const elements = trafficMatrix.elements;
-      if (Math.abs(elements[13] - ride.y) >= 4 || Math.hypot(elements[12] - ride.x, elements[14] - ride.z) >= 9) continue;
+      if (Math.abs(elements[13] - ride.y) >= 4 || Math.hypot(elements[12] - ride.x, elements[14] - ride.z) >= 9 + Math.max(0, city.cars[i].long - 2.2)) continue;
       elements[13] = -10_000;
       traffic.setMatrixAt(i, trafficMatrix);
       changed = true;
@@ -791,6 +793,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     city.pictures.update(renderer, dt, place.center[0], still, wake);
     city.update(still ? 0 : dt);
     if (vehicle?.frame) clearVehicle(vehicle.frame);
+    city.showTraffic(camera, trafficUrl, headset?.far);
     // The highlight fades to an outline, so the building's own colors show.
     glow.material.opacity = still ? 0 : 0.42 * Math.max(0, Math.min(1, 2.2 - (now - chosenAt) / 900));
     edge.material.opacity = still ? 0.6 : Math.max(0.3, Math.min(1, 3 - (now - chosenAt) / 1200));
@@ -802,7 +805,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       const riding = Boolean(person || vehicle?.frame);
       next.look(camera, look, riding ? 2200 : 900 + cam.distance * 2);
       next.step(settle, still ? 0 : dt, !!person);
-      next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value);
+      next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value, trafficUrl);
     } else renderer.render(city.scene, camera);
     city.finish(renderer);
     flare.draw(camera, city.sun(), dt, still, wake);
