@@ -5,7 +5,7 @@ import { Footer, Header } from "@/components/header";
 import { SeePlace } from "@/components/did";
 import { ShareCertificate } from "@/components/share";
 import { Back, T } from "@/components/text";
-import { NAME, SITE } from "@/lib/brand";
+import { NAME, ON_X, SITE } from "@/lib/brand";
 import { findCertificate } from "@/lib/contributors";
 
 type Props = { params: Promise<{ path: string[] }> };
@@ -15,7 +15,7 @@ const find = async ({ params }: Props) => { return (await findCertificate((await
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const w = await find(props), title = w.title, images = [{ url: `/certificates/${w.path}.jpg`, width: 2400, height: 1260, alt: `${w.title}. ${w.made}.` }];
-  return { title, description: w.told, alternates: { canonical: `/contributors/${w.path}` }, openGraph: { title, description: w.told, url: `/contributors/${w.path}`, siteName: NAME, type: "website", images }, twitter: { card: "summary_large_image", title, description: w.told, images } };
+  return { title, description: w.told, alternates: { canonical: `/contributors/${w.path}` }, openGraph: { title, description: w.told, url: `/contributors/${w.path}`, siteName: NAME, type: "website", images }, twitter: { ...ON_X, title, description: w.told, images } };
 }
 
 export default async function Certificate(props: Props) {
