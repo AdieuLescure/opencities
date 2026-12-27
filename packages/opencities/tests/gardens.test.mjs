@@ -135,21 +135,23 @@ test("only what is near takes time, however long a hedge or how large a bed is",
     let steps = 0;
     for (const _ of planting([plant], 0, 0, s, PHONE, flat, everywhere)) steps++;
     assert.ok(s.corners > 100 && steps < 10_000, `${plant.kind} ${steps}`);
-    for (let i = 0; i < s.corners; i++) assert.ok(Math.abs(s.place[i * 3]) < PHONE.reach + 10);
+    for (let i = 0; i < s.corners; i++) assert.ok(Math.abs(s.place[i * 3]) < PHONE.reach + 30);
   }
   const file = { source: "OpenStreetMap contributors", read: "2026-12-27", plants: [["w1", "hedge", [48860000, 2330000, 0, 90000000]]] };
   assert.equal(checkGardens(file, place).length, 1);
 });
 test("no part of a plant is in a street, and what is left has no gap in it", () => {
   // The street is north of 1.2 m, and a hedge 2 m wide reaches 30 cm into it.
-  const free = (_, z) => z > -1.2, inside = (elements) => {
+  const free = (_, z, r = 0) => z - r > -1.2, inside = (elements) => {
     const s = planted(elements, { free });
     assert.ok(s.corners > 100 && s.solid.length > 20);
     for (let i = 0; i < s.corners; i++) assert.ok(s.place[i * 3 + 2] > -1.21, `${s.place[i * 3 + 2]}`);
-    for (const p of s.solid) assert.ok(p.z - p.r > -1.21, `${p.z} ${p.r}`);
+    for (const p of s.solid) assert.ok(p.z - p.r > -1.23, `${p.z} ${p.r}`);
   };
   inside([hedge(1, [[-20, 0.5], [20, 0.5]], { width: "2" })]);
   inside([hedge(1, [[-20, -4], [20, -4], [20, 6], [-20, 6], [-20, -4]], { area: "yes" })]);
+  // One that ends right before the street.
+  inside([hedge(1, [[0, -15], [0, 1.15]], { width: "1.6" })]);
   assert.equal(planted([hedge(1, [[-20, 3], [20, 3]])], { free }).corners, 0);
 });
 test("nobody bumps into what isn't drawn", () => {
@@ -158,4 +160,14 @@ test("nobody bumps into what isn't drawn", () => {
   assert.ok(s.corners <= limits.corners && s.solid.length > 50);
   const drawn = Array.from({ length: s.corners }, (_, i) => [s.place[i * 3], s.place[i * 3 + 2]]);
   for (const p of s.solid) assert.ok(drawn.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 2.2), `${p.x} ${p.z}`);
+});
+test("a very large planted area is drawn whole on a phone, and still stops people", () => {
+  const big = [hedge(1, [[-100, 0], [100, 0], [100, 200], [-100, 200], [-100, 0]], { area: "yes" })], s = planted(big, { limits: PHONE });
+  assert.ok(s.corners < PHONE.corners - 100, `${s.corners}`);
+  const things = thingsOf(flat, roadsOf([]));
+  things.hedge(s.solid);
+  for (let i = 0; i < 60; i++) { const p = { x: -9 + i * 0.3, y: 0, z: 4 }; for (let k = 0; k < 80; k++) { p.z -= 0.1; things.push(p, 0.3, 1.8); } assert.ok(p.z > 0); }
+});
+test("a map id that is no real number is refused", () => {
+  assert.equal(checkGardens({ source: "OpenStreetMap contributors", read: "2026-12-27", plants: [[`n${"9".repeat(310)}`, "shrub", [48860000, 2330000]]] }, place).length, 1);
 });
