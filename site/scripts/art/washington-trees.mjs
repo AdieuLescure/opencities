@@ -43,12 +43,15 @@ const curb = (at) => {
   return null;
 };
 
-const known = list.map((t) => [...t.at, t.shape]), named = shapeTrees(drawn, known), added = [], left = { same: 0, street: 0, solid: 0 };
+const known = list.map((t) => [...t.at, t.shape]), named = shapeTrees(drawn, known), added = [], left = { same: 0, street: 0, solid: 0 }, spots = new Set();
 for (const t of blossom) {
   const at = curb(t.at);
   if (!at) { left.street++; continue; }
   if (solid.at(at).some((holds) => holds(at))) { left.solid++; continue; }
   if (Math.max(...at.map(Math.abs)) > reach) continue;
+  // The list has some trees twice.
+  if (spots.has(`${at}`)) { left.same++; continue; }
+  spots.add(`${at}`);
   added.push(...at, withShape(Math.round(t.tall * 10), t.shape));
 }
 const flowers = added.length / 3;

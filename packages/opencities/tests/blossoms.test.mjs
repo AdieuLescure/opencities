@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { checkBlossoms } from "../src/check.mjs";
 import { shapeOf } from "../src/builder/plants.mjs";
@@ -33,4 +34,10 @@ test("flowering cherries are drawn as cherries, and wild ones and plums aren't",
   for (const name of ["Prunus serrulata 'Kwanzan'", "Prunus 'Kanzan'", "Prunus 'Okame'"]) assert.equal(shapeOf(name), KANZAN, name);
   for (const name of ["Prunus", "Prunus serotina", "Prunus virginiana", "Prunus avium"]) assert.equal(shapeOf(name), ROUND, name);
   assert.equal(shapeOf("Prunus cerasifera 'Thundercloud'"), RED);
+});
+
+test("no two of Washington's trees stand on the same spot", () => {
+  const bytes = readFileSync(new URL("../../../places/us/washington/trees.bin", import.meta.url)), all = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), spots = new Set();
+  for (let i = 0; i < all.length; i += 3) spots.add(`${all[i]},${all[i + 1]}`);
+  assert.equal(all.length / 3 - spots.size, 0);
 });
