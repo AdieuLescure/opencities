@@ -49,8 +49,8 @@ function roadSurvey(p, low) {
   };
 }
 
-/** Low road bridges by [latitude, longitude, meters around it]: Old Market Roundabout and Winterstoke Underpass. The scan leaves less room under them than the road below needs on this map, and the street beside one jumped by 2 m, so their heights are worked out. */
-const LOW = [[51.45565, -2.58372, 65], [51.44074, -2.62475, 40]];
+/** Low road bridges by [latitude, longitude, meters around it]: Old Market Roundabout and Winterstoke Underpass. The scan leaves less room under them than the road below needs on this map, and the street beside one jumped by 2 m, so their heights are worked out. The last three are short paths at the height of the street: Mary-le-Port Street, the Whitchurch Railway Path and the west end of the Chocolate Path. Raised to the scan's height, their ends hung 1 to 2 m over the ground. */
+const LOW = [[51.45565, -2.58372, 65], [51.44074, -2.62475, 40], [51.45517, -2.59062, 15], [51.41799, -2.55518, 15], [51.44603, -2.61674, 18]];
 
 /** How high the scan sees a road on a bridge, in meters above the sea: the middle of 25 spots, so a car or a railing doesn't count. Many streets here cross a river or a railway far below them, and sagged into it when their heights were worked out. */
 async function bridges([south, west, north, east], say = () => {}) {
