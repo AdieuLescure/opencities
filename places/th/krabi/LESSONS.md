@@ -1,5 +1,6 @@
 # What we learned building Krabi
 
+- **The seated Buddha of the Tiger Cave Temple is left out, and the golden chedi beside it is a plain shape,** because the temple is from 1975. Wat Kaew Korawaram's hall and pavilions are plain too, because no page was found that says how old they are. The maintainers [listed what is modern](https://github.com/william-wei-zhu/opencities/pull/104#issuecomment-8108201431) and asked for no modern statues, and for modern buildings as plain shapes. Please don't add that detail back.
 ## Ground, photos and trees
 
 - **Unmapped forest looks like a desert.** Around Krabi, the map had the forest west of the town and almost nothing east of it, so half the map was sand. `builder/landcover.mjs` reads trees and mangroves from [ESA WorldCover](https://esa-worldcover.org/), an open map of the whole world in squares of 10 m, only the tiles a map needs. Give a city `woods` in its file in `builder/cities/` to use it. It counts plantations as trees. Then name two spots with `--near` and `--mid`, so the trees that can be drawn stand where people look.

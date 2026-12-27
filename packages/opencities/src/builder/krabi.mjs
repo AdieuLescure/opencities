@@ -28,5 +28,5 @@ export async function krabiGround([s, w, n, e], say = () => {}) {
   };
 }
 
-/** The woods around Krabi, without the bare rock around the summit temple, where trees 12 m tall would hide its Buddha. */
+/** The woods around Krabi, without the bare rock around the summit temple, where trees 12 m tall would hide its chedi. */
 export const krabiWoods = (box, say, rock = () => false) => woodsFrom(box, say, (lat, lon) => rock(lat, lon) || Math.hypot((lat - TOWERS[0].at[0]) * METERS, (lon - TOWERS[0].at[1]) * METERS * Math.cos((lat * Math.PI) / 180)) < 75);
