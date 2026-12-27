@@ -3,6 +3,7 @@ import test from "node:test";
 import { addGardens, filled, gardensFrom, metersIn } from "../src/builder/gardens.mjs";
 import { checkGardens } from "../src/check.mjs";
 import { DESKTOP, fill, PHONE, planting, plantsOf, sheetOf, sidesOf } from "../src/engine/explore/garden.ts";
+import { roomOf } from "../src/engine/explore/garden.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { thingsOf } from "../src/engine/explore/things.ts";
 import { LIMITS, pack, unpack } from "../src/engine/garden-kinds.mjs";
@@ -14,10 +15,10 @@ const way = (id, tags, points) => ({ type: "way", id, tags, geometry: points.map
 const hedge = (id, points, tags = {}) => way(id, { barrier: "hedge", ...tags }, points);
 const square = (n) => [[0, 0], [n, 0], [n, n], [0, n], [0, 0]];
 const spot = ([lat, lon]) => [(lon - 2.33) * KX, -(lat - 48.86) * 111320];
-const flat = () => 0, everywhere = () => true;
-const planted = (elements, { x = 0, z = 0, limits = DESKTOP, ground = flat, free = everywhere } = {}) => {
+const flat = () => 0, everywhere = () => 9;
+const planted = (elements, { x = 0, z = 0, limits = DESKTOP, ground = flat, room = everywhere } = {}) => {
   const sheet = sheetOf(limits);
-  for (const _ of planting(plantsOf({ plants: gardensFrom(elements, place) }, spot), x, z, sheet, limits, ground, free));
+  for (const _ of planting(plantsOf({ plants: gardensFrom(elements, place) }, spot), x, z, sheet, limits, ground, room));
   return sheet;
 };
 
@@ -73,7 +74,7 @@ test("a hedge is as wide as it says, and its corners close without long spikes",
 test("an outline is filled completely by pieces small enough to follow a hill", () => {
   const ring = [[0, 0], [30, 0], [30, 12], [10, 12], [10, 30], [0, 30]];
   let all = 0;
-  for (const [a, b, c] of fill(ring)) { all += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; for (const [p, q] of [[a, b], [b, c], [c, a]]) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 4.3); }
+  for (const next of fill(ring)) { if (!next) continue; const [a, b, c] = next.t; all += Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b[1] - a[1])) / 2; for (const [p, q] of [[a, b], [b, c], [c, a]]) assert.ok(Math.hypot(p[0] - q[0], p[1] - q[1]) < 4.3); }
   assert.ok(Math.abs(all - 540) < 0.01, `${all}`);
 });
 test("the leaves of a hedge face out, whichever way its line was drawn", () => {
@@ -111,7 +112,7 @@ test("a large garden stays within the limits, with the nearest plants first", ()
 test("the same garden looks the same each time, and nothing is planted in a road", () => {
   const beds = [way(2, { landuse: "flowerbed" }, square(9)), hedge(1, [[-20, 0], [20, 0]])], a = planted(beds), b = planted(beds);
   assert.deepEqual([a.cards, ...a.at.slice(0, 400)], [b.cards, ...b.at.slice(0, 400)]);
-  const s = planted(beds, { free: (x) => x < 0 });
+  const s = planted(beds, { room: (x) => -x });
   assert.ok(s.cards > 100);
   for (let i = 0; i < s.cards; i++) assert.ok(s.at[i * 4] < 1.7);
 });
@@ -134,7 +135,7 @@ test("only what is near takes time, however long a hedge or how large a bed is",
     const s = sheetOf(PHONE);
     let steps = 0;
     for (const _ of planting([plant], 0, 0, s, PHONE, flat, everywhere)) steps++;
-    assert.ok(s.corners > 100 && steps < 10_000, `${plant.kind} ${steps}`);
+    assert.ok(s.corners > 100 && steps < 30_000, `${plant.kind} ${steps}`);
     for (let i = 0; i < s.corners; i++) assert.ok(Math.abs(s.place[i * 3]) < PHONE.reach + 30);
   }
   const file = { source: "OpenStreetMap contributors", read: "2026-12-27", plants: [["w1", "hedge", [48860000, 2330000, 0, 90000000]]] };
@@ -142,17 +143,17 @@ test("only what is near takes time, however long a hedge or how large a bed is",
 });
 test("no part of a plant is in a street, and what is left has no gap in it", () => {
   // The street is north of 1.2 m, and a hedge 2 m wide reaches 30 cm into it.
-  const free = (_, z, r = 0) => z - r > -1.2, inside = (elements) => {
-    const s = planted(elements, { free });
+  const room = (_, z) => Math.min(9, z + 1.2), inside = (elements) => {
+    const s = planted(elements, { room });
     assert.ok(s.corners > 100 && s.solid.length > 20);
-    for (let i = 0; i < s.corners; i++) assert.ok(s.place[i * 3 + 2] > -1.21, `${s.place[i * 3 + 2]}`);
-    for (const p of s.solid) assert.ok(p.z - p.r > -1.23, `${p.z} ${p.r}`);
+    for (let i = 0; i < s.corners; i++) assert.ok(s.place[i * 3 + 2] > -1.2001, `${s.place[i * 3 + 2]}`);
+    for (const p of s.solid) assert.ok(p.z - p.r > -1.2001, `${p.z} ${p.r}`);
   };
   inside([hedge(1, [[-20, 0.5], [20, 0.5]], { width: "2" })]);
   inside([hedge(1, [[-20, -4], [20, -4], [20, 6], [-20, 6], [-20, -4]], { area: "yes" })]);
   // One that ends right before the street.
   inside([hedge(1, [[0, -15], [0, 1.15]], { width: "1.6" })]);
-  assert.equal(planted([hedge(1, [[-20, 3], [20, 3]])], { free }).corners, 0);
+  assert.equal(planted([hedge(1, [[-20, 3], [20, 3]])], { room }).corners, 0);
 });
 test("nobody bumps into what isn't drawn", () => {
   const long = Array.from({ length: 12 }, (_, i) => hedge(i + 1, [[-100, i * 2], [100, i * 2]])), shrubs = Array.from({ length: 300 }, (_, i) => ({ type: "node", id: 900 + i, ...at((i % 20) * 2 - 20, -(Math.floor(i / 20) * 2) - 3), tags: { natural: "shrub" } }));
@@ -170,4 +171,28 @@ test("a very large planted area is drawn whole on a phone, and still stops peopl
 });
 test("a map id that is no real number is refused", () => {
   assert.equal(checkGardens({ source: "OpenStreetMap contributors", read: "2026-12-27", plants: [[`n${"9".repeat(310)}`, "shrub", [48860000, 2330000]]] }, place).length, 1);
+});
+/** A world with buildings, each given as the corners of its outline in meters east and south. */
+const worldWith = (...rings) => ({ ground: flat, floor: flat, push: () => false, near: () => rings.map((r) => ({ ring: r.map(([x, z]) => ({ x, y: -z })), low: 0, high: 10, box: { min: { x: Math.min(...r.map((p) => p[0])), z: Math.min(...r.map((p) => p[1])) }, max: { x: Math.max(...r.map((p) => p[0])), z: Math.max(...r.map((p) => p[1])) } } })) });
+test("the distance to streets and walls is measured, also from inside", () => {
+  const room = roomOf(roadsOf([[6, -100, 0, 100, 0]].map(([w, ...l]) => [w, ...l.map((v) => v * 2)])), worldWith([[10, -30], [20, -30], [20, -10], [10, -10]]));
+  for (const [x, z, d] of [[0, 5, 2], [0, 1, -2], [8, -20, 2], [13, -20, -3], [7, -6, 3], [-50, 60, 9]]) assert.ok(Math.abs(room(x, z) - d) < 1e-6, `${x} ${z} ${room(x, z)}`);
+});
+test("a hedge makes way for the corner of a building, wherever that is", () => {
+  for (let k = 0; k < 30; k++) for (const [line, tags] of [[[[-9, 0], [9, 0]], {}], [[[-9, -3], [9, -3], [9, 3], [-9, 3], [-9, -3]], { area: "yes" }]]) {
+    const cx = k * 0.1, corner = [[cx, 0.05], [cx + 6, -6], [cx - 6, -6]], s = planted([hedge(1, line, tags)], { room: roomOf(roadsOf([]), worldWith(corner)) }), room = roomOf(roadsOf([]), worldWith(corner));
+    assert.ok(s.corners > 100);
+    // No drawn triangle has a spot in the building.
+    for (let i = 0; i < s.corners; i += 3) for (const [u, v] of [[0, 0], [1, 0], [0, 1], [0.5, 0], [0, 0.5], [0.5, 0.5], [0.33, 0.33]]) {
+      const at = (n) => s.place[i * 3 + n] + (s.place[i * 3 + 3 + n] - s.place[i * 3 + n]) * u + (s.place[i * 3 + 6 + n] - s.place[i * 3 + n]) * v;
+      assert.ok(room(at(0), at(2)) > -0.001, `${k} ${at(0)} ${at(2)}`);
+    }
+    for (const p of s.solid) assert.ok(room(p.x, p.z) >= p.r - 1e-6);
+  }
+});
+test("planting that finds no room at all still stops after each small step", () => {
+  let asked = 0, most = 0;
+  const plants = plantsOf({ plants: gardensFrom([way(2, { landuse: "flowerbed" }, square(200)), hedge(1, square(200), { area: "yes" }), hedge(3, [[0, 0], [200, 0]])], place) }, spot);
+  for (const _ of planting(plants, 0, 0, sheetOf(PHONE), PHONE, flat, () => { asked++; return 0; })) { most = Math.max(most, asked); asked = 0; }
+  assert.ok(most <= 40, `${most}`);
 });

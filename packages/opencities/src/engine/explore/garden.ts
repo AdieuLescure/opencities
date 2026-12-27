@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { unpack, USUAL } from "../garden-kinds.mjs";
 import type { World } from "./collide.ts";
 import type { Piece, Roads } from "./roads.ts";
+import type { Solid } from "../pick.ts";
 import type { Post } from "./things.ts";
 
 type Kind = "hedge" | "block" | "bed" | "shrub";
@@ -64,8 +65,9 @@ export function sidesOf(line: Spot[], wide: number) {
   return { left, right, closed };
 }
 type Tri = [Spot, Spot, Spot];
-/** Whether something this many meters wide, from its middle, can stand on a spot. */
-export type Free = (x: number, z: number, r?: number) => boolean;
+/** How many meters a spot is from the nearest street or wall, up to `MOST`. Below zero, it is that far inside one. */
+export type Room = (x: number, z: number) => number;
+const MOST = 9;
 const middle = ([a, b, c]: Tri): Spot => [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3];
 const longest = ([a, b, c]: Tri) => Math.max(Math.hypot(a[0] - b[0], a[1] - b[1]), Math.hypot(b[0] - c[0], b[1] - c[1]), Math.hypot(c[0] - a[0], c[1] - a[1]));
 /** Cuts a triangle in two across its longest side. */
@@ -74,24 +76,23 @@ function halves([a, b, c]: Tri): [Tri, Tri] {
   const [p, q, r] = most === ab ? [a, b, c] : most === bc ? [b, c, a] : [c, a, b], mid = between(p, q, 0.5);
   return [[p, mid, r], [mid, q, r]];
 }
-/** Triangles that fill an outline, none longer than about `SPAN` meters, so they follow the ground. Beyond 40 m from a person they are up to three times as long. Those farther than `reach` from a person are left out. */
-export function* fill(ring: Spot[], x = 0, z = 0, reach = Infinity): Generator<Tri> {
-  const stack = THREE.ShapeUtils.triangulateShape(ring.map(([a, b]) => new THREE.Vector2(a, b)), []).map((t) => t.map((i) => ring[i]) as Tri);
+/** Triangles that fill an outline, none longer than about `SPAN` meters, so they follow the ground. Beyond 40 m from a person they are up to three times as long. Those farther than `reach` are left out, and so is every part that could touch a street or a wall: `edge` tells which triangles stand beside such a part. It gives null for a step without a triangle, so the work can stop there too. */
+export function* fill(ring: Spot[], x = 0, z = 0, reach = Infinity, room: Room = () => MOST): Generator<{ t: Tri; edge: boolean } | null> {
+  const stack = THREE.ShapeUtils.triangulateShape(ring.map(([a, b]) => new THREE.Vector2(a, b)), []).map((t) => ({ t: t.map((i) => ring[i]) as Tri, cut: false }));
   while (stack.length) {
-    const t = stack.pop()!, most = longest(t), [mx, mz] = middle(t);
-    const far = Math.hypot(mx - x, mz - z) - most;
-    if (far > reach) continue;
-    if (most <= SPAN * 1.4 * (reach < Infinity ? Math.max(1, Math.min(3, far / 40)) : 1)) yield t; else stack.push(...halves(t));
+    const { t, cut } = stack.pop()!, most = longest(t), m = middle(t), far = Math.hypot(m[0] - x, m[1] - z) - most;
+    if (far > reach) { yield null; continue; }
+    let split = most > SPAN * 1.4 * (reach < Infinity ? Math.max(1, Math.min(3, far / 40)) : 1), tight = cut;
+    if (!split) {
+      // The circle around a triangle is either clear, or all inside something, or the triangle is cut in two.
+      const round = Math.max(...t.map((p) => Math.hypot(p[0] - m[0], p[1] - m[1]))), is = room(...m);
+      if (is >= Math.min(round, MOST)) { yield { t, edge: cut && most < 1.6 }; continue; }
+      if (is <= -round || most < 0.6) { yield null; continue; }
+      split = tight = true;
+    }
+    for (const h of halves(t)) stack.push({ t: h, cut: tight });
+    yield null;
   }
-}
-/** The parts of a triangle where something can stand. `whole` tells that nothing was cut off. Otherwise the parts are small enough for one post each. */
-function* clear(t: Tri, free: Free, whole = true): Generator<[Tri, whole: boolean]> {
-  const most = longest(t), m = middle(t), [a, b, c] = t;
-  if (whole && free(...m, Math.max(...t.map((p) => Math.hypot(p[0] - m[0], p[1] - m[1]))))) { yield [t, true]; return; }
-  // A long one could have a street between the spots below.
-  const small = most <= SPAN * 1.4, open = small ? [...t, m, between(a, b, 0.5), between(b, c, 0.5), between(c, a, 0.5)].filter((p) => free(...p)).length : 1;
-  if (open === 7 && (whole || most < 1.6)) yield [t, whole];
-  else if (open && most > 0.8) for (const h of halves(t)) yield* clear(h, free, whole && !small);
 }
 
 /** Room for one drawing. Another is filled while this one shows. */
@@ -104,8 +105,8 @@ export function sheetOf(limits: Limits) {
 }
 export type Sheet = ReturnType<typeof sheetOf>;
 
-/** Plants everything around a person into a sheet, the nearest first. It stops after each small piece, so it can be spread over many frames. `free` tells whether a spot isn't in a street or a building. */
-export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, limits: Limits, ground: (x: number, z: number) => number, free: Free): Generator<void, void> {
+/** Plants everything around a person into a sheet, the nearest first. It stops after each small piece, so it can be spread over many frames. `room` keeps it out of streets and buildings. */
+export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, limits: Limits, ground: (x: number, z: number) => number, room: Room): Generator<void, void> {
   sheet.cards = sheet.corners = sheet.casts = 0; sheet.solid = [];
   const { at, face, tint, place, out, paint, cast } = sheet;
   const near = plants.map((p) => ({ p, d: awayFrom(p, x, z) })).filter((n) => n.d < limits.reach).sort((a, b) => a.d - b.d);
@@ -129,10 +130,11 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
     for (let k = 0; k < 3; k++) paint[i * 4 + k] = c[k] * 255;
   };
   const green = (i: number): Rgb => { const t = GREENS[i % GREENS.length], k = 0.82 + 0.36 * roll(); return [t[0] * k * (0.92 + 0.2 * roll()), t[1] * k, t[2] * k]; };
-  /** Something to bump into. It is smaller where it would reach into a street. */
+  /** Something to bump into. It never reaches into a street. */
   const stand = (px: number, pz: number, r: number, tall: number) => {
     if (tall < LOW || Math.hypot(px - x, pz - z) >= SOLID) return;
-    for (const part of [1, 0.6, 0.3]) if (free(px, pz, r * part - 0.02)) { sheet.solid.push({ x: px, z: pz, r: r * part, tall }); return; }
+    const is = Math.min(r, room(px, pz));
+    if (is > 0.05) sheet.solid.push({ x: px, z: pz, r: is, tall });
   };
 
   /** One upright side of a hedge, seen from outside when `a` is to the left. */
@@ -167,8 +169,9 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
       else { const c2 = flowers[(Math.floor(wave * 1.4 + 10) + (roll() < 0.18 ? 1 : 0)) % 3], t = 0.88 + 0.12 * roll(); card(px, y + tall, pz, (0.07 + 0.055 * roll()) * grow, 0.9 * (roll() - 0.5), 1, 0.9 * (roll() - 0.5), [c2[0] * t, c2[1] * t, c2[2] * t], FLOWER, 0.9); }
     }
   };
-  /** Whether a line is clear all the way. */
-  const open = (a: Spot, b: Spot) => free(...a) && free(...between(a, b, 0.5)) && free(...b);
+  /** How far everything is, at least, from a whole line. Between two spots `STEP` apart, no place is more than half of that closer to something than they are. */
+  const STEP = 0.3;
+  const along = (a: Spot, b: Spot) => { const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / STEP)); let least = MOST; for (let i = 0; i <= n && least > 0; i++) least = Math.min(least, room(...between(a, b, i / n))); return least - STEP / 2; };
   /** The most corners that one piece takes. When there is no room for that, planting stops, so nobody bumps into what isn't drawn. */
   const PIECE = 60;
   for (const { p } of near) {
@@ -178,7 +181,7 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
       const [[px, pz]] = line;
       roll = dice(seed);
       const r = high * (0.45 + 0.15 * roll()), q = r * 0.7;
-      if (free(px, pz) && open([px - q, pz], [px + q, pz]) && open([px, pz - q], [px, pz + q])) {
+      if (room(px, pz) >= r) {
         const y = ground(px, pz), part = share(px, pz) || 0.03, grow = size(part), c = GREENS[seed % GREENS.length];
         // A small dome behind the leaves, so there is something to see where they don't show.
         const ring = (a: number, up: number, out: number) => [px + Math.cos(a) * r * out, y + high * up, pz + Math.sin(a) * r * out, Math.cos(a), up, Math.sin(a), c] as const;
@@ -188,68 +191,110 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
       }
       yield;
     } else if (p.kind === "hedge") {
-      const { left, right, closed } = sidesOf(line, wide);
-      /** One end of a piece: its left and right corner, and how much of each side there was room for. */
-      type End = { l: Spot; r: Spot; room: string };
+      const { left, right, closed } = sidesOf(line, wide), half = wide / 2;
+      /** One end of a piece: its left and right corner, and how much of the width there was room for. */
+      type End = { l: Spot; r: Spot; part: number };
       let before: End | null = null, first: End | null = null;
       const start = (e: End) => wall(e.l, e.r, high, seed), stop = (e: End) => wall(e.r, e.l, high, seed);
+      /** One piece of the hedge, or two halves when one half has more room than the other. */
+      function* piece(i: number, from: number, to: number, a: Spot, b: Spot, part: number): Generator<void, boolean> {
+        yield;
+        if (part < 1 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.7) {
+          const m = between(a, b, 0.5), t = (from + to) / 2, one = fits(i, from, t, a, m), two = fits(i, t, to, m, b);
+          if (Math.max(one, two) > part + 0.1) return (yield* piece(i, from, t, a, m, one)) && (yield* piece(i, t, to, m, b, two));
+        }
+        if (part * half < 0.12) { if (before) stop(before); before = null; return true; }
+        if (sheet.corners + PIECE > limits.corners) { if (before) stop(before); return false; }
+        // Each piece has its own dice, so a piece looks the same whatever happened to the others.
+        roll = dice(seed + Math.round((i + from) * 1e4) * 7919);
+        const at = (t: number, m: Spot): End => ({ l: between(m, between(left[i - 1], left[i], t), part), r: between(m, between(right[i - 1], right[i], t), part), part }), s = at(from, a), e = at(to, b);
+        wall(s.r, e.r, high, seed); wall(e.l, s.l, high, seed);
+        top([s.l, s.r, e.r], high, seed); top([s.l, e.r, e.l], high, seed);
+        if (before?.part !== part) { if (before) stop(before); if (closed && i === 1 && !from) first = s; else start(s); }
+        before = e;
+        // A wide hedge is a few rows of posts, because people bump into round things.
+        const long = Math.hypot(b[0] - a[0], b[1] - a[1]), now = wide * part, rows = Math.ceil(now / 1.6), r = now / rows / 2;
+        for (let m = 0, n = Math.max(1, Math.ceil(long / r)); m < n; m++) for (let q = 0; q < rows; q++) stand(...between(between(s.l, e.l, (m + 0.5) / n), between(s.r, e.r, (m + 0.5) / n), (q + 0.5) / rows), r, high);
+        return true;
+      }
+      /** How much of its width a piece has room for, from 0 to 1. At a corner of the line, its sides reach out up to one and a half times as far. */
+      const fits = (i: number, from: number, to: number, a: Spot, b: Spot) => Math.max(0, Math.min(1, along(a, b) / half / (from && to < 1 ? 1 : Math.max(1, ...(from ? [] : [Math.hypot(left[i - 1][0] - a[0], left[i - 1][1] - a[1]) / half]), ...(to < 1 ? [] : [Math.hypot(left[i][0] - b[0], left[i][1] - b[1]) / half])))));
       for (let i = 1; i < line.length; i++) {
-        let along = 0;
-        for (const [from, to, k] of parts(line[i - 1], line[i], x, z, limits.reach)) {
-          if (sheet.corners + PIECE > limits.corners) { if (before) stop(before); return; }
-          if (from !== along && before) { stop(before); before = null; }
-          along = to;
-          // Each piece has its own dice, so a piece looks the same whatever happened to the others.
-          roll = dice(seed + (i * 997 + k) * 7919);
+        let last = 0;
+        for (const [from, to] of parts(line[i - 1], line[i], x, z, limits.reach)) {
+          if (from !== last && before) { stop(before); before = null; }
+          last = to;
           const a = between(line[i - 1], line[i], from), b = between(line[i - 1], line[i], to);
-          /** How much of one side there is room for, beside a street or a building. */
-          const room = (side: Spot[]) => { let most = 0; for (const f of [0.5, 1]) { if (!open(between(a, between(side[i - 1], side[i], from), f), between(b, between(side[i - 1], side[i], to), f))) break; most = f; } return most; };
-          const is = open(a, b), fl = is ? room(left) : 0, fr = is ? room(right) : 0;
-          if (fl + fr < 0.5) { if (before) stop(before); before = null; yield; continue; }
-          const at = (t: number, m: Spot): End => ({ l: between(m, between(left[i - 1], left[i], t), fl), r: between(m, between(right[i - 1], right[i], t), fr), room: `${fl} ${fr}` }), s = at(from, a), e = at(to, b);
-          wall(s.r, e.r, high, seed); wall(e.l, s.l, high, seed);
-          top([s.l, s.r, e.r], high, seed); top([s.l, e.r, e.l], high, seed);
-          if (before?.room !== s.room) { if (before) stop(before); if (closed && i === 1 && k === 0) first = s; else start(s); }
-          before = e;
-          // A wide hedge is a few rows of posts, because people bump into round things.
-          const long = Math.hypot(b[0] - a[0], b[1] - a[1]), now = (wide * (fl + fr)) / 2, rows = Math.ceil(now / 1.6), r = now / rows / 2;
-          for (let m = 0, n = Math.max(1, Math.ceil(long / r)); m < n; m++) for (let q = 0; q < rows; q++) stand(...between(between(s.l, e.l, (m + 0.5) / n), between(s.r, e.r, (m + 0.5) / n), (q + 0.5) / rows), r, high);
-          yield;
+          if (!(yield* piece(i, from, to, a, b, fits(i, from, to, a, b)))) return;
         }
         // The line went on out of reach.
-        if (along < 1 && before) { stop(before); before = null; }
+        if (last < 1 && before) { stop(before); before = null; }
+        yield;
       }
       // Where a closed line meets its own start, there is no end to see, unless there was room for more on one side than on the other.
-      if (first?.room !== before?.room) { if (first) start(first); if (before) stop(before); }
+      const [begin, end] = [first, before] as (End | null)[];
+      if (begin?.part !== end?.part) { if (begin) start(begin); if (end) stop(end); }
     } else {
       const bed = p.kind === "bed", colors = bed ? FLOWERS[seed % FLOWERS.length] : undefined;
       // The sides come first, so there is always room for what stops people.
+      /** One side, or the parts of it that have room. */
+      function* side(a: Spot, b: Spot, salt: number): Generator<void, boolean> {
+        yield;
+        const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        if (along(a, b) <= 0) { if (long < 0.6) return true; const m = between(a, b, 0.5); return (yield* side(a, m, salt * 2)) && (yield* side(m, b, salt * 2 + 1)); }
+        if (sheet.corners + PIECE > limits.corners) return false;
+        roll = dice(seed + salt * 7919);
+        wall(b, a, high, seed);
+        for (let q = 0, m = Math.ceil(long / 0.35); q < m; q++) { const [px, pz] = between(a, b, (q + 0.5) / m); stand(px + ((b[1] - a[1]) / long) * 0.3, pz - ((b[0] - a[0]) / long) * 0.3, 0.3, high); }
+        return true;
+      }
       if (!bed) for (let i = 0; i < line.length; i++) {
         const from = line[i], to = line[(i + 1) % line.length];
-        for (const [s, e, k] of parts(from, to, x, z, limits.reach)) {
-          if (sheet.corners + PIECE > limits.corners) return;
-          const a = between(from, to, s), b = between(from, to, e), long = Math.hypot(b[0] - a[0], b[1] - a[1]);
-          roll = dice(seed + (i * 997 + k) * 7919 + 1);
-          if (open(a, b)) {
-            wall(b, a, high, seed);
-            for (let q = 0, m = Math.ceil(long / 0.35); q < m; q++) { const [px, pz] = between(a, b, (q + 0.5) / m); stand(px + ((b[1] - a[1]) / long) * 0.3, pz - ((b[0] - a[0]) / long) * 0.3, 0.3, high); }
-          }
-          yield;
-        }
+        for (const [s, e, k] of parts(from, to, x, z, limits.reach)) if (!(yield* side(between(from, to, s), between(from, to, e), i * 997 + k + 1))) return;
       }
-      for (const t of fill(line, x, z, limits.reach)) {
-        for (const [c, whole] of clear(t, free)) {
+      for (const next of fill(line, x, z, limits.reach, room)) {
+        if (next) {
           if (sheet.corners + PIECE > limits.corners) return;
-          const [mx, mz] = middle(c);
+          const { t, edge } = next, [mx, mz] = middle(t);
           roll = dice(seed + Math.abs(Math.round(mx * 16) * 7919 + Math.round(mz * 16) * 104729));
-          top(c, bed ? 0 : high, seed, colors);
+          top(t, bed ? 0 : high, seed, colors);
           // Beside a street or a building, the planting ends where there is no more room.
-          if (!whole && !bed) { const o = turned(c) > 0 ? [c[2], c[1], c[0]] : c; for (let i = 0; i < 3; i++) wall(o[(i + 1) % 3], o[i], high, seed); stand(mx, mz, longest(c) / 5, high); }
-          yield;
+          if (edge && !bed) { const o = turned(t) > 0 ? [t[2], t[1], t[0]] : t; for (let i = 0; i < 3; i++) wall(o[(i + 1) % 3], o[i], high, seed); stand(mx, mz, longest(t) / 5, high); }
         }
+        yield;
       }
     }
   }
+}
+
+/** Measures how far a spot is from the nearest street or wall. */
+export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "ground" | "floor" | "push" | "near">): Room {
+  // Streets and buildings are found once for each square of 8 meters, from far enough for the widest street to reach it.
+  let square = "", streets: Piece[] = [], solids: Solid[] = [];
+  return (x, z) => {
+    const i = Math.floor(x / 8), j = Math.floor(z / 8);
+    if (square !== `${i},${j}`) {
+      square = `${i},${j}`;
+      const mx = i * 8 + 4, mz = j * 8 + 4, far = MOST + 6;
+      streets = [...roads.near(mx, mz, 45)].filter((p) => roads.away(p, mx, mz) < p.width / 2 + far);
+      solids = world.near(mx, mz, far).filter(({ box: b }) => Math.hypot(Math.max(b.min.x - mx, 0, mx - b.max.x), Math.max(b.min.z - mz, 0, mz - b.max.z)) < far);
+    }
+    let least = MOST;
+    for (const p of streets) least = Math.min(least, roads.away(p, x, z) - p.width / 2);
+    const y = world.ground(x, z);
+    for (const s of solids) {
+      // The outline of a 3D model also covers its courtyards, so only `push` below knows where its walls are.
+      if (s.rough || s.low > y + 1 || s.high < y + 0.6) continue;
+      let near = Infinity, inside = false;
+      for (let k = 0, l = s.ring.length - 1; k < s.ring.length; l = k++) {
+        const ax = s.ring[l].x, az = -s.ring[l].y, bx = s.ring[k].x, bz = -s.ring[k].y, dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+        near = Math.min(near, Math.hypot(ax + dx * t - x, az + dz * t - z));
+        if (az > z !== bz > z && x < (dx * (z - az)) / (bz - az) + ax) inside = !inside;
+      }
+      least = Math.min(least, inside ? -near : near);
+    }
+    return least > 0 && (world.floor(x, y + 0.5, z) >= y + 0.45 || world.push({ x, y, z }, 0.05, 1)) ? 0 : least;
+  };
 }
 
 const lit = /* glsl */ `
@@ -336,17 +381,7 @@ export function gardenOf(scene: THREE.Scene, roads: Roads, world: World, uniform
   const body = new THREE.ShaderMaterial({ vertexShader: bodyVertex, fragmentShader: bodyFragment, side: THREE.DoubleSide, uniforms: { ...uniforms, uLeafy: leafy, uLeaves: picture, uPictured: pictured } });
   // Only the first shadow on a spot is drawn, so two never add up to a darker one.
   const shade = new THREE.ShaderMaterial({ vertexShader: castVertex, fragmentShader: castFragment, side: THREE.DoubleSide, transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, uniforms });
-  // Streets are found once for each square of 8 meters, from far enough for the widest one to reach it.
-  let square = "", streets: Piece[] = [];
-  const free: Free = (x, z, r = 0) => {
-    const i = Math.floor(x / 8), j = Math.floor(z / 8);
-    if (square !== `${i},${j}`) { square = `${i},${j}`; const mx = i * 8 + 4, mz = j * 8 + 4; streets = [...roads.near(mx, mz, 45)].filter((p) => roads.away(p, mx, mz) < p.width / 2 + 6 + 8); }
-    if (streets.some((p) => roads.away(p, x, z) < p.width / 2 + r)) return false;
-    // `push` only knows the walls within 2 meters, so a larger piece counts as blocked when any building is near. It is then cut into smaller ones.
-    if (r > 1.9 && world.near(x, z, r).length) return false;
-    const y = world.ground(x, z);
-    return world.floor(x, y + 0.5, z) < y + 0.45 && !world.push({ x, y, z }, Math.max(0.05, r), 1);
-  };
+  const room = roomOf(roads, world);
   let gone = false, cx = Infinity, cz = Infinity, walls: unknown, steps: ReturnType<typeof planting> | null = null, shown = 0;
   const make = () => {
     const sheet = sheetOf(limits), card = new THREE.InstancedBufferGeometry(), hull = new THREE.BufferGeometry(), dark = new THREE.BufferGeometry();
@@ -373,7 +408,7 @@ export function gardenOf(scene: THREE.Scene, roads: Roads, world: World, uniform
         if (!steps) {
           cx = x; cz = z; walls = contact;
           if (!pages) { if (!plants.some((p) => awayFrom(p, x, z) < limits.reach)) return; pages = [make(), make()]; }
-          steps = planting(plants, x, z, pages[1 - shown].sheet, limits, world.ground, free);
+          steps = planting(plants, x, z, pages[1 - shown].sheet, limits, world.ground, room);
         }
       }
       if (!steps || !pages) return;
