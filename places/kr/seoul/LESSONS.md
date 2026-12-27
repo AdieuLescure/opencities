@@ -37,7 +37,7 @@ the scene.json that `npm run new` made, and to change the cut pass it with
 same files every time.
 
 - From OpenStreetMap: the lines of the walls, water, paths, stairs, fountain basin, stepping stones and crossings.
-- Estimated: every height (the water is 5 m below the street), where the wall steps back, the shore, the planting, the willows, the 94 street trees, the bridge beams and piers, the cascade and the exact place of the lanes. Lanes beside the stream moved away from the wall so that no car drives over its edge.
+- Estimated: every height (the water is 5 m below the street), where the wall steps back, the shore, the planting, the willows, the 94 street trees, the bridge beams and piers, the cascade and the exact place of the lanes. Lanes beside the stream moved away from the wall so that no car drives over its edge. Keep them 9 m wide where there is room, because the viewer puts no traffic on narrower streets. The north street between Gwanggyo and Samilgyo has no room, so it has none.
 - Phones hold 140,000 triangles of close-up shapes at once, for everything nearby. The third script stops if a landmark would lose its close-up within 500 m, so thin the planting before adding more.
 - People bump into the light shape, not the detailed one. Its barriers are 1.9 m high and reach 0.7 m behind the wall, because anyone on a deck can step up 1.6 m. Its cascade starts below the street for the same reason: a flat lip there is a foothold around the railing.
 - The map draws its own thin rail beside a footbridge in pieces of up to 3.5 m. A piece that ends past the stream's railing becomes a step over it, so the deck's length is chosen to stop short.

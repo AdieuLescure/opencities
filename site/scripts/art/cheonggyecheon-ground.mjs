@@ -124,9 +124,10 @@ const roads = original.roads.map(([width, ...flat], i) => {
 });
 // Keep the same width along a road. Where there is little space between buildings and
 // the granite, the available strip sets a tighter limit than the map's estimated width.
+// The viewer drives cars only along streets of at least BUSY meters.
 for (const r of roads) {
   if (r.bridge || !r.line.some(({ q }) => beside(q))) continue;
-  r.width = min(8, r.width);
+  r.width = min(BUSY, r.width);
   for (let i = 1; i < r.line.length; i++) {
     const a = r.line[i - 1].p, b = r.line[i].p, n = ceil(distance(a, b) / 2);
     for (let j = 0; j <= n; j++) {
