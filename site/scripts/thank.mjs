@@ -29,14 +29,15 @@ export function thanksOf({ user, number, places }) {
   return [`${hello} Your work is part of OpenCities now: ${SITE}`, share, ...end].join("\n\n");
 }
 
-/** What a merge brought to each place. */
-async function placesOf(commit, cwd) {
+/** What a merge brought to each place. Only the files that the pull request itself changed count, because a merge can bring in other people's work too. */
+async function placesOf(commit, cwd, head) {
   const { fullName } = await import("../src/lib/brand.ts"), out = new Map();
   const read = async (f) => { const r = await run("git", ["show", `${commit}:${f}`], { cwd }); try { return r.ok ? JSON.parse(r.said) : null; } catch { return null; } };
+  const own = new Set((await must("git", ["diff", "--no-renames", "--name-only", "-z", `${commit}^1...${head}`], { cwd })).split("\0"));
   const parts = (await must("git", ["diff", "--no-renames", "--name-status", "-z", `${commit}^1`, commit], { cwd })).split("\0");
   for (let i = 0; i + 1 < parts.length; i += 2) {
     const [, id, rest] = /^places\/([^/]+\/[^/]+)\/(.+)$/.exec(parts[i + 1]) ?? [];
-    if (!id || parts[i] === "D") continue;
+    if (!id || parts[i] === "D" || !own.has(parts[i + 1])) continue;
     if (!out.has(id)) { const p = await read(`places/${id}/place.json`); out.set(id, p && { slug: id.split("/")[1], name: p.name, full: fullName({ ...p, id }), added: false, landmarks: (p.landmarks ?? []).map((l) => l.name), works: [] }); }
     const place = out.get(id);
     if (!place) continue;
@@ -48,25 +49,25 @@ async function placesOf(commit, cwd) {
   }
   return [...out.values()].filter(Boolean);
 }
-export const wordsFor = async (user, number, commit, cwd) => thanksOf({ user, number, places: await placesOf(commit, cwd) });
+export const wordsFor = async (user, number, commit, cwd, head) => thanksOf({ user, number, places: await placesOf(commit, cwd, head) });
 
 /** Whether somebody already sent this person their certificate, or these same words. */
 export const thanked = (comments, user, number, words) => comments.some((c) => c.body.trim() === words || (c.author?.login !== user && new RegExp(`${certificateOf(user, number)}(?!\\d)`, "i").test(c.body)));
 
-/** Posts a comment, unless it is there already. `own` is a text that somebody wrote for this pull request, instead of the usual words. */
-export async function thank({ number, user, commit, cwd, own }) {
-  const me = await must("gh", ["api", "user", "--jq", ".login"], { cwd });
+/** Posts a comment, unless it is there already. `head` is the pull request's newest commit, `own` is a text that somebody wrote for it instead of the usual words, and `me` is who posts. */
+export async function thank({ number, user, commit, head, cwd, own, me }) {
+  me ??= await must("gh", ["api", "user", "--jq", ".login"], { cwd });
   if (me === user && !own) return "✓ your own pull request, so nobody to thank";
-  const words = own ?? (await wordsFor(user, number, commit, cwd)), { comments } = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
+  const words = own ?? (await wordsFor(user, number, commit, cwd, head)), { comments } = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
   if (own ? comments.some((c) => c.author?.login === me && c.body.trim() === own) : thanked(comments, user, number, words)) return "✓ already thanked";
   return `✓ thanked: ${await must("gh", ["pr", "comment", number, "-R", REPO, "--body", words], { cwd })}`;
 }
 
-/** Waits for the certificate, which works once the site knows about the merge. */
-async function certified(user, number) {
-  for (const end = Date.now() + 8 * 60_000; ;) {
+/** Waits for the certificate, which works once the site knows about the merge. With 0 minutes it looks once. */
+export async function certified(user, number, minutes = 8) {
+  for (const end = Date.now() + minutes * 60_000; ;) {
     const ok = await fetch(`${SITE}/${certificateOf(user, number)}`, { signal: AbortSignal.timeout(20_000), headers: { "cache-control": "no-cache" } }).then(async (r) => r.ok && (await r.text()).includes(user), () => false);
-    if (ok || Date.now() > end) return ok;
+    if (ok || Date.now() >= end) return ok;
     await new Promise((r) => setTimeout(r, 6000));
   }
 }
@@ -82,9 +83,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     await must("git", ["fetch", "-q", "origin", "main", `pull/${number}/head`], { cwd });
     const commit = (await mergeOf(pr.headRefOid, "origin/main", cwd)) ?? pr.mergeCommit?.oid;
     if (!commit) throw new Error("GitHub doesn't name the merge yet");
-    if (values.show) { console.log(`#${number}\n${await wordsFor(user, number, commit, cwd)}\n`); continue; }
+    if (values.show) { console.log(`#${number}\n${await wordsFor(user, number, commit, cwd, pr.headRefOid)}\n`); continue; }
     if (!(await certified(user, number))) throw new Error(`the certificate doesn't work yet: ${SITE}/${certificateOf(user, number)}`);
-    console.log(`#${number} ${await thank({ number, user, commit, cwd })}`);
+    console.log(`#${number} ${await thank({ number, user, commit, head: pr.headRefOid, cwd })}`);
   } catch (e) { failed = true; console.error(`#${number} not thanked: ${e.message}`); }
   if (failed) process.exit(1);
 }

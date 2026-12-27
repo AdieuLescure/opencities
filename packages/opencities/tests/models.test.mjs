@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { groundFrom, knownBridges } from "../src/builder/bridges.mjs";
 import { project, simplify } from "../src/builder/geo.mjs";
-import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver } from "../src/builder/models.mjs";
+import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, overModels, placeModel, replacedBy, roadsOver } from "../src/builder/models.mjs";
 import { layOut, levels } from "../src/builder/roads.mjs";
 import { buildScene } from "../src/builder/scene.mjs";
 import { clipLine } from "../src/builder/shapes.mjs";
@@ -158,6 +158,15 @@ test("sections drawn from Google's pictures are left out, with the rest of that 
   }
 });
 
+test("a path that stands for a bridge closed to cars follows the line of its model, and still starts on the street", () => {
+  const road = { height: 9, width: 8, ends: [at(-50, 0), at(50, 0)], along: [[...at(-50, 0), 6], [...at(0, 20), 9], [...at(50, 0), 6]] }, path = (points, tags) => ({ type: "way", tags: { highway: "pedestrian", bridge: "yes", ...tags }, geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
+  const ways = [path([[62, 2], [0, 24], [-62, 2]], { loose: true }), path([[62, 2], [-62, 2]], {}), path([[62, 40], [-62, 40]], { loose: true })];
+  const [over, street, other] = overModels(ways, [{ road }, {}], p), east = over.geometry.map((q) => Math.round(p.to(q)[0] / 2));
+  assert.deepEqual(east, [62, 50, 0, -50, -62]);
+  assert.equal(over.tags.across, 8);
+  assert.ok(street === ways[1] && other === ways[2], "streets and other bridges stay as the map has them");
+});
+
 test("a bridge's measured heights carry the map's road, and its own piers replace the map's posts", () => {
   const road = { height: 20, width: 20, ends: [at(-150, 0), at(150, 0)], along: [[...at(-250, 0), 12], [...at(-150, 0), 18], [...at(0, 0), 20], [...at(150, 0), 18], [...at(250, 0), 12]] }, models = [{ road }];
   // Without measured heights nothing changes, so no other bridge is touched.
@@ -175,6 +184,10 @@ test("a bridge's measured heights carry the map's road, and its own piers replac
   const lay = (more) => layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, ...more }).posts.map(([x]) => Math.abs(x / 2));
   assert.ok(lay({}).some((x) => x < 150));
   assert.ok(lay({ held }).length > 0 && lay({ held }).every((x) => x >= 149));
+  // With houses along the road, it reaches under them, but only on the bridge that says so.
+  const widest = (more) => Math.max(...layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, held: heldBy([{ road: { ...road, along: [[...at(-260, 0), 12], ...road.along.slice(1, -1), [...at(260, 0), 12]], ends: [at(-255, 0), at(255, 0)], ...more } }], p) }).decks.map(([w]) => w));
+  assert.equal(widest({ across: 27 }), 27);
+  assert.ok(widest({}) < 20);
 });
 
 test("trees that fill a park evenly stay off a model's low terrace", () => {
@@ -184,6 +197,19 @@ test("trees that fill a park evenly stay off a model's low terrace", () => {
   const near = (models) => { const { trees } = buildScene({ center, reach: 1000, kind: "city", map: { buildings: [], parts: [], ground: [wood] }, models }), t = new Int16Array(trees.buffer.slice(trees.byteOffset, trees.byteOffset + trees.length)); let n = 0; for (let i = 0; i < t.length; i += 3) if (Math.abs(t[i]) < 70 && Math.abs(t[i + 1]) < 70) n++; return n; };
   assert.ok(near([]) > 5);
   assert.equal(near([terrace]), 0);
+});
+
+test("a partial road survey keeps the estimated bridge approaches", () => {
+  const way = (id, y) => ({ id, tags: { highway: "motorway", bridge: "yes" }, nodes: [`west-${id}`, `east-${id}`], geometry: [{ lon: -400, lat: y }, { lon: 400, lat: y }] });
+  const ways = [way(1, 0), way(2, 70)], to = (q) => [q.lon, q.lat];
+  const before = levels(ways, { to });
+  const after = levels(ways, { to, surveyed: (id, east) => id === 1 && Math.abs(east) < 70 ? 12 : undefined });
+  for (const line of after.lines) for (const point of line.path) {
+    const east = Math.abs(after.V[point].x);
+    if (line.id === 1 && east < 70) assert.equal(after.h[point], 12);
+    if (line.id === 2 || east > 250) assert.equal(after.h[point], before.h[point]);
+  }
+  assert.ok(after.h.some((height, index) => after.V[index].y === 0 && after.V[index].x > 250 && height > 0));
 });
 
 test("a court is paving, which counts only when asked for", async () => {
