@@ -91,6 +91,6 @@ const save = (id, name, d, { height, ...more }) => writeFileSync(new URL(`${id}.
   const d = draw([13.9528513, 99.605573], 0), GRAY = "#5f6468", CREAM = "#d8cbb8", o = { off: 0.5, v: -0.5 };
   d.ring(15.5, 0, 1.2, "#cfc8ba", o);
   for (let k = 0; k < 7; k++) d.ring(11 - k * 0.75, 1.2 + k * 4.5, 1.2 + (k + 1) * 4.5, CREAM, { ...o, roofColor: GRAY });
-  d.ring(6, 32.7, 38, GRAY, { ...o, roof: "pointed", roofHeight: 5.3 });
+  d.ring(6, 32.7, 38, GRAY, { ...o, roof: "pointed", roofHeight: 5.2 });
   save("w1177267189", "Pagoda of Wat Tham Khao Noi", d, { shapeSources: [osm(1177267189), photo("Wat Tham Suea,Kanchanaburi (62).jpg"), photo("Kanchanaburi - Wat Tham Suea วัดถ้ำเสือ กาญจนบุรี (2019) - IMG 01.jpg")], notes: "The height of about 38 m, the seven floors and the colors are estimated from photos, next to the pagoda of Wat Tham Suea. No page was found that says how old it is, so it is drawn as plain steps." });
 }
