@@ -178,8 +178,8 @@ function court(far, parts) {
   });
   // Bushes behind the edge of every entablature, seen from the street.
   if (!far) for (const [x, y] of D.columns) { if (x > -347 && y < 1061) continue; const into = [-385, 1075], d = hypot(into[0] - x, into[1] - y), p = [x + ((into[0] - x) / d) * 0.1, y + ((into[1] - y) / d) * 0.1]; for (const g of [-0.7, 0.7]) { const row = Z.main.length && abs(x + 415) < 40 && y < 1112 ? [0.55, -0.83] : [0.83, 0.56]; bush(m, [p[0] + row[0] * g, p[1] + row[1] * g], 13.95, between(0.65, 0.95), between(0.7, 1.15), pick(LEAF)); } }
-  // Flags over the bridge.
-  for (const u of far ? [] : [0.3, 0.42, 0.54, 0.66]) { const p = mix(Z.bridge[0], Z.bridge[2], u); rail(s, "metal #c9cdcf", [p[0], TOP, -p[1]], [p[0], TOP + 7, -p[1]], 0.09); for (const [c, q] of [["fabric #f1f1ee", 5.95], ["fabric #c8263a", 5.05]]) for (const back of [0, 1]) { const w = [[0, q], [1.5, q - 0.12], [1.5, q + 0.78], [0, q + 0.9]].map(([a, b]) => [p[0] + a * 0.85, TOP + b, -p[1] - a * 0.5]); s.quad(c, ...(back ? w.reverse() : w)); } }
+  // Flagpoles over the bridge, without flags.
+  for (const u of far ? [] : [0.3, 0.42, 0.54, 0.66]) { const p = mix(Z.bridge[0], Z.bridge[2], u); rail(s, "metal #c9cdcf", [p[0], TOP, -p[1]], [p[0], TOP + 7, -p[1]], 0.09); }
   if (!far) for (const p of [[-402, 1133.6], [-405.4, 1137], [-399.2, 1139.4]]) bodies.push({ name: "stone #6fa08c", part: parts.lady, spot: p, y: m.low(...p), facing: -0.6, size: 3.05 });
   return { m, bodies };
 }

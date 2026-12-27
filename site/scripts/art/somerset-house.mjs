@@ -437,7 +437,12 @@ export function somersetHouse(part) { const t = PARTS[part](); t.k.lower(ZERO); 
 export function clearCourt(folder) {
   const file = join(folder, "scene.json"), scene = JSON.parse(readFileSync(file, "utf8")), [ox, oy] = scene.models.find((m) => m.name === "somerset-house").near, a = (TURN * PI) / 180;
   const inside = (x, y) => { const e = x / 2 - ox / 10, n = y / 2 - oy / 10, u = e * cos(a) + n * sin(a), v = n * cos(a) - e * sin(a); return abs(u) < 30 && v > 10 && v < 85; };
-  scene.roads = scene.roads.filter(([, ...line]) => !line.every((_, i) => i % 2 || inside(line[i], line[i + 1])));
+  const stays = scene.roads.map(([, ...line]) => !line.every((_, i) => i % 2 || inside(line[i], line[i + 1])));
+  // One-way streets are listed by their place among the roads, which moves when a path before them goes.
+  let count = 0;
+  const now = stays.map((stay) => (stay ? count++ : -1));
+  if (scene.oneWay) scene.oneWay.roads = scene.oneWay.roads.map((i) => now[i]).filter((i) => i >= 0);
+  scene.roads = scene.roads.filter((_, i) => stays[i]);
   writeFileSync(file, JSON.stringify(scene));
 }
 

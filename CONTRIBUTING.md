@@ -9,6 +9,7 @@ The easiest way is to let your AI do the setup. Copy a prompt from [opencities.d
 They help you decide what to add, and help us decide what to merge. The most important comes first.
 
 1. **Openness.** Add nothing illegal and nothing private. Use only what everyone may use: your own work, or openly licensed sources with their credit. Never copy from Google, Apple or other closed maps. If you aren't sure about the rights, leave it out.
+   - **[Never show a country](AGENTS.md#name-places-without-a-country)** on the site: not its name, code, flag or border, only the city and its state or province.
 2. **Speed.** Every place stays within our [speed limits](README.md#keep-every-place-fast), also on a phone. It doesn't have to be as fast as possible.
 3. **True to the real place.** Show nothing that is obviously false, and never mislead on purpose. Small mistakes are fine, because anyone can correct them later.
 4. **Simplicity.** Adding more is fine, as long as it doesn't crowd the screen with buttons, labels or panels, or overwhelm people.
@@ -20,7 +21,7 @@ They help you decide what to add, and help us decide what to merge. The most imp
 2. **A person** looks at the result in 3D. Small mistakes don't hold it up, because anyone can fix them later.
 3. Once it is merged, it goes live on opencities.dev, and your GitHub username goes on the contributors page.
 
-**We review at most 5 pull requests per person per day,** so everyone gets a turn. You can open more, and the rest wait for the next day.
+**We review at most 5 city, 5 building and 1 app-level pull request per person per day,** so everyone gets a turn. You can open more, and the rest wait for the next day. App-level means that it changes the viewer, the site or other code that every city uses, also when it comes with a city.
 
 ## Good first contributions
 
