@@ -14,7 +14,11 @@ const { PI, cos, sin, abs, max, min, round } = Math;
 /** Drawn square to the river front: x runs along it toward the east, y toward the river. TURN is counterclockwise from true east. Heights are meters above 33.57 m, and the quay is at ZERO. */
 const AT = [48.8599, 2.3266], TURN = -25.1, ZERO = 0.35;
 
-const WALL = "ashlar #d9ccac", STONE = "stone #e1d6ba", SHADE = "stone #c9bb99", SLATE = "slate #4b5157", ZINC = "lead #a3abad", PALE = "metal #c3c9c8", ROOF = "lead #b1b7b8", PANES = "metal #71868a", GABLE = "glass #55666a", GLASS = "glass #39444a", TALL = "glass #66776f", IRON = "metal #59645a", CANOPY = "metal #8d9b8e", DOOR = "paint #6d3b2b", DIAL = "lamp #e9e6d6", FACE = "glass #59666b", DARK = "metal #25282a", BALCONY = "metal #33383a";
+const WALL = "ashlar #d9ccac", STONE = "stone #e1d6ba", SHADE = "stone #c9bb99", SLATE = "slate #4b5157", ZINC = "lead #a3abad", PALE = "metal #c3c9c8", ROOF = "lead #b1b7b8", PANES = "metal #71868a", GABLE = "lamp #4b5a5c", GLASS = "metal #434f55", LIT = "lamp #39444a", TALL = "lamp #55645e", IRON = "metal #59645a", CANOPY = "metal #8d9b8e", DOOR = "paint #6d3b2b", DIAL = "lamp #e9e6d6", FACE = "metal #59666b", DARK = "metal #25282a", BALCONY = "metal #33383a";
+
+/** Real glass on this map lights up after dark in squares that would cut these windows in two. So every window here is wholly lit or wholly dark, about one small one in three. */
+let count = 0;
+const choose = () => ((count++ * 0.618 * 7.3) % 1 < 0.34 ? LIT : GLASS);
 
 const line = (ax, ay, bx, by) => sides([[ax, ay], [bx, by]])[0];
 /** Fronts seen from outside, around a middle. To the right is west on the river front, and east on the Rue de Lille. */
@@ -39,7 +43,8 @@ export function orsay() {
   };
   const half = (r, n = 16) => Array.from({ length: n + 1 }, (_, i) => [r * cos((i / n) * PI), r * sin((i / n) * PI)]);
   /** Glass behind an opening with a frame, `bars` upright ones and `rows` across. */
-  const glazed = (f, bars, rows, frame = IRON, w = 0.07, pane = GLASS) => (h, e) => {
+  const glazed = (f, bars, rows, frame = IRON, w = 0.07, glass) => (h, e) => {
+    const pane = glass ?? choose();
     const r = (h.u1 - h.u0) / 2, c = (h.u0 + h.u1) / 2, top = h.arch ? h.y1 - r : h.y1, high = (u) => (h.arch ? top + Math.sqrt(max(0, r * r - (u - c) ** 2)) : top);
     k.pane(pane, f, h.u0, h.u1, h.y0, top, e);
     if (h.arch) k.slab(pane, f, half(r).map(([a, b]) => [c + a, top + b]), e - 0.05, e);
@@ -47,7 +52,7 @@ export function orsay() {
     for (let i = 1; i <= rows; i++) { const y = h.y0 + ((h.y1 - h.y0) * i) / (rows + 1), wide = y > top ? Math.sqrt(max(0, r * r - (y - top) ** 2)) : r; k.pane(frame, f, c - wide, c + wide, y - w / 2, y + w / 2, e + 0.05); }
     for (const u of [h.u0 + w / 2, h.u1 - w / 2]) k.pane(frame, f, u - w / 2, u + w / 2, h.y0, top, e + 0.05);
   };
-  const hole = (f, u, w, y0, y1, o = {}) => ({ u0: u - w / 2, u1: u + w / 2, y0, y1, deep: 0.35, side: STONE, fill: glazed(f, o.bars ?? 1, o.rows ?? 1, o.frame ?? DARK), ...o });
+  const hole = (f, u, w, y0, y1, o = {}) => ({ u0: u - w / 2, u1: u + w / 2, y0, y1, deep: 0.35, side: STONE, fill: glazed(f, o.bars ?? 1, o.rows ?? 1, o.frame ?? DARK, 0.07, o.arch ? TALL : undefined), ...o });
   /** The cornice that crosses a front, with small blocks under it. */
   const cornice = (f, u0, u1, y, d, big = 1) => {
     k.mould(STONE, f, u0, u1, [[d, y], [d + 0.15 * big, y + 0.1 * big], [d + 0.2 * big, y + 0.35 * big], [d + 0.7 * big, y + 0.45 * big], [d + 0.8 * big, y + 0.8 * big], [d, y + 0.9 * big]]);
@@ -124,7 +129,7 @@ export function orsay() {
   // ---- The two clock pavilions.
   for (const c of [EAST, WEST]) {
     const f = north(c, FRONT);
-    k.wall(WALL, f, -3.9, 3.9, 0, 14.2, 0, [{ u0: -2.1, u1: 2.1, y0: 0, y1: 6.4, deep: 0.8, side: STONE, fill: glazed(f, 5, 4, DOOR, 0.16) }, { u0: -2.1, u1: 2.1, y0: 8.7, y1: 12, arch: true, deep: 0.8, side: STONE, fill: glazed(f, 5, 3, DOOR, 0.12) }]);
+    k.wall(WALL, f, -3.9, 3.9, 0, 14.2, 0, [{ u0: -2.1, u1: 2.1, y0: 0, y1: 6.4, deep: 0.8, side: STONE, fill: glazed(f, 5, 4, DOOR, 0.16, GLASS) }, { u0: -2.1, u1: 2.1, y0: 8.7, y1: 12, arch: true, deep: 0.8, side: STONE, fill: glazed(f, 5, 3, DOOR, 0.12, TALL) }]);
     voussoirs(f, 0, 9.9, 2.9, 3.85, 0, 15); k.block(STONE, f, -2.6, 2.6, 6.5, 7.1, 0, 0.35); k.block(STONE, f, -2.3, 2.3, 7.75, 8, 0, 0.4); rail(f, -2.2, 2.2, 7.9, 0.3); lump(STONE, f, 0, 6.7, 0.3, 0.6, 0.5); mask(f, 0, 14.4, 0.1);
     k.pane(STONE, f, -3.9, 3.9, 14, 15.5, 0.06); const [l, r] = c === EAST ? ["AGEN", "ALBI"] : ["BLOIS", "TOURS"]; write(SHADE, f, l, -2.5, 14.75, 0.5, 0.1); write(SHADE, f, r, 2.5, 14.75, 0.5, 0.1); cornice(f, -3.9, 3.9, 15.4, 0.06);
     for (const e of [-1, 1]) {
@@ -232,7 +237,7 @@ export function orsay() {
   for (const [x0, x1, y0, y1, z] of [[-76.5, -70, 26.5, 33.2, 27.8], [-66.5, -61.5, 15.5, 30, 28.3]]) s.skin(PANES, [lift(box(x0, x1, y0, y1), 25), lift(box(x0, x1, y0, y1), z)]);
   const cut = (x, d, z) => Z(x, street(x) + d, z);
   slope(SLATE, cut(-88, 0.9, 22.2), cut(85, 0.9, 22.2), cut(85, 2.4, 24.9), cut(-86.2, 2.4, 24.9)); slope(ROOF, cut(-86.2, 2.4, 24.9), cut(85, 2.4, 24.9), Z(85, -27.6, 26.5), Z(-76, -27.6, 26.7)); slope(ROOF, Z(-76, -27.6, 26.7), Z(85, -27.6, 26.5), Z(85, -26.4, 25), Z(-76, -26.4, 25));
-  for (const f of [east(-74.4, -6.6), west(-58.2, -6.6)]) { k.pane(WALL, f, -15.4, 15.4, 9.8, 25.4, 0); for (const u of spread(-14, 14, 6)) for (const y of [12, 16.4, 20.6]) k.pane(GLASS, f, u - 0.7, u + 0.7, y, y + 2.4, 0.05); } k.pane(WALL, south(-66.5, 8.4), -8.2, 8.2, 9.8, 25.6, 0); k.pane(WALL, north(-66.5, -21.6), -8.2, 8.2, 9.8, 23.4, 0); k.pane(WALL, north(-66.5, -26.4), -9, 9, 23.2, 25.6, 0); slope(ROOF, Z(-75, -22, 10.3), Z(-58, -22, 10.3), Z(-58, 9, 10.3), Z(-75, 9, 10.3)); slope(ROOF, Z(-75, -27, 23.3), Z(-58, -27, 23.3), Z(-58, -21.6, 23.3), Z(-75, -21.6, 23.3));
+  for (const f of [east(-74.4, -6.6), west(-58.2, -6.6)]) { k.pane(WALL, f, -15.4, 15.4, 9.8, 25.4, 0); for (const u of spread(-14, 14, 6)) for (const y of [12, 16.4, 20.6]) k.pane(choose(), f, u - 0.7, u + 0.7, y, y + 2.4, 0.05); } k.pane(WALL, south(-66.5, 8.4), -8.2, 8.2, 9.8, 25.6, 0); k.pane(WALL, north(-66.5, -21.6), -8.2, 8.2, 9.8, 23.4, 0); k.pane(WALL, north(-66.5, -26.4), -9, 9, 23.2, 25.6, 0); slope(ROOF, Z(-75, -22, 10.3), Z(-58, -22, 10.3), Z(-58, 9, 10.3), Z(-75, 9, 10.3)); slope(ROOF, Z(-75, -27, 23.3), Z(-58, -27, 23.3), Z(-58, -21.6, 23.3), Z(-75, -21.6, 23.3));
   // The east end, which the neighbors mostly hide.
   { const f = east(85, 0); k.pane(WALL, f, -34.9, 38.9, 0, 20.4, 0); k.pane(WALL, f, -34.9, -26.4, 20.4, 25, 0); k.slab(WALL, f, [[-33.9, 22], [-26.4, 22], [-26.4, 25], [-27.6, 26.5], [-32.6, 24.9]], -0.4, 0.02); roofPlane(ROOF, 82, 85, [15, 20.4], [-27, 20.4]); }
   // The entrance hall on the square is recent, so it is only a plain glass block under a flat roof.
