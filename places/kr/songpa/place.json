@@ -1,0 +1,68 @@
+{
+  "id": "kr/songpa",
+  "name": "Songpa",
+  "region": null,
+  "country": "South Korea",
+  "names": {
+    "zh": {
+      "name": "松坡区",
+      "region": null
+    },
+    "ja": {
+      "name": "松坡区",
+      "region": null
+    },
+    "ko": {
+      "name": "송파구",
+      "region": null
+    }
+  },
+  "kind": "city",
+  "center": [
+    37.5155,
+    127.1105
+  ],
+  "reach": 2600,
+  "population": 661515,
+  "populationSource": "https://www.wikidata.org/wiki/Q50415",
+  "qualifies": "Songpa has about 661,515 people.",
+  "osm": "relation/2419954",
+  "wikidata": "Q50415",
+  "style": "city",
+  "maintainers": [],
+  "photos": null,
+  "counts": {
+    "mapped": 7224,
+    "drawn": 7224,
+    "recorded": 1764,
+    "floors": 949,
+    "guessed": 4511,
+    "sections": 110,
+    "bridges": 255,
+    "trees": 10125,
+    "mappedTrees": 33
+  },
+  "relief": 40,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://zenodo.org/records/18887460",
+      "used": "Ground heights"
+    }
+  ]
+}
