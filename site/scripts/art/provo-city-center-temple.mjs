@@ -1,6 +1,6 @@
 // The Provo City Center Temple: the brick walls of the old Provo Tabernacle, with four steep gables, eight-sided corner towers, art glass, and a white lantern under a slate spire.
 // The plan follows OpenStreetMap. The public laser scan of 2013 caught the finished brick shell, and gave the slope of the roofs and how far the towers stand above the eaves.
-// The other heights were measured in two openly licensed photos on Wikimedia Commons, after solving where each camera stood, and scaled to the published height of 150 feet with a statue of 13 feet.
+// The other heights were measured in two openly licensed photos on Wikimedia Commons, after solving where each camera stood, and scaled to the published height of 150 feet with a statue of 13 feet. The statue itself is left out.
 //   node site/scripts/art/provo-city-center-temple.mjs OUT.glb
 import { archOf, gon, kit, rect } from "./temple-kit.mjs";
 
@@ -190,8 +190,8 @@ function post([x, y], z, high) { k.lathe(IRON, x, y, [[0.17, z], [0.17, z + 0.12
   const o8 = oct(0, 0, L); k.molding(WHITE, o8, [[0, z3 - 0.36], [0.16, z3 - 0.3], [0.16, z3 - 0.16], [0.1, z3 - 0.12], [0.1, z3 + 0.4], [0.26, z3 + 0.5], [0.34, z3 + 0.68], [0.6, z3 + 0.84], [0.68, z3 + 1.02]]); k.molding(EDGE, o8, [[0.66, z3 + 1], [0.78, z3 + 1.02], [0.78, z3 + 1.12], [0.66, z3 + 1.14]]);
   const f0 = z3 + 1.1, tip = 41.5, R = L + 0.76, cap = [[1, 0], [0.87, 0.028], [0.75, 0.066], [0.645, 0.112], [0.555, 0.17], [0.48, 0.245], [0.405, 0.345], [0.325, 0.47], [0.235, 0.62], [0.14, 0.79], [0.05, 0.96], [0.04, 1]].map(([q, t]) => [R * q, f0 + (tip - f0) * t]);
   k.skin(SLATE, cap.map(([q, z]) => [oct(0, 0, q), z])); for (let i = 0; i < 8; i++) { for (let j = 0; j + 1 < cap.length; j++) k.bar(EDGE, [...oct(0, 0, cap[j][0])[i], cap[j][1] + 0.02], [...oct(0, 0, cap[j + 1][0])[i], cap[j + 1][1] + 0.02], 0.07); }
-  // The base of the statue is a round gold molding instead of a ball.
-  k.lathe(EDGE, 0, 0, [[0.2, tip - 0.35], [0.24, tip - 0.1], [0.22, tip]], 14); k.lathe(GOLD, 0, 0, [[0.2, tip - 0.06], [0.36, tip + 0.02], [0.46, tip + 0.16], [0.5, tip + 0.3], [0.44, tip + 0.42], [0.3, tip + 0.5], [0.24, tip + 0.62], [0.01, tip + 0.64]], 22); k.angel(0, 0, tip - 0.08, 4.28, 0, { gold: GOLD, ball: false });
+  // The spire ends in a plain round gold cap. The statue above it is left out on purpose, because a sculpture has its own protection.
+  k.lathe(EDGE, 0, 0, [[0.2, tip - 0.35], [0.24, tip - 0.1], [0.22, tip]], 14); k.lathe(GOLD, 0, 0, [[0.2, tip - 0.06], [0.36, tip + 0.02], [0.46, tip + 0.16], [0.5, tip + 0.3], [0.44, tip + 0.42], [0.3, tip + 0.5], [0.24, tip + 0.62], [0.01, tip + 0.64]], 22);
 }
 // Its floor lies above the gardens, up seven steps. The grounds have the same number.
 for (const p of k.s.sets.values()) for (let i = 1; i < p.length; i += 3) p[i] += 1.15;
