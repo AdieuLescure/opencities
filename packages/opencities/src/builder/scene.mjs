@@ -19,7 +19,7 @@ import { layOut, levels, ROADS } from "./roads.mjs";
 import { BEACHES, sandIn } from "./sand.mjs";
 import { heightOf, isRuin, number, ROOFS, rowOf, solemn, STONE, underside } from "./sections.mjs";
 import { cut, slits, piecesOf, roofRow, sharedWalls } from "./mansard.mjs";
-import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver } from "./models.mjs";
+import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver, toMiddle } from "./models.mjs";
 import { clip, clipLine, join, landFrom } from "./shapes.mjs";
 import { asAccess } from "./ways.mjs";
 
@@ -468,6 +468,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Every road's height, worked out from what it crosses.
   const up = groundFrom(hills);
   const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(drivable, { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, told: heightsAlong(models, p) });
+  toMiddle(solved.V, models, p);
   const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(models, p) });
   // Paths come first in the list.
   oneWay.roads = oneWay.roads.map((i) => i + roads.length);

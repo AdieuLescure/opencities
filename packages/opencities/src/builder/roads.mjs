@@ -207,10 +207,10 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
     // Where two raised roads cross, the higher answer belongs to the upper one, whatever was worked out so far.
     const expect = (v) => (upper.has(v) === lower.has(v) ? h[v] : upper.has(v) ? 1e4 : -1e4);
     for (const l of lines) if (l.bridge) {
-      const found = l.path.map((v) => told?.(V[v].x, V[v].y) ?? (h[v] > V[v].g + 0.3 ? seen?.(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
+      const model = l.path.map((v) => told?.(V[v].x, V[v].y)), found = l.path.map((v, i) => model[i] ?? (h[v] > V[v].g + 0.3 ? seen?.(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
       if (known.length < 2 || known.length < asked * 0.4) continue;
-      // A sign or a lamp over the road stands out from what is around it.
-      const even = found.map((up, i) => { const near = found.slice(Math.max(0, i - 2), i + 3).filter((v) => v != null).sort((a, b) => a - b); return up != null && near.length > 1 ? Math.min(up, near[near.length >> 1]) : up; });
+      // A sign or a lamp over the road stands out from what is around it. A model's own heights are kept as they are.
+      const even = found.map((up, i) => { const near = found.slice(Math.max(0, i - 2), i + 3).filter((v) => v != null).sort((a, b) => a - b); return up != null && model[i] == null && near.length > 1 ? Math.min(up, near[near.length >> 1]) : up; });
       const far = [0];
       for (let i = 1; i < l.path.length; i++) far.push(far[i - 1] + Math.hypot(V[l.path[i]].x - V[l.path[i - 1]].x, V[l.path[i]].y - V[l.path[i - 1]].y));
       l.path.forEach((v, i) => {
@@ -312,7 +312,9 @@ export function layOut({ V, h, lines, flat, here }, { wet, h: edge, clip, simpli
       if (!l.bridge) banks.push(decks.length);
       if (l.surfaceKind) deckPaths[decks.length] = l.surfaceKind;
       if (l.one && l.width >= BUSY) oneWay.decks.push(decks.length);
-      decks.push([Math.round(l.width * 2) / 2, ...thin(path, V, h, here).flatMap((v) => [...half(v), n1(h[v] * 2)])]);
+      // Between the houses or walls of a bridge such as Pulteney Bridge, the road reaches under them, so its low walls don't stand in front. The ramps at its ends do too.
+      const spans = path.map((v) => held(V[v].x, V[v].y) || {}), across = spans.every((s) => s.across) ? spans[0].across : l.width;
+      decks.push([across === l.width ? Math.round(across * 2) / 2 : across, ...thin(path, V, h, here).flatMap((v) => [...(across === l.width ? half(v) : [n1(V[v].x * 2), n1(V[v].y * 2)]), n1(h[v] * 2)])]);
     });
   }
   // Posts under the middle of a bridge, wherever they wouldn't stand on another road.

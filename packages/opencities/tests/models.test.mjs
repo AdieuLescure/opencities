@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { groundFrom, knownBridges } from "../src/builder/bridges.mjs";
 import { project, simplify } from "../src/builder/geo.mjs";
-import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver } from "../src/builder/models.mjs";
+import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver, toMiddle } from "../src/builder/models.mjs";
 import { layOut, levels } from "../src/builder/roads.mjs";
 import { buildScene } from "../src/builder/scene.mjs";
 import { clipLine } from "../src/builder/shapes.mjs";
@@ -166,6 +166,16 @@ test("a bridge's measured heights carry the map's road, and its own piers replac
   const lay = (more) => layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, ...more }).posts.map(([x]) => Math.abs(x / 2));
   assert.ok(lay({}).some((x) => x < 150));
   assert.ok(lay({ held }).length > 0 && lay({ held }).every((x) => x >= 149));
+  // With houses along the road, it reaches under them, but only on the bridge that says so.
+  const widest = (more) => Math.max(...layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, held: heldBy([{ road: { ...road, along: [[...at(-260, 0), 12], ...road.along.slice(1, -1), [...at(260, 0), 12]], ends: [at(-255, 0), at(255, 0)], ...more } }], p) }).decks.map(([w]) => w));
+  assert.equal(widest({ across: 27 }), 27);
+  assert.ok(widest({}) < 20);
+  // The road moves to the middle of a bridge that says so, and stays where it is beyond the model's ends.
+  const points = [{ x: 0, y: 3 }, { x: 170, y: 3 }], where = () => points.map(({ y }) => Math.round(y * 10) / 10);
+  toMiddle(points, [{ road }], p);
+  assert.deepEqual(where(), [3, 3]);
+  toMiddle(points, [{ road: { ...road, across: 27 } }], p);
+  assert.deepEqual(where(), [0, 3]);
 });
 
 test("a street follows the deck that a model measured, also where the map would leave it in the river", () => {

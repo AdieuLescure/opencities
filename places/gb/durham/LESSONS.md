@@ -15,6 +15,7 @@ npm run new -- "Durham, England" --at "54.7768,-1.5745" --reach 4000 --extract .
 - **The two scans have different holes.** The composite of 2022 has a hole in the middle of the cathedral's central tower, and the scan of 2017 misses the spires of St Nicholas and Christchurch. Each scan has what the other lacks, so check every tower in both.
 - **The peninsula is steep.** The banks of the Wear climb about 25 m in 60 m. With a height every 10 m they look right, and the castle's walls run down the slope as far as the scan shows.
 - **Framwellgate Bridge lay in the river.** The map worked out that the street ran at ground level there, which is the river bed. The street now takes the height of the deck that the bridge's model measured, also where the map thinks there is no bridge.
+- **The map's road has low walls of its own.** They stood inside the stone walls of the three old bridges. `across` in the models widens the road until they hide in the stone, and moves it to the bridge's middle, because OpenStreetMap's line ran up to 1.4 m to one side.
 - **The railway's tracks stuck out of the viaduct.** OpenStreetMap's two lines run up to 3 m beside the measured deck. The viaduct's model has its own tracks, and `replaces` names the map's line, so it isn't drawn twice.
 - **England has no open aerial photo that a browser can read as it is.** The ground's color comes from Sentinel-2, at 10 m in a pixel.
 
