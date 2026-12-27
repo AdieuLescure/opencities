@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { betweenStreets, grain, mergeHouses, outlineOf } from "../src/builder/blocks.mjs";
 import { area, inside } from "../src/builder/geo.mjs";
-import { buildScene } from "../src/builder/scene.mjs";
+import { ashore, buildScene } from "../src/builder/scene.mjs";
 import { deckGeometry } from "../src/engine/hills.ts";
 import { partGeometry } from "../src/engine/parts.ts";
 
@@ -55,4 +55,18 @@ test("houses that another map adds stay apart where there is room, and are joine
   const joined = built(3);
   assert.ok(joined.scene.buildings.length < 4, `${joined.scene.buildings.length}`);
   assert.equal(joined.counts.joined, 4);
+});
+
+test("a house from a city's own list keeps the roof that a laser measured, when there is room for every house", () => {
+  const ring = [[0.001, 0.001], [0.0012, 0.001], [0.0012, 0.0011], [0.001, 0.0011]], more = [{ ring, m: 8, official: { eaves: 5, rise: 3, shape: 1, across: 0 } }, { ring: ring.map(([x, y]) => [x + 0.001, y]), m: 6 }];
+  const { scene } = buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings: [], parts: [], ground: [] }, more, most: 100 });
+  assert.equal(scene.buildings.length, 1);
+  assert.equal(scene.parts.length, 1);
+  assert.equal(scene.parts[0][9], 0);
+});
+
+test("a river that runs on into the sea ends at the coast, and one that crosses a spit is cut on both sides", () => {
+  assert.deepEqual(ashore([0, 0, 10, 0, 20, 0], ([x]) => x < 13), [[0, 0, 10, 0, 13, 0]]);
+  assert.deepEqual(ashore([20, 0, 8, 0, 0, 0], ([x]) => x > 4 && x < 13), [[13, 0, 8, 0, 5, 0]]);
+  assert.deepEqual(ashore([0, 0, 5, 0], () => false), []);
 });

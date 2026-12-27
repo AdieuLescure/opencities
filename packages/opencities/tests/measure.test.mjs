@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { area } from "../src/builder/geo.mjs";
 import { shapeBridge } from "../src/builder/bridges.mjs";
-import { cells, fromScan, greenOf, liftDecks, marksTrees, roofsOf, stoodBefore, towersOf } from "../src/builder/measure.mjs";
+import { cells, fromScan, greenOf, isRoof, liftDecks, marksTrees, roofsOf, stoodBefore, towersOf } from "../src/builder/measure.mjs";
 import { depthOf, EMPTY, fillScan, pickScans, withHigh } from "../src/builder/scan.mjs";
 import { color } from "../src/builder/sections.mjs";
 
@@ -31,6 +31,11 @@ test("in a scan without labels, plants are what the photo shows as green, away f
   // Everything west of the middle is green, and so is the strip beside the house.
   const found = greenOf(other, house, n, n / 2, ([x]) => x < 8), at = (c, r) => found[r * n + c];
   assert.deepEqual([at(5, 5), at(9, 9), at(12, 10), at(15, 5)], [90, EMPTY, EMPTY, EMPTY]);
+});
+
+test("a tree over a roof isn't a tower", () => {
+  assert.ok(isRoof(points.map((p) => [...p, true])));
+  assert.ok(!isRoof(points.map((p, i) => [...p, i % 5 === 0])));
 });
 
 test("a building the scan barely saw keeps its old height", () => {
