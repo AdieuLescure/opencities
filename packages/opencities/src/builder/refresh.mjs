@@ -59,9 +59,9 @@ export async function refreshRoads(folder, say = () => {}, read) {
 /** A scene's roads from the map's ways. */
 export function roadsOf(ways, scene, p, { known = [], seen, scanned, along, held } = {}) {
   const h = Math.round(scene.reach * 1.05) * 2, areas = (list) => (list ?? []).map((f) => { const r = pairs(f); return [boxOf(r), r]; }), within = (list, q) => list.some(([b, r]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && inside(q, r));
-  const water = areas(scene.water), land = scene.inland ? [] : areas(scene.land), islands = areas(scene.islands), ground = groundFrom(scene.hills);
+  const water = areas(scene.water), land = scene.inland ? [] : areas(scene.land), islands = areas(scene.islands), ground = groundFrom(scene.hills), shown = groundFrom(scene.hills, true);
   const wet = ([x, y]) => { const q = [x * 2, y * 2]; return !within(islands, q) && (within(water, q) || (land.length > 0 && !within(land, q))); };
-  const solved = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground: ([x, y]) => ground([x * 2, y * 2]), wet, known, seen: (seen || along) && ((x, y, expected) => along?.(x, y) ?? (!seen || Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : seen(x, y, expected))), doubt: scanned && ((x, y) => along?.(x, y) == null) });
+  const solved = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground: ([x, y]) => ground([x * 2, y * 2]), shown: ([x, y]) => shown([x * 2, y * 2]), wet, known, seen: (seen || along) && ((x, y, expected) => along?.(x, y) ?? (!seen || Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : seen(x, y, expected))), doubt: scanned && ((x, y) => along?.(x, y) == null) });
   return { ...layOut(solved, { wet, h, clip: clipLine, simplify, held }), counts: solved.counts };
 }
 /** Looks up the height of some raised roads at a point, picking the closest to what was expected where there are several. */

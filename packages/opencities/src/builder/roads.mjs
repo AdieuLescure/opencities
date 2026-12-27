@@ -33,6 +33,10 @@ const STEP = 12, CELL = 24;
 const ROOF = 10;
 /** Meters of climb for each meter of a flight of stairs. */
 const STAIRS = 0.5;
+/** A step this high, in meters, still lets people walk onto a bridge. */
+const KERB = 0.5;
+/** Stairs that go on past the end of a bridge are at most this wide, in meters, so they fit beside a road. */
+const FLIGHT = 3;
 /** How far apart, in meters, two measured heights may be besides the slope between them. */
 const UNEVEN = 0.3;
 
@@ -79,7 +83,7 @@ function crossingsOf(segs) {
  * Heights for a map's roads. `ways` are OpenStreetMap ways with their `nodes`, `to` turns a position into meters east and north, `ground` and `wet` answer for such a point,
  * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, null where there is none, or undefined outside the map, and is told what was expected. `doubt` says at which points such a height comes from a scan, which can see a gap or the road above instead, so it goes when no road could be that steep.
  */
-export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen, doubt }) {
+export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen, doubt, shown = ground }) {
   const V = [], ids = new Map(), all = [];
   const vert = (x, y) => V.push({ x, y, g: ground([x, y]), out: [] }) - 1;
   const node = (q, id) => { if (!ids.has(id)) ids.set(id, vert(...to(q))); return ids.get(id); };
@@ -152,7 +156,8 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
     }
   }
 
-  const base = floors(V, here, { wet, known }), above = new Map(), h = new Float64Array(N), from = new Array(N), fixed = new Uint8Array(N), roof = new Float64Array(N).fill(Infinity);
+  let h = new Float64Array(N);
+  const base = floors(V, here, { wet, known }), above = new Map(), from = new Array(N), fixed = new Uint8Array(N), roof = new Float64Array(N).fill(Infinity);
   for (const c of rules) push(above, c.lo, c);
   // Near the top a road falls away slowly.
   const crest = new Map();
@@ -246,7 +251,7 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
     // What isn't measured can't climb away from what is.
     if (doubt) for (const [v, up] of reachOf(V, scan, climb)) { roof[v] = Math.max(up, V[v].g); base[v] = Math.min(base[v], roof[v]); }
     solve();
-    if (doubt) footbridges(V, h, here, lines, footways);
+    if (doubt) h = footbridges({ V, h, here, lines, flat, shown, wet, seen }, footways);
   }
   const real = rules.filter((c) => !c.extra);
   return { V, h, lines, flat, here, counts: { crossings: real.length, cleared: real.filter((c) => h[c.hi] - h[c.lo] >= LEAST - 0.05).length, gaveUp } };
@@ -265,28 +270,68 @@ function heightAt(V, h, l, x, y) {
 
 /**
  * Makes measured footbridges usable. `crossings` are the roads they cross. One that would hang too low over a road goes up, because its line on the map is often a few meters beside it, so a scan sees half of it and half of the ground.
- * An end that hangs over the map's ground comes down to it like a flight of stairs, so people can walk onto the bridge, unless a road needs the room. An end on a street stays where it is.
+ * An end that hangs over the map's ground comes down to it like a flight of stairs, so people can walk onto the bridge. Where a road needs the room, or the bridge is too short, the stairs go on past the end.
+ * An end on a street stays where it is. Gives all heights, with those of the new stairs.
  */
-function footbridges(V, h, here, lines, crossings) {
+function footbridges({ V, h: was, here, lines, flat, shown, wet, seen }, crossings) {
+  const h = Array.from(was), foot = (v) => shown([V[v].x, V[v].y]);
   const over = crossings.map(([s, t, u]) => { const x = s.a.x + (s.b.x - s.a.x) * u, y = s.a.y + (s.b.y - s.a.y) * u; return { l: s.l, x, y, need: heightAt(V, h, t.l, x, y)[0] + LEAST }; });
   for (const { l, x, y, need } of over) {
     const [deck, i] = heightAt(V, h, l, x, y);
     if (deck <= V[l.path[i]].g + 0.3 || deck >= need) continue;
     for (const [v, d] of walk(V, [l.path[i - 1], l.path[i]], LONG)) if (here[v].every((o) => o.loose)) h[v] = Math.max(h[v], need - STEEPEST * d);
   }
-  for (const l of lines) if (l.loose && l.path.length > 2) for (const path of [l.path, l.path.toReversed()]) {
-    const [end] = path, was = new Map();
-    if (here[end].length > 1 || h[end] <= V[end].g) continue;
-    let far = 0, i = 0;
+  const roads = [...lines, ...flat].filter((l) => !l.loose), flights = [];
+  for (const l of lines) if (l.loose) for (const last of [false, true]) {
+    const path = last ? l.path.toReversed() : l.path, [end] = path, low = foot(end), old = new Map();
+    if (here[end].length > 1 || h[end] <= low) continue;
+    // A single straight piece would lie flat if both its ends came down.
+    let far = 0, i = path.length > 2 || here[path.at(-1)].length > 1 ? 0 : path.length;
     for (; i < path.length; i++) {
       const v = path[i];
       if (i) far += Math.hypot(V[v].x - V[path[i - 1]].x, V[v].y - V[path[i - 1]].y);
-      if (h[v] <= V[end].g + STAIRS * far) break;
-      was.set(v, h[v]);
-      h[v] = Math.max(V[v].g, V[end].g + STAIRS * far);
+      if (h[v] <= low + STAIRS * far) break;
+      old.set(v, h[v]);
+      h[v] = Math.max(foot(v), low + STAIRS * far);
     }
-    if (i === path.length || over.some((o) => o.l === l && heightAt(V, h, l, o.x, o.y)[0] < o.need - 0.05)) for (const [v, up] of was) h[v] = up;
+    if (i < path.length && !over.some((o) => o.l === l && heightAt(V, h, l, o.x, o.y)[0] < o.need - 0.05)) continue;
+    for (const [v, up] of old) h[v] = up;
+    if (h[end] - low < KERB) continue;
+    const width = Math.min(l.width, FLIGHT), stairs = { ...l, width, path: [end] };
+    for (const [x, y, up] of stairsFrom({ V, h, path, roads, shown, wet, seen, width })) {
+      const v = V.push({ x, y, g: Math.min(shown([x, y]), up), out: [] }) - 1, before = stairs.path.at(-1), d = Math.hypot(V[before].x - x, V[before].y - y);
+      V[v].out.push([before, d, stairs]); V[before].out.push([v, d, stairs]);
+      here.push([stairs]); h.push(up); stairs.path.push(v);
+    }
+    if (stairs.path.length > 1) flights.push(stairs);
   }
+  for (const l of flights) { here[l.path[0]].push(l); lines.push(l); }
+  return h;
+}
+
+/** Where stairs can go down from the first point of a path: straight on, or else to a side. Gives points on the way as [east, north, height], or nothing when a building, water or a road is in the way every time. */
+function stairsFrom({ V, h, path, roads, shown, wet, seen, width }) {
+  const a = V[path[0]], b = V[path[1]], top = h[path[0]], on = Math.atan2(a.y - b.y, a.x - b.x), most = 40;
+  const near = roads.flatMap((l) => (l.path ?? l.points).slice(1).map((v, i) => [l, (l.path ?? l.points)[i], v])).filter(([, p, q]) => Math.min(V[p].x, V[q].x) < a.x + most && Math.max(V[p].x, V[q].x) > a.x - most && Math.min(V[p].y, V[q].y) < a.y + most && Math.max(V[p].y, V[q].y) > a.y - most);
+  const upOf = (l, v) => (l.path ? h[v] : V[v].g);
+  const free = (x, y, up) => {
+    const above = wet([x, y]) ? null : seen(x, y, -1e4);
+    // A wall or a tree reaches higher than the stairs. A tall building gives no answer at all. What is level with the bridge is the real street, where the map's ground is lower.
+    return above !== null && !(above > up + 1 && Math.abs(above - top) > 1) && !near.some(([l, p, q]) => {
+      const dx = V[q].x - V[p].x, dy = V[q].y - V[p].y, t = Math.max(0, Math.min(1, ((x - V[p].x) * dx + (y - V[p].y) * dy) / (dx * dx + dy * dy || 1)));
+      return Math.hypot(V[p].x + dx * t - x, V[p].y + dy * t - y) < l.width / 2 && up - upOf(l, p) * (1 - t) - upOf(l, q) * t < LEAST;
+    });
+  };
+  for (const turn of [0, 15, -15, 30, -30, 45, -45, 60, -60, 75, -75, 90, -90]) {
+    const way = on + (turn * Math.PI) / 180, ex = Math.cos(way), ey = Math.sin(way), out = [];
+    for (let far = 1; far <= most; far++) {
+      const x = a.x + ex * far, y = a.y + ey * far, up = top - STAIRS * far, ground = shown([x, y]), done = up <= ground + KERB;
+      if (![-1, 0, 1].every((s) => free(x - (ey * s * width) / 2, y + (ex * s * width) / 2, Math.max(up, ground)))) break;
+      if (done || far % 4 === 0) out.push([x, y, done ? ground : up]);
+      if (done) return out;
+    }
+  }
+  return [];
 }
 
 /** The measured heights that can't be right, because the road would be steeper there than any real one: a gap between two bridges, or the road above. The point that fits the fewest of its neighbors goes first, until all of them fit. `doubt` says which heights may go. */
