@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
-import { DOWN, ground, steps, UP } from "./stadium.mjs";
+import { DOWN, ground, steps, UP } from "./football-ground.mjs";
 import { along, glb, mix } from "./tools.mjs";
 
 const { PI, cos, sin, hypot, abs, min, max } = Math, rad = (d) => (d * PI) / 180;
