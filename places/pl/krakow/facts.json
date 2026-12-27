@@ -3008,7 +3008,7 @@
 "w1282555472":{"name":"Rozdzielnia 15kV „RS AGH”","height":5.7,"use":"service"},
 "w1284375894":{"name":"National Museum in Kraków","height":25.3,"use":"museum","wikidata":"Q195311"},
 "w1284648341":{"wikidata":"Q30161830"},
-"w1284694484":{"height":11.1,"use":"retail","wikidata":"Q30170532"},
+"w1284694484":{"use":"retail","wikidata":"Q30170532","name":"Plac Nowy"},
 "w1284831355":{"name":"AXIS","height":34.6,"use":"office"},
 "w1285374236":{"name":"Hangar nr 5","height":4,"year":"2024-10-24","use":"hangar","website":"https://muzeumlotnictwa.pl/wystawy/z-wiatrem-i-pod-wiatr-lotnictwo-cywilne/"},
 "w1288159908":{"name":"Folwark - Magazyn Muzeum Etnograficznego w Krakowie"},

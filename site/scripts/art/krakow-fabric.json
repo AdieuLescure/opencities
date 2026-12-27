@@ -7,5 +7,7 @@
 "kupa-synagogue":{"spot":[567684,243244],"turn":36,"ground":203.71,"roofs":[]},
 "remuh-synagogue":{"spot":[567796,243251],"turn":17,"ground":203.61,"roofs":[]},
 "popper-synagogue":{"spot":[567904,243227],"turn":20,"ground":203.67,"roofs":[]},
-"high-synagogue":{"spot":[567802,243110],"turn":13.7,"ground":204.79,"roofs":[]}
+"high-synagogue":{"spot":[567802,243110],"turn":13.7,"ground":204.79,"roofs":[]},
+"undefined":{"spot":[null,null],"turn":null,"ground":null,"roofs":[]},
+"plac-nowy":{"spot":[567627.7,243141.9],"turn":8,"ground":204.85,"roofs":[]}
 }
