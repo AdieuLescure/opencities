@@ -1,0 +1,137 @@
+{
+  "id": "w64915954",
+  "name": "Hangar 107",
+  "by": "omartineau",
+  "facts": {
+    "height": {
+      "value": 18.3,
+      "source": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "checked": "2026-12-27"
+    }
+  },
+  "shapeSources": [
+    "https://www.openstreetmap.org/way/64915954",
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+    "https://geoservices.ign.fr/bdortho"
+  ],
+  "notes": "A lower south ledge, a broad, shallow roof over the main range and two end volumes. Small fittings excluded. Plain volumes based on the OpenStreetMap plan and IGN LiDAR HD roof profiles. Colours estimated from IGN BD ORTHO.",
+  "sections": [
+    {
+      "outline": [
+        [
+          49.4410343,
+          1.073329
+        ],
+        [
+          49.4412377,
+          1.0725019
+        ],
+        [
+          49.4411941,
+          1.0724798
+        ],
+        [
+          49.4412093,
+          1.0724153
+        ],
+        [
+          49.4410782,
+          1.0723418
+        ],
+        [
+          49.4408513,
+          1.073278
+        ],
+        [
+          49.4409373,
+          1.0733263
+        ],
+        [
+          49.4409487,
+          1.0732832
+        ]
+      ],
+      "top": 6.1,
+      "wall": "#958878",
+      "roofColor": "#898783",
+      "windows": "glass"
+    },
+    {
+      "outline": [
+        [
+          49.4410876,
+          1.0724157
+        ],
+        [
+          49.4408863,
+          1.0732464
+        ],
+        [
+          49.4410336,
+          1.0733307
+        ],
+        [
+          49.4412349,
+          1.0725001
+        ]
+      ],
+      "base": 6.1,
+      "top": 18.3,
+      "wall": "#b8b2a7",
+      "roof": "gable",
+      "roofHeight": 2.1,
+      "roofColor": "#aaa9a5",
+      "windows": "bands"
+    },
+    {
+      "outline": [
+        [
+          49.4410796,
+          1.0723423
+        ],
+        [
+          49.4410649,
+          1.0724027
+        ],
+        [
+          49.4411973,
+          1.0724785
+        ],
+        [
+          49.4412119,
+          1.072418
+        ]
+      ],
+      "base": 6.1,
+      "top": 16.7,
+      "wall": "#aea9a2",
+      "roofColor": "#898e94",
+      "windows": "none"
+    },
+    {
+      "outline": [
+        [
+          49.4408636,
+          1.0732334
+        ],
+        [
+          49.4408534,
+          1.0732758
+        ],
+        [
+          49.4409361,
+          1.0733231
+        ],
+        [
+          49.4409464,
+          1.0732808
+        ]
+      ],
+      "base": 6.1,
+      "top": 16.4,
+      "wall": "#aea9a2",
+      "roofColor": "#898e94",
+      "windows": "none"
+    }
+  ]
+}

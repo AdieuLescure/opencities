@@ -1,0 +1,73 @@
+{
+  "id": "w64923734",
+  "name": "Le 106",
+  "by": "omartineau",
+  "facts": {
+    "height": {
+      "value": 14.9,
+      "source": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "checked": "2026-12-27"
+    }
+  },
+  "shapeSources": [
+    "https://www.openstreetmap.org/way/64923734",
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+    "https://geoservices.ign.fr/bdortho"
+  ],
+  "notes": "The low metal roof rises from about 9.5 m at each quay-side wall to 13.5 m below a narrow raised strip. Plain volumes based on the OpenStreetMap plan and IGN LiDAR HD roof profiles. Colours estimated from IGN BD ORTHO.",
+  "sections": [
+    {
+      "outline": [
+        [
+          49.4405375,
+          1.0745866
+        ],
+        [
+          49.4402859,
+          1.0756204
+        ],
+        [
+          49.4404981,
+          1.0757424
+        ],
+        [
+          49.4407497,
+          1.0747086
+        ]
+      ],
+      "top": 13.53,
+      "wall": "#9d9689",
+      "roof": "gable",
+      "roofHeight": 4.01,
+      "roofColor": "#858c94",
+      "windows": "none"
+    },
+    {
+      "outline": [
+        [
+          49.4406325,
+          1.0746444
+        ],
+        [
+          49.4403823,
+          1.0756723
+        ],
+        [
+          49.4404021,
+          1.0756836
+        ],
+        [
+          49.4406522,
+          1.0746558
+        ]
+      ],
+      "base": 13,
+      "top": 14.9,
+      "wall": "#8a949a",
+      "roof": "gable",
+      "roofHeight": 1.09,
+      "roofColor": "#c1c6c6",
+      "windows": "none"
+    }
+  ]
+}

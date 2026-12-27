@@ -1,0 +1,91 @@
+{
+  "id": "w64912334",
+  "name": "Hangar 10",
+  "by": "omartineau",
+  "facts": {
+    "height": {
+      "value": 12.11,
+      "source": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "checked": "2026-12-27"
+    }
+  },
+  "shapeSources": [
+    "https://www.openstreetmap.org/way/64912334",
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+    "https://geoservices.ign.fr/bdortho"
+  ],
+  "notes": "Flat outer roof at about 10.04 m with a higher strip along its centre. Plain volumes based on the OpenStreetMap plan and IGN LiDAR HD roof profiles. Colours estimated from IGN BD ORTHO.",
+  "sections": [
+    {
+      "outline": [
+        [
+          49.4445239,
+          1.0683544
+        ],
+        [
+          49.4446446,
+          1.067393
+        ],
+        [
+          49.4446731,
+          1.0671656
+        ],
+        [
+          49.4446118,
+          1.0671474
+        ],
+        [
+          49.4446258,
+          1.0670357
+        ],
+        [
+          49.4445502,
+          1.0670132
+        ],
+        [
+          49.4445358,
+          1.0671272
+        ],
+        [
+          49.4444762,
+          1.0671095
+        ],
+        [
+          49.4443273,
+          1.0682961
+        ]
+      ],
+      "top": 10.04,
+      "wall": "#bba79a",
+      "roofColor": "#a7aaaf",
+      "windows": "bands"
+    },
+    {
+      "outline": [
+        [
+          49.4445412,
+          1.0671395
+        ],
+        [
+          49.4443944,
+          1.0683097
+        ],
+        [
+          49.4444646,
+          1.0683305
+        ],
+        [
+          49.4446115,
+          1.0671603
+        ]
+      ],
+      "base": 10.04,
+      "top": 12.11,
+      "wall": "#8d969e",
+      "roof": "gable",
+      "roofHeight": 1.45,
+      "roofColor": "#c1c6c8",
+      "windows": "none"
+    }
+  ]
+}

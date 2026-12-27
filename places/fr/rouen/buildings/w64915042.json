@@ -1,0 +1,46 @@
+{
+  "id": "w64915042",
+  "name": "Hangar 23",
+  "by": "omartineau",
+  "facts": {
+    "height": {
+      "value": 13.1,
+      "source": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "checked": "2026-12-27"
+    }
+  },
+  "shapeSources": [
+    "https://www.openstreetmap.org/way/64915042",
+    "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+    "https://geoservices.ign.fr/bdortho"
+  ],
+  "notes": "The section across the 40 m span rises from about 7.3 m at the eaves to 13.1 m at the ridge. Plain volumes based on the OpenStreetMap plan and IGN LiDAR HD roof profiles. Colours estimated from IGN BD ORTHO.",
+  "sections": [
+    {
+      "outline": [
+        [
+          49.445379,
+          1.0590078
+        ],
+        [
+          49.4456301,
+          1.0603327
+        ],
+        [
+          49.4459794,
+          1.0601763
+        ],
+        [
+          49.4457283,
+          1.0588514
+        ]
+      ],
+      "top": 13.1,
+      "wall": "#a89989",
+      "roof": "gable",
+      "roofHeight": 5.8,
+      "roofColor": "#b8bfc2",
+      "windows": "none"
+    }
+  ]
+}
