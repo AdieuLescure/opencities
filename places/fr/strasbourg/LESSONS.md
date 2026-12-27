@@ -14,7 +14,9 @@
 ## Shapes
 
 - **The Barrage Vauban is a bridge on the map, not a building,** so nothing was drawn there. It is a model, made by `site/scripts/art/strasbourg-vauban.mjs`, with its eaves, terrace and parapet measured in the scan.
-- **The cathedral has 469 parts on OpenStreetMap, but the builder kept 173.** It leaves out the thinnest ones, so the spire stopped at 138 m. `buildings/r3541088.json` holds all of them, in the pink of Vosges sandstone.
+- **The cathedral is a 3D model drawn in code,** `site/scripts/art/strasbourg-cathedral.mjs`, on the helpers of York Minster. OpenStreetMap's 469 parts gave the plan, and an elevation to scale on Wikimedia Commons gave the levels of the west front.
+- **Measure a church along its own axis.** Turn the scan by the nave's angle, 29.61° here, and every bay, buttress and ridge shows up in rows and columns.
+- **A dark tower comes alive with `lamp` inside its open stonework.** The spire, the stair turrets and the rose glow after dark, and by day the color is only a dark pane.
 - **Look at every landmark up close, not only the ones you improved.** The Palais du Rhin came out as a blue glass office block, because the map only says that it is a public building. It is a sandstone palace with a red dome. `buildings/r226986.json` gives it its wings, courts, dome and portico, with heights read in the scan.
 - **The city shares a 3D model of every building** (Maquette 3D 2022, Licence Ouverte 2.0), in squares of up to 176 MB: https://data.strasbourg.eu/explore/dataset/odata3d_maquette_2022/. It could give the cathedral and the Palais Rohan their real roofs.
 - **OpenStreetMap calls the region "Great East" in English.** Everybody says Grand Est, so `region` in `place.json` says that. Look at it again after a rebuild.
