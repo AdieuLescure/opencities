@@ -1,7 +1,7 @@
 // Adapted from Jetpack City, flora/body.ts, grow.ts, palms.ts and species/{banyan,ficus,monkeypod}.ts.
 // Copyright (c) 2026 dannomayernotabot, MIT (see DATA-LICENSE.md).
 import * as THREE from "three";
-import { cherryLimbs, crownOf, frondAt, trunkOf } from "../detail.ts";
+import { cherryBoughs, crownOf, frondAt, trunkOf } from "../detail.ts";
 import { BANYAN, CHERRY, COLUMN, CONE, KANZAN, LAYERED, LIVEOAK, OPEN, OVAL, PALM, PARASOL, RED, ROUND, SLENDER, SPREADING, UMBRELLA } from "../tree-shapes.mjs";
 
 const CARD = { oval: 0, lobed: 2, big: 4, glossy: 5, fig: 6, pod: 8, fir: 10, skirt: 12, cedar: 13, hemlock: 14, feather: 15 };
@@ -239,19 +239,29 @@ function* skirt(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], fig: boolean
   }
 }
 
-/** The branches of the plain cherry, bent a little, with short shoots all along their outer half. */
+/** The plain cherry's branches, with smaller ones that curve away from them and short shoots at the ends. */
 function* cherry(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: number) {
-  const parts = crownOf(shape), limbs = cherryLimbs(shape);
-  for (const [i, [turn, lean, long, from]] of limbs.entries()) {
-    const on = (far: number, up = 0) => polar(-turn, Math.sin(lean) * long * far, from + Math.cos(lean) * long * far + up);
-    b.tube([on(0), on(0.35, r(-0.02, 0.01)), on(0.7, r(0, 0.02)), on(0.98)], [0.013, 0.01, 0.007, 0.003], 5);
+  const parts = crownOf(shape), { limbs, branches } = cherryBoughs(shape, 4);
+  const taper = (foot: number, tip: number) => [0, 1, 2, 3, 4].map((i) => mix(foot, tip, i / 4));
+  // Each limb starts thin inside the trunk, or its open end would stick out on the other side.
+  for (const path of limbs) b.tube(path, [0.009, 0.0165, 0.0148, 0.0132, 0.0115], 5, 0, 0, 0, 2);
+  yield;
+  for (const [i, path] of branches.entries()) {
+    const beat = r();
+    if (b.level === 2) b.twig(path[0], path[4], 0.01, beat);
+    else if (b.level) { b.twig(path[0], path[2], 0.011, beat); b.twig(path[2], path[4], 0.006, beat); }
+    // The fourth continues from the top of the trunk.
+    else b.tube(path, taper(i === 3 ? 0.0168 : 0.0112, 0.003), i === 3 ? 3 : 4, beat, 0.1);
     for (const [k, [x, y, z, wide, high]] of parts.slice(i * 3, i * 3 + 3).entries()) {
-      const centre = new V(x, y, z), fork = on(k ? 0.5 : 0.8);
-      if (k) b.tube([fork, centre], [0.008, 0.003], 3, r(), 0.1);
+      const centre = new V(x, y, z), from = path[k === 1 ? 2 : 1];
+      if (k && !b.level) {
+        const knee = from.clone().lerp(centre, 0.5).add(new V(r(-0.02, 0.02), r(0.02, 0.045), r(-0.02, 0.02)));
+        b.tube([from, knee, centre], [0.0062, 0.0045, 0.002], 3, r(), 0.1);
+      } else { r(); r(); r(); r(); }
       const phase = r(0, TAU);
       for (let j = 0; j < 2; j++) {
         const tip = centre.clone().add(polar(phase + j * Math.PI + r(-0.3, 0.3), wide * r(0.42, 0.56), high * r(-0.4, 0.4))), beat = r();
-        b.tube([centre, tip], [0.004, 0.0014], 3, beat, 0.2);
+        if (!b.level) b.twig(centre, tip, 0.0026, beat);
         tips.push({ from: centre, tip, beat });
       }
     }
@@ -421,7 +431,7 @@ export function* grow(shape: number, variant = 0, level: Level = 0) {
     // The plain cherry's trunk is thick enough to show from the air. Beside it, that would be an old oak's.
     const radius = shape === CHERRY || shape === KANZAN ? wide * 0.68 : wide;
     if (shape === UMBRELLA || shape === BANYAN || shape === LIVEOAK || shape === CHERRY || shape === KANZAN) {
-      b.tube([new V(0, -0.01), new V(0, 0.04), new V(0.006, fork * 0.6), new V(0, fork)],
+      b.tube([new V(0, -0.01), new V(0, 0.04), new V(radius < wide ? 0.018 : 0.006, fork * 0.6), new V(0, fork)],
         [radius * 1.08, radius, radius * 0.89, radius * 0.74], 9, 0, 0, 0.47);
       if (shape === UMBRELLA) yield* rainTree(b, r, tips);
       else if (shape === CHERRY || shape === KANZAN) yield* cherry(b, r, tips, shape);

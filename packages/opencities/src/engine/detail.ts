@@ -25,9 +25,33 @@ type Cell = { middle: THREE.Vector3; near: THREE.Mesh[]; far: THREE.Mesh[]; shad
 const edgeOf = (v: THREE.Vector3, seed: number) => 1 + 0.16 * Math.sin(v.x * 5 + seed) * Math.sin(v.y * 4 + seed * 2) + 0.1 * Math.sin(v.z * 7 + seed * 3);
 
 /** The seven branches of a flowering cherry: the way each goes, how far it leans, its length and where it leaves the trunk. A Kanzan holds them higher. */
-export function cherryLimbs(shape: number) {
+function cherryLimbs(shape: number) {
   const wide = shape === CHERRY;
   return Array.from({ length: 7 }, (_, i) => [i * 2.4, (wide ? 0.92 : 0.6) * [1, 0.72, 1.12, 0.4][i % 4], 0.68 * [1, 1.02, 0.86, 1.1][i % 4], wide ? 0.2 : 0.24]);
+}
+
+/**
+ * How a flowering cherry branches. Three limbs leave the trunk at different heights, arch outward and fork in two, and a seventh branch goes on up.
+ * Each is a line of points, bent a little, because nothing on a cherry grows straight. `ends` are in the order of cherryLimbs.
+ */
+export function cherryBoughs(shape: number, steps: number) {
+  const [fork] = trunkOf(shape), V = THREE.Vector3;
+  const ends = cherryLimbs(shape).map(([turn, lean, long, from]) => new V(Math.sin(lean) * long * 0.98 * Math.cos(turn), from + Math.cos(lean) * long * 0.98, -Math.sin(lean) * long * 0.98 * Math.sin(turn)));
+  /** Rises first and levels out later, and leans to one side on the way. */
+  const bend = (a: THREE.Vector3, b: THREE.Vector3, up: number, aside: number) => {
+    const way = b.clone().sub(a), side = new V(-way.z, 0, way.x).normalize();
+    const at = (t: number, lift: number, off: number) => a.clone().addScaledVector(way, t).addScaledVector(side, off).setY(a.y + way.y * t + lift);
+    return new THREE.CatmullRomCurve3([a, at(0.3, up, aside), at(0.68, up * 0.8, -aside * 0.7), b]).getPoints(steps);
+  };
+  const limbs: THREE.Vector3[][] = [], branches: THREE.Vector3[][] = [];
+  for (const [i, pair] of [[6, 1], [4, 2], [5, 0]].entries()) {
+    const start = new V(0, fork - 0.035 * i, 0), middle = ends[pair[0]].clone().add(ends[pair[1]]).multiplyScalar(0.5);
+    const joint = start.clone().lerp(middle, [0.5, 0.62, 0.42][i]).add(new V(0, 0.035, 0));
+    limbs.push(bend(start, joint, 0.03, 0.022 * (i % 2 ? -1 : 1)));
+    for (const [j, k] of pair.entries()) branches[k] = bend(joint, ends[k], 0.035 + 0.012 * (k % 3), 0.035 * (j ? -1 : 1));
+  }
+  branches[3] = bend(new V(0, fork, 0), ends[3], 0.01, 0.05);
+  return { limbs, branches };
 }
 
 /** Each part of a crown: middle, radius, half its height, seed and how finely to draw it. */
@@ -178,7 +202,12 @@ export function treeGeometry(fine: boolean, shape: number = ROUND) {
     // A short trunk, long branches that show, and thin sprays along them.
     const [fork, r] = trunkOf(shape);
     trunk(r, 0.022, fork);
-    for (const [turn, lean, long, from] of cherryLimbs(shape)) add(new THREE.CylinderGeometry(0.004, 0.019, long, 3, 1, true).translate(0, long / 2, 0).rotateZ(-lean).rotateY(turn).translate(0, from, 0), 0);
+    // From the air the forks show, but not the bends.
+    const { limbs, branches } = cherryBoughs(shape, 1), up = new THREE.Vector3(0, 1, 0);
+    for (const [paths, foot, tip] of [[limbs, 0.019, 0.013], [branches, 0.012, 0.004]] as const) for (const [a, b] of paths) {
+      const way = b.clone().sub(a), long = way.length();
+      add(new THREE.CylinderGeometry(tip, foot, long, 3, 1, true).translate(0, long / 2, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, way.normalize())).translate(a.x, a.y, a.z), 0);
+    }
     crown(crownOf(shape));
   } else if (fine && shape >= UMBRELLA) {
     const [fork, r] = trunkOf(shape), parts = crownOf(shape);
