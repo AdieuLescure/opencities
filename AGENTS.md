@@ -43,7 +43,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 4. **Improve two or three landmarks.** Simple shapes are fine, and anyone can add detail later.
 5. **Look at it** with `npm run dev`, and take the whole tour.
 6. **Run `npm run ready -- us/portland`.** It compares your branch with the newest rules, fills in names, runs every check, measures the speed, takes the pictures and writes the description of the pull request. Fix what it names and run it again.
-7. **Open the pull request** with that description. If `main` moves while you wait, a maintainer merges it for you. We review at most 5 pull requests per person per day, so if your person has more open, tell them that the rest wait for the next day.
+7. **Open the pull request** with that description. If `main` moves while you wait, a maintainer merges it for you. We review at most 5 city, 5 building and 1 app-level pull request per person per day, so if your person has more open, tell them that the rest wait for the next day.
 
 `places/fi/turku` ([#31](https://github.com/william-wei-zhu/opencities/pull/31)) is a good one to copy. What we corrected most often:
 
@@ -61,7 +61,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run dev` | Open the site at http://localhost:3517. Run it again after changing files in `places/` |
 | `npm run new -- "Portland, Maine"` | Build a place from open map data |
 | `npm run measure -- places/us/boston` | Replace estimated heights with a public laser scan. In the US, Turku and central Dublin, and right after `npm run new` |
-| `npm run roads -- places/us/boston` | Read a place's roads again, with overpasses and interchanges at the right heights. `npm run new` already does this |
+| `npm run roads -- places/us/boston` | Read a place's roads again, with overpasses and interchanges at the right heights and one-way streets. `npm run new` already does this |
 | `npm run beaches -- places/us/honolulu` | Read a place's sandy beaches again. `npm run new` already does this |
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
 | `npm run street -- places/us/boston` | Read a place's shops and introductions again. `npm run new` already does this |
@@ -174,7 +174,7 @@ Find its map id by clicking it on the site, or search `facts.json` for its name.
 - That outline is drawn by volunteers and is sometimes wrong. If a laser scan or official plan disagrees, follow the better source and say so in `notes`.
 - `base` and `top` are meters above the average ground level around the building. `top` includes the roof.
 - `roof` is `flat`, `pointed`, `dome`, `gable` or `slope`. `roofHeight` is how much of the section is roof. For `slope`, `slopeToward` is the compass direction in degrees that the roof faces. For `gable`, the ridge runs along the longer side unless you add `"ridge": "short"`.
-- `windows` is `separate` (ordinary windows in a wall), `glass` (a glass front), `bands` (long strips), `none`, or `auto`, which picks a likely one. Choose one yourself if you know.
+- `windows` is `separate` (ordinary windows in a wall), `glass` (a glass front), `bands` (long strips), `none`, `lit` (a plain wall that glows after dark, for a building that is floodlit at night), or `auto`, which picks a likely one. Choose one yourself if you know.
 - Colors are typical daylight colors. See `STYLE.md`.
 - A building can have up to 2,000 sections and about 45,000 triangles. `npm run check` names one that goes over, and a 3D model can hold more: see "Add a 3D model of a landmark".
 - Above about 5,000 triangles, the full shape loads only within about 600 meters. From farther away people see a simple version with the same height, outline and colors, and its small pieces joined together. It may look different, and that is fine.
@@ -437,7 +437,7 @@ Clean up as soon as your work is in `main` and its check on GitHub has passed. D
 4. **Remove the worktree,** if you made one, from another folder: `git worktree remove ../opencities-sydney`. If it refuses, find out why instead of forcing it.
 5. **Delete the branch** on your computer with `git branch -d your-branch`, and on GitHub with `git push origin --delete your-branch`. Use `-D` only after a squashed pull request that you checked in step 1.
 
-**Reviewing someone else's pull request?** Follow the checklist in [docs/reviewing.md](docs/reviewing.md). It starts with the three kinds of pull request: a building takes the fast lane and can be batched, a city gets the full review in one session at a time, and a change to the whole site needs William's approval and is never reviewed in a cloud session.
+**Reviewing someone else's pull request?** Follow the checklist in [docs/reviewing.md](docs/reviewing.md). It starts with the three kinds of pull request: a building takes the fast lane and can be batched, a city gets the full review in one session at a time, and a change to the whole site gets the full review, never in a cloud session. A clear go is merged without asking William, and "What you can decide yourself" there lists what still goes to him.
 
 **If you merged someone else's pull request for a maintainer,** finish these too, without waiting to be asked:
 

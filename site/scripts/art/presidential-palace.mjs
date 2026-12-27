@@ -1,4 +1,4 @@
-// The forecourt of the Presidential Palace in Warsaw: four stone lions, the monument to Prince Józef Poniatowski, the fence with its gates, hedges, flags and paving.
+// The forecourt of the Presidential Palace in Warsaw: four stone lions, the monument to Prince Józef Poniatowski, the fence with its gates, hedges, flagpoles and paving. The map never shows a country's flag, so the poles are bare.
 // Places come from OpenStreetMap. Sizes are measured on openly licensed photos, and the lions' height on GUGiK's surface model. The sculptures are drawn by eye from the photos.
 // Run with: node site/scripts/art/presidential-palace.mjs. It follows the map's ground, so run it again after the ground changes.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -267,21 +267,14 @@ async function court(parts, phone = false) {
   run(-22.6, -18.1, true); run(-12.4, 13.7, true); run(19.2, 23.7, true);
   for (const [a, b] of [[-17.6, -15.3], [-15.2, -12.9], [14.2, 16.4], [16.5, 18.7]]) run(a, b, false, 0.18);
 
-  // Two tall clipped thujas, a small tree, three masts with flags and a taller one without.
+  // Two tall clipped thujas, a small tree, three flagpoles and a taller one.
   for (const [u, v, r, h] of [[14.7, -10.6, 1.45, 4.7], [14.6, 11.2, 1.45, 4.7]]) { const g = y(u, v), n = phone ? 20 : 44, rows = phone ? 14 : 30, rings = Array.from({ length: rows + 1 }, (_, i) => { const t = i / rows, w = r * (t < 0.12 ? 0.8 + t * 1.6 : cos(clamp((t - 0.35) / 0.65) * PI * 0.5) ** 0.55); return Array.from({ length: n + 1 }, (_, j) => { const a = ((j % n) / n) * 2 * PI, e = 1 + noise(cos(a) * 9 + u, t * 26, sin(a) * 9 + v) * 0.13; return P(u + w * e * cos(a), v - w * e * sin(a), g + t * h); }); }); leafy(s, FIR, rings); }
   const mast = (u, v, h) => { const p = at(u, v), g = m.low(...p); k.turned("paint #e9ebeb", ...p, [[0.08, g], [0.065, g + h * 0.5], [0.045, g + h]], 10); k.turned("gold #c9b26a", ...p, [[0.02, g + h], [0.07, g + h + 0.06], [0.02, g + h + 0.13]], 8); k.square(PALE, ...p, [[0.22, g - 0.1], [0.22, g + 0.1]]); return g; };
-  const flag = (u, v, y1, wide, tall, bands) => { const t = 9, e = 0.62, spot = (i, w) => { const q = i / t, p = at(u + 0.06 - q * wide * 0.42, v + 0.05 + q * wide * e); return [p[0] + 0.07 * sin(q * 9) * q * U[0], y1 - w * tall - 0.55 * tall * q * q, -p[1]]; }; for (let i = 0; i < t; i++) for (const [name, w0, w1] of bands) { const a = [spot(i, w1), spot(i + 1, w1), spot(i + 1, w0), spot(i, w0)]; s.quad(name, ...a); s.quad(BACK[name], ...[...a].reverse()); } return spot; };
-  // The back of a flag has a color of its own, or its two sides would cancel out when the shape is simplified.
-  const BACK = { "paint #f3f2ee": "paint #ebeae4", "paint #cf2436": "paint #c62033", "paint #24408f": "paint #203a86" };
-  const PL = [["paint #f3f2ee", 0, 0.5], ["paint #cf2436", 0.5, 1]], EU = [["paint #24408f", 0, 1]];
-  for (const [v, bands] of [[5.5, EU], [6.8, PL], [8.1, EU]]) {
-    const g = mast(14.8, v, 9), spot = flag(14.8, v, g + 8.85, 1.7, 1.1, bands);
-    if (bands === EU) for (let i = 0; i < 12; i++) { const a = (i / 12) * 2 * PI, p = spot(4.5 + 1.9 * cos(a), 0.5 + 0.32 * sin(a)); s.box("paint #f0c832", p[0], p[2], 0.07, 0.07, p[1] - 0.035, p[1] + 0.035); }
-  }
+  for (const v of [5.5, 6.8, 8.1]) mast(14.8, v, 9);
   mast(14.4, -8.3, 11);
-  // On the palace: ten figures along the edge of the roof, and the flag.
+  // On the palace: ten figures along the edge of the roof, and the flagpole.
   for (const [i, f] of roofLine().entries()) bodies.push({ name: STATUE, part: parts.robed[(i * 3) % 4], spot: f.spot, y: f.y - m.foot, facing: TO_STREET, size: 0.98 });
-  const pole = at(83, 2.6), g = roofLine()[0].y - m.foot; k.turned("paint #dfe2e2", ...pole, [[0.09, g - 3], [0.05, g + 9]], 8); flag(83, 2.6, g + 8.9, 2.6, 1.6, PL);
+  const pole = at(83, 2.6), g = roofLine()[0].y - m.foot; k.turned("paint #dfe2e2", ...pole, [[0.09, g - 3], [0.05, g + 9]], 8);
   front(m, bodies, parts, phone);
   // A low kerb toward the street.
   for (let i = 0; i < 24; i++) { const [a, b] = [-24 + i * 1.985, -24 + (i + 1) * 1.985 - 0.015], g = max(y(-20.3, a), y(-20.3, b)); m.block("stone #aaa391", quad(-20.45, -19.95, a, b), g - 0.4, g + 0.1); }
@@ -332,7 +325,7 @@ const drawn = await court(parts), far = { m: model(MID), bodies: [] };
 monument(far.m, far.bodies, parts, true);
 const full = soupOf(drawn), { corners, faces } = await lightShape(soupOf(far)), json = (f) => read(`${folder}${f}`), place = json("place.json"), scene = json("scene.json"), outlines = outlinesOf(scene), id = "prince-jozef-poniatowski-monument", building = "w436004310", SELF = "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/presidential-palace.mjs";
 if (!outlines.has(building)) outlines.set(building, []);
-const saved = { id, name: "Prince Józef Poniatowski Monument", building, by: "pablo-mano", at: drawn.m.at, source: SELF, license: "ODbL-1.0", near: true, replaces: [], notes: "The forecourt of the Presidential Palace comes with it: four lions, posts and chains, the fence with its gates, hedges, flags, paving and the figures on the palace's roof. Places are from OpenStreetMap in December 2026. Sizes, plants, flags and paving are estimated from openly licensed photos on Wikimedia Commons, and the lions, the rider and the figures are drawn by eye from them.", corners, faces };
+const saved = { id, name: "Prince Józef Poniatowski Monument", building, by: "pablo-mano", at: drawn.m.at, source: SELF, license: "ODbL-1.0", near: true, replaces: [], notes: "The forecourt of the Presidential Palace comes with it: four lions, posts and chains, the fence with its gates, hedges, flagpoles, paving and the figures on the palace's roof. Places are from OpenStreetMap in December 2026. Sizes, plants, flagpoles and paving are estimated from openly licensed photos on Wikimedia Commons, and the lions, the rider and the figures are drawn by eye from them.", corners, faces };
 const bad = checkModel(saved, `${id}.json`, { center: place.center, reach: scene.reach, outlines });
 if (bad.length) throw new Error(bad.join("\n"));
 const lighter = await court(coarse, true), near = await packNear(full, await sheetOf(drawn.pictures)), phone = await packNear(soupOf(lighter), await sheetOf(lighter.pictures));

@@ -1,6 +1,6 @@
 import { nearPit, type Pit, pushIn } from "../pit.ts";
 import { tunnelAt, WALL_HALF, type Tunnel } from "../tunnel.ts";
-import type { Deck, Ground } from "../hills.ts";
+import type { Deck, DeckPaths, Ground } from "../hills.ts";
 import { inGate, type Solid } from "../pick.ts";
 
 const CELL = 32;
@@ -35,7 +35,7 @@ export function pavedOn(ground: Ground, floors: Deck[] = []): Ground {
 }
 
 /** What a person can stand on and bump into: the ground, buildings and raised roads. Sorted into squares, so only the nearest are ever looked at. */
-export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s: Solid, x: number, z: number) => number = (s) => s.high, tunnels: Tunnel[] = [], pits: Pit[] = []) {
+export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s: Solid, x: number, z: number) => number = (s) => s.high, tunnels: Tunnel[] = [], pits: Pit[] = [], paths?: DeckPaths) {
   const sunken = nearPit(pits);
   const walls = new Map<string, Solid[]>(), roads = new Map<string, Piece[]>();
   const put = <T>(into: Map<string, T[]>, thing: T, x0: number, z0: number, x1: number, z1: number) => {
@@ -48,8 +48,8 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
   };
   setSolids(solids, roof);
   // Anything thinner than 2 meters is a cable.
-  for (const [width, ...l] of decks) if (width >= 2) for (let i = 0; i + 5 < l.length; i += 3) {
-    const p = { ax: l[i] / 2, az: -l[i + 1] / 2, ay: l[i + 2] / 2, bx: l[i + 3] / 2, bz: -l[i + 4] / 2, by: l[i + 5] / 2, half: width / 2 + 0.8,
+  for (const [index, [width, ...l]] of decks.entries()) if (width >= 2) for (let i = 0; i + 5 < l.length; i += 3) {
+    const p = { ax: l[i] / 2, az: -l[i + 1] / 2, ay: l[i + 2] / 2, bx: l[i + 3] / 2, bz: -l[i + 4] / 2, by: l[i + 5] / 2, half: width / 2 + (paths?.[index] ? 0 : 0.8),
       prevX: i ? l[i - 3] - l[i] : 0, prevZ: i ? l[i + 1] - l[i - 2] : 0,
       nextX: i + 8 < l.length ? l[i + 6] - l[i + 3] : 0, nextZ: i + 8 < l.length ? l[i + 4] - l[i + 7] : 0 };
     put(roads, p, Math.min(p.ax, p.bx) - p.half, Math.min(p.az, p.bz) - p.half, Math.max(p.ax, p.bx) + p.half, Math.max(p.az, p.bz) + p.half);
@@ -69,6 +69,15 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
       if (high > up && high <= y + STEP && Math.hypot(r.ax + dx * t - x, r.az + dz * t - z) <= r.half) up = high;
     }
     return up;
+  };
+
+  /** Someone who stands on a cliff or an uneven roof and walks into its next step stays there. Out past the outline could be a hundred meters away, at the foot of the cliff. */
+  const besideOf = (s: Solid, p: { x: number; y: number; z: number }, climb: number): [number, number] | null => {
+    for (const far of [0.15, 0.3, 0.6]) for (let k = 0; k < 12; k++) {
+      const x = p.x + Math.cos((k * Math.PI) / 6) * far, z = p.z + Math.sin((k * Math.PI) / 6) * far;
+      if (inside(s, x, z) && Math.abs(roof(s, x, z) - p.y) <= climb) return [x, z];
+    }
+    return null;
   };
 
   return {
@@ -118,8 +127,11 @@ export function worldOf(solids: Solid[], ground: Ground, decks: Deck[], roof: (s
           if (gate && Math.abs(gate.side) <= gate.room + 1e-6) continue;
           if (gate && roof(s, p.x, p.z) > p.y + STEP) { const by = Math.sign(gate.side) * gate.room - gate.side; p.x += gate.sin * by; p.z += gate.cos * by; moved = touched = true; continue; }
           // Above this part of the roof there is no wall. From outside, look just past the edge.
-          const past = isIn || near < 1e-6 ? 0 : -(near + 0.4) / near, high = roof(s, p.x + nx * past, p.z + nz * past);
-          if (high <= p.y + (p.y > ground(p.x, p.z) + 2 ? CLIMB : STEP)) continue;
+          const past = isIn || near < 1e-6 ? 0 : -(near + 0.4) / near, high = roof(s, p.x + nx * past, p.z + nz * past), climb = p.y > ground(p.x, p.z) + 2 ? CLIMB : STEP;
+          if (high <= p.y + climb) continue;
+          // First somewhere right here at about the same height, so nobody on a roof or a cliff is moved down.
+          const back = isIn ? besideOf(s, p, climb) : null;
+          if (back) { [p.x, p.z] = back; moved = touched = true; continue; }
           // A 3D model's outline also covers its courtyards and gardens. Step back to the nearest open spot, not out of the whole outline.
           const free = isIn && s.rough ? clear(s, p, roof) : null;
           if (free) { p.x = free[0]; p.z = free[1]; moved = touched = true; continue; }
