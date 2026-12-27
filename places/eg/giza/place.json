@@ -1,0 +1,137 @@
+{
+  "id": "eg/giza",
+  "name": "Giza",
+  "region": "Aj Jiza",
+  "country": "Egypt",
+  "names": {
+    "zh": {
+      "name": "吉萨",
+      "region": "吉薩省"
+    },
+    "es": {
+      "name": "Guiza",
+      "region": "Guiza"
+    },
+    "fr": {
+      "name": "Gizeh",
+      "region": "Gizeh"
+    },
+    "ja": {
+      "name": "ギーザ",
+      "region": "ギーザ県"
+    },
+    "de": {
+      "name": "Giseh",
+      "region": "Al-Dschiza"
+    },
+    "it": {
+      "name": "Giza",
+      "region": "Governatorato di Giza"
+    },
+    "ko": {
+      "name": "기자",
+      "region": "기자주"
+    },
+    "hi": {
+      "name": "गीज़ा",
+      "region": "गीज़ा मुहाफ़ज़ाह"
+    },
+    "pl": {
+      "name": "Giza",
+      "region": "Giza"
+    },
+    "ru": {
+      "name": "Гиза",
+      "region": "Гиза"
+    },
+    "he": {
+      "name": "גיזה",
+      "region": "אל-גיזה"
+    },
+    "fi": {
+      "name": "Giza",
+      "region": "Gizan kuvernementti"
+    },
+    "ar": {
+      "name": "الجيزة",
+      "region": "الجيزة"
+    }
+  },
+  "kind": "city",
+  "center": [
+    29.998,
+    31.166
+  ],
+  "reach": 5000,
+  "population": 2681863,
+  "populationSource": "https://www.openstreetmap.org/node/27565120",
+  "qualifies": "Giza has about 2,681,863 people.",
+  "osm": "node/27565120",
+  "wikidata": "Q81788",
+  "style": "giza",
+  "maintainers": [
+    "armandParser"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 9058,
+    "drawn": 9058,
+    "recorded": 8254,
+    "floors": 79,
+    "guessed": 725,
+    "sections": 354,
+    "bridges": 1132,
+    "trees": 60290,
+    "mappedTrees": 290,
+    "joined": 71398,
+    "blocks": 40020,
+    "canopy": 69965
+  },
+  "relief": 77,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "private": [
+    "w1389909663",
+    "w1524457352",
+    "w1164076406"
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://zenodo.org/records/18887460",
+      "used": "Ground heights of the plateau, without the pyramids"
+    },
+    {
+      "name": "Google Research, Open Buildings 2.5D Temporal Dataset (2023), modified by OpenCities",
+      "license": "CC BY 4.0, also offered under ODbL-1.0",
+      "url": "https://sites.research.google/gr/open-buildings/temporal/",
+      "used": "Rough heights of buildings that the map has no height or floors for"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
+      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2026; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Where the ground is green and trees stand, and where there is farmland"
+    }
+  ]
+}

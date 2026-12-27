@@ -11,12 +11,15 @@ const AMENITY = "restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|pharmacy
 const web = (v) => { try { const u = new URL(/^https?:/i.test(v) ? v : `https://${v}`); return /^https?:$/.test(u.protocol) && u.hostname.includes(".") && !u.username && !CLOSED.test(u.hostname) ? u.href : undefined; } catch { return undefined; } };
 const said = (v) => v !== undefined && v !== "no";
 
+/** Some visitors write a complaint or a tip about prices where the name belongs. That is a review, and this map holds none. */
+const REVIEW = /\b(?:(?:they|to) (?:charge|rip off)|cheating on|double (?:the (?:normal )?)?price|with (?:high|good) prices|\d+ ?egp)\b/i;
+
 /** The shops, restaurants and services with a name. Nothing is guessed, so a missing field stays missing. */
 export function shopsFrom(elements) {
   const seen = new Set(), shops = [];
   for (const { type, id, tags: t = {}, ...e } of elements) {
     const at = e.center ?? e, name = (t["name:en"] ?? t.name)?.trim(), kind = ISSHOP.test(t.amenity ?? "") ? t.amenity : t.shop;
-    if (!name || !kind || /^(vacant|no)$/.test(kind) || !Number.isFinite(at.lat) || t.opening_hours === "closed") continue;
+    if (!name || !kind || /^(vacant|no)$/.test(kind) || !Number.isFinite(at.lat) || t.opening_hours === "closed" || REVIEW.test(name)) continue;
     if (Object.keys(t).some((k) => /^(disused|abandoned|demolished|closed):(shop|amenity)$/.test(k))) continue;
     // The same shop is sometimes drawn twice, as a point and as a building.
     const same = `${name.toLowerCase()} ${at.lat.toFixed(4)} ${at.lon.toFixed(4)}`;

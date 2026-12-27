@@ -17,3 +17,9 @@ test("shops keep what the map says and drop what is gone", () => {
   assert.deepEqual(shops.map((s) => [s.id, s.kind, s.website]), [["n1", "cafe", "https://example.com/"], ["n5", "books", undefined]]);
 });
 
+
+test("leaves out complaints and price tips written as a shop's name", () => {
+  const shop = (name, id) => ({ type: "node", id, lat: 29.98, lon: 31.14, tags: { shop: "convenience", name } });
+  const names = ["they charge double", "double price for tourists", "Cheating on tourists", "Fruit - large cup 50egp", "Good Price Centre", "good price", "Charge & Go", "Double Coffee"];
+  assert.deepEqual(shopsFrom(names.map(shop)).map((s) => s.name).sort(), ["Charge & Go", "Double Coffee", "Good Price Centre", "good price"]);
+});

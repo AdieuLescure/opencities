@@ -132,6 +132,8 @@ export const STYLES: Record<string, Look> = {
   "las-vegas": { walls: ["#d9c7aa", "#e4dac8", "#c2a582", "#cfc3b2", "#b8977a", "#a98f73", "#d3cdc3"], roofs: ["#dedad2", "#c8c1b5", "#aca69b"], ground: "#b5a68f", road: "#6a6867", green: "#6f7f4c", tiles: ["#a8765a", "#b58a6c", "#98694f", "#b99f84", "#8f7a68"], glass: 0.45 },
   // Warm Mesopotamian buff brick, sandstone and pale plaster with flat sand roofs and date-palm green parks.
   baghdad: { walls: ["#d4c09e", "#c4ab85", "#dfd3be", "#b89b78", "#cbb694", "#e5ddd0"], roofs: ["#c8bfae", "#b3aa9a", "#d6cfc2"], ground: "#b5a68c", road: "#6b6865", green: "#5c7544", glass: 0.2 },
+  // Bare red-brown brick between gray concrete frames, cream and sand plaster, and flat dusty roofs, on pale desert limestone beside green fields.
+  giza: { walls: ["#b98a6b", "#a97c60", "#cdb594", "#d8c8ab", "#b9ab97", "#c49a78", "#e0d3bb"], roofs: ["#b8ab98", "#a69a89", "#c7bba8"], ground: "#c2a67c", road: "#6d6a66", green: "#5f7f3f", wild: "#c2a67c", rock: "#b99a6c", glass: 0.15, clear: 30_000 },
   // Warm Karbala buff brick, sandstone and cream plaster with flat desert roofs and date-palm oasis greens.
   karbala: { walls: ["#d7c4a3", "#c7af88", "#e2d6c1", "#bca07c", "#ceb997", "#e8e0d2"], roofs: ["#cbc2b1", "#b7ae9e", "#d8d1c4"], ground: "#b8a98e", road: "#6c6966", green: "#597542", glass: 0.15 },
   // Gray and cream plaster, timber and metal siding, dark and blue tile roofs, and deep green forest on black and rust-colored cinders.

@@ -84,7 +84,7 @@ export const thinsAround = (groves) => ([x, y]) => groves.reduce((least, [a, b, 
 /** What WorldCover calls trees and farmland. */
 const TREES = 10, FARMED = 40;
 
-/** Reads one clear day of Sentinel-2 and the land cover, as kept by Microsoft's Planetary Computer. `day` and `cover` are their names there. */
+/** Reads one clear day of Sentinel-2 and the land cover, as kept by Microsoft's Planetary Computer. `day` and `cover` are their names there, and `cover` is a list where a place lies on the edge of two files. */
 export async function greeneryFor([lat0, lon0], half, { day, cover, groves }) {
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), box = [lon0 - half / kx, lat0 - half / METERS, lon0 + half / kx, lat0 + half / METERS];
   const read = async (ask, channels) => {
@@ -92,11 +92,13 @@ export async function greeneryFor([lat0, lon0], half, { day, cover, groves }) {
     if (info.width !== SIZE || info.channels < channels) throw new Error("The satellite's picture came back in another form.");
     return [data, info.channels];
   };
-  const [[photo, layers], [land, step]] = await Promise.all([
+  const [[photo, layers], [land, step], ...more] = await Promise.all([
     // Since 2022, a reading of 1000 means no light at all.
     read([["collection", "sentinel-2-l2a"], ["item", day], ["assets", "B08"], ["assets", "B04"], ["assets", "B03"], ["rescale", "1000,6000"], ["nodata", "0"], ["resampling", "bilinear"]], 3),
-    read([["collection", "esa-worldcover"], ["item", cover], ["assets", "map"], ["rescale", "0,255"], ["resampling", "nearest"]], 1),
+    ...[cover].flat().map((item) => read([["collection", "esa-worldcover"], ["item", item], ["assets", "map"], ["rescale", "0,255"], ["resampling", "nearest"]], 1)),
   ]);
+  // A place on the edge of a file takes the rest from the next one. Neither says anything about the other's half.
+  for (const [other, wide] of more) for (let i = 0; i < SIZE * SIZE; i++) land[i * step] ||= other[i * wide];
   const green = greenFrom(photo, SIZE, layers, half), tree = treesFrom(green);
   const kind = (x, y) => { const c = Math.floor(((x / 2 + half) / (2 * half)) * SIZE), r = Math.floor(((half - y / 2) / (2 * half)) * SIZE); return c < 0 || r < 0 || c >= SIZE || r >= SIZE ? 0 : land[(r * SIZE + c) * step]; };
   const farmed = (x, y) => kind(x, y) === FARMED;
