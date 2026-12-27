@@ -108,15 +108,15 @@
     "recorded": 43764,
     "floors": 7,
     "guessed": 429,
-    "sections": 33709,
-    "bridges": 160,
+    "sections": 33747,
+    "bridges": 142,
     "trees": 105311,
     "mappedTrees": 45311,
     "joined": 36838,
-    "blocks": 16309,
-    "canopy": 157987
+    "blocks": 16311,
+    "canopy": 157980
   },
-  "relief": 31,
+  "relief": 21,
   "built": "2026-12-27",
   "added": "2026-12-27",
   "view": {
@@ -210,22 +210,16 @@
       "used": "Buildings, streets, water, parks"
     },
     {
-      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
-      "license": "Various open licenses",
-      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
+      "name": "Actueel Hoogtebestand Nederland (AHN4), Rijkswaterstaat, edited by OpenCities",
+      "license": "CC0 1.0",
+      "url": "https://www.ahn.nl/",
+      "used": "Bare ground, positions and heights of trees, and the plans and heights of the landmark models"
     },
     {
       "name": "3DBAG by tudelft3d and 3DGI, edited by OpenCities",
       "license": "CC BY 4.0",
       "url": "https://docs.3dbag.nl/en/copyright/",
       "used": "Heights, levels and shapes of roofs"
-    },
-    {
-      "name": "Actueel Hoogtebestand Nederland (AHN4), Rijkswaterstaat, edited by OpenCities",
-      "license": "CC0 1.0",
-      "url": "https://www.ahn.nl/",
-      "used": "Positions and heights of trees"
     },
     {
       "name": "Beeldmateriaal Nederland, Luchtfoto 2025, 25 cm, through PDOK",

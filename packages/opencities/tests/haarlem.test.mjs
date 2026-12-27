@@ -24,7 +24,7 @@ test("the supports of Haarlem's bridges are no houses in the river", () => {
 
 test("Haarlem's old town is level, and its dunes are hills", () => {
   const n = 60, up = new Int16Array(n * n).fill(-32768);
-  assert.equal(groundAt(up, n, 30, 30), 3, "no ground measured, as on water");
-  assert.equal(groundAt(up.fill(17), n, 30, 30), 3, "the Grote Markt lies 1.7 m above the sea");
+  assert.equal(groundAt(up, n, 30, 30), 1.1, "no ground measured, as on water");
+  assert.equal(groundAt(up.fill(17), n, 30, 30), 1.1, "the Grote Markt lies 1.7 m above the sea");
   assert.equal(groundAt(up.fill(241), n, 0, 59), 24.1, "a dune, also at the edge of the scan");
 });

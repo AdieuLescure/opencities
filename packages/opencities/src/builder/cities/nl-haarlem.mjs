@@ -11,13 +11,15 @@ export function tidy(buildings) {
   for (let i = buildings.length - 1; i >= 0; i--) { const { id, tags } = buildings[i]; if (tags?.["bridge:support"]) buildings.splice(i, 1); else if (LOW[id] && tags) tags.height ??= String(LOW[id]); }
   return buildings;
 }
-/** The city and the polders lie between 5 m under the sea and 3 m over it, so they are drawn as one even level, and the quays and streets stay sharp. Only the dunes in the west and a few real mounds rise from there. The world's usual heights put a false hill of 10 m under the old town. */
-const LEVEL = 3;
+/** The city and the polders lie between 5 m under the sea and 2.5 m over it, so they are drawn as one even level, and the quays and streets stay sharp. Only the dunes in the west, the railway's banks and a few mounds rise from there. The world's usual heights put a false hill of 10 m under the old town. */
+export const LEVEL = 1.1;
+/** A measured height as the map draws it: low ground on the even level, and higher ground as it is, with a short slope between them. */
+export const drawn = (z) => (z < 2.5 ? LEVEL : z < 3.5 ? LEVEL + (z - 2.5) * (3.5 - LEVEL) : z);
 /** The middle height of the open ground around a spot in the laser scan's bare ground, in meters. The scan has none under buildings and on water. `up` is a square grid in decimeters, `n` wide, with one number for each meter from the northwest. */
 export function groundAt(up, n, c, r, near = 14) {
   const seen = [];
   for (let j = Math.max(0, r - near); j <= Math.min(n - 1, r + near); j += 2) for (let i = Math.max(0, c - near); i <= Math.min(n - 1, c + near); i += 2) if (up[j * n + i] > -300) seen.push(up[j * n + i]);
-  return Math.max(LEVEL, seen.length > 8 ? seen.sort((a, b) => a - b)[seen.length >> 1] / 10 : LEVEL);
+  return drawn(seen.length > 8 ? seen.sort((a, b) => a - b)[seen.length >> 1] / 10 : LEVEL);
 }
 async function ground([s, w, n, e]) {
   const center = [(s + n) / 2, (w + e) / 2].map((v) => Math.round(v * 1e6) / 1e6), half = Math.ceil(((n - s) * 111320) / 2) + 20, up = await heights("dtm", center, half), kx = 111320 * Math.cos((center[0] * Math.PI) / 180);

@@ -3,14 +3,15 @@
 ## Data
 
 - **The roofs come from the reader made for Amsterdam.** `builder/netherlands.mjs` reads 3DBAG for any Dutch town with a `box` in `builder/cities/`, and `nl-haarlem.mjs` is that file here. Read Amsterdam's `LESSONS.md` for how it matches buildings, trees and boats.
-- **Nearly every building has a recorded height.** Its 94 files matched 109,114 of the 113,012 buildings in the area. Of the 44,200 drawn, 43,764 have a recorded height, 7 come from their floors and 429 are estimated.
-- **The hills in the west are real.** The map has 31 m of relief, because the dunes near Overveen begin at its western edge.
+- **Nearly every building has a recorded height.** Its 94 files matched 109,114 of the 113,000 buildings in the area. Of the 44,200 drawn, 43,764 have a recorded height, 7 come from their floors and 429 are estimated.
+- **The usual ground heights put a false hill under the old town.** They hold the tops of roofs, so the Grote Markt lay 10 m too high. AHN4's bare ground says 1.7 m above the sea there, and between 5 m under the sea and 2.5 m over it nearly everywhere else. `nl-haarlem.mjs` reads that scan and draws all this low ground as one even level, so the quays stay sharp. The dunes near Overveen, at the western edge, are real and reach over 30 m. Compare a few spots with the scan before you trust a hill.
+- **The scan sees no ground under a station's roof.** The tracks lie on a bank 3.7 m over the streets, but it vanished under the sheds, and the trains dipped there. `site/scripts/art/haarlem-ground.mjs` makes the bank from the scan with heights 4 m apart.
 - **Count the clay roofs.** The photo of 2025 is a little green here, as in Delft, so 5% of the roof pieces in town came out as clay. The sunny slate of the Grote Kerk and the paving of the Grote Markt should be gray in it, and `cast: [1, 0.93, 0.97]` in the city's file makes them so. Now 19% are clay, which fits the orange roofs that can be seen in the photo.
 - **Supports of bridges can be buildings on the map.** Those of the bridges over the Spaarne have `building=service` with `bridge:support`, and they came out as brick houses of 8 m in the river. `nl-haarlem.mjs` leaves them out, because the builder makes its own supports.
 - **335 boats lie on the map.** 309 of them were measured above the water, 3.1 m high in the middle, and the rest get that height.
 - **Check slim towers against the scan.** The map drew the KPN-toren in the Waarderpolder as one thick block of 149 m, and a chimney east of the old town as a block of 7 by 7 m. `buildings/w106057791.json` and `buildings/w265190794.json` draw their real stages. A stand on the Grote Markt that is newer than the scan is low in `buildings/w1417622500.json`, and its height is estimated.
 - **The box stops short of Amsterdam's.** Haarlem's data is read west of 4.72° and Amsterdam's east of 4.73°, and the two maps don't touch.
-- **Building again takes the models off.** After `npm run new`, run `node site/scripts/art/haarlem.mjs FOLDER` once more.
+- **Building again takes the bank and the models off.** After `npm run new`, run `node site/scripts/art/haarlem-ground.mjs`, then `node site/scripts/art/haarlem.mjs FOLDER`, then `npm run trains -- places/nl/haarlem`. Then name AHN4 only once under `sources` in `place.json`.
 
 ## Landmarks
 
@@ -29,5 +30,7 @@
 
 - The KPN-toren's decks and colors are estimated from [a photo by Choinowski](https://commons.wikimedia.org/wiki/File:Televisietoren_Haarlem.jpg) (CC BY-SA 4.0). Its mast ends at the map's 149.2 m, and the scan sees it up to 143 m.
 - Windows, ornaments, sculpture and colors of the five models are estimated from those photos. The clocks all show ten past ten.
-- The trains run at street level here, because the map is flat. The real tracks lie about 3.7 m above the street.
+- The streets that pass under the station, the Kruisweg and the Jansweg, aren't drawn there, because they are tunnels on the map.
+- The heights of railway bridges, what the trains look like and how often they run are estimated by `npm run trains`.
+- The polders in the east lie up to 5 m under the sea, and are drawn as high as the city.
 - Stepped, bell and neck gables of the old houses are drawn as plain gables, because we found no open source for which house has which.
