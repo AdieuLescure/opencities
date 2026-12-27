@@ -21,6 +21,21 @@ from [Jetpack City](https://github.com/andyszy/jetpack-city/blob/aefc8acf9750e8f
 Orakai uses the current hotel way, not the older site outline. No photographs,
 signs, modern sculptures or facade textures were imported.
 
+The original [landmark drawings](../../../site/scripts/art/seoul.mjs) use
+OpenStreetMap footprints and the mapped roof heights for
+[Gwanghwamun](https://www.openstreetmap.org/way/170199440) and
+[Geunjeongjeon](https://www.openstreetmap.org/way/170199428).
+The [gate view](https://commons.wikimedia.org/wiki/File:Gwanghwamun_20240413.jpg)
+and [heritage description of the hall](https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1111102230000.html)
+guide the estimated arch widths, roof curves, painted timbers and brackets.
+For [Myeongdong Cathedral](https://www.openstreetmap.org/way/210335697),
+the [heritage record](https://www.heritage.go.kr/DATA1/heritage/hub_img/html/cul_1331102580000.html)
+gives 23 m for the nave and 45 m for the tower, rather than the 47 m
+on the [separate bell tower](https://www.openstreetmap.org/way/1139745172).
+The model replaces both outlines. The roof pitches, clock,
+window spacing and colors are estimates from a
+[side view](https://commons.wikimedia.org/wiki/File:Myeongdong_Cathedral_01_(cropped).jpg).
+
 ## Jetpack City
 
 MIT License
