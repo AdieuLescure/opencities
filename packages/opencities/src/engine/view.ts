@@ -814,7 +814,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     city.finish(renderer);
     if (!revealed && coming?.covered()) reveal();
     if(releaseDraw){setTimeout(releaseDraw,0);releaseDraw=undefined}
-    if (shot) { const done = shot; shot = null; keep(done); }
+    if (shot && revealed) { const done = shot; shot = null; keep(done); }
     // A picture of the city, without names over it.
     if (person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
     else placeTags();
@@ -1119,6 +1119,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    clearTimeout(deadline);
+    shot?.(null); shot = null;
     entering++;
     cancelLanding();
     buildingStream?.dispose();

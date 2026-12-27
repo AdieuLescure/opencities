@@ -137,7 +137,13 @@ export const buildingFragment = /* glsl */ `
   ${fog}
   ${photo}
   ${sunlight}
-  uniform vec3 uTone[4]; uniform float uHelp; uniform float uShow; uniform float uDistrict; uniform vec3 uWalls[6]; uniform vec3 uRoofs[3]; uniform float uStorm; uniform vec3 uSky; uniform vec3 uMid;
+  uniform vec3 uTone[4]; uniform float uHelp; uniform float uShow;
+  #ifdef CITY_SKIN
+  uniform float uDistrict;
+  #else
+  #define uDistrict (-1.0)
+  #endif
+  uniform vec3 uWalls[6]; uniform vec3 uRoofs[3]; uniform float uStorm; uniform vec3 uSky; uniform vec3 uMid;
   varying vec2 vWall; flat varying vec4 vBuild; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
   #ifdef PAINT
   flat varying vec3 vPaint;

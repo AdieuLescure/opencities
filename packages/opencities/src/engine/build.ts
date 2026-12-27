@@ -302,7 +302,16 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const district=look===STYLES.paris?2:look===STYLES.london?3:look===STYLES.washington?1:look===STYLES["new-york"]?0:-1
   const lit = { ...light.uniforms, uDistrict:{value:district}, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
   type Defines = { PAINT?: number; MODEL?: number };
-  const paintOf = (defines: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({ defines: { PAINT: 1, CITY_SKIN: 1, ...extra.defines }, vertexShader: buildingVertex, fragmentShader: buildingFragment, uniforms: { ...lit, ...extra.uniforms, uBuildingMode: { value: defines.MODEL ? 2 : defines.PAINT ? 1 : 0 }, uShow: show }, side: THREE.DoubleSide, transparent: show.value < 1 });
+  // Streamed standalone models keep their own program across unloads and detail swaps.
+  // For the ordinary city view, share the program to avoid a second compile on opening.
+  const paintOf = (defines: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({
+    defines: extras.stream && defines.MODEL ? { ...defines, ...extra.defines } : { PAINT: 1, CITY_SKIN: 1, ...extra.defines },
+    vertexShader: buildingVertex,
+    fragmentShader: buildingFragment,
+    uniforms: { ...lit, ...extra.uniforms, uBuildingMode: { value: defines.MODEL ? 2 : defines.PAINT ? 1 : 0 }, uShow: show },
+    side: THREE.DoubleSide,
+    transparent: show.value < 1,
+  });
   const skins = new Map<string, THREE.ShaderMaterial>(), paintFor = (defines: Defines) => { const key = Object.keys(defines).join(), p = skins.get(key) ?? paintOf(defines); skins.set(key, p); return p; };
 
   // Queue the actual opaque materials while terrain and buildings are still loading.

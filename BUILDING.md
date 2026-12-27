@@ -395,6 +395,14 @@ Older lessons that still hold:
 - **Simplify what stands in for many.** Tokyo first took 359 MB of graphics memory against 220 MB for London. Its joined blocks had about eight corners each and rooftop machinery that small houses don't have, and raised roads kept every corner loose. Outlines may now stray 4 m from the houses, `joinedFrom` in `scene.json` tells the viewer to leave those roofs bare, and raised roads and flat roofs share their corners too. That took it to 274 MB, and it opens and runs as fast as London.
 - **A very long landmark is simplified until it fits.** `npm run landmark` removes more small detail from the light shape of a palace such as the Louvre, and keeps the detail up close.
 
+### Compare what appears first
+
+For a change to walls, roofs or streets, keep the map data, daylight and camera the same on both branches. Record from the moment the viewer starts. Check the far edge of the picture for missing blocks, try to drag while the details arrive, then walk to a corner. Look both ways along the curb and check the join at the crossing.
+
+Keep the time to the first draw separate from the time a person can see the city and move it. The viewer can draw behind a fade. Record the slowest run as well as the median, and check graphics memory again after entering the street.
+
+When a photo guides a detail, link the exact openly licensed photo in the pull request. Say which feature it shows, where you saw it and which parts you estimated. A repeated shopfront or dormer is an illustration. It cannot tell us what business or building is really there.
+
 ### Loading squares as people move
 
 Philadelphia alone opts in. The same viewer and preparation step work for other places. The camera chooses which buildings to keep, and in the Bay preview also which trees and aerial details. Ground-level roads, water, exact heights and the paint layer still cover the place.
