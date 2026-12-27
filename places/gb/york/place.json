@@ -1,0 +1,146 @@
+{
+  "id": "gb/york",
+  "name": "York",
+  "region": "England",
+  "country": "United Kingdom",
+  "names": {
+    "zh": {
+      "name": "York",
+      "region": "英格兰"
+    },
+    "es": {
+      "name": "York",
+      "region": "Inglaterra"
+    },
+    "fr": {
+      "name": "York",
+      "region": "Angleterre"
+    },
+    "ja": {
+      "name": "York",
+      "region": "イングランド"
+    },
+    "de": {
+      "name": "York",
+      "region": "England"
+    },
+    "pt": {
+      "name": "Iorque",
+      "region": "Inglaterra"
+    },
+    "it": {
+      "name": "York",
+      "region": "Inghilterra"
+    },
+    "ko": {
+      "name": "요크",
+      "region": "잉글랜드"
+    },
+    "hi": {
+      "name": "York",
+      "region": "England"
+    },
+    "pl": {
+      "name": "York",
+      "region": "Anglia"
+    },
+    "ru": {
+      "name": "Йорк",
+      "region": "Англия"
+    },
+    "he": {
+      "name": "יורק",
+      "region": "אנגליה"
+    },
+    "fi": {
+      "name": "York",
+      "region": "Englanti"
+    },
+    "ar": {
+      "name": "يورك",
+      "region": "إنجلترا"
+    },
+    "id": {
+      "name": "York",
+      "region": "England"
+    },
+    "tr": {
+      "name": "York",
+      "region": "İngiltere"
+    },
+    "vi": {
+      "name": "York",
+      "region": "Anh"
+    },
+    "ne": {
+      "name": "York",
+      "region": "England"
+    },
+    "th": {
+      "name": "York",
+      "region": "England"
+    }
+  },
+  "kind": "city",
+  "center": [
+    53.959,
+    -1.08
+  ],
+  "reach": 4500,
+  "elevation": 13.6,
+  "population": 137000,
+  "populationSource": "https://www.openstreetmap.org/node/20913294",
+  "qualifies": "York has about 137,000 people.",
+  "osm": "relation/134353",
+  "wikidata": "Q42462",
+  "style": "york",
+  "maintainers": [
+    "jasoncartwright"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 44929,
+    "drawn": 44200,
+    "recorded": 43406,
+    "floors": 104,
+    "guessed": 690,
+    "sections": 22495,
+    "bridges": 174,
+    "trees": 86746,
+    "mappedTrees": 41322,
+    "joined": 729,
+    "blocks": 266
+  },
+  "relief": 17,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Bare ground, and heights and shapes of roofs"
+    },
+    {
+      "name": "Environment Agency, LIDAR Composite 1 m (2022), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
+      "used": "Positions and heights of trees"
+    }
+  ]
+}
