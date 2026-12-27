@@ -10,7 +10,7 @@
   "source": "https://open.canada.ca/data/en/dataset/957782bf-847c-4644-a757-e383c0057995",
   "license": "MIT",
   "near": true,
-  "replaces": [
+  "replaces": ["w311420834", 
     "w227052578"
   ],
   "notes": "Laid out from the laser scan and the map's outline. The openly licensed photographs listed in SOURCES.md were looked at for how its fronts go, and what they do not show is estimated.",

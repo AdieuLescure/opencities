@@ -25,8 +25,8 @@ const STREETS = [
   [47.66, -52.735, 1300], [47.627, -52.86, 900], [47.592, -52.885, 1000], [47.765, -52.765, 700], // Torbay, Portugal Cove, St. Philip's and Pouch Cove
   [47.527, -52.94, 1200], [47.513, -52.975, 1200], [47.495, -53.02, 1200], [47.483, -53.045, 1200], [47.466, -53.078, 1000], [47.387, -53.13, 900], // Along Conception Bay South, and Holyrood
 ];
-const kinds = (trees) => trees.map((t, k) => ({ ...t, shape: STREETS.some(([lat, lon, far]) => away(t.lat, t.lon, [lat, lon]) < far) && roll(k * 7 + 3) < 0.65 ? ROUND : CONE }));
-/** Woods cover most of a wide map, so it gets more trees. */
+const built = (lat, lon) => STREETS.some(([a, b, far]) => away(lat, lon, [a, b]) < far), kinds = (trees) => trees.map((t, k) => ({ ...t, shape: built(t.lat, t.lon) && roll(k * 7 + 3) < 0.65 ? ROUND : CONE }));
+/** Woods cover most of a wide map, so it gets more trees, and those along the streets count three times. */
 const most = ([south, , north]) => (north - south > 0.15 ? 150000 : 60000);
 
 const lineOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((q) => [q.lon, q.lat]);
@@ -43,5 +43,5 @@ export default {
   box: [47.2, -53.3, 47.9, -52.5], mostTrees: 150000, ground: scan.ground, whole: true, mountains: true, step: 10, hilly: true, roofs, clay: paint,
   groundSource: { ...HRDEM, used: "Bare ground, and heights and shapes of roofs" },
   source: { name: "Overture Maps Foundation, from Microsoft Global ML Building Footprints", license: "ODbL-1.0", url: "https://docs.overturemaps.org/attribution/", used: "Houses that OpenStreetMap doesn't have" },
-  trees: { source: { ...HRDEM, used: "Positions and heights of trees" }, read: async (box) => kinds(await scan.trees({ most: most(box) })(box)), every: true },
+  trees: { source: { ...HRDEM, used: "Positions and heights of trees" }, read: async (box) => kinds(await scan.trees({ most: most(box), worth: (lat, lon) => (built(lat, lon) ? 3 : 1) })(box)), every: true },
 };

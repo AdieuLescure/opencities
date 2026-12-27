@@ -159,8 +159,8 @@ export async function scotlandTrees(box, options) {
   const { center, half } = around(box);
   return treesIn(await above(center, half), center, options);
 }
-/** The same for any scan: `up` is what stands above the ground, in decimeters, on a square meter grid of `n` by `n` spots around `center`. */
-export function treesIn({ up, n, half }, center, { most = 38000, rough = 3.5 } = {}) {
+/** The same for any scan. `worth` says how much more a tree counts at a spot, such as in a town between large woods. `up` is what stands above the ground, in decimeters, on a square meter grid of `n` by `n` spots around `center`. */
+export function treesIn({ up, n, half }, center, { most = 38000, rough = 3.5, worth = () => 1 } = {}) {
   const kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
   const roll = (k) => { const x = Math.sin((k % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };
   for (let r = 4; r + 4 < n; r++) for (let c = 4; c + 4 < n; c++) {
@@ -171,7 +171,7 @@ export function treesIn({ up, n, half }, center, { most = 38000, rough = 3.5 } =
     if (top && roughness(up, n, k) >= rough) tops.push(k);
   }
   // Only where each stands is kept, because the woods around a town can have many millions.
-  const xOf = (k) => (k % n) + 0.5 - half, yOf = (k) => half - Math.floor(k / n) - 0.5, near = Float64Array.from(tops, (k) => 1.25 - Math.min(1, Math.hypot(xOf(k), yOf(k)) / half));
+  const xOf = (k) => (k % n) + 0.5 - half, yOf = (k) => half - Math.floor(k / n) - 0.5, near = Float64Array.from(tops, (k) => (1.25 - Math.min(1, Math.hypot(xOf(k), yOf(k)) / half)) * worth(center[0] + yOf(k) / METERS, center[1] + xOf(k) / kx));
   let by = 4;
   while (by > 0.02 && near.reduce((s, v) => s + Math.min(1, by * v), 0) > most) by *= 0.95;
   return tops.filter((k, i) => roll(k) < Math.min(1, by * near[i])).map((k) => ({ lat: center[0] + yOf(k) / METERS, lon: center[1] + xOf(k) / kx, tall: Math.min(28, up[k] / 10), scanned: true }));
