@@ -1,0 +1,38 @@
+{
+ "id": "w1097511186",
+ "name": "Baggensgatan 11",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511186",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3248211,
+     18.0735282
+    ],
+    [
+     59.3247897,
+     18.0735282
+    ],
+    [
+     59.3248211,
+     18.0738891
+    ],
+    [
+     59.324866,
+     18.0738451
+    ]
+   ],
+   "top": 9.3,
+   "roof": "gable",
+   "roofHeight": 1.8,
+   "wall": "#da786b",
+   "roofColor": "#6b6e71",
+   "windows": "separate"
+  }
+ ]
+}

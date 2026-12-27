@@ -1,0 +1,76 @@
+{
+ "id": "r2259974",
+ "name": "Schönska huset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/2259974",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3241114,
+     18.0745495
+    ],
+    [
+     59.324089,
+     18.0746903
+    ],
+    [
+     59.3240261,
+     18.0746639
+    ],
+    [
+     59.3239767,
+     18.0751658
+    ],
+    [
+     59.3241519,
+     18.0752186
+    ],
+    [
+     59.3241968,
+     18.0748224
+    ],
+    [
+     59.3241294,
+     18.074796
+    ],
+    [
+     59.3241474,
+     18.0748576
+    ],
+    [
+     59.3241384,
+     18.0749369
+    ],
+    [
+     59.3240755,
+     18.0749105
+    ],
+    [
+     59.32408,
+     18.0748312
+    ],
+    [
+     59.3241474,
+     18.0748576
+    ],
+    [
+     59.3241294,
+     18.074796
+    ],
+    [
+     59.3241608,
+     18.0745759
+    ]
+   ],
+   "top": 14,
+   "wall": "#ded1af",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

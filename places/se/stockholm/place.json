@@ -261,6 +261,18 @@
       "license": "ODbL-1.0",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-palace.mjs",
       "used": "Shape of Royal Palace"
+    },
+    {
+      "name": "OpenCities, landmarks of Stockholm's old town drawn in code",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-old-town.mjs",
+      "used": "Shape of Great Church"
+    },
+    {
+      "name": "OpenCities, landmarks of Stockholm's old town drawn in code",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-stortorget.mjs",
+      "used": "Shape of Schantzska and Seyfridtzska huset and their neighbors"
     }
   ]
 }

@@ -1,0 +1,46 @@
+{
+ "id": "w1097511209",
+ "name": "Triewaldsgränd 3",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511209",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3225618,
+     18.0725949
+    ],
+    [
+     59.3223777,
+     18.072498
+    ],
+    [
+     59.3223732,
+     18.0726037
+    ],
+    [
+     59.3223867,
+     18.0726125
+    ],
+    [
+     59.3223822,
+     18.0727094
+    ],
+    [
+     59.3225349,
+     18.0727974
+    ]
+   ],
+   "top": 21.5,
+   "roof": "gable",
+   "roofHeight": 4,
+   "wall": "#e8e7a6",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

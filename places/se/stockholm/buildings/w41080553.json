@@ -1,0 +1,38 @@
+{
+ "id": "w41080553",
+ "name": "House by Nygränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/41080553",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3253197,
+     18.0746199
+    ],
+    [
+     59.3253736,
+     18.0740036
+    ],
+    [
+     59.3252792,
+     18.0739948
+    ],
+    [
+     59.3252433,
+     18.0746199
+    ]
+   ],
+   "top": 22.4,
+   "roof": "gable",
+   "roofHeight": 3.4,
+   "wall": "#da786b",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

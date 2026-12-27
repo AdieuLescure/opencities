@@ -1,0 +1,38 @@
+{
+ "id": "w1097511220",
+ "name": "House by Pelikansgränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511220",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3239902,
+     18.0743382
+    ],
+    [
+     59.3239677,
+     18.0745231
+    ],
+    [
+     59.324053,
+     18.0746023
+    ],
+    [
+     59.324089,
+     18.0743558
+    ]
+   ],
+   "top": 19.8,
+   "roof": "gable",
+   "roofHeight": 3.3,
+   "wall": "#e8e8e8",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

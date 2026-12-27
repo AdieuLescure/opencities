@@ -1,0 +1,46 @@
+{
+ "id": "w1097790115",
+ "name": "House by Kindstugatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790115",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3247402,
+     18.0725069
+    ],
+    [
+     59.3247986,
+     18.0726301
+    ],
+    [
+     59.3248615,
+     18.0725861
+    ],
+    [
+     59.324848,
+     18.072498
+    ],
+    [
+     59.3248166,
+     18.0725245
+    ],
+    [
+     59.3247852,
+     18.0724188
+    ]
+   ],
+   "top": 18.5,
+   "roof": "gable",
+   "roofHeight": 3,
+   "wall": "#d8c8a4",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

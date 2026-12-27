@@ -1,0 +1,136 @@
+{
+ "id": "w442728129",
+ "name": "House by Prästgatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/442728129",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3238195,
+     18.0717497
+    ],
+    [
+     59.323815,
+     18.0717409
+    ],
+    [
+     59.323797,
+     18.0717673
+    ],
+    [
+     59.3237207,
+     18.0718993
+    ],
+    [
+     59.3237521,
+     18.0719698
+    ],
+    [
+     59.3237656,
+     18.072005
+    ],
+    [
+     59.3237521,
+     18.0720226
+    ],
+    [
+     59.3238195,
+     18.0721811
+    ],
+    [
+     59.3238285,
+     18.0721635
+    ],
+    [
+     59.3238644,
+     18.0722427
+    ],
+    [
+     59.3238689,
+     18.0722251
+    ],
+    [
+     59.3239587,
+     18.072093
+    ]
+   ],
+   "top": 23,
+   "roof": "pointed",
+   "roofHeight": 4,
+   "wall": "#ae9e8b",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3238824,
+     18.0722691
+    ],
+    [
+     59.3238644,
+     18.0722955
+    ],
+    [
+     59.3238599,
+     18.0722867
+    ],
+    [
+     59.3238464,
+     18.0722779
+    ],
+    [
+     59.323833,
+     18.0723044
+    ],
+    [
+     59.3238285,
+     18.0723308
+    ],
+    [
+     59.323833,
+     18.0723396
+    ],
+    [
+     59.3237925,
+     18.0724012
+    ],
+    [
+     59.3238509,
+     18.0725509
+    ],
+    [
+     59.3239452,
+     18.07241
+    ],
+    [
+     59.3240351,
+     18.0722779
+    ],
+    [
+     59.3240306,
+     18.0722691
+    ],
+    [
+     59.3239587,
+     18.072093
+    ],
+    [
+     59.3238689,
+     18.0722251
+    ]
+   ],
+   "top": 19,
+   "roof": "pointed",
+   "roofHeight": 3.5,
+   "wall": "#ae9e8b",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "id": "w1097511201",
+ "name": "House by Funckens Gränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511201",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3228044,
+     18.072093
+    ],
+    [
+     59.3228493,
+     18.0719874
+    ],
+    [
+     59.3227056,
+     18.0717233
+    ],
+    [
+     59.3226427,
+     18.0718201
+    ]
+   ],
+   "top": 21,
+   "roof": "slope",
+   "roofHeight": 3,
+   "slopeToward": 312,
+   "wall": "#e8d8d0",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

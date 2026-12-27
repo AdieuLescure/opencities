@@ -1,0 +1,85 @@
+{
+ "id": "w1097711764",
+ "name": "Köpmangatan 18",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711764",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.325131,
+     18.0718993
+    ],
+    [
+     59.325131,
+     18.0719874
+    ],
+    [
+     59.325131,
+     18.0720754
+    ],
+    [
+     59.3252972,
+     18.072093
+    ],
+    [
+     59.3253017,
+     18.0718905
+    ],
+    [
+     59.3252478,
+     18.0718905
+    ],
+    [
+     59.3252478,
+     18.0719962
+    ],
+    [
+     59.3251714,
+     18.0719962
+    ],
+    [
+     59.3251714,
+     18.0718993
+    ]
+   ],
+   "top": 19.5,
+   "roof": "gable",
+   "roofHeight": 7.5,
+   "wall": "#aa9a8e",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3252478,
+     18.0718905
+    ],
+    [
+     59.3251714,
+     18.0718993
+    ],
+    [
+     59.3251714,
+     18.0719962
+    ],
+    [
+     59.3252478,
+     18.0719962
+    ]
+   ],
+   "top": 22,
+   "roof": "slope",
+   "roofHeight": 2.5,
+   "slopeToward": 89,
+   "wall": "#aa9a8e",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "id": "w1097581291",
+ "name": "Ignatiigränd 2",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581291",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3251804,
+     18.0686505
+    ],
+    [
+     59.3252972,
+     18.0690203
+    ],
+    [
+     59.3253376,
+     18.0689939
+    ],
+    [
+     59.3252163,
+     18.0685977
+    ]
+   ],
+   "top": 16.3,
+   "roof": "gable",
+   "roofHeight": 1.8,
+   "wall": "#e8e8e8",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

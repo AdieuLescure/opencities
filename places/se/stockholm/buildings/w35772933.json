@@ -1,0 +1,36 @@
+{
+ "id": "w35772933",
+ "name": "Lilla Nygatan 6",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/35772933",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3238105,
+     18.0677701
+    ],
+    [
+     59.3240081,
+     18.0682279
+    ],
+    [
+     59.3242013,
+     18.067911
+    ],
+    [
+     59.3240036,
+     18.0674707
+    ]
+   ],
+   "top": 14,
+   "wall": "#e8e8e8",
+   "roofColor": "#6b6e71",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,50 @@
+{
+ "id": "w1097711785",
+ "name": "Skomakargatan 34",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711785",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3241114,
+     18.0710101
+    ],
+    [
+     59.3241024,
+     18.0709661
+    ],
+    [
+     59.3240261,
+     18.0710717
+    ],
+    [
+     59.3241024,
+     18.0712478
+    ],
+    [
+     59.3242237,
+     18.0710805
+    ],
+    [
+     59.3241923,
+     18.0710013
+    ],
+    [
+     59.3241339,
+     18.0710717
+    ]
+   ],
+   "top": 17.6,
+   "roof": "gable",
+   "roofHeight": 3.6,
+   "wall": "#deccb9",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

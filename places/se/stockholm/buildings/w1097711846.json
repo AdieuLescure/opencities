@@ -1,0 +1,70 @@
+{
+ "id": "w1097711846",
+ "name": "Skandiahuset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711846",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3263347,
+     18.0692933
+    ],
+    [
+     59.3263482,
+     18.0693813
+    ],
+    [
+     59.3266132,
+     18.069126
+    ],
+    [
+     59.3265234,
+     18.0688178
+    ],
+    [
+     59.3262988,
+     18.068809
+    ],
+    [
+     59.3263033,
+     18.0689851
+    ],
+    [
+     59.3263572,
+     18.0689851
+    ],
+    [
+     59.3263572,
+     18.0690203
+    ],
+    [
+     59.3263347,
+     18.0690467
+    ],
+    [
+     59.3263303,
+     18.0690731
+    ],
+    [
+     59.3263662,
+     18.0692052
+    ],
+    [
+     59.3263303,
+     18.0692316
+    ]
+   ],
+   "top": 28,
+   "roof": "pointed",
+   "roofHeight": 5.5,
+   "wall": "#d8c8a4",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "id": "w169754204",
+ "name": "Sutthoffska palatset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754204",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3252253,
+     18.0750073
+    ],
+    [
+     59.3252074,
+     18.0754211
+    ],
+    [
+     59.3252792,
+     18.0754035
+    ],
+    [
+     59.3252972,
+     18.0750161
+    ]
+   ],
+   "top": 28,
+   "roof": "pointed",
+   "roofHeight": 5.5,
+   "wall": "#a27271",
+   "roofColor": "#7fa08c",
+   "windows": "separate"
+  }
+ ]
+}

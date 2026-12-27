@@ -1,0 +1,50 @@
+{
+ "id": "w1097711793",
+ "name": "Storkyrkobrinken 1",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711793",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3257598,
+     18.0695398
+    ],
+    [
+     59.325679,
+     18.0695662
+    ],
+    [
+     59.325679,
+     18.0696014
+    ],
+    [
+     59.3256026,
+     18.0696278
+    ],
+    [
+     59.3256116,
+     18.0697335
+    ],
+    [
+     59.3257733,
+     18.0696454
+    ],
+    [
+     59.3257688,
+     18.0696014
+    ]
+   ],
+   "top": 19.7,
+   "roof": "gable",
+   "roofHeight": 2.2,
+   "wall": "#d8c8a4",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

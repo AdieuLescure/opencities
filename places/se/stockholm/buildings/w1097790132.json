@@ -1,0 +1,38 @@
+{
+ "id": "w1097790132",
+ "name": "Själagårdsgatan 17",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790132",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3239363,
+     18.0732728
+    ],
+    [
+     59.324062,
+     18.0732816
+    ],
+    [
+     59.324071,
+     18.0729735
+    ],
+    [
+     59.3239407,
+     18.0729559
+    ]
+   ],
+   "top": 14,
+   "roof": "gable",
+   "roofHeight": 5,
+   "wall": "#ccaa8f",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

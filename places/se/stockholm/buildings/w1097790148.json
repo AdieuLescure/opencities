@@ -1,0 +1,58 @@
+{
+ "id": "w1097790148",
+ "name": "House by Peder Fredags Gränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790148",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3253421,
+     18.0728502
+    ],
+    [
+     59.3253421,
+     18.073132
+    ],
+    [
+     59.3253915,
+     18.073132
+    ],
+    [
+     59.325387,
+     18.0730703
+    ],
+    [
+     59.325414,
+     18.0730439
+    ],
+    [
+     59.3254275,
+     18.0728942
+    ],
+    [
+     59.3254319,
+     18.0728942
+    ],
+    [
+     59.3254319,
+     18.0727798
+    ],
+    [
+     59.3253421,
+     18.072771
+    ]
+   ],
+   "top": 18.8,
+   "roof": "gable",
+   "roofHeight": 3.8,
+   "wall": "#cd8c78",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,54 @@
+{
+ "id": "r14622930",
+ "name": "Bollhusgränd 3A",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/14622930",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3255622,
+     18.0738891
+    ],
+    [
+     59.325643,
+     18.0738715
+    ],
+    [
+     59.3257329,
+     18.0738099
+    ],
+    [
+     59.3256341,
+     18.0733169
+    ],
+    [
+     59.3255442,
+     18.0734137
+    ],
+    [
+     59.3254858,
+     18.0734489
+    ],
+    [
+     59.3254903,
+     18.0735898
+    ],
+    [
+     59.3255577,
+     18.073581
+    ]
+   ],
+   "top": 20.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#c9ab9d",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

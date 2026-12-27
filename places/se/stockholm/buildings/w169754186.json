@@ -1,0 +1,163 @@
+{
+ "id": "w169754186",
+ "name": "Hebbeska huset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754186",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3237835,
+     18.0746727
+    ],
+    [
+     59.3237835,
+     18.0746023
+    ],
+    [
+     59.3237117,
+     18.0745935
+    ],
+    [
+     59.3237072,
+     18.0747696
+    ],
+    [
+     59.3237027,
+     18.0748576
+    ],
+    [
+     59.3237746,
+     18.0748928
+    ],
+    [
+     59.3237835,
+     18.0748224
+    ]
+   ],
+   "top": 17.5,
+   "roof": "gable",
+   "roofHeight": 1,
+   "wall": "#dabd9c",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3236982,
+     18.0750601
+    ],
+    [
+     59.3237521,
+     18.0750865
+    ],
+    [
+     59.3238105,
+     18.0751041
+    ],
+    [
+     59.323833,
+     18.0748928
+    ],
+    [
+     59.3238015,
+     18.074884
+    ],
+    [
+     59.3238015,
+     18.0749016
+    ],
+    [
+     59.3237746,
+     18.0748928
+    ],
+    [
+     59.3237027,
+     18.0748576
+    ]
+   ],
+   "top": 26.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#dabd9c",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3238015,
+     18.074884
+    ],
+    [
+     59.323806,
+     18.0748312
+    ],
+    [
+     59.3237835,
+     18.0748224
+    ],
+    [
+     59.3237746,
+     18.0748928
+    ],
+    [
+     59.3238015,
+     18.0749016
+    ]
+   ],
+   "top": 21,
+   "wall": "#dabd9c",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3238419,
+     18.0747784
+    ],
+    [
+     59.3238554,
+     18.0746815
+    ],
+    [
+     59.3238554,
+     18.0746727
+    ],
+    [
+     59.3237835,
+     18.0746727
+    ],
+    [
+     59.3237835,
+     18.0748224
+    ],
+    [
+     59.323806,
+     18.0748312
+    ],
+    [
+     59.3238015,
+     18.074884
+    ],
+    [
+     59.323833,
+     18.0748928
+    ]
+   ],
+   "top": 17.5,
+   "roof": "slope",
+   "roofHeight": 4.5,
+   "slopeToward": 181,
+   "wall": "#dabd9c",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

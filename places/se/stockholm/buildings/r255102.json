@@ -1,0 +1,76 @@
+{
+ "id": "r255102",
+ "name": "Johannesgränd 4",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/255102",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3237162,
+     18.0743382
+    ],
+    [
+     59.3237117,
+     18.0745935
+    ],
+    [
+     59.3237835,
+     18.0746023
+    ],
+    [
+     59.3237835,
+     18.0746727
+    ],
+    [
+     59.3238554,
+     18.0746727
+    ],
+    [
+     59.3238689,
+     18.0745583
+    ],
+    [
+     59.3238644,
+     18.0745495
+    ],
+    [
+     59.323797,
+     18.0745407
+    ],
+    [
+     59.3238015,
+     18.074435
+    ],
+    [
+     59.3238734,
+     18.0744526
+    ],
+    [
+     59.3238644,
+     18.0745495
+    ],
+    [
+     59.3238689,
+     18.0745583
+    ],
+    [
+     59.3239318,
+     18.0745759
+    ],
+    [
+     59.3239497,
+     18.0743822
+    ]
+   ],
+   "top": 16.5,
+   "wall": "#d1c8b1",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

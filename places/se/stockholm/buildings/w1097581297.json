@@ -1,0 +1,46 @@
+{
+ "id": "w1097581297",
+ "name": "House by Helga Lekamens Gränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581297",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3253825,
+     18.068721
+    ],
+    [
+     59.3253241,
+     18.068448
+    ],
+    [
+     59.3252433,
+     18.0685449
+    ],
+    [
+     59.3252882,
+     18.0686857
+    ],
+    [
+     59.3253241,
+     18.0686505
+    ],
+    [
+     59.3253466,
+     18.0687562
+    ]
+   ],
+   "top": 19.7,
+   "roof": "gable",
+   "roofHeight": 2.7,
+   "wall": "#e8dba0",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

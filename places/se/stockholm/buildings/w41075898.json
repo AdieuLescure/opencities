@@ -1,0 +1,38 @@
+{
+ "id": "w41075898",
+ "name": "Skräddargränd 2A",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/41075898",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3242237,
+     18.0694693
+    ],
+    [
+     59.3244258,
+     18.0699624
+    ],
+    [
+     59.3245381,
+     18.0698039
+    ],
+    [
+     59.3243315,
+     18.0693109
+    ]
+   ],
+   "top": 18.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#aa887e",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,112 @@
+{
+ "id": "r255100",
+ "name": "Stockholms telegrafstation",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/255100",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3260069,
+     18.0743029
+    ],
+    [
+     59.3261326,
+     18.074796
+    ],
+    [
+     59.3262225,
+     18.0747079
+    ],
+    [
+     59.3263078,
+     18.0746199
+    ],
+    [
+     59.3262674,
+     18.0743998
+    ],
+    [
+     59.326218,
+     18.0741357
+    ],
+    [
+     59.3261551,
+     18.0741797
+    ],
+    [
+     59.3261775,
+     18.0742941
+    ],
+    [
+     59.3261551,
+     18.0743118
+    ],
+    [
+     59.3261865,
+     18.0744702
+    ],
+    [
+     59.3261596,
+     18.0744966
+    ],
+    [
+     59.3261147,
+     18.0743382
+    ],
+    [
+     59.3260967,
+     18.0743558
+    ],
+    [
+     59.3260742,
+     18.0742501
+    ]
+   ],
+   "top": 25,
+   "roof": "pointed",
+   "roofHeight": 6.5,
+   "wall": "#cd8c78",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3261147,
+     18.0743382
+    ],
+    [
+     59.3261551,
+     18.0743118
+    ],
+    [
+     59.3261775,
+     18.0742941
+    ],
+    [
+     59.3261551,
+     18.0741797
+    ],
+    [
+     59.3260742,
+     18.0742501
+    ],
+    [
+     59.3260967,
+     18.0743558
+    ]
+   ],
+   "top": 26,
+   "roof": "pointed",
+   "roofHeight": 2.5,
+   "wall": "#cd8c78",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

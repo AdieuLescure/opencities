@@ -1,0 +1,46 @@
+{
+ "id": "w166252012",
+ "name": "Küselska huset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/166252012",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3230514,
+     18.0742237
+    ],
+    [
+     59.3230874,
+     18.0742237
+    ],
+    [
+     59.3230918,
+     18.0741621
+    ],
+    [
+     59.3230065,
+     18.0741357
+    ],
+    [
+     59.3229032,
+     18.0747344
+    ],
+    [
+     59.322993,
+     18.0748136
+    ]
+   ],
+   "top": 17.2,
+   "roof": "gable",
+   "roofHeight": 3.2,
+   "wall": "#f3f8f1",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

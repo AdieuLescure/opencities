@@ -1,0 +1,46 @@
+{
+ "id": "w41080537",
+ "name": "Själagårdsgatan 19",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/41080537",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3239407,
+     18.0729559
+    ],
+    [
+     59.323797,
+     18.0729559
+    ],
+    [
+     59.3237925,
+     18.0731672
+    ],
+    [
+     59.3238509,
+     18.0731672
+    ],
+    [
+     59.3238464,
+     18.0732728
+    ],
+    [
+     59.3239363,
+     18.0732728
+    ]
+   ],
+   "top": 14,
+   "roof": "gable",
+   "roofHeight": 5,
+   "wall": "#ccac8c",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

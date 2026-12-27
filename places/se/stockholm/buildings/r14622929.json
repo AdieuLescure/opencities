@@ -1,0 +1,76 @@
+{
+ "id": "r14622929",
+ "name": "Lydert Bartels' hus",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/14622929",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3248301,
+     18.0727182
+    ],
+    [
+     59.3248974,
+     18.0728678
+    ],
+    [
+     59.3249199,
+     18.0727974
+    ],
+    [
+     59.3249064,
+     18.0727005
+    ],
+    [
+     59.3249648,
+     18.0726829
+    ],
+    [
+     59.3249693,
+     18.0727798
+    ],
+    [
+     59.3249199,
+     18.0727974
+    ],
+    [
+     59.3248974,
+     18.0728678
+    ],
+    [
+     59.3249379,
+     18.0729911
+    ],
+    [
+     59.3250681,
+     18.0730087
+    ],
+    [
+     59.3250681,
+     18.0726125
+    ],
+    [
+     59.3248974,
+     18.0726037
+    ],
+    [
+     59.324893,
+     18.0725597
+    ],
+    [
+     59.3247986,
+     18.0726301
+    ]
+   ],
+   "top": 20,
+   "wall": "#e8e8ac",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

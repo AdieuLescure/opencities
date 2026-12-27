@@ -1,0 +1,42 @@
+{
+ "id": "w53183623",
+ "name": "Järntorgsgatan 5",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/53183623",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3224271,
+     18.0731232
+    ],
+    [
+     59.3223373,
+     18.0730703
+    ],
+    [
+     59.3222115,
+     18.0735986
+    ],
+    [
+     59.3223328,
+     18.0736866
+    ],
+    [
+     59.3224001,
+     18.0732904
+    ]
+   ],
+   "top": 15.5,
+   "roof": "gable",
+   "roofHeight": 4.5,
+   "wall": "#bea387",
+   "roofColor": "#9c4a3c",
+   "windows": "separate"
+  }
+ ]
+}

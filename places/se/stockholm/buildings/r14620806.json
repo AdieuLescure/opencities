@@ -1,0 +1,50 @@
+{
+ "id": "r14620806",
+ "name": "House by Prästgatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/14620806",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3257419,
+     18.0694077
+    ],
+    [
+     59.3257059,
+     18.0691788
+    ],
+    [
+     59.3255128,
+     18.069258
+    ],
+    [
+     59.3255263,
+     18.0693285
+    ],
+    [
+     59.3255038,
+     18.0693373
+    ],
+    [
+     59.3255308,
+     18.0694869
+    ],
+    [
+     59.3256475,
+     18.0694429
+    ]
+   ],
+   "top": 23.1,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#aa887e",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

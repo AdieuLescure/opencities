@@ -1,0 +1,54 @@
+{
+ "id": "w41079306",
+ "name": "Tyska Skolgränd 3-5",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/41079306",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3240665,
+     18.0727094
+    ],
+    [
+     59.3240575,
+     18.0725861
+    ],
+    [
+     59.3240396,
+     18.0724452
+    ],
+    [
+     59.3240261,
+     18.0723924
+    ],
+    [
+     59.3239767,
+     18.0724628
+    ],
+    [
+     59.3240126,
+     18.0726125
+    ],
+    [
+     59.3239812,
+     18.0726389
+    ],
+    [
+     59.3240036,
+     18.072727
+    ]
+   ],
+   "top": 14,
+   "roof": "pointed",
+   "roofHeight": 3,
+   "wall": "#cfbeb0",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

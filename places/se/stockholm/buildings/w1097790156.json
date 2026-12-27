@@ -1,0 +1,39 @@
+{
+ "id": "w1097790156",
+ "name": "Bollhusgränd 5A",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790156",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3254903,
+     18.073625
+    ],
+    [
+     59.3254858,
+     18.0734489
+    ],
+    [
+     59.3254319,
+     18.0734489
+    ],
+    [
+     59.3254275,
+     18.0736162
+    ]
+   ],
+   "top": 21,
+   "roof": "slope",
+   "roofHeight": 6.5,
+   "slopeToward": 271,
+   "wall": "#deb786",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

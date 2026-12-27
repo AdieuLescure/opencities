@@ -1,0 +1,42 @@
+{
+ "id": "w1097711790",
+ "name": "Trångsund 10",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711790",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3252253,
+     18.069936
+    ],
+    [
+     59.3252029,
+     18.0699536
+    ],
+    [
+     59.3252388,
+     18.0701385
+    ],
+    [
+     59.3253331,
+     18.070068
+    ],
+    [
+     59.3252837,
+     18.0698743
+    ]
+   ],
+   "top": 21.1,
+   "roof": "gable",
+   "roofHeight": 3.6,
+   "wall": "#e8e8ac",
+   "roofColor": "#a2453b",
+   "windows": "separate"
+  }
+ ]
+}

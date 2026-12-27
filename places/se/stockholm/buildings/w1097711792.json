@@ -1,0 +1,60 @@
+{
+ "id": "w1097711792",
+ "name": "House by Trångsund",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711792",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3257598,
+     18.0695398
+    ],
+    [
+     59.3257419,
+     18.0694077
+    ],
+    [
+     59.3256475,
+     18.0694429
+    ],
+    [
+     59.325661,
+     18.0695398
+    ],
+    [
+     59.3256296,
+     18.0695486
+    ],
+    [
+     59.3256206,
+     18.0694517
+    ],
+    [
+     59.3255847,
+     18.0694693
+    ],
+    [
+     59.3256026,
+     18.0696278
+    ],
+    [
+     59.325679,
+     18.0696014
+    ],
+    [
+     59.325679,
+     18.0695662
+    ]
+   ],
+   "top": 18.5,
+   "wall": "#b37262",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

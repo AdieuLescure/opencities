@@ -1,0 +1,54 @@
+{
+ "id": "w1097581325",
+ "name": "Schönfeldts Gränd 1",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581325",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3238195,
+     18.0697511
+    ],
+    [
+     59.3239363,
+     18.0695662
+    ],
+    [
+     59.3238015,
+     18.0692492
+    ],
+    [
+     59.3236847,
+     18.0694429
+    ],
+    [
+     59.3237072,
+     18.0694869
+    ],
+    [
+     59.3237386,
+     18.0694341
+    ],
+    [
+     59.3238015,
+     18.0695838
+    ],
+    [
+     59.3237701,
+     18.0696366
+    ]
+   ],
+   "top": 20.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#e8dba0",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

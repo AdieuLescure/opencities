@@ -1,0 +1,182 @@
+{
+ "id": "w166870842",
+ "name": "Flemingska palatset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/166870842",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3260069,
+     18.0743029
+    ],
+    [
+     59.3260473,
+     18.0742677
+    ],
+    [
+     59.3260293,
+     18.0741885
+    ],
+    [
+     59.3260697,
+     18.0741533
+    ],
+    [
+     59.3260653,
+     18.0741181
+    ],
+    [
+     59.3260024,
+     18.0738627
+    ],
+    [
+     59.325917,
+     18.073942
+    ]
+   ],
+   "top": 20,
+   "roof": "pointed",
+   "roofHeight": 4,
+   "wall": "#b1aa87",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3260203,
+     18.0736338
+    ],
+    [
+     59.3260832,
+     18.0739948
+    ],
+    [
+     59.3261147,
+     18.0739684
+    ],
+    [
+     59.3261326,
+     18.0740652
+    ],
+    [
+     59.3261551,
+     18.0741885
+    ],
+    [
+     59.326218,
+     18.0741357
+    ],
+    [
+     59.3261775,
+     18.0738891
+    ],
+    [
+     59.3261236,
+     18.0735546
+    ]
+   ],
+   "top": 22.5,
+   "roof": "pointed",
+   "roofHeight": 5,
+   "wall": "#b1aa87",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3261326,
+     18.0740652
+    ],
+    [
+     59.3260653,
+     18.0741181
+    ],
+    [
+     59.3260697,
+     18.0741533
+    ],
+    [
+     59.3260877,
+     18.0742413
+    ],
+    [
+     59.3261551,
+     18.0741885
+    ]
+   ],
+   "top": 24.7,
+   "roof": "gable",
+   "roofHeight": 2.7,
+   "wall": "#b1aa87",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3259575,
+     18.0736954
+    ],
+    [
+     59.325917,
+     18.0737307
+    ],
+    [
+     59.3258946,
+     18.0737483
+    ],
+    [
+     59.3258721,
+     18.0737659
+    ],
+    [
+     59.325917,
+     18.073942
+    ],
+    [
+     59.3260024,
+     18.0738627
+    ]
+   ],
+   "top": 21,
+   "roof": "pointed",
+   "roofHeight": 2,
+   "wall": "#b1aa87",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3260697,
+     18.0741533
+    ],
+    [
+     59.3260293,
+     18.0741885
+    ],
+    [
+     59.3260473,
+     18.0742677
+    ],
+    [
+     59.3260877,
+     18.0742413
+    ]
+   ],
+   "top": 21.3,
+   "roof": "gable",
+   "roofHeight": 1.8,
+   "wall": "#b1aa87",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

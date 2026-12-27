@@ -1,0 +1,50 @@
+{
+ "id": "w166332147",
+ "name": "House by Torgdragargränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/166332147",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3230065,
+     18.0716
+    ],
+    [
+     59.3229257,
+     18.0717409
+    ],
+    [
+     59.3229571,
+     18.0718113
+    ],
+    [
+     59.322984,
+     18.0717585
+    ],
+    [
+     59.3231233,
+     18.0720666
+    ],
+    [
+     59.3231996,
+     18.071961
+    ],
+    [
+     59.3230424,
+     18.0715384
+    ]
+   ],
+   "top": 21.9,
+   "roof": "gable",
+   "roofHeight": 4.4,
+   "wall": "#e8e7a6",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

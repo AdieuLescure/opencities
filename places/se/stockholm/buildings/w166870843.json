@@ -1,0 +1,54 @@
+{
+ "id": "w166870843",
+ "name": "Köpmangatan 4",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/166870843",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3251175,
+     18.0727446
+    ],
+    [
+     59.325113,
+     18.0728414
+    ],
+    [
+     59.325113,
+     18.073132
+    ],
+    [
+     59.3252792,
+     18.073132
+    ],
+    [
+     59.3252747,
+     18.0730087
+    ],
+    [
+     59.3252837,
+     18.0728414
+    ],
+    [
+     59.3253421,
+     18.0728502
+    ],
+    [
+     59.3253421,
+     18.072771
+    ]
+   ],
+   "top": 20.1,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#da786b",
+   "roofColor": "#a2453b",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "id": "w40287796",
+ "name": "Göran Hälsinges Gränd 3",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/40287796",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3252163,
+     18.0685977
+    ],
+    [
+     59.325158,
+     18.0684304
+    ],
+    [
+     59.32514,
+     18.0683952
+    ],
+    [
+     59.3251086,
+     18.0684392
+    ],
+    [
+     59.3251804,
+     18.0686505
+    ]
+   ],
+   "top": 13.3,
+   "roof": "gable",
+   "roofHeight": 1.8,
+   "wall": "#e8e8e8",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "id": "w442728133",
+ "name": "House by Tyska Brunnsplan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/442728133",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3234646,
+     18.0724188
+    ],
+    [
+     59.3234961,
+     18.0725069
+    ],
+    [
+     59.3234736,
+     18.0725333
+    ],
+    [
+     59.323532,
+     18.0726741
+    ],
+    [
+     59.3236847,
+     18.0724364
+    ],
+    [
+     59.3235904,
+     18.0722163
+    ]
+   ],
+   "top": 15.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#e8e7a6",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

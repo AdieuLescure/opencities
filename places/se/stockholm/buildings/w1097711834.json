@@ -1,0 +1,39 @@
+{
+ "id": "w1097711834",
+ "name": "Prästgatan 32",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711834",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3249828,
+     18.0696806
+    ],
+    [
+     59.3250187,
+     18.0696366
+    ],
+    [
+     59.3249693,
+     18.0694429
+    ],
+    [
+     59.3249244,
+     18.0694781
+    ]
+   ],
+   "top": 20.5,
+   "roof": "gable",
+   "roofHeight": 6,
+   "ridge": "short",
+   "wall": "#ae9e8b",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

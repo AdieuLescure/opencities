@@ -1687,7 +1687,7 @@
 "w169754204":{"name":"Sutthoffska palatset","height":28,"use":"office","wikidata":"Q10684218"},
 "w169754205":{"name":"Thuenska huset","height":14.2,"use":"apartments","wikidata":"Q10697331"},
 "w169754206":{"name":"Wittmarckska huset","height":14.2,"year":"1652","use":"office","wikidata":"Q10720406"},
-"w170139121":{"name":"Grillska huset","height":17.6,"wikidata":"Q10508805"},
+"w170139121":{"name":"Grillska huset","wikidata":"Q10508805"},
 "w170363224":{"name":"Axel Oxenstiernas palats","height":14.2,"year":"1653","architect":"Jean de la Vallée","wikidata":"Q403404"},
 "w172276308":{"name":"Huvudsta Gamla Slott","wikidata":"Q10527484"},
 "w172644516":{"name":"Hallen äldreboende","height":17.6,"use":"apartments"},
@@ -2297,7 +2297,7 @@
 "w391864359":{"name":"Malt Kiln","height":7.4,"website":"http://www.skansen.se/sv/k%C3%B6lna","wikidata":"Q26253131"},
 "w395997974":{"name":"Nya krematoriet","year":"2014","use":"crematorium","website":"https://skogskyrkogarden.stockholm.se/Om_platsen/byggnader/nya-krematoriet/","wikidata":"Q10670369"},
 "w401767667":{"name":"Elite Hotel Carolina Tower","height":58.4,"use":"hotel","website":"https://elite.se/en/hotels/stockholm/hotel-carolina-tower/"},
-"w406181935":{"name":"Schantzska huset","height":17.6,"use":"apartments","wikidata":"Q10663147"},
+"w406181935":{"name":"Schantzska and Seyfridtzska huset and their neighbors","use":"apartments","wikidata":"Q10663147"},
 "w406181936":{"name":"Seyfridtzska huset","height":14.2,"use":"apartments","wikidata":"Q10666910"},
 "w406393573":{"name":"Förskolan Mejeriet","height":4,"use":"kindergarten"},
 "w406393575":{"name":"Lindes terrass","height":31.2,"year":"2018","use":"apartments"},
@@ -2775,5 +2775,8 @@
 "r19448694":{"name":"Systrarna Degens stuga","use":"cafe"},
 "r21055809":{"name":"Älvsjö station","height":7.4,"use":"train_station"},
 "r21155737":{"name":"Simbahuset","height":7.4,"use":"retail"},
-"r21288970":{"name":"Schering Rosenhanes palats","height":27,"year":"1656","architect":"Nicodemus Tessin","use":"palace","wikidata":"Q3424988"}
+"r21288970":{"name":"Schering Rosenhanes palats","height":27,"year":"1656","architect":"Nicodemus Tessin","use":"palace","wikidata":"Q3424988"},
+"w16108143":{"name":"Royal Palace, guard wings"},
+"w1097711773":{"name":"Stortorget 5–9"},
+"w1097711767":{"name":"Stortorget 1"}
 }

@@ -1,0 +1,50 @@
+{
+ "id": "w1097790113",
+ "name": "Kindstugatan 10-12",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790113",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3245875,
+     18.0722251
+    ],
+    [
+     59.3246774,
+     18.0723924
+    ],
+    [
+     59.3247358,
+     18.0722955
+    ],
+    [
+     59.3247043,
+     18.0722075
+    ],
+    [
+     59.3247358,
+     18.0721723
+    ],
+    [
+     59.3246953,
+     18.072049
+    ],
+    [
+     59.3246549,
+     18.0721019
+    ]
+   ],
+   "top": 21,
+   "roof": "gable",
+   "roofHeight": 4.5,
+   "wall": "#c5a174",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

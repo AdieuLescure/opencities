@@ -1,0 +1,38 @@
+{
+ "id": "w169754202",
+ "name": "Skeppsbron 44",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754202",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3223507,
+     18.0737747
+    ],
+    [
+     59.3222923,
+     18.0741181
+    ],
+    [
+     59.3224181,
+     18.0742325
+    ],
+    [
+     59.322481,
+     18.0738715
+    ]
+   ],
+   "top": 21,
+   "roof": "pointed",
+   "roofHeight": 5.5,
+   "wall": "#e1cab7",
+   "roofColor": "#7fa08c",
+   "windows": "separate"
+  }
+ ]
+}

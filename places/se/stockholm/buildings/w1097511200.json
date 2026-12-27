@@ -1,0 +1,155 @@
+{
+ "id": "w1097511200",
+ "name": "Västerlånggatan 81",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511200",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3230065,
+     18.0729647
+    ],
+    [
+     59.3230155,
+     18.0729647
+    ],
+    [
+     59.3231053,
+     18.0729383
+    ],
+    [
+     59.3231233,
+     18.0729471
+    ],
+    [
+     59.3231278,
+     18.072859
+    ],
+    [
+     59.3231188,
+     18.0728502
+    ],
+    [
+     59.3230559,
+     18.072815
+    ],
+    [
+     59.323029,
+     18.0727974
+    ],
+    [
+     59.3230155,
+     18.072903
+    ]
+   ],
+   "top": 24.5,
+   "roof": "slope",
+   "roofHeight": 5.5,
+   "slopeToward": 288,
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3229571,
+     18.0727534
+    ],
+    [
+     59.3229077,
+     18.0727182
+    ],
+    [
+     59.3228987,
+     18.0727094
+    ],
+    [
+     59.3228583,
+     18.0726829
+    ],
+    [
+     59.3228448,
+     18.0727534
+    ],
+    [
+     59.3228313,
+     18.0727886
+    ],
+    [
+     59.3229526,
+     18.0728766
+    ],
+    [
+     59.3229796,
+     18.0727622
+    ]
+   ],
+   "top": 24.5,
+   "roof": "gable",
+   "roofHeight": 9,
+   "ridge": "short",
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.323029,
+     18.0727974
+    ],
+    [
+     59.3229796,
+     18.0727622
+    ],
+    [
+     59.3229526,
+     18.0728766
+    ],
+    [
+     59.3230155,
+     18.072903
+    ]
+   ],
+   "top": 18.5,
+   "roof": "gable",
+   "roofHeight": 2.5,
+   "ridge": "short",
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3229526,
+     18.0728766
+    ],
+    [
+     59.3229481,
+     18.0729559
+    ],
+    [
+     59.3230065,
+     18.0729647
+    ],
+    [
+     59.3230155,
+     18.072903
+    ]
+   ],
+   "top": 18.3,
+   "roof": "gable",
+   "roofHeight": 1.8,
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

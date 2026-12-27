@@ -1,0 +1,46 @@
+{
+ "id": "w1097711798",
+ "name": "House by Ankargränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711798",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3253331,
+     18.0693989
+    ],
+    [
+     59.3252747,
+     18.0694517
+    ],
+    [
+     59.3253241,
+     18.0696366
+    ],
+    [
+     59.3253691,
+     18.0695926
+    ],
+    [
+     59.3253511,
+     18.0695398
+    ],
+    [
+     59.3253691,
+     18.0695222
+    ]
+   ],
+   "top": 19,
+   "roof": "pointed",
+   "roofHeight": 3.5,
+   "wall": "#aa887e",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

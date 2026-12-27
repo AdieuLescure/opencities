@@ -1,0 +1,112 @@
+{
+ "id": "w1097790157",
+ "name": "House by Köpmanbrinken",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790157",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3252927,
+     18.0734401
+    ],
+    [
+     59.3251804,
+     18.0734049
+    ],
+    [
+     59.3251804,
+     18.0735898
+    ],
+    [
+     59.3253152,
+     18.0737395
+    ],
+    [
+     59.3253376,
+     18.0737659
+    ],
+    [
+     59.3253691,
+     18.0735986
+    ],
+    [
+     59.3252927,
+     18.0735722
+    ]
+   ],
+   "top": 25.1,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#c9ab9d",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3254319,
+     18.0734489
+    ],
+    [
+     59.3253691,
+     18.0734489
+    ],
+    [
+     59.3252927,
+     18.0734401
+    ],
+    [
+     59.3252927,
+     18.0735722
+    ],
+    [
+     59.3253691,
+     18.0735986
+    ],
+    [
+     59.3254005,
+     18.0736074
+    ],
+    [
+     59.3254275,
+     18.0736162
+    ]
+   ],
+   "top": 30.1,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#c9ab9d",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3253646,
+     18.0737923
+    ],
+    [
+     59.3254005,
+     18.0736074
+    ],
+    [
+     59.3253691,
+     18.0735986
+    ],
+    [
+     59.3253376,
+     18.0737659
+    ]
+   ],
+   "top": 7,
+   "wall": "#c9ab9d",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

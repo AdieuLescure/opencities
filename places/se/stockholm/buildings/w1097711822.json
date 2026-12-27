@@ -1,0 +1,46 @@
+{
+ "id": "w1097711822",
+ "name": "Didrik Ficks Gränd 5",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711822",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3247492,
+     18.0689763
+    ],
+    [
+     59.3247807,
+     18.0689323
+    ],
+    [
+     59.3247582,
+     18.0688618
+    ],
+    [
+     59.3247313,
+     18.0688002
+    ],
+    [
+     59.3246998,
+     18.068853
+    ],
+    [
+     59.3247088,
+     18.0688794
+    ]
+   ],
+   "top": 16.2,
+   "roof": "gable",
+   "roofHeight": 2.2,
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

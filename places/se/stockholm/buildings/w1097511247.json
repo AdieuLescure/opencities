@@ -1,0 +1,46 @@
+{
+ "id": "w1097511247",
+ "name": "Bredgränd 2",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511247",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3255622,
+     18.0744614
+    ],
+    [
+     59.3255847,
+     18.0749105
+    ],
+    [
+     59.3256925,
+     18.0748576
+    ],
+    [
+     59.3256925,
+     18.0748224
+    ],
+    [
+     59.3257419,
+     18.0747872
+    ],
+    [
+     59.3256745,
+     18.074435
+    ]
+   ],
+   "top": 25.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#cbb880",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

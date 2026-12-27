@@ -1,0 +1,80 @@
+{
+ "id": "r14620808",
+ "name": "Västerlånggatan 44",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/14620808",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3239497,
+     18.0697511
+    ],
+    [
+     59.3238509,
+     18.0699096
+    ],
+    [
+     59.3240261,
+     18.070297
+    ],
+    [
+     59.324053,
+     18.0702529
+    ],
+    [
+     59.3240171,
+     18.0701737
+    ],
+    [
+     59.3239452,
+     18.0700064
+    ],
+    [
+     59.3239812,
+     18.0699536
+    ],
+    [
+     59.324053,
+     18.0701121
+    ],
+    [
+     59.3240171,
+     18.0701737
+    ],
+    [
+     59.324053,
+     18.0702529
+    ],
+    [
+     59.3240935,
+     18.0703322
+    ],
+    [
+     59.3240665,
+     18.070385
+    ],
+    [
+     59.3241069,
+     18.0704818
+    ],
+    [
+     59.3242057,
+     18.0703234
+    ],
+    [
+     59.3240575,
+     18.0699976
+    ]
+   ],
+   "top": 14,
+   "wall": "#e8c39b",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

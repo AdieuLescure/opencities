@@ -1,0 +1,131 @@
+{
+ "id": "w108375145",
+ "name": "Finnish Church",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/108375145",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3256925,
+     18.072049
+    ],
+    [
+     59.3255712,
+     18.0720402
+    ],
+    [
+     59.3255667,
+     18.0724804
+    ],
+    [
+     59.3256835,
+     18.0724892
+    ],
+    [
+     59.325688,
+     18.0722163
+    ]
+   ],
+   "top": 16,
+   "roof": "gable",
+   "roofHeight": 7.5,
+   "wall": "#cfc3ac",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3257553,
+     18.0723924
+    ],
+    [
+     59.3257553,
+     18.0723836
+    ],
+    [
+     59.3257508,
+     18.0723748
+    ],
+    [
+     59.3257464,
+     18.072366
+    ],
+    [
+     59.3257419,
+     18.072366
+    ],
+    [
+     59.3257149,
+     18.0723572
+    ],
+    [
+     59.3257149,
+     18.0723044
+    ],
+    [
+     59.3257149,
+     18.0722163
+    ],
+    [
+     59.325688,
+     18.0722163
+    ],
+    [
+     59.3256835,
+     18.0724892
+    ],
+    [
+     59.3257508,
+     18.0724892
+    ]
+   ],
+   "top": 6.5,
+   "roof": "slope",
+   "roofHeight": 2.5,
+   "slopeToward": 271,
+   "wall": "#cfc3ac",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3255667,
+     18.0726037
+    ],
+    [
+     59.3256565,
+     18.0726037
+    ],
+    [
+     59.3257508,
+     18.0726037
+    ],
+    [
+     59.3257508,
+     18.0724892
+    ],
+    [
+     59.3256835,
+     18.0724892
+    ],
+    [
+     59.3255667,
+     18.0724804
+    ]
+   ],
+   "top": 12,
+   "roof": "gable",
+   "roofHeight": 3.5,
+   "wall": "#cfc3ac",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

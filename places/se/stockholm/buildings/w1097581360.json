@@ -1,0 +1,106 @@
+{
+ "id": "w1097581360",
+ "name": "Västerlånggatan 79",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581360",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3230155,
+     18.0726037
+    ],
+    [
+     59.3230559,
+     18.072454
+    ],
+    [
+     59.322993,
+     18.0723836
+    ],
+    [
+     59.3229751,
+     18.0724188
+    ],
+    [
+     59.3228807,
+     18.0726389
+    ],
+    [
+     59.3229885,
+     18.0727094
+    ]
+   ],
+   "top": 20.4,
+   "roof": "gable",
+   "roofHeight": 3.9,
+   "wall": "#dac0a5",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3230963,
+     18.072498
+    ],
+    [
+     59.3230694,
+     18.0726389
+    ],
+    [
+     59.3231278,
+     18.0727974
+    ],
+    [
+     59.3231323,
+     18.0727622
+    ],
+    [
+     59.3231413,
+     18.0727005
+    ],
+    [
+     59.3231547,
+     18.0725597
+    ]
+   ],
+   "top": 25.9,
+   "roof": "gable",
+   "roofHeight": 2.9,
+   "wall": "#dac0a5",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3230694,
+     18.0726389
+    ],
+    [
+     59.3230155,
+     18.0726037
+    ],
+    [
+     59.3229885,
+     18.0727094
+    ],
+    [
+     59.3231278,
+     18.0727974
+    ]
+   ],
+   "top": 24.8,
+   "roof": "gable",
+   "roofHeight": 1.8,
+   "wall": "#dac0a5",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

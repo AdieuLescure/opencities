@@ -1,0 +1,82 @@
+{
+ "id": "w1097790155",
+ "name": "House by Skeppar Olofs Gränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790155",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3252658,
+     18.0724628
+    ],
+    [
+     59.3252253,
+     18.0724628
+    ],
+    [
+     59.3251804,
+     18.0724628
+    ],
+    [
+     59.3251804,
+     18.0725773
+    ],
+    [
+     59.3252343,
+     18.0725773
+    ],
+    [
+     59.3252613,
+     18.0725685
+    ]
+   ],
+   "top": 18.5,
+   "roof": "slope",
+   "roofHeight": 4,
+   "slopeToward": 89,
+   "wall": "#c9ab9d",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.325122,
+     18.0724716
+    ],
+    [
+     59.325122,
+     18.0725245
+    ],
+    [
+     59.325122,
+     18.0725773
+    ],
+    [
+     59.3251759,
+     18.0725773
+    ],
+    [
+     59.3251804,
+     18.0725773
+    ],
+    [
+     59.3251804,
+     18.0724628
+    ]
+   ],
+   "top": 18.5,
+   "roof": "slope",
+   "roofHeight": 2,
+   "slopeToward": 89,
+   "wall": "#c9ab9d",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

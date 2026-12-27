@@ -1,0 +1,46 @@
+{
+ "id": "w1097511231",
+ "name": "Stora Hoparegränd 10A",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511231",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3247133,
+     18.0744086
+    ],
+    [
+     59.3247178,
+     18.07403
+    ],
+    [
+     59.3246369,
+     18.0740212
+    ],
+    [
+     59.3246324,
+     18.0741621
+    ],
+    [
+     59.3246684,
+     18.0741621
+    ],
+    [
+     59.3246594,
+     18.074391
+    ]
+   ],
+   "top": 9,
+   "roof": "gable",
+   "roofHeight": 2.5,
+   "wall": "#c9b9a4",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

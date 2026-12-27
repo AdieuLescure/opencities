@@ -1,0 +1,42 @@
+{
+ "id": "w1097581349",
+ "name": "Kornhamnstorg 49",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581349",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3230649,
+     18.071151
+    ],
+    [
+     59.3229885,
+     18.0712742
+    ],
+    [
+     59.3232266,
+     18.0719258
+    ],
+    [
+     59.3233164,
+     18.0718025
+    ],
+    [
+     59.3231008,
+     18.0712566
+    ]
+   ],
+   "top": 21.6,
+   "roof": "gable",
+   "roofHeight": 4.1,
+   "wall": "#ada5ad",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

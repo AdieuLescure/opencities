@@ -1,0 +1,38 @@
+{
+ "id": "w1097581354",
+ "name": "Västerlånggatan 67",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581354",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3236174,
+     18.0714591
+    ],
+    [
+     59.3235051,
+     18.071644
+    ],
+    [
+     59.3235545,
+     18.0717497
+    ],
+    [
+     59.3236578,
+     18.0715824
+    ]
+   ],
+   "top": 25.8,
+   "roof": "gable",
+   "roofHeight": 2.8,
+   "wall": "#c5a174",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

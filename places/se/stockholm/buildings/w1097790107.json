@@ -1,0 +1,38 @@
+{
+ "id": "w1097790107",
+ "name": "House by Svartmangatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790107",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3247537,
+     18.0713183
+    ],
+    [
+     59.3246774,
+     18.0713975
+    ],
+    [
+     59.3247223,
+     18.0715648
+    ],
+    [
+     59.3247941,
+     18.071512
+    ]
+   ],
+   "top": 20.6,
+   "roof": "gable",
+   "roofHeight": 3.1,
+   "wall": "#b37262",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

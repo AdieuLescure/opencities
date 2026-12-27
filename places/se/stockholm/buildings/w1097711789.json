@@ -1,0 +1,38 @@
+{
+ "id": "w1097711789",
+ "name": "Spektens Gränd 2",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711789",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3251939,
+     18.0698127
+    ],
+    [
+     59.3252253,
+     18.069936
+    ],
+    [
+     59.3252837,
+     18.0698743
+    ],
+    [
+     59.3252523,
+     18.0697599
+    ]
+   ],
+   "top": 20,
+   "roof": "gable",
+   "roofHeight": 2.5,
+   "wall": "#e8d982",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

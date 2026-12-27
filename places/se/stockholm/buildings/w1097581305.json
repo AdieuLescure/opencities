@@ -1,0 +1,93 @@
+{
+ "id": "w1097581305",
+ "name": "House by Stora Gråmunkegränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581305",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3254275,
+     18.0678757
+    ],
+    [
+     59.3254319,
+     18.0679462
+    ],
+    [
+     59.3253915,
+     18.067955
+    ],
+    [
+     59.325414,
+     18.0680782
+    ],
+    [
+     59.3254275,
+     18.0681663
+    ],
+    [
+     59.3254858,
+     18.0681663
+    ],
+    [
+     59.3254858,
+     18.0681223
+    ],
+    [
+     59.3254903,
+     18.0680254
+    ],
+    [
+     59.3254948,
+     18.0678757
+    ]
+   ],
+   "top": 21.1,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#e8dba0",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3254454,
+     18.0682631
+    ],
+    [
+     59.3255038,
+     18.0682631
+    ],
+    [
+     59.3255083,
+     18.0681223
+    ],
+    [
+     59.3254858,
+     18.0681223
+    ],
+    [
+     59.3254858,
+     18.0681663
+    ],
+    [
+     59.3254275,
+     18.0681663
+    ]
+   ],
+   "top": 15.5,
+   "roof": "slope",
+   "roofHeight": 4,
+   "slopeToward": 90,
+   "wall": "#e8dba0",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,44 @@
+{
+ "id": "w41080561",
+ "name": "Österlånggatan 39",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/41080561",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3239632,
+     18.0742325
+    ],
+    [
+     59.3240081,
+     18.0738011
+    ],
+    [
+     59.3239632,
+     18.0737835
+    ],
+    [
+     59.3237252,
+     18.0737483
+    ],
+    [
+     59.3237207,
+     18.0741885
+    ],
+    [
+     59.3239048,
+     18.0742149
+    ]
+   ],
+   "top": 15.5,
+   "wall": "#af8972",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

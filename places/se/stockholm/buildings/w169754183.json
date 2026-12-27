@@ -1,0 +1,112 @@
+{
+ "id": "w169754183",
+ "name": "Brandenburgska huset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754183",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3238913,
+     18.0748048
+    ],
+    [
+     59.3238419,
+     18.0747784
+    ],
+    [
+     59.3238105,
+     18.0751041
+    ],
+    [
+     59.3238779,
+     18.0751306
+    ],
+    [
+     59.3239273,
+     18.0751482
+    ],
+    [
+     59.3239587,
+     18.0748312
+    ]
+   ],
+   "top": 22,
+   "roof": "gable",
+   "roofHeight": 3.5,
+   "ridge": "short",
+   "wall": "#b68e7f",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3239048,
+     18.0746991
+    ],
+    [
+     59.3238913,
+     18.0748048
+    ],
+    [
+     59.3239587,
+     18.0748312
+    ],
+    [
+     59.3239812,
+     18.0745935
+    ],
+    [
+     59.3239318,
+     18.0745759
+    ],
+    [
+     59.3239183,
+     18.0745759
+    ]
+   ],
+   "top": 21,
+   "roof": "gable",
+   "roofHeight": 2.5,
+   "wall": "#b68e7f",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3238554,
+     18.0746727
+    ],
+    [
+     59.3238554,
+     18.0746815
+    ],
+    [
+     59.3239048,
+     18.0746991
+    ],
+    [
+     59.3239183,
+     18.0745759
+    ],
+    [
+     59.3238689,
+     18.0745583
+    ]
+   ],
+   "top": 22,
+   "roof": "slope",
+   "roofHeight": 5.5,
+   "slopeToward": 102,
+   "wall": "#b68e7f",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

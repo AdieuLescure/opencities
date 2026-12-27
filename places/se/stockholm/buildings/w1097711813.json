@@ -1,0 +1,46 @@
+{
+ "id": "w1097711813",
+ "name": "House by Tyska Brinken",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711813",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3237386,
+     18.070429
+    ],
+    [
+     59.3239228,
+     18.0708252
+    ],
+    [
+     59.3239991,
+     18.0706667
+    ],
+    [
+     59.3238554,
+     18.0703762
+    ],
+    [
+     59.323824,
+     18.0704378
+    ],
+    [
+     59.3237835,
+     18.0703498
+    ]
+   ],
+   "top": 21.3,
+   "roof": "gable",
+   "roofHeight": 3.8,
+   "wall": "#e8e4be",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

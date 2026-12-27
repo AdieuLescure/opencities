@@ -1,0 +1,42 @@
+{
+ "id": "w1097511212",
+ "name": "House by Norra Dryckesgränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511212",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3224675,
+     18.073537
+    ],
+    [
+     59.3224001,
+     18.0735017
+    ],
+    [
+     59.3223507,
+     18.0737747
+    ],
+    [
+     59.322481,
+     18.0738715
+    ],
+    [
+     59.3225349,
+     18.0735722
+    ]
+   ],
+   "top": 18.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#e8e8e8",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "id": "w1097511250",
+ "name": "House by Skeppar Karls Gränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511250",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3258272,
+     18.0745054
+    ],
+    [
+     59.3258407,
+     18.0744966
+    ],
+    [
+     59.3258272,
+     18.0744262
+    ],
+    [
+     59.3257643,
+     18.0741973
+    ],
+    [
+     59.325688,
+     18.0742765
+    ],
+    [
+     59.3257419,
+     18.0745759
+    ]
+   ],
+   "top": 25,
+   "roof": "gable",
+   "roofHeight": 4,
+   "wall": "#c9ab9d",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

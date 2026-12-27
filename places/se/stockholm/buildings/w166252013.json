@@ -1,0 +1,98 @@
+{
+ "id": "w166252013",
+ "name": "Tullhuset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/166252013",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3230245,
+     18.0748312
+    ],
+    [
+     59.3231727,
+     18.074884
+    ],
+    [
+     59.3232041,
+     18.0748928
+    ],
+    [
+     59.3232356,
+     18.0749105
+    ],
+    [
+     59.3233883,
+     18.0749633
+    ],
+    [
+     59.3233928,
+     18.0746463
+    ],
+    [
+     59.3233209,
+     18.0746375
+    ],
+    [
+     59.3230874,
+     18.0745407
+    ],
+    [
+     59.3230649,
+     18.0745407
+    ],
+    [
+     59.3230559,
+     18.0745495
+    ],
+    [
+     59.3230514,
+     18.0745583
+    ],
+    [
+     59.3230514,
+     18.0745671
+    ]
+   ],
+   "top": 21,
+   "roof": "pointed",
+   "roofHeight": 5,
+   "wall": "#d1c8b1",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3232041,
+     18.0748928
+    ],
+    [
+     59.3231727,
+     18.074884
+    ],
+    [
+     59.3231727,
+     18.0749105
+    ],
+    [
+     59.3232311,
+     18.0749281
+    ],
+    [
+     59.3232356,
+     18.0749105
+    ]
+   ],
+   "top": 6.5,
+   "wall": "#d1c8b1",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

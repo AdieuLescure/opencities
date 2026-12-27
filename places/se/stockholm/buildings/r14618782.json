@@ -1,0 +1,80 @@
+{
+ "id": "r14618782",
+ "name": "Stora Nygatan 45",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/14618782",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3233119,
+     18.0707636
+    ],
+    [
+     59.3231547,
+     18.0710189
+    ],
+    [
+     59.3232895,
+     18.0713447
+    ],
+    [
+     59.3234602,
+     18.0710981
+    ],
+    [
+     59.3233883,
+     18.0709397
+    ],
+    [
+     59.3233479,
+     18.0709925
+    ],
+    [
+     59.3233928,
+     18.0710981
+    ],
+    [
+     59.323294,
+     18.0712478
+    ],
+    [
+     59.3232715,
+     18.071195
+    ],
+    [
+     59.3233254,
+     18.071107
+    ],
+    [
+     59.3233029,
+     18.0710629
+    ],
+    [
+     59.3233074,
+     18.0710189
+    ],
+    [
+     59.3233344,
+     18.0709837
+    ],
+    [
+     59.3233479,
+     18.0709925
+    ],
+    [
+     59.3233883,
+     18.0709397
+    ]
+   ],
+   "top": 17.5,
+   "wall": "#c5a174",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

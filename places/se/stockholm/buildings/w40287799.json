@@ -1,0 +1,38 @@
+{
+ "id": "w40287799",
+ "name": "House by Överskärargränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/40287799",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3249738,
+     18.0688794
+    ],
+    [
+     59.324893,
+     18.0686769
+    ],
+    [
+     59.324857,
+     18.0687386
+    ],
+    [
+     59.3249334,
+     18.0689323
+    ]
+   ],
+   "top": 16.4,
+   "roof": "gable",
+   "roofHeight": 1.9,
+   "wall": "#e8e8ac",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

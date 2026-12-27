@@ -1,0 +1,73 @@
+{
+ "id": "w1097511205",
+ "name": "Kornhamnstorg 59",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511205",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3225573,
+     18.071961
+    ],
+    [
+     59.3225214,
+     18.0720226
+    ],
+    [
+     59.322499,
+     18.0720754
+    ],
+    [
+     59.3226517,
+     18.0722691
+    ],
+    [
+     59.3226921,
+     18.0721635
+    ]
+   ],
+   "top": 21.5,
+   "roof": "gable",
+   "roofHeight": 6,
+   "ridge": "short",
+   "wall": "#e8d7b3",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3227774,
+     18.0722867
+    ],
+    [
+     59.322746,
+     18.0722427
+    ],
+    [
+     59.3226921,
+     18.0721635
+    ],
+    [
+     59.3226517,
+     18.0722691
+    ],
+    [
+     59.322746,
+     18.0723748
+    ]
+   ],
+   "top": 8.4,
+   "roof": "gable",
+   "roofHeight": 2.4,
+   "wall": "#e8d7b3",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

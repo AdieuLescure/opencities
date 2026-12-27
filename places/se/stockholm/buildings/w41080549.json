@@ -1,0 +1,58 @@
+{
+ "id": "w41080549",
+ "name": "Telegrafgränd 1B",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/41080549",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3258272,
+     18.0744262
+    ],
+    [
+     59.3258811,
+     18.0743734
+    ],
+    [
+     59.3259215,
+     18.074347
+    ],
+    [
+     59.3259395,
+     18.0744086
+    ],
+    [
+     59.3259844,
+     18.0743646
+    ],
+    [
+     59.325926,
+     18.0741357
+    ],
+    [
+     59.3258676,
+     18.0741973
+    ],
+    [
+     59.3258631,
+     18.0742677
+    ],
+    [
+     59.3258003,
+     18.0743294
+    ]
+   ],
+   "top": 23.6,
+   "roof": "gable",
+   "roofHeight": 4.1,
+   "wall": "#b1aa87",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

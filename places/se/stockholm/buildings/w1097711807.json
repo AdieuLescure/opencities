@@ -1,0 +1,64 @@
+{
+ "id": "w1097711807",
+ "name": "House by Skräddargränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711807",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3241878,
+     18.0699888
+    ],
+    [
+     59.3242821,
+     18.0702001
+    ],
+    [
+     59.3243405,
+     18.0701033
+    ],
+    [
+     59.3244034,
+     18.0699976
+    ],
+    [
+     59.3242686,
+     18.0697159
+    ],
+    [
+     59.3242417,
+     18.0697599
+    ],
+    [
+     59.3242776,
+     18.0698391
+    ],
+    [
+     59.3242462,
+     18.0698831
+    ],
+    [
+     59.3242956,
+     18.0700064
+    ],
+    [
+     59.3242686,
+     18.0700504
+    ],
+    [
+     59.3242192,
+     18.069936
+    ]
+   ],
+   "top": 14,
+   "wall": "#aa9a8e",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

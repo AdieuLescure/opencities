@@ -1,0 +1,76 @@
+{
+ "id": "r14620805",
+ "name": "Svartmangatan 6H",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/14620805",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3247313,
+     18.0710805
+    ],
+    [
+     59.3246729,
+     18.0711246
+    ],
+    [
+     59.3245516,
+     18.071239
+    ],
+    [
+     59.3245022,
+     18.0710893
+    ],
+    [
+     59.3246369,
+     18.0709749
+    ],
+    [
+     59.3246729,
+     18.0711246
+    ],
+    [
+     59.3247313,
+     18.0710805
+    ],
+    [
+     59.3246684,
+     18.0708164
+    ],
+    [
+     59.324592,
+     18.0708868
+    ],
+    [
+     59.3244213,
+     18.0710805
+    ],
+    [
+     59.3245336,
+     18.0714327
+    ],
+    [
+     59.324601,
+     18.0713711
+    ],
+    [
+     59.3247043,
+     18.0712566
+    ],
+    [
+     59.3247627,
+     18.0712126
+    ]
+   ],
+   "top": 17.5,
+   "wall": "#e8e8ac",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

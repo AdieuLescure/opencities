@@ -1,0 +1,50 @@
+{
+ "id": "w169754194",
+ "name": "Ruuthska palatset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754194",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3259395,
+     18.0744086
+    ],
+    [
+     59.3259215,
+     18.074347
+    ],
+    [
+     59.3258811,
+     18.0743734
+    ],
+    [
+     59.3260069,
+     18.0749281
+    ],
+    [
+     59.3261012,
+     18.07484
+    ],
+    [
+     59.3260069,
+     18.0744702
+    ],
+    [
+     59.3259844,
+     18.0743646
+    ]
+   ],
+   "top": 26.7,
+   "roof": "gable",
+   "roofHeight": 3.7,
+   "wall": "#fefdfc",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

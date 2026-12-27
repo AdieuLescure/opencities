@@ -1,0 +1,126 @@
+{
+ "id": "w169754184",
+ "name": "Brandstodsbolagets hus",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754184",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3248121,
+     18.0747079
+    ],
+    [
+     59.3247852,
+     18.0751218
+    ],
+    [
+     59.3249648,
+     18.0751306
+    ],
+    [
+     59.3249693,
+     18.0747872
+    ],
+    [
+     59.3249693,
+     18.0747256
+    ]
+   ],
+   "top": 21,
+   "roof": "gable",
+   "roofHeight": 7,
+   "wall": "#e8ceb7",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3247852,
+     18.0751218
+    ],
+    [
+     59.3247807,
+     18.0754387
+    ],
+    [
+     59.324875,
+     18.0754475
+    ],
+    [
+     59.3249558,
+     18.0754563
+    ],
+    [
+     59.3249648,
+     18.0751306
+    ]
+   ],
+   "top": 32,
+   "roof": "pointed",
+   "roofHeight": 9.5,
+   "wall": "#e8ceb7",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3248211,
+     18.0753683
+    ],
+    [
+     59.3249154,
+     18.0753771
+    ],
+    [
+     59.3249154,
+     18.0751922
+    ],
+    [
+     59.3248211,
+     18.0751834
+    ]
+   ],
+   "base": 32,
+   "top": 32.5,
+   "roof": "pointed",
+   "roofHeight": 0.5,
+   "wall": "#e8ceb7",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3248525,
+     18.0753155
+    ],
+    [
+     59.324884,
+     18.0753155
+    ],
+    [
+     59.324884,
+     18.075245
+    ],
+    [
+     59.3248525,
+     18.075245
+    ]
+   ],
+   "base": 32,
+   "top": 36.5,
+   "roof": "pointed",
+   "roofHeight": 2.5,
+   "wall": "#e8ceb7",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

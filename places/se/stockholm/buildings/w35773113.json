@@ -1,0 +1,64 @@
+{
+ "id": "w35773113",
+ "name": "Gåsgränd 1",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/35773113",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3250996,
+     18.0687034
+    ],
+    [
+     59.3251625,
+     18.0688706
+    ],
+    [
+     59.3251894,
+     18.0689587
+    ],
+    [
+     59.3251625,
+     18.0689851
+    ],
+    [
+     59.3250996,
+     18.068809
+    ],
+    [
+     59.3250277,
+     18.0689059
+    ],
+    [
+     59.3250861,
+     18.0690555
+    ],
+    [
+     59.3251265,
+     18.0691788
+    ],
+    [
+     59.3252163,
+     18.0691084
+    ],
+    [
+     59.3252747,
+     18.0690467
+    ],
+    [
+     59.32514,
+     18.0686505
+    ]
+   ],
+   "top": 14.5,
+   "wall": "#b37262",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

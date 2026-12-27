@@ -1,0 +1,42 @@
+{
+ "id": "w1097711819",
+ "name": "Yxsmedsgränd 2",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711819",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The roof is hidden in the photo, so it is black, as most are.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3247582,
+     18.0690203
+    ],
+    [
+     59.3247178,
+     18.0690731
+    ],
+    [
+     59.3247897,
+     18.0692756
+    ],
+    [
+     59.3248346,
+     18.0692228
+    ],
+    [
+     59.3247941,
+     18.0691084
+    ]
+   ],
+   "top": 16.6,
+   "roof": "gable",
+   "roofHeight": 2.1,
+   "wall": "#e8dba0",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

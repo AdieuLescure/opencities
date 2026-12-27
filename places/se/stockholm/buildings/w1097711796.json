@@ -1,0 +1,122 @@
+{
+ "id": "w1097711796",
+ "name": "Trångsund 4",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097711796",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3254948,
+     18.0695926
+    ],
+    [
+     59.3254544,
+     18.0696278
+    ],
+    [
+     59.3254409,
+     18.0696454
+    ],
+    [
+     59.3254454,
+     18.0696718
+    ],
+    [
+     59.325423,
+     18.0696894
+    ],
+    [
+     59.3254769,
+     18.0698479
+    ],
+    [
+     59.3255442,
+     18.0697863
+    ],
+    [
+     59.3255622,
+     18.0697599
+    ],
+    [
+     59.3255442,
+     18.0696983
+    ],
+    [
+     59.3255397,
+     18.0696806
+    ],
+    [
+     59.3255263,
+     18.0696983
+    ]
+   ],
+   "top": 23,
+   "roof": "gable",
+   "roofHeight": 4,
+   "ridge": "short",
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3254948,
+     18.0695926
+    ],
+    [
+     59.3254769,
+     18.0695486
+    ],
+    [
+     59.3254499,
+     18.0694605
+    ],
+    [
+     59.325414,
+     18.0694958
+    ],
+    [
+     59.3254544,
+     18.0696278
+    ]
+   ],
+   "top": 21,
+   "roof": "slope",
+   "roofHeight": 2.5,
+   "slopeToward": 149,
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3255128,
+     18.0695838
+    ],
+    [
+     59.3254948,
+     18.0695926
+    ],
+    [
+     59.3255263,
+     18.0696983
+    ],
+    [
+     59.3255397,
+     18.0696806
+    ]
+   ],
+   "top": 14.5,
+   "wall": "#e8e8e8",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,38 @@
+{
+ "id": "w1097790130",
+ "name": "House by Tyska Skolgränd",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790130",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3240036,
+     18.072727
+    ],
+    [
+     59.3240036,
+     18.0728766
+    ],
+    [
+     59.3240755,
+     18.0728854
+    ],
+    [
+     59.3240665,
+     18.0727094
+    ]
+   ],
+   "top": 14,
+   "roof": "pointed",
+   "roofHeight": 2.5,
+   "wall": "#c8b699",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

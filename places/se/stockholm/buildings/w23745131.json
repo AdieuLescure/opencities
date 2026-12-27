@@ -1,0 +1,94 @@
+{
+ "id": "w23745131",
+ "name": "House by Munkbrogatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/23745131",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3233299,
+     18.0680342
+    ],
+    [
+     59.3234018,
+     18.0682015
+    ],
+    [
+     59.3234107,
+     18.0681839
+    ],
+    [
+     59.3234467,
+     18.0681311
+    ],
+    [
+     59.3234781,
+     18.0680782
+    ],
+    [
+     59.3235455,
+     18.0679814
+    ],
+    [
+     59.3237162,
+     18.0677261
+    ],
+    [
+     59.3236039,
+     18.0674619
+    ],
+    [
+     59.3233928,
+     18.0677789
+    ],
+    [
+     59.3232985,
+     18.0679638
+    ]
+   ],
+   "top": 19,
+   "roof": "pointed",
+   "roofHeight": 2.5,
+   "wall": "#e8dba0",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3232535,
+     18.067955
+    ],
+    [
+     59.3233074,
+     18.0680782
+    ],
+    [
+     59.3233299,
+     18.0680342
+    ],
+    [
+     59.3232985,
+     18.0679638
+    ],
+    [
+     59.3233928,
+     18.0677789
+    ],
+    [
+     59.3233748,
+     18.0677349
+    ]
+   ],
+   "top": 4,
+   "wall": "#e8dba0",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

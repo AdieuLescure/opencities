@@ -1,0 +1,76 @@
+{
+ "id": "r229841",
+ "name": "House by Kåkbrinken",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/229841",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3246998,
+     18.0691524
+    ],
+    [
+     59.3245606,
+     18.068765
+    ],
+    [
+     59.3243764,
+     18.0690643
+    ],
+    [
+     59.3245022,
+     18.0693373
+    ],
+    [
+     59.3245471,
+     18.0692668
+    ],
+    [
+     59.3245516,
+     18.0692404
+    ],
+    [
+     59.3244887,
+     18.0690996
+    ],
+    [
+     59.3245696,
+     18.0689675
+    ],
+    [
+     59.3246324,
+     18.0691348
+    ],
+    [
+     59.3245516,
+     18.0692404
+    ],
+    [
+     59.3245471,
+     18.0692668
+    ],
+    [
+     59.3245875,
+     18.0693637
+    ],
+    [
+     59.3246729,
+     18.069258
+    ],
+    [
+     59.3246594,
+     18.0692052
+    ]
+   ],
+   "top": 14,
+   "wall": "#aa887e",
+   "roofColor": "#4a4c4e",
+   "windows": "separate"
+  }
+ ]
+}

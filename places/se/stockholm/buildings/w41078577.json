@@ -1,0 +1,72 @@
+{
+ "id": "w41078577",
+ "name": "Gildenhaus",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/41078577",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3237521,
+     18.071512
+    ],
+    [
+     59.3237791,
+     18.0715736
+    ],
+    [
+     59.3239812,
+     18.0712654
+    ],
+    [
+     59.3239542,
+     18.071195
+    ]
+   ],
+   "top": 10,
+   "roof": "pointed",
+   "roofHeight": 2,
+   "wall": "#e8ccbd",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3239812,
+     18.0712654
+    ],
+    [
+     59.3239902,
+     18.0712742
+    ],
+    [
+     59.3240216,
+     18.0712302
+    ],
+    [
+     59.3240306,
+     18.0712126
+    ],
+    [
+     59.3239902,
+     18.0711246
+    ],
+    [
+     59.3239542,
+     18.071195
+    ]
+   ],
+   "top": 16,
+   "roof": "pointed",
+   "roofHeight": 4,
+   "wall": "#e8ccbd",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

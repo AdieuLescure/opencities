@@ -1,0 +1,38 @@
+{
+ "id": "w1097511204",
+ "name": "House by Västerlånggatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511204",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.322746,
+     18.0723748
+    ],
+    [
+     59.3228628,
+     18.0725333
+    ],
+    [
+     59.3228897,
+     18.072454
+    ],
+    [
+     59.3227774,
+     18.0722867
+    ]
+   ],
+   "top": 23.1,
+   "roof": "gable",
+   "roofHeight": 2.1,
+   "wall": "#bea387",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

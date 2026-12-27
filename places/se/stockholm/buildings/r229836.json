@@ -1,0 +1,120 @@
+{
+ "id": "r229836",
+ "name": "House by Storkyrkobrinken",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/relation/229836",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.325688,
+     18.0681311
+    ],
+    [
+     59.3256925,
+     18.0680254
+    ],
+    [
+     59.3256925,
+     18.0676644
+    ],
+    [
+     59.3255891,
+     18.0676468
+    ],
+    [
+     59.3255847,
+     18.0677525
+    ],
+    [
+     59.3255802,
+     18.0680342
+    ],
+    [
+     59.3255757,
+     18.0681311
+    ]
+   ],
+   "top": 26.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#deccb9",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3255218,
+     18.0680254
+    ],
+    [
+     59.3255308,
+     18.0677437
+    ],
+    [
+     59.3254948,
+     18.0677349
+    ],
+    [
+     59.3254948,
+     18.0677965
+    ],
+    [
+     59.3254948,
+     18.0678757
+    ],
+    [
+     59.3254903,
+     18.0680254
+    ]
+   ],
+   "top": 10,
+   "roof": "slope",
+   "roofHeight": 2,
+   "slopeToward": 3,
+   "wall": "#deccb9",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3254858,
+     18.0681223
+    ],
+    [
+     59.3255083,
+     18.0681223
+    ],
+    [
+     59.3255757,
+     18.0681311
+    ],
+    [
+     59.3255802,
+     18.0680342
+    ],
+    [
+     59.3255218,
+     18.0680254
+    ],
+    [
+     59.3254903,
+     18.0680254
+    ]
+   ],
+   "top": 19,
+   "roof": "slope",
+   "roofHeight": 1.5,
+   "slopeToward": 272,
+   "wall": "#deccb9",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

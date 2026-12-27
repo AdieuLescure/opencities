@@ -1,0 +1,38 @@
+{
+ "id": "w169754192",
+ "name": "Pauliska huset",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754192",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3242372,
+     18.0748576
+    ],
+    [
+     59.3241968,
+     18.0752362
+    ],
+    [
+     59.324354,
+     18.075289
+    ],
+    [
+     59.3243944,
+     18.0749193
+    ]
+   ],
+   "top": 21.5,
+   "roof": "pointed",
+   "roofHeight": 6,
+   "wall": "#c9887a",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "id": "w1097790152",
+ "name": "Trädgårdstvärgränd 2",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790152",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3252343,
+     18.0723044
+    ],
+    [
+     59.3252388,
+     18.0722515
+    ],
+    [
+     59.3252882,
+     18.0722603
+    ],
+    [
+     59.3252882,
+     18.0723044
+    ],
+    [
+     59.3253286,
+     18.0723044
+    ],
+    [
+     59.3253286,
+     18.0721371
+    ],
+    [
+     59.3253017,
+     18.0721283
+    ],
+    [
+     59.325131,
+     18.0721107
+    ],
+    [
+     59.325122,
+     18.0722867
+    ]
+   ],
+   "top": 19.5,
+   "roof": "gable",
+   "roofHeight": 7.5,
+   "wall": "#d8c8a4",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

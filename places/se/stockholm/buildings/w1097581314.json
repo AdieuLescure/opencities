@@ -1,0 +1,38 @@
+{
+ "id": "w1097581314",
+ "name": "House by Stora Nygatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097581314",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3243315,
+     18.0693109
+    ],
+    [
+     59.3242866,
+     18.0692052
+    ],
+    [
+     59.3241833,
+     18.0693725
+    ],
+    [
+     59.3242237,
+     18.0694693
+    ]
+   ],
+   "top": 16.7,
+   "roof": "gable",
+   "roofHeight": 2.7,
+   "wall": "#aa887e",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}

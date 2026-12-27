@@ -1,0 +1,46 @@
+{
+ "id": "w1097511206",
+ "name": "Järntorget 78",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511206",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it has the usual height of the houses around it. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.322719,
+     18.0724716
+    ],
+    [
+     59.3226696,
+     18.0724276
+    ],
+    [
+     59.3226337,
+     18.0725597
+    ],
+    [
+     59.3227819,
+     18.0727534
+    ],
+    [
+     59.3228628,
+     18.0725333
+    ],
+    [
+     59.322746,
+     18.0723748
+    ]
+   ],
+   "top": 20.6,
+   "roof": "gable",
+   "roofHeight": 4.6,
+   "wall": "#e8e7a6",
+   "roofColor": "#3a3c3e",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,46 @@
+{
+ "id": "w1097511244",
+ "name": "Österlånggatan 13",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097511244",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is from OpenStreetMap. The color of the roof is from OpenStreetMap.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3254769,
+     18.0739772
+    ],
+    [
+     59.3254095,
+     18.0739684
+    ],
+    [
+     59.3253691,
+     18.0744878
+    ],
+    [
+     59.3254364,
+     18.0745054
+    ],
+    [
+     59.3254364,
+     18.0744438
+    ],
+    [
+     59.3254544,
+     18.0742413
+    ]
+   ],
+   "top": 23.6,
+   "roof": "gable",
+   "roofHeight": 2.6,
+   "wall": "#cbb880",
+   "roofColor": "#3a3b3c",
+   "windows": "separate"
+  }
+ ]
+}

@@ -1,0 +1,64 @@
+{
+ "id": "w1097790106",
+ "name": "House by Köpmangatan",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/1097790106",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3250816,
+     18.0719346
+    ],
+    [
+     59.3250816,
+     18.0716176
+    ],
+    [
+     59.3249469,
+     18.0716528
+    ],
+    [
+     59.3249424,
+     18.0717145
+    ],
+    [
+     59.3249738,
+     18.0717145
+    ],
+    [
+     59.3249738,
+     18.0718729
+    ],
+    [
+     59.3249244,
+     18.0718817
+    ],
+    [
+     59.3249244,
+     18.0718377
+    ],
+    [
+     59.3248391,
+     18.0718465
+    ],
+    [
+     59.3248436,
+     18.0719434
+    ],
+    [
+     59.3249783,
+     18.0719346
+    ]
+   ],
+   "top": 15.5,
+   "wall": "#e8e8ac",
+   "roofColor": "#35373a",
+   "windows": "separate"
+  }
+ ]
+}

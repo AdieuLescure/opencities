@@ -1,0 +1,147 @@
+{
+ "id": "w169754201",
+ "name": "Skeppsbron 18",
+ "by": "jgerell",
+ "shapeSources": [
+  "https://www.openstreetmap.org/way/169754201",
+  "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
+ ],
+ "notes": "The outline is OpenStreetMap's. The height is from OpenStreetMap. The shape of the roof is typical for the old town. The color of the walls is read from an aerial photo. The color of the roof is read from the aerial photo.",
+ "sections": [
+  {
+   "outline": [
+    [
+     59.3250412,
+     18.0754211
+    ],
+    [
+     59.3250457,
+     18.0754299
+    ],
+    [
+     59.3250457,
+     18.0754387
+    ],
+    [
+     59.3250502,
+     18.0754387
+    ],
+    [
+     59.3250591,
+     18.0754387
+    ],
+    [
+     59.3251086,
+     18.0754387
+    ],
+    [
+     59.325158,
+     18.0754299
+    ],
+    [
+     59.3251625,
+     18.0754211
+    ],
+    [
+     59.3251669,
+     18.0754211
+    ],
+    [
+     59.3251714,
+     18.0754123
+    ],
+    [
+     59.3251714,
+     18.0754035
+    ],
+    [
+     59.3251759,
+     18.075201
+    ],
+    [
+     59.325122,
+     18.075201
+    ],
+    [
+     59.325122,
+     18.0751041
+    ],
+    [
+     59.3250502,
+     18.0750953
+    ]
+   ],
+   "top": 34,
+   "roof": "pointed",
+   "roofHeight": 8.5,
+   "wall": "#e6e6e2",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3251894,
+     18.0749369
+    ],
+    [
+     59.3250502,
+     18.0749369
+    ],
+    [
+     59.3250502,
+     18.0750953
+    ],
+    [
+     59.325122,
+     18.0751041
+    ],
+    [
+     59.325122,
+     18.0750601
+    ],
+    [
+     59.3251849,
+     18.0750601
+    ]
+   ],
+   "top": 20.5,
+   "roof": "gable",
+   "roofHeight": 6,
+   "ridge": "short",
+   "wall": "#e6e6e2",
+   "roofColor": "#424547",
+   "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.325122,
+     18.0751041
+    ],
+    [
+     59.325122,
+     18.075201
+    ],
+    [
+     59.3251759,
+     18.075201
+    ],
+    [
+     59.3251849,
+     18.0750601
+    ],
+    [
+     59.325122,
+     18.0750601
+    ]
+   ],
+   "top": 29,
+   "roof": "pointed",
+   "roofHeight": 3.5,
+   "wall": "#e6e6e2",
+   "roofColor": "#424547",
+   "windows": "separate"
+  }
+ ]
+}
