@@ -320,7 +320,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   // Asked while the chip has nothing to do yet, so nobody waits for the answer.
   city.pictures.check(renderer);
   void prepare(city.early);
-  void prepare(city.scene);
+  // Give input a turn between compiling the sample materials and the terrain.
+  void breath().then(() => { if (!gone()) return prepare(city.scene); });
   /** The ground of this city, or of the one next to it. */
   const groundAt = (x: number, z: number) => next?.ground(x, z) ?? city.ground(x, z);
   const startAt = initialPose ? viewOf(place, initialPose) : home;

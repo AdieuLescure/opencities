@@ -340,7 +340,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   await rest();
 
   const past = data.beyond && data.hills ? buildBeyond(data.beyond, data.hills, ground, look.wild ?? look.green, sun, coastal, faded) : null;
-  if (past) scene.add(past.mesh);
+  if (past) {
+    scene.add(past.mesh);
+    await rest();
+  }
   if (data.falls?.length) scene.add(buildFalls(data.falls, ground, sun, time, scale));
 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
@@ -489,29 +492,36 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   // Street lamps on both sides of every street, nearest the center first. They are only drawn after dark.
   const spots: [x: number, y: number, z: number, wide: number][] = [], glow = { value: 0 };
-  const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
-  for (const { road: [wide, ...line] } of nearest) {
-    if (spots.length > (detail.small ? 7000 : 20000)) break;
-    let next = 20, side = 1;
-    for (let i = 0; i + 3 < line.length; i += 2) {
-      const [ax, ay, bx, by] = [line[i] / 2, line[i + 1] / 2, line[i + 2] / 2, line[i + 3] / 2], long = Math.hypot(bx - ax, by - ay);
-      for (; next < long; next += wide >= 11 ? 26 : 38) {
-        const t = next / long, x = ax + (bx - ax) * t - ((by - ay) / long) * side * wide * 0.5, y = ay + (by - ay) * t + ((bx - ax) / long) * side * wide * 0.5;
-        spots.push([x, ground(x, -y) + 8, -y, wide]);
-        side = -side;
-      }
-      next -= long;
-    }
-  }
-  // From the street, a lamp is a lamp, not a glow the size of a house.
   const bulb = { value: 1 };
-  const lamps = lights(spots.length, bulb, glow, uFar);
-  spots.forEach(([x, y, z, wide], i) => {
-    lamps.geometry.attributes.position.setXYZ(i, x, y, z);
-    lamps.geometry.attributes.aColor.setXYZ(i, 1, 0.66, 0.32);
-    lamps.geometry.attributes.aSize.setX(i, wide >= 11 ? 17 : 13);
-  });
-  scene.add(lamps);
+  let lamps: ReturnType<typeof lights> | undefined;
+  // Daytime maps only need these positions when someone starts walking.
+  const streetLamps = () => {
+    if (lamps) return lamps;
+    const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
+    for (const { road: [wide, ...line] } of nearest) {
+      if (spots.length > (detail.small ? 7000 : 20000)) break;
+      let next = 20, side = 1;
+      for (let i = 0; i + 3 < line.length; i += 2) {
+        const [ax, ay, bx, by] = [line[i] / 2, line[i + 1] / 2, line[i + 2] / 2, line[i + 3] / 2], long = Math.hypot(bx - ax, by - ay);
+        for (; next < long; next += wide >= 11 ? 26 : 38) {
+          const t = next / long, x = ax + (bx - ax) * t - ((by - ay) / long) * side * wide * 0.5, y = ay + (by - ay) * t + ((bx - ax) / long) * side * wide * 0.5;
+          spots.push([x, ground(x, -y) + 8, -y, wide]);
+          side = -side;
+        }
+        next -= long;
+      }
+    }
+    const mesh = lights(spots.length, bulb, glow, uFar);
+    spots.forEach(([x, y, z, wide], i) => {
+      mesh.geometry.attributes.position.setXYZ(i, x, y, z);
+      mesh.geometry.attributes.aColor.setXYZ(i, 1, 0.66, 0.32);
+      mesh.geometry.attributes.aSize.setX(i, wide >= 11 ? 17 : 13);
+    });
+    lamps = mesh;
+    lamps.visible = light.uniforms.uNight.value > 0.05;
+    scene.add(lamps);
+    return lamps;
+  };
 
   await rest();
 
@@ -713,7 +723,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         return () => { if (closed) return; takeDown(own); this.swap(index, false); for (const s of plain) if (s.shadow) s.shadow.visible = true; detail.shade(); };
       },
     },
-    spots,
+    get spots() { streetLamps(); return spots; },
     country: Boolean(look.country),
     /** How far the air is clear, where the style says so. */
     clear: look.clear,
@@ -740,7 +750,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Makes traffic stop at red lights, behind other cars and for people, or not. */
     obey(next: Rules | null) { rules = next; if (!next) for (const c of cars) c.clear = undefined; lanes = next || gates ? lanesOf(cars) : []; },
     /** Hides the lights of the lamps in this list far below the ground, and shows all others. */
-    dim(which: Set<number>) { const at = lamps.geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; },
+    dim(which: Set<number>) { const at = streetLamps().geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; },
     /** Everything built, in pieces that give their triangle corners when asked. */
     pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || s.model < CONTRIBUTED || !hidden.has(s.model)), ({ make, box }) => {
       const { min, max } = box;
@@ -845,7 +855,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const night = light.uniforms.uNight.value;
       ballpark.value = 0.04 + 0.5 * night;
       glow.value = night * 0.85;
-      lamps.visible = night > 0.05;
+      if (night > 0.05) streetLamps().visible = true;
+      else if (lamps) lamps.visible = false;
       if (extras.christmas) {
         merry.value = Math.max(0, night * 1.6 - 0.6) * Math.max(0, snow.value * 1.6 - 0.6);
         if (garlands) garlands.glow(merry.value);
