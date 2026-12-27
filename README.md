@@ -50,11 +50,22 @@ You can add:
 </script>
 ```
 
+Or build your own 3D world on a real city, with `npm install opencities three`:
+
+```js
+import { loadCity } from "opencities/three";
+
+const city = await loadCity("us/chicago", { at: [41.8789, -87.6359], radius: 1000 });
+scene.add(city.group); // your own three.js scene, in meters
+```
+
+The [package's page](packages/opencities/npm/README.md) shows the rest, including plain data for other tools. There are [examples](examples/README.md) to copy for [three.js](examples/three), [React](examples/react) and [CesiumJS](examples/cesium).
+
 There is no key and no sign-up. If your site limits what it may load with a Content Security Policy, allow both `https://opencities.dev` and `https://maps.opencities.dev`, where the large map files are.
 
 - **Every place and its id:** `https://opencities.dev/places/index.json`
 - **Controls:** pass `onReady: (city) => {}` to get `zoom`, `turn`, `tilt`, `reset`, `goTo([lat, lon])`, `select(buildingId)`, `weather("snow")` and `time("night")`. Pass `onPick: (picked) => {}` to know what someone clicked. `mountCity` returns a function that removes the city.
-- **Plain data:** `place.json`, `scene.json`, `facts.json` and `edits.json` in `https://opencities.dev/places/us/chicago/`. [AGENTS.md](AGENTS.md) explains the formats. Large files may answer with a redirect to `maps.opencities.dev`, so let your code follow it (`curl -L`). Keep starting from these addresses, because the folders on `maps.opencities.dev` get a new name whenever a place changes. `files` in a place's `place.json` always has the current one.
+- **Plain data:** `loadCityData` in the [package](packages/opencities/npm/README.md) reads it for you, in meters. The files themselves are `place.json`, `scene.json`, `facts.json` and `edits.json` in `https://opencities.dev/places/us/chicago/`. [AGENTS.md](AGENTS.md) explains the formats. Large files may answer with a redirect to `maps.opencities.dev`, so let your code follow it (`curl -L`). Keep starting from these addresses, because the folders on `maps.opencities.dev` get a new name whenever a place changes. `files` in a place's `place.json` always has the current one.
 
 To let your agent search the map, paste this:
 
@@ -102,7 +113,7 @@ Your copy keeps every map file itself, and needs no storage or keys. It works wi
 Every city and park uses the same viewer, so these rules apply to all of them:
 
 - **Show the first view first.** A map is cut into squares. The ones in view load first, the rest follow, and nothing off screen is drawn. This happens by itself for every place.
-- **Stay within the limits.** On a phone, a place opens in about 2 seconds without freezing, and takes at most 250 MB of graphics memory and 150 MB of page memory. `npm run speed -- fr/paris` measures it, and `npm run check` refuses a place that takes too much graphics memory.
+- **Stay within the limits.** On a phone, a place should open in about 2 seconds, never freeze for longer than 0.2 seconds, also on someone's first visit, and take at most 250 MB of graphics memory and 150 MB of page memory. `npm run speed -- fr/paris` measures it, with `FIRST=1` in front for a first visit, and `npm run check` refuses a place that takes too much graphics memory.
 - **Never trade looks for speed.** Pictures before and after a speed change must match.
 - **Keep the whole place light.** Its map, photos and trees add up to at most 10 MB. `npm run check` measures it.
 - **Add as much detail as you like.** People see it up close, and a simple version from far away. Add a landmark with `npm run landmark`, which makes a light shape for the map and a detailed one that waits until someone comes near.
