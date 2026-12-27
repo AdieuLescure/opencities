@@ -1,5 +1,6 @@
 // Temples of Phitsanulok, in Thailand, as light 3D models: Wat Phra Si Rattana Mahathat, Wat Ratchaburana, Wat Chedi Yot Thong, Wat Aranyik, and the palace ruins with King Naresuan's shrine.
 // Spots and outlines are from OpenStreetMap where it has them. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named in each file.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 // Run after "npm run new": node site/scripts/art/phitsanulok.mjs GITHUB_USERNAME
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -39,7 +40,7 @@ const tower = (m, c, n, turn, rings) => { const ring = (r) => Array.from({ lengt
 /** A ball with eight sides. */
 const ball = (m, c, up, r, color) => { const R = [[-1, 0.3], [-0.6, 0.8], [0, 1], [0.6, 0.8], [1, 0.3]]; for (let i = 0; i < 4; i++) m.solid(m.circle(c, r * R[i][1], 8), up + r * R[i][0], m.circle(c, r * R[i + 1][1], 8), up + r * R[i + 1][0], color); };
 
-const GOLD = "#d2a22c", BRIGHT = "#e2b843", DEEP = "#b58722", WHITE = "#ece9e2", SHADE = "#d6d2c9", TILE = "#b5633a", DARK = "#7c3f28";
+const GOLD = "#d2a22c", BRIGHT = "#e2b843", DEEP = "#b58722", SHADE = "#d6d2c9";
 
 /** Things drawn along an axis: `u` runs along it, `v` to its left. */
 function axis(m, c, turn) {
@@ -167,22 +168,17 @@ const wall = (m, spots, half, high, color, low = -1) => { for (let i = 0; i + 1 
   m.save("w1257258421", "Wat Aranyik", `Drawn in code by site/scripts/art/phitsanulok.mjs. The chedi's outline is from OpenStreetMap. Its height of about 12 m, the steps, the remains of the elephants and the colors are estimated from "Wat Aranyik Phitsanulok (March 2022) วัดอรัญญิก พิษณุโลก - IMG 01.jpg" and "Wat Aranyik, Phitsanulok วัดอรัญญิก พิษณุโลก - img 03.jpg" on Wikimedia Commons. The lower ruins and where each tree stands are made up.`);
 }
 
-// Chan Palace: King Naresuan's shrine on a green mound, among the low brick walls of the palace where he was born.
+// Chan Palace: the plain shape of King Naresuan's shrine on a green mound, among the low brick walls of the palace where he was born.
 const WALLS = [[[16.83191,100.261993],[16.83072,100.262122],[16.830574,100.263301]],[[16.830036,100.260584],[16.830177,100.261968]],[[16.830467,100.261938],[16.83033,100.260554]],[[16.83016,100.261166],[16.830241,100.261961]],[[16.829635,100.261211],[16.829577,100.260629],[16.830036,100.260584],[16.83033,100.260554],[16.830464,100.260539],[16.831252,100.260455],[16.831389,100.261838],[16.830601,100.261925],[16.830467,100.261938],[16.830241,100.261961],[16.830177,100.261968],[16.829745,100.262009]],[[16.82939,100.260461],[16.830445,100.260349],[16.831664,100.26022],[16.831875,100.261964],[16.830616,100.262095],[16.829642,100.262197],[16.829557,100.262205],[16.829489,100.26149],[16.82939,100.260461]],[[16.830445,100.260349],[16.830464,100.260539],[16.830601,100.261925],[16.830616,100.262095]]];
 {
   const AT = [16.829852, 100.261397], m = model(AT), T = (-14.5 * PI) / 180, a = axis(m, [0, 0], T); a.m = m;
   const g0 = m.circle([0, 0], 22, 20), g1 = m.circle([0, 0], 15, 20); m.solid(g0, 0, g1, 1.3, "#a5bd6a");
-  a.box(-9.6, 9.6, -8.6, 8.6, 1, 1.7, "#d8d3c9"); a.box(-8, 3, -5, 5, 1.6, 5.6, STUCCO); for (const u of [-8.4, -4.2, 0, 4.2, 8.4]) for (const v of [-6.8, 6.8]) { const p = a.at(u, v).slice(0, 2); m.solid(m.circle(p, 0.28, 8), 1.6, m.circle(p, 0.25, 8), 5.6, "#f1efea"); }
-  for (const v of [-2.4, 2.4]) { const p = a.at(8.6, v).slice(0, 2); m.solid(m.circle(p, 0.28, 8), 1.6, m.circle(p, 0.25, 8), 6, "#f1efea"); }
-  for (const [h, ridge, eave] of [[9.8, 10.6, 5.2], [6.6, 11.6, 5.9]]) a.roof({ u0: -h, u1: h, w: 7.8, ridge, eave, tile: "#c8743c", trim: "#e2ded6", horn: GOLD }); for (const d of [1, -1]) a.gable(d * 9.5, d, 7.6, 10.6, 5.2, "#f1efea");
-  a.panel(3.05, 1, [[-3.4, 1.7], [3.4, 1.7], [3.4, 5], [-3.4, 5]], "#6d4a35"); const k = a.at(5, 0).slice(0, 2); m.solid(m.circle(k, 1, 8), 1.6, m.circle(k, 0.9, 8), 2.6, "#5b4a35"); m.solid(m.circle(k, 0.75, 8), 2.6, m.circle(k, 0.5, 8), 4.4, "#4b463f"); ball(m, k, 4.8, 0.42, "#4b463f");
+  a.box(-9.6, 9.6, -8.6, 8.6, 1, 1.7, "#d8d3c9"); a.box(-8.4, 8.4, -6.2, 6.2, 1.6, 5.8, STUCCO); a.prism([[-7.8, 5.2], [7.8, 5.2], [0, 11.6]], -9.8, 9.8, "#c8743c", STUCCO);
   for (let i = 0; i < 4; i++) a.box(9.6 + i * 0.6, 10.2 + i * 0.6, -3, 3, 0, 1.5 - i * 0.3, "#b9aea2");
   // A low gallery on three sides, open toward the front.
   for (const [p, q, half] of [[[-14.9, 20.9], [1.3, 16.6], 4.2], [[-18.6, -9.3], [-12.2, 14.9], 3.9], [[-23.4, -11.4], [-7.4, -15.7], 4.1]]) { const r = m.along(p, q, half); m.solid(r, 3.1, r, 3.5, "#c8743c"); for (const k of r) m.solid(m.circle(k, 0.2, 6), -0.5, m.circle(k, 0.2, 6), 3.2, "#f1efea"); }
-  // Rows of small fighting roosters, which visitors leave for the king.
-  for (const s of [1, -1]) for (let i = 0; i < 7; i++) { const p = a.at(14 + i * 1.7, s * 4.2).slice(0, 2); m.solid(m.circle(p, 0.3, 5), 0, m.circle(p, 0.4, 5), 0.9, "#ece9e2"); m.solid(m.circle(p, 0.2, 5), 0.9, m.circle(p, 0.05, 5), 1.5, "#b5382c"); }
   for (const p of [[-19, 6], [-18, -8], [-12, 17], [13, -17], [-8, -19], [19, 10], [2, 20]]) shade(m, p, 2.8 + chances() * 1.4);
-  m.save("w474202408", "King Naresuan Shrine", `Drawn in code by site/scripts/art/phitsanulok.mjs. The outline is from OpenStreetMap. The mound, the roof, the heights and the colors are estimated from "ศาลสมเด็จพระนเรศวรมหาราช Shrine of King Naresuan - panoramio.jpg" on Wikimedia Commons, which may show an earlier shrine. The roosters stand for the many that visitors leave there. Where they and the trees stand is made up.`, ["w1551643539"]);
+  m.save("w474202408", "King Naresuan Shrine", `Drawn in code by site/scripts/art/phitsanulok.mjs. The outline is from OpenStreetMap. The mound, the heights and the colors are estimated from "ศาลสมเด็จพระนเรศวรมหาราช Shrine of King Naresuan - panoramio.jpg" on Wikimedia Commons, which may show an earlier shrine. The shrine is a new one, so it is only a plain shape, without its statue and ornaments. Where the trees stand is made up.`, ["w1551643539"]);
 }
 {
   const m = model([16.830604, 100.261228]), seen = new Set(); for (const [i, line] of WALLS.entries()) wall(m, line.map(m.spot), 0.8, i % 3 ? 0.75 : 0.95, i % 2 ? BRICK : PALEBRICK);
