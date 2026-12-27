@@ -67,6 +67,8 @@ await landmark((d) => {
   tower(d, S);
 }, {
   zero: ZERO, turn: -1, building: "w27779500", id: "leeds-town-hall", name: "Leeds Town Hall", at: [53.800241, -1.549727],
+  // A substation under the terrace, whose plain block would show between the lions.
+  replaces: ["w1396455643"],
   notes: "Plan and heights are from the Environment Agency's laser scans of 2005 and 2019. The fronts are estimated from photos, and the back is simpler than the real one. The carvings and the lions are simplified.",
 });
 
