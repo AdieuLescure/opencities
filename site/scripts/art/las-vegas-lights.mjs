@@ -169,7 +169,12 @@ function marquee(y, off, boxes, names = [], shows = [], turnBy = 0) {
   for (const q of [1, -1]) {
     // Facing up the road (1) or down it (-1): what is left for whoever looks at it.
     const ahead = [sin(road) * q, cos(road) * q], left = [ahead[1], -ahead[0]], to = (u, v) => [at[0] + left[0] * -u * -1 + ahead[0] * v, at[1] + left[1] * -u * -1 + ahead[1] * v];
-    for (const { name, x = 0, d, low, high } of names) { const w = (high - low) * cells[name].aspect; hang(name, to(-x + w / 2, d / 2 + 0.25), to(-x - w / 2, d / 2 + 0.25), low, high); }
+    for (const { name, x = 0, d, low, high } of names) {
+      // A name stays inside the part of the sign that it hangs on.
+      const mid = (low + high) / 2, wide = (high - low) * cells[name].aspect, room = (boxes.find((b) => b.low <= mid && b.high >= mid)?.w ?? Infinity) * 0.92, k = min(1, room / wide), w = wide * k, half = ((high - low) / 2) * k;
+      if (k < 1 && q > 0) console.log(`${name} is ${Math.round(k * 100)}% as large, to fit its sign`);
+      hang(name, to(-x + w / 2, d / 2 + 0.25), to(-x - w / 2, d / 2 + 0.25), mid - half, mid + half);
+    }
     for (const { x = 0, w, d, low, high, colors } of shows) screens.push({ from: spot(to(-x + w / 2, d / 2 + 0.2)), to: spot(to(-x - w / 2, d / 2 + 0.2)), low, high, colors });
   }
 }
