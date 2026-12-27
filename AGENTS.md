@@ -96,6 +96,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `places/<country>/<place>/businesses/<name>.json` | **Contributed businesses** |
 | `places/<country>/<place>/bridges/<name>.json` | **Contributed bridges** |
 | `places/<country>/<place>/models/<name>.json` | **Contributed 3D models** |
+| `places/<country>/<place>/interiors/<map id>.json` and `.glb` | **Contributed insides of public buildings.** See [docs/interiors.md](docs/interiors.md) |
 | `places/<country>/<place>/road-facts.json` | What OpenStreetMap says about each street in `scene.json`: its name, which way traffic goes, lanes, speed limit, sidewalks and bike lanes. Made by a command. To correct one, fix it on OpenStreetMap and run the command again. See "What the map says about a street" in `BUILDING.md` |
 | `places/<country>/<place>/street.json` | Shops and raised buildings for street level. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/about.json` | What the building panel says besides `facts.json`: addresses, opening hours, websites and official records from OpenStreetMap and Wikidata. Made by a command. See "What a building's page says" |
@@ -186,6 +187,10 @@ Find its map id by clicking it on the site, or search `facts.json` for its name.
 - Every section must stay within 15 meters of the building's outline on the map.
 - **Finding heights:** public laser scans are the best source for the height of each wing and tower. In the US, `npm run measure` reads the USGS 3D Elevation Program for every building at once, and in Turku the city's own scan. Many cities elsewhere publish their own, and `builder/turku.mjs` shows how to add one.
 - **See it up close:** with the site running, `node site/scripts/shots.mjs pictures us/chicago/w123456` takes a picture from four sides. Add `night` at the end for the same four after dark. It needs a browser, as described under "Improve the look".
+
+## Add the inside of a building
+
+**Only public places can have an inside, never a home,** and `npm run check` refuses the rest. People can walk into a few of them, such as the Pantheon in Rome. Read [docs/interiors.md](docs/interiors.md) first: it says which buildings qualify, where to find floor plans and sizes, and what files to write.
 
 ## Add a famous bridge
 
