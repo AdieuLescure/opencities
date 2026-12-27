@@ -34,7 +34,7 @@ The [rules on sources](../AGENTS.md#rules-on-sources) apply here too. Never copy
 
 Both go in `places/<country>/<place>/interiors/`, named after the building's map id.
 
-**`<map id>.glb`** is the room: at most 2 MB, without compression. Use meters, with up as +Y, east as +X and north as -Z, the floor at height 0 and the middle of the room at 0, 0. Plain colors only: pictures aren't shown yet. `site/scripts/art/pantheon-inside.mjs` draws one in code with the tools in `tools.mjs`.
+**`<map id>.glb`** is the room: at most 2 MB, without compression. Use meters, with up as +Y, east as +X and north as -Z, the floor at height 0 and the middle of the room at 0, 0. Plain colors only: pictures aren't shown yet, so `npm run check` refuses them. It also refuses links to outside files, compression, and more than 60,000 triangles. `site/scripts/art/pantheon-inside.mjs` draws one in code with the tools in `tools.mjs`.
 
 **`<map id>.json`** says where people can go. Spots inside are meters `[east, north]` of the middle.
 
@@ -42,13 +42,23 @@ Both go in `places/<country>/<place>/interiors/`, named after the building's map
 | --- | --- |
 | `id`, `name`, `by` | The building's map id, its name and your GitHub username |
 | `door`, `reach` | The entrance as `[latitude, longitude]`, and how near someone must be, 1 to 60 meters |
-| `start` | `{ "at": [east, north], "facing": 180 }`, where people arrive. `facing` is a compass direction |
+| `start` | `{ "at": [east, north], "facing": 180 }`, where people arrive. `facing` is a compass direction. It must be on the floor |
 | `outline` | The corners of the floor people can walk on |
 | `columns` | Optional `[east, north, radius]` of round things to walk around |
 | `ceiling` | `wall` is the walls' height. For a round dome, add `dome`, its radius, and `niche`, the height outside it |
 | `model` | The `.glb` file's name |
+| `light` | Optional. The room's own light, as below |
 | `public` | `{ "source": "https://...", "checked": "2026-12-26" }`, the page that says anyone may visit |
 | `sources`, `license`, `checked`, `notes` | Where it comes from, an open license, the date you looked, and what you estimated |
+
+**Light.** `light` has `day` and, if the room looks different then, `night`. The room follows the city's time of day. Without a `light`, it is lit evenly. Without a `night`, the beams go out and the rest dims. Each of the two has:
+
+- `sky`, `floor` and `fill`: the soft light's color from above and from below, and its strength from 0 to 5
+- `background`: what shows through openings
+- `lamps`: optional, each `{ "at": [east, north, up], "color": "#fff0d8", "strength": 0.4 }`
+- `spots`: optional beams, such as the sun through a window, each with `from`, `to`, `color`, `strength` and `angle` in degrees
+
+At most 4 lamps and spots together for each.
 
 Credit your sources in `SOURCES.md` in the place's folder.
 

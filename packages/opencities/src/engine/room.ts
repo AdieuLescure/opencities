@@ -1,5 +1,28 @@
 /** The sums behind walking inside a building, apart from three.js so they can be tested. Spots are meters east and south of the middle of the room, as in the viewer: x and z. */
 
+/** A spot in a room with its height: meters east, north and up. */
+type High = [east: number, north: number, up: number];
+/** How a room is lit at one time of day. Colors are "#rrggbb". */
+export type RoomLight = {
+  /** The soft light from all around: its color from above, from below, and how strong it is. */
+  sky: string; floor: string; fill: number;
+  /** What shows through openings. */
+  background: string;
+  /** Lights that shine every way. */
+  lamps?: { at: High; color: string; strength: number }[];
+  /** Beams, such as the sun through a window. `angle` is in degrees from the middle of the beam to its edge. */
+  spots?: { from: High; to: High; color: string; strength: number; angle: number }[];
+};
+
+/** A room that sets no light of its own gets an even one. */
+const PLAIN: RoomLight = { sky: "#ffffff", floor: "#8c8880", fill: 2.2, background: "#9fc4e8" };
+const DARK = "#0b1224";
+/** The light by day and by night. Without one for the night, the sun's beams go out and the rest dims. */
+export function lightsOf(room: Pick<RoomFile, "light">): [day: RoomLight, night: RoomLight] {
+  const day = room.light?.day ?? PLAIN;
+  return [day, room.light?.night ?? { ...day, fill: day.fill * 0.45, background: DARK, spots: [] }];
+}
+
 /** What `interiors/<id>.json` says. There, spots are meters east and north. */
 export type RoomFile = {
   id: string; name: string; door: [lat: number, lon: number]; reach: number;
@@ -8,6 +31,7 @@ export type RoomFile = {
   columns?: [east: number, north: number, radius: number][];
   /** How high the walls are, how wide the half ball over them is, and how high it is outside that half ball, as in a niche. */
   ceiling: { wall: number; dome?: number; niche?: number };
+  light?: { day: RoomLight; night?: RoomLight };
   model: string;
 };
 

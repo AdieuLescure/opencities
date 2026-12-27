@@ -4,7 +4,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { loadAvatar } from "./explore/avatar.ts";
 import { backOf, EYES, tilted, type View, zoomed } from "./explore/views.ts";
 import type { buildLight } from "./light.ts";
-import { cameraAt, keepIn, type RoomFile } from "./room.ts";
+import { cameraAt, keepIn, lightsOf, type RoomFile } from "./room.ts";
 
 /** Indoors people go at their own pace, not at the city's. Meters per second. */
 const WALK = 4, RUN = 8, RADIUS = 0.35;
@@ -12,7 +12,6 @@ const WALK = 4, RUN = 8, RADIUS = 0.35;
 export async function interiorOf(room: RoomFile, url: string, folder: string, avatar: string, renderer: THREE.WebGLRenderer, lights: ReturnType<typeof buildLight>["uniforms"]) {
   const [{ scene: hall }, person] = await Promise.all([new GLTFLoader().loadAsync(url), loadAvatar(folder, avatar, renderer, lights)]);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.15, 400), owned: { dispose(): void }[] = [];
-  scene.background = new THREE.Color(0x9fc4e8);
   hall.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     const old = o.material as THREE.MeshStandardMaterial;
@@ -21,11 +20,36 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
     owned.push(o.geometry, o.material);
     old.dispose();
   });
-  // Soft light from all around, a lamp under the opening, and the sun through it.
-  const sky = new THREE.HemisphereLight(0xfff3df, 0x9d9080, 2.25), lamp = new THREE.PointLight(0xfff0d8, 0.4, 0, 0), sun = new THREE.SpotLight(0xfff0c4, 1, 0, 0.145, 0.15, 0);
-  lamp.position.set(0, 30, 0);
-  sun.position.set(0, 72.8, 6.3); sun.target.position.set(0, 0, -9);
-  scene.add(hall, sky, lamp, sun, sun.target, person.group, person.jets);
+  // Both the day's lights and the night's are in the scene, and the city's time of day says how much of each shines.
+  const times = lightsOf(room), where = ([e, n, up]: [number, number, number], to: THREE.Vector3) => to.set(e, up, -n);
+  const sky = new THREE.HemisphereLight(), background = new THREE.Color(), lit: { light: THREE.PointLight | THREE.SpotLight; strength: number; night: boolean }[] = [];
+  scene.background = background;
+  times.forEach((time, i) => {
+    for (const lamp of time.lamps ?? []) {
+      const light = new THREE.PointLight(lamp.color, 0, 0, 0);
+      where(lamp.at, light.position);
+      lit.push({ light, strength: lamp.strength, night: i === 1 });
+      scene.add(light);
+    }
+    for (const spot of time.spots ?? []) {
+      const light = new THREE.SpotLight(spot.color, 0, 0, (spot.angle * Math.PI) / 180, 0.15, 0);
+      where(spot.from, light.position);
+      where(spot.to, light.target.position);
+      lit.push({ light, strength: spot.strength, night: i === 1 });
+      scene.add(light, light.target);
+    }
+  });
+  const [day, night] = times.map((t) => ({ sky: new THREE.Color(t.sky), floor: new THREE.Color(t.floor), background: new THREE.Color(t.background), fill: t.fill }));
+  const shine = () => {
+    const k = Math.max(0, Math.min(1, lights.uNight.value));
+    sky.color.lerpColors(day.sky, night.sky, k);
+    sky.groundColor.lerpColors(day.floor, night.floor, k);
+    sky.intensity = day.fill + (night.fill - day.fill) * k;
+    background.lerpColors(day.background, night.background, k);
+    for (const l of lit) l.light.intensity = l.strength * (l.night ? k : 1 - k);
+  };
+  shine();
+  scene.add(hall, sky, person.group, person.jets);
 
   const at = new THREE.Vector3(room.start.at[0], 0, -room.start.at[1]), held = new Set<string>(), aim = new THREE.Vector3(), size = new THREE.Vector2();
   let yaw = (-room.start.facing * Math.PI) / 180, turn = yaw + Math.PI, pitch = -0.08, view: View = "behind", sideways = 0, forward = 0, gone = false;
@@ -47,6 +71,7 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
     },
     step(dt: number) {
       if (gone) return;
+      shine();
       const still = view === "orbit", ahead = still ? 0 : Number(held.has("up")) - Number(held.has("down")) + forward, side = still ? 0 : Number(held.has("right")) - Number(held.has("left")) + sideways;
       const going = Math.hypot(ahead, side) > 0.15, fast = held.has("fast");
       if (going) {
@@ -80,7 +105,7 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
       if (eye.slid) camera.lookAt(aim);
       else camera.lookAt(aim.x - way[0], aim.y - way[1], aim.z - way[2]);
     },
-    leave() { if (gone) return; gone = true; person.dispose(); owned.forEach((o) => o.dispose()); sun.dispose(); },
+    leave() { if (gone) return; gone = true; person.dispose(); owned.forEach((o) => o.dispose()); for (const l of lit) l.light.dispose(); },
   };
 }
 export type Interior = Awaited<ReturnType<typeof interiorOf>>;
