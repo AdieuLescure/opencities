@@ -143,12 +143,6 @@
       "license": "MIT",
       "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/worthing_dome.py",
       "used": "Shape of Dome Cinema"
-    },
-    {
-      "name": "maldoteth",
-      "license": "MIT",
-      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/worthing_pavilion.py",
-      "used": "Shape of Pavilion Theatre"
     }
   ],
   "landmarks": [
