@@ -140,5 +140,45 @@
       "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
       "used": "Positions and heights of trees"
     }
+  ],
+  "view": {
+    "at": [
+      53.8002,
+      -1.5497
+    ],
+    "facing": 22,
+    "distance": 620,
+    "rise": 0.28
+  },
+  "walk": {
+    "at": [
+      53.79955,
+      -1.55005
+    ],
+    "facing": 15
+  },
+  "landmarks": [
+    {
+      "id": "w27779500",
+      "name": "Leeds Town Hall"
+    },
+    {
+      "id": "w28930190",
+      "name": "Leeds Corn Exchange"
+    },
+    {
+      "id": "w156853488",
+      "name": "Kirkstall Abbey",
+      "wikidata": "Q1421579"
+    },
+    {
+      "id": "w78431237",
+      "name": "Royal Armouries"
+    },
+    {
+      "id": "w41438140",
+      "name": "Elland Road",
+      "wikidata": "Q619505"
+    }
   ]
 }
