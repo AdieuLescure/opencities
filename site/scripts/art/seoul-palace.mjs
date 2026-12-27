@@ -14,11 +14,15 @@ const both = [-1, 1];
 
 // These estimates in meters replace the city-wide guess, never a mapped height.
 // https://royal.khs.go.kr/ROYAL/contents/R701000000.do?schGroupCode=gbg&schGroupCodeNm=%EA%B2%BD%EB%B3%B5%EA%B6%81
-const tiers = { w380863259: 21.5, w170199455: 16.5, w380863258: 13.5 };
+const tiers = { w380863259: 21.5, w170199455: 16.5, w380863258: 13.5, r10647050: 18 }; // The last is Sungnyemun, with its stone base.
 const heights = {
   ...tiers, w170403802: 10.5, w170403828: 9.5, w380863260: 11, w181574577: 13,
   w415700718: 11, w279963624: 12, r18542359: 12, w377289797: 9, w170403801: 10,
-  w181574567: 10, w772867875: 5, // Go Hui-dong's house is outside the grounds.
+  w181574567: 10,
+  // Old buildings outside the grounds: Gyeonghuigung, Jogyesa's main hall, a pavilion, the
+  // Blue House's guest house, and wooden houses, Go Hui-dong's first.
+  w196071778: 9, w196072052: 11, w196072055: 8, w432721256: 12, w369965884: 7, w588133087: 6,
+  w772867875: 5, w305726105: 5, w555212442: 5, r5497987: 5, w369965861: 5,
 };
 // Later buildings: height, roof, windows, wall and roof colors.
 const later = {
@@ -26,6 +30,8 @@ const later = {
   r10718798: [14, 0, 3, "#d3cbbd", "#bab7ae"], // Stone museum
   w517072312: [14, 0, 3, "#9f5544", "#434448"], // Dondeokjeon
   w381755268: [8, 1, 3, "#c4ae8f", "#617874"], // Jeonggwanheon
+  w646147127: [10, 1, 3, "#9f5544", "#434448"], // Jungmyeongjeon
+  w611143901: [8, 1, 3, "#bdb6a8", "#7d5a48"], // Yi Jungu's house
   w633165623: [8, 0, 0, "", ""],
 };
 // The map marks all of Unhyeongung's grounds as one building, over the eight

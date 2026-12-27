@@ -72,7 +72,8 @@ The automatic height estimates drew old halls as towers. The
 building without a recorded height on these grounds, using
 [their mapped outlines](../../../site/scripts/art/seoul-grounds.mjs):
 Gyeongbokgung, Changdeokgung, Changgyeonggung, Jongmyo, Deoksugung,
-Unhyeongung, Seonggyungwan and Sajikdan. The heights are estimates, not
+Unhyeongung, Seonggyungwan and Sajikdan, and on a few old buildings elsewhere,
+such as Sungnyemun, Gyeonghuigung and Jogyesa. The heights are estimates, not
 measurements: 6 m for galleries and small buildings, 7 m for medium ones and
 9 or 10 m for halls. A few larger halls and gates have their own estimates in the
 script, such as 21.5 m for the two tiers of Injeongjeon and 10.5 m for Jeongjeon at
