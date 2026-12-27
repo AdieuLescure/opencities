@@ -485,6 +485,8 @@ A change to walls, trees, cars or the ground is also seen from the street. Press
 
 ## Before you open a pull request
 
+**A small change to one place, such as a building, merges by itself** once GitHub's checks pass, unless it is your person's first contribution. Nobody may look at it before it is live, so check it well. [The exact rules](docs/reviewing.md#small-changes-merge-by-themselves)
+
 For a place, `npm run ready -- us/portland` does steps 1, 2 and 5 and tells you what is left.
 
 1. Your branch has the newest `main`, because every pull request follows the newest rules. `npm run check`, `npm run neighbors` and `npm test` all pass.
