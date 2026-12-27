@@ -6,6 +6,10 @@ const CELL = 48;
 const REACH = 23, FALL = 0.64;
 /** From the ground onto a platform. That is more than a step, but stairs and slopes are too small to be on the map. */
 const UP = 1.5;
+/** Onto the end of a bank, which is a step for someone who runs up beside it. */
+const CURB = 0.8;
+/** How far a bank goes on past the end of its line, so two that meet leave no gap. */
+const ON = 0.5;
 type Platform = { ring: Point[]; faces: number[][]; box: [x0: number, z0: number, x1: number, z1: number] };
 export type Footing = ReturnType<typeof footingOf>;
 
@@ -37,7 +41,7 @@ export function footingOf({ tracks, platforms }: Pick<Rails, "tracks" | "platfor
     const ax = all[i], az = all[i + 2], dx = all[i + 3] - ax, dz = all[i + 5] - az, along = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1), t = Math.max(0, Math.min(1, along));
     found.far = Math.hypot(x - ax - dx * t, z - az - dz * t); found.y = all[i + 1] + (all[i + 4] - all[i + 1]) * t;
     const over = (Math.abs(along - 0.5) - 0.5) * Math.hypot(dx, dz);
-    found.past = over > 0.5 && (along < 0 ? (all[i + 7] & 1) > 0 : all[i + 7] > 1);
+    found.past = over > ON && (along < 0 ? (all[i + 7] & 1) > 0 : all[i + 7] > 1);
     return found;
   };
   const near = (x: number, z: number) => {
@@ -81,8 +85,22 @@ export function footingOf({ tracks, platforms }: Pick<Rails, "tracks" | "platfor
       for (const s of near(x, z).stands) { const top = topOf(s, x, z); if (top !== null && top > up && top <= y + UP && !solid(x, top, z)) up = top; }
       return up;
     },
-    /** Moves someone out of the wall of a platform that is too high to climb. */
+    /** Moves someone out of the wall of a platform, or the end of a bank under a bridge, that is too high to climb. */
     push(p: { x: number; y: number; z: number }) {
+      let out = false;
+      // The sides of a bank can be climbed, so only its end stops people, and only right behind it.
+      if (bank(p.x, p.z) > p.y + CURB) for (const k of near(p.x, p.z).rails) {
+        if (all[k + 6] > 1 || !all[k + 7]) continue;
+        const { far, y, past } = from(k, p.x, p.z);
+        if (past || far >= REACH || y - 0.2 - Math.max(0, far - HALF) * FALL <= p.y + CURB) continue;
+        for (const [flag, i, j] of [[1, k, k + 3], [2, k + 3, k]]) {
+          if (!(all[k + 7] & flag)) continue;
+          const dx = all[i] - all[j], dz = all[i + 2] - all[j + 2], long = Math.hypot(dx, dz) || 1, left = ON - ((p.x - all[i]) * dx + (p.z - all[i + 2]) * dz) / long;
+          if (left < 0 || left > 1.5) continue;
+          p.x += (dx / long) * (left + 0.05); p.z += (dz / long) * (left + 0.05); out = true;
+          break;
+        }
+      }
       for (const s of near(p.x, p.z).stands) {
         const top = topOf(s, p.x, p.z);
         if (top === null || top <= p.y + UP || !solid(p.x, top, p.z)) continue;
@@ -94,7 +112,7 @@ export function footingOf({ tracks, platforms }: Pick<Rails, "tracks" | "platfor
         p.x = x; p.z = z;
         return true;
       }
-      return false;
+      return out;
     },
   };
 }

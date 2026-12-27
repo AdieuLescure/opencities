@@ -29,6 +29,11 @@ test("a bank ends where its track goes onto a bridge, so a street under the brid
   // A bank up to 100 m, a bridge of 15 m, and a bank with a bend after it.
   const footing = footingOf({ tracks: [[0, 0, 0, 60, 1000, 0, 0], [4, 1000, 0, 60, 150, 0, 0], [0, 1150, 0, 60, 500, 0, 0, 0, 500, 0]], platforms: [] }), world = worldOf([], () => 0, [], undefined, [], [], undefined, () => footing);
   for (let z = -20; z <= 20; z += 1) for (const x of [101, 104, 107, 114]) assert.equal(world.floor(x, 0, z), 0);
+  // Its end is a wall for someone in the street, and its side a slope.
+  for (const z of [0, 4]) { const p = walk(world, { x: 107, y: 0, z }, -1, 0, 12); near(p.y, 0); assert.ok(p.x > 100.4, `${p.x}`); }
+  near(walk(world, { x: 107, y: 0, z: 1 }, 1, 0, 12).y, 0);
+  near(walk(world, { x: 50, y: 0, z: 14 }, 0, -1, 13).y, 5.8);
+  near(walk(world, { x: 90, y: 5.8, z: 0 }, 1, 0, 40).y, 5.8, 0.4);
   near(world.floor(98, 0, 0), 5.8); near(world.floor(166, 0, 2), 5.8 - (Math.hypot(1, 2) - 1.9) * 0.64);
 });
 test("people walk under a platform on a viaduct, and along it", () => {
