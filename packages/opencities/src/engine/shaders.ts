@@ -23,7 +23,7 @@ export const fog = /* glsl */ `
   vec3 haze(vec3 c, float d, vec3 at) {
     float g = dot(c, vec3(0.3, 0.59, 0.11)), day = 1.0 - uNight;
     c = mix(c, c * c * (3.0 - 2.0 * c), 0.22 * day * step(g, 1.0));
-    c *= mix(vec3(1.0), mix(vec3(0.95, 1.0, 1.05), vec3(1.03, 1.0, 0.95), smoothstep(0.08, 0.6, g)), day);
+    c *= mix(vec3(1.0), mix(vec3(0.95, 1.0, 1.05), vec3(1.03, 1.0, 0.95), smoothstep(0.08, 0.6, g)), day * (0.3 + 0.7 * uAir));
     vec3 way = at - cameraPosition; float t = max(length(way), 0.001); way /= t;
     // Air is thickest near the ground, so towers rise out of it. This is the mean along the line of sight.
     float a = max(cameraPosition.y, 0.0) / 140.0, b = max(at.y, 0.0) / 140.0, low = abs(b - a) < 0.01 ? exp(-a) : (exp(-a) - exp(-b)) / (b - a);
@@ -79,11 +79,11 @@ const photo = /* glsl */ `
   #endif
   #endif
 `;
-/** Light from the sky on something that faces n: warm from the side of the sun, blue from the other. */
+/** Light from the sky on something that faces n: warm from the side of the sun, blue from the other. An overcast sky lights every side alike. Comes after `fog`. */
 export const skylight = /* glsl */ `
   vec3 skylight(vec3 n) {
     vec2 sunny = uDisc.xz / max(length(uDisc.xz), 0.001);
-    return mix(vec3(0.46, 0.51, 0.60), vec3(0.62, 0.67, 0.75), 0.5 + 0.5 * n.y) * mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.05), vec3(1.10, 1.03, 0.95), 0.5 + 0.5 * dot(n.xz, sunny)), 1.0 - uNight);
+    return mix(vec3(0.46, 0.51, 0.60), vec3(0.62, 0.67, 0.75), 0.5 + 0.5 * n.y) * mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.05), vec3(1.10, 1.03, 0.95), 0.5 + 0.5 * dot(n.xz, sunny)), (1.0 - uNight) * uAir);
   }
 `;
 /** Whether the sun reaches a spot, or another building is in the way. */
