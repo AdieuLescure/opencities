@@ -1,7 +1,7 @@
 {
   "id": "dk/copenhagen",
   "name": "Copenhagen",
-  "region": "Capital Region of Denmark",
+  "region": "Capital Region",
   "country": "Denmark",
   "names": {
     "zh": {
@@ -34,7 +34,7 @@
     },
     "ko": {
       "name": "코펜하겐",
-      "region": "덴마크 수도 지역"
+      "region": "수도 지역"
     },
     "hi": {
       "name": "कोपनहेगन",
@@ -70,7 +70,7 @@
     },
     "vi": {
       "name": "Copenhagen",
-      "region": "Vùng thủ đô Đan Mạch"
+      "region": "Vùng thủ đô"
     },
     "ne": {
       "name": "कोपनहेगन",
