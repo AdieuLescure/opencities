@@ -47,6 +47,7 @@ The order matters: when two of them pull against each other, the higher one wins
   - **Building:** only buildings, landmark models or businesses in a place that is already live.
   - **App-level:** it changes the engine, the site or other code that every city uses, also when it comes with a city.
   - **When somebody has reached a limit,** their other pull requests of that kind stay unassigned until the next day. That says nothing about their quality. Take one from somebody who still has room.
+  - **Never sit idle because of a limit.** If nothing within the limits is left for you, take one that is over, from a first-time contributor first. The limit doesn't hold back its merge either: a clear go is merged right away, without waiting for the next day.
   - **To count,** this lists what somebody had merged today. Add the ones that we sent back with questions:
 
     ```sh
