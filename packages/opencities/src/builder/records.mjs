@@ -9,10 +9,14 @@ export const CITIES = (await Promise.all(readdirSync(new URL("./cities/", import
 const cityAt = ([lat, lon]) => CITIES.find(({ box: [s, w, n, e] }) => lat > s && lat < n && lon > w && lon < e);
 
 /** The city's own list of trees inside a box, or null if it doesn't publish one we know of. One that is `whole` has every tree, so none are added in woods and parks. One that is `measured` holds every treetop in the built-up land, so typical trees only fill the woods beyond it. */
-export async function cityTrees(center, box) {
+export async function cityTrees(center, box, shapesOnly = false) {
   const trees = cityAt(center)?.trees;
-  return trees ? { list: await trees.read(box), source: trees.source, whole: Boolean(trees.whole), measured: Boolean(trees.measured) } : null;
+  if (!trees || (shapesOnly && trees.positionsOnly)) return null;
+  return { list: await trees.read(box), source: trees.source, shapeSource: trees.shapeSource, whole: Boolean(trees.whole), measured: Boolean(trees.measured) };
 }
+
+/** A survey that names trees already on the map, without planting new ones. */
+export const treeSurveyIn = (center) => cityAt(center)?.survey;
 
 /** Whether mountains stand inside this city, so it needs finer ground and the country around it. */
 export const hasMountains = (center) => Boolean(cityAt(center)?.mountains);
@@ -28,6 +32,18 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
+
+/** Local roof estimates for buildings without detailed sections. */
+export const typicalRoofIn = (center) => cityAt(center)?.typicalRoof;
+
+/** Mapped as tunnels, but actually at street level under a raised building. */
+export function surfacePassages(center, ways) {
+  const passages = cityAt(center)?.passages;
+  if (passages) for (const way of ways) if (passages.has(way.id) && way.tags?.tunnel === "yes") {
+    delete way.tags.tunnel;
+    delete way.tags.layer;
+  }
+}
 
 /** Stadiums with a roof that the map doesn't mention, by map id. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
