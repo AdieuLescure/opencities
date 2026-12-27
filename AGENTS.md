@@ -62,6 +62,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run new -- "Portland, Maine"` | Build a place from open map data |
 | `npm run measure -- places/us/boston` | Replace estimated heights with a public laser scan. In the US, Turku and central Dublin, and right after `npm run new` |
 | `npm run roads -- places/us/boston` | Read a place's roads again, with overpasses and interchanges at the right heights and one-way streets. `npm run new` already does this |
+| `npm run one-way -- places/us/boston` | Find which of a place's main roads are one-way, so its cars drive the right way. It changes nothing else. `npm run new` and `npm run roads` already do this |
 | `npm run road-facts -- places/us/boston` | Read what the map says about a place's streets again: names, one-way streets, lanes, speed limits, sidewalks and bike lanes. It changes nothing else. `npm run new` and `npm run roads` already do this |
 | `npm run beaches -- places/us/honolulu` | Read a place's sandy beaches again. `npm run new` already does this |
 | `npm run landmark -- places/us/boston model.glb` | Put your own 3D model on the map, with full detail up close. See "Add a 3D model of a landmark" |
