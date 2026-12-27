@@ -19,7 +19,7 @@ export function Weekly() {
     <form onSubmit={send} className="weekly ph-no-capture">
       {state !== "sent" && (
         <div className="flex gap-2">
-          <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (wrong) setState("ask"); }} placeholder={t("week.field")} aria-label={`${t("week.field")} (OpenCities Weekly)`} className="h-11 w-full min-w-0 rounded-lg border border-[#c9ced4] bg-page px-3 text-base placeholder:text-[15px] placeholder:text-muted dark:border-[#4a4f55]" />
+          <input type="email" required maxLength={254} autoComplete="email" value={email} onChange={(e) => { setEmail(e.target.value); if (wrong) setState("ask"); }} placeholder={t("week.field")} aria-label={`${t("week.field")} (OpenCities Weekly)`} className="h-11 w-full min-w-0 rounded-lg border border-[#c9ced4] bg-page px-3 text-base placeholder:text-[15px] max-[389px]:placeholder:text-[14px] placeholder:text-muted dark:border-[#4a4f55]" />
           <button disabled={state === "busy"} className="h-11 shrink-0 rounded-lg bg-[#0059d1] px-3.5 text-base font-semibold whitespace-nowrap text-white hover:brightness-110 disabled:opacity-60">{t("week.send")}</button>
         </div>
       )}

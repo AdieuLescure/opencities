@@ -52,7 +52,7 @@
   "mail.live.once": "To był nasz jedyny e-mail o tym mieście: {city}.",
   "mail.live.button": "Przejdź do: {city}",
   "mail.stop": "Wypisz się",
-  "week.field": "E-mail: nowości tygodnia",
+  "week.field": "E-mail co tydzień",
   "week.send": "Subskrybuj",
   "week.sent": "Potwierdź w swojej skrzynce.",
   "week.done": "Jesteś na liście. Pierwsze OpenCities Weekly przyjdzie w przyszłym tygodniu.",
