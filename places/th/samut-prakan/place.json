@@ -55,7 +55,7 @@
   "built": "2026-12-26",
   "added": "2026-12-26",
   "view": {"at":[13.6003,100.5868],"facing":108,"distance":230,"rise":0.16,"lookUp":18},
-  "walk": {"at":[13.59985,100.58655],"facing":25,"rise":-0.2},
+  "walk": {"at":[13.59997,100.58652],"facing":40,"rise":-0.2},
   "private": ["w1094078766"],
   "landmarks": [
     {"id":"w29976964","name":"Phra Samut Chedi","wikidata":"Q16004349","names":{"de":"Wat Phra Samut Chedi","th":"พระสมุทรเจดีย์"}},
