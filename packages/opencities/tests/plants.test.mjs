@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { checkPlants, plantOf, PLANTS, shapeFrom, shapeOf } from "../src/builder/plants.mjs";
+import { checkPlants, entryIn, plantOf, PLANTS, shapeFrom, shapeOf } from "../src/builder/plants.mjs";
 import { COLUMN, CONE, OVAL, PALM, RED, ROUND, SHAPES, SPREADING, USUAL } from "../src/engine/tree-shapes.mjs";
 
 const maple = { id: "acer", name: "Maple", scientific: "Acer" };
@@ -50,6 +50,13 @@ test("an entry that would break the catalog is refused", () => {
   assert.match(saysOf({ ...maple, bloom: "pink" }), /"bloom" isn't a field/);
   assert.match(saysOf({ ...maple, name: "" }), /needs "name"/);
   assert.match(checkPlants([["maple.json", maple]]).join(), /match the file name/);
+});
+
+test("a file with a typo is named instead of stopping the check", () => {
+  assert.deepEqual(entryIn('{ "id": "acer", }'), null);
+  for (const p of [null, [], "acer", 3]) assert.match(checkPlants([["acer.json", p]]).join(), /^plants\/acer\.json: isn't valid JSON/);
+  assert.match(saysOf({ ...maple, scientific: 3 }), /needs "scientific"/);
+  for (const alsoCalled of [{}, 3, "Acer rubrum", [3], null]) assert.match(saysOf({ ...maple, alsoCalled }), /"alsoCalled" must be a list of names/);
 });
 
 test("every plant ends at a shape the map can draw", () => {

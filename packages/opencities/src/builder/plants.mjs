@@ -13,10 +13,13 @@ const NOTHING = /^(unknown|other|non?|not|vacant|tree|n)$/;
 /** A name as lists write it, without marks, ranks and the common name after a dash: "Prunus x yedoensis - Yoshino cherry" is "prunus yedoensis". */
 export const plain = (name) => (name ?? "").toLowerCase().split(" - ")[0].replace(/×/g, " x ").replace(/['‘’"().,]/g, " ").replace(/\b(x|var|subsp|ssp|f|cv|species|sp|spp)\b/g, " ").replace(/\s+/g, " ").trim();
 
-const files = readdirSync(FOLDER).filter((f) => f.endsWith(".json")).sort().map((f) => [f, JSON.parse(readFileSync(new URL(f, FOLDER), "utf8"))]);
+/** The entry a file holds, or null when it has a typo. Checkers name that file, so it must not stop them. */
+export const entryIn = (text) => { try { return JSON.parse(text); } catch { return null; } };
+const isEntry = (p) => p !== null && typeof p === "object" && !Array.isArray(p);
+const files = readdirSync(FOLDER).filter((f) => f.endsWith(".json")).sort().map((f) => [f, entryIn(readFileSync(new URL(f, FOLDER), "utf8"))]), sound = files.map(([, p]) => p).filter(isEntry);
 /** Every entry by its id, as its file has it. */
-export const PLANTS = new Map(files.map(([, p]) => [p.id, p]));
-const namesOf = (p) => [p.scientific, ...(p.alsoCalled ?? [])], byName = new Map(files.flatMap(([, p]) => namesOf(p).map((n) => [plain(n), p])));
+export const PLANTS = new Map(sound.map((p) => [p.id, p]));
+const namesOf = (p) => [p.scientific, ...(Array.isArray(p.alsoCalled) ? p.alsoCalled : [])].filter((n) => typeof n === "string"), byName = new Map(sound.flatMap((p) => namesOf(p).map((n) => [plain(n), p])));
 
 /** What an entry says itself, or else its nearest parent that says it. */
 const from = (plant, field) => { for (let p = plant; p; p = PLANTS.get(p.parent)) if (p[field]) return p[field]; };
@@ -44,9 +47,10 @@ export const shapeFrom = (tags) => shapeOf([tags.species ?? tags.taxon ?? tags.g
 
 /** What is wrong with the catalog, one line for each problem. Takes [file name, entry] pairs. */
 export function checkPlants(list = files) {
-  const bad = [], byId = new Map(list.map(([, p]) => [p.id, p])), owner = new Map();
+  const bad = [], byId = new Map(list.filter(([, p]) => isEntry(p)).map(([, p]) => [p.id, p])), owner = new Map();
   for (const [file, p] of list) {
     const say = (m) => bad.push(`plants/${file}: ${m}`);
+    if (!isEntry(p)) { say("isn't valid JSON. Look for a missing quote or an extra comma"); continue; }
     if (!/^[a-z0-9-]+$/.test(p.id ?? "") || file !== `${p.id}.json`) say("\"id\" must be simple, such as prunus-okame, and match the file name");
     for (const k of Object.keys(p)) if (!FIELDS.includes(k)) say(`"${k}" isn't a field we use`);
     for (const k of ["name", "scientific"]) if (typeof p[k] !== "string" || !p[k].trim() || p[k].length > 80) say(`needs "${k}"`);
@@ -55,7 +59,7 @@ export function checkPlants(list = files) {
     if (p.parent !== undefined && !byId.has(p.parent)) say(`its parent "${p.parent}" isn't in the catalog`);
     const seen = new Set([p.id]);
     for (let up = byId.get(p.parent); up; up = byId.get(up.parent)) { if (seen.has(up.id)) { say("is its own parent, directly or through others"); break; } seen.add(up.id); }
-    if (p.alsoCalled !== undefined && (!Array.isArray(p.alsoCalled) || p.alsoCalled.some((n) => typeof n !== "string"))) { say("\"alsoCalled\" must be a list of names"); continue; }
+    if (p.alsoCalled !== undefined && (!Array.isArray(p.alsoCalled) || p.alsoCalled.some((n) => typeof n !== "string"))) { say("\"alsoCalled\" must be a list of names"); }
     for (const n of namesOf(p)) {
       const k = plain(n), had = owner.get(k);
       if (!k) say(`"${n}" holds no name`);
