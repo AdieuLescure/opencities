@@ -6,10 +6,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cathedral } from "./sao-paulo/se.mjs";
 import { luz } from "./sao-paulo/luz.mjs";
-import { saoJoao } from "./sao-paulo/centro.mjs";
 import { theatro } from "./sao-paulo/theatro.mjs";
-import { esplanada } from "./sao-paulo/esplanada.mjs";
-import { mercado } from "./sao-paulo/mercado.mjs";
 import { ipiranga } from "./sao-paulo/ipiranga.mjs";
 import { terrace } from "./sao-paulo/ipiranga-terrace.mjs";
 import { jardim } from "./sao-paulo/jardim.mjs";
@@ -17,10 +14,7 @@ import { jardim } from "./sao-paulo/jardim.mjs";
 const landmarks = {
   "catedral-da-se": ["w8093737", cathedral],
   "estacao-da-luz": ["w8105832", luz],
-  "edificio-sao-joao": ["w425691597", saoJoao],
   "theatro-municipal-de-sao-paulo": ["w46927931", theatro],
-  "esplanada-lina-bo-bardi": ["w1370081498", esplanada],
-  "mercado-municipal-de-sao-paulo": ["r4602996", mercado],
   "museu-paulista": ["w166784137", ipiranga],
   "esplanada-do-museu-paulista": ["w680090112", terrace],
   "jardim-frances-do-ipiranga": ["r2640643", jardim],

@@ -24,12 +24,12 @@ export function grid([lat, lon], degrees) {
   return (u, n) => [(x + half + a * u - b * n) / step, (z + half - b * u - a * n) / step];
 }
 
-export function slope([lat, lon], degrees, level) {
-  const { foot, surface, low, center: [la, lo] } = city();
+export function slope([lat, lon], degrees) {
+  const { foot, surface, center: [la, lo] } = city();
   const x = (lon - lo) * 222640 * Math.cos(la * Math.PI / 180), y = (lat - la) * 222640;
   // The importer anchors the whole model by bilinear interpolation, whereas
   // the actual pavement follows the two triangles in each terrain cell.
-  const zero = level == null ? Math.round(foot([x, y]) * 10) / 10 : level - low, turn = degrees * Math.PI / 180;
+  const zero = Math.round(foot([x, y]) * 10) / 10, turn = degrees * Math.PI / 180;
   const a = Math.cos(turn), b = Math.sin(turn);
   return (u, n) => surface(x / 2 + a * u - b * n, -y / 2 - b * u - a * n) - zero;
 }
@@ -52,15 +52,14 @@ export function aboveStreet(sections, level) {
 /** Give a drawing made from the top of a hill a street-level origin at its
  * foot. The light model stretches the lowest 30 cm down to the terrain.
  * On a terrace we want that to be the foundation, never the paving. */
-export function fromStreet(k, from, at, level) {
-  const { center: [lat, lon], foot, low } = city();
+export function fromStreet(k, from, at) {
+  const { center: [lat, lon], foot } = city();
   const east = 111320 * Math.cos(lat * Math.PI / 180);
   const shift = ([a, b]) => {
     const x = (b - lon) * east, y = (a - lat) * 111320;
     return [x, Math.round(foot([x * 2, y * 2]) * 10) / 10, -y];
   };
   const start = shift(from), end = shift(at);
-  if (level != null) start[1] = level - low;
   k.move(start[0] - end[0], start[1] - end[1], start[2] - end[2]);
 }
 
