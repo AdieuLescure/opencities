@@ -28,6 +28,10 @@ A place with sources of its own lists them in `SOURCES.md` in its folder, such a
 - **Ground heights in places made with `npm run new`:** [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), which combines several open sources.
 - **Landmark shapes** in San Francisco, Chicago, London, Itahari and Singapore come from the five MIT projects below, changed to fit this map.
 
+## Street furniture
+
+The spots in `furniture.json` come from OpenStreetMap under the ODbL. The viewer estimates extra spots near crossings. The shapes, colors and spacing are adapted from [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/tree/6c0b6cc), revision `6c0b6cc`, Copyright (c) 2026 dannomayernotabot, under the MIT license below.
+
 ## Jetpack City (github.com/dannomayernotabot/jetpack-city)
 
 The trees seen while roaming adapt Jetpack City's `src/scene/flora` geometry, growth, light and wind, including the lighter trees in `grow.ts` and the changes between levels in `index.ts`. The pictures in `site/public/drive` are repacked from its flora cards and bark, including the tropical additions in the `claude/project-thread-koliwq` branch of [andyszy/jetpack-city](https://github.com/andyszy/jetpack-city/tree/claude/project-thread-koliwq).
