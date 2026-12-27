@@ -5,6 +5,7 @@
   "home.anyone": "Terbuka untuk umum",
   "home.contribute": "Kontribusi",
   "home.use": "Gunakan",
+  "home.new": "Baru hari ini: {place}",
   "home.explorers": "orang telah menjelajahi Kota Terbuka",
   "home.contributors_one": "<b>{count} orang</b> telah berkontribusi",
   "home.contributors_other": "<b>{count} orang</b> telah berkontribusi",
