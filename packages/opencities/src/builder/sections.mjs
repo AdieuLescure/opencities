@@ -9,7 +9,7 @@ export const LEVEL = 3.4;
  * `leafy`: scrub, allotments and village greens are full of trees, so they are drawn green, with a tree under each treetop in the aerial photo. Around the Dívčí hrady fields in Prague, the photo shows treetops over 59% of the scrub and 93% of the allotments.
  * `towers`: most recorded heights are towers, so a building without one is compared only with its own kind.
  */
-export const LOCAL = { ae: { towers: true }, cn: { lush: true, towers: true }, hk: { home: 3.2, lush: true, towers: true }, iq: { towers: true }, th: { lush: true, towers: true }, pl: { home: 3.3 }, qa: { towers: true }, it: { home: 3.7 }, cz: { leafy: true }, za: { towers: true } };
+export const LOCAL = { ae: { towers: true }, cn: { lush: true, towers: true }, hk: { home: 3.2, lush: true, towers: true }, iq: { towers: true }, th: { lush: true, towers: true }, pl: { home: 3.3 }, qa: { towers: true }, it: { home: 3.7 }, cz: { leafy: true }, za: { towers: true }, ma: { towers: true } };
 /** Above this many meters over the sea no trees are planted, by place. Fuji's tree line is at 2,400 to 2,500 m (https://doi.org/10.3390/plants9111537, read December 24, 2026). */
 export const TREELINE = { "jp/mount-fuji": 2500 };
 export const ROOFS = { pyramidal: 1, cone: 1, hipped: 1, side_hipped: 1, "half-hipped": 1, dome: 2, onion: 2, gabled: 3, skillion: 4, mansard: 5 };
@@ -68,7 +68,8 @@ export function rowOf(t, ring, top, base = 0, bare = solemn(t)) {
   rise = Math.min(rise, top - base);
   const turn = roof === 4 ? Math.round(number(t["roof:direction"]) ?? 0) : t["roof:orientation"] === "across" ? 1 : 0;
   // 0 picks a facade by height, 1 glass, 2 ribbon windows, 3 no windows.
-  const m = (t["building:material"] ?? "").toLowerCase(), slim = size < 45 || top - base < 2.6 || /monument|memorial|obelisk/i.test(`${t.name} ${t.historic} ${t.man_made}`);
+  // A narrow section is a chimney or a pillar, but a narrow building with three floors has windows.
+  const m = (t["building:material"] ?? "").toLowerCase(), home = !t["building:part"] && number(t["building:levels"]) >= 3, slim = (size < 45 && !home) || top - base < 2.6 || /monument|memorial|obelisk/i.test(`${t.name} ${t.historic} ${t.man_made}`);
   // Metal with many floors is the cladding of a tower with windows. Without them it is a spire or a roof.
   const look = slim || bare || (/metal|bronze|copper/.test(m) && !(number(t["building:levels"]) >= 10 && top - base > 30)) ? 3 : /concrete.*glass|glass.*concrete/.test(m) ? 2 : /glass/.test(m) ? 1 : 0;
   return [Math.round(top * 2), Math.round(base * 2), roof, Math.round(rise * 2), turn, look, color(t["building:colour"]) || material(m) || (bare ? STONE : ""), roofColor(t["roof:colour"]) || material(t["roof:material"])];
