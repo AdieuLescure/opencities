@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { saveFar } from "./stockholm-kit.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { saveFar } from "./stockholm-kit.mjs";
