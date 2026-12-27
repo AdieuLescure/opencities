@@ -4,7 +4,7 @@
   "by": "balwahidi",
   "facts": {
     "height": {
-      "value": 153,
+      "value": 154,
       "source": "https://www.skyscrapercentre.com/building/w-amman/41251",
       "checked": "2026-12-27"
     }
@@ -15,7 +15,7 @@
     "https://www.silverfoxstudios.design/w-hotel-amman-jordan",
     "https://commons.wikimedia.org/wiki/File:Jordan_2021_P030_Amman_high-rises.jpg"
   ],
-  "notes": "The Petra-inspired faceted base and hotel slab are simplified into a podium, shaft and shallow crown. The height is the published 153 m; the exact facets, fins and crown angles are estimated from open photos.",
+  "notes": "The Petra-inspired faceted base and hotel slab are simplified into a podium, shaft and shallow crown. The height is the published 154 m; the exact facets, fins and crown angles are estimated from open photos.",
   "sections": [
     {
       "outline": [
@@ -77,7 +77,7 @@
         ]
       ],
       "base": 28,
-      "top": 147,
+      "top": 148,
       "wall": "#8ca3ae",
       "roofColor": "#9aa6aa",
       "windows": "glass"
@@ -109,8 +109,8 @@
           35.9030673
         ]
       ],
-      "base": 147,
-      "top": 153,
+      "base": 148,
+      "top": 154,
       "wall": "#a6b1b4",
       "roofColor": "#adb5b6",
       "windows": "glass"
