@@ -31,7 +31,11 @@ export type Slope = {
 };
 
 const G = 9.81, FRICTION = 0.04, /** Air drag, standing and tucked. */ DRAG = 0.0038, TUCKED = 0.0021, BRAKE = 8, EDGE = 0.12;
-export const TOP = 42, HOP = 4.4;
+export const TOP = 42, HOP = 4;
+/** How far the ground may drop away in one step before skis or a snowball leave it. Less than this is a bump, which knees and snow take up. */
+const STICK = 0.35;
+/** How much of the way up a crest or a jump throws them. Going down is not held back. */
+const lift = (vy: number, kept: number) => (vy > 0 ? vy * kept : vy);
 /** Hitting the snow or a tree harder than this throws them down. */
 const HARD = 14, BUMP = 11;
 /** So does turning nearly as far as the skis go, for this long, above this speed: about 80 km/h. */
@@ -50,8 +54,9 @@ export const gradeOf = (world: Pick<Slope, "floor">, r: { x: number; y: number; 
 export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
   let fell = false;
   const fall = () => { fell = true; r.edging = 0; };
+  // The moment only passes on the snow, so whoever breaks out in midair is still spared when they land.
   const spared = r.safe > 0;
-  r.safe = Math.max(0, r.safe - dt);
+  if (!r.air) r.safe = Math.max(0, r.safe - dt);
   const steer = Math.max(-1, Math.min(1, keys.steer));
   // A bump that lifts the skis for a moment doesn't start the count again.
   r.edging = !spared && Math.abs(steer) > SHARP && r.speed > FAST ? r.edging + dt : 0;
@@ -74,7 +79,7 @@ export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
       const across = gradeOf(world, r, r.heading - Math.PI / 2);
       if (Math.abs(across) > 0.08 || grade > 0.08) r.heading += (across > 0 ? 1 : -1) * Math.min(1.5, Math.hypot(across, grade) * 3) * (1 - r.speed / 4) * dt;
     }
-    if (keys.hop) { r.air = true; r.vy = gradeOf(world, r, r.heading) * r.speed + HOP; }
+    if (keys.hop) { r.air = true; r.vy = lift(gradeOf(world, r, r.heading) * r.speed, 0.4) + HOP; }
   }
   // Small steps, so nobody goes through a tree when fast or when the computer is slow.
   const far = r.speed * dt, n = Math.max(1, Math.ceil(far / 0.25));
@@ -106,7 +111,7 @@ export function skiStep(r: Run, keys: Keys, world: Slope, dt: number): boolean {
   } else {
     const floor = world.floor(r.x, r.y + 0.5, r.z), flying = r.vy - G * dt2;
     // Over a crest or a cliff, the ground drops away faster than they can fall.
-    if (floor < r.y + flying * dt - 0.12) { r.air = true; r.vy = flying; r.y += flying * dt; }
+    if (floor < r.y + flying * dt - STICK) { r.air = true; r.vy = lift(flying, 0.4); r.y += r.vy * dt; }
     else { r.vy = (floor - r.y) / dt2; r.y = floor; }
   }
   return fell;
@@ -138,7 +143,7 @@ export const CLIMB_OUT = 0.8;
 export const SPARED = 1.5;
 
 /** Back on skis where the snowball broke, going on as fast as it was. */
-export const backOn = (b: Ball, heading: number): Run => ({ ...start(b.x, b.y, b.z, heading), speed: Math.min(TOP, pace(b)), air: b.air, vy: b.air ? b.vy : 0, safe: SPARED, meters: b.meters });
+export const backOn = (b: Ball, heading: number): Run => ({ ...start(b.x, b.y, b.z, heading), speed: Math.min(TOP, pace(b)), air: b.air, vy: b.air ? Math.min(0, b.vy) : 0, safe: SPARED, meters: b.meters });
 
 export const startBall = (r: Run): Ball => ({ x: r.x, y: r.y, z: r.z, vx: Math.sin(r.heading) * r.speed, vy: r.air ? r.vy : 0, vz: Math.cos(r.heading) * r.speed, air: r.air, age: 0, meters: r.meters, rolled: 0, radius: SMALL });
 
@@ -177,11 +182,11 @@ export function rollStep(b: Ball, world: Slope, out: boolean, dt: number): boole
       const hard = along - b.vy;
       b.y = floor;
       // A hard landing bounces.
-      if (hard > 3) { b.vy = along + hard * 0.3; b.vx *= 0.9; b.vz *= 0.9; } else { b.vy = 0; b.air = false; }
+      if (hard > 6) { b.vy = along + hard * 0.2; b.vx *= 0.9; b.vz *= 0.9; } else { b.vy = 0; b.air = false; }
     }
   } else {
     const floor = world.floor(b.x, b.y + 0.5, b.z), flying = b.vy - G * dt;
-    if (floor < b.y + flying * dt - 0.12) { b.air = true; b.vy = flying; b.y += flying * dt; }
+    if (floor < b.y + flying * dt - STICK) { b.air = true; b.vy = lift(flying, 0.6); b.y += b.vy * dt; }
     else { b.vy = (floor - b.y) / (dt || 1e-6); b.y = floor; }
   }
   if (out && b.age > ESCAPE) return true;

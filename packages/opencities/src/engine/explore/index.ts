@@ -194,6 +194,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     if (skis) {
       // In a snowball, the jump button asks to get out.
       if (skis.ball) { skis.out = true; return false; }
+      // Not while still climbing out, or a second press to break out would throw them into the air.
+      if (skis.climb > 0) return false;
       if (!skis.run.air) skis.hop = true;
       return !skis.run.air;
     }

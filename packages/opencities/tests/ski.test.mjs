@@ -96,6 +96,26 @@ test("out of a snowball they keep its speed, and nothing throws them down for a 
   assert.equal(run(r, tree, 1), true);
 });
 
+test("a sharp bump doesn't lift them off the snow, and a crest throws them less far than it would", () => {
+  const kink = { floor: (x, y, z) => (z < 10 ? 0 : -(z - 10) * 0.4), push: () => false };
+  const r = Object.assign(skier(), { speed: 30, z: 9 });
+  run(r, kink, 0.2);
+  assert.equal(r.air, false);
+  // Up one side of a hill and down the other.
+  const hill = { floor: (x, y, z) => 3 - Math.abs(z - 10) * 0.3, push: () => false };
+  const s = Object.assign(skier(), { speed: 15, y: 0 });
+  let peak = 0;
+  for (let t = 0; t < 2; t += 1 / 60) { skiStep(s, none, hill, 1 / 60); peak = Math.max(peak, s.y - hill.floor(s.x, s.y, s.z)); }
+  assert.ok(peak < 2.5, String(peak));
+});
+
+test("breaking out in midair, they don't bounce up, and land safely however long it takes", () => {
+  const b = Object.assign(ball(10), { y: 40, vy: 8, air: true }), r = backOn(b, 0);
+  assert.equal(r.vy, 0);
+  assert.equal(run(r, slope(0), 4), false);
+  assert.equal(r.air, false);
+});
+
 test("skiing into a tree fast throws them down, and slowly only stops them", () => {
   const tree = { floor: () => 0, push: (p) => (p.z > 5 ? ((p.z = 5), true) : false) };
   const fast = skier(), slow = skier();
