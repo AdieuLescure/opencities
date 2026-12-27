@@ -207,6 +207,7 @@
   "time.afternoon": "Afternoon",
   "time.sunset": "Sunset",
   "time.night": "Night",
+  "time.open": "Lit shops are open right now. Local time: {time}.",
   "music": "Music",
   "music.on": "Turn music on",
   "music.off": "Turn music off",
