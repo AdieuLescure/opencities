@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
+import { frontsOf, inside, reach, SEEN, TALL } from "./fronts.ts";
 import { nowIn, openNow, readHours, type State, type Week } from "./hours.ts";
 import type { Paths } from "./streets.ts";
 import type { Roads } from "./roads.ts";
@@ -10,9 +11,9 @@ export type Shop = { id: string; name: string; kind: string; at: [lat: number, l
 export type ShopFile = { paths?: Paths; timeZone: string; shops: Shop[] };
 /** What someone reads after choosing a sign. */
 export type ShopCard = Shop & { week: Week | null; now: State | null; /** The day there now, Monday first. */ day: number };
-type Sign = { shop: Shop; wall: Solid; x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number; front?: { colors: string[]; sill: number } };
+export type Sign = { shop: Shop; wall: Solid; x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number; colors?: string[] };
 
-const TALL = 0.75, SEEN = 95, MARGIN = 0.35, COLS = 4, W = 768, H = 96, CELL = 48;
+const MARGIN = 0.35, COLS = 4, W = 768, H = 96, CELL = 48;
 const GROUPS: [RegExp, string][] = [
   [/^(cafe|coffee|tea|bakery|pastry|ice_cream|confectionery|chocolate)$/, "#6b4128"], [/^(bar|pub|nightclub|alcohol|wine|cinema|theatre|music)$/, "#4a3570"],
   [/^(restaurant|fast_food|food_court|deli|butcher|seafood)$/, "#a8382a"], [/^(supermarket|convenience|greengrocer|pharmacy|chemist|variety_store|department_store|cannabis)$/, "#2c6a4a"],
@@ -30,46 +31,9 @@ function bands(shop: Shop) {
   if (/^(7[- ]?(eleven|11)|세븐일레븐)($|\s)/i.test(shop.name)) return ["#158367", "#ed852e", "#c93e34"];
 }
 
-// The last part of the sign's own strip holds the glass below it. No extra texture or draw call.
-const GLASS = 544;
-function storefront(pen: CanvasRenderingContext2D, colors: string[]) {
-  const rect = (x: number, y: number, w: number, h: number, color: string) => {
-    pen.fillStyle = color; pen.fillRect(GLASS + x, y, w, h);
-  };
-  rect(0, 0, 224, H, "#34444c");
-  rect(4, 4, 216, 82, "#779195");
-  for (const x of [8, 60, 112, 164]) rect(x, 10, 44, 3, "#faf4da");
-  // Rows of goods seen through the plate glass, behind a pair of sliding doors.
-  const goods = ["#d7bd84", "#ae7763", "#d3d5c7", "#799a8a", "#95b5c3"];
-  for (const x of [6, 154]) for (let row = 0; row < 3; row++) {
-    const y = 49 + 12 * row;
-    rect(x, y, 64, 10, "#51666c");
-    for (let i = 0; i < 10; i++) rect(x + 2 + i * 6, y + i % 3, 5, 9 - i % 3, goods[(x + row * 3 + i) % goods.length]);
-    rect(x, y + 9, 64, 2, "#e7dfc8");
-  }
-  rect(76, 23, 72, 69, "#526d77");
-  rect(4, 19, 216, 3, "#34444c");
-  for (const x of [36, 72, 110, 148, 184]) rect(x, 20, 4, 72, "#34444c");
-  rect(4, 39, 216, 3, colors[0]);
-  rect(4, 42, 216, 2, colors[1]);
-  for (const x of [105, 116]) rect(x, 49, 3, 17, "#d9e2df");
-}
 /** A shop on another floor has no sign on the street. */
 const onStreet = (s: Shop) => !s.level || s.level.split(";").some((v) => v.trim() === "0");
 const wallCell = (x: number, z: number) => `${Math.floor(x / 12)},${Math.floor(z / 12)}`;
-
-const inside = (ring: THREE.Vector2[], x: number, z: number) => { let is = false; for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) { const a = ring[i], b = ring[j]; if (a.y > -z !== b.y > -z && x < ((b.x - a.x) * (-z - a.y)) / (b.y - a.y) + a.x) is = !is; } return is; };
-/** How far a level ray goes before it meets a wall. */
-const reach = (solids: Solid[], x: number, y: number, z: number, dx: number, dz: number) => {
-  let near = Infinity;
-  for (const s of solids) if (s.low <= y && s.high >= y) s.ring.forEach((a, i) => {
-    const b = s.ring[(i + 1) % s.ring.length], ex = b.x - a.x, ez = a.y - b.y, det = dx * ez - dz * ex;
-    if (Math.abs(det) < 1e-9) return;
-    const wx = a.x - x, wz = -a.y - z, k = (wx * ez - wz * ex) / det, along = (wx * dz - wz * dx) / det;
-    if (k > 0 && along >= 0 && along <= 1) near = Math.min(near, k);
-  });
-  return near;
-};
 
 /** Finds a shop's building, and a free stretch of its wall that faces the street. Signs already up are in `taken`. The way it chooses is by zhou-boxuan. */
 export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly [x: number, z: number], taken: Map<string, Sign[]>, colors?: string[]): Sign | null {
@@ -122,7 +86,7 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
       const sill = Math.min(...ground);
       if (s.wall.low > sill + 0.2 || Math.max(...ground) - sill > 0.45) continue;
       s.y = Math.min(s.y, sill + 3.35);
-      s.front = { colors, sill };
+      s.colors = colors;
     }
     s.x += s.nx * (3 - far[0]); s.z += s.nz * (3 - far[0]);
     const k = wallCell(s.x, s.z), list = taken.get(k);
@@ -157,12 +121,13 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   const sheet = new THREE.DataTexture(new Uint8Array(COLS * W * rows * H * 4), COLS * W, rows * H), strip = Object.assign(document.createElement("canvas"), { width: W, height: H }), pen = strip.getContext("2d")!, page = new THREE.CanvasTexture(strip);
   Object.assign(sheet, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
   page.flipY = false;
-  const seoul = file.timeZone === "Asia/Seoul", stride = seoul ? 36 : 30;
+  const seoul = file.timeZone === "Asia/Seoul", stride = 30;
   const at = new Float32Array(slots * stride * 3), uv = new Float32Array(slots * stride * 2), out = new Float32Array(slots * stride * 3), g = new THREE.BufferGeometry();
   for (const [name, a, n] of [["position", at, 3], ["aAt", uv, 2], ["aOut", out, 3]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
   const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, uSheet: { value: sheet } }, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.renderOrder = 12;
   scene.add(mesh);
+  const fronts = frontsOf(scene, world, roads, uniforms, small, shown, taken, colorOf);
   let lastX = Infinity, lastZ = 0, wanted: Sign[] = [], todo: Shop[] = [], fresh = false;
   let lastWalls: Solid[] | undefined, mounted = new Set<Solid>();
 
@@ -174,6 +139,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
         waitForWall(s.shop);
         const place = wallCell(s.x, s.z), others = taken.get(place)!.filter((o) => o !== s);
         if (others.length) taken.set(place, others); else taken.delete(place);
+        fronts.changed(s);
         return false;
       });
       if (live.length) up.set(k, live); else up.delete(k);
@@ -181,24 +147,24 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     let removed = false;
     for (const [i, s] of shown.entries()) if (s && !wall.has(s.wall)) {
       shown[i] = null;
+      fronts.clear(i);
       at.fill(0, i * stride * 3, (i + 1) * stride * 3);
       removed = true;
     }
     return removed;
   };
 
-  const width = (s: Sign) => s.front ? GLASS - 8 : (s.wide / TALL) * H;
+  const width = (s: Sign) => (s.wide / TALL) * H;
   const paint = (renderer: THREE.WebGLRenderer, s: Sign, k: number) => {
-    const { shop, front } = s, w = width(s), room = w - 40, font = (n: number) => (pen.font = `600 ${n}px "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif`), long = (t: string) => pen.measureText(t).width;
-    pen.fillStyle = front?.colors[0] ?? colorOf(shop.kind); pen.fillRect(0, 0, W, H);
-    if (front) {
-      pen.fillStyle = front.colors[1]; pen.fillRect(0, 0, w, 16);
-      pen.fillStyle = front.colors[2] ?? "#f7f4ed"; pen.fillRect(0, H - 10, w, 10);
-      storefront(pen, front.colors);
+    const { shop, colors } = s, w = width(s), room = w - 40, font = (n: number) => (pen.font = `600 ${n}px "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif`), long = (t: string) => pen.measureText(t).width;
+    pen.fillStyle = colors?.[0] ?? colorOf(shop.kind); pen.fillRect(0, 0, W, H);
+    if (colors) {
+      pen.fillStyle = colors[1]; pen.fillRect(0, 0, w, 16);
+      pen.fillStyle = colors[2] ?? "#f7f4ed"; pen.fillRect(0, H - 10, w, 10);
     } else {
       pen.strokeStyle = "rgba(255,255,255,.3)"; pen.lineWidth = 3; pen.strokeRect(6, 6, w - 12, H - 12);
     }
-    let size = front ? 42 : 52, text = shop.name;
+    let size = colors ? 42 : 52, text = shop.name;
     while (size > 28 && (font(size), long(text) > room)) size -= 2;
     font(size);
     while (text.length > 3 && long(text) > room) text = `${text.replace(/…$/, "").slice(0, -1).trimEnd()}…`;
@@ -208,16 +174,12 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     renderer.copyTextureToTexture(page, sheet, null, new THREE.Vector2((k % COLS) * W, Math.floor(k / COLS) * H));
   };
   const build = (s: Sign, k: number) => {
-    const { x, y, z, nx, nz, wide, front } = s;
+    const { x, y, z, nx, nz, wide } = s;
     const u0 = (k % COLS) / COLS, v0 = Math.floor(k / COLS) / rows, u1 = u0 + width(s) / (COLS * W), v1 = v0 + 1 / rows, rx = nz, rz = -nx, h = TALL / 2, edge = [u0 + 2 / (COLS * W), v0 + 2 / (rows * H)];
     // From the street, the left end is where the text starts.
     const p = (along: number, high: number, off: number) => [x + rx * along * (wide / 2) + nx * off, y + high * h, z + rz * along * (wide / 2) + nz * off];
     const sides: [number[], number[], number[]][] = [[[-1, -1], [1, -1], [0, -1, 0]], [[-1, 1], [1, 1], [0, 1, 0]], [[-1, -1], [-1, 1], [-rx, 0, -rz]], [[1, -1], [1, 1], [rx, 0, rz]]];
     const faces: [number[][], number[][], number[]][] = [[[p(-1, -1, 0.14), p(1, -1, 0.14), p(1, 1, 0.14), p(-1, 1, 0.14)], [[u0, v1], [u1, v1], [u1, v0], [u0, v0]], [nx, 0, nz]], ...sides.map(([a, b, n]): [number[][], number[][], number[]] => [[p(a[0], a[1], 0), p(b[0], b[1], 0), p(b[0], b[1], 0.14), p(a[0], a[1], 0.14)], [edge, edge, edge, edge], n])];
-    if (front) {
-      const bottom = (front.sill - y) / h, left = u0 + GLASS / (COLS * W), right = u0 + 1 / COLS;
-      faces.push([[p(-1, bottom, 0.06), p(1, bottom, 0.06), p(1, -1, 0.06), p(-1, -1, 0.06)], [[left, v1], [right, v1], [right, v0], [left, v0]], [nx, 0, nz]]);
-    } else if (seoul) at.fill(0, (k * stride + 30) * 3, (k + 1) * stride * 3);
     faces.forEach(([c, t, n], f) => [0, 1, 2, 0, 2, 3].forEach((q, i) => { const o = k * stride + f * 6 + i; at.set(c[q], o * 3); uv.set(t[q], o * 2); out.set(n, o * 3); }));
   };
 
@@ -241,7 +203,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       const until = performance.now() + 2.5;
       while (todo.length && performance.now() < until) {
         const shop = todo.shift()!, s = hang(world, roads, shop, spot(shop.at), taken, seoul ? bands(shop) : undefined);
-        if (s) { put(up, key(s.x, s.z), s); fresh = true; }
+        if (s) { put(up, key(s.x, s.z), s); fronts.changed(s); fresh = true; }
         else if (solids) waitForWall(shop);
       }
       if (moved || wallsChanged || (fresh && !todo.length) || (fresh && !wanted.length)) {
@@ -257,9 +219,11 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
         const k = shown.findIndex((o) => !o || !keep.has(o));
         if (k < 0 || changed >= 3) break;
         shown[k] = s; changed++;
+        fronts.replace(k);
         paint(renderer, s, k); build(s, k);
       }
       if (changed || removed) for (const a of Object.values(g.attributes)) (a as THREE.BufferAttribute).needsUpdate = true;
+      fronts.follow(renderer, !todo.length);
     },
     /** The shop whose sign a ray meets first, unless a wall is in front of it. */
     under({ origin: o, direction: d }: THREE.Ray, blocked: (far: number) => boolean): ShopCard | null {
@@ -279,6 +243,6 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     },
     /** How many signs are up, for tests. */
     count: () => shown.filter(Boolean).length,
-    dispose() { mesh.removeFromParent(); g.dispose(); mesh.material.dispose(); sheet.dispose(); page.dispose(); },
+    dispose() { fronts.dispose(); mesh.removeFromParent(); g.dispose(); mesh.material.dispose(); sheet.dispose(); page.dispose(); },
   };
 }

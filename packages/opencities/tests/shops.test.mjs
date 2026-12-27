@@ -76,8 +76,8 @@ function signFixture(t, centers, records, timeZone = "UTC") {
   const scene = new THREE.Scene(), shops = shopsOf(scene, world, roads, file, (at) => at, {}, true);
   t.after(() => shops.dispose());
   const follow = (solids) => { world.setSolids(solids, noRoof); shops.follow(renderer, 0, 20, solids); };
-  const lowest = () => {
-    const p = scene.children[0].geometry.attributes.position;
+  const lowest = (mesh = 0) => {
+    const p = scene.children[mesh].geometry.attributes.position;
     let y = Infinity;
     for (let i = 0; i < p.count; i++) if (p.getZ(i)) y = Math.min(y, p.getY(i));
     return y;
@@ -90,18 +90,22 @@ test("Seoul chain signs extend down to the street and leave with their walls", (
   const { blocks, follow, lowest } = signFixture(t, [-48, -24, 0, 24, 48], stores, "Asia/Seoul");
   for (const block of blocks.slice(0, 4)) {
     follow([block]);
-    assert.equal(lowest(), 0);
+    assert.ok(Math.abs(lowest() - 2.975) < 0.001);
+    assert.ok(Math.abs(lowest(1) + 0.05) < 0.001);
     follow([]);
     assert.equal(lowest(), Infinity);
+    assert.equal(lowest(1), Infinity);
   }
   follow(blocks.slice(4));
-  assert.ok(lowest() > 2 && lowest() < Infinity);
+  assert.ok(lowest() > 3 && lowest() < Infinity);
+  assert.ok(lowest(1) < 0);
 });
 
 test("a CU convenience store outside the Seoul time zone keeps its ordinary sign", (t) => {
   const { blocks, follow, lowest } = signFixture(t, [0], [{ kind: "convenience", name: "CU" }]);
   follow(blocks);
-  assert.ok(lowest() > 2 && lowest() < Infinity);
+  assert.ok(lowest() > 3 && lowest() < Infinity);
+  assert.ok(lowest(1) < 0);
 });
 
 test("a streamed shop sign follows its wall arriving, leaving and returning", (t) => {
