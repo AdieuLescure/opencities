@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { squareOf, toGrid } from "../src/builder/england.mjs";
+import { flight, squareOf, toGrid } from "../src/builder/england.mjs";
 import { fitRoofs, levelsOf } from "../src/builder/prague.mjs";
 import { buildScene, withinAny } from "../src/builder/scene.mjs";
 
@@ -19,6 +19,14 @@ test("each 5 km square has its own name", () => {
   assert.equal(squareOf(356400, 173100), "ST5570");
   assert.equal(squareOf(384000, 400500), "SD8000");
   assert.equal(squareOf(425000, 564000), "NZ2560");
+});
+
+test("a newer flight has a year and layers of its own, and is credited with that year", () => {
+  const { year, layers, source } = flight(2023);
+  assert.equal(year, 2023);
+  assert.deepEqual(Object.keys(layers), ["ground", "last", "first"]);
+  assert.match(source.name, /2023/);
+  assert.match(source.notice, /2023/);
 });
 
 const flat = (up) => { const n = 60, grid = new Int16Array(n * n), spots = [], at = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) grid[r * n + c] = up(c, r); for (let r = 10; r < 40; r++) for (let c = 10; c < 50; c++) { spots.push([r * n + c, [c, r]]); at.push([c * 2, -r * 2, grid[r * n + c]]); } return levelsOf(spots, grid, n, at); };
