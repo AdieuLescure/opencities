@@ -135,6 +135,21 @@ export const buildingFragment = /* glsl */ `
   ${sunlight}
   uniform vec3 uTone[4]; uniform float uHelp; uniform float uShow; uniform vec3 uWalls[6]; uniform vec3 uRoofs[3]; uniform float uStorm; uniform vec3 uSky; uniform vec3 uMid;
   varying vec2 vWall; flat varying vec4 vBuild; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
+  #ifdef SURFACES
+  uniform sampler2D uSurfaces;
+  uniform bool uSurfacesReady;
+  // Project onto the face in meters, not window bays. The second axis runs up the roof slope.
+  float surface(vec3 n, bool roof, float tall, vec3 paint, vec3 dx, vec3 dy) {
+    bool tiles = roof && abs(n.y) < 0.99;
+    bool brick = !roof && tall < 40.0 && paint.r > 1.65 * paint.b && paint.r < 0.55;
+    bool concrete = roof || tall > 40.0 || paint.r < 1.1 * paint.b;
+    vec2 size = tiles ? vec2(2.0) : brick ? vec2(1.2, 0.825) : concrete ? vec2(3.0, 2.1) : vec2(2.0);
+    vec3 across = roof && !tiles ? vec3(1.0, 0.0, 0.0) : normalize(vec3(n.z, 0.0, -n.x));
+    mat2x3 axes = mat2x3(across / size.x, cross(n, across) / size.y);
+    vec4 grain = textureGrad(uSurfaces, vPos * axes, dx * axes, dy * axes);
+    return (tiles ? grain.a : brick ? grain.r : concrete ? grain.b : grain.g) - 128.0 / 255.0;
+  }
+  #endif
   #ifdef PAINT
   flat varying vec3 vPaint;
   #endif
@@ -170,6 +185,14 @@ export const buildingFragment = /* glsl */ `
 
     vec3 glass = vec3(0.0);
     float pane = 0.0, lamp = 0.0;
+    #ifdef SURFACES
+    // Kind 3 includes contributed sections in the same mesh as ordinary buildings.
+    vec3 dx = dFdx(vPos), dy = dFdy(vPos);
+    if (uSurfacesReady && vDist < 220.0 && kind < 2.5 && facade < 3.5 && (roof || facade < 0.5 || facade > 1.5)) {
+      float strength = 1.0 - smoothstep(45.0, 220.0, vDist);
+      paint *= 1.0 + strength * surface(n, roof, tall, paint, dx, dy);
+    }
+    #endif
     if (roof) {
       #ifdef PHOTO
       // Low roofs show the real one. Photos lean on tall buildings, so those keep a typical roof.

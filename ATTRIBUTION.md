@@ -4,6 +4,19 @@ You can use OpenCities for free, including in commercial work. **If you show our
 
 This page explains the licenses in plain words and adds no terms of its own. The licenses are the [MIT License](LICENSE) for the code and the [ODbL](DATA-LICENSE.md) for the city data.
 
+## Building textures
+
+The viewer's optional [surfaces.webp](packages/opencities/src/engine/surfaces.webp) uses four ambientCG color maps, released under CC0 1.0. No credit is required for these textures. The links below point to the exact files in the Zuujis CC0 collection. The collection's licenses and SHA-256 manifests were checked on 2026-12-27.
+
+| Channel | Source | Estimated repeat in meters |
+| --- | --- | --- |
+| Red | [Bricks001](https://github.com/zuujis-cc0/ambientcg-materials-bricks/blob/a5bb36915503b5c6656a1e9131c101b70493b43f/Bricks001/1K-JPG/Bricks001_1K-JPG_Color.jpg) | 1.2 by 0.825 |
+| Green | [PaintedPlaster001](https://github.com/zuujis-cc0/ambientcg-materials-painted-plaster/blob/bb2de33f7c1f1c6ef99db3403e956233f9176754/PaintedPlaster001/1K-JPG/PaintedPlaster001_1K-JPG_Color.jpg) | 2 by 2 |
+| Blue | [Concrete001](https://github.com/zuujis-cc0/ambientcg-materials-concrete/blob/d1ceaaa85373c38fa812616db114e285edd8365a/Concrete001/1K-JPG/Concrete001_1K-JPG_Color.jpg) | 3 by 2.1 |
+| Alpha | [RoofingTiles001](https://github.com/zuujis-cc0/ambientcg-materials-roofing-tiles/blob/ba81f654dd32b1537b5f3c6263ce1d081c9b9ea5/RoofingTiles001/1K-JPG/RoofingTiles001_1K-JPG_Color.jpg) | 2 by 2 |
+
+Each map was resized to 256 by 256 and converted to grayscale. We subtracted each mean, multiplied contrast by 3, 4, 2 and 1.5 respectively, rounded to steps of 8 and limited the result to 96 either side of 128. The four channels share one lossless WebP so they can repeat and filter independently without seams. If you host the maps yourself, put it at the root of `places/`, beside `index.json`. Without it, the viewer uses procedural surfaces.
+
 ## The credit to copy
 
 For a web page:
