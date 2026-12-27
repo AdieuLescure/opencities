@@ -38,25 +38,13 @@ function axis(m, c, turn) {
     skirt(u0, u1, v0, v1, low, high, s, tile, trim) { a.box(u0 - 0.12, u1 + 0.12, v0 - 0.12, v1 + 0.12, low - 0.4, low, trim); m.solid(rect(u0, u1, v0, v1), low, rect(u0 + s, u1 - s, v0 + s, v1 - s), high, tile); },
     /** A shape seen from the end, as [v, up] corners counterclockwise, pulled along the axis. */
     prism(shape, u0, u1, color, end = color) { const n = shape.length; for (let i = 0; i < n; i++) { const p = shape[i], q = shape[(i + 1) % n]; m.face([at(u1, ...p), at(u0, ...p), at(u0, ...q), at(u1, ...q)], color); } m.face(shape.map((p) => at(u1, ...p)), end); m.face(shape.map((p) => at(u0, ...p)).reverse(), end); },
-    /** A gabled roof along the axis with bright boards and small spikes at both ends. */
-    gable(u0, u1, v, w, eave, ridge, tile, trim, wall) {
-      a.prism([[v - w, eave], [v + w, eave], [v, ridge]], u0, u1, tile, wall);
-      for (const u of [u0, u1]) { const e = 0.16, t = 0.42; a.prism([[v - w - 0.2, eave - 0.1], [v - w + 0.35, eave - 0.1], [v, ridge - 0.2], [v, ridge + t]], u - e, u + e, trim); a.prism([[v + w + 0.2, eave - 0.1], [v, ridge + t], [v, ridge - 0.2], [v + w - 0.35, eave - 0.1]], u - e, u + e, trim); for (const [d, z] of [[0, ridge + 0.3], [w, eave], [-w, eave]]) spike(m, flat(u, v + d), z, 1.1, trim); }
-    },
-    /** A raised part of a roof: a short wall with a gable on top. `cross` turns the ridge. */
-    block(u, v, du, dv, base, eave, ridge, tile, trim, wall, cross = false) {
-      a.box(u - du * 0.82, u + du * 0.82, v - dv * 0.82, v + dv * 0.82, base, eave + 0.05, wall);
-      if (cross) { const b = axis(m, flat(u, v), turn + PI / 2); b.gable(-dv, dv, 0, du, eave, ridge, tile, trim, wall); } else a.gable(u - du, u + du, v, dv, eave, ridge, tile, trim, wall);
-    },
+    /** A plain gabled roof along the axis. */
+    gable: (u0, u1, v, w, eave, ridge, tile, wall) => a.prism([[v - w, eave], [v + w, eave], [v, ridge]], u0, u1, tile, wall),
   };
   return a;
 }
-const spike = (m, c, z, h, color) => tower(m, c, 4, 0, [[z - 0.2, 0.14, color], [z + h, 0.02, color]]);
 /** Broad steps going down from `u0` outward to `u1`, between the heights `low` and `high`. */
 const steps = (a, u0, u1, w, low, high, color, n = 6) => { for (let i = 0; i < n; i++) { const u = u0 + ((u1 - u0) * (i + 1)) / n; a.box(Math.min(u0, u), Math.max(u0, u), -w, w, low - 1, high - ((high - low) * (i + 0.5)) / n, color); } };
-/** A door or window in a wall, as a dark panel in a pointed golden frame. `side` is the wall's place across the axis. */
-const windowIn = (a, u, side, z, w, h, frame) => { const s = Math.sign(side), y = (d) => side + s * d, put = (q, r, d, color) => { const p = [a.at(u - q, y(d), z), a.at(u + q, y(d), z), a.at(u + q, y(d), z + r * 0.72), a.at(u, y(d), z + r), a.at(u - q, y(d), z + r * 0.72)]; a.m.face(s > 0 ? p.reverse() : p, color); }; put(w * 0.8, h * 1.25, 0.06, frame); put(w * 0.5, h * 0.85, 0.12, DARK); };
-const doorIn = (a, end, v, z, w, h, frame) => { const s = Math.sign(end), put = (q, r, d, color) => { const x = end + s * d, p = [a.at(x, v - q, z), a.at(x, v + q, z), a.at(x, v + q, z + r * 0.72), a.at(x, v, z + r), a.at(x, v - q, z + r * 0.72)]; a.m.face(s > 0 ? p : p.reverse(), color); }; put(w * 0.85, h * 1.35, 0.06, frame); put(w * 0.5, h * 0.85, 0.12, DARK); };
 
 // The First Thai-Lao Friendship Bridge: seven spans of a girder that is deeper over the piers, with shorter spans on both banks.
 // A model may reach 500 m from its own spot, so the two halves are two models. Each brings its part of the road, whose highest point is the model's zero.
@@ -81,17 +69,15 @@ for (const half of ["north", "south"]) {
   m.save(`friendship-bridge-${half}`, "First Thai–Lao Friendship Bridge", `The line is from OpenStreetMap. The 1,174 m length and the river spans of 70, five times 105 and 70 m are from Wikipedia's list of bridges in Thailand, and the lanes and footpaths from its page on the bridge. The road's height (24 m at most), the girder's depth, the piers and the shorter spans are estimated from "Thai–Lao Friendship Bridge - panoramio (1).jpg" and "Thai-Lao Friendship Bridge.jpg" on Wikimedia Commons.`, { building: "w1356957975", partly: true, open: true, road: { height: TOP, width: 13, ends: [spot(side ? CUT : FROM), spot(side ? TO : CUT)], along: Array.from({ length: 21 }, (_, i) => { const s = side ? CUT + ((long - CUT) * i) / 20 : (CUT * i) / 20; return [...spot(s), Math.round(road(s) * 100) / 100]; }) } });
 }
 
-// Wat Pho Chai: the hall of Luang Pho Phra Sai, shaped like a cross, high on its terrace, with steps in front and behind.
+// Wat Pho Chai: a simple shape of the hall of Luang Pho Phra Sai, shaped like a cross, high on its terrace, with steps in front and behind. The hall is from the 1970s, so its doors, windows and roof decorations are left out. Please keep it plain.
 {
-  const m = model([17.88493, 102.757237]), a = axis(m, [0, 0], deg(15.8)), b = axis(m, a.flat(-1.7, -0.3), a.turn + PI / 2), Z = 2.8, wall = [EDGE, CREAM];
+  const m = model([17.88493, 102.757237]), a = axis(m, [0, 0], deg(15.8)), b = axis(m, a.flat(-1.7, -0.3), a.turn + PI / 2), Z = 2.8;
   a.box(-19.1, 25.6, -8.4, 8.4, -2, Z, CREAM, SHADE); a.box(-9.3, 6, -17.4, 16.8, -2, Z, CREAM, SHADE); steps(a, 25.5, 32, 6, 0, Z, "#9dbcae"); steps(a, -19, -25.5, 6, 0, Z, "#9dbcae");
   a.box(-14.5, 21, -6.2, 6.2, Z, 11.4, CREAM); b.box(-15.2, 15.2, -5.8, 5.8, Z, 10.2, CREAM);
-  for (const [u, s] of [[24.6, 1], [-18.1, -1]]) { for (const v of [-7, -3.4, 3.4, 7]) a.box(u - 0.5, u + 0.5, v - 0.5, v + 0.5, Z, 11.6, CREAM); doorIn(a, s > 0 ? 21 : -14.5, 0, Z, 2.6, 4.6, GOLD); for (const v of [-4.6, 4.6]) doorIn(a, s > 0 ? 21 : -14.5, v, Z + 1, 1.3, 2.6, GOLD); }
-  for (const u of [10, 14.5, 18.5, -12]) for (const s of [6.2, -6.2]) windowIn(a, u, s, Z + 1.2, 1.4, 3, GOLD); for (const u of [-10, 10, -13.4, 13.4]) for (const s of [5.8, -5.8]) windowIn(b, u, s, Z + 1.2, 1.3, 2.8, GOLD);
+  for (const [u, s] of [[24.6, 1], [-18.1, -1]]) { for (const v of [-7, -3.4, 3.4, 7]) a.box(u - 0.5, u + 0.5, v - 0.5, v + 0.5, Z, 11.6, CREAM); }
   // Three roofs, each shorter and higher than the one below.
-  for (const [k, far, w, e, r] of [[a, [-19.4, 26], 8.9, 10.6, 16.8], [a, [-15.4, 21.8], 7.2, 12.8, 18.6], [a, [-11, 17], 5.6, 14.7, 20.2], [b, [-17.6, 17.6], 8, 9.6, 14.6], [b, [-14, 14], 6.3, 11.6, 16.2], [b, [-10.4, 10.4], 4.8, 13.3, 17.6]]) k.gable(far[0], far[1], 0, w, e, r, RED, EDGE, "#7e8a78");
-  for (const [u, s] of [[26.2, 1], [-19.6, -1]]) { const p = [a.at(u, -5.8, 11.3), a.at(u, 5.8, 11.3), a.at(u, 0, 15.6)]; m.face(s > 0 ? p : p.reverse(), GOLD); }
-  m.save("w334828560", "Wat Pho Chai", `The outline is from OpenStreetMap. The roofs, the height of about 21 m, the steps and the colors are estimated from "Phra Aram Luang Wat Pho Chai - panoramio.jpg", "Phra Aram Luang Wat Pho Chai, West Side - panoramio.jpg" and "Wat Pho Chai 6.jpg" on Wikimedia Commons, with the outline as the scale.`);
+  for (const [k, far, w, e, r] of [[a, [-19.4, 26], 8.9, 10.6, 16.8], [a, [-15.4, 21.8], 7.2, 12.8, 18.6], [a, [-11, 17], 5.6, 14.7, 20.2], [b, [-17.6, 17.6], 8, 9.6, 14.6], [b, [-14, 14], 6.3, 11.6, 16.2], [b, [-10.4, 10.4], 4.8, 13.3, 17.6]]) k.gable(far[0], far[1], 0, w, e, r, RED, "#7e8a78");
+  m.save("w334828560", "Wat Pho Chai", `A simple shape, because the hall is from the 1970s and its design may still be protected: the doors, windows and roof decorations are left out. The outline is from OpenStreetMap. The roofs, the height of about 20 m, the steps and the colors are estimated from "Phra Aram Luang Wat Pho Chai - panoramio.jpg", "Phra Aram Luang Wat Pho Chai, West Side - panoramio.jpg" and "Wat Pho Chai 6.jpg" on Wikimedia Commons, with the outline as the scale.`);
 }
 // The slender white chedi in front of it, on a terrace with a balustrade.
 {
@@ -109,14 +95,13 @@ for (const half of ["north", "south"]) {
   m.save("w1415105526", "Phra That La Nong", `A simple shape, because the chedi is a copy from 2005 and its design may still be protected: the porches, windows and moldings are left out. The outline and the height of 28.5 m, with the terrace, are from OpenStreetMap. The town gives 10 x 10 m and 15 m (https://nongkhaimunicipality.go.th/travel/detail/22/data.html), which fits the white part above the lower floor. The terrace, the steps and the colors are estimated from "Phra That Lanong.jpg" and "พระธาตุหล้าหนอง - panoramio.jpg" on Wikimedia Commons.`);
 }
 
-// Wat Hai Sok: a tall narrow hall by the river, with its porch toward the east.
+// Wat Hai Sok: a simple shape of the tall narrow hall by the river, with its porch toward the east. No date was found for the hall, so it counts as modern. Please keep it plain.
 {
   const m = model([17.883344, 102.742982]), a = axis(m, [0, 0], deg(14.4)), Z = 1.2;
   a.box(-10.9, 10.9, -4.8, 4.8, -2, Z, "#b4673f", SHADE); steps(a, 10.8, 13, 2.4, 0, Z, SHADE, 4); a.box(-10.3, 6.6, -3.9, 3.9, Z, 8.4, CREAM);
-  for (const v of [-3.9, -1.5, 1.5, 3.9]) a.box(9.7, 10.5, v - 0.4, v + 0.4, Z, 8.6, WHITE); doorIn(a, 6.6, 0, Z, 1.8, 3.6, GOLD);
-  for (const u of [-8, -4.6, -1.2, 2.2, 5]) for (const s of [3.9, -3.9]) windowIn(a, u, s, Z + 1.4, 1.1, 2.7, GOLD);
-  for (const [u0, u1, w, e, r] of [[-11.2, 11.4, 5.5, 7, 12.4], [-8.4, 8.2, 4.4, 9, 13.8], [-5, 4.8, 3.4, 10.6, 14.9]]) a.gable(u0, u1, 0, w, e, r, TILE, "#4c554b", "#b9653a");
-  m.save("w334828614", "Wat Hai Sok", `The outline is from OpenStreetMap. The roofs, the height of about 16 m to the tip and the colors are estimated from "Wat Hai Sok, Nong Khai.jpg" and "Wat Hai Sok - panoramio.jpg" on Wikimedia Commons, with the outline as the scale.`);
+  for (const v of [-3.9, -1.5, 1.5, 3.9]) a.box(9.7, 10.5, v - 0.4, v + 0.4, Z, 8.6, WHITE);
+  for (const [u0, u1, w, e, r] of [[-11.2, 11.4, 5.5, 7, 12.4], [-8.4, 8.2, 4.4, 9, 13.8], [-5, 4.8, 3.4, 10.6, 14.9]]) a.gable(u0, u1, 0, w, e, r, TILE, "#b9653a");
+  m.save("w334828614", "Wat Hai Sok", `A simple shape, because no date was found for the hall and its design may still be protected: the doors, windows and roof decorations are left out. The outline is from OpenStreetMap. The roofs, the height of about 15 m and the colors are estimated from "Wat Hai Sok, Nong Khai.jpg" and "Wat Hai Sok - panoramio.jpg" on Wikimedia Commons, with the outline as the scale.`);
 }
 
 // A simple shape of the white pavilion of Sala Kaeo Ku: three plain floors and five domes. Its design and the sculptures around it are by an artist who died in 1996 and may still be protected, so the sculptures, windows and columns are left out.
