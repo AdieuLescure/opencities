@@ -27,6 +27,8 @@ export const STYLES: Record<string, Look> = {
   york: { walls: ["#93624f", "#855646", "#a0715b", "#996853", "#e0d8c6", "#b3946f", "#7b5446", "#cfc4a9"], roofs: ["#8a8a89", "#9d9a93", "#6f7376"], ground: "#a19d91", road: "#606165", green: "#5e8046", tiles: ["#9c6248", "#5b6066", "#8f5b46", "#64686c", "#7b5546", "#53595f"], wild: "#6d7d50", glass: 0.35 },
   // Red and brown Georgian brick, yellow brick, gray granite and limestone, painted render and some blue-gray glass, with slate roofs.
   dublin: { walls: ["#8f5745", "#a06a52", "#b39b78", "#a9a69d", "#cfc8b8", "#7e5648", "#c4b69c"], roofs: ["#83868a", "#979692", "#6a6f75"], ground: "#9e9b93", road: "#606165", green: "#5b7d45", tiles: ["#575c63", "#646a70", "#4d535a", "#73675f"], glass: 0.45 },
+  // Dark red brick in long terraces, with cream render, sandstone and Portland stone in the center, under slate.
+  belfast: { walls: ["#8a4a3a", "#9c5743", "#a66a54", "#d9d1c3", "#7f4a3d", "#b8a68b", "#c6bfb0", "#94523f"], roofs: ["#7c7e81", "#94938f", "#63676c"], ground: "#9b988f", road: "#5f6063", green: "#5a7f42", tiles: ["#53585f", "#5f646a", "#494e54", "#6b6562"], wild: "#6d7448", rock: "#77736c", glass: 0.45, photo: 0.4, clear: 30_000 },
   // Red and brown brick under dark Staffordshire tiles.
   potteries: { walls: ["#8b5642", "#9c6149", "#7a4c3d", "#b7a48b", "#a56e55", "#c9bfae"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#9f9b92", road: "#5f6064", green: "#5f7d47", tiles: ["#565b60", "#5d5855", "#6f5548", "#4d5257"], glass: 0.4 },
   // Pale tile, mortar and concrete, with gray roof decks, and dark or blue-gray tiles on small houses.
@@ -69,6 +71,8 @@ export const STYLES: Record<string, Look> = {
   bangkok: { walls: ["#ded8cb", "#cfc8ba", "#d9c8ae", "#e8e4da", "#bdb9b0", "#a8b4b9", "#d2bba2"], roofs: ["#aaa69d", "#8f8d88", "#c3bdb1"], ground: "#a5a095", road: "#626365", green: "#4f7a40", tiles: ["#a75f43", "#8b5344", "#77787a", "#b3714f", "#96705c"], glass: 0.4 },
   // White, cream and sand painted concrete towers with some blue-green glass, over low houses with gray, green and brown roofs, under evergreen ridges.
   honolulu: { walls: ["#e8e3d8", "#d9cdb8", "#efece4", "#cdc6ba", "#dcc3ac", "#b7c2c3"], roofs: ["#b9b5ac", "#9b9b98", "#cfcac0"], ground: "#a8a190", road: "#636467", green: "#587a40", tiles: ["#7d7f7c", "#6d7a6c", "#8a7263", "#a08f80", "#94604c"], wild: "#54703f", glass: 0.35, photo: 0.45, clear: 30_000 },
+  // Lagos: cream and ochre plaster, bare concrete, and sheet-metal roofs that the sea air has turned gray and rusty. The photo is from a satellite, too coarse for streets, so it only tints the ground.
+  lagos: { walls: ["#d9cfba", "#c9b48e", "#e3ddd0", "#b9b2a5", "#cfa98a", "#c4c1b8", "#d8c39c"], roofs: ["#a49e94", "#8c8780", "#bdb7ab"], ground: "#a89d8a", road: "#656566", green: "#567840", tiles: ["#8d6350", "#7b746d", "#9a7563", "#6f5a50", "#a08f80"], glass: 0.35, photo: 0.35 },
   // White and cream villas and low hotels, under terracotta, brown and gray tiles and pale metal roofs, between coconut palms, evergreen hills and gray granite.
   samui: { walls: ["#ece7dc", "#ded3bf", "#f0ede6", "#d3cabb", "#e2cfb2", "#c8c6be"], roofs: ["#b6b1a6", "#9a9790", "#cbc6ba"], ground: "#a19c7e", road: "#66676a", green: "#50793d", tiles: ["#a8603f", "#925743", "#7d6a5c", "#7b7d7e", "#9c6f54"], wild: "#4b6e3a", glass: 0.25, rock: "#97918a", clear: 30_000 },
   // Red-ocher and pink earth plaster everywhere, as the city asks for, under flat roof terraces of the same earth.
@@ -123,6 +127,8 @@ export const STYLES: Record<string, Look> = {
   "tel-aviv": { walls: ["#f0ece2", "#e6ddcb", "#efe9db", "#ddd2ba", "#e9e2d2", "#d8cdb4"], roofs: ["#c9c4b8", "#b3aea2", "#d6d1c4"], ground: "#b0a58f", road: "#62605c", green: "#5d7a44", tiles: ["#a8674a", "#b0755a", "#94604a", "#a98068"], glass: 0.3 },
   // Jerusalem stone, a pale limestone from cream to honey that the city requires on its walls, under flat pale roofs, with clay tiles on some houses, among pines and olives on dry hills.
   jerusalem: { walls: ["#ddceb0", "#d3c19f", "#e4d8bf", "#cbb692", "#d9c9a9", "#e0d2b6"], roofs: ["#cbc4b5", "#b8b0a1", "#d8d2c5"], ground: "#b7a98c", road: "#66635f", green: "#687a4a", tiles: ["#a8674a", "#b0755a", "#98604a", "#b58a6c"], wild: "#8f8a62", glass: 0.15 },
+  // White and cream limestone with pale flat concrete roofs on dry hills, and blue-gray glass in the newest towers.
+  amman: { walls: ["#e3d8c3", "#d8c9ab", "#ece4d3", "#cbb894", "#dfd2b8", "#d3c4a9"], roofs: ["#d2cdbc", "#bdb6a8", "#e0dbcf"], ground: "#b8aa8d", road: "#67645f", green: "#687a49", wild: "#918b64", glass: 0.2 },
   // Pale and yellow plaster, painted wood, gray concrete and some red brick, under gray, brown and black metal roofs. The roof colors were measured in the city's own photo.
   turku: { walls: ["#d8d0bf", "#c9b98d", "#bdb8ae", "#e4e0d6", "#97604e", "#b9a994"], roofs: ["#878683", "#95938f", "#a9a29a", "#787873"], ground: "#a09e95", road: "#646569", green: "#627a48", tiles: ["#888979", "#686d5d", "#555d51", "#7d5a4c", "#9c9889"], wild: "#5d6e4c", glass: 0.4 },
   // Red and brown brick and pale plaster, with clay and dark gray tiles, as in towns on the lower Elbe.
