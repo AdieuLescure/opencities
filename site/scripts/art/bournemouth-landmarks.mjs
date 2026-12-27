@@ -62,7 +62,7 @@ save("w354954267", "Custom House", undefined, ["Custom House, The Quay, Poole (N
 const { parts, buildings } = JSON.parse(readFileSync(join(folder, "scene.json"), "utf8")), PLAIN = "Plain blocks. The outline follows OpenStreetMap, and the heights the laser scan. The colors are estimated from photos.";
 save("w93127302", "Bournemouth Pier entrance", undefined, ["Bournemouth Pier Oct 2026.jpg"], PLAIN, ({ add }) => {
   const [, ...ring] = parts.find((p) => p[9] === "w93127302").slice(9);
-  add(half(...ring), 5.4, "#ebe7dd", { windows: "separate", cover: "#a5694f" }); add(half(...ring), 11.6, "#a5694f", { base: 5.4, roof: "pointed", high: 6.2, cover: "#a5694f" });
+  add(half(...ring), 5.4, "#ebe7dd", { windows: "separate", cover: "#a5694f" }); add(half(...ring), 11.6, "#a5694f", { base: 5.4, roof: "pointed", high: 6.1, cover: "#a5694f" });
 });
 save("w117685374", "Bournemouth International Centre", undefined, ["Bournemouth Pier Oct 2026.jpg"], PLAIN, ({ add }) => {
   const whole = buildings.find(([id]) => id === "w117685374"), BRICK = "#9a5b47", ROOF = "#8a6a5e";
