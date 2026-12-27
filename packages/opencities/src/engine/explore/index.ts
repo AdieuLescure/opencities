@@ -311,6 +311,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
         if (driving) drive.settle(at, turn);
         say();
       }
+      // They look at each other, seen a little from the side, so nobody hides the other.
+      yaw += 0.35; alone = HAND;
       away = driving ? 8 : 4.6;
       street?.placed();
       return true;
