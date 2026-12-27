@@ -1,21 +1,16 @@
 // The grounds of the Rexburg Idaho Temple: white terraces and planters, the lower court with its stairs, the oval garden to the west, lawns, the plaza with the name stone, the fence, the drive and the parking.
 // Walks, stairs, lawns, garden beds, benches and parking follow OpenStreetMap. The height of every terrace and wall is the bare ground of the public 2018 laser scan, in rexburg-temple-grounds.json. The name stone, planters and fence look as they do in openly licensed photos.
 // Typical, not recorded: which flowers grow where, the shape of the gates, lamps, and which parking spaces are taken.
-//   node site/scripts/art/rexburg-temple-grounds.mjs OUT.glb
-import { readFileSync } from "node:fs";
+//   node site/scripts/art/rexburg-temple-grounds.mjs OUT.glb   Once it is on the map, run rexburg-floors.mjs, so that people walk on its terraces.
 import { text } from "./letters.mjs";
-import { lift, REXBURG } from "./rexburg.mjs";
+import { lift, REXBURG, terraces } from "./rexburg.mjs";
 import { gon, inside, rect, roll, smooth } from "./temple-kit.mjs";
 import { grounds } from "./wasatch-grounds.mjs";
 
 const [out] = process.argv.slice(2), { abs, atan2, cos, floor, hypot, max, min, PI, round, sin } = Math, TAU = 2 * PI;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/rexburg-temple-grounds.mjs OUT.glb");
-const SCAN = JSON.parse(readFileSync(new URL("./rexburg-temple-grounds.json", import.meta.url), "utf8")), UP = lift(), [X0, Y0] = SCAN.from, STEP = SCAN.step, ROWS = SCAN.dm.length, COLS = SCAN.dm[0].length;
-/** The scan's bare ground, in the model's heights. */
-const real = (x, y) => { const u = max(0, min(COLS - 1.001, (x - X0) / STEP)), v = max(0, min(ROWS - 1.001, (Y0 - y) / STEP)), i = floor(u), j = floor(v), f = u - i, g = v - j, at = (a, b) => SCAN.dm[b][a] / 10; return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g + UP; };
-/** The gardens lie on the scan's ground, and never under the map's, which has wider squares. At their outer edge the two meet. */
-const EDGE = [-150, 72.5, -62, 50], fade = (x, y) => max(0, min(1, min(x - EDGE[0], EDGE[1] - x, y - EDGE[2], EDGE[3] - y) / 7));
-const k = grounds(...REXBURG, { land: (z, x, y) => z + fade(x, y) * max(0, real(x, y) - z) }), g = k.ground, Z = (v) => v + UP;
+const UP = lift();
+const k = grounds(...REXBURG, { land: terraces() }), g = k.ground, Z = (v) => v + UP;
 /** OpenStreetMap's spots, moved onto the laser scan. */
 const O = (list) => list.map(([x, y]) => [x + 0.3, y + 0.6]);
 
