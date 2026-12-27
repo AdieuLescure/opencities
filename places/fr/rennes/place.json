@@ -101,20 +101,21 @@
     2760,
     6300
   ],
+  "most": 44200,
   "counts": {
     "mapped": 60230,
-    "drawn": 26000,
-    "recorded": 24811,
-    "floors": 77,
-    "guessed": 1112,
-    "sections": 10867,
-    "bridges": 658,
+    "drawn": 44200,
+    "recorded": 42671,
+    "floors": 89,
+    "guessed": 1440,
+    "sections": 15316,
+    "bridges": 705,
     "trees": 100000,
     "mappedTrees": 50677,
-    "canopy": 239515
+    "canopy": 236714
   },
   "relief": 47,
-  "built": "2026-12-26",
+  "built": "2026-12-27",
   "added": "2026-12-26",
   "view": {
     "at": [
@@ -135,8 +136,8 @@
   "landmarks": [
     {"id":"r4027","name":"Parlement de Bretagne","names":{"zh":"布列塔尼议会宫","es":"Palacio del Parlamento de Bretaña","fr":"Palais du parlement de Bretagne","pt":"Palácio do Parlamento da Bretanha","it":"Palazzo del Parlamento di Bretagna","ru":"Дворец парламента Бретани"}},
     {"id":"w30447530","name":"Cathédrale Saint-Pierre","names":{"zh":"雷恩主教座堂","es":"Catedral de San Pedro","fr":"Cathédrale Saint-Pierre de Rennes","ja":"レンヌ大聖堂","de":"Kathedrale von Rennes","it":"Cattedrale di Rennes","pl":"Archikatedra św. Piotra w Rennes","id":"Katedral Rennes","tr":"Rennes Katedrali","th":"มหาวิหารแรน"}},
-    {"id":"w888507995","name":"Couvent des Jacobins","names":{"fr":"Couvent des Jacobins"}},
-    {"id":"w19609638","name":"Palais du Commerce","names":{"zh":"商业宫","es":"Palais du Commerce","fr":"Palais du Commerce"}},
+    {"id":"w888507995","name":"Couvent des Jacobins","names":{"fr":"Couvent des Jacobins"},"wikidata":"Q3001720"},
+    {"id":"w19609638","name":"Palais du Commerce","names":{"zh":"商业宫","es":"Palais du Commerce","fr":"Palais du Commerce"},"wikidata":"Q3361161"},
     {"id":"w19609637","name":"Opéra de Rennes","names":{"zh":"雷恩歌剧院","fr":"Opéra de Rennes","ja":"レンヌ歌劇場","de":"Opéra de Rennes"}}
   ],
   "sources": [

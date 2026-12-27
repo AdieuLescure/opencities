@@ -13,7 +13,7 @@
     "https://api.openstreetmap.org/api/0.6/way/30447530/full.json",
     "https://en.wikipedia.org/wiki/Rennes_Cathedral"
   ],
-  "notes": "The 48 m is the height of the two granite facade towers, finished in 1704 (Wikipedia). The west front stands 38.4 m and the nave walls 15.3 m up to their ledges, measured in IGN BD TOPO, the French national map. The nave's gable ridge, at 27 m, and all colors are estimated from photos on Wikimedia Commons.",
+  "notes": "The 48 m is the height of the two granite facade towers, finished in 1704 (Wikipedia). The west front stands 38.4 m and the nave walls 15.3 m up to their ledges, measured in IGN BD TOPO, the French national map. The pediment over the central bay, at 36 m, and all colors are estimated from photos on Wikimedia Commons.",
   "sections": [
     {
       "outline": [
@@ -152,7 +152,7 @@
       ],
       "top": 38.4,
       "roof": "flat",
-      "wall": "#8a8b88",
+      "wall": "#7b7c78",
       "windows": "separate"
     },
     {
@@ -177,8 +177,8 @@
       "base": 38.4,
       "top": 48,
       "roof": "flat",
-      "roofColor": "#8a8b88",
-      "wall": "#8a8b88",
+      "roofColor": "#4d5560",
+      "wall": "#7b7c78",
       "windows": "none"
     },
     {
@@ -203,8 +203,8 @@
       "base": 38.4,
       "top": 48,
       "roof": "flat",
-      "roofColor": "#8a8b88",
-      "wall": "#8a8b88",
+      "roofColor": "#4d5560",
+      "wall": "#7b7c78",
       "windows": "none"
     },
     {
@@ -401,9 +401,36 @@
       "top": 27,
       "roof": "gable",
       "roofHeight": 11.7,
-      "wall": "#8a8b88",
-      "roofColor": "#565b62",
+      "wall": "#7b7c78",
+      "roofColor": "#4d5560",
       "windows": "separate"
+    },
+    {
+      "outline": [
+        [
+          48.11154,
+          -1.68397
+        ],
+        [
+          48.11154,
+          -1.68385
+        ],
+        [
+          48.11171,
+          -1.68385
+        ],
+        [
+          48.11171,
+          -1.68397
+        ]
+      ],
+      "base": 30,
+      "top": 36,
+      "roof": "pointed",
+      "roofHeight": 6,
+      "wall": "#7b7c78",
+      "roofColor": "#7b7c78",
+      "windows": "none"
     }
   ]
 }
