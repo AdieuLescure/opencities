@@ -23,18 +23,28 @@ export const STYLES: Record<string, Look> = {
   dublin: { walls: ["#8f5745", "#a06a52", "#b39b78", "#a9a69d", "#cfc8b8", "#7e5648", "#c4b69c"], roofs: ["#83868a", "#979692", "#6a6f75"], ground: "#9e9b93", road: "#606165", green: "#5b7d45", tiles: ["#575c63", "#646a70", "#4d535a", "#73675f"], glass: 0.45 },
   // Pale tile, mortar and concrete, with gray roof decks, and dark or blue-gray tiles on small houses.
   tokyo: { walls: ["#dcd3c3", "#b8b2a7", "#c6a98a", "#e6e1d6", "#9c7a64", "#cdbb9e"], roofs: ["#b0aea6", "#8d938e", "#c9c5ba"], ground: "#a5a197", road: "#5f6165", green: "#5c7a47", tiles: ["#565b61", "#636a72", "#4e5a68", "#6e6a66"], glass: 0.5 },
+  // Low wooden houses in brown and gray, pale plaster and newer beige tile, under dark gray roof tiles, between green hills.
+  kyoto: { walls: ["#d5c9b4", "#9c8268", "#b9ae9d", "#e0d9ca", "#7f6652", "#c4b094", "#aaa399"], roofs: ["#a3a29d", "#85888a", "#bab7ae"], ground: "#a29e93", road: "#606266", green: "#57743f", tiles: ["#54595e", "#62676b", "#4a4f55", "#6b6a68"], wild: "#4f6a3b", glass: 0.35, photo: 0.35, clear: 30_000 },
   // Cream limestone and plaster, with gray zinc roofs.
   paris: { walls: ["#dccba8", "#d2c09b", "#e0d4b8", "#d6c5a2", "#c9b998", "#dccfb3"], roofs: ["#8f979d", "#7f888f", "#a3a8aa"], ground: "#aba292", road: "#6b6a69", green: "#5f7a48", glass: 0.2, photo: 0.35 },
+  // White and cream render and gray granite, under blue-gray slate, among hedges and oak woods.
+  brittany: { walls: ["#ece7dc", "#e4dccb", "#efece4", "#d8cfbd", "#b3aa99", "#e8e0d0"], roofs: ["#8d9094", "#a5a6a5", "#73787e"], ground: "#8f9a70", road: "#636569", green: "#5f7d42", tiles: ["#565c64", "#4c525a", "#646a71", "#5c6068"], wild: "#5f7446", glass: 0.15 },
   // Blond limestone, bright where it was cleaned and gray-brown where it wasn't, with pale render, under low roofs of faded clay tile.
   bordeaux: { walls: ["#d9c8a4", "#cdb98f", "#e2d5b8", "#c4b08a", "#bcae93", "#ddd0b4", "#e4dccb"], roofs: ["#a8a49b", "#8f8e8a", "#bdb8ad"], ground: "#aca28f", road: "#676768", green: "#607b46", tiles: ["#b27d5f", "#a5694d", "#bd8d6e", "#97644c"], glass: 0.2, photo: 0.4 },
   // White and pale plaster, beige tile and concrete, with clay roofs on old houses and dark green forest on the hills.
   rio: { walls: ["#e6e1d6", "#d8cdb9", "#c9c3b7", "#efece4", "#c9ae93", "#b9b6ae"], roofs: ["#b5b0a6", "#9a968f", "#c4beb2"], ground: "#aea798", road: "#626367", green: "#4d6b3a", tiles: ["#a8674a", "#b0755a", "#94604a", "#a98068"], wild: "#5c6b4f", glass: 0.35 },
   // Pale tile and painted concrete, some blue-gray glass, gray roof decks and deep green hills.
   "hong-kong": { walls: ["#d9d2c5", "#c9b9a6", "#bfc4c3", "#e2ddd2", "#c4a898", "#a9b3b6"], roofs: ["#a3a29c", "#8b8d8a", "#bbb8af"], ground: "#a09d95", road: "#5e6064", green: "#4c6e40", wild: "#4c6b41", glass: 0.45 },
+  // Beige and pale tile, gray render and some brown-red brick and blue-gray glass, with dark gray clay tiles on old houses, under evergreen trees.
+  chengdu: { walls: ["#d8cfbf", "#c8bba6", "#bdbab2", "#e0dacd", "#b3937c", "#cbb79d", "#a9b1b4"], roofs: ["#a4a19a", "#8a8985", "#bab6ad"], ground: "#a09c91", road: "#5f6165", green: "#547842", tiles: ["#55585a", "#626463", "#4b4e50", "#6f6a64"], glass: 0.35 },
+  // White, cream and pastel painted walls, under clay orange, rust, gray and faded blue or green roofs, with deep green forest on the hills.
+  phuket: { walls: ["#ece8dd", "#e2d8c4", "#f0ece4", "#dcc9a6", "#d9b9a4", "#c9d0c8", "#cfc9bd"], roofs: ["#b0aca2", "#969591", "#c6c0b4"], ground: "#aaa38f", road: "#636467", green: "#4c7439", tiles: ["#b0633f", "#a0563c", "#8a5443", "#8b8c89", "#6f8a86", "#b87a52"], wild: "#486b38", glass: 0.25, rock: "#94826b" },
   // Whitewash and pale plaster under orange clay tiles, with golden limestone cliffs and dusty green pines.
   portugal: { walls: ["#efece4", "#e8e2d5", "#f0eeea", "#e3d6bd", "#dcd4c4", "#e6d3c3"], roofs: ["#b9aa9a", "#a39a8f", "#c9c0b3"], ground: "#aea594", road: "#66666a", green: "#66784a", tiles: ["#b0694c", "#a65f45", "#b97656", "#9a5a44"], wild: "#737a55", glass: 0.25, rock: "#a08f76" },
   // Pale painted concrete, white and pastel plaster and blue-gray glass, with clay tiles on shophouses and deep green trees.
   singapore: { walls: ["#e4dfd3", "#cfd3d2", "#d9c9ae", "#ece8de", "#c4b5a3", "#a9b6bb"], roofs: ["#b3b0a8", "#94979a", "#cbc7bd"], ground: "#a6a297", road: "#606266", green: "#4f7a3f", tiles: ["#a5634a", "#b0705a", "#8f5a47", "#96705c"], glass: 0.5 },
+  // White, cream and sand plaster stained by the rains, under rust, brown, gray and blue metal and tile roofs, between evergreen plantations and gray and buff limestone cliffs.
+  krabi: { walls: ["#e6e0d3", "#d8ccb6", "#ece8de", "#cfc6b6", "#dcc7a8", "#c9c8c0"], roofs: ["#b0aca3", "#96938d", "#c6c1b6"], ground: "#aaa18b", road: "#636466", green: "#4d773c", tiles: ["#a35d43", "#8a5545", "#7c7d7e", "#6b7f91", "#96705c"], wild: "#4a6d3b", glass: 0.3 },
   // Pale and beige tile, gray concrete and some brown brick tile, under gray decks, with the green, blue and rust sheet-metal roofs added on top of most houses.
   taiwan: { walls: ["#d9d3c6", "#c6bcab", "#b9b7b1", "#e3ded3", "#b0917c", "#cbbfae"], roofs: ["#a5a39d", "#8b8b88", "#bcb8af"], ground: "#a19d93", road: "#5f6165", green: "#557a40", tiles: ["#5f7f6c", "#5f7a90", "#8f5a49", "#8d9190"], wild: "#4d6b3d", glass: 0.25 },
   // White and cream plaster, teak and brick, under orange-red and brown tiles and gray sheet metal, below a mountain of evergreen forest.
