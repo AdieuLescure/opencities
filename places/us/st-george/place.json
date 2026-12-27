@@ -205,39 +205,10 @@
     "rise": -0.2
   },
   "landmarks": [
-    {
-      "id": "w281758805",
-      "name": "St. George Utah Temple",
-      "names": {
-        "zh": "猶他聖喬治聖殿",
-        "es": "Templo de St. George",
-        "fr": "Temple mormon de Saint George",
-        "de": "St.-George-Utah-Tempel",
-        "pt": "Templo de St. George",
-        "ru": "Храм Сент-Джордж"
-      }
-    },
-    {
-      "id": "w1037391424",
-      "name": "Red Cliffs Utah Temple",
-      "names": {
-        "es": "Templo de Red Cliffs"
-      }
-    },
-    {
-      "id": "w181196607",
-      "name": "St. George Tabernacle",
-      "names": {}
-    },
-    {
-      "id": "w27146498",
-      "name": "Burns Arena",
-      "names": {}
-    },
-    {
-      "id": "w90231775",
-      "name": "Dixie Center",
-      "names": {}
-    }
+    {"id":"w281758805","name":"St. George Utah Temple","names":{"zh":"猶他聖喬治聖殿","es":"Templo de St. George","fr":"Temple mormon de Saint George","de":"St.-George-Utah-Tempel","pt":"Templo de St. George","ru":"Храм Сент-Джордж"}},
+    {"id":"w1037391424","name":"Red Cliffs Utah Temple","names":{"es":"Templo de Red Cliffs"}},
+    {"id":"w181196607","name":"St. George Tabernacle","names":{}},
+    {"id":"w27146498","name":"Burns Arena","names":{}},
+    {"id":"w90231775","name":"Dixie Center","names":{}}
   ]
 }
