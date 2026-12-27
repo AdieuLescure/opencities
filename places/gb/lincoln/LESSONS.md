@@ -1,0 +1,24 @@
+# Lessons from Lincoln
+
+## Build it again
+
+```sh
+npm run new -- "Lincoln, England" --at "53.2290,-0.5400" --reach 4500 --most 44200 --extract .cache/Lincoln.osm.pbf
+```
+
+1. The extract comes from [Slice OSM](https://slice.openstreetmap.us) and should reach about 1 km past the map's edge. The build takes about six minutes, and keeps the models.
+2. That command sets `osm` in `place.json` to a point without a border. Put `relation/69144` back, then run `npm run border -- places/gb/lincoln`.
+3. To change a landmark, edit its script in `site/scripts/art/` and run it with `places/gb/lincoln`, never the files in `models/`: `lincoln-cathedral.mjs`, `lincoln-castle.mjs` (walls, court, prison), `lincoln-gates.mjs` (six old gates and High Bridge), `lincoln-steep-hill.mjs` (the Jew's House and Jew's Court) and `lincoln-outskirts.mjs` (Ellis' Mill and the memorial spire). They share `lincoln-kit.mjs`.
+4. If High Bridge changes, run the first command again, so the High Street follows its deck.
+
+## What we learned
+
+- **OpenStreetMap lies about 3 m south of the laser scan around the castle and High Bridge,** and only half a meter off elsewhere. The finer ground is moved to match in `builder/cities/gb-lincoln.mjs`. Without that, the castle's banks stood beside its walls.
+- **The National Grid is turned 1.2° from true north here.** Plans measured in grid meters came out turned against the map. Measure in meters east and north of a latitude and longitude instead.
+- **A steep hill needs a height every 10 m,** and the castle's banks and the river's quays one every 2 m. The map uses `finer` for those two spots only.
+- **The scan is older than the memorial spire,** so its height is from the memorial's own page.
+- **The hill's street fronts are a mix of stone, brick and render.** Historic England's list says where the old houses stand, but not what they are made of.
+
+## Estimated
+
+Which old house is stone, brick or render, and the share of each kind of roof. The north side of Stonebow, the backs of the smaller gates and of the Jew's House, the sails and windows of Ellis' Mill, and the walls of names around the memorial spire, which is a simple shape.

@@ -90,7 +90,7 @@
   "population": 97541,
   "populationSource": "https://www.openstreetmap.org/node/10671639",
   "qualifies": "Lincoln has about 97,541 people.",
-  "osm": "node/10671639",
+  "osm": "relation/69144",
   "wikidata": "Q180057",
   "style": "lincoln",
   "maintainers": [
@@ -108,7 +108,7 @@
     "recorded": 35611,
     "floors": 45,
     "guessed": 420,
-    "sections": 11266,
+    "sections": 11247,
     "bridges": 50,
     "trees": 84765,
     "mappedTrees": 58200
@@ -170,6 +170,34 @@
       "license": "Copernicus Sentinel data terms (free, full and open)",
       "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
       "used": "Aerial photos"
+    },
+    {
+      "name": "Environment Agency, National LIDAR Programme",
+      "license": "ODbL-1.0",
+      "url": "https://internationalbcc.co.uk/about-ibcc/the-spire/",
+      "used": "Shape of IBCC Memorial Spire"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "w747923968",
+      "name": "Lincoln Cathedral"
+    },
+    {
+      "id": "w343197023",
+      "name": "Lincoln Castle"
+    },
+    {
+      "id": "w727871510",
+      "name": "High Bridge"
+    },
+    {
+      "id": "w395862180",
+      "name": "Newport Arch"
+    },
+    {
+      "id": "n4611884919",
+      "name": "IBCC Memorial Spire"
     }
   ]
 }
