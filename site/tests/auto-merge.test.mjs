@@ -62,7 +62,7 @@ test("a merge holds both sides, never forces, and refuses another commit or a co
     git(here, "checkout", "-q", "-B", "main", first); const clash = save("a", "3"); git(here, "push", "-q", "origin", `${clash}:refs/pull/2/head`);
     git(here, "checkout", "-q", "-B", "main", first); const newer = save("a", "4"); git(here, "push", "-q", "origin", "main");
     await assert.rejects(joinMain(here, 1, first, "x"), /just changed/);
-    await assert.rejects(joinMain(here, 2, clash, "x"));
+    await assert.rejects(joinMain(here, 2, clash, "x"), /CONFLICT/);
     assert.equal(git(far, "rev-parse", "main"), newer);
     const made = await joinMain(here, 1, pull, "Add b");
     assert.equal(git(far, "rev-parse", "main"), made);

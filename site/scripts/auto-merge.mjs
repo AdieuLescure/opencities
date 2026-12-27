@@ -109,7 +109,7 @@ async function main(go) {
     if (!pr.author || !pr.files?.totalCount || pr.files.nodes.some((f) => !SMALL.test(f.path))) continue;
     const { login } = pr.author, commit = pr.commits.nodes[0]?.commit, place = SMALL.exec(pr.files.nodes[0].path)[1];
     const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login);
-    const why = commit?.oid !== pr.headRefOid ? "it has just changed" : pr.mergeable === "UNKNOWN" ? "GitHub hasn't tried to join it with main yet, so the next round decides" : !(await run("git", ["cat-file", "-e", `HEAD:places/${place}/place.json`])).ok ? "its place isn't on the map yet" : reasonFor({
+    const why = commit?.oid !== pr.headRefOid ? "it has just changed" : !(await run("git", ["cat-file", "-e", `HEAD:places/${place}/place.json`])).ok ? "its place isn't on the map yet" : reasonFor({
       draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", knownAuthor: /^(OWNER|MEMBER|COLLABORATOR|CONTRIBUTOR)$/.test(pr.authorAssociation), labels: names(pr.labels), touched: helper?.author?.login,
       checks: (commit.statusCheckRollup?.contexts.nodes ?? []).filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug })), files: await readFiles(pr),
       // Only GitHub's own job may say so. See claude-review.mjs.
@@ -118,7 +118,8 @@ async function main(go) {
     if (why) { console.log(`- #${pr.number} waits for a person: ${why}`); continue; }
     const look = looksAfter(pr.number, merged.nodes.filter((p) => p.author?.login === login).length);
     if (!go) { console.log(`✓ #${pr.number} would go in by itself${look ? ", and a person looks at it afterwards" : ""}`); continue; }
-    try { await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
+    // GitHub often doesn't know yet whether it joins main cleanly, because main changes all the time. Joining it here tells.
+    try { await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { if (/CONFLICT/.test(e.message)) { console.log(`- #${pr.number} waits for a person: it doesn't join main cleanly`); continue; } console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
     console.log(`✓ #${pr.number} merged${look ? ", and a person looks at it afterwards" : ""}`);
     await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", ["merged-by-itself", ...(look ? ["look-after-merge"] : [])].join(",")]);
   }
