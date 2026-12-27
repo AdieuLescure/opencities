@@ -121,7 +121,7 @@ const canopy = shape();
   {
     const p = front(1, 160, 7.8), LONG = 78; block(p, JADE, 0, 3.8, LONG, 10.4, -1, 0); awning(p, 0, LONG, 3.5, 3.6, GOLD); doors(p, LONG - 2);
     for (let x = -LONG / 2 + 1; x < LONG / 2 - 1; x += 1.75) { const a = p(x - 0.45, 4.7, 0.05), b = p(x + 0.45, 4.7, 0.05), e = p(x, 4.7, 1.15), lift = (v) => plus(v, [0, 9.3, 0]); s.quad(TEAL, a, e, lift(e), lift(a)); s.quad("neon #15806f", e, b, lift(b), lift(e)); s.bar(WHITE, plus(e, [0, 0, 0]), lift(e), 0.09); }
-    say(p, "binions", 3.6, -22, 6.6, 1.5, CORAL, RED, { deep: 0.45 }); say(p, "gambling", 1.5, 8, 4.75, 3.7, WHITE, RED); say(p, "live", 1.3, -20, 4.8, 3.7, GOLD, ORANGE);
+    say(p, "binions", 3.6, -22, 7.3, 1.5, CORAL, RED, { deep: 0.45 }); say(p, "gambling", 1.5, 8, 4.75, 3.7, WHITE, RED); say(p, "live", 1.3, -20, 4.8, 3.7, GOLD, ORANGE);
     const c = front(1, 206, 7.8); block(c, "neon #0c3626", 0, 3.8, 13, 14.5, -1.5, 1.2); tube(c, TEAL, box(0, 4.1, 12.6, 14), 0.2, 1.4); for (const x of [-5, -4.2, 4.2, 5]) tube(c, x < 0 ? RED : TEAL, [[x, 8.6], [x, 19.6]], 0.16, 1.45);
     say(c, "b", 6.6, 0, 10.6, 1.3, CORAL, RED, { deep: 0.5 }); tube(c, RED, arc(0, 7, 5.2, 0, 2 * PI, 30, 1.9), 0.2, 1.5); s.quad("paint #3a0d12", c(-4.6, 6, 1.35), c(4.6, 6, 1.35), c(4.6, 8, 1.35), c(-4.6, 8, 1.35)); say(c, "binions", 2.3, 0, 5.9, 1.45, WHITE, TEAL);
   }
@@ -164,7 +164,7 @@ const canopy = shape();
   {
     const p = (x, up, o) => at(-1.5 - o, mid - x, up), DIAMOND = [[-5.2, 11.4], [-3.4, 9.6], [0, 9.0], [3.4, 9.6], [5.2, 11.4], [3.4, 13.2], [0, 13.8], [-3.4, 13.2]]; block(p, "stone #b08d5a", 0, -0.4, 12.6, 9, -1.2, 0); s.quad(BLACK, p(-5.6, 1.5, 0.08), p(5.6, 1.5, 0.08), p(5.6, 8, 0.08), p(-5.6, 8, 0.08)); tube(p, GOLD, box(0, 1.4, 11.4, 6.7), 0.16, 0.2);
     const q = DIAMOND.map(([x, u]) => p(x, u, -0.3)), c = p(0, 11.4, -0.3); q.forEach((v, i) => s.tri("neon #fff3dc", c, v, q[(i + 1) % 8])); const r = [...DIAMOND].reverse().map(([x, u]) => p(x, u, -0.6)), d = p(0, 11.4, -0.6); r.forEach((v, i) => s.tri("neon #fff3dc", d, v, r[(i + 1) % 8])); tube(p, GOLD, [...DIAMOND, DIAMOND[0]], 0.24, -0.2);
-    say(p, "welcome", 1.0, 0, 12.1, -0.28, BLUE, BLUE, { deep: 0.1 }); say(p, "downtown", 0.85, 0, 11.0, -0.28, RED, RED, { deep: 0.1 }); say(p, "vegas", 0.85, 0, 9.85, -0.28, RED, RED, { deep: 0.1 }); for (let k = 0; k < 5; k++) { const a = PI / 2 + (k * 4 * PI) / 5, b = PI / 2 + ((k + 1) * 4 * PI) / 5; s.bar(ORANGE, p(1.2 * cos(a), 15 + 1.2 * sin(a), -0.3), p(1.2 * cos(b), 15 + 1.2 * sin(b), -0.3), 0.16); }
+    say(p, "welcome", 0.8, 0, 12.15, -0.28, BLUE, BLUE, { deep: 0.1 }); say(p, "downtown", 0.85, 0, 11.0, -0.28, RED, RED, { deep: 0.1 }); say(p, "vegas", 0.85, 0, 9.85, -0.28, RED, RED, { deep: 0.1 }); for (let k = 0; k < 5; k++) { const a = PI / 2 + (k * 4 * PI) / 5, b = PI / 2 + ((k + 1) * 4 * PI) / 5; s.bar(ORANGE, p(1.2 * cos(a), 15 + 1.2 * sin(a), -0.3), p(1.2 * cos(b), 15 + 1.2 * sin(b), -0.3), 0.16); }
   }
   save("fremont-street-experience", s);
 }
