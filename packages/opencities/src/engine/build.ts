@@ -344,7 +344,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   if (data.falls?.length) scene.add(buildFalls(data.falls, ground, sun, time, scale));
 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
-  const lit = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
+  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
   type Defines = { PAINT?: number; MODEL?: number };
   const paintOf = (defines: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({ defines: { ...defines, ...extra.defines }, vertexShader: buildingVertex, fragmentShader: buildingFragment, uniforms: { ...lit, ...extra.uniforms, uShow: show }, side: THREE.DoubleSide, transparent: show.value < 1 });
   const skins = new Map<string, THREE.ShaderMaterial>(), paintFor = (defines: Defines) => { const key = Object.keys(defines).join(), p = skins.get(key) ?? paintOf(defines); skins.set(key, p); return p; };
@@ -353,6 +353,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const early = new THREE.Group(), later = new THREE.Group();
   for (const defines of kinds) { early.add(new THREE.Mesh(nothing, paintFor(defines))); later.add(new THREE.Mesh(nothing, paintOf(defines, { value: 0 }))); }
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
+  // Trees have a normal at each corner, which makes a program of its own.
+  const leaf = nothing.clone().setAttribute("normal", new THREE.BufferAttribute(new Float32Array(3), 3));
+  early.add(...detail.sample(leaf));
   /** Squares that just arrived, on their way to fully visible. */
   const arriving = new Set<Standing>();
   const compactOf = (g: THREE.BufferGeometry) => compact(bounds(g));
@@ -485,7 +488,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   // Street lamps on both sides of every street, nearest the center first. They are only drawn after dark.
   const spots: [x: number, y: number, z: number, wide: number][] = [], glow = { value: 0 };
-  for (const [wide, ...line] of (look.country ? [] : [...data.roads]).sort((a, b) => Math.hypot(a[1], a[2]) - Math.hypot(b[1], b[2]))) {
+  const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
+  for (const { road: [wide, ...line] } of nearest) {
     if (spots.length > (detail.small ? 7000 : 20000)) break;
     let next = 20, side = 1;
     for (let i = 0; i + 3 < line.length; i += 2) {
@@ -520,6 +524,19 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     garlands = festive(plan, extras.christmas!, ground, { uFestive: merry, uFar, uTime: time, uScale: scale }, { squares: () => homes, posts: spots, roads: data.roads, small: detail.small });
     if (plan.center) { const [e, n] = flatten(extras.christmas!)(plan.center.at); (sun as Record<string, THREE.IUniform>).uMiddle.value.set(e / 2, -n / 2, plan.center.within); }
     scene.add(garlands.group);
+  };
+
+  // The shops that are open now. Nobody downloads their hours before the first night.
+  let openNow: ReturnType<typeof import("./open.ts").openLights> | null = null, asked = 0, nudge = () => {};
+  const lightUp = async () => {
+    const [{ openLights }, r] = await Promise.all([import("./open.ts"), fetch(extras.hours!)]);
+    if (!r.ok) throw new Error(`Opening hours: ${r.status}`);
+    const file = (await r.json()) as import("./open.ts").Lights;
+    if (closed) return;
+    openNow = openLights(file, ground, { uNight: light.uniforms.uNight, uFar, uScale: scale });
+    openNow.follow();
+    scene.add(openNow.group);
+    nudge();
   };
 
   // Traffic on the main roads.
@@ -628,6 +645,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     early, later,
     /** Brings in the photos and trees, where a city has them. */
     async load(renderer: THREE.WebGLRenderer, done: () => void, rest: () => Promise<void>) {
+      nudge = done;
       hills?.draw(renderer, detail.small);
       await rest();
       detail.load(renderer, done, rest);
@@ -657,8 +675,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     terrainStatus: () => hills?.status() ?? null,
     /** Adds the tracks and trains of a place that has them. They come after the first view, in a file of their own. */
-    async addRails(data: Rails, rest: () => Promise<void>) {
+    async addRails(data: Rails, rest: () => Promise<void>, ready: (what: THREE.Object3D) => Promise<void>) {
       const { buildRails } = await import("./rails.ts"), made = await buildRails(data, ground, this.skin, rest);
+      if (!closed) await ready(made.group);
       if (closed || rails) return made.dispose();
       rails = made;
       scene.add(made.group);
@@ -828,6 +847,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         if (garlands) garlands.glow(merry.value);
         else if (merry.value > 0.05 && !wished) { wished = 1; hangUp().catch(() => setTimeout(() => { wished = 0; }, 10_000)); }
       }
+      if (extras.hours) {
+        if (openNow) { openNow.group.visible = night > 0.05; if (openNow.group.visible) openNow.follow(); hoursHere.value += (1 - hoursHere.value) * step; }
+        else if (night > 0.05 && !asked) { asked = 1; lightUp().catch(() => setTimeout(() => { asked = 0; }, 10_000)); }
+      }
       bulb.value = scale.value * (real ? 0.16 : 1);
     },
     /** Before a picture is drawn: how large it is. */
@@ -847,12 +870,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       for (const own of standing) takeDown(own);
       hidden.clear();
       for (const paint of skins.values()) paint.dispose();
-      nothing.dispose();
+      nothing.dispose(); leaf.dispose();
       for (const o of [...early.children, ...later.children]) ((o as THREE.Mesh).material as THREE.Material).dispose();
       detail.dispose();
       hills?.dispose();
       past?.dispose();
       garlands?.dispose();
+      openNow?.dispose();
       for (const c of [near, far]) { c.body.dispose(); c.paint.dispose(); }
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.LineSegments) {
