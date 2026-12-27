@@ -1,4 +1,4 @@
-import { inside } from "../geo.mjs";
+import { area, inside, METERS } from "../geo.mjs";
 import { GEDTM } from "../gedtm.mjs";
 import { GIZA, gizaGround } from "../giza.mjs";
 import { heightIn, OPEN_HEIGHTS, openHeights } from "../openbuildings.mjs";
@@ -14,6 +14,14 @@ const TWICE = new Set([652382736]);
 /** Remains and tombs, whose heights a satellite can't see. */
 const ancient = (t) => Boolean(t.historic || t.ruins || t.tomb || /^(ruins|pyramid|sphinx|temple|construction)$/.test(t.building ?? ""));
 
+/** What is left of some monuments, in meters. The usual height of a temple would make a block of each. Estimated from openly licensed photos, except that a boat pit is a hole with a low curb. */
+const LEFT = { w97577625: 4, w219797714: 5, w219797716: 0.6, w219797717: 0.6, w510732343: 1.2 };
+/** How high the walls of an old tomb still stand, by its size in square meters. Nobody records them, so this is an estimate: 1 to 5 m, a little different for each. */
+const tombHeight = (size, id) => (1.2 + Math.min(4, Math.sqrt(size) * 0.13)) * (0.85 + 0.3 * ((id * 0.618034) % 1));
+
+/** The color of the plateau's stone, which its flat tops share. */
+const SAND = { "building:colour": "#cbb084", "roof:colour": "#c3a97d" };
+
 const ringOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((p) => [p.lon, p.lat]);
 
 /** Rough heights for buildings that have neither a height nor floors on the map, and the houses that the map lacks. */
@@ -22,7 +30,11 @@ async function heights(buildings, box, { say }) {
   const [at, pieces] = await Promise.all([openHeights(box, HEIGHTS, say), overturePieces(box, say)]);
   let added = 0;
   for (const b of buildings) {
-    const t = b.tags ?? {}, ring = ringOf(b);
+    const t = b.tags ?? {}, ring = ringOf(b), left = LEFT[b.type[0] + b.id];
+    // The map draws no ruins, but here they are a whole city of tombs: low walls of bare stone, without a height in the panel.
+    const tomb = !left && t.building === "ruins" && ring.length > 3 && inside(ring[0], NECROPOLIS);
+    if (left || tomb) { b.tags = { ...t, building: tomb ? "tomb" : t.building, historic: t.historic ?? "ruins", height: (left ?? tombHeight(Math.abs(area(ring.map(([x, y]) => [x * 2 * 96440, y * 2 * METERS]))), b.id)).toFixed(1), ...SAND }; b.middle = "rough"; b.clay = { ...b.clay, keep: true }; continue; }
+    if (ancient(t) && ring.length > 3 && inside(ring[0], NECROPOLIS)) { b.tags = { ...SAND, ...t }; continue; }
     if (parseFloat(t.height) > 0 || parseFloat(t["building:levels"]) > 0 || ancient(t) || ring.length < 4 || inside(ring[0], NECROPOLIS)) continue;
     const m = heightIn(ring, at);
     // Good to a few meters, so the shape uses it and the panel doesn't show it.

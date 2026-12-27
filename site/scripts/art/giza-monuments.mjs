@@ -58,7 +58,7 @@ function lying(m, from, to, step, at, { bulge = [[0, 1], [0.5, 0.96], [0.78, 0.8
 const SHAPES = {
   // Today 138.5 m, and 146.6 m when new. The casing is gone, so the core starts a little inside the old base of 230.3 m.
   khufu() {
-    const CORE = "stone #c4a67a", north = (side, u, up) => (side === 2 ? (up > 13 && up < 24 && u > -13.5 && u < -1.5 ? 3.2 : up > 5.5 && up < 9 && abs(u) < 1.6 ? 2.6 : 0) : 0);
+    const CORE = "stone #b99b6f", north = (side, u, up) => (side === 2 ? (up > 13 && up < 24 && u > -13.5 && u < -1.5 ? 3.2 : up > 5.5 && up < 9 && abs(u) < 1.6 ? 2.6 : 0) : 0);
     pyramid({ half: [113.2, 113.9], slope: 1.282, top: 138.5, count: 201, across: 30, first: 1.45, core: CORE, casing: CORE, gap: north, rough: 0.2 });
     // The first entrance, 7.3 m east of the middle of the north side and 17 m up, under two pairs of leaning beams.
     for (const [w, up, back] of [[3.1, 17.2, 0], [4.4, 18.4, 0.5]]) for (const e of [-1, 1]) { const z = -(113.9 - up / 1.282) + 0.6 + back; s.bar("stone #cdb48b", [7.3 + e * w, up, z], [7.3, up + w * 0.86, z], 1.5, 2.4); }
@@ -66,7 +66,7 @@ const SHAPES = {
   },
   // Today 136.4 m, and 143.5 m when new. The smooth casing is left on about the top third, with a ragged lower edge.
   khafre() {
-    pyramid({ half: [107.6, 107.6], slope: 1.3333, top: 136.4, count: 186, across: 30, first: 1.3, core: "stone #bd9f74", casing: (up) => (up > 128 ? "stone #c6ad85" : "stone #d2bf9c"), inside: 1.5, rough: 0.24,
+    pyramid({ half: [107.6, 107.6], slope: 1.3333, top: 136.4, count: 186, across: 30, first: 1.3, core: "stone #bd9f74", casing: (up) => (up > 128 ? "stone #bfa67e" : "stone #c9b38b"), inside: 1.5, rough: 0.24,
       smooth: (side, u, up) => up > 97 + 4.5 * drift(u / 7, side * 5, 11) + 2 * drift(u / 2.5, side * 9, 12) + (up > 131 ? 9 * roll(round(u), side) : 0) });
   },
   // Today 61 m, and 65.5 m when new. The lowest courses of its granite casing are left, and the north side has a breach.
@@ -78,7 +78,7 @@ const SHAPES = {
   },
   sphinx() {
     // Its three kinds of stone: the restored blocks low down, the weathered bands of the body, and the harder head.
-    const BLOCKS = "ashlar #cdb489", BODY = "stone #c3a577", DARK = "stone #b7986a", HEAD = "stone #bd9a69", SHADE = "stone #7d6142";
+    const BLOCKS = "ashlar #c3a97e", BODY = "stone #b8986a", DARK = "stone #aa8a5e", HEAD = "stone #b28d5d", SHADE = "stone #7d6142";
     const band = (up) => along([[0, 0], [4.6, 0], [5, -0.35], [5.8, 0.1], [6.6, -0.05], [7, -0.5], [7.6, 0.05], [8.6, 0.1], [9, -0.45], [9.7, 0.1], [10.5, 0], [10.9, -0.4], [11.5, 0.12], [14, 0]], up);
     const worn = (x, up, dir) => (up > 4.5 ? band(up + 0.3 * drift(x / 6, dir * 3, 5)) + 0.22 * drift(x / 1.7, up / 0.9, 6 + dir) : 0);
     const kind = (up) => (up < 4.6 ? BLOCKS : up > 8.8 && up < 9.3 ? DARK : BODY);

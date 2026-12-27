@@ -9,9 +9,10 @@
 ## Buildings
 
 - **OpenStreetMap has about one building in eight here.** It has about 10,000 on this map, and Overture adds about 75,000. Outlines on the plateau are left out, because the photos took tombs and rubble for houses (`NECROPOLIS` in `builder/cities/eg-giza.mjs`).
-- **Almost no height is recorded.** Only about 335 buildings have one on OpenStreetMap, and about 400 have floors. Nearly all other heights come from a satellite, as `BUILDING.md` explains. Those are rough: for 411 buildings with a known height, the middle of each group was within about 3 m from 11 to 28 m, houses under 9 m read 2 to 3 m too low, and the tallest towers up to 10 m too low.
+- **Almost no height is recorded.** Of about 9,200 ordinary buildings on OpenStreetMap, 335 have one and 80 more have floors. About 7,900 of the others, and three quarters of the added houses, take theirs from a satellite, as `BUILDING.md` explains. The build counts those as recorded. Those are rough: for 411 buildings with a known height, the middle of each group was within about 3 m from 11 to 28 m, houses under 9 m read 2 to 3 m too low, and the tallest towers up to 10 m too low.
 - **Heights in `scene.json` are in half meters.** The tallest building stands about 95 m, not 189 m.
 - **The satellite can't see the Grand Egyptian Museum or the monuments,** so their heights have other sources.
+- **The necropolis was empty at first.** The map has some 600 tombs around the pyramids, tagged `building=ruins`, which the builder leaves out. `builder/cities/eg-giza.mjs` draws them as low walls of bare stone, 1 to 5 m high by their size. Nobody records their heights, so those are estimates.
 - **The museum was drawn twice,** as a relation and as its own outer line. `TWICE` drops the second.
 - **Some shops on OpenStreetMap have a complaint about prices for a name.** `shopsFrom` in `builder/street.mjs` now leaves those out everywhere.
 
@@ -35,7 +36,7 @@ npm run landmark -- places/eg/giza khufu.glb --building w4420397 --name "Great P
 
 ## Still weak
 
-- The sunken yard around the Sphinx, the Sphinx Temple, the causeways and most mastabas aren't shaped.
+- The sunken yard around the Sphinx and the causeways aren't shaped, and the temples and tombs are plain low blocks.
 - The heights of the queens' pyramids G I-b (12 m) and G I-c (18 m) are estimates. The map had those of the finished pyramids, about 30 m, and we found no published height of today's ruins.
 - Khufu's Boats Museum, beside the Grand Egyptian Museum, is open but still tagged as construction, so it isn't drawn. We found no height for it.
 - Nobody has drawn Egypt's postboxes, and OpenStreetMap has no border for the city of Giza.

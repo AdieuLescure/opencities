@@ -1,7 +1,7 @@
 {
   "id": "eg/giza",
   "name": "Giza",
-  "region": "Aj Jiza",
+  "region": "Giza Governorate",
   "country": "Egypt",
   "names": {
     "zh": {
@@ -14,7 +14,7 @@
     },
     "fr": {
       "name": "Gizeh",
-      "region": "Gizeh"
+      "region": "Gouvernorat de Gizeh"
     },
     "ja": {
       "name": "ギーザ",
@@ -75,12 +75,12 @@
   "photos": null,
   "most": 44200,
   "counts": {
-    "mapped": 9058,
-    "drawn": 9058,
-    "recorded": 8254,
+    "mapped": 9637,
+    "drawn": 9637,
+    "recorded": 8838,
     "floors": 79,
-    "guessed": 725,
-    "sections": 349,
+    "guessed": 720,
+    "sections": 929,
     "bridges": 1132,
     "trees": 60290,
     "mappedTrees": 290,
@@ -93,44 +93,144 @@
   "added": "2026-12-27",
   "view": {
     "at": [
-      29.9768,
-      31.1325
+      29.9762,
+      31.1317
     ],
-    "facing": 318,
-    "distance": 1150,
-    "rise": 0.3
+    "facing": 338,
+    "distance": 1500,
+    "rise": 0.34
   },
   "walk": {
     "at": [
-      29.97445,
-      31.13905
+      29.9749,
+      31.138
     ],
-    "facing": 300,
-    "rise": 0.05
+    "facing": 327,
+    "rise": -0.15
   },
   "landmarks": [
     {
       "id": "w4420397",
       "name": "Great Pyramid of Giza",
-      "wikidata": "Q37200"
+      "wikidata": "Q37200",
+      "names": {
+        "zh": "胡夫金字塔",
+        "es": "Gran pirámide de Giza",
+        "fr": "Pyramide de Khéops",
+        "ja": "ギザの大ピラミッド",
+        "de": "Cheops-Pyramide",
+        "pt": "Pirâmide de Quéops",
+        "it": "Piramide di Cheope",
+        "ko": "기자의 대피라미드",
+        "hi": "गीजा का महान पिरामिड",
+        "pl": "Piramida Cheopsa",
+        "ru": "Пирамида Хеопса",
+        "he": "הפירמידה הגדולה של גיזה",
+        "fi": "Kheopsin pyramidi",
+        "ar": "الهرم الأكبر",
+        "id": "Piramida Agung Giza",
+        "tr": "Keops Piramidi",
+        "vi": "Kim tự tháp Kheops",
+        "ne": "मिश्रको पिरामिड",
+        "th": "พีระมิดคูฟู"
+      }
     },
     {
       "id": "w540058405",
       "name": "Great Sphinx",
-      "wikidata": "Q130958"
+      "wikidata": "Q130958",
+      "names": {
+        "zh": "狮身人面像",
+        "es": "Gran Esfinge de Guiza",
+        "fr": "Sphinx de Gizeh",
+        "ja": "ギザの大スフィンクス",
+        "de": "Große Sphinx von Gizeh",
+        "pt": "Esfinge de Gizé",
+        "it": "Sfinge di Giza",
+        "ko": "기자의 대스핑크스",
+        "hi": "गीज़ा का महान स्फिंक्स",
+        "pl": "Wielki Sfinks",
+        "ru": "Большой Сфинкс",
+        "he": "הספינקס הגדול של גיזה",
+        "fi": "Gizan sfinksi",
+        "ar": "أبو الهول",
+        "id": "Sfinks Agung Giza",
+        "tr": "Büyük Gize Sfenksi",
+        "vi": "Tượng Nhân sư lớn ở Giza",
+        "th": "มหาสฟิงซ์"
+      }
     },
     {
       "id": "w4420396",
-      "name": "Pyramid of Khafre"
+      "name": "Pyramid of Khafre",
+      "names": {
+        "zh": "卡夫拉金字塔",
+        "es": "Pirámide de Kefrén",
+        "fr": "Pyramide de Khéphren",
+        "ja": "カフラー王のピラミッド",
+        "de": "Chephren-Pyramide",
+        "pt": "Pirâmide de Quéfren",
+        "it": "Piramide di Chefren",
+        "ko": "카프레의 피라미드",
+        "hi": "खाफ्रे का पिरामिड",
+        "pl": "Piramida Chefrena",
+        "ru": "Пирамида Хефрена",
+        "he": "פירמידת חעפרע",
+        "fi": "Khefrenin pyramidi",
+        "ar": "هرم خفرع",
+        "id": "Piramida Khafre",
+        "tr": "Kefren Piramidi",
+        "vi": "Kim tự tháp Khafre",
+        "th": "พีระมิดคาเฟร"
+      }
     },
     {
       "id": "r16783121",
       "name": "Grand Egyptian Museum",
-      "wikidata": "Q2583681"
+      "wikidata": "Q2583681",
+      "names": {
+        "zh": "大埃及博物馆",
+        "es": "Gran Museo Egipcio",
+        "fr": "Grand Musée égyptien",
+        "ja": "大エジプト博物館",
+        "de": "Grand Egyptian Museum",
+        "pt": "Grande Museu Egípcio",
+        "it": "Grande museo egizio",
+        "ko": "대이집트 박물관",
+        "pl": "Wielkie Muzeum Egipskie",
+        "ru": "Большой Египетский музей",
+        "he": "המוזיאון המצרי הגדול",
+        "fi": "Suuri egyptiläinen museo",
+        "ar": "المتحف المصري الكبير",
+        "id": "Museum Besar Mesir",
+        "tr": "Büyük Mısır Müzesi",
+        "vi": "Đại bảo tàng Ai Cập",
+        "th": "พิพิธภัณฑ์แกรนด์อียิปต์"
+      }
     },
     {
       "id": "r19540751",
-      "name": "Cairo University"
+      "name": "Cairo University",
+      "wikidata": "Q194445",
+      "names": {
+        "zh": "开罗大学",
+        "es": "Universidad de El Cairo",
+        "fr": "Université du Caire",
+        "ja": "カイロ大学",
+        "de": "Universität Kairo",
+        "pt": "Universidade do Cairo",
+        "it": "Università del Cairo",
+        "ko": "카이로 대학교",
+        "pl": "Uniwersytet Kairski",
+        "ru": "Каирский университет",
+        "he": "אוניברסיטת קהיר",
+        "fi": "Kairon yliopisto",
+        "ar": "جامعة القاهرة",
+        "id": "Universitas Kairo",
+        "tr": "Kahire Üniversitesi",
+        "vi": "Đại học Cairo",
+        "ne": "काहिरा विश्वविद्यालय"
+      }
     }
   ],
   "private": [

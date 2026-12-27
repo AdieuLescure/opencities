@@ -14,7 +14,9 @@ const spotOf = (m, center) => [(m.at[1] - center[1]) * 1113200 * Math.cos((cente
 export function coverOf(m, center, paved = false, low = 40) {
   const [east, north] = spotOf(m, center), c = cornersOf(m), flat = ([x, , y]) => [(x + east) / 5, (y + north) / 5], tops = [];
   for (const [, , ...f] of m.faces) for (let i = 0; i < f.length; i += 3) { const t = [c[f[i]], c[f[i + 1]], c[f[i + 2]]]; if (paved || Math.max(...t.map((q) => q[1])) > low) tops.push(t.map(flat)); }
-  return Object.assign((q) => tops.some((t) => inside(q, t)), { box: boxOf(tops.flat()) });
+  const box = boxOf(tops.flat());
+  // Most points are far away, so the box comes first: a detailed model has thousands of triangles.
+  return Object.assign((q) => q[0] >= box[0] && q[0] <= box[2] && q[1] >= box[1] && q[1] <= box[3] && tops.some((t) => inside(q, t)), { box });
 }
 
 /** A model of a bridge says how high its road is and where it ends, so the map's own road runs level across it. */
