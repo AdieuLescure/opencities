@@ -331,6 +331,7 @@ What we have learned so far about building cities, towns and national parks, and
 - **Light rail in a street is left out,** as trams are. It counts as in the street when a drawn road at least 6 m wide runs along it.
 - **A route relation lists its tracks in order.** Following that order keeps loops, such as Chicago's, and tells the two directions apart. Where a piece is missing, the shortest way without a sharp turn fills it, up to 700 m.
 - **No two trains are ever in one place.** Each train marks the points of the track it takes up, every 2 seconds of the 20 minutes that repeat, and a new one starts only where all of its marks are free. Every line gets its first train before any gets its second, and metros get two.
+- **Some maps have a railway but no line on it,** as in most of Thailand's towns and in Las Vegas. There, one train each way runs on the longest main track: a passenger train that calls at the station, or a freight train where there is no station. That they run at all is a guess. Adding the line to OpenStreetMap replaces them.
 - **A place moves at most 900 cars with 14 looks,** because each look is drawn on its own. Lines past that share a plain look.
 
 ## Time of day

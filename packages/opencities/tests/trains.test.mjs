@@ -55,6 +55,12 @@ test("trains run on the line's tracks in its color, and no two are ever in one p
     here.forEach((a, i) => here.slice(i + 1).forEach((b) => { if (a.track === b.track) assert.ok(a.front < b.front ? b.front - b.long > a.front : a.front - a.long > b.front, `two trains meet at ${t} s`); }));
   }
 });
+test("a railway without a line on the map gets a train each way, for passengers where there is a station", () => {
+  const track = [way(1, { railway: "rail" }, [[-1700, 0], [1700, 0]])], looks = (rails) => { assert.deepEqual(checkRails(rails), []); assert.equal(rails.trips.length, 2); return [...new Set(Object.values(rails.cars).map((c) => c.look))]; };
+  assert.ok(looks(lay(track)).includes("wagon"));
+  assert.ok(!looks(lay(track, [], [{ ...stop(5, 0), tags: { railway: "station" } }])).includes("wagon"));
+  assert.equal(lay([way(1, { railway: "rail", service: "yard" }, [[-1700, 0], [1700, 0]])]).trips.length, 0);
+});
 test("light rail in a street is left out, because cars drive there", () => {
   const tram = { ...rail, railway: "light_rail" };
   assert.equal(lay([way(1, tram, [[-900, 0], [900, 0]])], [], [], { roads: [[12, -2000, 0, 2000, 0]] }), null);
