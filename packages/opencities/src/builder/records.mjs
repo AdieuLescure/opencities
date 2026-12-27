@@ -33,6 +33,9 @@ export const groundStep = (center) => cityAt(center)?.step ?? null;
 /** Whether raised railways are drawn as well as raised roads. */
 export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 
+/** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
+export const palmsIn = (center) => cityAt(center)?.palms ?? null;
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 /** Whether lawns that the map draws as a relation, with gaps for roads and buildings, are read too. */
