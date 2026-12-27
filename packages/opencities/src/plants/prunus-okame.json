@@ -2,5 +2,6 @@
   "id": "prunus-okame",
   "name": "Okame cherry",
   "scientific": "Prunus 'Okame'",
-  "parent": "prunus"
+  "parent": "flowering-cherry",
+  "shape": "kanzan"
 }

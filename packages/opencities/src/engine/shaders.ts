@@ -650,6 +650,7 @@ const tree = /* glsl */ `
     if (shape < 7.5) return vec3(p.x * 0.78, 0.17 + 0.83 * up, p.z * 0.78);
     if (shape < 8.5) return vec3(p.x * 1.3, 0.6 + 0.4 * up, p.z * 1.3);
     if (shape < 9.5) return vec3(p.x * 0.85, 0.54 + 0.46 * up, p.z * 0.85);
+    if (shape > 10.5) return vec3(p.x * 1.35, 0.44 + 0.46 * up, p.z * 1.35);
     return vec3(p.x, 0.26 + 0.73 * up, p.z);
   }
   vec3 stand(vec3 p, out mat2 turn) {
@@ -680,7 +681,7 @@ export const treeVertex = /* glsl */ `
 export const treeFragment = /* glsl */ `
   ${fog}
   ${sunlight}
-  uniform float uStorm;
+  uniform float uStorm; uniform float uBloom;
   #ifdef FESTIVE
   uniform float uFestive; uniform float uTime; uniform vec3 uMiddle;
   #endif
@@ -696,6 +697,11 @@ export const treeFragment = /* glsl */ `
     float close = 1.0 - smoothstep(350.0, 1100.0, vDist), clump = noise(vPos * 1.5);
     // Leaves end raggedly, so the outline never looks like a ball.
     if (vLeaf > 0.5 && !is(3.0) && close > 0.0 && noise(vPos * 2.6 + 7.0) > 0.42 + 1.5 * abs(dot(n, eye)) + (1.0 - close)) discard;
+    // A cherry in flower. The flowers sit in small sprays with gaps between them, so the sky and the branches show through.
+    float bloom = vShape > 10.5 ? uBloom : 0.0, spray = bloom > 0.0 ? noise(vPos * 2.1 + 3.0) * 0.55 + noise(vPos * 5.3) * 0.45 : 0.0;
+    // For someone standing beside it, each spray breaks up into single flowers.
+    float foot = bloom > 0.0 ? bloom * (1.0 - smoothstep(18.0, 70.0, vDist)) : 0.0;
+    if (vLeaf > 0.5 && (spray < 0.43 * close * bloom || (foot > 0.0 && noise(vPos * 17.0) + spray * 0.5 < 0.72 * foot))) discard;
     vec3 green = mix(vec3(0.22, 0.28, 0.15), vec3(0.34, 0.37, 0.21), vSeed);
     vec3 bark = vec3(0.34, 0.29, 0.24);
     if (is(2.0)) green *= vec3(0.72, 0.84, 0.92);
@@ -707,7 +713,18 @@ export const treeFragment = /* glsl */ `
     else if (is(8.0)) green *= vec3(1.20, 1.28, 0.88);
     else if (is(9.0)) { green = mix(green, vec3(0.37, 0.42, 0.34), 0.75); bark = vec3(0.70, 0.64, 0.56); }
     else if (is(10.0)) green = mix(vec3(0.27, 0.12, 0.14), vec3(0.36, 0.16, 0.18), vSeed);
+    else if (vShape > 10.5) bark = vec3(0.20, 0.16, 0.15);
     vec3 c = vLeaf > 0.5 ? green * (1.0 + close * (clump - 0.5) * 0.75) : bark;
+    if (bloom > 0.0 && vLeaf > 0.5) {
+      // Kanzan is pink, and the others are nearly white. Buds and shade between the flowers are deeper than the petals.
+      bool pink = is(12.0); float near = 1.0 - smoothstep(60.0, 260.0, vDist);
+      vec3 petal = pink ? mix(vec3(0.95, 0.36, 0.55), vec3(0.98, 0.47, 0.64), vSeed) : mix(vec3(0.95, 0.84, 0.88), vec3(1.02, 0.95, 0.96), vSeed);
+      petal *= 1.0 + close * (clump - 0.5) * 0.3;
+      petal = mix(petal * (pink ? vec3(0.66, 0.50, 0.54) : vec3(0.78, 0.69, 0.73)), petal, smoothstep(0.40, 0.66, spray));
+      petal *= 1.0 + near * (noise(vPos * 13.0) - 0.5) * 0.5;
+      petal = mix(petal, vec3(0.50, 0.24, 0.27), near * step(pink ? 0.80 : 0.86, noise(vPos * 9.0 + 5.0)) * 0.6);
+      c = mix(c, petal, bloom);
+    }
     c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y + (clump - 0.5) * 0.6) * 0.85);
     float sun = max(dot(n, uSun) * 0.75 + 0.25, 0.0) * (1.0 - uStorm * 0.75) * reached(vPos, n);
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;

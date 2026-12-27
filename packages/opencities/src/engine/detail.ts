@@ -1,14 +1,15 @@
 import * as THREE from "three";
 import { aside } from "./aside.ts";
+import type { Blossoms } from "./data.ts";
 import type { Ground } from "./hills.ts";
 import { sceneryStream, type Scenery } from "./scenery.ts";
 import { treeVariation } from "./scenery-format.mjs";
-import { LAYERED, SLENDER, COLUMN, CONE, OPEN, OVAL, PALM, SPREADING, RED, ROUND, USUAL } from "./tree-shapes.mjs";
+import { CHERRY, KANZAN, LAYERED, SLENDER, COLUMN, CONE, OPEN, OVAL, PALM, SPREADING, RED, ROUND, USUAL } from "./tree-shapes.mjs";
 import { treeFragment, treeShadowVertex, treeVertex } from "./shaders.ts";
 export type { Scenery } from "./scenery.ts";
 
 /** Where a place's photos and trees are, and half the width of each photo in meters. Null means the place has no photos. */
-export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
+export type Extras = { /** Pines and firs instead of trees with round crowns. */ conifers?: boolean; /** The place's center, when it has a `christmas.json`. */ christmas?: [lat: number, lon: number]; /** The days its trees flower, from place.json. */ blossoms?: Blossoms; /** Traffic drives on the left. */ left?: boolean; /** Tiny photos to show first, which opencities.dev makes for each place. */ first?: boolean; base: string; photos: [near: number, mid: number, far: number] | null; /** The middle of the near and the mid photo, in meters east and north of the center. */ spots?: { near?: [east: number, north: number]; mid?: [east: number, north: number] }; /** Where people look from on a map too wide for a phone to plant all of, as east and south. Without any, that is the center. */ focus?: [east: number, south: number][]; scenery?: Scenery };
 /** How far around the center shadows also fall on other buildings, in meters. */
 const SHADED = 1750;
 /** The same for the wider map that hilly cities use. */
@@ -101,6 +102,19 @@ export function treeGeometry(fine: boolean, shape: number = ROUND) {
   } else if (fine && shape === RED) {
     trunk(0.026, 0.018, 0.34);
     crown([[0, 0.75, 0, 0.23, 0.24, 1], [0.16, 0.58, 0.07, 0.2, 0.2, 2], [-0.15, 0.6, 0.1, 0.21, 0.2, 3], [0.01, 0.56, -0.17, 0.21, 0.2, 4], [0, 0.42, 0.04, 0.21, 0.17, 5]]);
+  } else if (fine && (shape === CHERRY || shape === KANZAN)) {
+    // A short trunk, long branches that show, and thin sprays along them. A Kanzan holds its branches higher.
+    const wide = shape === CHERRY, base = wide ? 0.2 : 0.24, sprays: number[][] = [];
+    trunk(0.034, 0.022, base + 0.05);
+    for (let i = 0; i < 7; i++) {
+      const turn = i * 2.4, lean = (wide ? 0.92 : 0.6) * [1, 0.72, 1.12, 0.4][i % 4], long = 0.68 * [1, 1.02, 0.86, 1.1][i % 4];
+      add(new THREE.CylinderGeometry(0.004, 0.019, long, 3, 1, true).translate(0, long / 2, 0).rotateZ(-lean).rotateY(turn).translate(0, base, 0), 0);
+      for (const [far, side, lift, size] of [[0.98, 0, 0, 1], [0.74, 0.36, 0.035, 1], [0.68, -0.4, 0, 0.85]]) {
+        const out = Math.sin(lean) * long * far;
+        sprays.push([out * Math.cos(turn + side), base + Math.cos(lean) * long * far + lift, -out * Math.sin(turn + side), size * (wide ? 0.155 : 0.145), size * (wide ? 0.072 : 0.1), i + 9 * far, 0]);
+      }
+    }
+    crown(sprays);
   } else if (fine) {
     add(new THREE.CylinderGeometry(0.014, 0.028, 0.45, 5, 1, true).translate(0, 0.22, 0), 0);
     for (const [x, y, z, r, k] of [[0, 0.74, 0, 0.25, 1], [0.17, 0.58, 0.06, 0.21, 2], [-0.15, 0.6, 0.11, 0.21, 3], [0.02, 0.56, -0.18, 0.2, 4], [-0.08, 0.46, -0.04, 0.2, 5], [0.08, 0.47, 0.17, 0.17, 6]]) add(lump(1, k).scale(r, r * 0.92, r).translate(x, y, z), 1);

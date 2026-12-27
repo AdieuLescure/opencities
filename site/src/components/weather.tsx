@@ -1,5 +1,6 @@
 "use client";
-import type { Time } from "opencities/engine";
+import type { Blossoms as Days, Time } from "opencities/engine";
+import { inBloom } from "opencities/season";
 import type { Key } from "@/lib/language";
 import { useText } from "./text";
 import { useEffect, useRef, useState } from "react";
@@ -50,3 +51,10 @@ function Menu<T>({ label, choices, value, onChange, below }: { label: Key; choic
 
 export const Weather = ({ sky, onChange, below }: { sky: Sky; onChange: (sky: Sky) => void; below?: boolean }) => <Menu label="weather" choices={SKIES} value={sky} onChange={onChange} below={below} />;
 export const TimeOfDay = ({ time, onChange, below }: { time: Time; onChange: (time: Time) => void; below?: boolean }) => <Menu label="time" choices={TIMES} value={time} onChange={onChange} below={below} />;
+const FLOWER = `${[0, 72, 144, 216, 288].map((a) => { const at = (r: number, d: number) => `${(12 + r * Math.sin(((a + d) * Math.PI) / 180)).toFixed(1)} ${(12 - r * Math.cos(((a + d) * Math.PI) / 180)).toFixed(1)}`; return `M${at(2, 0)}C${at(6, -42)} ${at(9.5, -30)} ${at(9, 0)}C${at(9.5, 30)} ${at(6, 42)} ${at(2, 0)}`; }).join("")}M12 12v.01`;
+/** Brings out the cherry blossoms at any time of the year. Until someone presses it, they follow the calendar, which only the visitor's own device knows. */
+export function Blossoms({ days, on, onChange }: { days: Days; on: boolean | null; onChange: (on: boolean) => void }) {
+  const { t } = useText(), [today, setToday] = useState(false), now = on ?? today;
+  useEffect(() => setToday(inBloom(days)), [days]);
+  return <button onClick={() => onChange(!now)} aria-pressed={now} aria-label={t("blossoms")} title={t("blossoms")} className={`grid size-11 place-items-center ${now ? "rounded-lg bg-[#ffc2d6]! text-black" : ""}`}><Icon d={FLOWER} /></button>;
+}

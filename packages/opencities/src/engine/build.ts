@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { inBloom } from "./season.ts";
 import { type Car, clearAhead, copyTraffic, joined, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
 import { buildLight, type Time } from "./light.ts";
 import { BAY, facadeOf, pairs, rollOf } from "./facades.ts";
@@ -244,7 +245,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
-  const storm = { value: 0 }, snow = { value: 0 }, merry = { value: 0 };
+  const storm = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(inBloom(extras.blossoms)) }, merry = { value: 0 };
   /** What stands on each square, kept so that Christmas lights can be hung on it. */
   const homes: Rows[] = [];
   const tones = { value: ["#ff7a3d", "#ffc93c", "#5aa9ff", "#2fbf71"].map((c) => new THREE.Color(c)) }, helping = { value: 0 };
@@ -258,7 +259,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   sky.renderOrder = -10;
   scene.add(sky);
 
-  const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
+  const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uBloom: bloom, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
   // The stencil lets each patch of ground darken only once, however many shadows cross it.
   const makeShadow = (vertexShader: string, geometry: THREE.BufferGeometry) => {
     const shadow = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader: shadowFragment, uniforms: { ...light.uniforms, uStorm: storm, uFar, uGrown: { value: 1 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
@@ -577,7 +578,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     return { o, level };
   };
   const rain = fall(5000, true), flakes = fall(6000, false);
-  let weather: "rain" | "snow" | null = null;
+  let weather: "rain" | "snow" | null = null, flowers = bloom.value;
 
   let rules: Rules | null = null, lanes: Car[][] = [];
   /** Where each car is, for people who bump into it. */
@@ -768,6 +769,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     setWeather(w: "rain" | "snow" | null) {
       weather = w;
     },
+    /** Brings out the cherry blossoms, or puts them away. Null follows the calendar. */
+    setBloom(on: boolean | null) {
+      flowers = Number(on ?? inBloom(extras.blossoms));
+    },
     /** Moves the light and weather a step toward what was chosen. */
     settle(step: number) {
       const toward = (u: { value: number }, goal: number) => (u.value += (goal - u.value) * step);
@@ -776,6 +781,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       toward(helping, help);
       toward(storm, weather ? 1 : 0);
       toward(snow, weather === "snow" ? 1 : 0);
+      toward(bloom, flowers);
       toward(rain.level, weather === "rain" ? 0.4 : 0);
       toward(flakes.level, weather === "snow" ? 0.95 : 0);
       rain.o.visible = rain.level.value > 0.01;

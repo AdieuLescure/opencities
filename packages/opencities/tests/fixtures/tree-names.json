@@ -50,16 +50,10 @@
   "Paulownia tomentosa",
   "Pistacia chinensis",
   "Populus simonii",
-  "Prunus ''Kanzan''",
-  "Prunus 'Snow Goose'",
   "Prunus - Cherry",
   "Prunus avium",
   "Prunus serotina - black cherry",
-  "Prunus serrulata 'Green leaf' - 'Green leaf' Japanese flowering cherry",
-  "Prunus serrulata 'Kwanzan'",
-  "Prunus serrulata 'Not Green leaf' - 'Not Green leaf' Japanese flowering cherry",
   "Prunus species",
-  "Prunus yedoensis",
   "Pterocarya fraxinifolia",
   "Quercus bicolor",
   "Quercus bicolor - swamp white oak",
@@ -367,5 +361,15 @@
   "Melaleuca linariifolia",
   "Melaleuca quinquenervia",
   "Melaleuca styphelioides"
+ ],
+ "kanzan": [
+  "Prunus ''Kanzan''",
+  "Prunus serrulata 'Kwanzan'"
+ ],
+ "cherry": [
+  "Prunus 'Snow Goose'",
+  "Prunus serrulata 'Green leaf' - 'Green leaf' Japanese flowering cherry",
+  "Prunus serrulata 'Not Green leaf' - 'Not Green leaf' Japanese flowering cherry",
+  "Prunus yedoensis"
  ]
 }
