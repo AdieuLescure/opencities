@@ -14,6 +14,7 @@ import { getBytes } from "./net.mjs";
 import { MILFORD, milfordPhoto, PHOTO } from "./newzealand.mjs";
 import { nrwPaths } from "./nrw.mjs";
 import { PRAGUE_PHOTO } from "./prague.mjs";
+import { HESSEN_PHOTO } from "./hessen.mjs";
 import { HOLSTEIN_PHOTO } from "./schleswigholstein.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
 
@@ -185,6 +186,8 @@ export const PHOTOS = {
   },
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
+  // Only around Herborn. It comes before North Rhine-Westphalia, because that state's box reaches across the border.
+  hessen: HESSEN_PHOTO,
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
   nrw: {
     country: "de", area: [50.32, 5.86, 52.54, 9.47], fine: true, roads: true,

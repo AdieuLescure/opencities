@@ -1,0 +1,28 @@
+// Draws Herborn's five landmarks and puts them on the map, each at its own height on the slope.
+// Run with: node site/scripts/art/herborn.mjs places/de/herborn
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
+import { project } from "../../../packages/opencities/src/builder/geo.mjs";
+import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
+
+const folder = process.argv[2] ?? "places/de/herborn", here = (f) => fileURLToPath(new URL(f, import.meta.url)), json = (f) => JSON.parse(readFileSync(f, "utf8")), data = json(here("herborn.json")), out = mkdtempSync(join(tmpdir(), "herborn-"));
+const p = project(json(join(folder, "place.json")).center), ground = groundFrom(json(join(folder, "scene.json")).hills);
+const SOURCE = "https://hvbg.hessen.de/geoinformation/open-data";
+const LIST = [
+  { key: "schloss", script: "castle", name: "Herborn Castle", building: "w145793361", replaces: ["w145793872", "w145793319"], notes: "Walls, roofs and heights are measured. Windows, dormers and the slate and stone of each wall are drawn by eye from two photos, and so is the tower with four pinnacles, which the survey leaves out. The west wing's windows are estimated." },
+  { key: "rathaus", script: "town-hall", name: "Herborn Town Hall", building: "w1197733826", notes: "Walls, roofs and heights are measured. The block on the market square is drawn by eye from a photo. Its coats of arms are only colors, and the windows of the long wings are estimated." },
+  { key: "kirche", script: "church", name: "Herborn Town Church", building: "w145582141", notes: "Walls, roofs and heights are measured. Windows, buttresses, dormers and the clock stage are drawn by eye from two photos. The south windows behind the trees are estimated." },
+  { key: "hoheschule", script: "high-school", name: "Hohe Schule", building: "w145465801", notes: "Walls, roofs and heights are measured. The yard side is drawn by eye from a photo, and the windows of the street sides are estimated." },
+  { key: "leonhardsturm", script: "tower", name: "Leonhardsturm", building: "w1005279367", notes: "Outline and heights are measured. The arch, its timber framing and the ivy are drawn by eye from a photo. The foot of the arch, behind a tree there, and the two sides it doesn't show are estimated." },
+];
+for (const { key, script, ...o } of LIST) {
+  const file = join(out, `${script}.glb`), { at, ground: spots } = data[key], [x, y] = p.to({ lat: at[0], lon: at[1] }), up = (e, n) => ground([x + e * 2, y + n * 2]);
+  // The map's own ground may lie a little higher or lower than the survey's, so the spots around the building decide.
+  const off = spots.map(([e, n, h]) => up(e, n) - h).sort((a, b) => a - b), lift = (off[3] + off[4]) / 2 - up(0, 0);
+  execFileSync(process.execPath, [here(`herborn-${script}.mjs`), file, String(lift)], { stdio: "inherit" });
+  await addLandmark(folder, file, { ...o, by: "dnsm", at, source: SOURCE, license: "ODbL-1.0", credit: "Hesse's survey office (HVBG)" }, console.log);
+}

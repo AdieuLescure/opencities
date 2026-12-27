@@ -111,7 +111,7 @@ export function heightsFrom(outlines) {
 /** Looks up the measured roof of a building, where the survey has one of about the same size and height in the same spot. A roof over part of a building says nothing about the rest. */
 export function roofsFrom(outlines) {
   const CELL = 0.0005, grid = new Map(), key = ([x, y]) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
-  for (const o of outlines) if (o.roof) { const q = { ...o, size: sizeOf(o.ring) }, k = key(middle(o.ring)); (grid.get(k) ?? grid.set(k, []).get(k)).push(q); }
+  for (const o of outlines) if (typeof o.roof === "string") { const q = { ...o, size: sizeOf(o.ring) }, k = key(middle(o.ring)); (grid.get(k) ?? grid.set(k, []).get(k)).push(q); }
   return (line, m) => {
     const c = middle(line), size = sizeOf(line);
     for (const dx of [0, -CELL, CELL]) for (const dy of [0, -CELL, CELL]) for (const q of grid.get(key([c[0] + dx, c[1] + dy])) ?? []) if (Math.abs(q.m - m) < 0.5 && size > q.size * 0.7 && size < q.size * 1.4 && inside(middle(q.ring), line)) return q;
