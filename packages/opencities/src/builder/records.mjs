@@ -8,6 +8,9 @@ import { boxOf, inside, METERS, middle } from "./geo.mjs";
 export const CITIES = (await Promise.all(readdirSync(new URL("./cities/", import.meta.url)).filter((f) => f.endsWith(".mjs")).sort().map((f) => import(new URL(`./cities/${f}`, import.meta.url))))).map((m) => m.default);
 const cityAt = ([lat, lon]) => CITIES.find(({ box: [s, w, n, e] }) => lat > s && lat < n && lon > w && lon < e);
 
+/** Whether the city's list holds far more trees than a map can draw, so a share of them is picked that stands evenly. */
+export const spreadsTrees = (center) => Boolean(cityAt(center)?.trees?.spread);
+
 /** The city's own list of trees inside a box, or null if it doesn't publish one we know of. One that is `whole` has every tree, so none are added in woods and parks. One that is `measured` holds every treetop in the built-up land, so typical trees only fill the woods beyond it. */
 export async function cityTrees(center, box, say) {
   const trees = cityAt(center)?.trees;
@@ -29,13 +32,20 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
+/** Stadiums with a roof that the map doesn't mention, by map id. */
+export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
+
 /** Whether small houses are joined into blocks as soon as there are more buildings than can be drawn, for a city where mappers drew every house of each terrace. Leaving the smallest out would empty those streets. */
 export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
+
 /** How many mapped trees are drawn, where that is more than usual. */
 export const mostTreesIn = (center) => cityAt(center)?.mostTrees;
 
-/** Whether the city's list holds far more trees than a map can draw, so a share of them is picked that stands evenly. */
-export const spreadsTrees = (center) => Boolean(cityAt(center)?.trees?.spread);
+/** Whether a city's list of trees holds every tree there is, so none are made up for its parks and woods. */
+export const everyTreeIn = (center) => Boolean(cityAt(center)?.trees?.every);
+
+/** A city's own building stone: the usual colors for stone walls, and what to draw instead. Contributed buildings keep the colors that they give. */
+export const stonesIn = (center) => cityAt(center)?.stones ?? null;
 
 /** A canopy survey estimates crowns rather than locating individual trunks. */
 export const treePlacementIn = (center) => cityAt(center)?.trees?.place;
