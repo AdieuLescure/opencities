@@ -240,7 +240,7 @@
 "w142413097":{"name":"The Performance Adademy","height":17.4,"use":"college"},
 "w142413099":{"name":"Avis","height":3.2,"use":"car_rental","website":"https://www.avis.co.uk/CarHire/Europe/United-Kingdom/England/Newcastle/Newcastle-Near-Railway-Station"},
 "w143645129":{"name":"The Banqueting Hall"},
-"w145315452":{"name":"All Saints Presbyterian Church","use":"church","wikidata":"Q4729333"},
+"w145315452":{"name":"All Saints' Church","use":"church","wikidata":"Q4729333"},
 "w145315455":{"name":"Urban Study Tyne Bridge","height":5.3,"use":"apartments","website":"https://www.crm-students.com/newcastle/urban-study-tyne-bridge"},
 "w145315457":{"name":"Labour Party Northern Regional Office","use":"political_party"},
 "w145315459":{"name":"Lort House","height":43,"use":"apartments"},
@@ -2327,5 +2327,6 @@
 "w560206588":{"name":"Gateshead Millennium Bridge"},
 "w694651296":{"name":"Grey's Monument"},
 "w28872801":{"name":"Newcastle Central Station"},
-"w23381655":{"name":"St James' Park"}
+"w23381655":{"name":"St James' Park"},
+"w922533965":{"name":"Angel of the North"}
 }

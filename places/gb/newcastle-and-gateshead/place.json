@@ -5,80 +5,80 @@
   "country": "United Kingdom",
   "names": {
     "zh": {
-      "name": "泰恩河畔纽卡斯尔",
+      "name": "纽卡斯尔和盖茨黑德",
       "region": "英格兰"
     },
     "es": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle y Gateshead",
       "region": "Inglaterra"
     },
     "fr": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle et Gateshead",
       "region": "Angleterre"
     },
     "ja": {
-      "name": "ニューカッスル・アポン・タイン",
+      "name": "ニューカッスルとゲーツヘッド",
       "region": "イングランド"
     },
     "de": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle und Gateshead",
       "region": "England"
     },
     "pt": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle e Gateshead",
       "region": "Inglaterra"
     },
     "it": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle e Gateshead",
       "region": "Inghilterra"
     },
     "ko": {
-      "name": "뉴캐슬어폰타인",
+      "name": "뉴캐슬과 게이츠헤드",
       "region": "잉글랜드"
     },
     "hi": {
-      "name": "Newcastle upon Tyne",
-      "region": "England"
+      "name": "न्यूकैसल और गेट्सहेड",
+      "region": "इंग्लैंड"
     },
     "pl": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle i Gateshead",
       "region": "Anglia"
     },
     "ru": {
-      "name": "Ньюкасл-апон-Тайн",
+      "name": "Ньюкасл и Гейтсхед",
       "region": "Англия"
     },
     "he": {
-      "name": "ניוקאסל",
+      "name": "ניוקאסל וגייטסהד",
       "region": "אנגליה"
     },
     "fi": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle ja Gateshead",
       "region": "Englanti"
     },
     "ar": {
-      "name": "نيوكاسل أبون تاين",
+      "name": "نيوكاسل وغيتسهيد",
       "region": "إنجلترا"
     },
     "id": {
-      "name": "Newcastle upon Tyne",
-      "region": "England"
+      "name": "Newcastle dan Gateshead",
+      "region": "Inggris"
     },
     "tr": {
-      "name": "Newcastle upon Tyne",
+      "name": "Newcastle ve Gateshead",
       "region": "İngiltere"
     },
     "vi": {
-      "name": "Newcastle trên sông Tyne",
+      "name": "Newcastle và Gateshead",
       "region": "Anh"
     },
     "ne": {
-      "name": "Newcastle upon Tyne",
-      "region": "England"
+      "name": "न्युकासल र गेट्सहेड",
+      "region": "इङ्गल्याण्ड"
     },
     "th": {
-      "name": "นิวคาสเซิลอะพอนไทน์",
-      "region": "England"
+      "name": "นิวคาสเซิลและเกตส์เฮด",
+      "region": "อังกฤษ"
     }
   },
   "kind": "city",
@@ -89,7 +89,7 @@
   "reach": 5500,
   "population": 320605,
   "populationSource": "https://www.openstreetmap.org/relation/142282",
-  "qualifies": "Newcastle and Gateshead has about 320,605 people.",
+  "qualifies": "Newcastle upon Tyne has about 320,605 people, and Gateshead is across the river.",
   "osm": "relation/142282",
   "wikidata": "Q1425428",
   "style": "tyneside",
@@ -140,6 +140,117 @@
       "url": "https://environment.data.gov.uk/survey",
       "notice": "© Environment Agency copyright and/or database right 2022. All rights reserved.",
       "used": "Positions and heights of trees"
+    }
+  ],
+  "view": {
+    "at": [
+      54.9681,
+      -1.606
+    ],
+    "facing": 245,
+    "distance": 900,
+    "rise": 0.3
+  },
+  "landmarks": [
+    {
+      "id": "w444370393",
+      "name": "Tyne Bridge",
+      "wikidata": "Q2465864",
+      "names": {
+        "zh": "泰恩橋",
+        "es": "Puente del Tyne",
+        "fr": "Tyne Bridge",
+        "ja": "タイン・ブリッジ",
+        "de": "Tyne Bridge",
+        "it": "Tyne Bridge",
+        "ko": "타인 브리지",
+        "pl": "Tyne Bridge",
+        "he": "גשר הטיין",
+        "fi": "Tyne Bridge",
+        "ar": "جسر تاين",
+        "th": "สะพานไทน์"
+      }
+    },
+    {
+      "id": "w922533965",
+      "name": "Angel of the North",
+      "wikidata": "Q1325290",
+      "names": {
+        "zh": "北方天使",
+        "es": "Ángel del Norte",
+        "fr": "Ange du Nord",
+        "ja": "エンジェル・オブ・ザ・ノース",
+        "de": "Engel des Nordens",
+        "it": "Angelo del nord",
+        "ko": "에인절 오브 더 노스",
+        "hi": "एंजेल ऑफ़ द नॉर्थ",
+        "pl": "Angel of the North",
+        "ru": "Ангел Севера",
+        "he": "מלאך הצפון",
+        "fi": "Pohjoisen enkeli",
+        "ar": "ملاك الشمال",
+        "tr": "Kuzeyin Meleği",
+        "th": "เทวดาแห่งภาคเหนือ"
+      }
+    },
+    {
+      "id": "w23381655",
+      "name": "St James' Park",
+      "wikidata": "Q191774",
+      "names": {
+        "zh": "圣詹姆斯公园球场",
+        "es": "St James’ Park",
+        "fr": "St James’ Park",
+        "ja": "セント・ジェームズ・パーク",
+        "de": "St James' Park",
+        "pt": "St. James' Park",
+        "it": "St James’ Park",
+        "ko": "세인트 제임스 파크",
+        "pl": "St James' Park",
+        "ru": "Сент-Джеймс Парк",
+        "he": "סנט ג'יימס פארק",
+        "fi": "St James’ Park",
+        "ar": "سانت جيمس بارك",
+        "id": "St James' Park",
+        "tr": "St James' Park",
+        "vi": "Sân vận động St James' Park",
+        "th": "เซนต์เจมส์พาร์ก"
+      }
+    },
+    {
+      "id": "w560206588",
+      "name": "Gateshead Millennium Bridge",
+      "wikidata": "Q1930127",
+      "names": {
+        "zh": "盖茨黑德千禧桥",
+        "es": "Puente del Milenio",
+        "fr": "Gateshead Millennium Bridge",
+        "ja": "ゲーツヘッド･ミレニアム･ブリッジ",
+        "de": "Gateshead Millennium Bridge",
+        "it": "Gateshead Millennium Bridge",
+        "ko": "게이츠헤드 밀레니엄 브리지",
+        "pl": "Gateshead Millennium Bridge",
+        "ru": "Мост Миллениум",
+        "he": "גשר המילניום גייטסהד",
+        "ar": "جسر غيتسهيد ميلينيوم",
+        "tr": "Gateshead Milenyum Köprüsü"
+      }
+    },
+    {
+      "id": "w91964590",
+      "name": "Newcastle Castle",
+      "wikidata": "Q7721569",
+      "names": {
+        "zh": "紐卡斯爾城",
+        "es": "Castillo de Newcastle",
+        "fr": "Château de Newcastle upon Tyne",
+        "de": "Newcastle Castle",
+        "pt": "O Castelo",
+        "ko": "뉴캐슬성",
+        "ru": "Замок Ньюкасл",
+        "he": "טירת ניוקאסל",
+        "tr": "Newcastle upon Tyne Kalesi"
+      }
     }
   ]
 }
