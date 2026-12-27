@@ -134,102 +134,11 @@
     "facing": 149
   },
   "landmarks": [
-    {
-      "id": "w212496461",
-      "name": "St. Stephen's Cathedral",
-      "names": {
-        "zh": "斯德望主教座堂",
-        "es": "Catedral de San Esteban",
-        "fr": "Cathédrale Saint-Étienne de Vienne",
-        "ja": "シュテファン大聖堂",
-        "de": "Stephansdom",
-        "pt": "Catedral de Santo Estêvão",
-        "it": "Cattedrale metropolitana di Santo Stefano",
-        "ko": "슈테판 대성당",
-        "pl": "Katedra św. Szczepana w Wiedniu",
-        "ru": "Собор Святого Стефана в Вене",
-        "he": "קתדרלת סטפנוס הקדוש",
-        "fi": "Stephansdom",
-        "ar": "كاتدرائية القديس إسطيفانوس",
-        "id": "Katedral St. Stephan",
-        "tr": "Aziz Stephan Katedrali",
-        "vi": "Nhà thờ St. Stephen",
-        "th": "ชเต็ฟฟันส์โดม"
-      }
-    },
-    {
-      "id": "w8756754",
-      "name": "Schönbrunn Palace",
-      "names": {
-        "zh": "美泉宫",
-        "es": "Palacio de Schönbrunn",
-        "fr": "Château de Schönbrunn",
-        "ja": "シェーンブルン宮殿",
-        "de": "Schloss Schönbrunn",
-        "pt": "Palácio de Schönbrunn",
-        "it": "Castello di Schönbrunn",
-        "ko": "쇤브룬궁",
-        "hi": "शनब्रन महल",
-        "pl": "Pałac Schönbrunn",
-        "ru": "Шёнбрунн",
-        "he": "ארמון שנברון",
-        "fi": "Schönbrunnin linna",
-        "ar": "قصر شونبرون",
-        "id": "Istana Schönbrunn",
-        "tr": "Schönbrunn Sarayı",
-        "vi": "Dinh Schönbrunn",
-        "th": "พระราชวังเชินบรุน"
-      }
-    },
-    {
-      "id": "w97979331",
-      "name": "Giant Ferris Wheel",
-      "wikidata": "Q697578",
-      "names": {
-        "zh": "维也纳摩天轮",
-        "es": "Noria de Viena",
-        "fr": "Grande Roue de Vienne",
-        "ja": "大観覧車",
-        "de": "Wiener Riesenrad",
-        "it": "Riesenrad",
-        "ko": "빈 대관람차",
-        "pl": "Wiener Riesenrad",
-        "he": "וינר ריזנראד",
-        "id": "Riesenrad"
-      }
-    },
-    {
-      "id": "w8097149",
-      "name": "Karlskirche",
-      "names": {
-        "zh": "查理教堂",
-        "es": "Iglesia de San Carlos Borromeo",
-        "fr": "Église Saint-Charles-Borromée",
-        "ja": "カールス教会",
-        "de": "Wiener Karlskirche",
-        "pt": "Igreja de São Carlos Borromeu",
-        "it": "Chiesa di San Carlo Borromeo",
-        "ko": "카를 성당",
-        "hi": "कार्लस्किर्खे",
-        "pl": "Kościół św. Karola Boromeusza w Wiedniu",
-        "ru": "Карлскирхе",
-        "he": "קארלסקירכה",
-        "fi": "Karlskirche",
-        "ar": "كنيسة كارل في فيينا",
-        "id": "Karlskirche",
-        "tr": "Karl Kilisesi",
-        "vi": "Karlskirche"
-      }
-    },
-    {
-      "id": "w5887599",
-      "name": "Upper Belvedere",
-      "names": {
-        "de": "Oberes Belvedere",
-        "ru": "Верхний Бельведер",
-        "tr": "Yukarı Belvedere Sarayı"
-      }
-    }
+    {"id":"w212496461","name":"St. Stephen's Cathedral","names":{"zh":"斯德望主教座堂","es":"Catedral de San Esteban","fr":"Cathédrale Saint-Étienne de Vienne","ja":"シュテファン大聖堂","de":"Stephansdom","pt":"Catedral de Santo Estêvão","it":"Cattedrale metropolitana di Santo Stefano","ko":"슈테판 대성당","pl":"Katedra św. Szczepana w Wiedniu","ru":"Собор Святого Стефана в Вене","he":"קתדרלת סטפנוס הקדוש","fi":"Stephansdom","ar":"كاتدرائية القديس إسطيفانوس","id":"Katedral St. Stephan","tr":"Aziz Stephan Katedrali","vi":"Nhà thờ St. Stephen","th":"ชเต็ฟฟันส์โดม"}},
+    {"id":"w8756754","name":"Schönbrunn Palace","names":{"zh":"美泉宫","es":"Palacio de Schönbrunn","fr":"Château de Schönbrunn","ja":"シェーンブルン宮殿","de":"Schloss Schönbrunn","pt":"Palácio de Schönbrunn","it":"Castello di Schönbrunn","ko":"쇤브룬궁","hi":"शनब्रन महल","pl":"Pałac Schönbrunn","ru":"Шёнбрунн","he":"ארמון שנברון","fi":"Schönbrunnin linna","ar":"قصر شونبرون","id":"Istana Schönbrunn","tr":"Schönbrunn Sarayı","vi":"Dinh Schönbrunn","th":"พระราชวังเชินบรุน"}},
+    {"id":"w97979331","name":"Giant Ferris Wheel","wikidata":"Q697578","names":{"zh":"维也纳摩天轮","es":"Noria de Viena","fr":"Grande Roue de Vienne","ja":"大観覧車","de":"Wiener Riesenrad","it":"Riesenrad","ko":"빈 대관람차","pl":"Wiener Riesenrad","he":"וינר ריזנראד","id":"Riesenrad"}},
+    {"id":"w8097149","name":"Karlskirche","names":{"zh":"查理教堂","es":"Iglesia de San Carlos Borromeo","fr":"Église Saint-Charles-Borromée","ja":"カールス教会","de":"Wiener Karlskirche","pt":"Igreja de São Carlos Borromeu","it":"Chiesa di San Carlo Borromeo","ko":"카를 성당","hi":"कार्लस्किर्खे","pl":"Kościół św. Karola Boromeusza w Wiedniu","ru":"Карлскирхе","he":"קארלסקירכה","fi":"Karlskirche","ar":"كنيسة كارل في فيينا","id":"Karlskirche","tr":"Karl Kilisesi","vi":"Karlskirche"}},
+    {"id":"w5887599","name":"Upper Belvedere","names":{"de":"Oberes Belvedere","ru":"Верхний Бельведер","tr":"Yukarı Belvedere Sarayı"}}
   ],
   "sources": [
     {
