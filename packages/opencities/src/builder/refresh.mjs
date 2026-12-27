@@ -2,6 +2,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { groundFrom, knownBridges } from "./bridges.mjs";
+import { copenhagenWays, crossings, platforms } from "./copenhagen-streets.mjs";
 import { readExtract } from "./extract.mjs";
 import { boxOf, inside, project, simplify } from "./geo.mjs";
 import { heightsAlong, heldBy, isOpen, roadsOver } from "./models.mjs";
@@ -9,11 +10,12 @@ import { overpass, RECENT } from "./net.mjs";
 import { layOut, levels, RAILS, railsIn, ROADS } from "./roads.mjs";
 import { BEACHES, sandIn } from "./sand.mjs";
 import { clipLine } from "./shapes.mjs";
+import { asAccess } from "./ways.mjs";
 
 const pairs = (f) => Array.from({ length: f.length / 2 }, (_, i) => [f[i * 2], f[i * 2 + 1]]);
 
 /** Reads roads from a downloaded map file instead of asking the free service. */
-export const roadsIn = (file) => async (query, filter, box) => readExtract(file, [[filter]], box)[0];
+export const roadsIn = (file) => async (query, filter, box) => readExtract(file, [[filter].flat()], box)[0];
 
 /** Reads beaches from a downloaded map file instead of asking the free service. */
 export const beachesIn = (file) => async (query, filters, box) => readExtract(file, [filters], box)[0];
@@ -36,20 +38,30 @@ export async function refreshRoads(folder, say = () => {}, read = (q) => overpas
   const kept = (kind) => { const from = join(folder, kind); return existsSync(from) ? readdirSync(from).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(from, f), "utf8"))) : []; };
   const written = [...kept("bridges"), ...roadsOver(kept("models"))];
   const known = knownBridges(written, p);
-  const ask = (filter) => read(`[out:json][timeout:180][maxsize:1000000000];${filter}(${box.map((n) => n.toFixed(5)).join(",")});out body geom;`, filter, box);
-  const filter = `way["highway"~"^(${Object.keys(ROADS).join("|")})$"]`, box = [a.lat, a.lon, b.lat, b.lon];
-  const ways = (await ask(filter)).filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
+  const ask = (filter) => read(`[out:json][timeout:180][maxsize:1000000000];(${[filter].flat().map((f) => `${f}(${box.map((n) => n.toFixed(5)).join(",")});`).join("")});out body geom;`, filter, box);
+  const filter = `way["highway"~"^(${Object.keys(ROADS).filter((k) => k !== "access").join("|")})$"]`, box = [a.lat, a.lon, b.lat, b.lon];
   // Read here, because the list of cities itself needs this file.
-  const { raisesRails } = await import("./records.mjs");
+  const { drawsPaths, raisesRails } = await import("./records.mjs");
+  const paths = drawsPaths(place.center), found = await ask(paths ? [filter, ...crossings] : filter);
+  // The longer private roads of a place that asks for them, such as those of a port or a hospital.
+  const streets = paths ? copenhagenWays(found) : found, access = place.access ? asAccess(await ask('way["highway"="service"][!"service"][!"tunnel"]'), streets) : [];
+  const ways = [...streets, ...access].filter((w) => isOpen(w, known, p) && w.tags.area !== "yes");
   if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
   // Heights from a scan are better than worked out ones.
   const old = scene.decks ?? [], seen = /scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined;
-  const { roads, decks, banks, posts, counts } = roadsOf(ways, scene, p, { known, seen, along: heightsAlong(kept("models"), p), held: heldBy(kept("models"), p) }), thin = old.map((d, i) => [d, scene.deckColors?.[i] ?? ""]).filter(([d]) => d[0] < 2);
+  const { roads, decks, banks, posts, deckPaths, oneWay, counts } = roadsOf(ways, scene, p, { known, seen, along: heightsAlong(kept("models"), p), held: heldBy(kept("models"), p) }), thin = old.map((d, i) => [d, scene.deckColors?.[i] ?? ""]).filter(([d]) => d[0] < 2);
+  if (paths) platforms(decks, deckPaths, kept("models"));
   // Some places leave the color of a bridge with cables to the viewer, which knows it. An empty color here would paint over that.
   const plain = !scene.deckColors && thin.length > 0;
-  Object.assign(scene, { roads, decks: [...decks, ...thin.map(([d]) => d)], deckColors: plain ? undefined : [...decks.map(() => ""), ...thin.map(([, c]) => c)], banks, posts });
+  Object.assign(scene, { roads, decks: [...decks, ...thin.map(([d]) => d)], deckColors: plain ? undefined : [...decks.map(() => ""), ...thin.map(([, c]) => c)], banks, posts, deckPaths, oneWay });
   writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
-  say(`Roads of ${folder}: ${counts.cleared} of ${counts.crossings} overpasses clear the road beneath, with ${decks.length} raised roads and ${posts.length} supports.`);
+  if (paths && place.counts && place.counts.bridges !== decks.length) {
+    place.counts.bridges = decks.length;
+    const { withLandmarks } = await import("./tour.mjs");
+    const text = JSON.stringify(place, null, 2) + "\n";
+    writeFileSync(join(folder, "place.json"), place.landmarks ? withLandmarks(text, place.landmarks) : text);
+  }
+  say(`Roads of ${folder}: ${counts.cleared} of ${counts.crossings} overpasses clear the road beneath, with ${decks.length} raised roads and ${posts.length} supports. ${oneWay.roads.length + oneWay.decks.length} main roads are one-way.`);
 }
 
 /** A scene's roads from the map's ways. */

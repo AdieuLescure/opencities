@@ -29,8 +29,23 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
+/** Stadiums with a roof that the map doesn't mention, by map id. */
+export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
+
+/** Whether small houses are joined into blocks as soon as there are more buildings than can be drawn, for a city where mappers drew every house of each terrace. Leaving the smallest out would empty those streets. */
+export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
+
 /** How many mapped trees are drawn, where that is more than usual. */
 export const mostTreesIn = (center) => cityAt(center)?.mostTrees;
+
+/** Whether a city's list of trees holds every tree there is, so none are made up for its parks and woods. */
+export const everyTreeIn = (center) => Boolean(cityAt(center)?.trees?.every);
+
+/** A city's own building stone: the usual colors for stone walls, and what to draw instead. Contributed buildings keep the colors that they give. */
+export const stonesIn = (center) => cityAt(center)?.stones ?? null;
+
+/** A canopy survey estimates crowns rather than locating individual trunks. */
+export const treePlacementIn = (center) => cityAt(center)?.trees?.place;
 
 /** The satellite picture that shows how green a city without open aerial photos is, or undefined. */
 export const greeneryIn = (center) => cityAt(center)?.greenery;
@@ -59,6 +74,10 @@ export const groundCredit = (center) => cityAt(center)?.groundSource ?? null;
 export const wholeGround = (center) => Boolean(cityAt(center)?.whole);
 /** Whether wide rivers and lakes must be leveled although the bare ground is known, because its survey took ships for land. */
 export const needsCalm = (center) => Boolean(cityAt(center)?.calm);
+/** Whether a city's low ground is one even level, which is then drawn as sharply as a flat map. */
+export const isLevel = (center) => Boolean(cityAt(center)?.level);
+/** Whether streets for walking and cycling, and the bridges that carry them, are drawn. */
+export const drawsPaths = (center) => Boolean(cityAt(center)?.paths);
 /** Whether a coastal plain should stay flat so streets stay sharp instead of blurring across a wide terrain grid. */
 export const isFlat = (center) => Boolean(cityAt(center)?.flat);
 /** Whether tall buildings must be taken out of the world's ground heights here. A number is how tall they must be, in meters, for a city with ordinary houses on a real slope. */
@@ -89,6 +108,17 @@ export function heightsFrom(outlines) {
   };
 }
 
+/** Looks up the measured roof of a building, where the survey has one of about the same size and height in the same spot. A roof over part of a building says nothing about the rest. */
+export function roofsFrom(outlines) {
+  const CELL = 0.0005, grid = new Map(), key = ([x, y]) => Math.floor(x / CELL) * 1e6 + Math.floor(y / CELL);
+  for (const o of outlines) if (o.roof) { const q = { ...o, size: sizeOf(o.ring) }, k = key(middle(o.ring)); (grid.get(k) ?? grid.set(k, []).get(k)).push(q); }
+  return (line, m) => {
+    const c = middle(line), size = sizeOf(line);
+    for (const dx of [0, -CELL, CELL]) for (const dy of [0, -CELL, CELL]) for (const q of grid.get(key([c[0] + dx, c[1] + dy])) ?? []) if (Math.abs(q.m - m) < 0.5 && size > q.size * 0.7 && size < q.size * 1.4 && inside(middle(q.ring), line)) return q;
+    return null;
+  };
+}
+
 /** Cities often record a mall and the tower beside it as one building. A wide building with few floors can't be that tall, so its floors are the better guide. */
 export function towers(tags, line, m) {
   const floors = parseFloat(tags?.["building:levels"]), wide = sizeOf(line) / 2 * METERS ** 2 * Math.cos((line[0][1] * Math.PI) / 180);
@@ -96,7 +126,7 @@ export function towers(tags, line, m) {
 }
 
 /** Adds the city's height to buildings without one. Returns the city's credit line, or null if nothing was added. */
-export async function addRecords(buildings, center, box, country, say, drawn = []) {
+export async function addRecords(buildings, center, box, country, say, drawn = [], ground = []) {
   if (country === "fr") return addFrance(buildings, center, box);
   const city = cityAt(center);
   if (!city) return null;
@@ -105,6 +135,7 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
   if (city.roofs) { const got = await city.roofs(buildings, box, { center, drawn, say }); if (!got) return null; return { ...(typeof got === "number" ? { added: got } : got), source: city.source }; }
   if (city.outlines) {
     const pieces = await city.outlines(box, say), heightAt = heightsFrom(pieces.filter((q) => q.m)), differ = [];
+    const roofAt = roofsFrom(pieces);
     let added = 0;
     for (const b of buildings) {
       const line = lineOf(b), m = line.length > 3 ? heightAt(line) : null; let said = parseFloat(b.tags?.height);
@@ -113,9 +144,9 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
       if (city.floors) { if (!(said > 0) && !(parseFloat(b.tags?.["building:levels"]) > 0)) { b.tags["building:levels"] = String(Math.round(m / city.floors)); added++; } continue; }
       // A height that can't be right makes way for the city's, or for the floors where those are the better guide.
       if (said > 0 && city.wrong?.(b.tags, said, m)) { delete b.tags.height; said = NaN; }
-      if (!(said > 0)) { if (city.doubt?.(b.tags, m)) continue; if (city.roof) { b.official = city.roof(b.tags, line, m); added++; continue; } b.tags.height = m.toFixed(1); if (city.middle) b.middle = true; added++; } else if (Math.abs(said - m) > Math.max(15, m * 0.3)) differ.push([Math.abs(said - m), `${b.type[0]}${b.id} ${b.tags["name:en"] ?? b.tags.name ?? ""} (map ${said} m, city ${m} m)`]);
+      if (!(said > 0)) { if (city.doubt?.(b.tags, m)) continue; if (city.roof) { b.official = city.roof(b.tags, line, m); added++; continue; } b.tags.height = m.toFixed(1); if (city.middle) b.middle = true; added++; const top = b.tags["roof:shape"] ? null : roofAt(line, m); if (top) { b.tags["roof:shape"] = top.roof; b.tags["roof:height"] ??= String(top.rise); if (top.colour && !b.tags["roof:material"]) b.tags["roof:colour"] ??= top.colour; } } else if (Math.abs(said - m) > Math.max(15, m * 0.3)) differ.push([Math.abs(said - m), `${b.type[0]}${b.id} ${b.tags["name:en"] ?? b.tags.name ?? ""} (map ${said} m, city ${m} m)`]);
     }
-    const extra = { sections: city.sections?.(pieces, buildings, drawn) ?? [], houses: city.houses?.(pieces, buildings.filter((b) => !isUndrawn(b.tags)).map(lineOf).filter((l) => l.length > 3)) ?? [] };
+    const extra = { sections: city.sections?.(pieces, buildings, drawn) ?? [], houses: city.houses?.(pieces, buildings.filter((b) => !isUndrawn(b.tags)).map(lineOf).filter((l) => l.length > 3), { center, ground }) ?? [] };
     return added || extra.houses.length ? { added, source: city.source, ...extra, differ: differ.sort((a, b) => b[0] - a[0]).map(([, d]) => d) } : null;
   }
   if (!city.read) return null;
