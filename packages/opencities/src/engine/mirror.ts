@@ -65,7 +65,7 @@ export const mirror = /* glsl */ `
 `;
 
 /** What draws the roofs from straight above, for the windows to look up what stands across the street. */
-export function fromTheSky(blocks: THREE.BufferGeometry[], reach: number) {
+export function fromTheSky(blocks: THREE.BufferGeometry[], reach: number, ink: THREE.Material) {
   let high = 0;
   for (const g of blocks) { if (!g.boundingBox) g.computeBoundingBox(); high = Math.max(high, g.boundingBox!.max.y); }
   high += 10;
@@ -74,7 +74,7 @@ export function fromTheSky(blocks: THREE.BufferGeometry[], reach: number) {
   camera.up.set(0, 0, -1);
   camera.lookAt(0, high - 1, 0);
   camera.updateMatrixWorld();
-  const plain = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), only = new THREE.Scene();
-  for (const g of blocks) { const m = new THREE.Mesh(g, plain); m.frustumCulled = false; only.add(m); }
-  return { camera, only, square: new THREE.Vector4(0, 0, reach, high), done: () => plain.dispose() };
+  const only = new THREE.Scene();
+  for (const g of blocks) { const m = new THREE.Mesh(g, ink); m.frustumCulled = false; only.add(m); }
+  return { camera, only, square: new THREE.Vector4(0, 0, reach, high) };
 }

@@ -343,12 +343,11 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     if (small || (now.length === drawn.length && now.every((g, i) => g === drawn[i]))) return;
     drawn = now;
     if (!over) { over = new THREE.WebGLRenderTarget(2048, 2048, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(2048, 2048, THREE.UnsignedShortType) }); owned.push(over); }
-    const { camera, only, square, done } = fromTheSky(now, MIRRORED), before = renderer.getRenderTarget();
+    const { camera, only, square } = fromTheSky(now, MIRRORED, plain), before = renderer.getRenderTarget();
     renderer.setRenderTarget(over);
     renderer.clear();
     aside(renderer, () => renderer.render(only, camera));
     renderer.setRenderTarget(before);
-    done();
     uniforms.uTops.value = over.depthTexture;
     uniforms.uTopsAt.value.copy(square);
   };
