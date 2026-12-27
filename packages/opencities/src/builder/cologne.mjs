@@ -1,9 +1,10 @@
 // Cologne's own open data: the city's aerial photos without leaning buildings, and its list of trees (Stadt Köln).
-import { shapeOf } from "../engine/tree-shapes.mjs";
 import { boxOf, fromMercator } from "./geo.mjs";
+import { wallsOnly } from "./eubucco.mjs";
 import { formOf } from "./lazio.mjs";
 import { getJson } from "./net.mjs";
-import { toGrid, wallsOnly } from "./nrw.mjs";
+import { toGrid } from "./nrw.mjs";
+import { shapeOf } from "./plants.mjs";
 
 /** The part of the city that the map covers, as [south, west, north, east]. The photos and trees end at the city's border, a little further out. */
 export const COLOGNE = [50.885, 6.87, 50.998, 7.046];

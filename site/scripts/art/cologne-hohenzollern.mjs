@@ -5,7 +5,7 @@ import { masonry, sides, box } from "./masonry.mjs";
 import { mix } from "./tools.mjs";
 
 const { PI, cos, max, min, round, sin } = Math;
-const STEEL = "metal #6c7d6e", LIGHT = "metal #808f7f", THIN = "metal #617264", DECK = "concrete #77797a", BED = "stone #6d675f", RAIL = "metal #83807a", LOCKS = ["paint #8a5148", "paint #7e6f62", "paint #8f7a4d", "paint #5f6770"], FENCE = "paint #5b6a60", SAND = "ashlar #9a8672", BRICK = "ashlar #7b5f52", CAP = "stone #a39784", LAMP = "lamp #ffe2b0", POLE = "metal #a3a8aa";
+const STEEL = "metal #6c7d6e", LIGHT = "metal #808f7f", THIN = "metal #617264", DECK = "concrete #77797a", LOCKS = ["paint #8a5148", "paint #7e6f62", "paint #8f7a4d", "paint #5f6770"], FENCE = "paint #5b6a60", SAND = "ashlar #9a8672", BRICK = "ashlar #7b5f52", CAP = "stone #a39784", LAMP = "lamp #ffe2b0", POLE = "metal #a3a8aa";
 /** The deck's ends, the middles of the two river piers, and the published spans between them. */
 export const LINE = { west: -190.5, piers: [-71.6, 96.8], east: 219.6 };
 /** Meters from the deck down to the river at its mean level. */
@@ -13,10 +13,10 @@ export const DROP = 15.5;
 /** The arches stand in pairs, one pair for each part of the bridge. */
 const PAIRS = [[-11.9, -2.1], [-0.3, 9.5], [11.4, 20.9]], WALKS = [[-15.7, -12.3], [21.3, 24.9]];
 
-/** `far` draws the version for people at a distance, which leaves out the thinnest bars, the rails and the locks. */
+/** `far` draws the version for people at a distance, which leaves out the thinnest bars and the locks. The map lays the tracks on the deck (cologne-rails.mjs). */
 export function hohenzollern(far = false) {
   const k = masonry(), { s } = k;
-  if (far) s.bar = (m, a, b, w, h = w) => { if (w * h < 0.09 || [RAIL, FENCE, POLE].includes(m)) return; const d = [0, 1, 2].map((i) => b[i] - a[i]), l = Math.hypot(...d), t = Math.hypot(d[0], d[2]), n = t < l * 0.3 ? [[w / 2, 0, 0], [0, 0, w / 2]] : [[(d[2] / t) * w / 2, 0, (-d[0] / t) * w / 2], [0, h / 2, 0]], at = (p, i, j) => p.map((v, q) => v + n[0][q] * i + n[1][q] * j), c = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; c.forEach(([i, j], q) => { const [x, y] = c[(q + 1) % 4], r = [at(a, i, j), at(a, x, y), at(b, x, y), at(b, i, j)]; s.quad(m, ...(t < l * 0.3 && d[1] > 0 ? r.reverse() : r)); }); };
+  if (far) s.bar = (m, a, b, w, h = w) => { if (w * h < 0.09 || [FENCE, POLE].includes(m)) return; const d = [0, 1, 2].map((i) => b[i] - a[i]), l = Math.hypot(...d), t = Math.hypot(d[0], d[2]), n = t < l * 0.3 ? [[w / 2, 0, 0], [0, 0, w / 2]] : [[(d[2] / t) * w / 2, 0, (-d[0] / t) * w / 2], [0, h / 2, 0]], at = (p, i, j) => p.map((v, q) => v + n[0][q] * i + n[1][q] * j), c = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; c.forEach(([i, j], q) => { const [x, y] = c[(q + 1) % 4], r = [at(a, i, j), at(a, x, y), at(b, x, y), at(b, i, j)]; s.quad(m, ...(t < l * 0.3 && d[1] > 0 ? r.reverse() : r)); }); };
   const P = (x, y, v) => [x, y, -v];
   const spans = [[LINE.west, LINE.piers[0], 14, 24, 4.7], [LINE.piers[0], LINE.piers[1], 20, 31, 5.4], [LINE.piers[1], LINE.east, 14, 24, 4.7]];
   const END = 8.4;
@@ -36,8 +36,6 @@ export function hohenzollern(far = false) {
         if (up(t) > 13) { s.bar(THIN, P(x, up(t) - 0.3, v0), P(x, max(6.5, low(t)), vm), 0.2); s.bar(THIN, P(x, up(t) - 0.3, v1), P(x, max(6.5, low(t)), vm), 0.2); }
         if (i < n) { const q = (i + 1) / n, y = X(q); s.bar(THIN, P(x, up(t), v0), P(y, up(q), v1), 0.22); s.bar(THIN, P(x, up(t), v1), P(y, up(q), v0), 0.22); if (min(low(t), low(q)) > 6.5) { s.bar(THIN, P(x, low(t), v0), P(y, low(q), v1), 0.2); s.bar(THIN, P(x, low(t), v1), P(y, low(q), v0), 0.2); } }
       }
-      // Two tracks on a bed of stones, with wires held between the arches.
-      const [v0, v1] = pair; for (const e of [0.27, 0.73]) { const c = mix(v0, v1, e); k.lid(BED, box(x0, x1, c - 1.5, c + 1.5), 0.22); for (const g of [-0.72, 0.72]) s.bar(RAIL, P(x0, 0.4, c + g), P(x1, 0.4, c + g), 0.09, 0.16); s.bar(THIN, P(x0, 6, c), P(x1, 6, c), 0.05); }
     }
     // The deck and the girders below it.
     for (let i = 0; i <= n; i++) s.bar(THIN, P(X(i / n), -1.1, WALKS[0][0] + 0.4), P(X(i / n), -1.1, WALKS[1][1] - 0.4), 0.5, 1.1);

@@ -1,5 +1,5 @@
 import { COLOGNE, COLOGNE_TREES, cologneRoof, cologneTrees, slate } from "../cologne.mjs";
-import { nrwWalls } from "../nrw.mjs";
+import { nrwWalls } from "../eubucco.mjs";
 import { mapterhornGround } from "../portugal.mjs";
 
 // The old town and the cathedral stand on a low rise above the Rhine, and the railway runs on banks, so `hilly` keeps the ground's 19 m.

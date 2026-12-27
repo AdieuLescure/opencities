@@ -108,12 +108,12 @@
     "recorded": 42836,
     "floors": 450,
     "guessed": 914,
-    "sections": 8552,
+    "sections": 12414,
     "bridges": 518,
     "trees": 122000,
     "mappedTrees": 71554,
-    "joined": 67560,
-    "blocks": 30987,
+    "joined": 67555,
+    "blocks": 30986,
     "canopy": 282797
   },
   "relief": 19,
@@ -187,16 +187,16 @@
       "used": "Plan of Hohenzollern Bridge"
     },
     {
-      "name": "Stadt Köln, true orthophotos of July 12, 2022, and infrared orthophotos of 2020, edited by OpenCities",
-      "license": "Datenlizenz Deutschland Zero 2.0 (2022), CC BY 3.0 DE (2020)",
-      "url": "https://geoportal.stadt-koeln.de/arcgis/rest/services/luftbilder/luftbild_2022/ImageServer",
-      "used": "Aerial photos, and where trees stand in parks"
-    },
-    {
       "name": "OpenStreetMap contributors",
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/way/461757215",
       "used": "Plan of Cologne Central Station"
+    },
+    {
+      "name": "Stadt Köln, true orthophotos of July 12, 2022, and infrared orthophotos of 2020, edited by OpenCities",
+      "license": "Datenlizenz Deutschland Zero 2.0 (2022), CC BY 3.0 DE (2020)",
+      "url": "https://geoportal.stadt-koeln.de/arcgis/rest/services/luftbilder/luftbild_2022/ImageServer",
+      "used": "Aerial photos, and where trees stand in parks"
     }
   ]
 }

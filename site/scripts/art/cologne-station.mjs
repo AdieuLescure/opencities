@@ -5,8 +5,8 @@ import { ShapeUtils, Vector2 } from "three";
 import { masonry } from "./masonry.mjs";
 import { mix } from "./tools.mjs";
 
-const { PI, abs, cos, floor, hypot, max, min, sin } = Math;
-const GREEN = "metal #9aab98", RIB = "metal #5a625e", SLAT = "metal #6b6a66", PALE = "metal #b3b4ae", PANE = "glass #8fa4a8", ROOF = "metal #9fb0ab", TAN = "metal #ab9371", NET = "metal #c3c3b8", SHADE = "metal #8d918a", BALLAST = "stone #7b746a", FLOOR = "concrete #aaa69c", WALL = "ashlar #a39783", CAP = "stone #b7ad9b", DARK = "paint #35332f", RAIL = "metal #6f6b66";
+const { PI, cos, floor, hypot, max, min, sin } = Math;
+const GREEN = "metal #9aab98", RIB = "metal #5a625e", SLAT = "metal #6b6a66", PALE = "metal #b3b4ae", PANE = "glass #8fa4a8", ROOF = "metal #9fb0ab", TAN = "metal #ab9371", NET = "metal #c3c3b8", SHADE = "metal #8d918a", BALLAST = "stone #7b746a", WALL = "ashlar #a39783", CAP = "stone #b7ad9b", DARK = "paint #35332f";
 /** The middle of the hall on the map, from which everything is drawn. */
 export const HALL = [50.943406, 6.958257];
 const MID = [-52.15, 23];
@@ -26,8 +26,8 @@ const track = ([e]) => 0.15 - max(0, e - 98) * (1.4 / 221);
 const area = (r) => r.reduce((n, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return n + x * b - a * y; }, 0), left = (r) => (area(r) < 0 ? [...r].reverse() : r);
 const inside = ([x, y], r) => { let odd = false; r.forEach(([a, b], i) => { const [c, d] = r[(i + 1) % r.length]; if (b > y !== d > y && x < ((c - a) * (y - b)) / (d - b) + a) odd = !odd; }); return odd; };
 
-/** `far` draws the version for people at a distance, without the frame inside, the rails and the bars of the windows. */
-export function station(far = false) {
+/** `far` draws the version for people at a distance, without the frame inside and the bars of the windows. `free` says whether a post may stand at a spot, clear of the tracks. */
+export function station(far = false, free = () => true) {
   const k = masonry(), { s } = k, P = ([e, n], y) => [e, y, -n];
   /** A flat piece over an outline, whose height may change from corner to corner. */
   const sheet = (m, ring, up, down = false) => { const r = left(ring), h = typeof up === "number" ? () => up : up; for (const t of ShapeUtils.triangulateShape(r.map(([x, y]) => new Vector2(x, y)), [])) { const c = t.map((i) => P(r[i], h(r[i]))); s.tri(m, ...(down ? c.reverse() : c)); } };
@@ -62,18 +62,19 @@ export function station(far = false) {
     for (const e of [-1, 1]) s.bar(RIB, P(A(x, e * (W - 1.4)), 0), P(A(x, e * (W - 1.2)), SPRING + 1), 0.55, 0.8);
   }
 
-  // The floor, the platforms and the lower roofs on both sides.
-  sheet(BALLAST, [A(-L - 1, -W - 13), A(L + 1, -W - 13), A(L + 1, W + 13), A(-L - 1, W + 13)], 0.12);
-  for (const v of [-38, -20, -1, 18, 38]) { const w = abs(v) > 30 ? 3.6 : 4.8; k.lid(FLOOR, left([A(-L, v - w), A(L, v - w), A(L, v + w), A(-L, v + w)]), 0.95); edge(CAP, [A(-L, v - w), A(L, v - w), A(L, v + w), A(-L, v + w)], 0, 0.95); }
+  // The floor and the lower roofs on both sides. The map lays the tracks and the platforms on it (cologne-rails.mjs).
+  const slab = [A(-L - 1, -48), A(L + 2, -48), A(L + 2, 66), A(-L - 1, 66)];
+  sheet(BALLAST, slab, 0.12); edge(WALL, slab, -7, 0.02); edge(CAP, slab, -0.4, 0.12);
   roof(ROOF, WEST, 7.2); roof(ROOF, EAST, 7.2); for (const [m, r] of SMALL) roof(m, r, m === TAN ? 5 : 8.2);
-  if (!far) for (const [m, r] of SMALL.slice(2)) { const c = r.map(back), xs = c.map(([x]) => x); for (let x = min(...xs) + 4; x < max(...xs) - 3; x += 12) { const hit = Array.from({ length: 80 }, (_, i) => A(x, -20 + i * 1.5)).filter((p) => inside(p, r)); if (hit.length) { const p = hit[hit.length >> 1]; s.bar(RIB, P(p, track(p)), P(p, 5), 0.35); } } }
+  if (!far) for (const [m, r] of SMALL.slice(2)) { const c = r.map(back), xs = c.map(([x]) => x); for (let x = min(...xs) + 4; x < max(...xs) - 3; x += 12) { const hit = Array.from({ length: 80 }, (_, i) => A(x, -20 + i * 1.5)).filter((p) => inside(p, r)); if (hit.length) { const p = hit[hit.length >> 1]; if (free(p)) s.bar(RIB, P(p, track(p)), P(p, 5), 0.35); } } }
   // Between the hall and the tracks to the bridge stands a field of low glass pyramids on steel trees.
   const cell = 15.2, x0 = L + 0.5;
   for (let i = 0; i < 7; i++) for (let j = -5; j <= 5; j++) {
     const x = x0 + i * cell, v = (j - 0.5) * cell + 3, q = [[x, v], [x + cell, v], [x + cell, v + cell], [x, v + cell]]; if (!inside(A(x + cell / 2, v + cell / 2), FIELD)) continue;
     const top = P(A(x + cell / 2, v + cell / 2), 10.6), r = q.map(([a, b]) => P(A(a, b), 7)); r.forEach((p, m) => { s.tri(m % 2 ? NET : PALE, p, r[(m + 1) % 4], top); s.tri(SHADE, r[(m + 1) % 4], p, top); if (!far) s.bar(RIB, p, top, 0.22); });
-    if (!far) s.bar(RIB, P(A(x, v), track(A(x, v))), P(A(x, v), 7), 0.4);
-  }
+    // A post stands under a corner, or as close to it as the tracks allow.
+    if (!far) { const spot = [0, 1.5, -1.5, 3, -3, 4.5, -4.5].map((o) => A(x, v + o)).find(free); if (spot) s.bar(RIB, P(spot, track(spot)), P(spot, 7.1), 0.4); }
+      }
 
 
   // The viaduct: stone walls with arches, and the tracks that draw together on the way to the bridge.
@@ -82,12 +83,5 @@ export function station(far = false) {
     const q = ring[(i + 1) % ring.length], long = hypot(q[0] - p[0], q[1] - p[1]), count = floor(long / 7), out = [(q[1] - p[1]) / long * 0.12, -(q[0] - p[0]) / long * 0.12]; if (!count || long > 60) return;
     for (let j = 0; j < count; j++) { const at = (t) => [mix(p[0], q[0], t) + out[0], mix(p[1], q[1], t) + out[1]], a = (j + 0.18) / count, b = (j + 0.82) / count, up = track(p) - 1.6, bow = far ? 2 : 6, r = Array.from({ length: bow + 1 }, (_, m) => { const f = PI * (1 - m / bow); return P(at(mix(a, b, (1 + cos(f)) / 2)), up - 2.4 + 2.4 * sin(f)); }); s.quad(DARK, P(at(a), -13), P(at(b), -13), r[bow], r[0]); const mid = P(at((a + b) / 2), up - 2.4); r.slice(0, -1).forEach((g, m) => s.tri(DARK, mid, r[m + 1], g)); }
   });
-  if (!far) for (let i = 0; i < 10; i++) {
-    const v0 = -30 + i * 6.8, p0 = A(L + 1, v0), end = [-9.3, -4.7, 2.3, 6.9, 14, 18.4][min(5, floor(i * 0.6 + 0.3))], p1 = [318, -223.4 + end], d = 150, bend = (t) => { const a = 2 * t ** 3 - 3 * t ** 2 + 1, b = t ** 3 - 2 * t ** 2 + t, e = -2 * t ** 3 + 3 * t ** 2, f = t ** 3 - t ** 2; return [a * p0[0] + b * AXIS[0] * d + e * p1[0] + f * d * 1.3, a * p0[1] + b * AXIS[1] * d + e * p1[1]]; };
-    const steps = 18; for (const side of [-0.72, 0.72]) { let last; for (let j = 0; j <= steps; j++) { const t = j / steps, [e, m] = bend(t), [g, h] = bend(min(1, t + 0.01)), [a, b] = t > 0.99 ? [1, 0] : [g - e, h - m], l = hypot(a, b), q = [e - (b / l) * side, m + (a / l) * side], p = P(q, track(q) + 0.14); if (last) s.bar(RAIL, last, p, 0.12, 0.18); last = p; } }
-    // The tracks also run through the hall.
-    for (const side of [-0.72, 0.72]) s.bar(RAIL, P(A(-L, v0 + side), 0.22), P(A(L, v0 + side), 0.22), 0.12, 0.18);
-  }
-
   return k;
 }

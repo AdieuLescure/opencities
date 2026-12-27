@@ -1,7 +1,7 @@
 // Cologne's landmarks, drawn from published sizes, OpenStreetMap's outlines and the city's aerial photo of 2022 (Datenlizenz Deutschland Zero 2.0).
 // The looks come from openly licensed photos. Run with: node site/scripts/art/cologne.mjs [name ...]
-// It puts each model on the map of places/de/cologne. After the bridge, run: npm run roads
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+// It puts each model on the map of places/de/cologne. After the bridge, run: npm run roads, and then cologne-rails.mjs beside this file.
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { checkModel, lowestOf, outlinesOf } from "../../../packages/opencities/src/check.mjs";
 import { packNear } from "../../../packages/opencities/src/builder/detail.mjs";
 import { readGlb } from "../../../packages/opencities/src/builder/glb.mjs";
@@ -18,16 +18,23 @@ const DECK = 17.3, SPOT = [50.9414, 6.9655], TILT = -0.25;
 /** A spot on the bridge's middle line, `x` meters east of its own spot. */
 const on = (x, v = 4.6) => { const a = (TILT * Math.PI) / 180, [e, n] = [x * Math.cos(a) - v * Math.sin(a), x * Math.sin(a) + v * Math.cos(a)]; return [SPOT[0] + n / 111320, SPOT[1] + e / (111320 * Math.cos((SPOT[0] * Math.PI) / 180))].map((q) => Math.round(q * 1e6) / 1e6); };
 
+/** Whether a post at a spot in meters from the middle of the station's hall stands clear of the tracks, which cologne-rails.mjs lays. */
+function clear([e, n]) {
+  if (!existsSync(`${folder}rails.json`)) return true;
+  const { center } = read("place.json"), x = e + (HALL[1] - center[1]) * 111320 * Math.cos((center[0] * Math.PI) / 180), y = n + (HALL[0] - center[0]) * 111320;
+  return read("rails.json").tracks.every(([, ...t]) => { let a = 0, b = 0; for (let i = 0; i < t.length; i += 3) { const c = a + t[i] / 10, d = b + t[i + 1] / 10, long = (c - a) ** 2 + (d - b) ** 2, u = i && long ? Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / long)) : 1; if (Math.hypot(x - a - (c - a) * u, y - b - (d - b) * u) < 2.4) return false; a = c; b = d; } return true; });
+}
+
 /** `turn` is how many degrees the long axis is turned counterclockwise from due east. */
 const MODELS = {
   "cologne-cathedral": { draw: cathedral, turn: 1.26, name: "Cologne Cathedral", building: "w4532022", at: [50.941323, 6.958218], replaces: ["w645732604", "w416846436"],
     notes: "Drawn in code by site/scripts/art/cologne-cathedral.mjs. The heights of the towers, the crossing tower, the roof and the transept, and the lengths, are the ones the cathedral publishes. The plan is from OpenStreetMap and the city's aerial photo of 2022. The levels between those heights, the windows, buttresses, pinnacles, open stonework and all colors are estimated from openly licensed photos on Wikimedia Commons. Statues and carving are left out." },
   "great-st-martin": { draw: martin, turn: 3.1, name: "Great St. Martin", building: "w25270980", at: [50.938556, 6.961774],
     notes: "Drawn in code by site/scripts/art/cologne-martin.mjs. The plan and most levels are read from two measured drawings of the 1800s that are out of copyright, and checked against OpenStreetMap's outline. The heights of the tower and the nave are published. The windows, arches, moldings and all colors are estimated from openly licensed photos on Wikimedia Commons." },
-  "cologne-central-station": { draw: station, turn: 0, name: "Cologne Central Station", building: "w461757215", at: HALL, open: true,
+  "cologne-central-station": { draw: (far) => station(far, clear), turn: 0, name: "Cologne Central Station", building: "w461757215", at: HALL, open: true,
     // The hall's side roofs, the viaduct, and the small shops and lifts on the platforms, which the map would draw as towers without a roof over them.
     replaces: ["w461757217", "w191250682", "w461758801", "w463029278", "w463029280", "w463030316", "w477170108", "w477170109", "w477170110", "w477170111", "w477170112", "w504625900", "w501468975", "w463029277", "w463029714", "w463031624", "w501468974"],
-    notes: "Drawn in code by site/scripts/art/cologne-station.mjs. The outlines of the roofs and the viaduct are from OpenStreetMap. The hall's length of 255 m and span of 64 m are published. The height of about 24 m, the windows in the roof, the arches of the viaduct, the lines of the tracks and all colors are estimated from openly licensed photos and the city's aerial photo of 2022. The pyramids over the platforms are kept simple." },
+    notes: "Drawn in code by site/scripts/art/cologne-station.mjs. The outlines of the roofs and the viaduct are from OpenStreetMap. The hall's length of 255 m and span of 64 m are published. The height of about 24 m, the windows in the roof, the arches of the viaduct and all colors are estimated from openly licensed photos and the city's aerial photo of 2022. The pyramids over the platforms are kept simple." },
   "hohenzollern-bridge": { draw: hohenzollern, turn: TILT, name: "Hohenzollern Bridge", building: "r5460390", at: SPOT, open: true,
     road: { height: DECK, width: 42, ends: [on(LINE.west), on(LINE.east)], along: [LINE.west - 40, LINE.west, 0, LINE.east, LINE.east + 40].map((x) => [...on(x), DECK]) },
     notes: "Drawn in code by site/scripts/art/cologne-hohenzollern.mjs. The three spans are published. The piers, the three parts and the paths are from OpenStreetMap. The height of the arches is measured in an openly licensed photo, with the main span as its scale. The deck is level with the railway's banks in the state's ground heights. The bars, the love locks, the lamps and all colors are estimated from openly licensed photos. The four riders on the corners are left out." },
