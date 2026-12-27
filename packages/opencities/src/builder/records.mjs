@@ -51,6 +51,16 @@ export function surfacePassages(center, ways) {
   }
 }
 
+/** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide. */
+export function measuredPaths(center, ways) {
+  const lines = cityAt(center)?.footbridges;
+  if (lines) for (const way of ways) if (lines[way.id] && way.type === "way") {
+    way.geometry = lines[way.id].map(([lat, lon]) => ({ lat, lon }));
+    way.tags = { ...way.tags, across: 3 };
+    delete way.nodes;
+  }
+}
+
 /** Stadiums with a roof that the map doesn't mention, by map id. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 

@@ -25,3 +25,4 @@ npm run new -- "Durham, England" --at "54.7768,-1.5745" --reach 4000 --extract .
 ## Estimated
 
 The sides of the castle toward the river, the cathedral's south side, and the windows of the churches that no open photo shows: St Cuthbert's, the Catholic church, North Road, Waddington Street and Christchurch.
+- **Footbridges need their own heights.** `npm run roads` used to drop every named bridge closed to cars, so Kingsgate Bridge was missing. It keeps them now. They are only 2 or 3 m wide, and the reader for raised roads saw the ground beside them, so `footbridges` in the city's file has the decks as the scan shows them. Each line goes on until the map's ground is as high. Without that the banks, which are drawn less steep than they are, left a step of up to 3 m that nobody could climb. Paths such as Baths Bridge and Pennyferry Bridge are still missing, because the builder leaves out bridges that the map calls a `path`.

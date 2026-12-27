@@ -195,6 +195,21 @@ test("an approach that a model measured keeps its height, and a street under the
   assert.ok(at(0, 1, (l) => !l.bridge) < 1);
 });
 
+test("a footbridge that crosses no road gets its measured height, unless the scan saw a roof", () => {
+  const p = project(center), ways = [{ tags: { highway: "pedestrian", bridge: "yes", loose: true }, geometry: [[-30, 0], [30, 0]].map((q) => p.from(q.map((v) => v * 2))) }];
+  const middle = (up) => { const { V, h, lines } = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), seen: () => up }); return h[lines[0].path.find((v) => Math.abs(V[v].x) < 7)]; };
+  assert.ok(Math.abs(middle(6) - 6) < 0.1);
+  assert.ok(middle(18) < 6);
+});
+
+test("a named footbridge comes back when a place's roads are read again", async () => {
+  const { bridgesIn, CLOSED } = await import("../src/builder/scene.mjs"), p = project(center), path = { type: "way", id: 7, tags: { highway: "footway", bridge: "yes", name: "High Bridge" }, geometry: [[0, 0], [90, 0]].map((q) => p.from(q)) };
+  const { readStreets } = await import("../src/builder/streets.mjs"), asked = [], { found } = await readStreets("nowhere", { center, reach: 1000 }, async (_, filters) => { asked.push(...filters); return [path]; });
+  assert.ok(CLOSED.every((f) => asked.includes(f)));
+  assert.deepEqual(found.map((w) => [w.id, w.tags.highway, w.tags.loose]), bridgesIn([path], "city", p).map((w) => [w.id, "pedestrian", true]));
+  assert.equal(found.length, 1);
+});
+
 test("trees that fill a park evenly stay off a model's low terrace", () => {
   const ring = [[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]].map(([e, n]) => { const [lat, lon] = at(e, n); return { lat, lon }; });
   const wood = { type: "way", id: 9, tags: { natural: "wood" }, geometry: ring }, spot = at(0, 0);
