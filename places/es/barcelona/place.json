@@ -1,0 +1,181 @@
+{
+  "id": "es/barcelona",
+  "name": "Barcelona",
+  "region": "Catalonia",
+  "country": "Spain",
+  "names": {
+    "zh": {
+      "name": "巴塞罗那",
+      "region": "加泰罗尼亚"
+    },
+    "es": {
+      "name": "Barcelona",
+      "region": "Cataluña"
+    },
+    "fr": {
+      "name": "Barcelone",
+      "region": "Catalogne"
+    },
+    "ja": {
+      "name": "バルセロナ",
+      "region": "カタルーニャ州"
+    },
+    "de": {
+      "name": "Barcelona",
+      "region": "Katalonien"
+    },
+    "pt": {
+      "name": "Barcelona",
+      "region": "Catalunha"
+    },
+    "it": {
+      "name": "Barcellona",
+      "region": "Catalogna"
+    },
+    "ko": {
+      "name": "바르셀로나",
+      "region": "카탈루냐"
+    },
+    "hi": {
+      "name": "बार्सॆलोना",
+      "region": "कैटलोनिया"
+    },
+    "pl": {
+      "name": "Barcelona",
+      "region": "Katalonia"
+    },
+    "ru": {
+      "name": "Барселона",
+      "region": "Каталония"
+    },
+    "he": {
+      "name": "ברצלונה",
+      "region": "קטלוניה"
+    },
+    "fi": {
+      "name": "Barcelona",
+      "region": "Katalonia"
+    },
+    "ar": {
+      "name": "برشلونة",
+      "region": "كتالونيا"
+    },
+    "id": {
+      "name": "Barcelona",
+      "region": "Katalonia"
+    },
+    "tr": {
+      "name": "Barselona",
+      "region": "Katalonya"
+    },
+    "vi": {
+      "name": "Barcelona",
+      "region": "Catalunya"
+    },
+    "ne": {
+      "name": "बार्सिलोना",
+      "region": "Catalunya"
+    },
+    "th": {
+      "name": "บาร์เซโลนา",
+      "region": "แคว้นกาตาลุญญา"
+    }
+  },
+  "kind": "city",
+  "center": [
+    41.387,
+    2.1701
+  ],
+  "reach": 4400,
+  "population": 1713247,
+  "populationSource": "https://www.openstreetmap.org/relation/347950",
+  "qualifies": "Barcelona has about 1,713,247 people.",
+  "osm": "relation/347950",
+  "wikidata": "Q1492",
+  "style": "barcelona",
+  "maintainers": [
+    "tongtongflyaway"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 54651,
+    "drawn": 44200,
+    "recorded": 262,
+    "floors": 26668,
+    "guessed": 17270,
+    "sections": 69318,
+    "bridges": 1117,
+    "trees": 85272,
+    "mappedTrees": 60664
+  },
+  "relief": 301,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "Instituto Geográfico Nacional, PNOA-LiDAR, CC BY 4.0 scne.es, through Mapterhorn",
+      "license": "CC BY 4.0",
+      "url": "https://centrodedescargas.cnig.es/CentroDescargas/",
+      "used": "Ground heights on land"
+    },
+    {
+      "name": "tongtongflyaway",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/sagrada-familia.mjs",
+      "used": "Shape of Sagrada Família"
+    }
+  ],
+  "view": {
+    "at": [
+      41.4036,
+      2.1744
+    ],
+    "facing": 315,
+    "distance": 900,
+    "rise": 0.3
+  },
+  "landmarks": [
+    {
+      "id": "r9194723",
+      "name": "Sagrada Família",
+      "wikidata": "Q48435"
+    },
+    {
+      "id": "w672895475",
+      "name": "Park Güell",
+      "wikidata": "Q212867",
+      "also": [
+        "w576889603",
+        "w126856515"
+      ]
+    },
+    {
+      "id": "r8974896",
+      "name": "Casa Milà",
+      "wikidata": "Q207870"
+    },
+    {
+      "id": "r5503051",
+      "name": "Camp Nou",
+      "wikidata": "Q159848"
+    },
+    {
+      "id": "r3298476",
+      "name": "Barcelona Cathedral",
+      "wikidata": "Q17155"
+    }
+  ]
+}
