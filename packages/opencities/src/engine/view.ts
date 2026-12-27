@@ -19,6 +19,7 @@ import { STYLES } from "./styles.ts";
 import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/street-stream.ts";
 import type { explorer, Passing, StreetLoading } from "./explore/index.ts";
 import type { PaintName, Way } from "./explore/kit.ts";
+import type { BoxFile } from "./explore/postboxes.ts";
 import type { Shop, ShopCard, ShopFile } from "./explore/shops.ts";
 import type { Interior } from "./interior.ts";
 import type { RoomFile } from "./room.ts";
@@ -71,6 +72,8 @@ export type CityView = Awaited<ReturnType<typeof start>>;
 type Pose = { angle: number; rise: number; distance: number; at: [lat: number, lon: number] };
 export type Gaze = { cam: Pose; goal: Pose; lift: number };
 const NEAREST = 90;
+/** How long the first picture waits, in milliseconds, for the graphics chip to be ready for it. */
+const PREPARE = 700;
 /** How far people see at least in a park, where the mountains are the point. */
 const CLEAR = 11_000;
 /** How far the haze sits, so the city stays clear however far out the view is. */
@@ -275,7 +278,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (gone()) { disposeRenderer(); life.signal.throwIfAborted(); }
   const from = (a: [number, number]): [number, number] => { const [x, y] = flatten(place.center)(a); return [x / 2, y / 2]; }, { near, mid } = place.photoSpots ?? {};
   const taken = { ...(near && { near: from(near) }), ...(mid && { mid: from(mid) }) }, looked = [near, mid, place.view?.at, place.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([x, y]): [number, number] => [x, -y]);
-  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
+  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), blossoms: place.blossoms, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
   const city = await buildCity(data, STYLES[place.style] ?? STYLES.city, extras, breath).catch((error) => {
     disposeRenderer(); throw error;
   });
@@ -309,7 +312,11 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     get: async <T>(url: string) => { const r = await fetch(url, { signal: life.signal, ...(url.endsWith("place.json") && { cache: "no-cache" }) }); if (!r.ok) throw new Error(`${url} could not be loaded (${r.status}).`); return r.json() as Promise<T>; },
     credit: (sources) => credits(sources),
   }) : null;
-  next?.teach(city.scene);
+  /** Lets the graphics chip prepare how things are drawn. That takes it a while the first time, and it would freeze the page if it only began with the first picture. */
+  const prepare = (what: THREE.Object3D) => { next?.teach(what); return renderer.compileAsync(what, camera, city.scene).catch(() => {}); };
+  // It begins here, while the map still loads.
+  void prepare(city.early);
+  void prepare(city.scene);
   /** The ground of this city, or of the one next to it. */
   const groundAt = (x: number, z: number) => next?.ground(x, z) ?? city.ground(x, z);
   const startAt = initialPose ? viewOf(place, initialPose) : home;
@@ -659,7 +666,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       t.node.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
     }
   };
-  let coming: ReturnType<typeof bringIn> | null = null, person: Awaited<ReturnType<typeof explorer>> | null = null, shops: Promise<ShopFile | null> | null = null;
+  let coming: ReturnType<typeof bringIn> | null = null, person: Awaited<ReturnType<typeof explorer>> | null = null, shops: Promise<ShopFile | null> | null = null, postboxes: Promise<BoxFile | null> | null = null;
   /** The shops, for whoever walks past them or looks one up. */
   const shopsLoaded = () => (shops ??= large<ShopFile | null>("street.json", null).catch(() => null));
   // Landmarks with a detailed version show it when the view comes close.
@@ -1170,6 +1177,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     await city.load(renderer, () => { reportError(); wake(); }, breath);
     await breath();
     life.signal.throwIfAborted();
+    // A slow phone gets its picture after this long anyway, even if it then stands still for a moment.
+    await Promise.race([prepare(city.scene), new Promise((r) => setTimeout(r, PREPARE))]);
+    life.signal.throwIfAborted();
+    void prepare(city.later);
   } catch (error) {
     dispose();
     throw error;
@@ -1366,6 +1377,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
     time(t: Time) { city.setTime(t); next?.setTime(t); wake(); },
     weather(w: "rain" | "snow" | null) { city.setWeather(w); next?.setWeather(w); wake(); },
+    /** Brings out the cherry blossoms, or puts them away. Null follows the calendar, as when a place opens. */
+    bloom(on: boolean | null) { city.setBloom(on); next?.setBloom(on); wake(); },
     /** Draw an externally simulated vehicle. The caller supplies every position and decides when to move. */
     async attachVehicle(url: string, mountRoad: (scene: THREE.Scene, center: [number, number]) => () => void) {
       if (gone() || vehicle || loadingVehicle || person || enteringStreet) throw new Error("A street view is already in use.");
@@ -1458,7 +1471,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         const own = !at && place.walk && Math.hypot(goal.x - home.x, goal.z - home.z) < 1 ? place.walk : null, start = at ?? own?.at, spot = start && flat(start), way = own?.facing ?? facing;
         select(null);
         const high = stop && approach(stop);
-        const next = await explorer({ tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), id: place.id, roadFacts, shops: shopsLoaded(), spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
+        const next = await explorer({ tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), id: place.id, roadFacts, shops: shopsLoaded(), postboxes: place.postboxes ? (postboxes ??= get<BoxFile | null>("postboxes.json", null).catch(() => null)) : undefined, spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
         if (cancelled()) { next?.leave(); return null; }
         if (!next) return null;
         person = next;
