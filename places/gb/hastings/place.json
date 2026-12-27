@@ -141,12 +141,6 @@
     {
       "name": "maldoteth",
       "license": "MIT",
-      "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/hastings_marine_court.py",
-      "used": "Shape of Marine Court"
-    },
-    {
-      "name": "maldoteth",
-      "license": "MIT",
       "url": "https://github.com/maldoteth/world-walk/blob/main/tools/england/hastings_castle.py",
       "used": "Shape of Hastings Castle"
     },
