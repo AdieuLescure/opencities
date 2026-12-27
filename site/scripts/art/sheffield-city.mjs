@@ -17,17 +17,17 @@ const dice = (seed) => () => { seed = (seed * 16807) % 2147483647; return seed /
 
 /** Metal squares, all of one shape: each leans out from one of its four sides, so half of them show their dark inside. */
 export function charlesStreet() {
-  const SKINS = ["paint #c3c2ba", "paint #cfcec6", "paint #b7b6ae"], SIDE = "paint #a9a89f", INSIDE = "plain #2f302d", ROOF = "lead #83868a", FRAME = "paint #6d6f70", GLASS = "glass #39424a", DARK = "plain #26282a";
+  const SKINS = ["paint #a6a59d", "paint #afaea6", "paint #9d9c94"], SIDE = "paint #92918a", INSIDE = "plain #6b6c65", ROOF = "lead #83868a", FRAME = "paint #6d6f70", GLASS = "glass #39424a", DARK = "plain #26282a";
   const k = masons({ turn: 40.25 }, { wall: SKINS[0], trim: FRAME, roof: ROOF, glass: GLASS, dark: DARK }), { g, face, flat, sides, panel, block } = k, plan = rect(-21.3, 29.2, -14.9, 19.4), LOW = 5.2, TOP = 41.6, roll = dice(77);
   for (const w of sides(plan)) {
     panel(INSIDE, w, 0, w.l, LOW, TOP, -0.35); panel(GLASS, w, 0, w.l, B, LOW, -0.8); face(FRAME, [w.at(0, LOW, -0.8), w.at(w.l, LOW, -0.8), w.at(w.l, LOW, 0.1), w.at(0, LOW, 0.1)], DOWN); const posts = round(w.l / 5.6); for (let i = 0; i <= posts; i++) block(FRAME, w, min(w.l - 0.5, (i * w.l) / posts), min(w.l, (i * w.l) / posts + 0.5), B, LOW, 0, -0.8);
-    const n = round(w.l / 2.1), m = round((TOP - LOW) / 2.05), a = w.l / n, h = (TOP - LOW) / m, OUT = 1.15;
+    const n = round(w.l / 2.1), m = round((TOP - LOW) / 2.05), a = w.l / n, h = (TOP - LOW) / m, OUT = 0.85;
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
       const s = i * a, z = LOW + j * h, c = [[s, z], [s + a, z], [s + a, z + h], [s, z + h]], from = Math.floor(roll() * 4), skin = SKINS[Math.floor(roll() * 3)], q = (e) => (from + e) % 4, P = (e, o) => w.at(...c[q(e)], o);
       // Corners 0 and 1 stay on the wall, and corners 2 and 3 lean out.
       const mid = [s + a / 2, z + h / 2], away = [c[q(2)][0] + c[q(3)][0] - 2 * mid[0], c[q(2)][1] + c[q(3)][1] - 2 * mid[1]], dir = (x, y, o) => [w.t[0] * x + w.n[0] * o, w.t[1] * x + w.n[1] * o, y];
-      face(skin, [P(0, 0.05), P(1, 0.05), P(2, OUT), P(3, OUT)], dir(-away[0], -away[1], a)); face(INSIDE, [P(0, 0.04), P(1, 0.04), P(2, OUT - 0.01), P(3, OUT - 0.01)], dir(away[0], away[1], -a));
-      for (const [e, f] of [[1, 2], [0, 3]]) { const d = [c[q(e)][0] - mid[0] + c[q(f)][0] - mid[0], c[q(e)][1] - mid[1] + c[q(f)][1] - mid[1]]; face(SIDE, [P(e, 0.05), P(f, 0.05), P(f, OUT)], dir(d[0], d[1], 0)); face(INSIDE, [P(e, 0.05), P(f, 0.05), P(f, OUT)], dir(-d[0], -d[1], 0)); }
+      face(skin, [P(0, 0.05), P(1, 0.05), P(2, OUT), P(3, OUT)], dir(-away[0], -away[1], a));
+      for (const [e, f] of [[1, 2], [0, 3]]) { const d = [c[q(e)][0] - mid[0] + c[q(f)][0] - mid[0], c[q(e)][1] - mid[1] + c[q(f)][1] - mid[1]]; face(SIDE, [P(e, 0.05), P(f, 0.05), P(f, OUT)], dir(d[0], d[1], 0)); }
     }
     panel(FRAME, w, 0, w.l, 39, TOP, -0.45); face(FRAME, [w.at(0, 39, -0.4), w.at(w.l, 39, -0.4), w.at(w.l, TOP, -0.4), w.at(0, TOP, -0.4)], w.N.map((v) => -v)); face(FRAME, [w.at(0, TOP, -0.45), w.at(w.l, TOP, -0.45), w.at(w.l, TOP, 0.05), w.at(0, TOP, 0.05)], UP);
   }
