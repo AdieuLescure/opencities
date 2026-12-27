@@ -1606,8 +1606,8 @@
 "r11151213":{"name":"Cardiff University - Glamorgan Building","year":"1912","architect":"Vincent Harris, Thomas A. Moodie","use":"university","wikidata":"Q5566534"},
 "r11151252":{"name":"University of Wales - Registry","height":8,"use":"university","wikidata":"Q7896550"},
 "r11151292":{"name":"Redwood Building","height":12,"use":"university","wikidata":"Q7306482"},
-"r11222910":{"name":"Cardiff City Hall","height":22,"year":"1906","use":"townhall","wikidata":"Q2974562"},
-"r11230494":{"name":"National Museum Cardiff","height":19,"use":"museum","website":"https://museum.wales/cardiff/","wikidata":"Q1321874"},
+"r11222910":{"name":"Cardiff City Hall","year":"1906","use":"townhall","wikidata":"Q2974562"},
+"r11230494":{"name":"National Museum Cardiff","use":"museum","website":"https://museum.wales/cardiff/","wikidata":"Q1321874"},
 "r11230716":{"name":"RWCMD Anthony Hopkins Centre","use":"university"},
 "r11244788":{"name":"Oakleigh House","use":"yes"},
 "r11552172":{"name":"Romilly Nursing Home","height":11.4,"use":"social_facility","website":"https://www.romillynursinghome.co.uk"},
@@ -1647,5 +1647,6 @@
 "r20204001":{"name":"Market House"},
 "r21824695":{"name":"St Patrick's Primary School","year":"2020-03-23","use":"St Patrick's Primary School Rooftop Solar Array","website":"https://aat.cymru/our-sites/st-patricks-primary-school/"},
 "w1287329038":{"name":"Principality Stadium"},
-"w1093259587":{"name":"Cardiff Castle"}
+"w1093259587":{"name":"Cardiff Castle"},
+"w986664243":{"name":"Senedd"}
 }
