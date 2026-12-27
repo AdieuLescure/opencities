@@ -14,7 +14,8 @@ function dice(seed: number) {
   return (a = 0, b = 1) => mix(a, b, (s = s * 16807 % 2147483647) / 2147483647);
 }
 
-/** One mesh for bark and leaves. The last four numbers are exposure, flexibility, phase and bark layer. */
+/** One mesh for bark and leaves. The last four numbers are exposure, flexibility, phase and bark layer.
+ * Keep a conifer bough's attachment height in the unused exposure on wood and negative layer on sprays. */
 class Body {
   position: number[] = [];
   normal: number[] = [];
@@ -25,6 +26,7 @@ class Body {
   faces: number[] = [];
   bark: number;
   level: Level;
+  whorl = 0;
   constructor(shape: number, level: Level) {
     this.level = level;
     this.bark = shape === SPREADING ? 2 : shape === COLUMN || shape === PARASOL ? 1
@@ -36,7 +38,7 @@ class Body {
     this.offset.push(off?.x ?? 0, off?.y ?? 0, off?.z ?? 0);
     this.uv.push(u, v);
     this.leaf.push(off ? 1 : 0);
-    this.bough.push(light, sway, beat, off ? -1 : this.bark);
+    this.bough.push(off ? light : this.whorl, sway, beat, off ? -1 - this.whorl : this.bark);
   }
   /** At street distance a thin fork is narrower than a pixel. Keep its taper, not the whole tube. */
   twig(from: THREE.Vector3, to: THREE.Vector3, radius: number, beat = 0) {
@@ -130,18 +132,19 @@ function* palm(b: Body, r: ReturnType<typeof dice>) {
 /** A spiral of paired ribbons: one lies over the bough, another hangs down from it. */
 function* conifer(b: Body, r: ReturnType<typeof dice>, column: boolean) {
   const low = column ? 0.065 : 0.16, count = column ? 122 : 112, [, radius] = trunkOf(column ? COLUMN : CONE);
-  b.tube([-0.01, 0.06, 0.32, 0.68, 0.97].map((y) => new V(0, y)), [radius, radius, radius * 0.78, radius * 0.4, 0.002], 8, 0, 0, 0.45);
+  b.tube([-0.01, 0.06, 0.32, 0.68, 0.97].map((y) => new V(0, y)), [radius, radius, radius * 0.78, radius * 0.4, 0.002], 8, 0, 0, b.level && !column ? 0.12 : 0.45);
   let turn = r(0, TAU), kept = 0;
   for (let i = 0; i < count; i++) {
-    const t = (i + r()) / count, y = mix(low, column ? 0.92 : 0.98, t);
+    const t = (i + r()) / count, y = column ? mix(low, 0.92, t) : mix(low, 0.99, t) + 0.008 * Math.sin(11 * TAU * t);
     turn += TURN + r(-0.28, 0.28);
     const length = (column ? 0.153 * (1 - 0.36 * t ** 4) : 0.19 * (1 - t) ** 0.82 + 0.012) * r(0.8, 1.07);
     const beat = r(), roll = r(-0.3, 0.3), fat = b.level ? (column ? 1.3 + b.level * 0.14 : 1.55) : 1, half = length * (column ? 0.39 : 0.36) * fat;
     const top = column ? CARD.cedar : CARD.fir + i % 2, skirt = column ? CARD.cedar : CARD.skirt;
     const rise = (column ? 0.91 + 0.17 * t ** 4 : mix(0.02, 0.88, t)) + r(-0.12, 0.12);
     if (b.level && Math.floor((i + 1) * 60 / count) === kept) continue;
+    if (!column) b.whorl = y;
     // Re-space the few remaining boughs around the trunk, or they line up like stairs.
-    const a = b.level && !column ? kept * TURN : turn;
+    const a = b.level && !column ? kept * TURN + 0.46 * (beat - 0.5) : turn;
     kept++;
     const path = [new V(0, y)], side = polar(a + Math.PI / 2, Math.cos(roll), Math.sin(roll));
     for (const slope of [rise, rise - (column ? 0.1 : 0.39), rise + (column ? 0.52 : 0.18)]) {
@@ -260,6 +263,7 @@ function* broadleaf(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: n
       const reach = i % 5 === 4 ? r(0.26, 0.5) : r(0.61, 0.84);
       const p = polar(a, Math.sqrt(1 - t * t) * wide * reach, t * high * 0.71);
       if (shape === SPREADING) p.multiplyScalar(0.91);
+      if (shape === PARASOL) p.y *= 0.86;
       ends.push(p.add(new V(x, y, z)));
     }
     ends.sort((a, b) => b.distanceToSquared(heart) - a.distanceToSquared(heart));
@@ -296,7 +300,7 @@ function* broadleaf(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: n
 const sprays: Record<number, number[]> = {
   [ROUND]: [12, 0.118, 0.95, 1.02], [SPREADING]: [12, 0.106, 0.95, 1], [OVAL]: [12, 0.116, 1, 1.16],
   [SLENDER]: [10, 0.081, 1, 1.08], [RED]: [12, 0.116, 1, 1.07], [OPEN]: [7, 0.076, 0.68, 1],
-  [LAYERED]: [13, 0.146, 0.5, 0.93], [PARASOL]: [10, 0.12, 0.52, 1.04], [UMBRELLA]: [11, 0.267, 0.42, 1.03],
+  [LAYERED]: [13, 0.146, 0.5, 0.93], [UMBRELLA]: [11, 0.267, 0.42, 1.03],
   [BANYAN]: [10, 0.249, 0.8, 1.05], [LIVEOAK]: [13, 0.22, 0.77, 0.99],
 };
 
@@ -304,15 +308,41 @@ const sprays: Record<number, number[]> = {
 const thinner: Record<number, number[]> = {
   [ROUND]: [1, 0.95, 1.02, 1.05], [SPREADING]: [0.89, 0.92, 0.98, 1.03], [OVAL]: [1.07, 0.94, 1.01, 0.99],
   [SLENDER]: [1, 0.97, 1.02, 0.99], [RED]: [1.04, 0.92, 1.01, 1], [OPEN]: [1.02, 1.02, 1.03, 1.02],
-  [LAYERED]: [0.97, 0.95, 1.02, 1.04], [PARASOL]: [1.12, 0.98, 1.01, 1.09], [UMBRELLA]: [1.03, 1, 1.05, 1.05],
+  [LAYERED]: [0.97, 0.95, 1.02, 1.04], [UMBRELLA]: [1.03, 1, 1.05, 1.05],
   [BANYAN]: [1.08, 0.99, 1.04, 1.04], [LIVEOAK]: [1.02, 0.95, 1.03, 1.06],
 };
+
+/** Short crossing sprays straddle each fork, so the ends make cushions rather than spikes. */
+function* parasol(b: Body, r: ReturnType<typeof dice>, tips: Bunch[]) {
+  const count = [10, 4, 2][b.level], span = [0.128, 0.168, 0.218][b.level];
+  for (const { tip, beat } of tips) {
+    const phase = r(0, TAU), center = tip.clone();
+    center.x *= 1 - 0.023 * b.level; center.z *= 1 - 0.023 * b.level;
+    center.y -= 0.004 * b.level;
+    for (let j = 0; j < 10; j++) {
+      const a = phase + j * TURN, roll = j % 2 ? 1.12 : -0.45;
+      const tilt = r(-0.3, 0.3), height = r(-0.018, 0.024), shade = r(-0.1, 0.1);
+      if (j >= count) continue;
+      const d = polar(a, 1, tilt), side = polar(a + Math.PI / 2, Math.cos(roll), Math.sin(roll));
+      const p = center.clone().add(polar(a + 1.3, 0.027, height));
+      const n = new V(p.x, (p.y - 0.55) * 1.1, p.z).normalize().addScaledVector(side, 0.35).normalize();
+      const light = 1 + (p.y - 0.86) * 1.9 + shade;
+      const tile = j % 3 ? CARD.fir + j % 2 : CARD.hemlock;
+      for (const u of [0, 1]) for (const v of [0, 1]) {
+        const off = d.clone().multiplyScalar(span * (u - 0.5)).addScaledVector(side, span * 0.38 * (1 - 2 * v));
+        off.y *= 0.78 - 0.075 * b.level;
+        b.blade(tile, p, off, n, u, v, light, 0.25 + 0.35 * u, beat);
+      }
+    }
+    yield;
+  }
+}
 
 /** Sprays fan out from the end of each twig. Some turn edge on, others bend under their own weight. */
 function* foliage(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: number) {
   const [count, length, depth, exposure] = sprays[shape], pod = shape === UMBRELLA, fig = shape === BANYAN;
-  const mid = pod ? 0.73 : shape === PARASOL ? 0.85 : shape === LIVEOAK || fig ? 0.63 : 0.55;
-  const center = shape === PARASOL ? 0.55 : shape === LIVEOAK || fig ? 0.68 : mid;
+  const mid = pod ? 0.73 : shape === LIVEOAK || fig ? 0.63 : 0.55;
+  const center = shape === LIVEOAK || fig ? 0.68 : mid;
   const level = b.level, keep = level ? 6 - level * 2 : count;
   const fat = level ? Math.sqrt(count / keep) * thinner[shape][level - 1] : 1;
   const gain = level ? thinner[shape][level + 1] : 1;
@@ -344,12 +374,12 @@ function* foliage(b: Body, r: ReturnType<typeof dice>, tips: Bunch[], shape: num
       if (level) { n.y += lift; n.normalize(); }
       const rim = Math.min(1, Math.hypot(p.x, p.z) / (pod ? 0.75 : fig || shape === LIVEOAK ? 0.57 : shape === SLENDER ? 0.17 : 0.29));
       const light = 0.71 + 0.33 * Math.max(rim ** 1.6, (p.y - mid) * 2.6) + 0.1 * d.y + shade;
-      const tile = pod || shape === LAYERED ? CARD.pod + pair : fig ? CARD.fig + pair : shape === PARASOL ? CARD.hemlock
+      const tile = pod || shape === LAYERED ? CARD.pod + pair : fig ? CARD.fig + pair
         : shape === SPREADING ? (j % 3 ? CARD.lobed + pair : CARD.big) : shape === OPEN ? CARD.glossy
         : shape === ROUND && j % 2 ? CARD.lobed + pair : CARD.oval + pair;
       // A larger spray grows back along the same shoot, not out past the crown.
       start.addScaledVector(d, (1 - fat) * size * 0.78);
-      const width = size * fat * (shape === PARASOL ? 0.33 : shape === OPEN ? 0.36 : 0.5);
+      const width = size * fat * (shape === OPEN ? 0.36 : 0.5);
       for (const u of [0, 1]) for (const v of [0, 1]) {
         const off = d.clone().multiplyScalar(size * fat * u).addScaledVector(side, width * (1 - 2 * v));
         b.blade(tile, start, off, n, u, v, light * exposure * gain * (0.91 + u * 0.18), 0.2 + u * 0.62, beat);
@@ -373,7 +403,8 @@ export function* grow(shape: number, variant = 0, level: Level = 0) {
       else yield* skirt(b, r, tips, shape === BANYAN);
     } else yield* broadleaf(b, r, tips, shape, fork, radius);
     yield;
-    yield* foliage(b, r, tips, shape);
+    if (shape === PARASOL) yield* parasol(b, r, tips);
+    else yield* foliage(b, r, tips, shape);
   }
   yield;
   return b.done();

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import type { buildCity } from "../build.ts";
 import { CELL } from "../detail.ts";
 import { treeLight, treeTop } from "../shaders.ts";
-import { ROUND, SHAPES } from "../tree-shapes.mjs";
+import { CONE, ROUND, SHAPES } from "../tree-shapes.mjs";
 import { grow, middle, type Level } from "./grow.ts";
 import { twigs } from "./twigs.ts";
 
@@ -12,8 +12,8 @@ type City = Awaited<ReturnType<typeof buildCity>>;
 type Batch = THREE.Mesh<THREE.InstancedBufferGeometry, THREE.ShaderMaterial>;
 const STEP = 4, KINDS = SHAPES.length;
 export const MOST = 40;
-export const DESKTOP = { full: MOST, half: 96, few: 332, across: 80, reach: 145 };
-export const PHONE = { full: 16, half: 26, few: 78, across: 57, reach: 94 };
+export const DESKTOP = { full: MOST, half: 96, few: 332, across: 80, reach: 200 };
+export const PHONE = { full: 16, half: 26, few: 78, across: 57, reach: 200 };
 export const variantOf = (shape: number, seed: number) => shape === ROUND ? Math.floor(seed * 74) % 2 : 0;
 
 /** For the offline comparison. The viewer takes the same steps over several frames. */
@@ -61,6 +61,34 @@ export const vertexShader = /* glsl */ `
     #else
     p += aOffset;
     #endif
+    float form = coniferForm();
+    if (form >= 0.0) {
+      bool spray = vBough.w < 0.0;
+      float root = spray ? -1.0 - vBough.w : vBough.x;
+      if (root > 0.0) {
+        float reach = length(p.xz);
+        if (form == 0.0) {
+          // Upturned limbs with the long tufts gathered at the outer ends.
+          p.y = mix(root, p.y, 0.72) + 1.15 * reach * reach;
+          p.xz *= 0.88;
+          if (spray) {
+            float u = (fract(vTwig.x * 4.0) - 0.0625) / 0.875;
+            p.xz += normalize(n.xz) * (1.0 - u) * (1.0 - root) * 0.066;
+            if (vTwig.y > 0.75) vTwig.x += 0.5;
+            n = normalize(n - vec3(0.0, 0.14, 0.0));
+          }
+        } else if (form == 1.0) {
+          p.y -= reach * 0.22;
+          if (spray) {
+            p.xz *= 0.93 + 0.18 * root;
+            if (vTwig.y < 0.75) vTwig = (vec2(1.0, 3.0) + fract(vTwig * 4.0)) * 0.25;
+            vBough.x *= 1.02;
+          }
+        } else if (form == 2.0) p.xz *= 1.04;
+        p = whorl(p, root, form);
+      }
+      if (!spray && form == 1.0) { vBough.w = 1.0; vTwig.y *= 0.5; }
+    }
     // The underside of a broad skirt fills the view up close, not from across the street.
     float shape = shapeOf();
     if (vBough.w < 0.0 && (shape == 11.0 || shape >= 13.0)) {
@@ -227,7 +255,8 @@ function rings(limits: typeof DESKTOP) {
       aim.z = count ? target(aim.z, outer - moved, reach - 1) : 0;
       aim.y = target(aim.y, middle - moved, across - 1);
       aim.x = target(aim.x, inner - moved, 44);
-      const z = Math.min(aim.z, radii.z + dt * 100);
+      // Keep the outer sweep under a second and a half, even in open country.
+      const z = Math.min(aim.z, radii.z + dt * 150);
       const y = Math.max(0, Math.min(aim.y, inside(z, 14) - 0.01, radii.y + dt * 75));
       const x = Math.min(aim.x, inside(y, 9), radii.x + dt * 50);
       moving = !dt || x !== radii.x || y !== radii.y || z !== radii.z;
@@ -277,7 +306,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
     pictures = loaded;
     const cover = !!renderer.getContext().getContextAttributes()?.antialias;
     const settings = { vertexShader, fragmentShader, side: THREE.DoubleSide, alphaToCoverage: cover, alphaTest: 0.5,
-      defines: { ...skin.defines, TWIGS: 1, ...(cover && { COVER: 1 }) },
+      defines: { ...skin.defines, TWIGS: 1, ...(grove.usual === CONE && { CONIFERS: 1 }), ...(cover && { COVER: 1 }) },
       uniforms: { ...skin.uniforms, uWalker, uGrown, uWind, uTwigs: { value: loaded.sheet }, uSlopes: { value: loaded.bumps }, uBark: { value: loaded.bark } } };
     material = new THREE.ShaderMaterial(settings);
     reduced = new THREE.ShaderMaterial({ ...settings, defines: { ...settings.defines, MIDDLE: 1 } });

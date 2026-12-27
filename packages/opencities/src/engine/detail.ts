@@ -68,11 +68,6 @@ export function frondAt(i: number, k: number, side = 0) {
   return [out * c - side * s, Math.min(1, y), out * s + side * c];
 }
 
-function tierOf(i: number, fine: boolean) {
-  const t = i / (fine ? 6 : 2), low = 0.14 + 0.66 * t;
-  return [low, Math.min(1, low + (fine ? 0.32 : 0.62)), 0.17 * (1 - 0.78 * t)];
-}
-
 /** A ball pushed in and out, so a crown isn't round. */
 function lump(detail: number, seed: number) {
   const g = new THREE.IcosahedronGeometry(1, detail), p = g.attributes.position, v = new THREE.Vector3();
@@ -106,14 +101,30 @@ export function treeGeometry(fine: boolean, shape: number = ROUND) {
     }
   };
   if (shape === CONE) {
-    // Tiers of branches that narrow to a point, each a little out of round.
-    if (fine) add(new THREE.CylinderGeometry(0.008, 0.02, 0.4, 5, 1, true).translate(0, 0.2, 0), 0);
-    const tiers = fine ? 6 : 2;
+    if (fine) trunk(0.02, 0.01, 0.65);
+    // Join staggered tips instead of stacking skirts. A broad pine can then
+    // round out in the middle without opening gaps between the tiers.
+    const tiers = fine ? 6 : 2, sides = fine ? 5 : 4;
+    const tips: number[] = [], outward: number[] = [], faces: number[] = [];
     for (let i = 0; i < tiers; i++) {
-      const [low, high, wide] = tierOf(i, fine), g = new THREE.ConeGeometry(wide, high - low, fine ? 9 : 6, 1, true).rotateY(i * 1.3).translate(0, (low + high) / 2, 0), p = g.attributes.position;
-      if (fine) for (let k = 0; k < p.count; k++) if (p.getY(k) < low + 0.01) { const w = 0.82 + 0.3 * Math.abs(Math.sin(Math.atan2(p.getZ(k), p.getX(k)) * 2.5 + i)); p.setXYZ(k, p.getX(k) * w, low - 0.03 * w, p.getZ(k) * w); }
-      add(g, 1);
+      const t = i / tiers, wide = (fine ? 0.18 : 0.209) * (1 - t) ** 0.93;
+      for (let j = 0; j < sides; j++) {
+        const a = (2 * j + i) * Math.PI / sides, k = i * sides + j, next = i * sides + (j + 1) % sides;
+        const r = wide * (1 + 0.14 * Math.sin(4.7 * j + 8.9 * i));
+        tips.push(r * Math.cos(a), 0.12 + 0.88 * t + 0.042 * Math.sin(k * 8.3), r * Math.sin(a));
+        outward.push(Math.cos(a), 0.36, Math.sin(a));
+        if (i + 1 < tiers) faces.push(k, k + sides, next, next, k + sides, next + sides);
+        else faces.push(k, tiers * sides, next);
+        if (fine && !i) faces.push(k, next, tiers * sides + 1);
+      }
     }
+    tips.push(0, 1, 0, 0, 0.105, 0);
+    outward.push(0, 1, 0, 0, -1, 0);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(tips, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(outward, 3));
+    g.setIndex(faces);
+    add(g, 1);
   } else if (fine && shape === PALM) {
     trunk(0.019, 0.012, 0.87);
     // Each leaf arches out and hangs, folded along its middle. It is seen from both sides.
@@ -291,6 +302,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     if (hilly) castShadows(drawer, WIDE, "uWideMap", "uWideView");
   };
 
+  const treeStyle = conifers ? "#define CONIFERS\n" : "";
   let brush: { shapes: ReturnType<typeof treeShapes>; materials: THREE.ShaderMaterial[] } | undefined;
   /** Plants a list of trees in short steps, and says how to take them away again. */
   const planting = (list: Int16Array) => {
@@ -304,7 +316,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       groups.get(key)!.push(x, z, list[i + 2] / 10, variation);
     } };
     if (!brush) {
-      brush = { shapes: treeShapes(conifers), materials: [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })) };
+      brush = { shapes: treeShapes(conifers), materials: [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })) };
       owned.push(brush.shapes, ...brush.materials);
     }
     const { shapes, materials } = brush;
@@ -329,7 +341,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
         return m;
       }));
       for (const m of far) m.geometry.setDrawRange(0, m.userData.crown);
-      const shadow = far.map((m) => shadowOf(treeShadowVertex, m.geometry));
+      const shadow = far.map((m) => shadowOf(treeStyle + treeShadowVertex, m.geometry));
       const cell = { middle: new THREE.Vector3(cx, middle + 10, cz), near, far, shadow };
       own.push(cell);
       cells.add(cell);

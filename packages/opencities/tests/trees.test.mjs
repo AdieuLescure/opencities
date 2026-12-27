@@ -10,7 +10,7 @@ import { middle } from "../src/engine/explore/grow.ts";
 import { closest, DESKTOP, leafy, leavesOf, MOST, PHONE, stand, vertexShader } from "../src/engine/explore/leaves.ts";
 import { levelsOf } from "../src/engine/explore/twigs.ts";
 import { treeVertex } from "../src/engine/shaders.ts";
-import { compare, sheet } from "./crowns.mjs";
+import { compare, coniferForm, sheet } from "./crowns.mjs";
 
 test("a tree's height and shape share one number, and a file without shapes reads as before", () => {
   for (const [tall, shape] of [[30, USUAL], [360, SPREADING], [999, RED]]) assert.deepEqual([tallOf(withShape(tall, shape)), shapeIn(withShape(tall, shape))], [tall, shape]);
@@ -68,7 +68,7 @@ test("a walker sees only the nearest planted trees, with their exact ground and 
   assert.equal(list.rows[2].distance, Math.hypot(1, 35));
 });
 
-async function walk(t, spots, small) {
+async function walk(t, spots, small, usual = ROUND) {
   const motion = { matches: false }, urls = [];
   globalThis.matchMedia = () => motion;
   globalThis.document = { createElement: () => ({ getContext: () => ({
@@ -81,9 +81,9 @@ async function walk(t, spots, small) {
     const size = small ? 512 : 1024;
     return url.includes("bark") ? { width: size / 4, height: size * 2 } : { width: size, height: size };
   });
-  const [near] = treeShapes().sort(Float32Array.from(spots.flat()), new Float32Array(spots.length * 3));
+  const [near] = treeShapes(usual === CONE).sort(Float32Array.from(spots.flat()), new Float32Array(spots.length * 3));
   const cell = { middle: new THREE.Vector3(), near: near.map(({ spots, feet }) => ({ geometry: { attributes: { aTree: spots, aGround: feet } } })) };
-  const uWalker = { value: new THREE.Vector4(0, 0, 0, 0) }, scene = new THREE.Scene(), grove = { cells: new Set([cell]), usual: ROUND, change: 0, uWalker };
+  const uWalker = { value: new THREE.Vector4(0, 0, 0, 0) }, scene = new THREE.Scene(), grove = { cells: new Set([cell]), usual, change: 0, uWalker };
   const leaves = leavesOf({ scene, grove, skin: {}, closeUp: { small } }, { getContext: () => ({ getContextAttributes: () => ({ antialias: true }) }) });
   const at = new THREE.Vector3(), follow = () => leaves.follow(at, 0.05);
   follow();
@@ -173,6 +173,34 @@ function checkRings(scene, walker, spots, limits) {
   }
   return counts;
 }
+
+for (const limits of [DESKTOP, PHONE]) test(`the meadow's far edge gets leaves when the ring has room (${limits.few} trees)`, async (t) => {
+  const spots = [[25, 0, 17, 0.137], [180, 0, 21, 0.411], [196, 0, 18, 0.822], [202, 0, 16, 0.233]];
+  const { scene, uWalker, follow, leaves } = await walk(t, spots, limits === PHONE, CONE);
+  for (let i = 0; i < 50; i++) follow();
+  assert.ok(uWalker.value.w > 196 && uWalker.value.w <= 200);
+  assert.deepEqual(checkRings(scene, uWalker.value, spots, limits), [1, 0, 2]);
+  leaves.dispose();
+});
+
+for (const limits of [DESKTOP, PHONE]) test(`Yosemite Village keeps all four forms in two draws (${limits.few} trees)`, async (t) => {
+  // 200 trees inside 80 m, 740 inside 150 m. Use the same turns as a planted map.
+  const spots = Array.from({ length: 740 }, (_, i) => {
+    const d = Math.sqrt(i < 200 ? 6400 * (i + 0.5) / 200 : 6400 + 16100 * (i - 199.5) / 540);
+    return [Math.fround(d * Math.cos(i * 2.4)), Math.fround(d * Math.sin(i * 2.4)), 13 + i % 11, i * 0.411 % 1];
+  });
+  const { scene, uWalker, follow, leaves } = await walk(t, spots, limits === PHONE, CONE);
+  for (let i = 0; i < 40; i++) follow();
+  assert.equal(scene.children.length, 2);
+  const [full, half, few] = checkRings(scene, uWalker.value, spots, limits);
+  assert.equal(full, limits.full);
+  assert.ok(half > 0 && few > 0);
+  for (const { geometry: { instanceCount, attributes: { aTree } } } of scene.children) {
+    const forms = new Set(Array.from({ length: instanceCount }, (_, i) => coniferForm(aTree.getW(i))));
+    assert.equal(forms.size, 4);
+  }
+  leaves.dispose();
+});
 
 for (const limits of [DESKTOP, PHONE]) test(`crowded rings shrink and stay complementary in flight and after jumps (${limits.few} trees)`, async (t) => {
   const spots = Array.from({ length: 1200 }, (_, i) => [(1200 - i) / 8, 0, 412, 0.25]);
@@ -303,6 +331,35 @@ test("from 15 m at eye height the crown is full but lets sky through, without ch
   }
   const other = compare(ROUND, levels, 0.135, 12, 420);
   assert.ok(other.share >= 0.8 && other.share <= 0.88 && Math.abs(other.gain - 1) < 0.04 && other.lit.every((n) => Math.abs(n - 1) < 0.07));
+});
+
+test("the four conifer forms keep their spread and afternoon light through both handovers", async () => {
+  const pictures = await sheet();
+  for (const seed of [0.162, 0.23, 0.137, 0.096]) for (const level of [0, 1, 2]) {
+    const { width, lit, share } = compare(CONE, pictures, seed, 18, 660, 75, level);
+    const name = `form ${coniferForm(seed)}, level ${level}`;
+    assert.ok(Math.abs(width - 1) <= 0.15, `${name}: width ratio ${width}`);
+    assert.ok(lit.every((n) => Math.abs(n - 1) < 0.07), `${name}: lit RGB ratios ${lit}`);
+    assert.ok(share > 0.55 && share < 0.94, `${name}: ${100 * share}% leaves`);
+  }
+});
+
+test("the stone pine's sprays stay in a shallow cap at every level", () => {
+  function cap(g) {
+    const { position, aLeaf, aOffset } = g.attributes;
+    let low = Infinity, top = -Infinity;
+    for (let i = 0; i < position.count; i++) if (aLeaf.getX(i)) {
+      const y = position.getY(i) + (aOffset?.getY(i) ?? 0);
+      low = Math.min(low, y); top = Math.max(top, y);
+    }
+    g.dispose();
+    return { low, top };
+  }
+  const plain = cap(treeGeometry(true, PARASOL));
+  for (const level of [0, 1, 2]) {
+    const { low, top } = cap(leafy(PARASOL, 0, level));
+    assert.ok(Math.abs(low - plain.low) < 0.03 && Math.abs(top - plain.top) < 0.03, `level ${level}: ${low} to ${top}`);
+  }
 });
 
 test("up close on a phone, foliage has gaps but no bare crowns", async () => {
