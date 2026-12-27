@@ -24387,7 +24387,7 @@
 "r11817391":{"name":"South Kensington Telephone Exchange","height":10.8,"website":"https://telephone-exchange.co.uk/South-Kensington-WRSKEN.html"},
 "r11818937":{"name":"Baker & Spice","height":10.8,"use":"cafe","website":"https://www.bakerandspice.co.uk/"},
 "r11831005":{"name":"Elden House","height":17.6,"use":"apartments;yes"},
-"r11833610":{"name":"Michelin House","height":7.4,"use":"retail;commercial","wikidata":"Q6836880"},
+"r11833610":{"name":"Michelin House","use":"retail;commercial","wikidata":"Q6836880"},
 "r11833861":{"name":"Former Chelsea Police Station","height":17.6},
 "r11845786":{"name":"Gilbert Scott Building","use":"apartments"},
 "r11847645":{"name":"Crompton Court","height":24.4,"use":"apartments"},

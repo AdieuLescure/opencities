@@ -1,5 +1,5 @@
 // More parts for the scripts named london-*.mjs: plain later buildings, railings, whole rows of matching floors, and church windows.
-import { M, around, bays, grow, landmark, mix, moved, side } from "./london-kit.mjs";
+import { M, around, bays, box, grow, landmark, mix, moved, side } from "./london-kit.mjs";
 
 /** The same plan with its corners counterclockwise, whichever way they were listed. */
 export const ccw = (plan) => (plan.reduce((t, [x, y], i) => { const [a, b] = plan[(i + 1) % plan.length]; return t + x * b - a * y; }, 0) < 0 ? [...plan].reverse() : plan);
@@ -52,4 +52,4 @@ export function group(d, f, u, e, z, h, m = M.dark, wide = 1) {
   person(d, f, u, e, z + h * 0.24, h * 0.72, m, { sit: true, raise: 1, robe: true });
   for (const [x, o, y, k, opt] of [[-0.27, 0.05, 0.1, 0.6, { sit: true, turn: -35, robe: true }], [0.28, 0.06, 0.08, 0.62, { sit: true, turn: 40, robe: true }], [-0.44, -0.02, 0, 0.55, { sit: true, turn: -70, robe: true }], [0.45, 0, 0, 0.52, { sit: true, turn: 65, robe: true }], [-0.14, -0.08, 0.1, 0.66, { turn: -15, robe: true }], [0.15, -0.08, 0.1, 0.64, { turn: 20, raise: 0.6, robe: true }], [0.04, 0.2, 0, 0.42, { sit: true, turn: 10 }]]) person(d, f, u + x * h * wide, e + o * h, z + y * h, h * k, m, opt);
 }
-export { M, around, bays, grow, landmark, mix, moved, side };
+export * from "./london-kit.mjs";
