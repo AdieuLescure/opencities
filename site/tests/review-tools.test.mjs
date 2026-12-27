@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
 import { mergeOf, must, stateOf, watch } from "../scripts/pull-request.mjs";
-import { thanked, thanksOf } from "../scripts/thank.mjs";
+import { thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
 test("only what other cities can feel is shared", () => {
@@ -49,6 +49,19 @@ test("the merge on main is found, also when main moved after the review", async 
     await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", "the merge", "review"); const merge = await git("rev-parse", "HEAD");
     await save("later");
     assert.equal(await mergeOf(head, "main", cwd), merge);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+test("a thank-you names only what the pull request itself changed", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "words-for-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd });
+  const save = async (id, file, data) => { mkdirSync(join(cwd, "places", id, "buildings"), { recursive: true }); writeFileSync(join(cwd, "places", id, file), JSON.stringify(data)); await git("add", "."); await git("commit", "-qm", file); return git("rev-parse", "HEAD"); };
+  try {
+    await git("init", "-q", "-b", "main"); await save("ee/tallinn", "place.json", { name: "Tallinn", region: "Harju County" });
+    await git("checkout", "-q", "-b", "theirs"); const head = await save("ee/tallinn", "buildings/w1.json", { id: "w1", name: "St Olaf's Church" });
+    await git("checkout", "-q", "-b", "other", "main"); await save("gb/bath", "place.json", { name: "Bath", region: "Somerset" }); await git("merge", "-q", "--no-ff", "-m", "their merge", "theirs");
+    // Somebody brings all of it in at once.
+    await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", "both", "other");
+    const words = await wordsFor("ann", "7", await git("rev-parse", "HEAD"), cwd, head);
+    assert.match(words, /St Olaf's Church, Tallinn/); assert.doesNotMatch(words, /Bath/);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 test("a thank-you links the work and the certificate, once", () => {

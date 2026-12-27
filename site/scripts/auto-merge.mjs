@@ -1,4 +1,4 @@
-// Merges small changes to one place by itself, once GitHub's checks have passed. People look at some of them afterwards. `docs/reviewing.md` has the rules.
+// Merges small changes to one place by itself, once GitHub's checks have passed, and thanks people once their change is live. People look at some of them afterwards. `docs/reviewing.md` has the rules.
 //   node site/scripts/auto-merge.mjs          says what it would do with every open pull request
 //   node site/scripts/auto-merge.mjs --go     does it. Only the job in .github/workflows/auto-merge.yml runs this
 // It only reads the files of a pull request and never runs any of them.
@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { closed } from "./buildings-lane.mjs";
 import { privateIn } from "./findings.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
+import { certificateOf, certified, thank, thanked } from "./thank.mjs";
 
 /** Files with plain data that only one place uses. A place's map, facts and detailed models aren't here: those need a person. */
 const SMALL = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(?:(?:buildings|bridges|businesses)\/[a-z0-9-]+\.json|postboxes\.json|SOURCES\.md|LESSONS\.md)$/;
@@ -94,6 +95,27 @@ export async function joinMain(cwd, number, sha, title) {
   }
 }
 
+/** Which merged ones to thank for now: live, not taken back, not thanked by anybody yet, and not the owner's own. `isLive` tells it for a commit. */
+export async function toThank(merged, isLive) {
+  const out = [];
+  for (const p of merged) if (p.author && p.author.login !== REPO.split("/")[0] && p.mergeCommit && !names(p.labels).includes("taken-back") && !thanked(p.comments.nodes, p.author.login, p.number, "") && await isLive(p.mergeCommit.oid)) out.push(p);
+  return out;
+}
+/** Thanks for what went in by itself in an earlier round. It never waits: what isn't live yet gets its turn in the next round. */
+async function thankAll(go) {
+  const { merged, ref } = await ask(`merged: pullRequests(first: 30, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefOid mergeCommit { oid } author { login } labels(first: 20) { nodes { name } } comments(last: 50) { nodes { body author { login } } } } }
+    ref(qualifiedName: "refs/heads/main") { target { oid ... on Commit { history(first: 100) { nodes { oid status { contexts { context state } } } } } } }`);
+  await must("git", ["fetch", "-q", "origin", "main"]);
+  // The newest version of main that the site shows. Everything in it is live. A contributor's own commits can have a preview, which doesn't count.
+  const own = new Set((await must("git", ["rev-list", "--first-parent", "-n", "40", ref.target.oid])).split("\n")), live = ref.target.history.nodes.find((c) => own.has(c.oid) && c.status?.contexts.some((s) => /^Vercel/.test(s.context) && s.state === "SUCCESS"))?.oid;
+  if (!live) return console.log("Nobody thanked: none of the newest versions is live yet.");
+  for (const { number, headRefOid: head, mergeCommit, author: { login: user } } of await toThank(merged.nodes, async (oid) => (await run("git", ["merge-base", "--is-ancestor", oid, live])).ok)) {
+    if (!(await certified(user, number, 0))) { console.log(`- #${number} is thanked later: ${certificateOf(user, number)} doesn't work yet`); continue; }
+    if (!go) { console.log(`✓ would thank ${user} for #${number}`); continue; }
+    try { console.log(`#${number} ${await thank({ number: String(number), user, commit: mergeCommit.oid, head, cwd: process.cwd(), me: "github-actions" })}`); } catch (e) { console.log(`✗ #${number} not thanked: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
+  }
+}
+
 async function main(go) {
   const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { author { login } labels(first: 20) { nodes { name } } } }`);
   if (stopped(merged.nodes.map((p) => names(p.labels)))) return console.log("Stopped: two of the last ten were taken back. A person has to look at the rules first.");
@@ -124,4 +146,7 @@ async function main(go) {
     await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", ["merged-by-itself", ...(look ? ["look-after-merge"] : [])].join(",")]);
   }
 }
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await main(process.argv.includes("--go"));
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const go = process.argv.includes("--go");
+  try { await main(go); } finally { await thankAll(go); }
+}

@@ -234,7 +234,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 - **Look at the ones labeled `look-after-merge`:** each contributor's first two, and one in five of the others. Two pictures and the sources are enough. Then take the label off
 - **When something is wrong,** revert the merge on `main`, add the label `taken-back`, and tell the contributor kindly what to change
 - **Two taken back among the last ten** stop the job, until somebody has improved the rules
-- **Thank everyone** with `npm run thank -- NUMBER`, as after every merge
+- **The job thanks everyone by itself,** in the first round after their change is live. It never thanks twice, also when somebody already did it with `npm run thank -- NUMBER`
 
 ## Claude reads every pull request
 
