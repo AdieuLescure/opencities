@@ -12,6 +12,13 @@ and [Hyundai Engineering's evening photo](https://biz.chosun.com/en/en-realestat
 show the completed towers. Footprints, the lower tower's height, terrace
 levels and panel spacing are estimates. No photo or plan is embedded.
 
+[Jongno Tower](https://www.openstreetmap.org/way/1206228046) uses the
+mapped heights and profiles of the [base](https://www.openstreetmap.org/way/142096703),
+[upper block](https://www.openstreetmap.org/way/1203371172) and supporting cores.
+The [architect's description and photographs](https://vinoly.com/works/jongno-tower/)
+inform the 10 m projecting frame, curved glazing and open ring. The profiles
+are simplified and the lattice, colors and spacing are estimates.
+
 The quarter outlines, house selection and roof palette adapt
 [Jetpack City’s hanok work](https://github.com/andyszy/jetpack-city/blob/7f5feb5fbf4e2d2fd9d2552577df54a4f7f09d66/src/worker/hanok.ts).
 [Ikseon-dong](https://www.openstreetmap.org/way/980200451) follows the mapped

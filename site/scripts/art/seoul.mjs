@@ -157,14 +157,14 @@ const gates = arches.map(([x, r]) => ({
   width: 2 * r - 0.4, height: 3.4,
   ends: both.map((side) => [gateAt[0] + (side * 6.5 - x * sin(PI / 90)) / 111320, gateAt[1] + (x + side * 6.5 * sin(PI / 90)) / 88230]),
 }));
-async function install(drawing, building, name, at, notes, options = {}) {
+export async function install(drawing, building, name, at, notes, { script = "seoul.mjs", ...options } = {}) {
   const file = `.cache/${building}.glb`;
   writeFileSync(file, glb(drawing), { flag: "wx" });
   try {
     await addLandmark("places/kr/seoul", file, {
       building, name, at, ...options, by: "andyszy", credit: "OpenStreetMap contributors",
       source: `https://www.openstreetmap.org/way/${building.slice(1)}`, license: "ODbL-1.0",
-      notes: `Original geometry in site/scripts/art/seoul.mjs on the mapped outline. ${notes}`,
+      notes: `Original geometry in site/scripts/art/${script} on the mapped outline. ${notes}`,
     }, console.log);
   } finally {
     unlinkSync(file);
