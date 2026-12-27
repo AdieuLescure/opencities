@@ -58,7 +58,9 @@ await draw("stonebow", { at: [53.229227, -0.540452], turn: -7, ground: 8.8, buil
 
 // High Bridge: a medieval vault over the Witham with timber-framed houses still standing on it
 await draw("highbridge", { at: [53.228514, -0.540698], turn: -11.5, ground: 8.3, building: "w727871510", title: "High Bridge", replaces: ["w727871513"],
-  more: (at) => ({ road: { height: 10.3, width: 16, ends: [at([4, -6.5]), at([4, 7])] } }), notes: "The vault, the street front and the dormers follow open photos. The shop fronts and the side toward the pool are simplified." }, (k) => {
+  more: (at) => ({ road: { height: 10.3, width: 16, ends: [at([4, -6.5]), at([4, 7])],
+    // The High Street over the vault, on the scan's heights above the map's zero. The map alone lets it dip into the river.
+    along: [[53.228389, -0.540709, 9.5], [53.228425, -0.540696, 9.9], [53.228461, -0.540682, 10.3], [53.228569, -0.540648, 10.3], [53.228605, -0.540642, 10.2], [53.228641, -0.540636, 10]] } }), notes: "The vault, the street front and the dormers follow open photos. The shop fronts and the side toward the pool are simplified." }, (k) => {
   const F = 2.5, S = 8.28, [x0, x1, y0, y1] = [-13.3, 13.1, -5, 5.3], OLD = "ashlar #8f7f60", BOARD = "paint #2b2724", PLASTER = "paint #e9e4d8";
   // The vault runs through, from one side of the street to the other
   for (const [f, a, b, e] of [[East(x1), y0, y1, 1], [West(x0), -y1, -y0, -1]]) { k.wall(OLD, f, a, b, F, S, 0, [{ u0: e * 0.1 - 3.3, u1: e * 0.1 + 3.3, y0: F, y1: 7.4, deep: (x1 - x0) / 2, arch: true, rise: 2.7, open: true }]); for (const [r, d] of [[3.32, 0.12], [3.75, 0.22]]) k.arch(TRIM, f, e * 0.1, r, 4.7, 0.42, d, 0, 2.7 * (r / 3.3)); }

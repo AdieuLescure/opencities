@@ -9,12 +9,13 @@ npm run new -- "Lincoln, England" --at "53.2290,-0.5400" --reach 4500 --most 442
 1. The extract comes from [Slice OSM](https://slice.openstreetmap.us) and should reach about 1 km past the map's edge. The build takes about six minutes, and keeps the models.
 2. That command sets `osm` in `place.json` to a point without a border. Put `relation/69144` back, then run `npm run border -- places/gb/lincoln`.
 3. To change a landmark, edit its script in `site/scripts/art/` and run it with `places/gb/lincoln`, never the files in `models/`: `lincoln-cathedral.mjs`, `lincoln-castle.mjs` (walls, court, prison), `lincoln-gates.mjs` (six old gates and High Bridge), `lincoln-steep-hill.mjs` (the Jew's House and Jew's Court), `lincoln-churches.mjs` (four churches in the lower town) and `lincoln-outskirts.mjs` (Ellis' Mill and the memorial spire). They share `lincoln-kit.mjs`.
-4. If High Bridge changes, run the first command again, so the High Street follows its deck.
+4. If High Bridge changes, run `npm run roads -- places/gb/lincoln --extract .cache/Lincoln.osm.pbf` and then the same with `trains`, so the High Street follows its deck.
 
 ## What we learned
 
 - **OpenStreetMap lies about 3 m south of the laser scan around the castle and High Bridge,** and only half a meter off elsewhere. The finer ground is moved to match in `builder/cities/gb-lincoln.mjs`. Without that, the castle's banks stood beside its walls.
 - **The National Grid is turned 1.2° from true north here.** Plans measured in grid meters came out turned against the map. Measure in meters east and north of a latitude and longitude instead.
+- **The High Street dipped into the river under High Bridge.** The vault is so low between its banks that the map worked out no bridge at all. The bridge's model now brings the measured heights of the street, in `along`.
 - **A steep hill needs a height every 10 m,** and the castle's banks and the river's quays one every 2 m. The map uses `finer` for those two spots only.
 - **The satellite's 10 m squares lay on the ground like tiles.** The photo service blends them only when it is asked with `reproject`, which `satellite` in `builder/ground.mjs` now does for every new photo. A rebuild keeps the photos it has, so delete `far.webp` first to get new ones.
 - **OpenStreetMap draws St Peter at Gowts too long.** Its tower and walls follow the scan.

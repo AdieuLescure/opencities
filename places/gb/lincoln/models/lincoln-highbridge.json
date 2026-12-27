@@ -25,6 +25,38 @@
         53.228568,
         -0.540618
       ]
+    ],
+    "along": [
+      [
+        53.228389,
+        -0.540709,
+        9.5
+      ],
+      [
+        53.228425,
+        -0.540696,
+        9.9
+      ],
+      [
+        53.228461,
+        -0.540682,
+        10.3
+      ],
+      [
+        53.228569,
+        -0.540648,
+        10.3
+      ],
+      [
+        53.228605,
+        -0.540642,
+        10.2
+      ],
+      [
+        53.228641,
+        -0.540636,
+        10
+      ]
     ]
   },
   "notes": "Drawn in site/scripts/art/lincoln-gates.mjs. The outline follows OpenStreetMap and the heights are measured from the Environment Agency's laser scan. The vault, the street front and the dormers follow open photos. The shop fronts and the side toward the pool are simplified.",
