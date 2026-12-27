@@ -1945,7 +1945,7 @@
 "w243339582":{"name":"Caritas","height":20,"architect":"Andrzej Mikulski"},
 "w243339585":{"name":"Kościół pw. Świętego Jana Pawła II","height":30,"architect":"Andrzej Mikulski","use":"church","website":"http://www.sanktuariumjp2.pl","wikidata":"Q15407613"},
 "w243339586":{"name":"Veritas","height":20,"architect":"Andrzej Mikulski"},
-"w243432610":{"name":"Bazylika Przenajświętszej Trójcy","year":"C13","use":"church","website":"https://krakow.dominikanie.pl/","wikidata":"Q1237964","height":30},
+"w243432610":{"name":"Dominican Church of the Holy Trinity","year":"C13","use":"church","website":"https://krakow.dominikanie.pl/","wikidata":"Q1237964"},
 "w243490725":{"name":"Centrum Medyczne Medikama","height":11.7,"use":"commercial"},
 "w243589674":{"name":"Klasztor Kanoników Regularnych Laterańskich","height":18.4,"use":"cloister","website":"https://www.kanonicy.pl/"},
 "w243589675":{"height":13.4,"use":"apartments","wikidata":"Q30169134"},

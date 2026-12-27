@@ -12,11 +12,7 @@ const BRICK = "brick #a56a55", DARK = "brick #7f4e40", STONE = "stone #cbc0a8", 
 const LOW = -1, { PI, cos, sin, min, max, hypot } = Math;
 const b = fabric(KEY, { low: LOW, lid: SEAM, eave: STONE, glass: GLASS, bar: STONE, keep: (x, y, p) => hypot(x - 10.9, y + 1.8) > 1.6 && !(x > 13.4 && y < 5 && y > -7.6 && p.some((q) => q[2] > 15)) && !(x > 14 && y > 4.4) && !(x > 18.4 && y < -7.2 && y > -15.3) }), { g, s, xyz } = b;
 const point = (f, u, w, y0, y1, o = {}) => b.arch(f, u, w, y0, y1, { rise: w * 0.95, wide: 0.3, teeth: 0.14, frame: STONE, cross: 1, thick: 0.09, ring: w > 1.1, deep: 0.5, ...o });
-/** A brick gable of tall piers with white niches between them. `steps` is [middle of a pier, its top, top of the wall inside it] from the middle outward. */
-function stepped(f, y0, steps, { mid = 0, pier = 0.62, deep = 0.55, peak, cap = STONE } = {}) {
-  steps.forEach(([u, top, wall], i) => { const next = steps[i + 1]; for (const e of [-1, 1]) { const c = mid + e * u; g.block(BRICK, f, c - pier / 2, c + pier / 2, y0, top, -deep, 0.12); g.block(cap, f, c - pier / 2 - 0.07, c + pier / 2 + 0.07, top, top + 0.16, -deep - 0.05, 0.2); if (!next) continue; const a = min(c, mid + e * next[0]) + pier / 2, z = max(c, mid + e * next[0]) - pier / 2; g.block(BRICK, f, a - 0.05, z + 0.05, y0, wall, -deep + 0.05, -0.02); g.block(cap, f, a, z, wall, wall + 0.1, -deep, 0.06); g.face(WHITE, f, g.arched((a + z) / 2, (z - a) * 0.72, y0 + 0.35, wall - 0.5, 0.5, 6), 0.01); } });
-  const [u, top] = steps[0], y = top - 0.5; g.block(BRICK, f, mid - u, mid + u, y0, y, -deep + 0.05, -0.02); g.face(WHITE, f, g.arched(mid, (2 * u - pier) * 0.8, y0 + 0.35, y - 0.5, 0.45, 6), 0.01); g.block(cap, f, mid - u, mid + u, y, y + 0.1, -deep, 0.06); if (peak) { const p = f.at(mid, 0, -0.2); g.crossOn([p[0], -p[2]], y, y + 0.4, y + 2.3, { r: 0.1, along: Math.abs(f.out[0]) > 0.5 ? 90 : 0, arm: 0.36, thick: 0.08, iron: IRON, gold: IRON }); }
-}
+const stepped = (f, y0, steps, o) => b.stepped(f, y0, steps, { brick: BRICK, cap: STONE, niche: WHITE, iron: IRON, ...o });
 
 // ————— The front.
 { const f = b.front([-36.15, 5.75], [-36.15, -9.7], BRICK, LOW, 19.3, (f) => { const c = f.u(-2.05); return [point(f, c - 0.3, 3.7, 6.7, 16.2, { rise: 3.1, wide: 0.45, teeth: 0.2, lights: 5, bar: "stone #a79c88", thick: 0.1, ring: false, cross: 1.4, frame: WHITE }), b.arch(f, c, 2.3, 0.05, 5.4, { rise: 2, wide: 0.75, frame: STONE, lights: 2, cross: 0, bar: "wood #5a3826", glass: "wood #6b452e", deep: 0.7, sill: 0 })]; }, { eave: null, foot: STONE, footTop: 0.7 }), c = f.u(-2.05);
