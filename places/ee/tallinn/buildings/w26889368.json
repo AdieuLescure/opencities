@@ -13,9 +13,9 @@
   "https://www.openstreetmap.org/way/26889368",
   "https://geoportaal.maaruum.ee/est/Ruumiandmed/Korgusandmed/Laadi-korgusandmed-alla-p614.html",
   "https://oleviste.ee/vaateplatvorm/",
-  "https://commons.wikimedia.org/wiki/Category:St_Olaf%27s_Church,_Tallinn"
+  "https://commons.wikimedia.org/wiki/File:Tallinn_-_Oleviste_kirik_-_2025-09-25_15-06-59_001.jpg"
  ],
- "notes": "The church's page gives 123.7 m for the tower and 60 m for its platform. Nave, aisles, choir, chapel, porch and turrets follow the map's building parts, simplified; small buttresses are left out. The tower's square (15.6 by 16.8 m) and the heights come from the 2024 laser scan (Kõrgusandmed 2024, Maa- ja Ruumiamet, sheet 589542): tower masonry 60 m, corner turrets 67 m, nave 39 m, aisles 22 m, choir 32 m, chapel 26 m. The scan loses the spire's tip above 114.5 m. The spire is one eight-sided point; its base width, roof shapes and colors are estimated from Wikimedia Commons photos.",
+ "notes": "The church's page gives 123.7 m for the tower and 60 m for its platform. Nave, aisles, choir, chapel, porch and turrets follow the map's building parts, simplified; small buttresses are left out. The tower's square (15.6 by 16.8 m) and the heights come from the 2024 laser scan (Kõrgusandmed 2024, Maa- ja Ruumiamet, sheet 589542): tower masonry 60 m, corner turrets 67 m, nave 39 m, aisles 22 m, choir 32 m, chapel 26 m. The scan loses the spire's tip above 114.5 m. The spire is one eight-sided point; its base width, roof shapes and colors are estimated from a Wikimedia Commons photo.",
  "sections": [
   {
    "outline": [
@@ -80,7 +80,7 @@
    "roof": "pointed",
    "roofHeight": 5,
    "wall": "#e6dfcf",
-   "roofColor": "#6f9f90",
+   "roofColor": "#5f9c82",
    "windows": "none"
   },
   {
@@ -123,7 +123,7 @@
    "roof": "pointed",
    "roofHeight": 5,
    "wall": "#e6dfcf",
-   "roofColor": "#6f9f90",
+   "roofColor": "#5f9c82",
    "windows": "none"
   },
   {
@@ -166,7 +166,7 @@
    "roof": "pointed",
    "roofHeight": 5,
    "wall": "#e6dfcf",
-   "roofColor": "#6f9f90",
+   "roofColor": "#5f9c82",
    "windows": "none"
   },
   {
@@ -209,7 +209,7 @@
    "roof": "pointed",
    "roofHeight": 5,
    "wall": "#e6dfcf",
-   "roofColor": "#6f9f90",
+   "roofColor": "#5f9c82",
    "windows": "none"
   },
   {
@@ -251,8 +251,51 @@
    "top": 123.7,
    "roof": "pointed",
    "roofHeight": 63.7,
-   "wall": "#6f9f90",
-   "roofColor": "#6f9f90",
+   "wall": "#51433f",
+   "roofColor": "#51433f",
+   "windows": "none"
+  },
+  {
+   "outline": [
+    [
+     59.441339,
+     24.747491
+    ],
+    [
+     59.441359,
+     24.747474
+    ],
+    [
+     59.441367,
+     24.747435
+    ],
+    [
+     59.441359,
+     24.747396
+    ],
+    [
+     59.441339,
+     24.747379
+    ],
+    [
+     59.441319,
+     24.747396
+    ],
+    [
+     59.44131,
+     24.747435
+    ],
+    [
+     59.441319,
+     24.747474
+    ]
+   ],
+   "base": 95,
+   "top": 123.7,
+   "roof": "pointed",
+   "roofHeight": 28.7,
+   "wall": "#5f9c82",
+   "roofColor": "#5f9c82",
    "windows": "none"
   },
   {
@@ -278,7 +321,7 @@
    "roof": "gable",
    "roofHeight": 9,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none"
   },
   {
@@ -304,7 +347,7 @@
    "roof": "slope",
    "roofHeight": 8,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none",
    "slopeToward": 0
   },
@@ -331,7 +374,7 @@
    "roof": "slope",
    "roofHeight": 8,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none",
    "slopeToward": 180
   },
@@ -358,7 +401,7 @@
    "roof": "gable",
    "roofHeight": 16,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none",
    "ridge": "short"
   },
@@ -393,7 +436,7 @@
    "roof": "pointed",
    "roofHeight": 14,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none"
   },
   {
@@ -419,7 +462,7 @@
    "roof": "gable",
    "roofHeight": 9,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none"
   },
   {
@@ -445,7 +488,7 @@
    "roof": "pointed",
    "roofHeight": 5,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none"
   },
   {
@@ -471,7 +514,7 @@
    "roof": "gable",
    "roofHeight": 9,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none",
    "ridge": "short"
   },
@@ -498,7 +541,7 @@
    "roof": "slope",
    "roofHeight": 2,
    "wall": "#e6dfcf",
-   "roofColor": "#716d78",
+   "roofColor": "#54464a",
    "windows": "none",
    "slopeToward": 0
   },
@@ -541,7 +584,7 @@
    "roof": "pointed",
    "roofHeight": 7,
    "wall": "#e6dfcf",
-   "roofColor": "#6f9f90",
+   "roofColor": "#5f9c82",
    "windows": "none"
   },
   {
@@ -583,8 +626,8 @@
    "top": 46,
    "roof": "pointed",
    "roofHeight": 7,
-   "wall": "#6f9f90",
-   "roofColor": "#6f9f90",
+   "wall": "#5f9c82",
+   "roofColor": "#5f9c82",
    "windows": "none"
   }
  ]

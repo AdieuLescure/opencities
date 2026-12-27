@@ -12,9 +12,9 @@
  "shapeSources": [
   "https://www.openstreetmap.org/way/8073278",
   "https://geoportaal.maaruum.ee/est/Ruumiandmed/Korgusandmed/Laadi-korgusandmed-alla-p614.html",
-  "https://commons.wikimedia.org/wiki/Category:Kadriorg_Palace"
+  "https://commons.wikimedia.org/wiki/File:Tallinn_asv2022-04_img55_Kadriorg_Palace.jpg"
  ],
- "notes": "The outline is the map's. The split into a main block, two wings and a lower part behind is measured from the 2024 laser scan (Kõrgusandmed 2024, Maa- ja Ruumiamet, sheet 589544). The ground is about 3.3 m lower on one side, and heights are above the average. The scan gives the main ridge at 14.8 m, close to the map's 15 m, the wings at 13.2 m and the lower part at 7.6 m. Chimneys reach 2 to 4 m above the ridge in the scan and are left out, also of the height. Hipped roofs are drawn as gables. Colors are estimated from Wikimedia Commons photos.",
+ "notes": "The outline is the map's. The split into a main block, two wings and a lower part behind is measured from the 2024 laser scan (Kõrgusandmed 2024, Maa- ja Ruumiamet, sheet 589544). The ground is about 3.3 m lower on one side, and heights are above the average. The scan gives the main ridge at 14.8 m, close to the map's 15 m, the wings at 13.2 m and the lower part at 7.6 m. Chimneys reach 2 to 4 m above the ridge in the scan and are left out, also of the height. Hipped roofs are drawn as gables. The wall color is from a Wikimedia Commons photo; the roof is hidden there, so its color is a guess.",
  "sections": [
   {
    "outline": [
@@ -38,7 +38,7 @@
    "top": 14.8,
    "roof": "gable",
    "roofHeight": 3,
-   "wall": "#c9786c",
+   "wall": "#d0695a",
    "roofColor": "#3f3d3c",
    "windows": "separate"
   },
@@ -64,7 +64,7 @@
    "top": 13.2,
    "roof": "gable",
    "roofHeight": 1.6,
-   "wall": "#c9786c",
+   "wall": "#d0695a",
    "roofColor": "#3f3d3c",
    "windows": "separate"
   },
@@ -90,7 +90,7 @@
    "top": 13.2,
    "roof": "gable",
    "roofHeight": 1.6,
-   "wall": "#c9786c",
+   "wall": "#d0695a",
    "roofColor": "#3f3d3c",
    "windows": "separate"
   },
@@ -114,7 +114,7 @@
     ]
    ],
    "top": 7.6,
-   "wall": "#c9786c",
+   "wall": "#d0695a",
    "windows": "separate"
   },
   {
@@ -137,7 +137,7 @@
     ]
    ],
    "top": 7.6,
-   "wall": "#c9786c",
+   "wall": "#d0695a",
    "windows": "separate"
   }
  ]
