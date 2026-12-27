@@ -11,7 +11,6 @@ import { chromium } from "playwright-core";
 /** What a place may take, as a phone sees it. Times depend on the computer, so these allow for one a little slower than ours. */
 const MOST = { "opens ms": 2000, "longest freeze ms": 200, "shapes MB": 250, "page MB": 150, "data to open MB": 2.5 };
 const site = process.env.SITE ?? "http://localhost:3517", desktop = Boolean(process.env.DESKTOP), rows = [];
-const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
 /** A computer remembers every shader it has prepared, also for a new browser. This puts a number into each one that nobody used before, without changing what it draws. */
 function newShaders(n) {
   const GL = WebGL2RenderingContext.prototype, old = GL.shaderSource;
