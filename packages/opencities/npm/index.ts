@@ -1,5 +1,7 @@
 import type { ListPlaces, MountCity } from "./types.ts";
 
+export { loadCityData } from "./data.ts";
+
 export const listPlaces: ListPlaces = async ({ base = "https://opencities.dev/places" } = {}) => {
   const r = await fetch(`${base}/index.json`);
   if (!r.ok) throw new Error(`The list of places could not be loaded (${r.status}).`);

@@ -3,5 +3,5 @@
     "target": "ES2022", "lib": ["dom", "dom.iterable", "esnext"], "allowJs": true, "skipLibCheck": true, "strict": true, "noEmit": true,
     "module": "esnext", "moduleResolution": "bundler", "resolveJsonModule": true, "isolatedModules": true, "allowImportingTsExtensions": true, "types": []
   },
-  "files": ["index.ts", "viewer.ts"]
+  "files": ["index.ts", "viewer.ts", "three.ts"]
 }
