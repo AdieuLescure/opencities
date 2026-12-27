@@ -10,6 +10,7 @@ import { stream, type Mounted } from "./tiles.ts";
 import { zeroOf } from "./sea.mjs";
 import { squaresFrom, unpack } from "./pack.ts";
 import { bringIn, cut, listed, turnOf, type Rows, type Spot, type Squares } from "./squares.ts";
+import { type Framed, framedOn } from "./summit.ts";
 import type { Part } from "./parts.ts";
 import { applyEdits, type Business, type Edits, type Facts, flatten, howKnown, type Landmark, type Place, type Sight } from "./data.ts";
 import type { Time } from "./light.ts";
@@ -72,6 +73,8 @@ export type CityView = Awaited<ReturnType<typeof start>>;
 type Pose = { angle: number; rise: number; distance: number; at: [lat: number, lon: number] };
 export type Gaze = { cam: Pose; goal: Pose; lift: number };
 const NEAREST = 90;
+/** How long the first picture waits, in milliseconds, for the graphics chip to be ready for it. */
+const PREPARE = 700;
 /** How far people see at least in a park, where the mountains are the point. */
 const CLEAR = 11_000;
 /** How far the haze sits, so the city stays clear however far out the view is. */
@@ -276,7 +279,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (gone()) { disposeRenderer(); life.signal.throwIfAborted(); }
   const from = (a: [number, number]): [number, number] => { const [x, y] = flatten(place.center)(a); return [x / 2, y / 2]; }, { near, mid } = place.photoSpots ?? {};
   const taken = { ...(near && { near: from(near) }), ...(mid && { mid: from(mid) }) }, looked = [near, mid, place.view?.at, place.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([x, y]): [number, number] => [x, -y]);
-  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), blossoms: place.blossoms, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
+  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), ...(place.clock && { hours: `${folder}/hours.json` }), blossoms: place.blossoms, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
   const city = await buildCity(data, STYLES[place.style] ?? STYLES.city, extras, breath).catch((error) => {
     disposeRenderer(); throw error;
   });
@@ -310,7 +313,11 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     get: async <T>(url: string) => { const r = await fetch(url, { signal: life.signal, ...(url.endsWith("place.json") && { cache: "no-cache" }) }); if (!r.ok) throw new Error(`${url} could not be loaded (${r.status}).`); return r.json() as Promise<T>; },
     credit: (sources) => credits(sources),
   }) : null;
-  next?.teach(city.scene);
+  /** Lets the graphics chip prepare how things are drawn. That takes it a while the first time, and it would freeze the page if it only began with the first picture. */
+  const prepare = (what: THREE.Object3D) => { next?.teach(what); return renderer.compileAsync(what, camera, city.scene).catch(() => {}); };
+  // It begins here, while the map still loads.
+  void prepare(city.early);
+  void prepare(city.scene);
   /** The ground of this city, or of the one next to it. */
   const groundAt = (x: number, z: number) => next?.ground(x, z) ?? city.ground(x, z);
   const startAt = initialPose ? viewOf(place, initialPose) : home;
@@ -494,6 +501,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       const all = mine.reduce((o, s) => o.union(s.box), new THREE.Box3()), c = all.getCenter(new THREE.Vector3()), name = edits.buildings[b]?.name ?? facts[b]?.name;
       if (name) chosen = tagAt(name, new THREE.Vector3(c.x, all.max.y + 6, c.z), "#ffffff");
       if (fly) Object.assign(goal, { x: c.x, z: c.z, distance: Math.min(goal.distance, Math.max(150, all.getSize(new THREE.Vector3()).length() * 2)) });
+      if (fly) framed = framedOn(framed, { foot: all.min.y, middle: c.y, ground: level(c.x, c.z), distance: goal.distance });
       const lat = place.center[0] - c.z / 111320, lon = place.center[1] + c.x / (111320 * Math.cos((place.center[0] * Math.PI) / 180));
       onPick?.({ type: "building", id: b, known: howKnown(b, facts, edits), facts: facts[b] ?? {}, edit: edits.buildings[b], at: [Math.round(lat * 1e6) / 1e6, Math.round(lon * 1e6) / 1e6] }, { tapped });
     } else if (b && named) {
@@ -603,7 +611,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   /** How far above the ground the view looks. It changes gently after someone comes in from another city. */
   let aloft = up;
   /** Someone was shown a landmark, so the view looks at that instead, until they move farther out. */
-  let framed: { aloft: number; distance: number } | null = null;
+  let framed: Framed = null;
   const aim = () => {
     // Between mountains, someone who comes close looks at the spot itself, not at the peaks above it or the slope behind.
     const near = park ? Math.min(1, cam.distance / home.distance) : 1;
@@ -1171,6 +1179,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     await city.load(renderer, () => { reportError(); wake(); }, breath);
     await breath();
     life.signal.throwIfAborted();
+    // A slow phone gets its picture after this long anyway, even if it then stands still for a moment.
+    await Promise.race([prepare(city.scene), new Promise((r) => setTimeout(r, PREPARE))]);
+    life.signal.throwIfAborted();
+    void prepare(city.later);
   } catch (error) {
     dispose();
     throw error;
