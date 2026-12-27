@@ -9,5 +9,6 @@
 - **The cathedral is 72 m tall.** Kent's heritage record says 235 feet, and the scan agrees. The map said 69 m.
 - **A picture book out of copyright helps.** Hartley Withers' [The Cathedral Church of Canterbury](https://www.gutenberg.org/ebooks/22832) has photos from about 1900 of the cathedral, the Westgate and Christ Church Gate. Their windows, arches and carving follow it.
 - **Check a Wikidata number before you use it.** `npm run languages` takes any number and fetches the names of whatever it belongs to. OpenStreetMap often has the right one in the building's tags.
+- **Walk through a gate with its neighbors in place.** The map draws the hotel beside Christ Church Gate about 4 m too far west, over half of the archway, so people got stuck. `buildings/w222945053.json` starts the house where the laser scan shows it.
 - **What is guessed:** which old house has plaster, brick or stone, most roof colors, the windows and doors of the churches, the timber of the Weavers' House, the front of the Beaney, and the colors of the shields on Christ Church Gate.
 - **Still plain:** the abbey's crypt and Cemetery Gate, the crooked house in Palace Street, the Norman staircase and Green Court of the King's School, the Roman Museum, the windmill, the university, and St Nicholas in Sturry.
