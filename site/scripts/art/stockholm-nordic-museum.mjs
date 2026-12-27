@@ -4,7 +4,7 @@
 import { figure, kit, more, plan, spread, turned } from "./stockholm-kit.mjs";
 
 const { PI, cos, sin, hypot } = Math, SELF = "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-nordic-museum.mjs";
-const STONE = "stone #b3947b", GRANITE = "stone #8d847b", TRIM = "stone #cfbb9d", SLATE = "metal #5a6264", LIGHT = "glass #8fa3aa", GREEN = "copper #6a9a86", BROWN = "copper #594a40", HOLE = "paint #2b2623", IRON = "metal #2f3133", GOLD = "gold #c79b45", OAK = "wood #96673a", BRONZE = "copper #4f7d6c";
+const STONE = "stone #b3947b", GRANITE = "stone #8d847b", TRIM = "stone #cfbb9d", SLATE = "metal #5a6264", LIGHT = "metal #8fa3aa", GREEN = "copper #6a9a86", BROWN = "copper #594a40", HOLE = "paint #2b2623", IRON = "metal #2f3133", GOLD = "gold #c79b45", OAK = "wood #96673a", BRONZE = "copper #4f7d6c";
 const k = kit({ o: [1264.5, 328], u: [-0.5122, 0.8589], trim: TRIM, pane: "glass #5f7079", bars: "paint #6e6152" }), { s, P, front } = k, x = more(k), g = plan(k);
 const BASE = -2, EAVE = 20.5, RIDGE = 38.6, W = 16.9, U0 = -63.9, U1 = 65;
 const ring = (u, v, r, turn = 0.5, n = 8) => Array.from({ length: n }, (_, i) => { const a = ((i + turn) / n) * 2 * PI; return [u + r * cos(a), v + r * sin(a)]; });
