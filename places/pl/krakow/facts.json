@@ -3260,7 +3260,7 @@
 "r3087303":{"name":"Oddział UDT w Krakowie","height":11.4,"use":"office"},
 "r3089680":{"name":"Collegium Wójcickiego","height":8.5,"use":"university"},
 "r3104438":{"name":"Wyższe Seminarium Franciszkanów","height":13.1,"use":"monastery"},
-"r3111004":{"name":"Gmach Główny AGH","height":24.6,"use":"university"},
+"r3111004":{"name":"AGH University Main Building","use":"university"},
 "r3112648":{"name":"Zakon Sióstr Norbertanek","height":14.2,"use":"convent"},
 "r3138649":{"height":12.7,"use":"fort","wikidata":"Q9261775"},
 "r3138931":{"name":"Green Office B","height":16.7,"use":"office"},
