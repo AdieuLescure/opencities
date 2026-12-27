@@ -9,7 +9,8 @@ export type Shop = { id: string; name: string; kind: string; at: [lat: number, l
 export type ShopFile = { timeZone: string; shops: Shop[] };
 /** What someone reads after choosing a sign. */
 export type ShopCard = Shop & { week: Week | null; now: State | null; /** The day there now, Monday first. */ day: number };
-type Sign = { shop: Shop; wall: Solid; x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number };
+export type Board = { x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number };
+type Sign = Board & { shop: Shop; wall: Solid };
 
 const TALL = 0.75, SEEN = 95, MARGIN = 0.35, COLS = 4, W = 768, H = 96, CELL = 48;
 const GROUPS: [RegExp, string][] = [
@@ -35,29 +36,50 @@ const reach = (solids: Solid[], x: number, y: number, z: number, dx: number, dz:
   return near;
 };
 
+/** Each wall long enough, its outward normal and the closest place to hang a sign. */
+export function* stretches({ ring }: Solid, px: number, pz: number, room: number) {
+  const turn = Math.sign(ring.reduce((sum, a, i) => { const b = ring[(i + 1) % ring.length]; return sum + a.x * b.y - b.x * a.y; }, 0)) || 1;
+  for (let i = 0; i < ring.length; i++) {
+    const a = ring[i], b = ring[(i + 1) % ring.length], dx = b.x - a.x, dz = a.y - b.y, long = Math.hypot(dx, dz);
+    if (long < room * 2) continue;
+    const ux = dx / long, uz = dz / long, near = Math.min(long - room, Math.max(room, (px - a.x) * ux + (pz + a.y) * uz));
+    yield { a, long, ux, uz, nx: -uz * turn, nz: ux * turn, near, away: Math.hypot(a.x + ux * near - px, -a.y + uz * near - pz) };
+  }
+}
+
+/** Seen from the street, the wall must really be there across the whole sign, with open air in front. */
+export function flush(world: World, s: Board) {
+  const walls = world.near(s.x, s.z, 10), low = walls.filter((w) => w.low <= s.y && w.high >= s.y), far = [0, -s.wide / 2, s.wide / 2].map((o) => {
+    const x = s.x - s.nz * o, z = s.z + s.nx * o;
+    return low.some((w) => inside(w.ring, x + s.nx * 3, z + s.nz * 3) || inside(w.ring, x + s.nx * 1.5, z + s.nz * 1.5)) ? 0 : reach(walls, x + s.nx * 3, s.y, z + s.nz * 3, -s.nx, -s.nz);
+  });
+  if (far.some((t) => t < 1 || t > 5.5 || Math.abs(t - far[0]) > 0.12)) return false;
+  s.x += s.nx * (3 - far[0]); s.z += s.nz * (3 - far[0]);
+  return true;
+}
+
+function overlap(s: Board, o: Board) {
+  const dx = o.x - s.x, dz = o.z - s.z, along = Math.abs(dx * s.nz - dz * s.nx), off = Math.abs(dx * s.nx + dz * s.nz);
+  if (along < (o.wide + s.wide) / 2 + 0.25 && off < 1.5) return true;
+  // Around a corner, two signs only need to miss each other.
+  return Math.abs(o.nx * s.nx + o.nz * s.nz) < 0.9 && Math.hypot(dx, dz) < Math.max(o.wide, s.wide) / 2 + 0.3;
+}
+function free(s: Board, taken: Map<string, Sign[]>) {
+  const cell = (v: number) => Math.floor(v / 12);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(`${cell(s.x) + i},${cell(s.z) + j}`) ?? []) if (overlap(s, o)) return false;
+  return true;
+}
+
 /** Finds a shop's building, and a free stretch of its wall that faces the street. Signs already up are in `taken`. The way it chooses is by zhou-boxuan. */
 export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly [x: number, z: number], taken: Map<string, Sign[]>): Sign | null {
   if (!onStreet(shop)) return null;
-  const cell = (v: number) => Math.floor(v / 12), around = world.near(px, pz, 22), base = world.ground(px, pz);
-  const free = (s: Sign) => {
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(`${cell(s.x) + i},${cell(s.z) + j}`) ?? []) {
-      const dx = o.x - s.x, dz = o.z - s.z, along = Math.abs(dx * s.nz - dz * s.nx), off = Math.abs(dx * s.nx + dz * s.nz);
-      if (along < (o.wide + s.wide) / 2 + 0.25 && off < 1.5) return false;
-      // Around a corner, two signs only need to miss each other.
-      if (Math.abs(o.nx * s.nx + o.nz * s.nz) < 0.9 && Math.hypot(dx, dz) < Math.max(o.wide, s.wide) / 2 + 0.3) return false;
-    }
-    return true;
-  };
+  const around = world.near(px, pz, 22), base = world.ground(px, pz);
   // Rough outlines have gaps, so a sign on one could float.
   const close = around.filter((s) => !s.rough && s.low < base + 1.5 && s.high > base + 2.9).map((solid) => ({ solid, apart: inside(solid.ring, px, pz) ? 0 : Math.min(...solid.ring.map((a, i) => { const b = solid.ring[(i + 1) % solid.ring.length], dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((px - a.x) * dx + (-pz - a.y) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a.x + dx * t - px, a.y + dy * t + pz); })) })).filter((c) => c.apart < 15).sort((a, b) => a.apart - b.apart);
   const wide = Math.min(6, Math.max(2.2, 0.75 + shop.name.length * 0.3)), room = wide / 2 + MARGIN, options: { s: Sign; score: number }[] = [];
   // One address is often drawn as a front and a back building, so its neighbors' street walls count too.
   for (const { solid, apart } of close) {
-    const { ring } = solid, turn = Math.sign(ring.reduce((sum, a, i) => { const b = ring[(i + 1) % ring.length]; return sum + a.x * b.y - b.x * a.y; }, 0)) || 1;
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i], b = ring[(i + 1) % ring.length], dx = b.x - a.x, dz = a.y - b.y, long = Math.hypot(dx, dz);
-      if (long < room * 2) continue;
-      const ux = dx / long, uz = dz / long, nx = -uz * turn, nz = ux * turn, near = Math.min(long - room, Math.max(room, (px - a.x) * ux + (pz + a.y) * uz)), away = Math.hypot(a.x + ux * near - px, -a.y + uz * near - pz);
+    for (const { a, long, ux, uz, nx, nz, near, away } of stretches(solid, px, pz, room)) {
       if (away > 45) continue;
       const street = Math.min(40, Math.max(0, roads.edge(a.x + ux * near + nx * 2, -a.y + uz * near + nz * 2)));
       // The nearest free stretch, stepping out from the shop's own spot.
@@ -65,7 +87,7 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
         const t = near + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 0.7;
         if (t < room || t > long - room) continue;
         const x = a.x + ux * t, z = -a.y + uz * t, s: Sign = { shop, wall: solid, x, y: Math.min(world.ground(x + nx, z + nz) + 4.08, solid.high - 0.5), z, nx, nz, wide };
-        if (!free(s)) continue;
+        if (!free(s, taken)) continue;
         // A wall on a street beats a closer one on a back courtyard.
         options.push({ s, score: away + Math.abs(t - near) + street * 0.7 + (street > 14 ? 35 : 0) + (solid === close[0].solid ? 0 : 12 + apart) });
         break;
@@ -74,13 +96,7 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
   }
   options.sort((a, b) => a.score - b.score);
   for (const { s } of options.slice(0, 5)) {
-    // Seen from the street, the wall must really be there across the whole sign, with open air in front.
-    const walls = world.near(s.x, s.z, 10), low = walls.filter((w) => w.low <= s.y && w.high >= s.y), far = [0, -wide / 2, wide / 2].map((o) => {
-      const x = s.x - s.nz * o, z = s.z + s.nx * o;
-      return low.some((w) => inside(w.ring, x + s.nx * 3, z + s.nz * 3) || inside(w.ring, x + s.nx * 1.5, z + s.nz * 1.5)) ? 0 : reach(walls, x + s.nx * 3, s.y, z + s.nz * 3, -s.nx, -s.nz);
-    });
-    if (far.some((t) => t < 1 || t > 5.5 || Math.abs(t - far[0]) > 0.12)) continue;
-    s.x += s.nx * (3 - far[0]); s.z += s.nz * (3 - far[0]);
+    if (!flush(world, s)) continue;
     const k = wallCell(s.x, s.z), list = taken.get(k);
     if (list) list.push(s); else taken.set(k, [s]);
     return s;
@@ -88,17 +104,25 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
   return null;
 }
 
-const vertex = /* glsl */ `
+export const signVertex = /* glsl */ `
   attribute vec2 aAt; attribute vec3 aOut; varying vec2 vAt; varying vec3 vOut; varying float vAway; varying float vDist;
   void main() { vAt = aAt; vOut = aOut; vAway = distance(cameraPosition, position); vec4 mv = modelViewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
-const fragment = /* glsl */ `
+export const signFragment = (seen: number) => /* glsl */ `
   uniform sampler2D uSheet; uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uNight, uStorm, uFar; varying vec2 vAt; varying vec3 vOut; varying float vAway; varying float vDist;
   void main() {
     // Far signs thin out dot by dot, so the skyline stays clean.
-    if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(${(SEEN * 0.72).toFixed(1)}, ${(SEEN - 3).toFixed(1)}, vAway)) discard;
-    vec3 c = texture2D(uSheet, vAt).rgb;
+    if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) < smoothstep(${(seen * 0.72).toFixed(1)}, ${(seen - 3).toFixed(1)}, vAway)) discard;
+    vec4 ink = texture2D(uSheet, vAt);
+    #ifdef STREET_NAMES
+      if (vAt.x >= 0.0 && ink.a < 0.45) discard;
+      vec3 c = vAt.x < 0.0 ? vec3(0.58, 0.61, 0.62) : ink.rgb;
+      float glow = vAt.x < 0.0 ? 0.0 : 0.35;
+    #else
+      vec3 c = ink.rgb;
+      float glow = 0.85;
+    #endif
     vec3 lit = c * (uShade * 0.74 + uBeam * 0.36 * max(dot(vOut, uSun), 0.0) * (1.0 - uStorm * 0.75));
-    lit = mix(lit, c * 1.12 + 0.03, uNight * 0.85);
+    lit = mix(lit, c * 1.12 + 0.03, uNight * glow);
     gl_FragColor = vec4(mix(lit, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, vDist)), 1.0);
   }`;
 
@@ -114,11 +138,11 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   page.flipY = false;
   const at = new Float32Array(slots * 90), uv = new Float32Array(slots * 60), out = new Float32Array(slots * 90), g = new THREE.BufferGeometry();
   for (const [name, a, n] of [["position", at, 3], ["aAt", uv, 2], ["aOut", out, 3]] as const) g.setAttribute(name, new THREE.BufferAttribute(a, n).setUsage(THREE.DynamicDrawUsage));
-  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms: { ...uniforms, uSheet: { value: sheet } }, side: THREE.DoubleSide }));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: signVertex, fragmentShader: signFragment(SEEN), uniforms: { ...uniforms, uSheet: { value: sheet } }, side: THREE.DoubleSide }));
   mesh.frustumCulled = false; mesh.renderOrder = 12;
   scene.add(mesh);
   let lastX = Infinity, lastZ = 0, wanted: Sign[] = [], todo: Shop[] = [], fresh = false;
-  let lastWalls: Solid[] | undefined, mounted = new Set<Solid>();
+  let lastWalls: Solid[] | undefined, mounted = new Set<Solid>(), revision = 0;
 
   /** Forget signs whose walls have streamed out, including their reserved space on the wall. */
   const forget = (wall: Set<Solid>) => {
@@ -164,6 +188,8 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
   };
 
   return {
+    get revision() { return revision; },
+    free: (s: Board) => free(s, taken),
     /** Keeps the nearest signs up as someone moves. A little work each frame, so nothing stutters. */
     follow(renderer: THREE.WebGLRenderer, x: number, z: number, solids?: Solid[]) {
       let wallsChanged = false, removed = false;
@@ -183,7 +209,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       const until = performance.now() + 2.5;
       while (todo.length && performance.now() < until) {
         const shop = todo.shift()!, s = hang(world, roads, shop, spot(shop.at), taken);
-        if (s) { put(up, key(s.x, s.z), s); fresh = true; }
+        if (s) { put(up, key(s.x, s.z), s); fresh = true; revision++; }
         else if (solids) waitForWall(shop);
       }
       if (moved || wallsChanged || (fresh && !todo.length) || (fresh && !wanted.length)) {

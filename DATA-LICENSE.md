@@ -11,6 +11,10 @@ In short, you can use it for anything, including commercial work, if you:
 
 This summary is not the license. Please read the full text.
 
+## Street name signs
+
+The names and crossings in `signs.json` come from OpenStreetMap under the ODbL. The viewer draws them with [sheetmetalsigns](packages/opencities/src/engine/explore/signs/LICENSE) (MIT, © 2026 andyszy, revision `07c3897`). Its fonts are Archivo Narrow, Barlow Condensed, Gothic A1, Libre Baskerville, Overpass and Tinos, all under the SIL Open Font License 1.1. The [font list](packages/opencities/src/engine/explore/signs/FONTS.md) links to their sources and license texts and describes the subsets.
+
 ## Not included: the music
 
 The background music on opencities.dev is not in this repository and is not covered by the MIT License or the ODbL. It was made with ElevenLabs Music through Higgsfield for the site only. Please don't copy or reuse it.
