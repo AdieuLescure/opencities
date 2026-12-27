@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { bareGround, levelWater } from "./bare.mjs";
 import { BAVARIA_PHOTO } from "./bavaria.mjs";
+import { MUNICH_PHOTO } from "./munich.mjs";
 import { SAO_PAULO_PHOTO } from "./cbers.mjs";
 import { DALLAS, DALLAS_DAY, DALLAS_PHOTO, dallasPhoto } from "./dallas.mjs";
 import { CANYON, CANYON_CURVE, CANYON_DAY, CANYON_PHOTO, canyonPhoto } from "./canyon.mjs";
@@ -213,6 +214,8 @@ export const PHOTOS = {
   fi: TURKU_PHOTO,
   // Only around Geisenfeld so far. Bavaria shares its photos for the whole state.
   de: BAVARIA_PHOTO,
+  // Only around Munich, from the same survey, one square of it at a time.
+  munich: MUNICH_PHOTO,
   // Only Prague's own.
   cz: PRAGUE_PHOTO,
   // Only around Wedel, near Hamburg.
