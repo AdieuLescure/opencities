@@ -195,12 +195,6 @@
       "used": "Buildings, streets, water, parks"
     },
     {
-      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
-      "license": "Various open licenses",
-      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "The mountains beyond the map"
-    },
-    {
       "name": "Geobasis NRW, Digitales Geländemodell (DGM1), through Mapterhorn",
       "license": "Datenlizenz Deutschland Zero 2.0",
       "url": "https://mapterhorn.com/attribution/",

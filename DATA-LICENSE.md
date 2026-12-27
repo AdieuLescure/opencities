@@ -22,6 +22,7 @@ A place with sources of its own lists them in `SOURCES.md` in its folder, such a
 - **Some websites and links to official records** in `about.json`, and names in other languages in `place.json`: from [Wikidata](https://www.wikidata.org/), in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Aerial photos elsewhere in the US:** USDA NAIP, public domain. Treetops in parks are found in the same photos, read through Microsoft's Planetary Computer.
 - **France:** building heights and materials from IGN's [BD TOPO](https://geoservices.ign.fr/bdtopo) and aerial photos from [BD ORTHO](https://geoservices.ign.fr/bdortho), under the [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/), cropped, recolored and simplified.
+- **The Netherlands:** heights and shapes of roofs from [3DBAG](https://docs.3dbag.nl/en/copyright/) by tudelft3d and 3DGI, and aerial photos from Beeldmateriaal Nederland's [Luchtfoto 2025](https://data.overheid.nl/dataset/80585-luchtfoto-beeldmateriaal-2025-25cm-rgb-open-data), both under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trees come from the laser scan [AHN4](https://www.ahn.nl/), in the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 - **Mainland Portugal:** aerial photos from the [Ortofotos 25 cm, 2025](https://dados.gov.pt/pt/datasets/ortofotos-25-cm-portugal-continental-2025/) by Direção-Geral do Território, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped, recolored and simplified. Treetops in parks are found in the same photos. Ground heights in Nazaré come from the same agency's [laser scan of 2024 and 2025](https://dados.gov.pt/pt/datasets/dados-lidar-de-portugal-continental/), CC BY 4.0, read through [Mapterhorn](https://mapterhorn.com/attribution) and simplified. Houses there that OpenStreetMap lacks come from the Overture Maps Foundation (Global ML Building Footprints, licensed by Microsoft under the ODbL).
 - **Laser scans and US ground heights:** US Geological Survey, public domain.
 - **Ground heights in places made with `npm run new`:** [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md), which combines several open sources.
@@ -151,3 +152,29 @@ SOFTWARE.
 ## The globe
 
 The globe on the site uses NASA's Blue Marble picture, which is public domain.
+
+## The sky
+
+The following adaptations are under the MIT License:
+
+- [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/tree/b0eb1f9/src/scene): air, clouds, dome, light settings and drawing across frames. Copyright (c) 2026 dannomayernotabot
+- [Cloud Lab](https://github.com/lovisdotio/cloud-lab/blob/ca81df1/engine/library.mjs): lighting values from alpine, dawn, gold, ember and moon. Copyright (c) 2026 Lovis Odin
+- [Holo](https://github.com/andyszy/holo/tree/e1632d7/src/world): only the sky-light blend, sky rotation and Milky Way code, released under MIT for this contribution. Copyright (c) 2026 andyszy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
