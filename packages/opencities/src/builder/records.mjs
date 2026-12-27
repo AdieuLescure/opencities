@@ -36,6 +36,9 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** Measured heights of raised roads and railways, where a city's scan has them. `low` is the map's zero above the sea. */
 export const deckHeights = async (center, box, low, say) => (await cityAt(center)?.decks?.(box, { center, low, say })) ?? undefined;
 
+/** How many of the trees at a spot are palms, from 0 to 1, for trees whose species nobody recorded. */
+export const palmsIn = (center) => cityAt(center)?.palms ?? null;
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 
@@ -96,6 +99,9 @@ export const settles = (center) => cityAt(center)?.settle ?? null;
 
 /** Whether this city's hills are kept although they cover little of its map. */
 export const keepsHills = (center) => Boolean(cityAt(center)?.hilly);
+
+/** Whether nothing here lies below the sea, so the ground comes down to the water along the coast. */
+export const countsFromSea = (center) => Boolean(cityAt(center)?.fromSea);
 
 /** The bare ground's height, where a city publishes it. Satellite heights include the tops of tall buildings, which look like hills. */
 export async function cityGround(center, box, say, ways) { return (await cityAt(center)?.ground?.(box, say, ways)) ?? null; }
