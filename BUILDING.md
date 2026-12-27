@@ -259,6 +259,8 @@ What we have learned so far about building cities, towns and national parks, and
 - **Measure roofs in Poland from the surface model.** GUGiK's NMPT of 2025 has a point every 0.5 m. It showed slanted roofs, steps and masts that OpenStreetMap draws as flat blocks.
   - **Compare the ground with a survey before you draw a big building.** The usual ground heights can have a wide roof in them. Warsaw's Teatr Wielki stood on a false hill up to 10 m high, and so did the square in front. `site/scripts/art/warsaw-teatr-ground.mjs` lowers the ground there to GUGiK's survey and blends it at the edges. Afterward, run the drawings that lie on that ground again.
 - **Check the mapped trees in a park.** A big city can have more mapped trees than the 40,000 the builder keeps, and a park in the middle can lose most of its own.
+- **A patterned flower bed can be a small picture.** Sort the colors of an open aerial photo into five or six flat ones, such as box, grass, gravel and flowers, and drape the picture on the ground. Wilanów's parterres take 120 KB this way. Draw what stands up, such as hedges and clipped yews, as shapes, and take them out of the picture first.
+- **A photo can fill the gaps of a height survey.** For Wilanów Park, half of the surface model wouldn't download. The half that did taught a simple color and texture rule which parts of the aerial photo are trees. It was right on 82% of points it hadn't seen.
 - **Photos can fail at full size.** The builder then asks for quarters. If `far.webp` and `far-small.webp` are nearly the same size, the photo came back small, so run the command again later.
 
 ## Overpasses and interchanges
