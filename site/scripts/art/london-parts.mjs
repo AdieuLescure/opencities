@@ -68,7 +68,7 @@ export const stand = (near, far, { n = 12, ground, lower, upper, roof, tents, po
   sheet(B.white, [[0, LOW], [0, ground + 1], [0.006, ground + 1], [0.006, ground]]); seats(lower); seats(upper);
   const [u0, z0, u1, z1] = upper, [, , l1, y1] = lower; sheet(B.white, [[u0, z0 + 0.9], [u0 - 0.008, z0 + 0.9], [u0 - 0.008, z0 - 0.9], [u0 + 0.02, z0 - 0.9]]); sheet(B.grey, [[u0 + 0.02, z0 - 0.9], [l1 + 0.12, z0 - 0.4], [l1 + 0.12, y1]]); sheet(B.grey, [[l1, y1], [l1 + 0.12, y1]]); if (boxes) sheet(B.glass, [[l1 + 0.115, y1 + 1], [l1 + 0.115, z0 - 0.9]]);
   // The back, the ends, and stairs between the blocks of seats.
-  sheet(wall, [[u1, z1], [u1, z1 + 1.1], [Math.min(1, u1 + 0.02), z1 + 1.1], [Math.min(1, u1 + 0.02), z0 - 1.5], [1, z0 - 1.5], [1, LOW]]); for (const i of ends ? [0, n] : []) { both(wall, P(i, 0, LOW), P(i, 1, LOW), P(i, 1, lower[1]), P(i, 0, lower[1])); both(wall, P(i, 0.05, lower[1]), P(i, 1, lower[1]), P(i, 1, y1), P(i, l1, y1)); both(wall, P(i, l1 + 0.12, y1), P(i, 1, y1), P(i, 1, z0 - 1.5), P(i, l1 + 0.12, z0 - 0.4)); both(wall, P(i, u0, z0 - 0.9), P(i, u1, z0 - 0.9), P(i, u1, z1 + 1.1), P(i, u0, z0 + 0.9)); }
+  sheet(wall, [[u1, z1], [u1, z1 + 1.1], [Math.min(1, u1 + 0.02), z1 + 1.1], [Math.min(1, u1 + 0.02), z0 - 1.5], [1, z0 - 1.5], [1, LOW]]); for (const i of ends ? [0, n] : []) { both(wall, P(i, 0, LOW), P(i, 1, LOW), P(i, 1, lower[1]), P(i, 0, lower[1])); both(wall, P(i, 0.05, lower[1]), P(i, 1, lower[1]), P(i, 1, y1), P(i, l1, y1)); both(wall, P(i, l1 + 0.12, y1), P(i, 1, y1), P(i, 1, z0 - 1.5), P(i, l1 + 0.12, z0 - 0.4)); const top = Math.min(1, u1 + 0.02); both(wall, P(i, u0, z0 - 0.9), P(i, top, z0 - 1.5), P(i, top, z1 + 1.1), P(i, u0, z0 + 0.9)); }
   for (let i = 1; i < n; i++) for (const [p, y, q, z] of [lower, upper]) { const g = (t, o, w) => { const [u, h, v] = P(i, t, o), [u2, , v2] = P(i + 1, t, o), l = Math.hypot(u2 - u, v2 - v); return [u + ((u2 - u) / l) * w, h, v + ((v2 - v) / l) * w]; }; up.i = i; up(B.grey, g(p, y + 0.45, -0.5), g(p, y + 0.45, 0.5), g(q, z + 0.45, 0.5), g(q, z + 0.45, -0.5)); }
   // The roof, on slim posts.
   const beam = (i, t, y0, y1) => { const [u, , v] = P(i, t, 0); k.turned(B.white, u, -v, [[0.16, y0], [0.12, y1]], 6); }, under = (t) => mix(z0, z1, Math.max(0, Math.min(1, (t - u0) / (u1 - u0))));
@@ -76,3 +76,16 @@ export const stand = (near, far, { n = 12, ground, lower, upper, roof, tents, po
   if (tents) { const [t0, t1, eave, peak] = tents; for (let i = 0; i < n; i++) { const mid = P(i, (t0 + t1) / 2, 0), m2 = P(i + 1, (t0 + t1) / 2, 0), c = [(mid[0] + m2[0]) / 2, peak, (mid[2] + m2[2]) / 2], edge = [P(i, t0, eave), P(i + 1, t0, eave), P(i + 1, (t0 + t1) / 2, eave + 0.6), P(i + 1, t1, eave), P(i, t1, eave), P(i, (t0 + t1) / 2, eave + 0.6)]; edge.forEach((p, j) => { const q = edge[(j + 1) % 6], h = (x) => [mix(x[0], c[0], 0.55), mix(x[1], peak, 0.36), mix(x[2], c[2], 0.55)], [r, s] = [h(p), h(q)]; for (const [x, y, z] of [[p, q, s], [p, s, r], [r, s, c]]) { k.s.tri(B.fabric, x, y, z); k.s.tri(B.fabric, ...[y, x, z].map(([a0, a1, a2]) => [a0, a1 - 0.05, a2])); } }); k.turned(B.white, c[0], -c[2], [[0.2, under((t0 + t1) / 2)], [0.2, peak], [0.05, peak + 2.6]], 8); } }
 };
 export * from "./london-kit.mjs";
+
+/** Shades a material as one curved surface, so that a round shape shows no flat pieces. Corners sharper than 40 degrees stay sharp. */
+export function smooth(d, m) {
+  const { save } = d, { s } = d.k;
+  d.save = () => {
+    const p = s.sets.get(m), key = (i) => p.slice(i, i + 3).map((v) => Math.round(v * 500)).join(), flat = [], at = new Map(), out = [];
+    for (let i = 0; i < p.length; i += 9) { const a = [0, 1, 2].map((j) => p[i + 3 + j] - p[i + j]), b = [0, 1, 2].map((j) => p[i + 6 + j] - p[i + j]); flat.push([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]); for (const j of [0, 3, 6]) { const k = key(i + j); at.has(k) ? at.get(k).push(i / 9) : at.set(k, [i / 9]); } }
+    const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((e) => e / l); }, units = flat.map(unit);
+    for (let i = 0; i < p.length; i += 3) { const own = units[Math.floor(i / 9)], sum = [0, 0, 0]; for (const t of at.get(key(i))) if (units[t][0] * own[0] + units[t][1] * own[1] + units[t][2] * own[2] > 0.77) flat[t].forEach((v, j) => (sum[j] += v)); out.push(...(Math.hypot(...sum) ? unit(sum) : own)); }
+    (s.normals ??= new Map()).set(m, out);
+    return save();
+  };
+}

@@ -1,11 +1,11 @@
-// Draws Lord's Cricket Ground: the terracotta pavilion with its white balconies and roofed towers, the media centre on its two legs, and the stands in a simple form.
+// Draws Lord's Cricket Ground: the terracotta pavilion with its white balconies and roofed towers, the media centre with its two floors behind the leaning glass, and the stands in a simple form.
 //   node site/scripts/art/london-lords.mjs places/gb/london
 // Plan and heights: the Environment Agency's laser scans. Fronts: photos on Wikimedia Commons, named in SOURCES.md in the place's folder.
-import { M, around, bays, box, landmark, mix, moved, side, stand } from "./london-parts.mjs";
+import { M, around, bays, box, landmark, mix, moved, side, smooth, stand } from "./london-parts.mjs";
 
 const ZERO = 40;
 const B = { terra: "stone #b9674a", brick: "brick #9d4a38", light: "stone #cf8663", white: M.white, seat: "paint #e9ebea", lead: "lead #9aa0a4", slate: M.slate, glass: M.glass, dark: "paint #3c4043", grey: "stone #c9c8c2", shell: "metal #e8eaec", teal: "glass #4c8683", fabric: "paint #f1f0ea", wood: "paint #a98254" };
-const { cos, sin, PI, max } = Math;
+const { cos, sin, PI, max, min } = Math;
 
 // ---------- The pavilion ----------
 const pavilion = (d) => {
@@ -52,17 +52,86 @@ const pavilion = (d) => {
 };
 
 // ---------- The media centre ----------
+// Its shape was fitted to the scan of its roof and to four photos taken from different sides, whose cameras were worked out at the same time. It agrees with both to about 30 cm.
 const media = (d) => {
-  const { k } = d, C = -0.6, LIFT = 57.6, H = 4.5, W = 20, N = 40, D = 12, at = (x, y, u) => [u, y + LIFT, -(C + x)];
-  /** A capsule, like the front seen from the pitch, with half its width `w` and half its height `h`. */
-  const ring = (w, h, u) => Array.from({ length: N }, (_, i) => { const a = ((i + 0.5) / N) * 2 * PI, s = Math.sign(cos(a)), x = s * max(0, w - h) + h * cos(a); return at(x, h * sin(a), u); });
-  const join = (m, a, b) => a.forEach((p, i) => { const n = (i + 1) % a.length; k.s.quad(m, p, a[n], b[n], b[i]); });
-  const rows = Array.from({ length: D + 1 }, (_, i) => { const t = (i / D) * (PI / 2), c = max(0.03, cos(t)); return ring(mix(0.3, W, c ** 0.55), mix(0.2, H, c ** 0.6), 87.4 + 20 * sin(t)); });
-  const lip = ring(W - 0.35, H - 0.15, 86.7), edge = ring(W - 1.1, H - 0.85, 86.5), glass = ring(W - 1.2, H - 0.95, 87.5); join(B.shell, edge, lip); join(B.shell, lip, rows[0]); for (let i = 0; i < D; i++) join(B.shell, rows[i], rows[i + 1]); { const end = at(0, 0, 107.4); rows[D].forEach((p, i) => k.s.tri(B.shell, p, rows[D][(i + 1) % N], end)); } join(B.shell, glass, edge); { const mid = at(0, 0, 87.5); glass.forEach((p, i) => k.s.tri(B.teal, p, mid, glass[(i + 1) % N])); }
-  const f = side([87.4, C + W], [87.4, C - W]); for (const y of [-1.9, 0.2, 2]) k.block(B.shell, f, y > 1.5 ? 4 : 2.2, y > 1.5 ? 2 * W - 4 : 2 * W - 2.2, LIFT + y - 0.05, LIFT + y + 0.05, 0, 0.12); for (const x of bays(3, 2 * W - 3, 17)) k.block(B.shell, f, x - 0.04, x + 0.04, LIFT - 3.3, LIFT + 3.3, 0, 0.1);
-  // Its two legs, with the stairs and the lift inside, and the walkway between the stands.
-  for (const g of [-1, 1]) { const v = C + g * 5.8, legs = [[92, v - 1.7], [99.5, v - 1.7], [99.5, v + 1.7], [92, v + 1.7]]; d.prism(B.white, B.white, legs, 36, 54.2); d.prism(B.shell, B.shell, box(90.5, 101, v - 2.3, v + 2.3), 52.9, 54.4); d.bar(B.white, [90, v + g * 1, 53.2], [84, v + g * 8.5, 47.5], 0.5); d.bar(B.white, [96, v + g * 1.5, 53], [96, v + g * 7.5, 47], 0.55); }
-  d.prism(B.dark, B.dark, box(90.6, 100.8, C - 4.5, C + 4.5), 52.6, 53.4);
+  const { k } = d, { s } = k, C = -1.9, at = (o, u, z) => [u, z, -(C + o)], power = (v, p) => max(0, v) ** p, sign = Math.sign, abs = Math.abs;
+  const SHELL = "paint #f0f1ef", GRP = "paint #e2e2da", IRON = "paint #eceeec", SIGN = "paint #463f42", CORE = "paint #56595a", STEP = "paint #b9b6ad", FRAME = "paint #28413f", SEAM = "paint #7c8182", TINT = "paint #a7cabe", BLUE = "paint #2e86a3", CEILING = "paint #7fb0a6", WALL = "glass #336f6a", REAR = "glass #7f9fae", DESK = "paint #dcebe5", LAMP = "lamp #e2f2e8";
+  const front = (z) => 89.12 + 0.43 * (58 - z);
+  /** The shell at `t` from its front (0) to its nose (1): half its width, its top, its underside, the height where it is widest, and how square its upper and lower corners are. */
+  const cut = (t) => { const e = 58.23 - 3.2 * t ** 2.3, q = max(0, (t - 0.82) / 0.18), c = power(1 - q * q, 0.5); return { t, e, w: 19.35 * power(1 - t ** 2.12, 1 / 2.12), top: e + (62.1 - 4.3 * t ** 2.3 - e) * c, low: e - (e - (53.62 - 1.1 * t + 1.15 * t * t + 0.3 * t ** 4)) * c, up: mix(5.86, 3.12, t), down: mix(5.24, 3.12, t) }; };
+  const depth = (t, z) => 87.95 + 20.2 * t + 0.43 * (62.1 - z) * (1 - t) ** 1.3;
+  /** Corners around a rounded outline, evenly spaced, starting on the left as seen from the pitch. */
+  const outline = ({ w, e, top, low, up, down }, n = 28) => {
+    const corner = (high, p) => { const h = high ? top - e : e - low, fine = Array.from({ length: 401 }, (_, i) => { const a = (i / 400) * (PI / 2); return [w * power(cos(a), 2 / p), h * power(sin(a), 2 / 2.2)]; }), far = [0]; for (let i = 1; i <= 400; i++) far.push(far[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1])); let j = 0; return Array.from({ length: n + 1 }, (_, i) => { const want = (far[400] * i) / n; while (j < 399 && far[j + 1] < want) j++; const r = (want - far[j]) / (far[j + 1] - far[j] || 1); return [mix(fine[j][0], fine[j + 1][0], r), mix(fine[j][1], fine[j + 1][1], r)]; }); };
+    const a = corner(true, up), b = corner(false, down), g = (list, x, y) => list.map(([p, q]) => [x * p, e + y * q]);
+    return [...g(a, 1, 1).slice(0, n), ...g(a, -1, 1).reverse().slice(0, n), ...g(b, -1, -1).slice(0, n), ...g(b, 1, -1).reverse().slice(0, n)];
+  };
+  const join = (m, a, b) => a.forEach((p, i) => { const n = (i + 1) % a.length; s.quad(m, p, b[i], b[n], a[n]); });
+  const GLASS = outline({ w: 18.25, e: 58.3, top: 61.3, low: 54.48, up: 6.6, down: 5.2 }), RIM = outline(cut(0));
+  // The shell, from its rounded lip to its nose.
+  const lip = Array.from({ length: 8 }, (_, i) => { const a = (i / 7) * (PI / 2), f = 1 - cos(a); return RIM.map(([o, z], j) => { const p = mix(o, GLASS[j][0], f), y = mix(z, GLASS[j][1], f); return at(p, depth(0, y) - 0.62 * sin(a), y); }); }), glass = GLASS.map(([o, z]) => at(o, front(z), z)), rings = Array.from({ length: 45 }, (_, i) => { const t = 1 - (1 - i / 44) ** 1.8; return outline(cut(min(0.9995, t))).map(([o, z]) => at(o, depth(t, z), z)); });
+  join(SHELL, lip[7], glass); for (let i = 7; i > 0; i--) join(SHELL, lip[i - 1], lip[i]); for (let i = 0; i < 44; i++) join(SHELL, rings[i + 1], rings[i]);
+  { const end = rings[44], c = end.reduce((q, p) => q.map((v, i) => v + p[i] / end.length), [0, 0, 0]); end.forEach((p, i) => d.face(SHELL, [1, 0, 0], c, p, end[(i + 1) % end.length])); }
+  smooth(d, SHELL);
+  /** A spot on the shell, `out` meters off it: across at `o`, on the upper half and at height `z`. */
+  const spot = (o, z, out = 0) => { let a = 0, b = 0.9995; const high = (t) => { const c = cut(t); return abs(o) >= c.w ? c.e - 9 * (abs(o) - c.w) : c.e + (c.top - c.e) * power(1 - (abs(o) / c.w) ** c.up, 1 / 2.2); }; for (let i = 0; i < 40; i++) { const t = (a + b) / 2; high(t) > z ? (a = t) : (b = t); } return at(o, depth(a, z) + out, z + out * 0.6); };
+  // The dark line along both sides, where the upper and lower halves meet.
+  { const line = Array.from({ length: 70 }, (_, i) => { const t = 1 - (1 - mix(0.05, 1, i / 69)) ** 3, c = cut(min(0.9999, t)), near = min(1, max(0, (t - 0.45) / 0.5)) ** 2, z = mix(58.9 - 3.9 * t, c.e, near), x = (y) => c.w * (y < c.e ? power(1 - ((c.e - y) / (c.e - c.low)) ** 2.2, 1 / c.down) : power(1 - ((y - c.e) / (c.top - c.e)) ** 2.2, 1 / c.up)); return [t, z, mix(x(z + 0.05), c.w, near), mix(x(z - 0.05), c.w, near)]; });
+    for (const g of [-1, 1]) for (let i = 0; i < 69; i++) { const p = ([t, z, hi, lo]) => { const r = 0.035; return [at(g * (hi + r), depth(t, z) + r * t * 2, z + 0.05), at(g * (lo + r), depth(t, z) + r * t * 2, z - 0.05)]; }, [a, b] = p(line[i]), [c, e] = p(line[i + 1]); d.face(SEAM, line[i][0] > 0.5 ? [1, 0, -g * (1 - line[i][0])] : [0, 0, -g], a, c, e, b); } }
+  // The window at the back, and the small round lights in the roof beside it.
+  { const N = 24, edge = (r, i) => { const a = (i / N) * PI, x = -cos(a), y = power(sin(a), 0.62); return [[r * 5.7 * x, 56.75 + r * 1.4 * y], [r * 5.7 * x, 56.75 - r * 0.85 * y]]; }, col = Array.from({ length: N + 1 }, (_, i) => edge(1, i)), rim = Array.from({ length: N + 1 }, (_, i) => edge(1.03, i));
+    for (let i = 0; i < N; i++) { for (let j = 0; j < 4; j++) { const p = (c, q) => spot(c[0][0], mix(c[1][1], c[0][1], q), 0.05); d.face(REAR, [1, 0.6, 0], p(col[i], j / 4), p(col[i + 1], j / 4), p(col[i + 1], (j + 1) / 4), p(col[i], (j + 1) / 4)); } for (const h of [0, 1]) d.face(SEAM, [1, 0.6, 0], ...[rim[i][h], rim[i + 1][h], col[i + 1][h], col[i][h]].map(([o, z]) => spot(o, z, 0.04))); }
+    for (let i = 1; i < 10; i++) { const o = mix(-5.7, 5.7, i / 10), y = power(1 - (o / 5.7) ** 2, 0.31), q = (j, w) => spot(o + w + (j / 4 - 0.5) * 0.5, mix(56.75 - 0.85 * y, 56.75 + 1.4 * y, j / 4), 0.08); for (let j = 0; j < 4; j++) d.face(IRON, [1, 0.6, 0], q(j, -0.03), q(j, 0.03), q(j + 1, 0.03), q(j + 1, -0.03)); }
+    for (const g of [-1, 1]) { const mid = spot(g * 7.6, 57.3, 0.06), ring = Array.from({ length: 16 }, (_, i) => spot(g * 7.6 + 0.5 * cos((i * PI) / 8), 57.3 + 0.2 * sin((i * PI) / 8), 0.06)); ring.forEach((p, i) => d.face(FRAME, [1, 0.6, 0], mid, p, ring[(i + 1) % 16])); } }
+
+  // Behind the glass: two floors, one above the other, tinted like the panes.
+  const BACK = 7.5, half = (z) => { const e = 58.3, y = z > e ? (z - e) / 3 : (e - z) / 3.82; return 18.25 * power(1 - min(1, y) ** 2.2, 1 / (z > e ? 6.6 : 5.2)); }, inner = GLASS.map(([o, z]) => at(o * 0.86, 89.12 + BACK, 57.8 + (z - 57.8) * 0.88));
+  const room = (m, o0, o1, u0, u1, z0, z1) => { d.box(m, u0, u1, C + o0, C + o1, z0, z1); d.face(m, [0, -1, 0], ...box(u0, u1, C + o0, C + o1).map(([u, v]) => [u, z0, -v])); };
+  glass.forEach((p, i) => { const n = (i + 1) % glass.length, y = (GLASS[i][1] + GLASS[n][1]) / 2; s.quad(y > 60.9 ? CEILING : y < 55.2 ? BLUE : TINT, inner[i], inner[n], glass[n], p); }); { const c = at(0, 89.12 + BACK, 58); inner.forEach((p, i) => d.face(WALL, [-1, 0, 0], c, p, inner[(i + 1) % inner.length])); }
+  for (let o = -17.6; o < 17.5; o += 1.6) room(TINT, o, min(17.6, o + 1.6), front(58.4) + 0.1, 89.12 + BACK, 58.05, 58.6);
+  for (const y of [57.98, 61.12]) for (let i = 0; i < 8; i++) for (const u of [90.7, 92.6, 94.5]) { const o = mix(-10.6, 10.6, i / 7); room(LAMP, o - 1.1, o + 1.1, u, u + 0.5, y - 0.06, y + 0.05); }
+  /** A row of white desks with chairs behind it. */
+  const desks = (o0, o1, u, z, n = Math.round((o1 - o0) / 1.5)) => { room(DESK, o0, o1, u, u + 0.6, z + 0.68, z + 0.76); room(DESK, o0, o1, u, u + 0.04, z + 0.5, z + 0.7); for (let i = 0; i <= n; i++) { const o = mix(o0 + 0.04, o1 - 0.04, i / n); room(DESK, o - 0.03, o + 0.03, u + 0.05, u + 0.55, z, z + 0.7); if (i < n) { const c = mix(o0, o1, (i + 0.5) / n); room(CORE, c - 0.24, c + 0.24, u + 0.85, u + 1.25, z + 0.4, z + 0.48); room(CORE, c - 0.24, c + 0.24, u + 1.2, u + 1.27, z + 0.48, z + 0.98); room(CORE, c - 0.22, c + 0.2, u + 0.18, u + 0.22, z + 0.8, z + 1.08); } } };
+  for (let i = 0; i < 4; i++) { const z = 54.5 + i * 0.42, u = 90.95 + i * 1.45, w = 11.4 - i * 0.9; room(BLUE, -12.2, 12.2, u, 89.12 + BACK, 54.45, z); for (const g of [-1, 1]) desks(...(g < 0 ? [-w, -0.75] : [0.75, w]), u + 0.05, z); }
+  for (const g of [-1, 1]) { for (const w of [-1, 1]) d.face(TINT, [0, 0, -w], at(g * 12.3 + w * 0.06, front(54.7) + 0.12, 54.7), at(g * 12.3 + w * 0.06, 96, 54.7), at(g * 12.3 + w * 0.06, 96, 58.05), at(g * 12.3 + w * 0.06, front(58.05) + 0.12, 58.05)); d.bar(TINT, [front(54.7) + 0.12, C + g * 12.3, 54.7], [front(58.05) + 0.12, C + g * 12.3, 58.05], 0.12); room(TINT, ...(g < 0 ? [-half(55.35), -12.4] : [12.4, half(55.35)]), 90.35, 96, 55, 55.35); for (let i = 0; i < 3; i++) { const o = g * (13.3 + i * 1.1); room(DESK, o - 0.25, o + 0.25, 91, 91.45, 55.75, 55.83); room(DESK, o - 0.25, o + 0.25, 91.4, 91.46, 55.83, 56.35); } }
+  for (const [a, b] of [[-16.2, -13], [-12.7, -9.4], [-9.1, -5], [-4.7, -0.4], [0, 4.3], [4.6, 9.4]]) desks(a, b, 89.3, 58.6); for (const o of [-9.25, -0.2, 9.8]) room(TINT, o - 0.05, o + 0.05, 89.3, 96.4, 58.6, 61.1);
+  // The joints between the panes, the clips that hold them, the blinds, and the one window that opens.
+  { const pane = 36.5 / 24, on = (o, z, off = 0) => at(o, front(z) + off, z), flat = (m, o0, o1, z0, z1, off) => { d.face(m, [-1, -0.4, 0], on(o0, z0, off), on(o1, z0, off), on(o1, z1, off), on(o0, z1, off)); };
+    const reach = (o) => { const x = min(1, abs(o) / 18.25); return [58.3 - 3.82 * power(1 - x ** 5.2, 1 / 2.2), 58.3 + 3 * power(1 - x ** 6.6, 1 / 2.2)]; };
+    for (let i = 1; i < 24; i++) { const o = -18.25 + i * pane, [a, b] = reach(o); d.bar(FRAME, [front(a) + 0.03, C + o, a], [front(b) + 0.03, C + o, b], 0.045); for (const z of [57.2, 58.5, 59.7]) d.bar(IRON, [front(z) + 0.015, C + o - 0.06, z], [front(z) + 0.015, C + o + 0.06, z], 0.08); }
+    for (const [z, w] of [[58.5, 0.05], [57.2, 0.03]]) d.bar(FRAME, [front(z) + 0.03, C - half(z) + 0.05, z], [front(z) + 0.03, C + half(z) - 0.05, z], w);
+    const drop = [0, 0.7, 0.8, 0.9, 0.9, 0.5, 0.45, 0.5, 1, 1, 0.9, 0.8, 0.9, 0, 0, 0, 0, 0, 0.95, 0.9, 0.85, 0, 0.7, 0]; drop.forEach((h, i) => { const o = 18.25 - (i + 0.5) * pane, a = o - pane / 2 + 0.06, b = o + pane / 2 - 0.06, top = min(reach(a)[1], reach(b)[1]) - 0.04; if (h) flat(TINT, a, b, top - h, top, 0.12); }); for (const i of [2, 3, 4]) { const o = 18.25 - (i - 0.5) * pane; flat(TINT, o - pane / 2 + 0.06, o + pane / 2 - 0.06, 56.1, 57.95, 0.12); }
+    for (const [a, b, y, z] of [[-0.7, 0.7, 59.95, 60.05], [-0.7, 0.7, 60.75, 60.85], [-0.76, -0.66, 59.95, 60.85], [0.66, 0.76, 59.95, 60.85]]) flat(FRAME, a, b, y, z, -0.03); }
+
+  // The two towers: a curved white wall around the lift, a narrow one at the outer corner, and open stairs with round landings between them.
+  const LEVELS = [43.3, 46.6, 49.9];
+  for (const g of [-1, 1]) {
+    const P = (a, r = 0) => { const q = (a * PI) / 180; return [97.8 + (3.9 + r) * sin(q), C + g * (6.45 + (3.15 + r) * cos(q))]; }, up = ([u, v], z) => [u, z, -v], facing = (a, w = 1) => { const q = (a * PI) / 180; return [w * sin(q), 0, -w * g * cos(q)]; };
+    /** Part of the round wall, from one angle to another: 0 is outward, 90 the back, 180 between the towers and 270 the pitch. */
+    const curved = (m, a, b, z0, z1, r0, r1, n = Math.ceil((b - a) / 9)) => { for (let i = 0; i < n; i++) { const p = mix(a, b, i / n), q = mix(a, b, (i + 1) / n), c = (p + q) / 2; d.face(m, facing(c), up(P(p, r1), z0), up(P(q, r1), z0), up(P(q, r1), z1), up(P(p, r1), z1)); d.face(m, facing(c, -1), up(P(p, r0), z0), up(P(q, r0), z0), up(P(q, r0), z1), up(P(p, r0), z1)); for (const [z, y] of [[z0, -1], [z1, 1]]) d.face(m, [0, y, 0], up(P(p, r0), z), up(P(q, r0), z), up(P(q, r1), z), up(P(p, r1), z)); } for (const [e, w] of [[a, -1], [b, 1]]) { const t = facing(e + 90, w); d.face(m, t, up(P(e, r0), z0), up(P(e, r1), z0), up(P(e, r1), z1), up(P(e, r0), z1)); } };
+    curved(GRP, 97, 276, 38.5, 54.2, -0.28, 0); curved(GRP, 14, 50, 38.5, 54.2, -0.28, 0); for (let z = 41.6; z < 53; z += 2.3) { curved(SEAM, 97, 276, z, z + 0.035, 0, 0.012); curved(SEAM, 14, 50, z, z + 0.035, 0, 0.012); }
+    const lift = [[95.4, 4.6], [100.2, 4.6], [100.2, 6.5], [95.4, 6.5]].map(([u, o]) => [u, C + g * o]); d.prism(CORE, CORE, g > 0 ? lift : lift.reverse(), 38.5, 54);
+    for (const [a, b] of [[50, 97], [276, 374]]) { for (const z of [...LEVELS, 53]) { const n = 10; for (let i = 0; i < n; i++) { const p = P(mix(a, b, i / n), 0.12), q = P(mix(a, b, (i + 1) / n), 0.12), c = [97.8 + (a < 90 ? 1.6 : -1.7), C + g * 6.6]; for (const [y, w] of [[z, 1], [z - 0.3, -1]]) d.face(GRP, [0, w, 0], up(p, y), up(q, y), up(c, y)); } curved(GRP, a, b, z - 0.3, z, -0.1, 0.12, n); for (const [e, w] of [[a, -1], [b, 1]]) d.face(GRP, facing(e + 90, w), up(P(e, 0.1), z - 0.3), up(P(e, 0.1), z), up([97.8 + (a < 90 ? 1.6 : -1.7), C + g * 6.6], z), up([97.8 + (a < 90 ? 1.6 : -1.7), C + g * 6.6], z - 0.3)); }
+      for (const z of [40.3, ...LEVELS]) { for (const h of [0.4, 1.05]) curved(IRON, a, b, z + h, z + h + 0.05, 0.04, 0.09, 10); for (let i = 0; i <= 5; i++) { const [u, v] = P(mix(a + 1, b - 1, i / 5), 0.065); d.box(IRON, u - 0.025, u + 0.025, v - 0.025, v + 0.025, z, z + 1.08); } } }
+    // The flights, back and forth between the landings.
+    [40, ...LEVELS].forEach((z, i) => { const to = LEVELS[i] ?? 53, mid = (z + to) / 2; for (const [u0, u1, a, b, o] of [[99.3, 96.4, z, mid, 7], [96.4, 99.3, mid, to, 8.1]]) { const n = 9; for (let j = 0; j < n; j++) { const p = mix(u0, u1, j / n), q = mix(u0, u1, (j + 1) / n), y = mix(a, b, (j + 1) / n), [v0, v1] = [C + g * o, C + g * (o + 1)].sort((x, e) => x - e); d.box(STEP, min(p, q), max(p, q), v0, v1, y - 0.3, y); d.face(STEP, [0, -1, 0], ...box(min(p, q), max(p, q), v0, v1).map(([x, e]) => up([x, e], y - 0.3))); } d.bar(IRON, [u0, C + g * (o + 1), a + 1], [u1, C + g * (o + 1), b + 1], 0.05); } });
+  }
+
+  // The bridge in front of the towers, with its dark board, and the stairs that hang below it.
+  const f = side([92.2, C + 10.7], [92.2, C - 10.7]), L = f.long, slab = (z0, z1, u0, u1, a, b, m) => d.box(m, u0, u1, C + a, C + b, z0, z1);
+  slab(51.95, 52.2, 92.3, 94.6, -10.6, 10.6, GRP); d.face(GRP, [0, -1, 0], ...box(92.3, 94.6, C - 10.6, C + 10.6).map(([u, v]) => [u, 51.95, -v]));
+  d.face(SIGN, [-1, 0, 0], f.at(0, 52.4, 0.12), f.at(L, 52.4, 0.12), f.at(L - 1.1, 51.2, 0), f.at(1.1, 51.2, 0)); d.face(GRP, [1, 0, 0], f.at(0, 52.4, 0.06), f.at(L, 52.4, 0.06), f.at(L - 1.1, 51.2, -0.06), f.at(1.1, 51.2, -0.06)); d.curb(IRON, f, 0, L, 52.4, 52.46, -0.1, 0.14); d.curb(IRON, f, 1.1, L - 1.1, 51.14, 51.2, -0.1, 0.05);
+  for (const h of [52.85, 53.2]) d.curb(IRON, f, 0.2, L - 0.2, h, h + 0.05, -0.02, 0.03); for (let i = 0; i <= 14; i++) { const u = mix(0.25, L - 0.25, i / 14); d.curb(IRON, f, u - 0.03, u + 0.03, 52.4, 53.2, -0.02, 0.03); }
+  for (let i = 0; i < 12; i++) { const a = mix(-9.4, 9.4, i / 12), b = mix(-9.4, 9.4, (i + 1) / 12), [p, q] = i % 2 ? [92.4, 94.5] : [94.5, 92.4]; d.bar(IRON, [p, C + a, 51.3], [q, C + b, 51.3], 0.09); } for (const u of [92.4, 94.5]) d.bar(IRON, [u, C - 9.5, 51.3], [u, C + 9.5, 51.3], 0.12); for (let i = 0; i <= 6; i++) d.bar(IRON, [94.5, C + mix(-9.4, 9.4, i / 6), 51.3], [94.5, C + mix(-9.4, 9.4, i / 6), 52], 0.09);
+  for (const g of [-1, 1]) {
+    // At each end of the bridge, a white frame that folds back.
+    const e = (u, o, z) => [u, C + g * o, z], bars = [[[92.2, 10.7, 52.4], [95.6, 11.6, 52.4]], [[92.2, 9.6, 51.2], [95.6, 10.6, 51.2]], [[95.6, 11.6, 52.4], [95.6, 10.6, 51.2]], [[92.2, 9.6, 51.2], [93.9, 11.15, 52.4]], [[93.9, 11.15, 52.4], [93.9, 10.1, 51.2]], [[93.9, 10.1, 51.2], [95.6, 11.6, 52.4]], [[95.6, 11.6, 52.4], [97.2, 9.2, 52.2]]]; for (const [a, b] of bars) d.bar(GRP, e(...a), e(...b), 0.14);
+    // The stairs down to a landing on the front of the tower, and the strut beside them.
+    const n = 12, S = (o) => C + g * o; for (let i = 0; i < n; i++) { const a = mix(3.7, 6.5, i / n), b = mix(3.7, 6.5, (i + 1) / n), z = mix(52, 49.9, (i + 1) / n), [v0, v1] = [S(a), S(b)].sort((x, y) => x - y); d.box(STEP, 91, 92.1, v0, v1, z - 0.12, z); d.face(STEP, [0, -1, 0], ...box(91, 92.1, v0, v1).map(([u, v]) => [u, z - 0.12, -v])); }
+    for (const u of [90.95, 92.15]) { d.bar(GRP, [u, S(3.6), 51.85], [u, S(6.6), 49.65], 0.1, 0.32); for (const h of [0.5, 1]) d.bar(IRON, [u, S(3.6), 52 + h], [u, S(6.6), 49.8 + h], 0.05); for (let i = 0; i <= 6; i++) { const o = mix(3.7, 6.5, i / 6), z = mix(52, 49.9, i / 6); d.bar(IRON, [u, S(o), z - 0.1], [u, S(o), z + 1], 0.04); } }
+    d.box(GRP, 90.9, 94.4, ...[S(6.5), S(8.7)].sort((x, y) => x - y), 49.6, 49.9); d.face(GRP, [0, -1, 0], ...box(90.9, 94.4, ...[S(6.5), S(8.7)].sort((x, y) => x - y)).map(([u, v]) => [u, 49.6, -v])); d.bar(GRP, [92.1, S(6.7), 49.8], [92.3, S(8.4), 51.4], 0.2); d.bar(GRP, [91.2, S(7.6), 49.6], [94.2, S(7.2), 46.8], 0.2);
+    { const a = [90.95, S(6.5)], b = [90.95, S(8.7)], c = [93.9, S(8.7)]; for (const [p, q] of [[a, b], [b, c]]) { for (const h of [0.5, 1.02]) d.bar(IRON, [...p, 49.9 + h], [...q, 49.9 + h], 0.05); for (let i = 0; i <= 4; i++) { const u = mix(p[0], q[0], i / 4), v = mix(p[1], q[1], i / 4); d.bar(IRON, [u, v, 49.9], [u, v, 50.92], 0.045); } } }
+  }
 };
 
 // ---------- The stands, in a simple form ----------
@@ -77,6 +146,6 @@ const allen = stand([[-84.2, -37.7], [-83.1, -47.8], [-81.6, -54.3]], [[-104.6, 
 const notes = "Plan and heights are from the Environment Agency's laser scan of 2020. The stand is kept simple because it is recent: rows of white seats, its roof line and its outline. Names and advertisements are left out.";
 await landmark(pavilion, {
   zero: ZERO, turn: 37, building: "w429408675", id: "lords-pavilion", name: "Lord's Pavilion", at: [51.5295, -0.17275], notes: "Plan and heights are from the Environment Agency's laser scans. The front is estimated from photos. The rooms behind are simplified, and flags, names and advertisements are left out.",
-  parts: [{ draw: media, building: "w224810338", id: "lords-media-centre", name: "Lord's Media Centre", notes: "Plan and heights are from the Environment Agency's laser scans. The shape is kept simple because the building is recent: its shell, its glass front and its two legs. Names are left out." },
+  parts: [{ draw: media, building: "w224810338", id: "lords-media-centre", name: "Lord's Media Centre", ways: [[7.6, 11, [89, -1.9], [106, -1.9]]], notes: "The shell is fitted to the Environment Agency's laser scan of its roof and to photos from four sides, and agrees with them to about 30 cm. The rooms behind the glass, the towers and the stairs are estimated from photos. The stairs below the bridge are drawn as they were before the stands beside it were rebuilt. Names are left out." },
     ...[[grand, "w429408672", "Grand Stand"], [warner, "w429408677", "Warner Stand"], [compton, "w429408670", "Compton Stand"], [edrich, "w429408671", "Edrich Stand"], [mound, "w429408674", "Mound Stand"], [tavern, "w429408676", "Tavern Stand"], [allen, "w429408669", "Allen Stand"]].map(([draw, building, name]) => ({ draw, building, id: `lords-${name.toLowerCase().replaceAll(" ", "-")}`, name, notes }))],
 });
