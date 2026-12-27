@@ -8,6 +8,8 @@ import { readExtract, wholeWater } from "./extract.mjs";
 import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, mostTreesIn, raisesRails, squareBlocks, stonesIn, stonyGraves, treePlacementIn } from "./records.mjs";
 import { roofedIn } from "./records.mjs";
 import { surfacePassages, typicalRoofIn } from "./records.mjs";
+import { countsFromSea } from "./records.mjs";
+import { meetSea } from "./shore.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
@@ -233,6 +235,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // A mountain city by the sea. Past what the download holds of the coast, the heights alone say where the sea is.
   const craggy = Boolean(beyond), shores = beyond && map.beyond && land?.map((r) => [boxOf(r), insideOf(r)]);
   if (shores?.length) beyond = sinkSea(beyond, hills.low, (q) => (Math.max(...q.map(Math.abs)) > h * BEYOND ? null : shores.some(([b, on]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && on(q))));
+  if (countsFromSea(center) && hills && shores?.length) hills = meetSea(hills, coasts, (q) => shores.some(([b, on]) => q[0] >= b[0] && q[0] <= b[2] && q[1] >= b[1] && q[1] <= b[3] && on(q)));
 
   // Buildings.
   let found = [];
@@ -307,13 +310,14 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // A survey can count floors instead of measuring, and draw a house's true walls.
   for (const b of houses) if (!b.id) { const { floors, own, official } = more[b.n]; b.own = own; if (official) b.official = official; if (floors) b.t = { "building:levels": String(floors), building: "house" }; }
   // In a park, mappers count the floors of hotels first, so a few known heights say little about the rest.
+  // Even with 15% variation, guesses must stay below the 28 m cutoff for towers built since a scan.
   const bands = [[0, 250, 6.5], [250, 900, 9], [900, Infinity, 12]].map(([lo, hi, usual]) => {
     const these = [...found, ...houses].filter((b) => b.size >= lo && b.size < hi), known = these.map((b) => heightOf(b.t, 0, home)).filter(([, how]) => how).map(([v]) => v);
-    return [hi, known.length >= 20 && !(kind === "park" && known.length < these.length * 0.05) ? Math.max(3.5, median(known)) : usual];
+    return [hi, known.length >= 20 && !(kind === "park" && known.length < these.length * 0.05) ? Math.min(24, Math.max(3.5, median(known))) : usual];
   });
   const typical = towers ? typicalBy([...found, ...houses], home) : null, parks = towers ? map.ground.filter((e) => /^(park|garden|pitch)$/.test(e.tags?.leisure ?? "")).flatMap(outers).map((r) => [boxOf(r), insideOf(r)]) : [];
   const inPark = ([x, y]) => parks.some(([b, r]) => x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3] && r([x, y]));
-  for (const b of [...found, ...houses]) [b.height, b.how] = heightOf(b.t, (typical ? (b.size < 900 && inPark(middle(b.ring)) ? 4.5 : typical(b)) : bands.find(([hi]) => b.size < hi)[1]) * (0.85 + 0.3 * roll(b.n, 1)), home);
+  for (const b of [...found, ...houses]) [b.height, b.how] = heightOf(b.t, (typical ? (b.size < 900 && inPark(middle(b.ring)) ? 4.5 : Math.min(24, typical(b))) : bands.find(([hi]) => b.size < hi)[1]) * (0.85 + 0.3 * roll(b.n, 1)), home);
   // Remains that nobody measured are low walls. In Rome, 343 of them stood as tall as the houses around.
   for (const b of found) if (!b.how && isRuin(b.t)) b.height = 3 + 2 * roll(b.n, 1);
   // A house that is joined into a block has no roof of its own, so it stands as high as the middle of its measured one.
