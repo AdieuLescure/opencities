@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { kindOf, postboxesFrom } from "../src/builder/postboxes.mjs";
 import { checkPostboxes } from "../src/check.mjs";
 import { worldOf } from "../src/engine/explore/collide.ts";
-import { LOOKS, postboxesOf, seatOf } from "../src/engine/explore/postboxes.ts";
+import { bodyOf, LOOKS, postboxesOf, seatOf } from "../src/engine/explore/postboxes.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { thingsOf } from "../src/engine/explore/things.ts";
 import { KINDS, POSTS } from "../src/engine/postbox-kinds.mjs";
@@ -90,4 +90,17 @@ test("people bump into a postbox, and the ones out of reach aren't drawn", () =>
   mail.dispose();
   assert.equal(scene.children.length, 0);
   assert.equal(things.push({ x: 5.1, y: 0, z: 7.5 }, 0.35, 1.8), false);
+});
+test("a wide postbox stops people at both ends, whichever way it faces", () => {
+  const { oval } = LOOKS.gb;
+  for (const turn of [0, Math.PI / 2, 2]) {
+    const things = thingsOf(flat, street), end = oval.wide / 2 - 0.05, at = (along, out) => ({ x: 5 + Math.cos(turn) * along + Math.sin(turn) * out, y: 0, z: 7.5 - Math.sin(turn) * along + Math.cos(turn) * out });
+    things.box(bodyOf({ x: 5, z: 7.5, turn, hung: false }, oval));
+    for (const side of [-1, 1]) {
+      assert.equal(things.push(at(side * end, 0), 0.01, 1.8), true);
+      assert.equal(things.push(at(side * (oval.wide / 2 + 0.05), 0), 0.01, 1.8), false);
+    }
+    assert.equal(things.push(at(0, oval.deep / 2 + 0.05), 0.01, 1.8), false);
+  }
+  assert.equal(bodyOf({ x: 0, z: 0, turn: 0, hung: false }, pillar).length, 1);
 });

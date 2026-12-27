@@ -12,7 +12,7 @@ type Part = [shape: THREE.BufferGeometry, color: string];
 /** One kind of postbox. It stands on 0, 0 and its front faces south, toward +z. `wide` and `deep` are its size on the ground, in meters. */
 export type Look = { wide: number; deep: number; tall: number; /** It also hangs on a wall, when it is right beside one. `up` is how high its underside hangs. */ hang?: { up: number; make: (paint: string) => Part[] }; /** It is only ever on a wall, or in a small pier of its own. */ built?: boolean; make: (paint: string) => Part[] };
 const REACH = 280, AGAIN = 70, MOST = 256;
-const DARK = "#1d1f21", PLATE = "#e6e4da", STEEL = "#8d9294", BRICK = "#8a5a45";
+const DARK = "#1d1f21", PLATE = "#c4c2b8", STEEL = "#8d9294", BRICK = "#8a5a45";
 
 const block = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z);
 const drum = (r: number, h: number, y: number, top = r, sides = 20) => new THREE.CylinderGeometry(top, r, h, sides).rotateY(Math.PI / sides).translate(0, y + h / 2, 0);
@@ -135,6 +135,12 @@ export function seatOf(world: World, roads: Roads, x: number, z: number, look: L
   return { x: px, z: pz, turn: way ? Math.atan2(by!.ox * way, by!.oz * way) : beside ? Math.atan2(beside.nx, beside.nz) : 0, hung: false };
 }
 
+/** What people bump into. A wide box, such as a pillar with two slots, is two round posts side by side, so nobody walks into its ends. */
+export function bodyOf(s: Seat, look: Look): Post[] {
+  const r = Math.min(look.wide, look.deep) / 2, out = Math.max(0, look.wide / 2 - r);
+  return (out > 0.05 ? [-out, out] : [0]).map((o) => ({ x: s.x + Math.cos(s.turn) * o, z: s.z - Math.sin(s.turn) * o, r, tall: look.tall }));
+}
+
 /** The real postboxes near a person. `stand` hears which ones people can bump into. */
 export function postboxesOf(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, place: string, file: BoxFile, spot: (at: [number, number]) => readonly [x: number, z: number], stand: (list: Post[]) => void) {
   const country = place.split("/")[0], usual = postOf(place)?.paint, boxes = usual && LOOKS[country] ? file.boxes.map(([, lat, lon, kind, paint = usual]) => { const [x, z] = spot([lat, lon]); return { x, z, look: lookOf(country, kind), paint }; }) : [];
@@ -167,7 +173,7 @@ export function postboxesOf(scene: THREE.Scene, roads: Roads, world: World, unif
         seat.position.set(s.x, world.ground(s.x, s.z), s.z); seat.rotation.y = s.turn; seat.updateMatrix();
         m.setMatrixAt(m.count++, seat.matrix);
         // One on a wall is as thin as the shop signs beside it, so nobody bumps into it.
-        if (!s.hung) solid.push({ x: s.x, z: s.z, r: Math.min(b.look.wide, b.look.deep) / 2, tall: b.look.tall });
+        if (!s.hung) solid.push(...bodyOf(s, b.look));
       }
       for (const m of all()) m.instanceMatrix.needsUpdate = true;
       stand(solid);
