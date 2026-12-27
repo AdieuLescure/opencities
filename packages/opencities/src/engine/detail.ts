@@ -298,7 +298,7 @@ const UNPACKS = () => {
   return typeof createImageBitmap === "function" && safari >= 17 && firefox >= 98;
 };
 
-export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5 }: Extras & { town?: number; open?: number }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry) => THREE.Mesh) {
+export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5 }: Extras & { town?: number; open?: number }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry, uGrown: { value: number }) => THREE.Mesh) {
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   blank.needsUpdate = true;
   const small = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
@@ -393,7 +393,8 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
         return m;
       }));
       for (const m of far) m.geometry.setDrawRange(0, m.userData.crown);
-      const shadow = far.map((m) => shadowOf(treeStyle + treeShadowVertex, m.geometry));
+      // A shadow grows with its tree, so none lies on the ground before the crowns show.
+      const shadow = far.map((m) => shadowOf(treeStyle + treeShadowVertex, m.geometry, trees));
       const cell = { middle: new THREE.Vector3(cx, middle + 10, cz), near, far, shadow };
       own.push(cell);
       cells.add(cell);
