@@ -50,7 +50,7 @@ function house(h, into) {
     const cut = ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length]; return p[0] * q[0] < -1e-6 ? [p, [0, p[1] + ((q[1] - p[1]) * p[0]) / (p[0] - q[0])]] : [p]; });
     for (const j of [1, -1]) { const part = cut.filter((p) => p[0] * j > -1e-3); if (part.length > 2) cover(roof, part, up); }
   } else {
-    const c = V.reduce((p, q) => p.add(q), new THREE.Vector2()).divideScalar(V.length), high = h.attic ?? 3, tiers = [[E, 1.02], [E + high, 0.86], [E + high + 1.3, 0.35]].map(([z, q]) => ring.map(([u, v]) => P(c.x + (u - c.x) * q, c.y + (v - c.y) * q, z))); s.skin(roof, tiers);
+    const c = V.reduce((p, q) => p.add(q), new THREE.Vector2()).divideScalar(V.length), high = h.attic ?? 3, tiers = [[E, 1.02], [E + high, 0.86], [E + high + 1.3, 0.35]].map(([z, q]) => ring.map(([u, v]) => P(c.x + (u - c.x) * q, c.y + (v - c.y) * q, z))); s.skin(roof, tiers, { cap: false }); cover(roof, ring.map(([u, v]) => [c.x + (u - c.x) * 0.35, c.y + (v - c.y) * 0.35]), () => E + high + 1.3);
   }
   for (const [u, v] of h.stacks ?? [[half * 0.55, 6], [-half * 0.55, 9]]) { const z = h.gable ? up([u, v]) : E + 2; s.skin(h.stack ?? "metal #2e3133", [z - 1, z + 3.2].map((y) => [[-0.55, -0.9], [0.55, -0.9], [0.55, 0.9], [-0.55, 0.9]].map(([p, q]) => P(u + p, v + q, y)))); }
 
