@@ -7,6 +7,7 @@ import { squaresFrom, unpack } from "./pack.ts";
 import { bringIn, type Rows } from "./squares.ts";
 import { STYLES } from "./styles.ts";
 import { drivesLeft } from "./traffic.ts";
+import { prepare } from "./prepare.ts";
 
 // Only the active map has a traveler. Unlike scenery there is no second
 // copy to draw past the border while the next map is still opening.
@@ -186,7 +187,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     if (quit()) return;
     const from = (a: [number, number]): [number, number] => { const [e, n] = flatten(theirPlace.center)(a); return [e / 2, n / 2]; }, { near: close, mid } = theirPlace.photoSpots ?? {};
     const looked = [close, mid, theirPlace.view?.at, theirPlace.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([e, n]): [number, number] => [e, -n]);
-    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), ...(theirPlace.merry && { christmas: theirPlace.center }), blossoms: theirPlace.blossoms, first: true, stream: plan.stream === true }, rest);
+    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), ...(theirPlace.merry && { christmas: theirPlace.center }), ...(theirPlace.clock && { hours: `${folder}/hours.json` }), blossoms: theirPlace.blossoms, first: true, stream: plan.stream === true }, rest);
     if (quit()) return city.dispose();
     let shown = false;
     const coming = bringIn({
@@ -207,7 +208,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     Object.assign(city.sky.material.uniforms, sky);
     teach(city.scene, own);
     // The programs are ready before the first picture that needs them.
-    await renderer.compileAsync(city.scene, new THREE.PerspectiveCamera()).catch(() => {});
+    await prepare(renderer, city.scene, new THREE.PerspectiveCamera(), null, quit);
     if (quit()) { coming.stop(); return city.dispose(); }
     open[i] = { slot, own, city, x, z, y: zeroOf(data.hills, theirPlace) - low, stop: coming.stop };
     credit(theirPlace.sources);
