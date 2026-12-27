@@ -4,18 +4,17 @@
 //   node site/scripts/art/kupa-synagogue.mjs kupa-synagogue.glb
 import { writeFileSync } from "node:fs";
 import { at, fabric } from "./krakow-fabric.mjs";
+import { COLORS, kazimierz } from "./krakow-kazimierz.mjs";
 
 const [file = "kupa-synagogue.glb"] = process.argv.slice(2);
 if (file === "--at") { console.log(at("kupa-synagogue")); process.exit(); }
-const WALL = "plaster #dcd9cf", TRIM = "plaster #cbc7bb", STONE = "stone #b7ac98", CHIP = "stone #cfc7b6", BRICK = "brick #a8634a", TILE = "tile #9a5038", LINE = "tile #7f4130", GLASS = "glass #353e45", GRID = "metal #3a3c3e", IRON = "metal #2d3033", BLACK = "paint #232629", LOW = -1;
-const b = fabric("kupa-synagogue", { low: LOW, eave: TRIM, glass: GLASS, bar: GRID, frame: null, lid: LINE }), { g, s, xyz } = b, { PI, cos, sin, max } = Math;
+const WALL = "plaster #dcd9cf", TRIM = "plaster #cbc7bb", BRICK = "brick #a8634a", { STONE, CHIP, TILE, LINE, GLASS, GRID, IRON, BLACK } = COLORS, LOW = -1;
+const b = fabric("kupa-synagogue", { low: LOW, eave: TRIM, glass: GLASS, bar: GRID, frame: null, lid: LINE }), { g, s, xyz } = b, { rubble } = kazimierz(b), { PI, cos, sin, max } = Math;
 const X0 = -10.2, X1 = 10.1, S = -9.1, north = (x) => 9.2 + (1.6 * (x + 10.2)) / 20.3, EAVE = 7.5;
 
 /** A round-headed window with a molded arch over it, and a band that runs from arch to arch at the height `band`. */
 const window = (f, u, w, y0, y1, m = TRIM) => { const r = w / 2 + 0.28, k = y1 - w / 2; g.ribbon(m, f, [[u - r, k - 0.1], ...Array.from({ length: 11 }, (_, i) => [u - r * cos((i / 10) * PI), k + r * sin((i / 10) * PI)]), [u + r, k - 0.1]], 0.2, 0, 0.12); g.block(TRIM, f, u - w / 2 - 0.12, u + w / 2 + 0.12, y0 - 0.12, y0, 0, 0.14); return b.arch(f, u, w, y0, y1, { frame: null, cross: 0.42, lights: 4, thick: 0.045, deep: 0.35 }); };
 const band = (f, us, w, y) => { let a = f.a; for (const u of [...us, null]) { const c = u === null ? f.b : u - w / 2 - 0.28; if (c > a) { g.block(TRIM, f, a, c, y - 0.06, y + 0.05, 0, 0.13); g.block(TRIM, f, a, c, y - 0.22, y - 0.12, 0, 0.07); } a = u === null ? a : u + w / 2 + 0.28; } };
-/** Broken stones laid in rough rows on a wall. */
-const rubble = (f, u0, u1, y0, y1, d = 0.05, seed = 1) => { g.pane(STONE, f, u0, u1, y0, y1, d); let q = seed * 7.13; const next = () => (q = (q * 16807.7 + 11.3) % 1000) / 1000; for (let y = y0 + 0.04; y < y1 - 0.2; y += 0.42) for (let u = u0 + 0.05 + next() * 0.3; u < u1 - 0.35;) { const w = 0.34 + next() * 0.42, h = 0.24 + next() * 0.12, e = Math.min(u + w, u1 - 0.04); if (next() > 0.12) { const k = 0.05 + next() * 0.07; const p = [[u + k, y], [e - k * 0.6, y + 0.02], [e, y + h * 0.5], [e - k, Math.min(y + h, y1)], [u + k * 0.7, Math.min(y + h - 0.02, y1)], [u, y + h * 0.45]]; g.face(next() > 0.3 ? CHIP : "stone #a99c86", f, p, d + 0.035); } u = e + 0.06; } };
 const cornice = (f, a = f.a, c = f.b) => g.mould(TRIM, f, a, c, [[0.02, EAVE - 0.75], [0.08, EAVE - 0.65], [0.1, EAVE - 0.4], [0.3, EAVE - 0.2], [0.42, EAVE + 0.02]]);
 
 // ————— Miodowa street.
