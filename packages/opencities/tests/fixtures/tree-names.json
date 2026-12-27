@@ -26,9 +26,6 @@
   "Crataegus - Hawthorn",
   "Cupaniopsis anacardioides",
   "Elaeocarpus reticulatus",
-  "Ficus macrophylla",
-  "Ficus microcarpa var hillii",
-  "Ficus rubiginosa",
   "Flindersia australis",
   "Fraxinus angustifolia ''Raywood''",
   "Fraxinus excelsior",
@@ -371,5 +368,10 @@
   "Prunus serrulata 'Green leaf' - 'Green leaf' Japanese flowering cherry",
   "Prunus serrulata 'Not Green leaf' - 'Not Green leaf' Japanese flowering cherry",
   "Prunus yedoensis"
+ ],
+ "banyan": [
+  "Ficus macrophylla",
+  "Ficus microcarpa var hillii",
+  "Ficus rubiginosa"
  ]
 }
