@@ -1488,7 +1488,7 @@
 "w199515253":{"name":"Dom Norymberski","height":11,"use":"apartments","website":"https://dom-norymberski.com/","wikidata":"Q11694651"},
 "w199775383":{"name":"Klub Kabaret","height":5.7,"use":"restaurant","website":"https://clubcabaret.pl/"},
 "w199839936":{"name":"Shot Market","height":4.1,"use":"retail"},
-"w200358351":{"name":"Franciscan Church","height":25,"use":"church","website":"https://www.franciszkanska.pl/","wikidata":"Q1328725"},
+"w200358351":{"name":"Franciscan Church","use":"church","website":"https://www.franciszkanska.pl/","wikidata":"Q1328725"},
 "w200499484":{"name":"City Arsenal","height":15.5,"wikidata":"Q9160342"},
 "w200499486":{"name":"Joiners' Tower","height":34.5,"use":"attraction","wikidata":"Q9166827"},
 "w200508120":{"name":"BP","height":4,"use":"car_wash"},
