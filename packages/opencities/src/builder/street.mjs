@@ -1,11 +1,10 @@
 // Everything street level needs beyond the map itself. `npm run new` runs this, so no place needs work by hand.
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import timeZoneAt from "@photostructure/tz-lookup";
 import { CLOSED } from "../sources.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { number } from "./sections.mjs";
-import { addStreetNames, platesIn, writeStreet } from "./street-names.mjs";
 
 const AMENITY = "restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|pharmacy|bank|cinema|theatre|nightclub", ISSHOP = new RegExp(`^(${AMENITY})$`);
 /** Some places list a page this project can't link to. */
@@ -64,11 +63,18 @@ export async function addStreet(folder, say, { extract } = {}) {
   try {
     const shops = shopsFrom(await ask([`["name"]["amenity"~"^(${AMENITY})$"]`, '["name"]["shop"]'], "tags center"))
       // A mall can touch the edge of the map while its middle lies outside.
-      .filter((s) => Math.abs(s.at[0] - lat) <= dLat && Math.abs(s.at[1] - lon) <= dLon), drawn = new Set([...scene.buildings.map((b) => b[0]), ...(scene.parts ?? []).map((p) => p[9])]);
+      .filter((s) => !place.private?.includes(s.id) && Math.abs(s.at[0] - lat) <= dLat && Math.abs(s.at[1] - lon) <= dLon), drawn = new Set([...scene.buildings.map((b) => b[0]), ...(scene.parts ?? []).map((p) => p[9])]);
     const { raised, buried } = liftedFrom(await ask(['["building"]["layer"]', '["building"]["min_height"]', '["building"]["building:min_level"]', '["building"="bridge"]', '["building"]["bridge"]', '["building"]["location"="underground"]'], "tags"));
-    const about = { source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone: timeZoneAt(lat, lon), raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
-    writeStreet(folder, { ...about, shops });
-    if (platesIn(place)) await addStreetNames(folder, say);
+    let paths;
+    const { drawsPaths } = await import("./records.mjs");
+    if (drawsPaths(place.center)) {
+      const { project } = await import("./geo.mjs"), { streetPaths } = await import("./copenhagen-streets.mjs");
+      const filters = ['way["highway"~"^(cycleway|pedestrian)$"]', 'way["highway"="path"]["bicycle"="designated"]', ...["cycleway", "cycleway:left", "cycleway:right", "cycleway:both"].map((k) => `way["highway"]["${k}"]`)];
+      const ways = extract ? readExtract(extract, [filters], edges.map(Number))[0] : await overpass(`[out:json][timeout:180];(${filters.map((f) => f + box + ";").join("")});out body geom;`, { maxAge: RECENT });
+      paths = streetPaths(ways, project(place.center), scene.reach * 2);
+    }
+    const about = { paths, source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone: timeZoneAt(lat, lon), raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
+    writeFileSync(join(folder, "street.json"), `${JSON.stringify(about).slice(0, -1)},"shops":[\n${shops.map((s) => JSON.stringify(s)).join(",\n")}\n]}\n`);
     const up = Object.keys(about.raised).length;
     say(`Street level: ${shops.length} shops and restaurants, ${shops.filter((s) => s.hours).length} with opening hours, and ${up === 1 ? "1 building that stands" : `${up} buildings that stand`} above the street.`);
   } catch (e) { missing = true; say(`Shops for street level couldn't be read: ${e.message}`); }

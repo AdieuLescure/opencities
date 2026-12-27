@@ -161,12 +161,6 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities",
       "used": "Shapes of the Eiffel Tower, the Louvre, Notre-Dame, the Arc de Triomphe and Sacré-Cœur"
-    },
-    {
-      "name": "Ville de Paris, Dénominations des emprises des voies actuelles",
-      "license": "ODbL-1.0",
-      "url": "https://opendata.paris.fr/explore/dataset/denominations-emprises-voies-actuelles/",
-      "used": "Names of streets on the plates at corners"
     }
   ],
   "view": {

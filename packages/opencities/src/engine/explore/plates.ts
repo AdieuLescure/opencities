@@ -3,8 +3,11 @@ import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
 import { reach, signFragment, signVertex } from "./shops.ts";
 
-/** What streets are called, in `street.json`: the names, and for each road that has one, which it is and the road's two ends. */
-export type StreetNames = { list: string[]; roads: [name: number, x0: number, y0: number, x1: number, y1: number][] };
+/** The part of each city that has plates, from its southwest to its northeast corner. The Marais in Paris first. */
+const PLATED: Record<string, [southwest: [lat: number, lon: number], northeast: [lat: number, lon: number]]> = { "fr/paris": [[48.853, 2.352], [48.866, 2.369]] };
+export const platedIn = (id: string) => PLATED[id];
+/** Where there are no houses beside the street that would carry its name. */
+const BARE = /^(Pont|Passerelle|Souterrain|Tunnel|Voie|Boulevard Périphérique)(\s|$)/;
 type Road = [width: number, ...line: number[]];
 type Point = { x: number; z: number };
 /** One side of a street, just after a crossing. `line` leads away from the crossing. */
@@ -18,21 +21,22 @@ const KIND = /^(RUE|BOULEVARD|AVENUE|PLACE|PASSAGE|IMPASSE|QUAI|SQUARE|COUR|VILL
 export const wordsOf = (name: string) => {
   const all = name.toLocaleUpperCase("fr"), m = KIND.exec(all), [kind, own] = m ? [m[1], m[2]] : ["", all];
   if (own.length <= LONG) return [kind, own];
-  const longest = (i: number) => Math.max(i, own.length - i - 1), cut = [...own].reduce((best, c, i) => (c === " " && longest(i) < longest(best) ? i : best), 0);
-  return cut ? [kind, own.slice(0, cut), own.slice(cut + 1)] : [kind, own];
+  // After a space or a hyphen. The hyphen stays at the end of its line.
+  const cuts = [...own.matchAll(/[ -]/g)].map(({ index }) => [own.slice(0, index + 1).trimEnd(), own.slice(index + 1)]), longest = (two: string[]) => Math.max(...two.map((l) => l.length));
+  return [kind, ...(cuts.sort((a, b) => longest(a) - longest(b))[0] ?? [own])];
 };
 const widthOf = (name: string) => { const [, ...lines] = wordsOf(name); return Math.min(1.68, Math.max(0.95, 0.3 + Math.max(...lines.map((l) => l.length)) * (lines.length > 1 ? 0.07 : 0.085))); };
 
-/** Both sides of every street with a name, where it meets another one. */
-export function cornersOf(roads: Road[], { list, roads: named }: StreetNames): Corner[] {
-  const called = new Map(named.map(([n, ...ends]) => [ends.join(), list[n]])), nameOf = (l: number[]) => called.get([l[0], l[1], l.at(-2), l.at(-1)].join());
+/** Both sides of every street with a name, where it meets another one. `nameOf` gives a road's name by its place in the list, and `within` says which spots have plates. */
+export function cornersOf(roads: Road[], nameOf: (road: number) => string | undefined, within: (p: Point) => boolean = () => true): Corner[] {
   const arms = new Map<string, { dx: number; dz: number; name?: string }[]>(), out: Corner[] = [];
-  const lines = roads.map(([width, ...l]) => ({ half: width / 2, name: nameOf(l), line: Array.from({ length: l.length / 2 }, (_, i) => ({ x: l[i * 2] / 2, z: -l[i * 2 + 1] / 2 })) })), key = (p: Point) => `${p.x},${p.z}`;
+  const lines = roads.map(([width, ...l], i) => ({ half: width / 2, name: nameOf(i), line: Array.from({ length: l.length / 2 }, (_, i) => ({ x: l[i * 2] / 2, z: -l[i * 2 + 1] / 2 })) })), key = (p: Point) => `${p.x},${p.z}`;
   const toward = (a: Point, b: Point) => { const long = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { dx: (b.x - a.x) / long, dz: (b.z - a.z) / long }; };
   lines.forEach(({ name, line }) => line.forEach((p, i) => { for (const q of [line[i - 1], line[i + 1]]) if (q) { const k = key(p), l = arms.get(k), arm = { name, ...toward(p, q) }; if (l) l.push(arm); else arms.set(k, [arm]); } }));
   lines.forEach(({ half, name, line }) => {
-    if (!name) return;
+    if (!name || BARE.test(name)) return;
     line.forEach((p, i) => {
+      if (!within(p)) return;
       for (const away of [line.slice(0, i + 1).reverse(), line.slice(i)]) {
         if (away.length < 2) continue;
         const { dx, dz } = toward(away[0], away[1]);
@@ -87,10 +91,10 @@ export function mount(world: World, { name, line, half, side }: Corner): Plate |
 }
 
 /** Blue enamel plates with the street's name, on the walls at each corner. Only the nearest are up, and they share one picture. */
-export function platesOf(scene: THREE.Scene, world: World, roads: Road[], names: StreetNames, uniforms: Record<string, THREE.IUniform>, small: boolean) {
+export function platesOf(scene: THREE.Scene, world: World, roads: Road[], nameOf: (road: number) => string | undefined, [[west, south], [east, north]]: (readonly [x: number, z: number])[], uniforms: Record<string, THREE.IUniform>, small: boolean) {
   const slots = small ? 16 : 32, rows = slots / COLS, cells = new Map<string, Corner[]>(), found = new Map<Corner, Plate | null>();
   let before = new Map<Corner, Plate | null>();
-  for (const c of cornersOf(roads, names)) { const k = `${Math.floor(c.line[0].x / CELL)},${Math.floor(c.line[0].z / CELL)}`, l = cells.get(k); if (l) l.push(c); else cells.set(k, [c]); }
+  for (const c of cornersOf(roads, nameOf, ({ x, z }) => x > west && x < east && z < south && z > north)) { const k = `${Math.floor(c.line[0].x / CELL)},${Math.floor(c.line[0].z / CELL)}`, l = cells.get(k); if (l) l.push(c); else cells.set(k, [c]); }
   const sheet = new THREE.DataTexture(new Uint8Array(COLS * W * rows * H * 4), COLS * W, rows * H), strip = Object.assign(document.createElement("canvas"), { width: W, height: H }), pen = strip.getContext("2d")!, page = new THREE.CanvasTexture(strip);
   Object.assign(sheet, { minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true });
   page.flipY = false;
