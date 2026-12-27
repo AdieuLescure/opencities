@@ -11,6 +11,8 @@ export const STYLES: Record<string, Look> = {
   "new-york": { walls: ["#9a5f4a", "#c9bda6", "#8a6552", "#b7a88f", "#7d8a93", "#d3c8b4"], roofs: ["#9c9a96", "#827f7c", "#bdbab4"], ground: "#9e9b95", road: "#5f5f63", green: "#61774a", glass: 0.3 },
   // Ochre, yellow, pink and pale plaster with some red brick, under black sheet metal and red clay roofs, on granite.
   stockholm: { walls: ["#dcb878", "#d9a869", "#e3cfa6", "#cf9c7c", "#ded6c6", "#a8604a", "#c9b79a"], roofs: ["#55575a", "#6c6d6e", "#86857f"], ground: "#a09c93", road: "#636468", green: "#5f7b46", tiles: ["#46484b", "#55565a", "#9a5743", "#84503f"], wild: "#5d6f4c", glass: 0.4 },
+  // Gray limestone and lime plaster in white, cream, yellow and pink, with some tarred wood, under orange-red clay tiles.
+  visby: { walls: ["#e6dfd0", "#d9c08f", "#ede8dd", "#c9c2b1", "#dbb59c", "#d8cdb8", "#b7ae9c"], roofs: ["#a45d44", "#8d8a84", "#9b5842", "#ad664b", "#76777a"], ground: "#a39e91", road: "#67676a", green: "#637d48", tiles: ["#b0593a", "#a65036", "#bb6745", "#97503b"], wild: "#6b7550", glass: 0.25, rock: "#aaa492" },
   // Yellow stock brick, red brick, Portland stone and white stucco, with slate roofs.
   london: { walls: ["#a58d62", "#8f5a46", "#cfcabd", "#b39a6c", "#e2dccd", "#9a958a"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#a09c93", road: "#5f6064", green: "#5f7d47", tiles: ["#565c62", "#666a6d", "#7a5546", "#4d5358"], glass: 0.6 },
   // Gray and buff Craigleith sandstone, much of it darkened by two centuries of coal smoke, a little red sandstone and pale harled render, under Scots and Welsh slate, below dark volcanic crags.
@@ -42,6 +44,8 @@ export const STYLES: Record<string, Look> = {
   // White, cream and pastel painted walls, under clay orange, rust, gray and faded blue or green roofs, with deep green forest on the hills.
   phuket: { walls: ["#ece8dd", "#e2d8c4", "#f0ece4", "#dcc9a6", "#d9b9a4", "#c9d0c8", "#cfc9bd"], roofs: ["#b0aca2", "#969591", "#c6c0b4"], ground: "#aaa38f", road: "#636467", green: "#4c7439", tiles: ["#b0633f", "#a0563c", "#8a5443", "#8b8c89", "#6f8a86", "#b87a52"], wild: "#486b38", glass: 0.25, rock: "#94826b" },
   // Whitewash and pale plaster under orange clay tiles, with golden limestone cliffs and dusty green pines.
+  // Cream, ocher and pale pink stucco and sandstone, some brown brick on newer homes, under flat terraces of red-brown tile.
+  barcelona: { walls: ["#dccbaa", "#d3b88c", "#e2d6bf", "#cfae8c", "#d8c3a8", "#c9a28a", "#b58a6a", "#d5cfc2"], roofs: ["#b08a74", "#a67f6a", "#b9a592", "#a9a59c"], ground: "#a9a194", road: "#646468", green: "#64794a", tiles: ["#b0694c", "#a5654c", "#b97a5a", "#96604a"], wild: "#6b7750", glass: 0.25 },
   portugal: { walls: ["#efece4", "#e8e2d5", "#f0eeea", "#e3d6bd", "#dcd4c4", "#e6d3c3"], roofs: ["#b9aa9a", "#a39a8f", "#c9c0b3"], ground: "#aea594", road: "#66666a", green: "#66784a", tiles: ["#b0694c", "#a65f45", "#b97656", "#9a5a44"], wild: "#737a55", glass: 0.25, rock: "#a08f76" },
   // Pale painted concrete, white and pastel plaster and blue-gray glass, with clay tiles on shophouses and deep green trees.
   singapore: { walls: ["#e4dfd3", "#cfd3d2", "#d9c9ae", "#ece8de", "#c4b5a3", "#a9b6bb"], roofs: ["#b3b0a8", "#94979a", "#cbc7bd"], ground: "#a6a297", road: "#606266", green: "#4f7a3f", tiles: ["#a5634a", "#b0705a", "#8f5a47", "#96705c"], glass: 0.5 },
