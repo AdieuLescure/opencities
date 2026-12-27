@@ -46,6 +46,8 @@ The trees seen while roaming adapt Jetpack City's `src/scene/flora` geometry, gr
 - [ambientCG](https://ambientcg.com/) (CC0): `LeafSet010` for both sizes of lobed leaf, `LeafSet024` for the oval leaves and `LeafSet022` for the glossy leaves.
 - The cedar spray in `tools/plants/cards.mjs` and the feather palm, monkeypod and ficus in `tools/plants/palms.mjs` are drawn, not scans. The palm is not a scanned fern.
 
+The rooms seen through shop windows, how we choose them by trade and the awnings above them are adapted from Jetpack City.
+
 MIT License
 
 Copyright (c) 2026 dannomayernotabot
@@ -189,9 +191,11 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
-## Rain on the streets
+## Jetpack City (github.com/dannomayernotabot/jetpack-city)
 
-The way to tell ground that holds water from ground that sheds it, and the rings of the drops, are adapted from [Jetpack City](https://github.com/dannomayernotabot/jetpack-city), `src/scene/ground.ts`.
+**Mix of vehicles:** how often each kind drives in a country follows its table. The vehicles themselves are OpenCities' own.
+
+**Rain on the streets:** the way to tell ground that holds water from ground that sheds it, and the rings of the drops, are adapted from its `src/scene/ground.ts`.
 
 MIT License
 
