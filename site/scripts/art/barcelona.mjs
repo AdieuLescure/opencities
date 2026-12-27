@@ -76,7 +76,7 @@ const draw = {
     const N = 48, WALL = "concrete #dcdad4", STAND = "concrete #b9b6af", GRASS = "paint #4d7a3c", hit = (line, a) => { const d = [cos(a), sin(a)]; let far = 0; line.forEach((p, i) => { const q = line[(i + 1) % line.length], v = [q[0] - p[0], q[1] - p[1]], k = d[0] * v[1] - d[1] * v[0]; if (abs(k) < 1e-9) return; const t = (p[0] * v[1] - p[1] * v[0]) / k, u = (p[0] * d[1] - p[1] * d[0]) / k; if (t > 0 && u >= -1e-6 && u <= 1 + 1e-6) far = max(far, t); }); return far; };
     const smooth = (l) => { for (let k = 0; k < 3; k++) l = l.map((v, i) => (l[(i + N - 1) % N] + 2 * v + l[(i + 1) % N]) / 4); return l; }, turn = Array.from({ length: N }, (_, i) => (i / N) * 2 * PI), I = smooth(turn.map((a) => hit(outlines.inner, a))), O = smooth(turn.map((a) => hit(outlines.outer, a)));
     const q = (i, t, y) => { const k = i % N, r = mix(I[k], O[k], t); return at(r * cos(turn[k]), r * sin(turn[k]), y); }, strip = (m, t0, y0, t1, y1) => { for (let i = 0; i < N; i++) s.quad(m, q(i, t0, y0), q(i, t1, y1), q(i + 1, t1, y1), q(i + 1, t0, y0)); };
-    strip(STAND, 0, 0.5, 0.95, 48); strip(WALL, 0.95, 48, 1, 48); strip(WALL, 1, 48, 1, 0); for (let i = 0; i < N; i++) s.tri(GRASS, at(0, 0, 0.5), q(i, 0, 0.5), q(i + 1, 0, 0.5));
+    strip(STAND, 0, 3, 0.95, 48); strip(WALL, 0.95, 48, 1, 48); strip(WALL, 1, 48, 1, 0); for (let i = 0; i < N; i++) s.tri(GRASS, at(0, 0, 3), q(i, 0, 3), q(i + 1, 0, 3));
   },
 
   // Gothic stone around a low roof. The front and the openwork spire over the door are the youngest parts.
