@@ -214,11 +214,11 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     void coming.whole.then(() => { if (!over() && open[i]?.city === city) { city.shade(); wake(); } });
     wake();
   };
-  /** Opens the map of a neighbor, once. After a failure it waits before it tries again. */
+  /** Opens the map of a neighbor, once. After a failure it waits before it tries again, and one that waited for its room can come. */
   const want = (i: number) => {
     if (over() || asked[i] || open[i] || performance.now() < tries[i]) return;
     asked[i] = 1;
-    load(i).catch(() => { tries[i] = performance.now() + 10_000; }).finally(() => { asked[i] = 0; });
+    load(i).catch(() => { tries[i] = performance.now() + 10_000; }).finally(() => { asked[i] = 0; if (!over()) wake(); });
   };
   const frustum = new THREE.Frustum(), view = new THREE.Matrix4(), shifted = new THREE.PerspectiveCamera(), turned = new THREE.Matrix4();
   const each = (f: (o: Open) => void) => { for (const o of open) if (o) f(o); };
