@@ -235,6 +235,7 @@
   "time.afternoon": "午後",
   "time.sunset": "日の入り",
   "time.night": "夜",
+  "time.open": "明かりのついた店は今営業中です。現地時刻：{time}",
   "music": "音楽",
   "music.on": "音楽をオンにする",
   "music.off": "音楽をオフにする",

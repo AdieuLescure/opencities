@@ -128,7 +128,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
   const open: (Open | null)[] = near.map(() => null), asked = near.map(() => 0), tries = near.map(() => 0), mine = { value: new THREE.Vector4(0, 0, 0, 1) };
   const seen = new WeakSet<THREE.Material>();
   /** Every surface learns to leave out what another city draws. */
-  const teach = (scene: THREE.Scene, own: typeof mine) => scene.traverse((o) => {
+  const teach = (scene: THREE.Object3D, own: typeof mine) => scene.traverse((o) => {
     const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
     if (!m || traveling.has(o)) return;
     for (const material of [m].flat()) {
@@ -186,7 +186,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     if (quit()) return;
     const from = (a: [number, number]): [number, number] => { const [e, n] = flatten(theirPlace.center)(a); return [e / 2, n / 2]; }, { near: close, mid } = theirPlace.photoSpots ?? {};
     const looked = [close, mid, theirPlace.view?.at, theirPlace.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([e, n]): [number, number] => [e, -n]);
-    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), ...(theirPlace.merry && { christmas: theirPlace.center }), blossoms: theirPlace.blossoms, first: true, stream: plan.stream === true }, rest);
+    const city = await buildCity(data, STYLES[theirPlace.style] ?? STYLES.city, { base: large, photos: theirPlace.photos, spots: { ...(close && { near: from(close) }), ...(mid && { mid: from(mid) }) }, ...(theirPlace.photoSpots && looked.length && { focus: looked }), left: drivesLeft(theirPlace.id), ...(theirPlace.merry && { christmas: theirPlace.center }), ...(theirPlace.clock && { hours: `${folder}/hours.json` }), blossoms: theirPlace.blossoms, first: true, stream: plan.stream === true }, rest);
     if (quit()) return city.dispose();
     let shown = false;
     const coming = bringIn({
@@ -260,7 +260,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     },
     /** Whether every neighbor in view is there. */
     settled: () => ready && !asked.some(Boolean),
-    teach: (scene: THREE.Scene) => teach(scene, mine),
+    teach: (scene: THREE.Object3D) => teach(scene, mine),
     step(settle: number, dt: number, roaming = false) {
       street = roaming;
       each(({ city }) => { city.close(street); city.settle(settle); city.update(dt); });
