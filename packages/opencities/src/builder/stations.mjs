@@ -2,6 +2,9 @@ import { METERS } from "./geo.mjs";
 
 const systems = {
   "us/new-york": ["nyc"], "gb/london": ["tube"], "fr/paris": ["metro"], "us/honolulu": ["skyline"],
+  "jp/tokyo": ["tokyo-metro", "toei"], "us/chicago": ["chicago"], "us/washington": ["washington"],
+  "hk/hong-kong": ["mtr"], "sg/singapore": ["mrt"], "mx/mexico-city": ["mexico-city"],
+  "br/sao-paulo": ["sao-paulo"], "th/bangkok": ["bangkok"], "se/stockholm": ["stockholm"], "cz/prague": ["prague"],
 };
 const bay = ["us/san-francisco", "us/daly-city", "us/oakland", "us/san-mateo", "us/redwood-city"];
 // These photos confirm a descent even though the way has no level. OSM puts
@@ -29,6 +32,17 @@ function network(t) {
   if (/Muni\b|San Francisco Municipal Railway/.test(name)) return "muni";
   if (/VTA\b|Santa Clara Valley Transportation Authority/.test(name)) return "vta";
   if (/Skyline/.test(name)) return "skyline";
+  if (/都営地下鉄|都営.+線|東京都交通局/.test(name)) return "toei";
+  if (/東京メトロ|東京地下鉄/.test(name)) return "tokyo-metro";
+  if (/\bCTA\b|Chicago Transit Authority/.test(name)) return "chicago";
+  if (/Washington Metro|\bWMATA\b/.test(name)) return "washington";
+  if (/\bMTR\b|港鐵/.test(name) && t.station !== "train") return "mtr";
+  if (t.network === "Mass Rapid Transit") return "mrt";
+  if (/STC Metro|Sistema de Transporte Colectivo/.test(name)) return "mexico-city";
+  if (t.station === "subway" && /Metropolitano de São Paulo|ViaQuatro|Motiva Linha 4|Via ?Mobilidade|LinhaUni/.test(name)) return "sao-paulo";
+  if (/ทางด่วนและรถไฟฟ้ากรุงเทพ/.test(name)) return "bangkok";
+  if (t.network === "SL" && t.station === "subway") return "stockholm";
+  if (t.network === "Pražské metro") return "prague";
 }
 
 export function stationsFrom(rows, place) {
@@ -56,7 +70,7 @@ export function stationsFrom(rows, place) {
       if (t.railway === "tram_stop" && t.light_rail !== "yes") continue;
       const at = row.center ?? row, key = type + id;
       // Paris often identifies the network only on the stop area, not on each line's station.
-      const system = network(t) ?? areas.get(key)?.find((a) => a.system)?.system ??
+      const system = t.station === "train" ? undefined : network(t) ?? areas.get(key)?.find((a) => a.system)?.system ??
         (place.id === "fr/paris" && t.station === "subway" && !t.network ? "metro" : undefined);
       if (Math.max(Math.abs(at.lat - place.center[0]) * METERS, Math.abs(at.lon - place.center[1]) * wide) > place.reach) continue;
       stations.push({ at, system, name: t.name, key });
@@ -65,7 +79,7 @@ export function stationsFrom(rows, place) {
   const signs = [], served = new Set();
   for (const door of doors) {
     const system = network(door.tags), area = areas.get("node" + door.id);
-    if (["PATH", "Metro-North Railroad", "LIRR", "Elizabeth Line"].includes(door.tags.network)) continue;
+    if (door.tags.station === "train" || ["PATH", "Metro-North Railroad", "LIRR", "Elizabeth Line", "Trenes Suburbanos de México"].includes(door.tags.network)) continue;
     let station, matched = false, best = 250;
     for (const s of stations) {
       if (system && system !== s.system) continue;

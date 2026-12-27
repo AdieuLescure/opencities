@@ -2,7 +2,11 @@ import * as THREE from "three";
 import { ball, rod, shapesOf } from "./shapes.ts";
 import { transitFont, type TransitSystem } from "./signs/transit.js";
 
-const colors = { nyc: "#111315", tube: "#172e78", metro: "#153970", bart: "#08538b", muni: "#b72832", vta: "#006d83", skyline: "#183749" };
+const colors: Record<TransitSystem, string> = {
+  nyc: "#111315", tube: "#172e78", metro: "#153970", bart: "#08538b", muni: "#b72832", vta: "#006d83", skyline: "#183749",
+  "tokyo-metro": "#009bc0", toei: "#00845d", mtr: "#174674", mrt: "#164d44", "mexico-city": "#d64d00",
+  "sao-paulo": "#113b83", bangkok: "#133a88", stockholm: "#124692", prague: "#232628", chicago: "#24292c", washington: "#514139",
+};
 export type Station = [lat: number, lon: number, system: TransitSystem, name: string, bearing: number, stairs?: 1, shelter?: "abbesses" | "opportune" | "market" | "castro"];
 
 // Hand-lettered from the enamel panel. In particular the R curls under the O,
@@ -26,6 +30,7 @@ const metropolitain = `
   M556 305 L560 216 H570 Q577 247 599 276 C596 239 572 213 565 187 C584 212 616 252 608 305 H592 C600 284 574 244 570 264 Q567 279 570 305 Z`;
 
 export const nycRatio = 3, tubeRatio = 1.98 / 0.32;
+export const pylon = (system: TransitSystem) => system === "washington" || system === "sao-paulo";
 
 export function lettering(pen: CanvasRenderingContext2D, station: Station, w: number, h: number) {
   const [, , system, name, , , roof] = station;
@@ -70,10 +75,18 @@ export function lettering(pen: CanvasRenderingContext2D, station: Station, w: nu
     pen.fillStyle = "#46c9c3"; pen.fillRect(0, 0, w, 6);
     pen.fillStyle = "#fff"; line(title, 46, 35);
     if (subtitle) line(subtitle, 26, 75);
+  } else if (system === "mtr" && /^\p{Script=Han}+ /u.test(name)) {
+    const split = name.indexOf(" ");
+    line(name.slice(0, split), 43, 27);
+    line(name.slice(split + 1), 32, 73);
+  } else if (system === "tokyo-metro" || system === "toei" || system === "stockholm") {
+    pen.fillRect(0, 10, w, h - 20);
+    pen.fillStyle = system === "stockholm" ? colors[system] : "#202326";
+    line(name, 50, h / 2);
   } else if (system === "tube") {
     line(`${name.toUpperCase()} STATION`, 51, h / 2);
   } else {
-    line(name, 56, h / 2);
+    line(system === "mexico-city" || system === "prague" ? name.toUpperCase() : name, 56, h / 2);
   }
 }
 
@@ -81,7 +94,7 @@ export function lettering(pen: CanvasRenderingContext2D, station: Station, w: nu
 export function surround([, , system, name, , , roof]: Station) {
   const frame = shapesOf(), glass = shapesOf(), group = new THREE.Group();
   const paris = system === "metro", london = system === "tube", ny = system === "nyc";
-  const iron = paris ? 0x195344 : ny ? 0x174c42 : london ? 0x222831 : 0x858e92;
+  const iron = paris ? 0x195344 : ny ? 0x174c42 : london || system === "chicago" ? 0x222831 : system === "washington" ? 0x514139 : 0x858e92;
   const box = (x: number, y: number, z: number, w: number, h: number, d: number, color = iron) =>
     frame.add(new THREE.BoxGeometry(w, h, d).translate(x, y, z), color);
   const bar = (a: number[], b: number[], r: number, color = iron) =>
@@ -132,6 +145,8 @@ export function surround([, , system, name, , , roof]: Station) {
         frame.add(ball(0.175, 0.18, 0.175, s, top + 0.18, 0, 10), green ? 0x22c487 : 0xe1eee3);
         if (!green) frame.add(new THREE.SphereGeometry(0.179, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).translate(s, top + 0.18, 0), 0x137351);
       }
+    } else if (pylon(system)) {
+      if (s === -1) box(s, 1.56, 0, 0.53, 3.12, 0.5, system === "washington" ? iron : 0x113b83);
     } else {
       box(s, 1.45, 0, 0.09, 2.9, 0.09);
       if (roof) box(s, 1.4, -3, 0.1, 2.8, 0.1);

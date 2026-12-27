@@ -4,7 +4,7 @@ import { cutPits } from "../hills.ts";
 import { EDGES, nearPit, type Pit, pitWalls } from "../pit.ts";
 import { type Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
-import { lettering, nycRatio, type Station, surround, tubeRatio } from "./entrances.ts";
+import { lettering, nycRatio, pylon, type Station, surround, tubeRatio } from "./entrances.ts";
 import { transitFont } from "./signs/transit.js";
 import { free as disposeShape } from "./shapes.ts";
 import type { Roads } from "./roads.ts";
@@ -251,8 +251,9 @@ export function streetSigns(scene: THREE.Scene, world: World, roads: Roads, thin
       const cx = x + side * nz - depth * nx, cz = z - side * nx - depth * nz, cy = y - 2.55 + height;
       quad(cx - b * width / 2, cz + a * width / 2, cx + b * width / 2, cz - a * width / 2, cy - tall / 2, cy + tall / 2, a, b, slot);
     };
-    if (market) {
-      panel(-1.06, -0.32, 1.2, 0.48, 2.1, nx, nz);
+    if (market || pylon(station[2])) {
+      if (market) panel(-1.06, -0.32, 1.2, 0.48, 2.1, nx, nz);
+      else panel(-1, -0.26, 1.71, 0.47, 1.98, nx, nz);
       const u = (slot % COLS) / COLS, v = Math.floor(slot / COLS) / rows;
       uv.set([u + 1 / COLS, v + 1 / rows, u + 1 / COLS, v, u, v, u, v + 1 / rows], (count - 1) * 8);
     } else if (station[2] === "metro" && station[6]) {

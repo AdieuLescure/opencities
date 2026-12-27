@@ -40,7 +40,7 @@ export const getJson = async (url, options) => JSON.parse((await getBytes(url, o
 
 const SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
 /** Asks OpenStreetMap's query service, moving to a second server if the first is busy, and waiting longer each time both are. */
-export async function overpass(query, { rounds = 6, maxAge, primaryOnly = false } = {}) {
+export async function overpass(query, { rounds = 6, maxAge } = {}) {
   const body = new URLSearchParams({ data: query }).toString();
   let last;
   for (let round = 0; round < rounds; round++) {
@@ -49,7 +49,7 @@ export async function overpass(query, { rounds = 6, maxAge, primaryOnly = false 
       console.log(`The free map service is busy. Trying again in ${pause} seconds...`);
       await wait(pause * 1000);
     }
-    for (const server of primaryOnly ? [SERVERS[0]] : SERVERS) {
+    for (const server of SERVERS) {
       try {
         const answer = await getJson(server, { body, tries: 2, maxAge });
         if (/runtime error/i.test(answer.remark ?? "")) throw new Error(answer.remark);

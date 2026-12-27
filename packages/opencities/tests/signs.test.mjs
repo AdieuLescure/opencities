@@ -46,11 +46,29 @@ test("a named stop may use its area's network, but a different railway's door st
   assert.deepEqual(stationsFrom([other, subway, door], sf), [[subway.lat, subway.lon, "bart", "Market", 0]]);
 });
 
+test("Tokyo entrance operators distinguish Toei from a closer Tokyo Metro platform", () => {
+  const place = { id: "jp/tokyo", center: [35.69, 139.76], reach: 1000 };
+  const at = { type: "node", lat: 35.69, lon: 139.76 };
+  const door = { ...at, id: 1, tags: { railway: "subway_entrance", network: "都営地下鉄" } };
+  const metro = { ...at, id: 2, tags: { railway: "station", operator: "東京地下鉄", name: "東京" } };
+  const toei = { ...at, id: 3, lon: 139.761, tags: { railway: "station", operator: "東京都交通局", name: "大手町" } };
+  assert.deepEqual(stationsFrom([door, metro, toei], place), [[...place.center, "toei", "大手町", 90]]);
+});
+
+test("a commuter station on Stockholm's shared SL network isn't a metro stop", () => {
+  const place = { id: "se/stockholm", center: [59.33, 18.06], reach: 1000 };
+  const at = { type: "node", lat: 59.33, lon: 18.06 };
+  const door = { ...at, id: 1, tags: { railway: "subway_entrance" } };
+  const stop = { ...at, id: 2, tags: { railway: "station", network: "SL", name: "Stockholm City", station: "train" } };
+  assert.deepEqual(stationsFrom([door, stop], place), []);
+});
+
 test("station-only maps survive restyling and reject malformed or misplaced signs", () => {
   const s = [...sf.center, "muni", "Market Street", 90, 1];
   const data = restyle({ ...file, corners: [], nodes: [], names: [], stations: [s] }, sf);
   assert.deepEqual(data.stations, [s]);
   assert.deepEqual(checkSigns(data, sf), []);
+  assert.ok(checkSigns({ ...data, stationsRead: "yesterday" }, sf).length);
   for (const stations of [null, [null], [s.with(0, 0)], [s.with(2, "tube")], [s.with(3, "")], [s.with(4, 360)], [s.with(5, 2)]]) {
     assert.ok(checkSigns({ ...data, stations }, sf).length);
   }

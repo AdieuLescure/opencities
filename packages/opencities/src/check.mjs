@@ -217,7 +217,7 @@ export function checkFurniture(file, place) {
 }
 
 /** Each corner names two streets, with the bearing of each at that crossing. */
-export function checkSigns({ source, license, read, style, green, names, nodes, corners, stations = [] }, place) {
+export function checkSigns({ source, license, read, style, green, names, nodes, corners, stations = [], stationsRead }, place) {
   const expected = signStyle(place) ?? (systemsIn(place.id).length && !corners?.length ? "generic" : undefined);
   if (source !== "OpenStreetMap contributors" || license !== "ODbL" || !DAY.test(read ?? "") || !style || style !== expected || !Array.isArray(names) || !Array.isArray(corners)) return ["must be made with npm run signs"];
   const bad = [], [lat, lon] = place.center, wide = METERS * Math.cos(lat * Math.PI / 180);
@@ -228,6 +228,7 @@ export function checkSigns({ source, license, read, style, green, names, nodes, 
   }
   const index = (i) => Number.isInteger(i) && i >= 0 && i < names.length, bearing = (a) => Number.isFinite(a) && a >= 0 && a < 360;
   const systems = systemsIn(place.id);
+  if (stationsRead !== undefined && !DAY.test(stationsRead)) bad.push("stationsRead needs the date of the station query");
   const shelters = new Map([["abbesses", ["metro"]], ["opportune", ["metro"]], ["market", ["bart", "muni"]], ["castro", ["muni"]]]);
   if (!Array.isArray(stations)) bad.push("stations must be a list");
   else for (const [i, row] of stations.entries()) {

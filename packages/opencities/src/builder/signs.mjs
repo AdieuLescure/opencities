@@ -231,20 +231,26 @@ export function restyleSigns(folder, say) {
   say(`${place.name}: restyled ${file.corners.length} corners.`);
 }
 
-export async function addSigns(folder, say, building = false) {
+export async function addSigns(folder, say, building = false, stationsOnly = false) {
   const place = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), style = signStyle(place);
   if (!style && !systemsIn(place.id).length) return say(plated.has(place.id) ? `${place.name} uses street plates from road-facts.json.` : `No street signs for parks: ${place.name}.`);
   const [lat, lon] = place.center, up = place.reach / METERS, side = up / Math.cos(lat * Math.PI / 180);
   const box = [lat - up, lon - side, lat + up, lon + side].map((n) => n.toFixed(7)).join(",");
   const query = `[out:json][timeout:180];way["name"]["highway"~"^(${streets.join("|")})$"](${box});out body geom;`;
+  const previous = stationsOnly && JSON.parse(readFileSync(join(folder, "signs.json"), "utf8"));
+  if (stationsOnly && !systemsIn(place.id).length) throw new Error(`No station systems configured for ${place.name}.`);
   let ways, stations;
   try {
-    const options = { maxAge: RECENT, rounds: building ? 1 : 3, primaryOnly: true };
-    ways = style ? await overpass(query, options) : [];
+    const options = { maxAge: RECENT, rounds: building ? 1 : 3 };
+    if (!stationsOnly) ways = style ? await overpass(query, options) : [];
     if (systemsIn(place.id).length) stations = stationsFrom(await overpass(stationQuery(box), options), place);
   } catch (e) {
     if (!building) throw e;
     return say(`Signs couldn't be read (${e.message}). To try again: npm run signs -- ${folder}`);
+  }
+  if (stationsOnly) {
+    save(folder, { ...previous, stations, stationsRead: new Date().toISOString().slice(0, 10) });
+    return say(`${place.name}: ${stations.length} station signs, ${stations.filter((s) => s[5]).length} stairs.`);
   }
   const { names, nodes, corners, green } = cornersFrom(ways, place);
   const header = { source: "OpenStreetMap contributors", license: "ODbL", read: new Date().toISOString().slice(0, 10), style: style ?? "generic", green };
