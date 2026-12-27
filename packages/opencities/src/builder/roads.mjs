@@ -72,8 +72,9 @@ function crossingsOf(segs) {
 /**
  * Heights for a map's roads. `ways` are OpenStreetMap ways with their `nodes`, `to` turns a position into meters east and north, `ground` and `wet` answer for such a point,
  * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, null where there is none, or undefined outside the map, and is told what was expected.
+ * `told` gives the height of a deck that somebody measured. It counts even where a bridge was worked out to lie on the ground, such as a footbridge over a dry valley.
  */
-export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen }) {
+export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen, told }) {
   const V = [], ids = new Map(), all = [];
   const vert = (x, y) => V.push({ x, y, g: ground([x, y]), out: [] }) - 1;
   const node = (q, id) => { if (!ids.has(id)) ids.set(id, vert(...to(q))); return ids.get(id); };
@@ -200,13 +201,13 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
   }
   };
   solve();
-  if (seen) {
+  if (seen || told) {
     // A measured road stays exactly where it was seen, even below what is typical, and everything that joins or crosses it follows by the same rules.
     const scan = new Map(), upper = new Set(rules.map((c) => c.hi)), lower = new Set(rules.map((c) => c.lo));
     // Where two raised roads cross, the higher answer belongs to the upper one, whatever was worked out so far.
     const expect = (v) => (upper.has(v) === lower.has(v) ? h[v] : upper.has(v) ? 1e4 : -1e4);
     for (const l of lines) if (l.bridge) {
-      const found = l.path.map((v) => (h[v] > V[v].g + 0.3 ? seen(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
+      const found = l.path.map((v) => told?.(V[v].x, V[v].y) ?? (h[v] > V[v].g + 0.3 ? seen?.(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
       if (known.length < 2 || known.length < asked * 0.4) continue;
       // A sign or a lamp over the road stands out from what is around it.
       const even = found.map((up, i) => { const near = found.slice(Math.max(0, i - 2), i + 3).filter((v) => v != null).sort((a, b) => a - b); return up != null && near.length > 1 ? Math.min(up, near[near.length >> 1]) : up; });

@@ -36,6 +36,9 @@ export const raisesRails = (center) => Boolean(cityAt(center)?.rails);
 /** Whether tall trees lean over this city's homes, and its scan doesn't tell them from roofs. */
 export const isWooded = (center) => Boolean(cityAt(center)?.wooded);
 
+/** The footbridges whose height a city's file says, in the form of models without a shape, because a scan often isn't sorted into bridges. Each is a line of `[lat, lon, height]` in meters above the map's zero, which the map's path then follows. */
+export const footbridgesIn = (center) => (cityAt(center)?.footbridges ?? []).map(({ along, width = 3 }) => ({ road: { along, width, ends: [along[0], along.at(-1)] } }));
+
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
 

@@ -45,6 +45,12 @@ npm run trains -- places/us/santa-cruz --extract .cache/SantaCruz.osm.pbf
 - `floors` in `scene.json` lets people walk on the whole deck. `santa-cruz-wharf.mjs` writes them, so run it again after `npm run new`.
 - Heights in `scene.json` count from the lowest ground, `hills.low`, which is below the sea here. A deck that ignores it ends up several meters too low.
 
+## The footbridges
+
+- `footbridges` in `builder/cities/us-santa-cruz.mjs` holds the decks of 15 named footbridges, read from the points of the 2020 scan, because the scan doesn't mark bridges. Without it, those over Hagemann Gulch and the ravines of the university lay at the bottom.
+- The overcrossing of High Street and the Market-Lee Walkway start from stairs or buildings that the map doesn't have, so nobody can step onto them from the street.
+- The overcrossing at Chanticleer Avenue opened in 2025, after the scan. Its height is estimated.
+
 ## Natural Bridges and the lighthouse
 
 - One arch is left at Natural Bridges. The outer one fell around 1905, and the inner one in 1980. The rock's shape is from the scan.
