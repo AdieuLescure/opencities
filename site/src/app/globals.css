@@ -58,9 +58,3 @@ input, select { font: inherit; }
 .shared-tick { stroke-dasharray: 1; animation: shared-tick .3s .42s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .shared, .shared-ring, .shared-tick { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .flap-top { display: none; } .flap-bottom { animation: none; } }
-
-/* The weekly postcard on the home screen: a stamp with a perforated edge, and a postmark that lands on it. */
-.stamp { padding: 5px; background: radial-gradient(circle at 4px 4px, transparent 2.2px, #fff 2.6px) -4px -4px / 8px 8px; filter: drop-shadow(0 1px 1.500px rgb(0 0 0 / .35)); rotate: 3deg; }
-.postmark { rotate: -12deg; opacity: .85; mix-blend-mode: multiply; animation: postmark .35s cubic-bezier(.2, 1.500, .4, 1) both; }
-@keyframes postmark { from { opacity: 0; scale: 1.900; } }
-@media (prefers-reduced-motion: reduce) { .postmark { animation: none; } }

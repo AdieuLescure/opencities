@@ -27,6 +27,7 @@ Someone who searches for a city that isn't on the map can ask for one email on t
 - **The public list has a number for each city,** and nothing about anyone. Only cities from the world list can be on it, so nobody can write on it
 - **Opening a link changes nothing.** Some mail programs open every link by themselves, so confirming takes a press on a button
 - **The answer is the same** whether an address is on the list already or not
+- **The emails have pictures from our own site only,** and no link or picture that belongs to one reader except the button and the way off the list. Resend's tracking of opens and clicks stays off
 - **Addresses never go into logs,** and the page behind the emails isn't counted, because its link has a key
 - **The world list loads only** when someone searches for a city that isn't here
 
@@ -40,8 +41,8 @@ The feature is off unless all of these are set on the server. Forks and local co
 | `FIRESTORE_PROJECT` | The Google Cloud project with the database |
 | `GOOGLE_AUDIENCE` | The provider that trusts Vercel: `//iam.googleapis.com/projects/NUMBER/locations/global/workloadIdentityPools/POOL/providers/PROVIDER` |
 | `GOOGLE_ACCOUNT` | The service account that may use this one database |
-| `NEXT_PUBLIC_POSTCARD` | `1` shows the form for the weekly postcard on the home screen |
-| `WEEKLY_POSTCARD` | `1` sends the postcard, on Mondays from 14:00 UTC |
+| `NEXT_PUBLIC_WEEKLY` | `1` shows the form for OpenCities Weekly on the home screen |
+| `WEEKLY_SEND` | `1` sends OpenCities Weekly, on Mondays from 14:00 UTC |
 | `RESEND_API_KEY` | A key that can only send, and only from opencities.dev |
 
 The secret that signs the links in the emails is made by the site itself and kept in its database (`own/secret`). Deleting it breaks the links in emails already sent.
@@ -49,3 +50,7 @@ The secret that signs the links in the emails is made by the site itself and kep
 There is no key for Google anywhere: Vercel vouches for the site, and Google gives it a pass for an hour.
 
 To try it without real services, set `FIRESTORE_HOST` to the Firestore emulator, `RESEND_HOST` to a small server that takes `POST /emails`, and `WISH_SITE` to the local address.
+
+## Trying OpenCities Weekly
+
+While `WEEKLY_SEND` is off, nobody gets it, except an entry in the list `weekly` whose `trial` is `1`. Only someone who can write to the database can set that. The next round sends it once and sets `trial` back to `0`.

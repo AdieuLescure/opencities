@@ -16,12 +16,12 @@ export function WishAnswer() {
   };
   const weekly = city === "weekly", says = { on: "wish.done", off: "wish.stopped", old: "wish.old", failed: "wish.failed" } as const;
   if (!name) return null;
-  const title = weekly ? t(stop ? "post.stop" : "post.confirm.subject") : t(stop ? "wish.stop" : "mail.confirm.subject", { city: name });
-  if (state !== "ask" && state !== "busy") return <p role="status" className="text-2xl">{weekly && state === "on" ? t("post.done") : t(says[state], { city: name })}</p>;
+  const title = weekly ? t(stop ? "week.stop" : "week.confirm.subject") : t(stop ? "wish.stop" : "mail.confirm.subject", { city: name });
+  if (state !== "ask" && state !== "busy") return <p role="status" className="text-2xl">{weekly && state === "on" ? t("week.done") : t(says[state], { city: name })}</p>;
   return (
     <>
       <h1 className="text-[clamp(1.75rem,5vw,2.75rem)] leading-tight">{title}</h1>
-      <button onClick={send} disabled={state === "busy"} className="min-h-12 justify-self-start rounded-lg bg-[#0b5cad] px-6 font-semibold text-white hover:brightness-110 disabled:opacity-60">{t(stop ? "mail.stop" : weekly ? "post.send" : "mail.confirm.button")}</button>
+      <button onClick={send} disabled={state === "busy"} className="min-h-12 justify-self-start rounded-lg bg-[#0b5cad] px-6 font-semibold text-white hover:brightness-110 disabled:opacity-60">{t(stop ? "mail.stop" : weekly ? "week.send" : "mail.confirm.button")}</button>
     </>
   );
 }

@@ -8,7 +8,7 @@ import type { Store } from "./firestore.ts";
 export type Mail = { to: string; id: string; kind: "confirm" | "live" | "week"; city: string; language: string; /** Where its button leads. */ go: string; /** Takes them off the list, also with one click in the mail program. */ stop: string };
 export type Desk = { store: Store; send: (m: Mail) => Promise<boolean>; secret: string; site: string; now: () => number };
 export const DAY = 86_400_000, KEPT = 7 * DAY;
-/** What someone asks for who wants the weekly postcard instead of one city. They are on a list of their own, `weekly`, until they leave it. */
+/** What someone asks for who wants the weekly email instead of one city. They are on a list of their own, `weekly`, until they leave it. */
 export const WEEKLY = "weekly";
 const listOf = (city: string) => (city === WEEKLY ? "weekly" : "waiting");
 /** Weeks begin on Monday, in UTC. January 5, 1970 was one. */
@@ -48,7 +48,7 @@ export async function answer({ store, now }: Desk, id: string, stop: boolean): P
   }
   if (waiting || weekly) return "on";
   if (!asked) return "old";
-  // Whoever joins gets the next postcard, not one about the days before.
+  // Whoever joins gets the next one, not one about the days before.
   if (asked.city === WEEKLY) { await store.commit([{ drop: `asked/${id}` }, { add: `weekly/${id}`, data: { ...asked, sent: weekOf(now()) } }]); return "on"; }
   // A second press at the same moment changes nothing, because the first one took the request away.
   await store.commit([{ drop: `asked/${id}` }, { add: `waiting/${id}`, data: asked }, { count: `wanted/${asked.city}`, by: 1 }]);
@@ -76,13 +76,15 @@ export async function tell(desk: Desk, open: (city: string) => Promise<string | 
   return sent;
 }
 
-/** Sends this week's postcard to everybody who hasn't had it. `about` is the newest place it shows. */
-export async function postcards(desk: Desk, about: { city: string; go: string }, most = 100) {
-  const { store } = desk, week = weekOf(desk.now());
+/** Those who get this week's email at once and only once, also while sending is off. Only the database's owner can mark someone so, with `trial` 1. */
+export const trials = ({ store }: Pick<Desk, "store">) => store.find("weekly", "trial", "EQUAL", 1, 5);
+/** Sends this week's email to everybody who hasn't had it. `about` is the newest place it shows. */
+export async function weeklies(desk: Desk, about: { city: string; go: string }, trial = false, most = 100) {
+  const { store } = desk, week = weekOf(desk.now()), hour = Math.floor(desk.now() / 3_600_000);
   let sent = 0;
-  for (const { id, data } of await store.find("weekly", "sent", "LESS_THAN", week, most)) {
-    if (!(await desk.send({ to: String(data.email), id: `week/${id}/${week}`, kind: "week", city: about.city, language: String(data.language), go: about.go, stop: links(desk, id, WEEKLY).stop }))) continue;
-    await store.commit([{ set: `weekly/${id}`, data: { sent: week } }]);
+  for (const { id, data } of trial ? await trials(desk) : await store.find("weekly", "sent", "LESS_THAN", week, most)) {
+    if (!(await desk.send({ to: String(data.email), id: trial ? `trial/${id}/${hour}` : `week/${id}/${week}`, kind: "week", city: about.city, language: String(data.language), go: about.go, stop: links(desk, id, WEEKLY).stop }))) continue;
+    await store.commit([{ set: `weekly/${id}`, data: trial ? { trial: 0 } : { sent: week } }]);
     sent++;
   }
   return sent;
