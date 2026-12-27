@@ -16,7 +16,7 @@ const MOST = 40, BYTES = 2_000_000, CHECKS = ["places", "tests", "build"];
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 
 /** Why a person has to look at this pull request first, or null when it can go in by itself. `files` have a path, change, mode and text. */
-export function reasonFor({ draft, conflicts, knownAuthor, labels, touched, checks, files }) {
+export function reasonFor({ draft, conflicts, knownAuthor, labels, touched, checks, review, files }) {
   if (draft) return "it is a draft";
   if (!knownAuthor) return "it is the contributor's first one";
   if (labels.includes("hold")) return "it has the label hold";
@@ -38,7 +38,8 @@ export function reasonFor({ draft, conflicts, knownAuthor, labels, touched, chec
   }
   if (conflicts) return "it doesn't join main cleanly";
   const missing = CHECKS.find((name) => !checks.some((c) => c.name === name && c.app === "github-actions" && c.result === "SUCCESS"));
-  return missing ? `the check "${missing}" hasn't passed` : null;
+  if (missing) return `the check "${missing}" hasn't passed`;
+  return review === "SUCCESS" ? null : review === "FAILURE" ? "Claude found something to change" : "Claude hasn't passed it";
 }
 /** Whether a person looks at it after the merge: somebody's first two that go in by themselves, and one in five of the others. */
 export const looksAfter = (number, before) => before < 2 || number % 5 === 0;
@@ -49,7 +50,7 @@ const names = (list) => (list?.nodes ?? []).map((l) => l.name);
 const FIELDS = `number title isDraft mergeable headRefOid authorAssociation author { login } labels(first: 20) { nodes { name } }
   comments(last: 50) { nodes { author { login } authorAssociation } } reviews(last: 20) { nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } }
-  commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes { ... on CheckRun { name conclusion checkSuite { app { slug } } } } } } } } }`;
+  commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes { ... on CheckRun { name conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } } } } } } }`;
 /** Asks GitHub, up to three times, because a big question sometimes fails for a moment. */
 async function ask(inside) {
   const [owner, name] = REPO.split("/"), question = `query={ repository(owner: "${owner}", name: "${name}") { ${inside} } }`;
@@ -107,15 +108,18 @@ async function main(go) {
     const { pullRequest: pr } = await ask(`pullRequest(number: ${number}) { ${FIELDS} }`);
     if (!pr.author || !pr.files?.totalCount || pr.files.nodes.some((f) => !SMALL.test(f.path))) continue;
     const { login } = pr.author, commit = pr.commits.nodes[0]?.commit, place = SMALL.exec(pr.files.nodes[0].path)[1];
-    const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login) ?? pr.reviews.nodes.find((r) => r.author?.login !== login);
-    const why = commit?.oid !== pr.headRefOid ? "it has just changed" : pr.mergeable === "UNKNOWN" ? "GitHub hasn't tried to join it with main yet, so the next round decides" : !(await run("git", ["cat-file", "-e", `HEAD:places/${place}/place.json`])).ok ? "its place isn't on the map yet" : reasonFor({
+    const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login);
+    const why = commit?.oid !== pr.headRefOid ? "it has just changed" : !(await run("git", ["cat-file", "-e", `HEAD:places/${place}/place.json`])).ok ? "its place isn't on the map yet" : reasonFor({
       draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", knownAuthor: /^(OWNER|MEMBER|COLLABORATOR|CONTRIBUTOR)$/.test(pr.authorAssociation), labels: names(pr.labels), touched: helper?.author?.login,
       checks: (commit.statusCheckRollup?.contexts.nodes ?? []).filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug })), files: await readFiles(pr),
+      // Only GitHub's own job may say so. See claude-review.mjs.
+      review: commit.statusCheckRollup?.contexts.nodes.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
     });
     if (why) { console.log(`- #${pr.number} waits for a person: ${why}`); continue; }
     const look = looksAfter(pr.number, merged.nodes.filter((p) => p.author?.login === login).length);
     if (!go) { console.log(`✓ #${pr.number} would go in by itself${look ? ", and a person looks at it afterwards" : ""}`); continue; }
-    try { await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
+    // GitHub often doesn't know yet whether it joins main cleanly, because main changes all the time. Joining it here tells.
+    try { await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { if (/CONFLICT/.test(e.message)) { console.log(`- #${pr.number} waits for a person: it doesn't join main cleanly`); continue; } console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
     console.log(`✓ #${pr.number} merged${look ? ", and a person looks at it afterwards" : ""}`);
     await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", ["merged-by-itself", ...(look ? ["look-after-merge"] : [])].join(",")]);
   }

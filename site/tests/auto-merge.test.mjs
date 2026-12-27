@@ -7,7 +7,7 @@ import test from "node:test";
 import { joinMain, looksAfter, reasonFor, stopped } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
-const good = { draft: false, conflicts: false, knownAuthor: true, labels: [], touched: undefined, checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
+const good = { draft: false, conflicts: false, knownAuthor: true, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
 const why = (more) => reasonFor({ ...good, ...more });
 
 test("a small change to one place goes in by itself", () => assert.equal(why({}), null));
@@ -35,6 +35,10 @@ test("every check has to pass, and only GitHub's own count", () => {
   assert.match(why({ checks: good.checks.map((c) => (c.name === "tests" ? { ...c, result: "FAILURE" } : c)) }), /"tests"/);
   assert.match(why({ checks: good.checks.map((c) => ({ ...c, app: "somebody-else" })) }), /hasn't passed/);
 });
+test("Claude has to pass it too", () => {
+  assert.match(why({ review: "FAILURE" }), /found something/);
+  for (const review of [undefined, "PENDING", "ERROR"]) assert.match(why({ review }), /hasn't passed it/);
+});
 test("drafts, newcomers, held ones and ones that a person started wait", () => {
   assert.match(why({ draft: true }), /draft/);
   assert.match(why({ knownAuthor: false }), /first/);
@@ -58,7 +62,7 @@ test("a merge holds both sides, never forces, and refuses another commit or a co
     git(here, "checkout", "-q", "-B", "main", first); const clash = save("a", "3"); git(here, "push", "-q", "origin", `${clash}:refs/pull/2/head`);
     git(here, "checkout", "-q", "-B", "main", first); const newer = save("a", "4"); git(here, "push", "-q", "origin", "main");
     await assert.rejects(joinMain(here, 1, first, "x"), /just changed/);
-    await assert.rejects(joinMain(here, 2, clash, "x"));
+    await assert.rejects(joinMain(here, 2, clash, "x"), /CONFLICT/);
     assert.equal(git(far, "rev-parse", "main"), newer);
     const made = await joinMain(here, 1, pull, "Add b");
     assert.equal(git(far, "rev-parse", "main"), made);
