@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { bareGround, levelWater } from "./bare.mjs";
 import { BAVARIA_PHOTO } from "./bavaria.mjs";
+import { SAO_PAULO_PHOTO } from "./cbers.mjs";
 import { DALLAS, DALLAS_DAY, DALLAS_PHOTO, dallasPhoto } from "./dallas.mjs";
 import { CANYON, CANYON_CURVE, CANYON_DAY, CANYON_PHOTO, canyonPhoto } from "./canyon.mjs";
 import { capePhoto } from "./capetown.mjs";
@@ -11,7 +12,10 @@ import { METERS } from "./geo.mjs";
 import { FUJI, FUJI_PHOTO, fujiPhoto } from "./japan.mjs";
 import { getBytes } from "./net.mjs";
 import { MILFORD, milfordPhoto, PHOTO } from "./newzealand.mjs";
+import { nrwPaths } from "./nrw.mjs";
+import { DUTCH_PHOTO } from "./netherlands.mjs";
 import { PRAGUE_PHOTO } from "./prague.mjs";
+import { HOLSTEIN_PHOTO } from "./schleswigholstein.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
 
 /** The US survey's elevation service. It answers with the best it has, which is a 1 meter laser scan in many parks. */
@@ -84,8 +88,8 @@ export function raisePeaks(up, across, half, [lat0, lon0], peaks) {
   return Array.from(up, (v, k) => v + rise[k]);
 }
 
-/** Real ground heights on a square grid. `known` gives the bare ground where a city publishes it: null over water, and undefined where the world's heights should stay. It is also told the world's height, to blend the two. Flat places return null, which draws sharper streets, with the heights in `flat`, so the map can still say how high it is. `keep` keeps low hills, such as Mumbai's island; `forceFlat` levels a wide coastal plain whose coarse heights would blur the streets. With `survey`, the US survey is asked first. `peaks` are summits with a recorded height, for the world's heights only, unless `raise` is on. `settle` puts a few surveyed levels into the grid. */
-export async function hillsFor(center, half, step = 32, { survey = false, keep = false, forceFlat = false, known = null, tall = null, lakes = [], peaks = [], raise = false, settle = null, say = () => {} } = {}) {
+/** Real ground heights on a square grid. `known` gives the bare ground where a city publishes it: null over water, and undefined where the world's heights should stay. It is also told the world's height, to blend the two. Flat places return null, which draws sharper streets, with the heights in `flat`, so the map can still say how high it is. `keep` keeps low hills, such as Mumbai's island; `forceFlat` levels a wide coastal plain whose coarse heights would blur the streets. With `survey`, the US survey is asked first. `peaks` are summits with a recorded height, for the world's heights only, unless `raise` is on. `level` says that the lowest ground is one even level, which is then drawn as sharply as a flat map. `settle` puts a few surveyed levels into the grid. */
+export async function hillsFor(center, half, step = 32, { survey = false, keep = false, forceFlat = false, known = null, tall = null, lakes = [], peaks = [], raise = false, level = false, settle = null, say = () => {} } = {}) {
   const across = Math.round((2 * half) / step) + 1;
   let up = survey ? await surveyed(center, half, across).catch((e) => (say(`The US survey's ground heights couldn't be read, so coarser ones are used: ${e.message}`), null)) : null;
   const sharpest = Boolean(up);
@@ -99,7 +103,7 @@ export async function hillsFor(center, half, step = 32, { survey = false, keep =
   up = Array.from(up, (v) => Math.max(v, -5));
   const sorted = [...up].sort((a, b) => a - b), low = sorted[0], relief = sorted[Math.floor(up.length * 0.98)] - sorted[Math.floor(up.length * 0.02)];
   if (forceFlat || (relief < 25 && !keep)) return { hills: null, relief, flat: { up, half, across } };
-  return { relief, survey: sharpest, hills: { half, across, low: Math.round(low * 10) / 10, steps: stepsOf(up, low) } };
+  return { relief, survey: sharpest, hills: { half, across, low: Math.round(low * 10) / 10, ...(level && { level }), steps: stepsOf(up, low) } };
 }
 
 /** Sinks the coarse country around a map wherever the coastline says there is sea, because those heights blur the shore. `onLand` takes half meters, and gives null where it can't tell. */
@@ -110,10 +114,15 @@ export function sinkSea(beyond, low, onLand) {
   return { ...beyond, steps: stepsOf(up, low) };
 }
 
+/** Takes out single wrong heights, such as 884 m on the flat coast across from Edinburgh. No real peak stands 400 m above all the ground a step away from it. */
+export function noSpikes(up, across) {
+  return up.map((v, k) => { const c = k % across, around = [-1, 0, 1].flatMap((j) => [-1, 0, 1].map((i) => (i || j) && c + i >= 0 && c + i < across ? up[k + j * across + i] : undefined)).filter((n) => n !== undefined); return v > Math.max(...around) + 400 ? around.sort((a, b) => a - b)[around.length >> 1] : v; });
+}
+
 /** The country around a mountain map, seen but never visited: coarse heights that line up with the map's edge, above the same `low`. */
 export async function beyondFor(center, hills, { reach = Math.max(20_000, hills.half + 12_000), step = 210 } = {}) {
   const inner = Math.round((2 * hills.half) / step), cell = (2 * hills.half) / inner, ring = Math.ceil((reach - hills.half) / cell), across = inner + 2 * ring + 1, half = hills.half + ring * cell;
-  return { half, across, ring, steps: stepsOf(await tiled(center, half, across, 11), hills.low) };
+  return { half, across, ring, steps: stepsOf(noSpikes(await tiled(center, half, across, 11), across), hills.low) };
 }
 
 /** Evens out the color between flights, and takes the blue out of deep shade. A mountain photo is stitched from days with different light. `across` is how much of the far photo's width this one covers, and the last pair how far its middle is from the far photo's, east and south, in the same measure. */
@@ -137,8 +146,9 @@ export function toneOf(small, n) {
 /** One day's pictures from the Sentinel-2 satellites, as kept by Microsoft's Planetary Computer: a layer for each of the satellite's own tiles. The curve keeps detail in both sunlit snow and dark rock, which the ready-made color picture burns out. */
 const satellite = (items, { range = "1000,12500", gamma = 1.9, bands = ["B04", "B03", "B02"] } = {}) => (box, size) => items.map((item) => `https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${size}x${size}.png?${new URLSearchParams([["collection", "sentinel-2-l2a"], ["item", item], ...bands.map((b) => ["assets", b]), ["rescale", range], ["nodata", "0"], ["resampling", "bilinear"], ["color_formula", `Gamma RGB ${gamma}`]])}`);
 
-/** Where open aerial photos come from, by country. `box` is for a photo of one city only, `[south, west, north, east]`, `area` is the same for photos that need no filling or brightening, `leaves` is for photos with infrared light, which shows treetops, and `snowy` keeps the photo's own light, because evening it out turns snow gray and its shade yellow. Each answers with the address of one square photo between two corners, [west, south, east, north], or with several to lay over each other. With `read` it makes the photo itself instead, also of the country past the map's edge. */
+/** Where open aerial photos come from, by country. `box` is for a photo of one city only, `[south, west, north, east]`, `area` is the same for photos that need no filling or brightening, `leaves` is for photos that show treetops, by infrared light or by sharp ones taken in summer, and `snowy` keeps the photo's own light, because evening it out turns snow gray and its shade yellow. Each answers with the address of one square photo between two corners, [west, south, east, north], or with several to lay over each other. With `read` it makes the photo itself instead, also of the country past the map's edge. */
 export const PHOTOS = {
+  saoPaulo: SAO_PAULO_PHOTO,
   us: {
     leaves: true,
     at: (box, size) => `https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer/exportImage?${new URLSearchParams({ bbox: box.join(","), bboxSR: "4326", imageSR: "4326", size: `${size},${size}`, adjustAspectRatio: "false", format: "jpg", compressionQuality: "92", interpolation: "RSP_BilinearInterpolation", f: "image" })}`,
@@ -146,6 +156,9 @@ export const PHOTOS = {
   },
   // Only around the Grand Canyon, where low sun hides the red walls in the photo above. Treetops still come from its infrared.
   canyon: { country: "us", area: CANYON, leaves: true, snowy: true, read: (box, size) => canyonPhoto(box, size, { space: satellite(CANYON_DAY, CANYON_CURVE), air: PHOTOS.us.at }), source: CANYON_PHOTO },
+  // Only around Las Vegas, where the survey's photo was taken through haze. Its darkest shade reads 62, 76 and 86 in red, green and blue, and its white roofs about 219 in all three.
+  // Taking most of that veil off again brings the desert's own color back. `sharp` keeps more detail in the widest photo, because the streets of houses reach the edge.
+  vegas: { country: "us", area: [35.9, -115.42, 36.36, -114.88], leaves: true, sharp: true, read: async (box, size) => clearHaze(await getBytes(PHOTOS.us.at(box, size), { timeout: 90_000 }), [50, 64, 75], 219), get source() { return PHOTOS.us.source; } },
   // Only around Dallas, where the photo above was taken in a drought.
   dallas: { country: "us", area: DALLAS, leaves: true, read: (box, size) => dallasPhoto(box, size, { space: satellite(DALLAS_DAY, { range: "1000,6000", gamma: 1, bands: ["B08", "B04", "B03"] }), air: PHOTOS.us.at }), source: DALLAS_PHOTO },
   // `year` picks an older photo, because the newest may show a building site or a passing event.
@@ -168,8 +181,21 @@ export const PHOTOS = {
   },
   // Only around Mount Fuji.
   jp: { area: FUJI, snowy: true, read: fujiPhoto, source: FUJI_PHOTO },
+  // Only around Khao Yai National Park, for the rainforest and its grasslands. December 1, 2024 had no clouds, and the grass was still green after the rains. Forest is dark, so the curve is brighter than Everest's.
+  th: {
+    area: [14.2, 101.2, 14.56, 101.6],
+    at: satellite(["S2B_MSIL2A_20241201T034029_R061_T47PQS_20241201T063331", "S2B_MSIL2A_20241201T034029_R061_T47PQR_20241201T063331"], { range: "1000,3600", gamma: 1.4 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2024", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
+  // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
+  nrw: {
+    country: "de", area: [50.32, 5.86, 52.54, 9.47], fine: true, roads: true,
+    at: ([w, s, e, n], size) => `https://www.wms.nrw.de/geobasis/wms_nw_dop?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: "nw_dop_rgb", STYLES: "", CRS: "EPSG:4326", BBOX: [s, w, n, e].join(","), WIDTH: size, HEIGHT: size, FORMAT: "image/jpeg" })}`,
+    source: { name: "Geobasis NRW, Digitale Orthophotos (DOP)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://www.bezreg-koeln.nrw.de/geobasis-nrw/produkte-und-dienste/luftbild-und-satellitenbildinformationen/aktuelle-luftbild-und-0" },
+    paths: nrwPaths, pathsSource: { name: "Geobasis NRW, land register (ALKIS)", license: "Datenlizenz Deutschland Zero 2.0", url: "https://ckan.open.nrw.de/dataset/alkis-nw-grundrissdaten-geo-nrw", used: "Paths painted into the aerial photos" },
+  },
   // Only around Budapest, for the color of its hills, parks and the island. A pixel is 10 m, so the style shows little of it in the streets. June 22, 2025 had no clouds.
   hu: {
     area: [47.35, 18.92, 47.62, 19.33],
@@ -178,12 +204,16 @@ export const PHOTOS = {
   },
   // Dublin's center from a plane, and the rest from a satellite. June 4, 2023 had no clouds over the city.
   ie: { area: DUBLIN, read: dublinPhoto(satellite(["S2B_MSIL2A_20230604T114349_R123_T29UPV_20240926T153613"], { range: "1000,5000", gamma: 1.6 })), source: DUBLIN_PHOTO },
+  // The whole country, in summer.
+  nl: DUTCH_PHOTO,
   // Only Turku's own.
   fi: TURKU_PHOTO,
   // Only around Geisenfeld so far. Bavaria shares its photos for the whole state.
   de: BAVARIA_PHOTO,
   // Only Prague's own.
   cz: PRAGUE_PHOTO,
+  // Only around Wedel, near Hamburg.
+  wedel: HOLSTEIN_PHOTO,
   // Only around Everest. A pixel is 10 m, which is enough for mountains and far too coarse for a city. March 18, 2022 had no clouds, short shadows and little fresh snow.
   np: {
     area: [27.75, 86.6, 28.25, 87.15], snowy: true,
@@ -208,7 +238,41 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20250712T112141_R037_T30UVF_20250712T145316"], { range: "1000,4000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2025", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Around Edinburgh, for the grass and rock of Arthur's Seat and the hills beyond the city. June 25, 2026 had no clouds over any of it.
+  edinburgh: {
+    country: "gb", area: [55.88, -3.33, 56.02, -3.05],
+    at: satellite(["S2B_MSIL2A_20260625T113319_R080_T30UVG_20260625T141327", "S2B_MSIL2A_20260625T113319_R080_T30VVH_20260625T141327"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Only around Exmoor. June 23, 2020 had no clouds, the fields were green and the heather was dark. In a dry August the fields are brown.
+  exmoor: {
+    country: "gb", area: [51.0, -3.9, 51.3, -3.4],
+    at: satellite(["S2B_MSIL2A_20200623T112119_R037_T30UVB_20200823T204415"], { range: "1,3000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2020", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
 };
+
+/** Takes an even haze out of a photo: `veil` is what it added to red, green and blue, and `white` stays as it is. */
+export async function clearHaze(photo, veil, white) {
+  const gain = veil.map((v) => white / (white - v));
+  return sharp(photo).removeAlpha().linear(gain, veil.map((v, c) => -v * gain[c])).png({ compressionLevel: 1 }).toBuffer();
+}
+
+/** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. */
+export async function paintRoads(photo, roads, { half, middle: [mx, my] = [0, 0], color = "#6d6d6e", strength = 0.75, paths = [], pathColor = "#b8b0a2", pathStrength = 0.55 }) {
+  const { width: size } = await sharp(photo).metadata(), k = size / (2 * half), n = (v) => Math.round(v * 10) / 10, lines = new Map();
+  /** The line through some points, or nothing when all of it lies outside the photo. */
+  const drawn = (at, room = 0) => {
+    const xs = at.filter((_, i) => i % 2 === 0).map((x) => (x / 2 - mx + half) * k), ys = at.filter((_, i) => i % 2).map((y) => (half + my - y / 2) * k);
+    return Math.max(...xs) < -room || Math.min(...xs) > size + room || Math.max(...ys) < -room || Math.min(...ys) > size + room ? "" : `M${xs.map((x, i) => `${n(x)} ${n(ys[i])}`).join("L")}`;
+  };
+  for (const [width, ...at] of roads) { const d = drawn(at, width * k); if (d) lines.set(width, (lines.get(width) ?? "") + d); }
+  const areas = paths.map((rings) => rings.map((r) => drawn(r)).filter(Boolean).map((d) => `${d}Z`).join("")).filter(Boolean);
+  if (!lines.size && !areas.length) return photo;
+  // Drawn solid and made see-through together, so crossings aren't darker than the roads.
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><g fill="${pathColor}" fill-rule="evenodd" opacity="${pathStrength}">${areas.map((d) => `<path d="${d}"/>`).join("")}</g><g fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round" opacity="${strength}">${[...lines].map(([width, d]) => `<path stroke-width="${n(Math.max(1.2, width * k))}" d="${d}"/>`).join("")}</g></svg>`;
+  return sharp(photo).composite([{ input: Buffer.from(svg) }]).removeAlpha().png({ compressionLevel: 1 }).toBuffer();
+}
 
 /** Gets one square photo. */
 const photoOf = (country, box, size, options, net) => (PHOTOS[country].read ? PHOTOS[country].read(box, size) : photoFrom(PHOTOS[country].at(box, size, options), net));
@@ -257,15 +321,15 @@ export async function fillGaps(photo, { onLand = () => false, wooded = () => fal
 }
 
 /** Aerial photos of the ground, where a country shares them openly. `at` can move the middle of the `near` and `mid` photos to another spot, as [lat, lon]. */
-export async function photosFor([lat0, lon0], reach, folder, { country = "us", year, beyond = null, onLand, wooded, at = {} } = {}) {
+export async function photosFor([lat0, lon0], reach, folder, { country = "us", year, beyond = null, onLand, wooded, at = {}, roads = [], paths = [] } = {}) {
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), widths = [reach * 0.2, reach * 0.46, reach * 1.05].map(Math.round);
   // Meters east and north of the map's center.
   const middles = ["near", "mid", "far"].map((name) => (at[name] ? [(at[name][1] - lon0) * kx, (at[name][0] - lat0) * METERS] : [0, 0]));
-  const { snowy = false } = PHOTOS[country];
+  const { snowy = false, sharp: fine = false } = PHOTOS[country];
   let brighter = 1;
   const shots = await Promise.all(["near", "mid", "far"].map(async (name, k) => {
     // The widest photo of a large map needs more detail.
-    const wide = (name === "far" && (reach > 6000 || country === "fr")) || (name === "mid" && Boolean(beyond)), size = wide ? 4096 : 2048;
+    const wide = PHOTOS[country].fine || (name === "far" && (reach > 6000 || country === "fr" || fine)) || (name === "mid" && Boolean(beyond)), size = wide ? 4096 : 2048;
     // x and y count pieces from the left and the top, when the photo is asked for in several.
     const w = widths[k], [mx, my] = middles[k], ask = (net, size, across = 1, x = 0, y = 0) => photoOf(country, [lon0 + (mx - w + (2 * w * x) / across) / kx, lat0 + (my + w - (2 * w * (y + 1)) / across) / METERS, lon0 + (mx - w + (2 * w * (x + 1)) / across) / kx, lat0 + (my + w - (2 * w * y) / across) / METERS], size, { year }, net);
     const get = (tries, ...what) => ask({ timeout: 45_000, tries }, ...what);
@@ -282,14 +346,16 @@ export async function photosFor([lat0, lon0], reach, folder, { country = "us", y
     const lift = own || snowy ? 1 : Math.min(1.25, 118 / ((channels[0].mean + channels[1].mean + channels[2].mean) / 3));
     if (name === "far") brighter = lift;
     const lit = own || snowy ? photo : photo.linear([lift * 1.03, lift, lift * 0.95], [4, 3, 0]);
-    return { name, wide, lit: await lit.removeAlpha().png({ compressionLevel: 1 }).toBuffer() };
+    const plain = await lit.removeAlpha().png({ compressionLevel: 1 }).toBuffer();
+    return { name, wide, lit: PHOTOS[country].roads ? await paintRoads(plain, roads, { half: w, middle: [mx, my], paths }) : plain };
   }));
   const EVEN = 40, raw = (b, size) => (size ? sharp(b).resize(size, size, { fit: "fill" }) : sharp(b)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const tone = beyond && !snowy && toneOf((await raw(shots[2].lit, EVEN)).data, EVEN);
   const toned = async (png, across, even, off) => { const { data, info } = await raw(png); return sharp(even(data, info.width, across, off), { raw: { width: info.width, height: info.height, channels: 3 } }); };
   const saved = await Promise.all(shots.map(async ({ name, wide, lit: png }, k) => {
     const lit = tone ? await toned(png, widths[k] / widths[2], tone, [middles[k][0] / (2 * widths[2]), -middles[k][1] / (2 * widths[2])]) : sharp(png);
-    return [name, await lit.clone().resize({ width: 3584, withoutEnlargement: true }).webp({ quality: wide ? 60 : 68 }).toBuffer(), await lit.clone().resize({ width: wide ? 2048 : 1024, withoutEnlargement: true }).webp({ quality: 66 }).toBuffer()];
+    const [full, small] = (name === "far" && PHOTOS[country].farSize) || [3584, wide ? 2048 : 1024];
+    return [name, await lit.clone().resize({ width: full, withoutEnlargement: true }).webp({ quality: wide ? 60 : 68 }).toBuffer(), await lit.clone().resize({ width: small, withoutEnlargement: true }).webp({ quality: 66 }).toBuffer()];
   }));
   if (beyond && !endsAtBorder(PHOTOS[country])) {
     // As bright as the far photo, so the map's edge doesn't show.
