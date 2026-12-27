@@ -20,6 +20,7 @@ import { ceilingOf, diveOf, FALL, hoverOf, launch, liftOf } from "./jump.ts";
 import { clearSight } from "./sight.ts";
 import { PLATED } from "./plate-styles.ts";
 import { outsideOf, platesOf } from "./plates.ts";
+import { type BoxFile, postboxesOf } from "./postboxes.ts";
 import { postsOf } from "./posts.ts";
 import { FLYING, heldFor, ON_FOOT, rushOf, gearOf } from "./rush.ts";
 import { roadsOf } from "./roads.ts";
@@ -38,7 +39,7 @@ export type StreetLoading = {
   solids(x: number, z: number): Solid[];
   placed(): void;
 };
-type Setting = { tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, and what the map says about each street, for the plates on corners. */ id: string; roadFacts: () => Promise<{ road: (i: number) => { name?: string } | undefined } | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
+type Setting = { tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for the plates on corners. */ id: string; roadFacts: () => Promise<{ road: (i: number) => { name?: string } | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
 /** Where someone starts, in the scene's meters. */
 export type Start = { x: number; z: number; facing: number; /** Stands right there, instead of beside the nearest street. */ exact?: boolean; /** How far they look down at first. */ rise?: number; /** Starts hovering in the air at this height, instead of on the ground. */ high?: number; /** At exactly that height, where someone else was, and on the ground if that is where it is. */ hold?: boolean };
 /** Where a flight to a landmark goes: first to a spot with a clear view of it, then toward its middle, `cx` and `cz`, until `left` meters are gone. `cy` is the height of its middle. `over` is the height that clears the buildings on the way, and `peak` the hills. */
@@ -53,7 +54,7 @@ export type Doing = { driving: boolean; hovering: boolean; /** Well above the gr
 export type Passing = { x: number; y: number; z: number; held: string[]; way: Way; coat: PaintName; /** Which raised road they are on, counted from the lowest, and how many are there. */ deck: { level: number; of: number } | null } & Record<"yaw" | "pitch" | "turn" | "away" | "rising" | "above" | "close" | "jumps" | "from" | "speed" | "sideways" | "forward" | "pace" | "onward" | "ahead", number> & Record<"air" | "soaring" | "high" | "diving" | "pack", boolean>;
 
 /** Someone in the city, on foot or on something to ride, seen from behind, through their own eyes, or circled. */
-export async function explorer({ tunnels = [], pits, city, renderer, solids, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, spot, left, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
+export async function explorer({ tunnels = [], pits, city, renderer, solids, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, postboxes, spot, left, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
   const motorDecks = deckPaths ? decks.filter((_, i) => !deckPaths[i] || deckPaths[i] === "lanes") : decks;
   let walk: number[][] | undefined;
   void file.then((f) => { walk = f?.paths?.walk; });
@@ -249,6 +250,8 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     }
     shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small, plates?.around);
   });
+  let mail: ReturnType<typeof postboxesOf> | null = null;
+  void postboxes?.then((f) => { if (f && !closed()) mail = postboxesOf(city.scene, net, walls, surface, id, f, spot, things.box); });
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
     const ground = (o: number) => world.floor(at.x + Math.sin(turn) * o, at.y, at.z + Math.cos(turn) * o), rise = ground(drive.half) - ground(-drive.half);
@@ -614,6 +617,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       posts.follow(at.x, at.z, dt);
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
+      mail?.follow(at.x, at.z, street ? contact : undefined);
       lens = camera;
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
@@ -691,7 +695,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); streets.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); },
   };
 }
 

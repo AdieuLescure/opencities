@@ -5,6 +5,7 @@
   "home.anyone": "どなたでも",
   "home.contribute": "参加する",
   "home.use": "使う",
+  "home.new": "今日の新着: {place}",
   "home.explorers": "人がオープンシティーズを探索しました",
   "home.contributors_one": "<b>{count}人</b>が参加しました",
   "home.contributors_other": "<b>{count}人</b>が参加しました",
