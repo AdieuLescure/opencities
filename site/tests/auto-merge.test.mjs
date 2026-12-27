@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
-import { looksAfter, reasonFor, stopped } from "../scripts/auto-merge.mjs";
+import { joinMain, looksAfter, reasonFor, stopped } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, knownAuthor: true, labels: [], touched: undefined, checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -42,4 +46,23 @@ test("a person looks at some afterwards, and two mistakes stop everything", () =
   assert.deepEqual([looksAfter(11, 0), looksAfter(11, 1), looksAfter(11, 2), looksAfter(15, 9)], [true, true, false, true]);
   assert.equal(stopped([["taken-back"], [], ["merged-by-itself", "taken-back"]]), true);
   assert.equal(stopped([["taken-back"], ...Array(9).fill([]), ["taken-back"]]), false);
+});
+test("a merge holds both sides, never forces, and refuses another commit or a conflict", async () => {
+  const at = mkdtempSync(join(tmpdir(), "auto-merge-test-")), far = join(at, "far.git"), here = join(at, "here");
+  const git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const save = (name, text) => { writeFileSync(join(here, name), text); git(here, "add", "."); git(here, "commit", "-qm", name); return git(here, "rev-parse", "HEAD"); };
+  try {
+    git(at, "init", "-q", "--bare", "-b", "main", far); git(at, "init", "-q", "-b", "main", here); git(here, "remote", "add", "origin", far);
+    const first = save("a", "1"); git(here, "push", "-q", "origin", "main");
+    const pull = save("b", "2"); git(here, "push", "-q", "origin", `${pull}:refs/pull/1/head`);
+    git(here, "checkout", "-q", "-B", "main", first); const clash = save("a", "3"); git(here, "push", "-q", "origin", `${clash}:refs/pull/2/head`);
+    git(here, "checkout", "-q", "-B", "main", first); const newer = save("a", "4"); git(here, "push", "-q", "origin", "main");
+    await assert.rejects(joinMain(here, 1, first, "x"), /just changed/);
+    await assert.rejects(joinMain(here, 2, clash, "x"));
+    assert.equal(git(far, "rev-parse", "main"), newer);
+    const made = await joinMain(here, 1, pull, "Add b");
+    assert.equal(git(far, "rev-parse", "main"), made);
+    assert.equal(git(far, "log", "-1", "--format=%P|%s", "main"), `${newer} ${pull}|Merge pull request #1: Add b`);
+    assert.equal(git(far, "show", "main:a") + git(far, "show", "main:b"), "42");
+  } finally { rmSync(at, { recursive: true, force: true }); }
 });

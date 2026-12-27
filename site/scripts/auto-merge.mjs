@@ -78,6 +78,21 @@ async function readFiles(pr) {
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 }
 
+/** Merges exactly the commit that was read, and pushes it. GitHub then closes the pull request as merged by itself. Never forces: when main moved meanwhile, it joins again. */
+export async function joinMain(cwd, number, sha, title) {
+  const git = (...a) => must("git", a, { cwd });
+  await git("fetch", "-q", "origin", `refs/pull/${number}/head`);
+  if (await git("rev-parse", "FETCH_HEAD") !== sha) throw new Error("it has just changed");
+  for (let left = 2; ; left--) {
+    await git("fetch", "-q", "origin", "main");
+    const main = await git("rev-parse", "FETCH_HEAD"), tree = (await git("merge-tree", "--write-tree", main, sha)).split("\n")[0];
+    const commit = await git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", tree, "-p", main, "-p", sha, "-m", `Merge pull request #${number}: ${title}`);
+    const pushed = await run("git", ["push", "-q", "origin", `${commit}:refs/heads/main`], { cwd });
+    if (pushed.ok) return commit;
+    if (!left) throw new Error(pushed.out.split("\n")[0]);
+  }
+}
+
 async function main(go) {
   const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { author { login } labels(first: 20) { nodes { name } } } }`);
   if (stopped(merged.nodes.map((p) => names(p.labels)))) return console.log("Stopped: two of the last ten were taken back. A person has to look at the rules first.");
@@ -87,7 +102,6 @@ async function main(go) {
     open.push(...p.nodes);
     after = p.pageInfo.hasNextPage ? JSON.stringify(p.pageInfo.endCursor) : null;
   }
-  let count = 0;
   // Most need a person because of their files, so GitHub isn't asked anything more about those.
   for (const { number } of open.filter((p) => p.files?.totalCount && p.files.totalCount <= MOST && p.files.nodes.every((f) => SMALL.test(f.path)))) {
     const { pullRequest: pr } = await ask(`pullRequest(number: ${number}) { ${FIELDS} }`);
@@ -101,14 +115,9 @@ async function main(go) {
     if (why) { console.log(`- #${pr.number} waits for a person: ${why}`); continue; }
     const look = looksAfter(pr.number, merged.nodes.filter((p) => p.author?.login === login).length);
     if (!go) { console.log(`✓ #${pr.number} would go in by itself${look ? ", and a person looks at it afterwards" : ""}`); continue; }
-    // GitHub refuses if the pull request has a newer commit than the one that was read.
-    const done = await run("gh", ["api", "-X", "PUT", `repos/${REPO}/pulls/${pr.number}/merge`, "-f", `sha=${pr.headRefOid}`, "-f", "merge_method=merge"]);
-    if (!done.ok) { console.log(`✗ #${pr.number} not merged: ${done.out.split("\n")[0]}`); process.exitCode = 1; continue; }
-    count++;
+    try { await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
     console.log(`✓ #${pr.number} merged${look ? ", and a person looks at it afterwards" : ""}`);
     await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", ["merged-by-itself", ...(look ? ["look-after-merge"] : [])].join(",")]);
   }
-  // A merge by a job doesn't start the checks on main, so they are started here.
-  if (count) await must("gh", ["workflow", "run", "check.yml", "-R", REPO, "--ref", "main"]);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await main(process.argv.includes("--go"));
