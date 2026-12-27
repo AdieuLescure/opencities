@@ -87,12 +87,12 @@ function signFixture(t, centers, records) {
 
 test("a chain's shop window looks like any other shop's, and leaves with its wall", (t) => {
   const { blocks, follow, lowest } = signFixture(t, [0], [{ kind: "convenience", name: "7-Eleven" }]);
-  follow(blocks);
+  follow(blocks); // The sign, then its light on the pavement, then the window with a room behind it
   assert.ok(lowest() > 3 && lowest() < Infinity);
-  assert.ok(lowest(1) < 0);
+  assert.ok(lowest(2) < 0);
   follow([]);
   assert.equal(lowest(), Infinity);
-  assert.equal(lowest(1), Infinity);
+  assert.equal(lowest(2), Infinity);
 });
 
 test("a streamed shop sign follows its wall arriving, leaving and returning", (t) => {
