@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { groundFrom, knownBridges } from "../src/builder/bridges.mjs";
 import { project, simplify } from "../src/builder/geo.mjs";
-import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, placeModel, replacedBy, roadsOver } from "../src/builder/models.mjs";
+import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, overModels, placeModel, replacedBy, roadsOver } from "../src/builder/models.mjs";
 import { layOut, levels } from "../src/builder/roads.mjs";
 import { buildScene } from "../src/builder/scene.mjs";
 import { clipLine } from "../src/builder/shapes.mjs";
@@ -138,6 +138,15 @@ test("a house inside a hollow model can be tapped, and so can the model itself",
   assert.equal(tap(l, 20, 0, 20), undefined);
 });
 
+test("a row of drawn fronts gives the tap to the building right behind it", () => {
+  // A front 10 m high that stands 30 cm before the south wall of a house, and goes on past it and around a corner.
+  const last = [0, 0, 0], corners = [[-500, 0, -403], [500, 0, -403], [500, 100, -403], [-500, 100, -403], [-500, 0, -600], [-500, 100, -600]].flatMap((c) => c.map((v, j) => { const d = v - last[j]; last[j] = v; return d; })), row = { ...model, building: "w9", hollow: true, open: true, at: at(0, 0), corners, faces: [["#cdc3b1", "plain", 0, 1, 2, 0, 2, 3, 4, 0, 3, 4, 3, 5]] };
+  const tap = (m, x) => pick(new THREE.Ray(new THREE.Vector3(x, 5, 100), new THREE.Vector3(0, 0, -1)), solidsOf({ buildings: [["w2", 20, -40, -80, 40, -80, 40, -40, -40, -40]], models: [placeModel(m, center, () => 0)] }, () => 0), () => 0)?.id;
+  assert.equal(tap(row, 0), "w2");
+  assert.equal(tap({ ...row, open: undefined }, 0), "w9", "a hollow model that isn't a front keeps its own taps");
+  assert.equal(tap(row, 40), "w9", "where no building stands behind it, the front itself opens");
+});
+
 test("sections drawn from Google's pictures are left out, with the rest of that building's sections", () => {
   const part = (id, x, tags) => ({ type: "way", id, tags: { "building:part": "yes", height: "12", ...tags }, geometry: ring(x, 0, 10) }), wide = { ...block(1, 0, 0, 20), geometry: [[0, 0], [20, 0], [20, 10], [0, 10], [0, 0]].map(([a, b]) => p.from([a * 2, b * 2])) };
   const made = (tags) => buildScene({ center, reach: 1000, kind: "city", map: { buildings: [wide], parts: [part(8, 0, {}), part(9, 10, tags)], ground: [] }, models: [] }).scene;
@@ -147,6 +156,15 @@ test("sections drawn from Google's pictures are left out, with the rest of that 
     assert.equal(scene.parts.length, 0);
     assert.deepEqual(scene.buildings.map((b) => b[0]), ["w1"]);
   }
+});
+
+test("a path that stands for a bridge closed to cars follows the line of its model, and still starts on the street", () => {
+  const road = { height: 9, width: 8, ends: [at(-50, 0), at(50, 0)], along: [[...at(-50, 0), 6], [...at(0, 20), 9], [...at(50, 0), 6]] }, path = (points, tags) => ({ type: "way", tags: { highway: "pedestrian", bridge: "yes", ...tags }, geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
+  const ways = [path([[62, 2], [0, 24], [-62, 2]], { loose: true }), path([[62, 2], [-62, 2]], {}), path([[62, 40], [-62, 40]], { loose: true })];
+  const [over, street, other] = overModels(ways, [{ road }, {}], p), east = over.geometry.map((q) => Math.round(p.to(q)[0] / 2));
+  assert.deepEqual(east, [62, 50, 0, -50, -62]);
+  assert.equal(over.tags.across, 8);
+  assert.ok(street === ways[1] && other === ways[2], "streets and other bridges stay as the map has them");
 });
 
 test("a bridge's measured heights carry the map's road, and its own piers replace the map's posts", () => {
@@ -169,7 +187,7 @@ test("a bridge's measured heights carry the map's road, and its own piers replac
 });
 
 test("a path over a small arched bridge follows the curve of its model, and not a flat plank under the arch", () => {
-  const arch = (x) => 0.1 + 3 * (1 - (x / 15) ** 2), along = Array.from({ length: 11 }, (_, i) => [...at(i * 3 - 15, 0), arch(i * 3 - 15)]), seen = heightsAlong([{ road: { width: 4, ends: [at(-15, 0), at(15, 0)], along } }], p);
+  const arch = (x) => 0.1 + 3 * (1 - (x / 15) ** 2), along = Array.from({ length: 11 }, (_, i) => [...at(i * 3 - 15, 0), arch(i * 3 - 15)]), models = [{ road: { width: 4, ends: [at(-15, 0), at(15, 0)], along } }], seen = heightsAlong(models, p);
   const way = (points, tags = {}) => ({ type: "way", tags: { highway: "footway", ...tags }, nodes: points.map(String), geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
   const ways = [way([[-200, 0], [-13, 0]]), way([[-13, 0], [13, 0]], { bridge: "yes", layer: "1" }), way([[13, 0], [200, 0]])], to = (q) => p.to(q).map((v) => v / 2);
   const { V, h, lines } = levels(ways, { to, seen }), over = lines.find((l) => l.bridge).path;
@@ -179,9 +197,9 @@ test("a path over a small arched bridge follows the curve of its model, and not 
   const made = layOut(levels(ways, { to, seen }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true });
   assert.deepEqual(Object.entries(made.deckPaths).map(([i, kind]) => [made.decks[i].length > 10, kind]), [[true, "model"]]);
   assert.equal(layOut(levels(ways, { to }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).deckPaths, undefined);
-  // When the map calls only the part over the water a bridge, and nothing leads up to it, the path still starts on the ground, where people can step onto it.
+  // When the map calls only the part over the water a bridge, the path still starts on the ground, where people can step onto it.
   for (const middle of [[[-8, 0], [8, 0]], [[8, 0], [-8, 0]]]) {
-    const [[, ...deck]] = layOut(levels([way(middle, { bridge: "yes", layer: "1" })], { to, seen }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).decks;
+    const [[, ...deck]] = layOut(levels(overModels([way(middle, { bridge: "yes", layer: "1", loose: true })], models, p), { to, seen }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).decks;
     for (const i of [0, deck.length - 3]) assert.ok(Math.abs(Math.abs(deck[i]) - 30) <= 1 && deck[i + 2] / 2 < 0.4, `${deck}`);
   }
 });
@@ -193,6 +211,19 @@ test("trees that fill a park evenly stay off a model's low terrace", () => {
   const near = (models) => { const { trees } = buildScene({ center, reach: 1000, kind: "city", map: { buildings: [], parts: [], ground: [wood] }, models }), t = new Int16Array(trees.buffer.slice(trees.byteOffset, trees.byteOffset + trees.length)); let n = 0; for (let i = 0; i < t.length; i += 3) if (Math.abs(t[i]) < 70 && Math.abs(t[i + 1]) < 70) n++; return n; };
   assert.ok(near([]) > 5);
   assert.equal(near([terrace]), 0);
+});
+
+test("a partial road survey keeps the estimated bridge approaches", () => {
+  const way = (id, y) => ({ id, tags: { highway: "motorway", bridge: "yes" }, nodes: [`west-${id}`, `east-${id}`], geometry: [{ lon: -400, lat: y }, { lon: 400, lat: y }] });
+  const ways = [way(1, 0), way(2, 70)], to = (q) => [q.lon, q.lat];
+  const before = levels(ways, { to });
+  const after = levels(ways, { to, surveyed: (id, east) => id === 1 && Math.abs(east) < 70 ? 12 : undefined });
+  for (const line of after.lines) for (const point of line.path) {
+    const east = Math.abs(after.V[point].x);
+    if (line.id === 1 && east < 70) assert.equal(after.h[point], 12);
+    if (line.id === 2 || east > 250) assert.equal(after.h[point], before.h[point]);
+  }
+  assert.ok(after.h.some((height, index) => after.V[index].y === 0 && after.V[index].x > 250 && height > 0));
 });
 
 test("a court is paving, which counts only when asked for", async () => {

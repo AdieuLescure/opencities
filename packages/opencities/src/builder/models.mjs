@@ -34,19 +34,30 @@ const onLines = (models, p, found) => {
       return best;
     };
     const ends = road.ends.map((q) => nearest(...flat(q)).at);
-    return { nearest, line, most: road.width / 2, from: Math.min(...ends), to: Math.max(...ends) };
+    return { nearest, most: road.width / 2, from: Math.min(...ends), to: Math.max(...ends) };
   });
   return lines.length ? (x, y) => { for (const l of lines) { const n = l.nearest(x, y, l.most); if (n) return found(n, l); } } : undefined;
 };
 /** Measured road heights that models of bridges bring along, for `levels`: the height at a point, or undefined away from those bridges. They are the bridges' `own`, and exact, unlike a scan, which can see a lamp or a sign. */
-export const heightsAlong = (models, p) => {
-  const at = onLines(models, p, (n) => n.up), spot = onLines(models, p, (n, l) => ({ s: n.at, line: l.line }));
-  // A map often calls only the part over the water a bridge. `past` gives the rest of the model's line beyond that part's end, away from the point `before` it.
-  const past = (end, before) => { const a = spot(...end), b = spot(...before); if (!a || a.line !== b?.line) return []; const way = Math.sign(a.s - b.s), rest = a.line.filter((q) => (q[3] - a.s) * way > 0.5); return (way < 0 ? rest.reverse() : rest).map(([x, y]) => [x, y]); };
-  return at && Object.assign(at, { own: at, past });
-};
+export const heightsAlong = (models, p) => { const at = onLines(models, p, (n) => n.up); return at && Object.assign(at, { own: at }); };
 /** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. */
 export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to);
+
+/** The map's own path over a bridge that is closed to cars follows the line that a model measured, as wide as the model says, so people can walk all of it. It still starts and ends where the map has it, on the street, unless the map calls only the part over the water a bridge. Then it goes on to the model's own ends, so people can step onto it. */
+export function overModels(ways, models, p) {
+  const flat = (q) => p.to(q).map((v) => v / 2), off = (a, b) => { const [x, y] = flat(a), [u, v] = flat(b); return Math.hypot(x - u, y - v); };
+  const before = (q, end, next) => { const [[x, y], [a, b], [c, d]] = [q, end, next].map(flat); return (x - a) * (c - a) + (y - b) * (d - b) < 0; };
+  for (const { road } of models) if (road?.along) {
+    const line = road.along.map(([lat, lon]) => ({ lat, lon })), near = Math.max(12, road.width * 2);
+    ways = ways.map((w) => {
+      const own = w.geometry?.filter(Boolean) ?? [];
+      if (!w.tags.loose || own.length < 2) return w;
+      const [a, b] = [own[0], own.at(-1)], way = off(a, line[0]) > off(a, line.at(-1)) ? line.toReversed() : line;
+      return off(a, way[0]) > near || off(b, way.at(-1)) > near ? w : { ...w, nodes: undefined, geometry: [...(before(a, way[0], way[1]) ? [a] : []), ...way, ...(before(b, way.at(-1), way.at(-2)) ? [b] : [])], tags: { ...w.tags, across: road.width } };
+    });
+  }
+  return ways;
+}
 
 /** Whether a road is drawn. Tunnels aren't, except where a road runs through the towers of a contributed bridge. `known` comes from knownBridges. */
 export const isOpen = (way, known, p) => !way.tags.tunnel || (way.tags.tunnel === "building_passage" && known.some((b) => b.whole && way.geometry.every((q) => q && b.near(p.to(q).map((v) => v / 2)))));
