@@ -14,16 +14,25 @@ const { hypot, ceil, max, abs, round } = Math;
 /** Draws along a straight line between two spots in meters from the map's middle. `s` is meters from the first, `m` meters to the left, and `h` meters above the sea. `home` is where the model's own zero is. */
 function onLine([a, b], home, zero) {
   const long = hypot(b[0] - a[0], b[1] - a[1]), [e, n] = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], g = shape(), flat = (s, m) => [a[0] + e * s - n * m, a[1] + n * s + e * m], [hx, hy] = flat(home, 0), p = (s, m, h) => { const [x, y] = flat(s, m); return [x - hx, h - zero, hy - y]; };
+  /** Draws one solid and turns it the right way out: its corners must go around so that the outside is in front, or it is lit from the wrong side. */
+  const solid = (mat, draw) => {
+    const from = g.sets.get(mat)?.length ?? 0; draw(); const v = g.sets.get(mat), c = [0, 1, 2].map((j) => { let sum = 0; for (let i = from + j; i < v.length; i += 3) sum += v[i]; return (sum * 3) / (v.length - from); });
+    let inside = 0;
+    for (let i = from; i < v.length; i += 9) { const [x, y, z] = [0, 3, 6].map((k) => [0, 1, 2].map((j) => v[i + k + j] - c[j])); inside += x[0] * (y[1] * z[2] - y[2] * z[1]) - x[1] * (y[0] * z[2] - y[2] * z[0]) + x[2] * (y[0] * z[1] - y[1] * z[0]); }
+    if (inside < 0) for (let i = from; i < v.length; i += 9) for (let j = 3; j < 6; j++) [v[i + j], v[i + j + 3]] = [v[i + j + 3], v[i + j]];
+  };
   return { g, p, flat, long,
-    bar(mat, q, r, w, h = w) { g.bar(mat, p(...q), p(...r), w, h); },
+    bar(mat, q, r, w, h = w) { solid(mat, () => g.bar(mat, p(...q), p(...r), w, h)); },
     /** A long solid between two distances from the middle, whose top and bottom follow the way. */
     run(mat, from, to, m0, m1, top, bottom, step = 12) {
       const k = max(1, ceil((to - from) / step)), [l, r] = [max(m0, m1), Math.min(m0, m1)], rows = Array.from({ length: k + 1 }, (_, i) => { const s = from + ((to - from) * i) / k; return [p(s, l, bottom(s)), p(s, r, bottom(s)), p(s, r, top(s)), p(s, l, top(s))]; });
-      for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < 4; j++) g.quad(mat, rows[i][j], rows[i][(j + 1) % 4], rows[i + 1][(j + 1) % 4], rows[i + 1][j]);
-      g.quad(mat, ...rows[0]); g.quad(mat, ...rows.at(-1).toReversed());
+      solid(mat, () => {
+        for (let i = 0; i + 1 < rows.length; i++) for (let j = 0; j < 4; j++) g.quad(mat, rows[i][j], rows[i][(j + 1) % 4], rows[i + 1][(j + 1) % 4], rows[i + 1][j]);
+        g.quad(mat, ...rows[0]); g.quad(mat, ...rows.at(-1).toReversed());
+      });
     },
     /** A block that gets narrower toward its top. Each step is [height, half its thickness, lowest m, highest m]. */
-    tower(mat, s, steps) { g.skin(mat, steps.map(([h, t, m0, m1, lean = 0]) => [p(s + lean + t, m0, h), p(s + lean + t, m1, h), p(s + lean - t, m1, h), p(s + lean - t, m0, h)])); },
+    tower(mat, s, steps) { solid(mat, () => g.skin(mat, steps.map(([h, t, m0, m1, lean = 0]) => [p(s + lean + t, m0, h), p(s + lean + t, m1, h), p(s + lean - t, m1, h), p(s + lean - t, m0, h)]))); },
   };
 }
 

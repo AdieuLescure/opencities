@@ -36,7 +36,7 @@ function stops(step) {
 const below = (ring, next, deep) => ring.map((p, i) => { const d = next[i].map((v, j) => v - p[j]), k = deep / abs(d[1]); return p.map((v, j) => v - d[j] * k); });
 
 /** Steel plates catch the light a little differently from one another. After dark, floodlights in the ground light the two faces that look down and inward, so those are "lamp". The outer face mirrors the sky. */
-const OUTER = ["metal #e3e6e8", "metal #dadee1", "metal #ebedee", "metal #d3d8dc"], INNER = ["lamp #d3d6d9", "lamp #cdd1d4", "lamp #d8dadc", "lamp #c8ccd0"];
+const OUTER = ["metal #e3e6e8", "metal #dee2e4", "metal #e8eaec", "metal #dadee1"], INNER = ["lamp #d5d7d9", "lamp #d1d4d6", "lamp #d8dadb", "lamp #ced1d4"];
 const pick = (i, face) => (face ? INNER : OUTER)[(i * 7 + face * 3 + ((i * i) % 5)) % 4];
 
 export function arch() {
@@ -57,9 +57,10 @@ export function arch() {
       for (let k = 0; k < across; k++) {
         const on = (u, v, t) => u.map((q, j) => q + (v[j] - q) * t), [t0, t1] = [k / across, (k + 1) / across];
         const m = pick(i + k * 5, f), [x, y] = [facing[i][f], facing[i + 1][f]];
-        s.quad(m, on(p[0], p[1], t0), on(p[0], p[1], t1), on(p[3], p[2], t1), on(p[3], p[2], t0));
+        // Corners go around so that the outside is in front, or the light treats the top as a roof seen from below.
+        s.quad(m, on(p[3], p[2], t0), on(p[3], p[2], t1), on(p[0], p[1], t1), on(p[0], p[1], t0));
         if (!normals.has(m)) normals.set(m, []);
-        normals.get(m).push(...x, ...x, ...y, ...x, ...y, ...y);
+        normals.get(m).push(...y, ...y, ...x, ...y, ...x, ...x);
       }
     }
   }
@@ -81,7 +82,7 @@ export function arch() {
 function leg(end) {
   const s = shape(), xs = stops(3.66), from = end < 0 ? xs.slice(0, 4) : xs.slice(-4).reverse(), rings = from.map((x) => cut(x, 1));
   rings.unshift(below(rings[0], rings[1], 5));
-  s.skin("metal #c3c7ca", rings.map((r) => (end < 0 ? r : [...r].reverse()).map(place)), { base: true });
+  s.skin("metal #c3c7ca", rings.map((r) => (end > 0 ? r : [...r].reverse()).map(place)), { base: true });
   return s;
 }
 
