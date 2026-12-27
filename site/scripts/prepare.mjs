@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import sharp from "sharp";
 import { area, project } from "../../packages/opencities/src/builder/geo.mjs";
+import { addSites } from "../../packages/opencities/src/builder/sites.mjs";
 import { placeLandmarks } from "../../packages/opencities/src/builder/tour.mjs";
 import { piecesOf } from "../../packages/opencities/src/builder/about.mjs";
 import { zeroOf } from "../../packages/opencities/src/engine/sea.mjs";
@@ -54,8 +55,8 @@ if (preview) for (const file of [join(example, "index.html"), join(example, "tri
 rmSync(preview ? output : to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 // The viewer's own code divides a map into squares, so the site and the viewer always agree.
-const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { STYLES } from "./styles.ts";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
-const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, STYLES } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
+const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { groundOf } from "./hills.ts"; export { STYLES } from "./styles.ts";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
+const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, groundOf, STYLES } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
 const integrity = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
 const list = [], credits = {}, works = {};
 // GitHub usernames ignore capitals, so the same person always lands on one line.
@@ -76,14 +77,15 @@ for (const [id, folder] of source) {
   const place = json(join(folder, "place.json")), target = join(to, id);
   if (place.preferred !== undefined && (!isLink(id) || !validOutline(place.preferred, place.center))) throw new Error(`${id} can only use preferred on a link with a simple outline of [latitude, longitude] points`);
   if (preview && place.id !== id) throw new Error(`Expected Bay preview place ${id}, found ${place.id}`);
-  cpSync(folder, target, { recursive: true, filter: (f) => !/\/(buildings|businesses|bridges|models|about\.json|border\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
+  cpSync(folder, target, { recursive: true, filter: (f) => !/\/(buildings|businesses|bridges|models|about\.json|border\.json|sites\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
   const read = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
   // What each contributed file is called, so a pull request's certificate can name what it changed.
   for (const kind of ["buildings", "bridges", "businesses", "models"]) if (existsSync(join(folder, kind))) for (const f of readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json"))) { const x = json(join(folder, kind, f)); works[`${place.id}/${kind}/${f.slice(0, -5)}`] = { name: x.name, id: kind === "models" ? x.building : x.id ?? f, size: x.faces?.reduce((n, q) => n + q.length, 0) ?? x.sections?.length ?? 0 }; }
   const edits = { buildings: Object.fromEntries(read("buildings").map((b) => [b.id, b])), businesses: read("businesses") };
   const own = Object.keys(edits.buildings).length, raw = readFileSync(join(folder, "scene.json")), data = JSON.parse(raw.toString("utf8"));
   // Draw and drive on the same road in both the squares and the whole-map fallback.
-  const scene = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) ? JSON.stringify(data) : raw;
+  const sites = addSites(folder, place, data, groundOf);
+  const scene = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) || sites ? JSON.stringify(data) : raw;
   if (scene !== raw) writeFileSync(join(target, "scene.json"), scene);
   const near = shaped.filter((s) => s.id !== id && s.buildings.length && touch(s, place)).flatMap((s) => s.buildings);
   if (near.length) {

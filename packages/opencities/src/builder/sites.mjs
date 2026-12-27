@@ -1,0 +1,101 @@
+// Keep just the mapped outlines. At preparation time the fences and cranes become ordinary light models in their own squares.
+import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { readExtract } from "./extract.mjs";
+import { area, boxOf, inside, project, simplify, tidy } from "./geo.mjs";
+import { cornersOf } from "./models.mjs";
+import { overpass, RECENT } from "./net.mjs";
+import { siteModel } from "./site-model.mjs";
+
+const filters = ['way["building"="construction"]', 'way["landuse"="construction"]'];
+const MOST = 24;
+const read = (folder, file) => JSON.parse(readFileSync(join(folder, file), "utf8"));
+
+export async function refreshSites(folder, say, extract) {
+  const place = read(folder, "place.json"), p = project(place.center), k = place.reach * 2;
+  const a = p.from([-k, -k]), b = p.from([k, k]), box = [a.lat, a.lon, b.lat, b.lon];
+  const ways = extract ? readExtract(extract, [filters], box)[0] :
+    await overpass(`[out:json][timeout:90];(${filters.map((q) => `${q}(${box.map((n) => n.toFixed(5)).join(",")});`).join("")});out geom;`, { maxAge: RECENT });
+  saveSites(folder, place, read(folder, "scene.json"), ways, say);
+}
+
+export function saveSites(folder, place, scene, ways, say) {
+  const p = project(place.center), candidates = [];
+  for (const { type, id, tags: t, geometry } of ways) {
+    if (type !== "way" || !(t?.building === "construction" || t?.landuse === "construction")) continue;
+    if (t.location === "underground" || t.highway || t.railway || /rail|road|service|widening|renovation|demolition|tunnel|motorway|unclassified|park|recreation_ground/i.test(t.construction ?? "")) continue;
+    if (!geometry?.length || geometry.some((v) => !v)) continue;
+    const line = geometry.map(p.to);
+    if (line[0][0] !== line.at(-1)[0] || line[0][1] !== line.at(-1)[1]) continue;
+    const ring = tidy(simplify(line.slice(0, -1), 1));
+    if (!ring || !fits(ring, place.reach)) continue;
+    candidates.push([`w${id}`, ring]);
+  }
+  // Take the entire yard before the planned buildings inside it.
+  candidates.sort((a, b) => area(b[1]) - area(a[1]) || a[0].localeCompare(b[0]));
+  const sites = vacant(place, scene, candidates), file = join(folder, "sites.json");
+  if (sites.length) writeFileSync(file, JSON.stringify({ checked: new Date().toISOString().slice(0, 10), sites }) + "\n");
+  else rmSync(file, { force: true });
+  say(`${sites.length} construction sites in ${folder}.`);
+}
+
+// Very long, thin works tend to be transport corridors. Bound the number of fence panels too.
+const fits = (ring, reach) => Array.isArray(ring) && ring.length >= 3 && ring.length <= 48 &&
+  ring.every((q) => Array.isArray(q) && q.length === 2 && q.every((n) => Number.isInteger(n) && Math.abs(n) <= reach * 2)) &&
+  new Set(ring.map(String)).size === ring.length && area(ring) >= 180 &&
+  ring.reduce((sum, [x, y], i) => sum + Math.hypot(x - ring.at(i - 1)[0], y - ring.at(i - 1)[1]), 0) <= 1000;
+
+const pairs = (row, start) => Array.from({ length: (row.length - start) / 2 }, (_, i) => row.slice(start + i * 2, start + i * 2 + 2));
+const side = ([x, y], [a, b], [u, v]) => (a - x) * (v - y) - (b - y) * (u - x);
+function overlaps(r, s) {
+  if (r.some((p) => inside(p, s)) || s.some((p) => inside(p, r))) return true;
+  return r.some((a, i) => {
+    const b = r[(i + 1) % r.length];
+    return s.some((c, j) => {
+      const d = s[(j + 1) % s.length];
+      return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+    });
+  });
+}
+
+/** Recheck when preparing a map: a new landmark or a corrected building can arrive between two site surveys. */
+export function vacant(place, scene, candidates) {
+  if (!candidates.length) return [];
+  const used = new Set([...(place.completed ?? []), ...(place.unfinished ?? [])].map((b) => b.id)), held = [], sites = [];
+  const hold = (id, ring) => { if (id) used.add(id); held.push({ box: boxOf(ring), ring }); };
+  for (const b of scene.buildings) hold(b[0], pairs(b, 2));
+  for (const p of scene.parts ?? []) hold(p[9], pairs(p, 10));
+  for (const m of scene.models ?? []) {
+    const [a, b, c, d] = boxOf(cornersOf(m).map(([x, , y]) => [x / 5, y / 5]));
+    hold(m.id, [[a, b], [c, b], [c, d], [a, d]]);
+  }
+  const roads = (rows, stride) => {
+    for (const row of rows ?? []) for (let i = 1; i + stride + 1 < row.length; i += stride) {
+      const x = row[i], y = row[i + 1], a = row[i + stride], b = row[i + stride + 1];
+      const k = row[0] / (Math.hypot(a - x, b - y) || 1), u = (b - y) * k, v = (x - a) * k;
+      hold(null, [[x + u, y + v], [a + u, b + v], [a - u, b - v], [x - u, y - v]]);
+    }
+  };
+  roads(scene.roads, 2);
+  roads(scene.decks, 3);
+  for (const [id, ring] of candidates) {
+    if (used.has(id)) continue;
+    const [w, s, e, n] = boxOf(ring);
+    if (held.some(({ box: [a, b, c, d], ring: other }) => a < e && b < n && c > w && d > s && overlaps(ring, other))) continue;
+    hold(id, ring);
+    sites.push([id, ring]);
+    if (sites.length === MOST) break;
+  }
+  return sites;
+}
+
+export function addSites(folder, place, scene, groundOf) {
+  if (!existsSync(join(folder, "sites.json"))) return 0;
+  const { sites, checked } = read(folder, "sites.json");
+  if (!/^\d{4}-\d\d-\d\d$/.test(checked) || !Array.isArray(sites) || sites.length > MOST ||
+    !sites.every(([id, ring]) => /^w\d+$/.test(id) && fits(ring, place.reach))) throw new Error("Invalid construction outlines. Run npm run sites again.");
+  const ground = groundOf(scene.hills);
+  const models = vacant(place, scene, sites).map(([id, ring]) => siteModel(id, ring, ground));
+  if (models.length) (scene.models ??= []).push(...models);
+  return models.length;
+}

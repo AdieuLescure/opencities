@@ -6,6 +6,7 @@ import { after, test } from "node:test";
 import sharp from "sharp";
 import * as THREE from "three";
 import { tileOf } from "../../packages/opencities/src/engine/grid.ts";
+import { siteModel } from "../../packages/opencities/src/builder/site-model.mjs";
 import { groundIn, wanted } from "../../packages/opencities/src/engine/world.ts";
 import { ACROSS, boxOf, CELLS, FULL, keyOf, SIMPLE, UNITS } from "../../packages/opencities/src/engine/world-format.mjs";
 import { headOf, heights, makeTiles, shares } from "../scripts/tiles.mjs";
@@ -131,6 +132,11 @@ test("places south of the equator, across the date line and in the far north are
 test("a place with something the tiles can't hold yet is refused", async () => {
   await place("falls", [5, 5], { extra: { falls: [{}] } });
   await assert.rejects(make(["falls"], "falls"), /falls has falls/);
+  await place("yard", [5, 5]);
+  const file = join(work, "places/yard/squares/a/s.json");
+  const model = siteModel("w123", [[0, 0], [80, 0], [80, 80], [0, 80]], () => 0);
+  writeFileSync(file, JSON.stringify({ ...json(file), m: [[0, model]] }));
+  await assert.rejects(make(["yard"], "yard"), /yard has 3D landmarks/);
 });
 
 test("the simple tiles are asked for before the full ones inside them", () => {

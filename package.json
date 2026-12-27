@@ -8,6 +8,7 @@
     "measure": "node packages/opencities/bin/opencities.mjs measure",
     "roads": "node packages/opencities/bin/opencities.mjs roads",
     "beaches": "node packages/opencities/bin/opencities.mjs beaches",
+    "sites": "node packages/opencities/bin/opencities.mjs sites",
     "about": "node packages/opencities/bin/opencities.mjs about",
     "areas": "node packages/opencities/bin/opencities.mjs areas",
     "sights": "node packages/opencities/bin/opencities.mjs sights",
