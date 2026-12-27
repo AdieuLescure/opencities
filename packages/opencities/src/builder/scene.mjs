@@ -5,7 +5,7 @@ import { area, boxOf, inside, insideOf, middle, project, simplify, tidy } from "
 import { groundFrom, knownBridges, shapeBridge } from "./bridges.mjs";
 import { readExtract } from "./extract.mjs";
 // What only some cities ask for is looked up here, so a new option never touches the long lines below.
-import { arcadesIn, drawsPaths, joinsHouses, mostTreesIn, raisesRails, stonyGraves } from "./records.mjs";
+import { arcadesIn, drawsPaths, joinsHouses, mostTreesIn, raisesRails, stonyGraves, treePlacementIn } from "./records.mjs";
 import { RAILS, railsIn } from "./roads.mjs";
 import { fallsFrom } from "./falls.mjs";
 import { sinkSea } from "./ground.mjs";
@@ -481,6 +481,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Nor do trees stand in a river that is only a line on the map.
   for (const [w, ...l] of rivers) for (let i = 0; i + 3 < l.length; i += 2) { const d = Math.hypot(l[i + 2] - l[i], l[i + 3] - l[i + 1]); for (let s = 0; s <= d; s += 10) mark(l[i] + ((l[i + 2] - l[i]) * s) / (d || 1), l[i + 1] + ((l[i + 3] - l[i + 1]) * s) / (d || 1), w + 2); }
   // Real trees near the center first, and never more than a phone can draw.
+  const placeTrees = planted.length && treePlacementIn(center);
+  const crowns = placeTrees && planted;
+  if (crowns) planted = [];
   const fromMap = mappedTrees.length;
   // A tree that only a laser scan saw may be a glass roof, a mast or a crane, so none is planted on a building or in a dock.
   const onRoof = planted.some((t) => t.scanned) ? withinAny([...found, ...blocks].map((b) => b.ring)) : () => false;
@@ -490,7 +493,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   if (planted.length) mappedTrees.sort((a, b) => Math.hypot(a[0], a[1]) - Math.hypot(b[0], b[1]));
   // A list of every treetop leaves no room for typical trees, and treetops that hang over a roof don't grow through it.
   if (measured) { const cells = new Map(), key = (x, y) => Math.floor(x / 100) * 1e5 + Math.floor(y / 100); for (const b of found) for (let x = Math.floor(b.box[0] / 100); x <= Math.floor(b.box[2] / 100); x++) for (let y = Math.floor(b.box[1] / 100); y <= Math.floor(b.box[3] / 100); y++) { const k = x * 1e5 + y; (cells.get(k) ?? cells.set(k, []).get(k)).push(b); } const open = ([x, y]) => !(cells.get(key(x, y)) ?? []).some((b) => x >= b.box[0] && x <= b.box[2] && y >= b.box[1] && y <= b.box[3] && inside([x, y], b.outer ?? b.ring)); mappedTrees.splice(0, mappedTrees.length, ...mappedTrees.filter(open)); }
-  const trees = (craggy && hills ? mappedTrees.filter((q) => !tooSteep(q, up)) : mappedTrees).slice(0, mostTreesIn(center) ?? (measured ? 85000 : MAPPED));
+  let trees = (craggy && hills ? mappedTrees.filter((q) => !tooSteep(q, up)) : mappedTrees).slice(0, mostTreesIn(center) ?? (measured ? 85000 : MAPPED));
   for (const [x, y] of trees) taken.add(spot(x, y));
   const listed = measured && new Set(trees.map(([x, y]) => `${Math.floor(x / 200)},${Math.floor(y / 200)}`));
   const spread = (all, apart, tall, room) => {
@@ -512,7 +515,13 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Nor on a sports pitch, or on a court or stadium that someone built.
   const clear = map.ground.filter((e) => e.tags?.leisure === "pitch").flatMap(outers).map((r) => Object.assign(insideOf(r), { box: boxOf(r) })).concat(models.filter((m) => !m.road).map((m) => coverOf(m, center, true)));
   for (const on of clear) for (let x = on.box[0]; x <= on.box[2]; x += 6) for (let y = on.box[1]; y <= on.box[3]; y += 6) if (on([x, y])) taken.add(spot(x, y));
-  if (canopy) {
+  if (crowns) {
+    trees = placeTrees(crowns, {
+      p, h, wetAt, trees, models, green: [...woods, ...green], roads: roads.concat(rivers), decks,
+      pitches: map.ground.filter((e) => e.tags?.leisure === "pitch").flatMap(outers),
+      buildings: [...found, ...blocks], roll, limits: { canopy: CANOPY, forest: FOREST },
+    });
+  } else if (canopy) {
     // Under every treetop in the photo, so lawns, ballfields and paths stay open.
     const APART = 15, spots = new Map();
     // A photo that shows single trees counts in streets and gardens too. Woods on the map stay woods there, also in the shade.
