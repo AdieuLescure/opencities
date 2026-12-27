@@ -113,6 +113,9 @@ async function create(query) {
   if (looked.length) looked.push(...models.flatMap((m) => (m.at ? [m.at] : [])));
   const park = place.kind === "park", mountains = park || hasMountains(center), aerial = photosAt(place.code, center);
   const known = await cityGround(center, box, say, map.ground.filter((e) => e.tags?.highway)).catch((e) => (say(`The country's own ground heights couldn't be read, so coarser ones are used: ${e.message}`), null)), surveyor = (known || settles(center)) && groundCredit(center);
+  const { cityWoods } = await import("../src/builder/records.mjs");
+  const forest = await cityWoods(center, box, say, known).catch((e) => (say(`Woods that the map lacks couldn't be read: ${e.message}`), null));
+  if (forest) map.ground.push(...forest.ways);
   // Summits whose height the map knows, for ground heights that blur them.
   const raise = raisesPeaks(center), peaks = park || raise ? map.ground.filter((e) => e.type === "node" && e.tags?.natural === "peak" && Number(e.tags.ele) > 0).map((e) => ({ lat: e.lat, lon: e.lon, height: Number(e.tags.ele) })) : [];
   const { hills, relief, survey, flat } = await hillsFor(center, halfOf(reach), stepFor(halfOf(reach), groundStep(center) ?? (mountains ? 20 : 32)), { keep: keepsHills(center), forceFlat: isFlat(center), level: isLevel(center), survey: park && place.code === "us", say, known, peaks, raise, settle: settles(center), tall: needsBare(center) ? tallSpots([...map.buildings, ...map.parts], needsBare(center) === true ? undefined : needsBare(center)) : null, lakes: needsBare(center) || needsCalm(center) ? wideWater(map.ground, center) : [] });
@@ -148,10 +151,12 @@ async function create(query) {
     osm: place.osm, wikidata: place.wikidata, style: old?.style ?? (place.kind === "park" ? "park" : "city"), maintainers: old?.maintainers ?? [], photos, ...(photos && photo.year && { photoYear: photo.year }), ...(looked.length && { photoSpots: spots }), ...(most !== mostFor(reach) && { most }), counts, relief: Math.round(relief), built: today, added: old ? old.added : today, ...(old?.access && { access: old.access }), ...(old?.view && { view: old.view }), ...(old?.walk && { walk: old.walk }), ...(old?.landmarks && { landmarks: old.landmarks }), ...(old?.named && { named: old.named }), ...(old?.unfinished && { unfinished: old.unfinished }), ...(old?.private && { private: old.private }),
     sources: [
       { name: "OpenStreetMap contributors", license: "ODbL-1.0", url: "https://www.openstreetmap.org/copyright", used: "Buildings, streets, water, parks" },
-      { name: "Terrain Tiles (Mapzen, hosted by AWS)", license: "Various open licenses", url: "https://github.com/tilezen/joerd/blob/master/docs/attribution.md", used: survey || (surveyor && wholeGround(center)) ? "The mountains beyond the map" : surveyor && known ? "Ground heights along the water" : "Ground heights" },
+      // A city whose own ground covers the whole map uses none of these, unless mountains stand around it.
+      ...(surveyor && known && wholeGround(center) && !beyond ? [] : [{ name: "Terrain Tiles (Mapzen, hosted by AWS)", license: "Various open licenses", url: "https://github.com/tilezen/joerd/blob/master/docs/attribution.md", used: survey || (surveyor && wholeGround(center)) ? "The mountains beyond the map" : surveyor && known ? "Ground heights along the water" : "Ground heights" }]),
       ...(survey ? [{ name: "US Geological Survey 3DEP", license: "Public domain", url: "https://www.usgs.gov/3d-elevation-program", used: "Ground heights" }] : []),
       ...(surveyor ? [surveyor] : []),
       ...(records ? [records.source] : []),
+      ...(forest ? [forest.source] : []),
       ...(own ? [own.source] : []),
       ...(rivers ? [rivers.source] : []),
       ...(map.greenery?.plots ? [greeneryIn(center).source] : []),
