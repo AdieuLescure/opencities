@@ -10,10 +10,13 @@ export type Shop = { id: string; name: string; kind: string; at: [lat: number, l
 export type ShopFile = { paths?: Paths; timeZone: string; shops: Shop[] };
 /** What someone reads after choosing a sign. */
 export type ShopCard = Shop & { week: Week | null; now: State | null; /** The day there now, Monday first. */ day: number };
-export type Board = { x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number };
+export type Board = { x: number; y: number; z: number; /** Points away from the wall. */ nx: number; nz: number; wide: number; tall: number };
 type Sign = Board & { shop: Shop; wall: Solid };
+type Blocked = (by: Board, distance: number) => void;
+export type PlateFits = (p: Board, blocked?: Blocked) => boolean;
 
-const TALL = 0.75, SEEN = 95, MARGIN = 0.35, COLS = 4, W = 768, H = 96, CELL = 48;
+export const SHOP_BAND = 4.08, PLATE_DEPTH = 0.025;
+const TALL = 0.75, DEPTH = 0.14, SEEN = 95, MARGIN = 0.35, COLS = 4, W = 768, H = 96, CELL = 48;
 const GROUPS: [RegExp, string][] = [
   [/^(cafe|coffee|tea|bakery|pastry|ice_cream|confectionery|chocolate)$/, "#6b4128"], [/^(bar|pub|nightclub|alcohol|wine|cinema|theatre|music)$/, "#4a3570"],
   [/^(restaurant|fast_food|food_court|deli|butcher|seafood)$/, "#a8382a"], [/^(supermarket|convenience|greengrocer|pharmacy|chemist|variety_store|department_store|cannabis)$/, "#2c6a4a"],
@@ -65,9 +68,31 @@ function overlap(s: Board, o: Board) {
   // Around a corner, two signs only need to miss each other.
   return Math.abs(o.nx * s.nx + o.nz * s.nz) < 0.9 && Math.hypot(dx, dz) < Math.max(o.wide, s.wide) / 2 + 0.3;
 }
-function free(s: Board, taken: Map<string, Sign[]>) {
-  const cell = (v: number) => Math.floor(v / 12);
-  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(`${cell(s.x) + i},${cell(s.z) + j}`) ?? []) if (overlap(s, o)) return false;
+
+/** Leave 25 cm on the same wall. Around a corner only the actual boards have to miss. */
+export function touchesPlate(p: Board, b: Board, blocked?: Blocked) {
+  const dx = b.x - p.x, dz = b.z - p.z, dy = Math.abs(p.y - b.y) - (p.tall + b.tall) / 2;
+  const dot = p.nx * b.nx + p.nz * b.nz;
+  if (dot > 0.99999 && Math.abs(dx * p.nx + dz * p.nz) < 0.05) {
+    const gap = (p.wide + b.wide) / 2 + 0.25;
+    if (dy >= 0.25 || Math.abs(dx * p.nz - dz * p.nx) >= gap - 1e-6) return false;
+    blocked?.(b, gap);
+    return true;
+  }
+  if (dy > 0) return false;
+  // Project the two rectangles onto the width and depth of each, even at an oblique corner.
+  const a = PLATE_DEPTH / 2, d = ("shop" in b ? DEPTH : PLATE_DEPTH) / 2;
+  const x = dx + b.nx * d - p.nx * a, z = dz + b.nz * d - p.nz * a;
+  const cos = Math.abs(dot), sin = Math.abs(p.nx * b.nz - p.nz * b.nx);
+  return Math.abs(x * p.nx + z * p.nz) <= a + d * cos + b.wide / 2 * sin
+    && Math.abs(x * b.nx + z * b.nz) <= d + a * cos + p.wide / 2 * sin
+    && Math.abs(x * p.nz - z * p.nx) <= p.wide / 2 + b.wide / 2 * cos + d * sin
+    && Math.abs(x * b.nz - z * b.nx) <= b.wide / 2 + p.wide / 2 * cos + a * sin;
+}
+
+function free(s: Board, taken: Map<string, Sign[]>, blocked?: Blocked) {
+  const cell = (v: number) => Math.floor(v / 12), clashes = "shop" in s ? overlap : touchesPlate;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const o of taken.get(`${cell(s.x) + i},${cell(s.z) + j}`) ?? []) if (clashes(s, o, blocked)) return false;
   return true;
 }
 
@@ -87,7 +112,7 @@ export function hang(world: World, roads: Roads, shop: Shop, [px, pz]: readonly 
       for (let step = 0; step < 60; step++) {
         const t = near + (step % 2 ? 1 : -1) * Math.ceil(step / 2) * 0.7;
         if (t < room || t > long - room) continue;
-        const x = a.x + ux * t, z = -a.y + uz * t, s: Sign = { shop, wall: solid, x, y: Math.min(world.ground(x + nx, z + nz) + 4.08, solid.high - 0.5), z, nx, nz, wide };
+        const x = a.x + ux * t, z = -a.y + uz * t, s: Sign = { shop, wall: solid, x, y: Math.min(world.ground(x + nx, z + nz) + SHOP_BAND, solid.high - 0.5), z, nx, nz, wide, tall: TALL };
         if (!free(s, taken)) continue;
         // A wall on a street beats a closer one on a back courtyard.
         options.push({ s, score: away + Math.abs(t - near) + street * 0.7 + (street > 14 ? 35 : 0) + (solid === close[0].solid ? 0 : 12 + apart) });
@@ -184,13 +209,13 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
     // From the street, the left end is where the text starts.
     const p = (along: number, high: number, off: number) => [x + rx * along * (wide / 2) + nx * off, y + high * h, z + rz * along * (wide / 2) + nz * off];
     const sides: [number[], number[], number[]][] = [[[-1, -1], [1, -1], [0, -1, 0]], [[-1, 1], [1, 1], [0, 1, 0]], [[-1, -1], [-1, 1], [-rx, 0, -rz]], [[1, -1], [1, 1], [rx, 0, rz]]];
-    const faces: [number[][], number[][], number[]][] = [[[p(-1, -1, 0.14), p(1, -1, 0.14), p(1, 1, 0.14), p(-1, 1, 0.14)], [[u0, v1], [u1, v1], [u1, v0], [u0, v0]], [nx, 0, nz]], ...sides.map(([a, b, n]): [number[][], number[][], number[]] => [[p(a[0], a[1], 0), p(b[0], b[1], 0), p(b[0], b[1], 0.14), p(a[0], a[1], 0.14)], [edge, edge, edge, edge], n])];
+    const faces: [number[][], number[][], number[]][] = [[[p(-1, -1, DEPTH), p(1, -1, DEPTH), p(1, 1, DEPTH), p(-1, 1, DEPTH)], [[u0, v1], [u1, v1], [u1, v0], [u0, v0]], [nx, 0, nz]], ...sides.map(([a, b, n]): [number[][], number[][], number[]] => [[p(a[0], a[1], 0), p(b[0], b[1], 0), p(b[0], b[1], DEPTH), p(a[0], a[1], DEPTH)], [edge, edge, edge, edge], n])];
     faces.forEach(([c, t, n], f) => [0, 1, 2, 0, 2, 3].forEach((q, i) => { const o = k * 30 + f * 6 + i; at.set(c[q], o * 3); uv.set(t[q], o * 2); out.set(n, o * 3); }));
   };
 
   return {
     get revision() { return revision; },
-    free: (s: Board) => free(s, taken),
+    free: (s: Board, blocked?: Blocked) => free(s, taken, blocked),
     /** Keeps the nearest signs up as someone moves. A little work each frame, so nothing stutters. */
     follow(renderer: THREE.WebGLRenderer, x: number, z: number, solids?: Solid[]) {
       let wallsChanged = false, removed = false;
@@ -235,7 +260,7 @@ export function shopsOf(scene: THREE.Scene, world: World, roads: Roads, file: Sh
       let best: Sign | null = null, near = SEEN;
       for (const s of shown) {
         if (!s) continue;
-        const facing = d.x * s.nx + d.z * s.nz, t = ((s.x + s.nx * 0.14 - o.x) * s.nx + (s.z + s.nz * 0.14 - o.z) * s.nz) / facing;
+        const facing = d.x * s.nx + d.z * s.nz, t = ((s.x + s.nx * DEPTH - o.x) * s.nx + (s.z + s.nz * DEPTH - o.z) * s.nz) / facing;
         // A little larger than it looks, so it is easy to tap.
         if (facing > -0.02 || t < 0 || t > near || Math.abs(o.y + d.y * t - s.y) > TALL / 2 + 0.2 + t * 0.006 || Math.abs((o.x + d.x * t - s.x) * s.nz - (o.z + d.z * t - s.z) * s.nx) > s.wide / 2 + 0.1) continue;
         best = s; near = t;

@@ -223,17 +223,19 @@ export async function explorer({ signs, tunnels = [], pits, city, renderer, soli
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
   let shops: ReturnType<typeof shopsOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
-  void file.then((f) => {
+  const paths = file.then((f) => {
     if (!f || closed()) return;
+    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small);
     if (f.paths) {
       streets.paths(f.paths);
-      posts.keepClear(roadsOf([...f.paths.cycles, ...f.paths.blue, ...f.paths.walk]));
+      const net = roadsOf([...f.paths.walk, ...f.paths.cycles, ...f.paths.blue]);
+      posts.keepClear(net);
+      return { net, walks: f.paths.walk.length };
     }
-    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small);
   });
   let names: ReturnType<typeof streetSigns> | undefined;
-  if (signs) void Promise.all([import("./street-signs.ts"), signs.read()]).then(([{ streetSigns }, f]) => {
-    if (!closed() && f.corners.length) names = streetSigns(city.scene, walls, net, things, f, spot, surface, city.closeUp.small, signs.fonts);
+  if (signs) void Promise.all([import("./street-signs.ts"), signs.read(), paths]).then(([{ streetSigns }, f, paths]) => {
+    if (!closed() && f.corners.length) names = streetSigns(city.scene, walls, net, things, f, spot, surface, city.closeUp.small, signs.fonts, paths);
   }).catch((e) => { if (!closed()) console.warn("Street signs:", e); });
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
