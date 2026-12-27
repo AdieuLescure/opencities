@@ -285,6 +285,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       void voyage.current!.go(id).then((there) => { if (sailing.current === trip) { sailing.current = null; if (there) setMoored((n) => n + 1); else if (landed.current !== id) sought.current = null; } if (!there && strolling.current && idNow.current === id && landed.current !== id) changed.current(landed.current, { replace: true }); });
       return close;
     }
+    sailing.current = null;
     setLoad({ id, state: "loading", tileError: false });
     setArea(null);
     const node = document.createElement("div");
