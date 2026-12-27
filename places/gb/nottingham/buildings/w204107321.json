@@ -14,7 +14,7 @@
     "https://www.openstreetmap.org/way/204107321",
     "https://www.geograph.org.uk/photo/2258454"
   ],
-  "notes": "The outline is OpenStreetMap's, and the heights are the Environment Agency's laser scan, above the average ground around the gatehouse. The parapets, chimneys and colors are estimated from an openly licensed photo.",
+  "notes": "The outline is OpenStreetMap's, and the heights are the Environment Agency's laser scan, above the average ground around the gatehouse. The parapets, gate, chimneys and colors are estimated from an openly licensed photo.",
   "sections": [
     {
       "outline": [
@@ -76,7 +76,7 @@
         ]
       ],
       "top": 7.6,
-      "wall": "#c4b48e",
+      "wall": "#d3c196",
       "windows": "none",
       "roofColor": "#8d8778"
     },
@@ -164,7 +164,7 @@
         ]
       ],
       "top": 9.2,
-      "wall": "#c4b48e",
+      "wall": "#d3c196",
       "windows": "none",
       "roofColor": "#8d8778"
     },
@@ -340,7 +340,7 @@
         ]
       ],
       "top": 10.6,
-      "wall": "#c4b48e",
+      "wall": "#d3c196",
       "windows": "none",
       "roofColor": "#8d8778"
     },
@@ -435,6 +435,30 @@
     {
       "outline": [
         [
+          52.9506789,
+          -1.1538292
+        ],
+        [
+          52.9506649,
+          -1.1537964
+        ],
+        [
+          52.9506676,
+          -1.1537934
+        ],
+        [
+          52.9506816,
+          -1.1538262
+        ]
+      ],
+      "base": 1.5,
+      "top": 5.6,
+      "wall": "#3b342b",
+      "windows": "none"
+    },
+    {
+      "outline": [
+        [
           52.9506227,
           -1.1537845
         ],
@@ -469,7 +493,7 @@
       ],
       "base": 7.5,
       "top": 11.5,
-      "wall": "#c4b48e",
+      "wall": "#d3c196",
       "windows": "none"
     },
     {
@@ -509,7 +533,7 @@
       ],
       "base": 7.5,
       "top": 11,
-      "wall": "#c4b48e",
+      "wall": "#d3c196",
       "windows": "none"
     }
   ]

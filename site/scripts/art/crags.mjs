@@ -85,7 +85,8 @@ export function drawRock(scan, land, { edge, at, rock, grass, scrub, paved = () 
     top = mix(under - 1.4, top, min(1, d / 2.5));
     grid[j * wide + i] = { p: [x, y, top], stone, green, floorOf, wall: wall && steep > 0.6 };
   }
-  const at3 = ([x, y, h]) => [x - at[0], h - base, -(y - at[1])], put = (mat, three, smooth) => { g.tri(mat, ...three.map((q) => at3(q.p))); if (smooth) { if (!normals.has(mat)) normals.set(mat, []); normals.get(mat).push(...three.flatMap((q) => q.n)); } };
+  const plain = shape(), cover = new Map(), cell = ([x, y]) => `${floor(x)},${floor(y)}`;
+  const at3 = ([x, y, h]) => [x - at[0], h - base, -(y - at[1])], put = (mat, three, smooth) => { cover.set(cell(three[0].p), mat); g.tri(mat, ...three.map((q) => at3(q.p))); if (smooth) { if (!normals.has(mat)) normals.set(mat, []); normals.get(mat).push(...three.flatMap((q) => q.n)); } };
   for (let j = 0; j < long; j++) for (let i = 0; i < wide; i++) {
     const q = grid[j * wide + i];
     if (!q) continue;
@@ -110,7 +111,8 @@ export function drawRock(scan, land, { edge, at, rock, grass, scrub, paved = () 
   for (let j = 0; j + 1 < long; j++) for (let i = 0; i + 1 < wide; i++) {
     const [a, b, c, d] = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => grid[(j + v) * wide + i + u]), turn = a && b && c && d && abs(a.p[2] - c.p[2]) > abs(b.p[2] - d.p[2]);
     // Cut along the shorter diagonal, so a ledge isn't sawn into teeth.
-    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean)) paint(t);
+    for (const t of turn ? [[a, b, d], [b, c, d]] : [[a, b, c], [a, c, d]]) if (t.every(Boolean)) { paint(t); plain.tri(`cliff ${rock[0]}`, ...t.map((q) => at3(q.p))); }
   }
-  return { g, normals, at3 };
+  // `plain` is the same ground in one color, and `coverAt` names what lies on a spot, for a light version without gaps between its colors.
+  return { g, normals, at3, plain, coverAt: (q) => cover.get(cell(q)) };
 }

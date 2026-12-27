@@ -4,11 +4,14 @@
 // Run with: node site/scripts/art/nottingham-castle.mjs places/gb/nottingham
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { lightShape } from "../../../packages/opencities/src/builder/detail.mjs";
 import { inside } from "../../../packages/opencities/src/builder/geo.mjs";
+import { readGlb } from "../../../packages/opencities/src/builder/glb.mjs";
+import { addToScene, saveModel } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { drawRock, landOf, scanAround, sink } from "./crags.mjs";
 import { box, sides } from "./masonry.mjs";
 import { englandLevels, kit, put } from "./nottingham-kit.mjs";
-import { glb, mix } from "./tools.mjs";
+import { glb, mix, shape } from "./tools.mjs";
 
 const { hypot, max, min, round, PI, cos, sin } = Math;
 const [folder] = process.argv.slice(2), read = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), { center } = read("place.json");
@@ -27,15 +30,17 @@ const STONE = "#9f8f70", COPING = "#887a61";
 const scene = sink(read("scene.json"), center, scan, [{ edge: EDGE, under: (q) => (inside(q, TERRACE) ? 0.15 : 0.4) }]), land = landOf(scene, center, scan), low = scene.hills.low ?? 0;
 writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
 
-// The model hangs from a path on the lawn of the outer bailey, where people can walk.
-const PATH = [[62, 60], [68, 52]], AT = PATH[0], up = ground(...AT) + 0.12, base = up - 0.2;
-const { g, normals, at3 } = drawRock(scan, land, {
+// The model's own spot is at the foot of the rock, because from far away the map lays every corner below it flat on the ground.
+const AT = [38, -76], base = land(AT);
+const { g, normals, at3, plain, coverAt } = drawRock(scan, land, {
   edge: EDGE, at: AT, base, built: [...WALLS, RAILING], masonry: STONE, rough: 1.5, columns: 0.35,
   rock: ["#6b5c45", "#7d6b4f", "#8d7b5b", "#9c8a68", "#aa9875"], grass: ["#5a7a3f", "#648446", "#51703a"], scrub: ["#456038", "#506b3e"],
   paved: (q) => (inside(q, TERRACE) ? "concrete #8d8678" : null),
 });
+/** The walls and caves once more, for the light version. */
+const walls = shape();
 const middle = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
-const block = (mat, a, b, thick, h0, h1) => { const l = hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [((b[1] - a[1]) / l) * thick / 2, (-(b[0] - a[0]) / l) * thick / 2], ring = (h) => [[a, 1], [b, 1], [b, -1], [a, -1]].map(([q, k]) => at3([q[0] + n[0] * k, q[1] + n[1] * k, h])); g.skin(mat, [ring(h0), ring(h1)]); };
+const block = (mat, a, b, thick, h0, h1) => { const l = hypot(b[0] - a[0], b[1] - a[1]) || 1, n = [((b[1] - a[1]) / l) * thick / 2, (-(b[0] - a[0]) / l) * thick / 2], ring = (h) => [[a, 1], [b, 1], [b, -1], [a, -1]].map(([q, k]) => at3([q[0] + n[0] * k, q[1] + n[1] * k, h])); for (const to of [g, walls]) to.skin(mat, [ring(h0), ring(h1)]); };
 for (const line of WALLS) for (let i = 0; i + 1 < line.length; i++) {
   const [a, b] = [line[i], line[i + 1]], long = hypot(b[0] - a[0], b[1] - a[1]), n = max(1, round(long / 2.5)), on = (t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)], out = [(b[1] - a[1]) / long, -(b[0] - a[0]) / long];
   const across = (k, list) => { const [x, y] = on((k + 0.5) / n); return list.map((d) => [x + out[0] * d, y + out[1] * d]); }, sills = Array.from({ length: n }, (_, k) => max(...across(k, [-3, 3]).map((q) => ground(...q))));
@@ -50,7 +55,7 @@ for (const [x, wide, tall, sill] of [[-44, 2.4, 2.4, 0.2], [-37, 1.6, 2, 3.2], [
   let y = -85; while (y < 0 && ground(x, y + 1) < ground(x, y - 3) + 2.2) y += 0.25;
   const foot = ground(x, y - 3), h0 = foot + sill; while (y < 0 && ground(x, y) < h0 + tall * 0.6) y += 0.1;
   const slope = [ground(x + 2, y) - ground(x - 2, y), ground(x, y + 2) - ground(x, y - 2)], l = hypot(...slope) || 1, n = slope.map((v) => -v / l), ring = Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * PI; return [cos(a) * wide / 2, tall * (0.45 + 0.55 * sin(a))]; }), all = [[-wide / 2, 0], [wide / 2, 0], ...ring], spot = ([u, v], d) => at3([x - n[1] * u + n[0] * d, y + n[0] * u + n[1] * d, h0 + v]);
-  for (let i = 1; i + 1 < all.length; i++) g.tri("paint #2b241c", spot(all[0], 1.5), spot(all[i], 1.5), spot(all[i + 1], 1.5));
+  for (let i = 1; i + 1 < all.length; i++) for (const to of [g, walls]) to.tri("paint #2b241c", spot(all[0], 1.5), spot(all[i], 1.5), spot(all[i + 1], 1.5));
   all.forEach((a, i) => { const b = all[(i + 1) % all.length]; g.quad("paint #3a3026", spot(a, -2.5), spot(b, -2.5), spot(b, 1.5), spot(a, 1.5)); });
 }
 // The palace. Its long front looks northeast over the outer bailey, and two wings stand around the court behind it.
@@ -98,7 +103,21 @@ for (const [x, wide, tall, sill] of [[-44, 2.4, 2.4, 0.2], [-37, 1.6, 2, 3.2], [
   });
 }
 // The palace takes the place of the map's own block, so the rock comes after it.
-await put(folder, glb({ sets: g.sets, normals }), {
-  id: "castle-rock", name: "Nottingham Castle", building: "w16459858", partly: true, at: scan.from(AT), road: { height: +(up - low).toFixed(1), width: 2, ends: PATH.map((q) => scan.from(q).map((v) => +v.toFixed(6))) },
+const rock = await put(folder, glb({ sets: g.sets, normals }), {
+  id: "castle-rock", name: "Nottingham Castle", building: "w16459858", partly: true, at: scan.from(AT).map((v) => +v.toFixed(6)),
   notes: "Drawn in code by site/scripts/art/nottingham-castle.mjs. Every meter of the Environment Agency's laser scan is a corner of the rock, and every wall has the line and height that the scan shows. The colors and the places of the cave mouths are estimated from openly licensed photos.",
 });
+// People stand on the light version, even while the detailed one shows. Simplified color by color, it gets gaps that people fall through. So its ground is made in one color, without gaps, and painted afterward. It is simplified at twice its size, so it stays closer to the real ground.
+{
+  const FINER = 2, light = async (sets, k) => { const { corners, faces } = await lightShape((await readGlb(glb({ sets: new Map([...sets].map(([m, p]) => [m, p.map((v) => v * k)])), normals: new Map() }))).soup), sum = [0, 0, 0]; return { spots: corners.map((v, i) => round((sum[i % 3] += v) / k)), faces }; };
+  const [land1, stones] = [await light(plain.sets, FINER), await light(walls.sets, 1)], colors = new Map(), paint = (color, list) => { if (!colors.has(color)) colors.set(color, []); colors.get(color).push(...list); };
+  for (const [, , ...f] of land1.faces) for (let i = 0; i < f.length; i += 3) {
+    const three = f.slice(i, i + 3), q = [0, 2].map((j) => three.reduce((v, c) => v + land1.spots[c * 3 + j], 0) / 30 + AT[j / 2]);
+    paint((coverAt(q) ?? "cliff #8d7b5b").split(" ")[1], three);
+  }
+  for (const [color, , ...f] of stones.faces) paint(color, f.map((c) => c + land1.spots.length / 3));
+  const spots = [...land1.spots, ...stones.spots];
+  Object.assign(rock, { corners: spots.map((v, i) => v - (spots[i - 3] ?? 0)), faces: [...colors].map(([color, list]) => [color, "plain", ...list]) });
+  saveModel(folder, rock);
+  writeFileSync(join(folder, "scene.json"), JSON.stringify(addToScene(read("scene.json"), rock, center)));
+}

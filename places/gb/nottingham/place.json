@@ -91,7 +91,7 @@
   "populationSource": "https://www.openstreetmap.org/relation/123292",
   "qualifies": "Nottingham has about 305,700 people.",
   "osm": "relation/123292",
-  "wikidata": "Q41262",
+  "wikidata": "Q21885994",
   "style": "nottingham",
   "maintainers": [
     "jasoncartwright"
@@ -114,6 +114,92 @@
   "relief": 91,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "view": {
+    "at": [
+      52.9494,
+      -1.154
+    ],
+    "facing": 18,
+    "distance": 400,
+    "rise": 0.26
+  },
+  "walk": {
+    "at": [
+      52.9532,
+      -1.1503
+    ],
+    "facing": 75
+  },
+  "landmarks": [
+    {
+      "id": "w16459858",
+      "name": "Nottingham Castle",
+      "names": {
+        "zh": "諾丁漢城",
+        "es": "Nottingham Castle",
+        "fr": "Château de Nottingham",
+        "ja": "ノッティンガム城",
+        "de": "Nottingham Castle",
+        "pt": "Castelo de Nottingham",
+        "it": "Castello di Nottingham",
+        "ru": "Ноттингемский замок",
+        "he": "טירת נוטינגהאם",
+        "tr": "Nottingham Kalesi"
+      }
+    },
+    {
+      "id": "w67187268",
+      "name": "Council House",
+      "names": {
+        "zh": "諾丁漢議會大樓",
+        "hi": "नॉटिंघम काउंसिल हाउस"
+      }
+    },
+    {
+      "id": "w4438894",
+      "name": "Wollaton Hall",
+      "names": {
+        "zh": "沃萊頓廳",
+        "es": "Wollaton Hall",
+        "fr": "Wollaton Hall",
+        "ja": "ウラトン・ホール",
+        "de": "Wollaton Hall",
+        "pt": "Wollaton Hall",
+        "it": "Wollaton Hall",
+        "ru": "Уоллатон-холл"
+      }
+    },
+    {
+      "id": "w24724754",
+      "name": "The City Ground",
+      "wikidata": "Q593446",
+      "names": {
+        "zh": "城市足球場",
+        "es": "City Ground",
+        "fr": "City Ground",
+        "ja": "シティ・グラウンド",
+        "de": "City Ground",
+        "pt": "City Ground",
+        "it": "City Ground",
+        "ko": "시티 그라운드",
+        "pl": "City Ground",
+        "ru": "Сити Граунд",
+        "he": "סיטי גראונד",
+        "fi": "City Ground",
+        "ar": "سيتي غراوند",
+        "id": "City Ground",
+        "tr": "City Ground",
+        "th": "ซิตี้กราวด์"
+      }
+    },
+    {
+      "id": "w222030385",
+      "name": "Green's Windmill",
+      "names": {
+        "it": "Mulino di Green"
+      }
+    }
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
@@ -148,28 +234,5 @@
       "url": "https://www.openstreetmap.org/way/67187268",
       "used": "Shape of Council House"
     }
-  ],
-  "view": {
-    "at": [
-      52.9493,
-      -1.1541
-    ],
-    "facing": 20,
-    "distance": 620,
-    "rise": 0.33
-  },
-  "walk": {
-    "at": [
-      52.9532,
-      -1.1503
-    ],
-    "facing": 75
-  },
-  "landmarks": [
-    {"id":"w16459858","name":"Nottingham Castle","names":{"zh":"諾丁漢城","es":"Nottingham Castle","fr":"Château de Nottingham","ja":"ノッティンガム城","de":"Nottingham Castle","pt":"Castelo de Nottingham","it":"Castello di Nottingham","ru":"Ноттингемский замок","he":"טירת נוטינגהאם","tr":"Nottingham Kalesi"}},
-    {"id":"w67187268","name":"Council House","names":{"zh":"諾丁漢議會大樓","hi":"नॉटिंघम काउंसिल हाउस"}},
-    {"id":"w4438894","name":"Wollaton Hall","names":{"zh":"沃萊頓廳","es":"Wollaton Hall","fr":"Wollaton Hall","ja":"ウラトン・ホール","de":"Wollaton Hall","pt":"Wollaton Hall","it":"Wollaton Hall","ru":"Уоллатон-холл"}},
-    {"id":"w24724754","name":"The City Ground"},
-    {"id":"w222030385","name":"Green's Windmill","names":{"it":"Mulino di Green"}}
   ]
 }

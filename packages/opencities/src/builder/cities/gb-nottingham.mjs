@@ -60,6 +60,8 @@ async function roofs(buildings, box, options) {
 // Nottingham, on sandstone hills above the Trent. The castle's rock stands about 40 m over the street, so the ground needs a height every 10 m. The laser scan measures its roofs, bare ground and trees.
 export default {
   box: [52.85, -1.29, 53.05, -1.02], ground: englandGround, whole: true, hilly: true, step: 10, joins: true, rails: true, roofs,
+  // The tallest chimneys are narrow, and stay themselves when small buildings are joined into blocks.
+  clay: (t) => (t.man_made === "chimney" ? { keep: true } : undefined),
   source: { ...EA, used: "Heights and shapes of roofs" }, groundSource: { ...EA, used: "Bare ground" },
   trees: { source: { ...EA, used: "Positions and heights of trees" }, read: englandTrees },
 };
