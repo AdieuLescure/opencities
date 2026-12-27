@@ -2,6 +2,7 @@
   "id": "prunus-kanzan",
   "name": "Kanzan cherry",
   "scientific": "Prunus 'Kanzan'",
-  "parent": "prunus",
-  "alsoCalled": ["Prunus serrulata 'Kanzan'", "Prunus serrulata 'Kwanzan'"]
+  "parent": "flowering-cherry",
+  "alsoCalled": ["Prunus serrulata 'Kanzan'", "Prunus serrulata 'Kwanzan'", "Prunus 'Kwanzan'"],
+  "shape": "kanzan"
 }

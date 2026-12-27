@@ -7,7 +7,7 @@ import { COLUMN, CONE, OVAL, PALM, RED, ROUND, SHAPES, SPREADING, USUAL } from "
 const maple = { id: "acer", name: "Maple", scientific: "Acer" };
 const saysOf = (...plants) => checkPlants(plants.map((p) => [`${p.id}.json`, p])).join("\n");
 
-test("the names that Washington, New York, Paris and Sydney use give the shapes those cities had before the catalog, and banyans for three figs", () => {
+test("the names that Washington, New York, Paris and Sydney use give the shapes those cities had before the catalog, banyans for three figs, and flowering cherries their own", () => {
   const names = JSON.parse(readFileSync(new URL("./fixtures/tree-names.json", import.meta.url), "utf8"));
   for (const [shape, list] of Object.entries(names)) for (const name of list) assert.equal(SHAPES[shapeOf(name)], shape, name);
 });
