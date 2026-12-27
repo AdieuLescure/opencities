@@ -13,12 +13,19 @@ type Props = { places: Listed[]; place: Listed; /** The city on screen. */ here:
 
 export function Search({ places, place, here, onPlace, onFind, onAdd, className = "" }: Props) {
   const { t } = useText();
-  const [query, setQuery] = useState(""), [open, setOpen] = useState(false), [at, setAt] = useState(0), input = useRef<HTMLInputElement>(null), list = useId(), claims = useClaims(places, open), finds = useFinds(query, places, place, here);
+  const [query, setQuery] = useState(""), [open, setOpen] = useState(false), [at, setAt] = useState(0), input = useRef<HTMLInputElement>(null), box = useRef<HTMLDivElement>(null), list = useId(), claims = useClaims(places, open), finds = useFinds(query, places, place, here);
   useEffect(() => {
     const key = (e: KeyboardEvent) => { if (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey) && input.current?.offsetParent) { e.preventDefault(); input.current.focus(); input.current.select(); } };
     addEventListener("keydown", key);
     return () => removeEventListener("keydown", key);
   }, []);
+  // A press outside closes the list. Losing the focus to nothing doesn't: a button that turns off loses it, and Safari's buttons never take it.
+  useEffect(() => {
+    if (!open) return;
+    const press = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
+    document.addEventListener("pointerdown", press, true);
+    return () => document.removeEventListener("pointerdown", press, true);
+  }, [open]);
   const rows = useMemo<Row[]>(() => {
     const q = plain(query);
     if (!q) return [];
@@ -40,7 +47,7 @@ export function Search({ places, place, here, onPlace, onFind, onAdd, className 
   useEffect(() => { if (show) document.getElementById(`${list}-${at}`)?.scrollIntoView({ block: "nearest" }); }, [show, at, list]);
 
   return (
-    <div className={`ph-no-capture relative ${className}`} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}>
+    <div className={`ph-no-capture relative ${className}`} ref={box} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}>
       <svg className="pointer-events-none absolute top-1/2 start-3.5 -translate-y-1/2 text-muted" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden><circle cx="10.5" cy="10.5" r="6.5" /><path d="M15.5 15.5 21 21" /></svg>
       <input
         ref={input} type="text" role="combobox" aria-expanded={show} aria-controls={list} aria-activedescendant={show ? `${list}-${at}` : undefined} aria-label={t("search.all")} autoComplete="off" spellCheck={false}
