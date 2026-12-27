@@ -6,7 +6,7 @@
   "https://www.openstreetmap.org/way/1097790119",
   "https://commons.wikimedia.org/wiki/File:Gamla_stan_February_2013_01.jpg"
  ],
- "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it is estimated. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo.",
+ "notes": "The outline is OpenStreetMap's. Nobody recorded a height, so it is estimated. The shape of the roof is typical for the old town. The walls can't be seen in the sun in the aerial photo, so their color is taken from a house nearby. The color of the roof is read from the aerial photo. Cornices, the stone foot, the ground floor, doors, dormers and chimneys are typical for the old town, not measured.",
  "sections": [
   {
    "outline": [
@@ -41,6 +41,31 @@
    "wall": "#ae9e8b",
    "roofColor": "#3a3c3e",
    "windows": "separate"
+  },
+  {
+   "outline": [
+    [
+     59.3243896,
+     18.072433
+    ],
+    [
+     59.3243848,
+     18.0724216
+    ],
+    [
+     59.3243744,
+     18.0724384
+    ],
+    [
+     59.3243792,
+     18.0724498
+    ]
+   ],
+   "base": 15.08,
+   "top": 17.8,
+   "wall": "#8e6a58",
+   "roofColor": "#2f3133",
+   "windows": "none"
   }
  ]
 }

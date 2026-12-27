@@ -273,6 +273,18 @@
       "license": "ODbL-1.0",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-stortorget.mjs",
       "used": "Shape of Schantzska and Seyfridtzska huset and their neighbors"
+    },
+    {
+      "name": "OpenCities, the Parliament House in Stockholm drawn in code",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-riksdag.mjs",
+      "used": "Shape of Parliament House"
+    },
+    {
+      "name": "OpenCities, buildings on Riddarholmen drawn in code",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-riddarholmen.mjs",
+      "used": "Shape of Wrangel Palace"
     }
   ]
 }

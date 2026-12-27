@@ -1,4 +1,4 @@
-// Colors and roofs for the ordinary houses in Stockholm's old town, written to places/se/stockholm/buildings.
+// Colors and roofs for the ordinary houses in Stockholm's old town, written to places/se/stockholm/buildings. Then stockholm-details.mjs adds their cornices, doors, dormers and chimneys.
 // Outlines and recorded heights are OpenStreetMap's. The color of each roof and each sunlit wall is read from one aerial photo: Arild Vågen's "Gamla stan February 2013 01.jpg" on Wikimedia Commons (CC BY-SA 3.0).
 // CAMERA is where that photo was taken from. It was fitted to 19 points, such as corners of the palace and of houses along the quay, and lands within about 12 pixels, or 2 m, of them.
 // Run with: node site/scripts/art/stockholm-houses.mjs, then npm run new for Stockholm. Files that exist are left alone, so delete the ones you want drawn again and run npm run new before this.
@@ -26,7 +26,7 @@ const size = (r) => abs(r.reduce((n, p, i) => { const q = r[(i + 1) % r.length];
 
 const all = [...scene.buildings.map(([id, h, ...r]) => ({ id, top: h / 2, base: 0, roof: 0, rise: 0, turn: 0, plain: true, ring: points(r) })), ...scene.parts.map((p) => ({ id: p[9], top: p[0] / 2, base: p[1] / 2, roof: p[2], rise: p[3] / 2, turn: p[4], look: p[5], wall: p[6], cover: p[7], ring: points(p.slice(10)) }))].map((b) => { const at = middle(b.ring); return { ...b, at, z: ground(at.map((v) => v * 2)) }; });
 // The island of the old town.
-const near = all.filter(({ at: [x, y] }) => x > -215 && x < 330 && y > -475 && y < 25), hiders = [...near, ...HIDE.map(([x, y, w, top]) => ({ top, z: ground([x * 2, y * 2]), at: [x, y], ring: [[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]] }))];
+const near = all.filter(({ at: [x, y] }) => x > -290 && x < 330 && y > -475 && y < 25), hiders = [...near, ...HIDE.map(([x, y, w, top]) => ({ top, z: ground([x * 2, y * 2]), at: [x, y], ring: [[x - w, y - w], [x + w, y - w], [x + w, y + w], [x - w, y + w]] }))];
 
 const seen = ([x, y, z]) => {
   const [a, b, c, yaw, pitch, roll, f, u0, v0, k] = CAMERA, dx = x - a, dy = y - b, dz = z - c, r = dx * cos(yaw) - dy * sin(yaw), h = dx * sin(yaw) + dy * cos(yaw), d = h * cos(pitch) - dz * sin(pitch), u = h * sin(pitch) + dz * cos(pitch), p = (r * cos(roll) + u * sin(roll)) / d, q = (u * cos(roll) - r * sin(roll)) / d, m = 1 + k * (p * p + q * q);

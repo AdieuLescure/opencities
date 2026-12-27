@@ -3,10 +3,12 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as THREE from "three";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { glb, shape } from "./tools.mjs";
+
 
 const { PI, cos, sin, round } = Math, folder = fileURLToPath(new URL("../../../places/se/stockholm/", import.meta.url));
 export const read = (f) => JSON.parse(readFileSync(folder + f, "utf8"));
@@ -53,6 +55,16 @@ export function kit({ o: O, u: U, trim: TRIM, pane: PANE, bars: BARS, into }) {
         });
         if (z0 < 0) f.panel(m, t - w / 2, t + w / 2, z0, 0, out);
       },
+      /** A wall with several open arches, [{ t, w, h }] from left to right, and `deep` meters of vault behind them. */
+      arcade(m, t0, t1, z0, z1, out, list, deep = 0) {
+        let at0 = t0;
+        for (const { t, w, h } of list) {
+          f.panel(m, at0, t - w / 2, z0, z1, out); at0 = t + w / 2; const l = [[t + w / 2, z0], ...bow(t, w, h, 14), [t - w / 2, z0]];
+          for (let k = 1; k + 2 < l.length; k++) { const [a, b] = [l[k + 1], l[k]]; s.quad(m, at(a[0], a[1], out), at(b[0], b[1], out), at(b[0], z1, out), at(a[0], z1, out)); }
+          if (deep) for (let k = 0; k + 1 < l.length; k++) { const [a, b] = [l[k], l[k + 1]]; s.quad(m, at(...a, out), at(...b, out), at(...b, out - deep), at(...a, out - deep)); }
+        }
+        f.panel(m, at0, t1, z0, z1, out);
+      },
       /** A window in its stone frame. `top` is "hood", "gable" or "bow". */
       window(t, z0, z1, { w = 1.55, out = 0, top = "hood", arch = false } = {}) {
         const o = out + 0.14, e = w / 2 + 0.32;
@@ -88,4 +100,55 @@ export function kit({ o: O, u: U, trim: TRIM, pane: PANE, bars: BARS, into }) {
     try { writeFileSync(file, glb(s)); await addLandmark(folder, file, { at: latLon(0, 0), by: "jgerell", license: "ODbL-1.0", ...o }, console.log); } finally { rmSync(out, { recursive: true }); }
   };
   return { s, o: O, P, land, latLon, local, front, save };
+}
+
+/** Shapes that several of the buildings use. */
+export function more({ s, P, front }) {
+  const box4 = (u0, u1, v0, v1) => ({ S: front([u0, v0], [u1, v0]), E: front([u1, v0], [u1, v1]), N: front([u1, v1], [u0, v1]), W: front([u0, v1], [u0, v0]) });
+  const rect = (u0, u1, v0, v1, z) => [P(u0, v0, z), P(u1, v0, z), P(u1, v1, z), P(u0, v1, z)];
+  const m = {
+    box4, rect,
+    /** Rings with n sides round a spot, from [height, radius] pairs. `turn` is a share of one side. */
+    turned(mat, u, v, list, n = 8, turn = 0.5) { s.skin(mat, list.map(([z, r]) => Array.from({ length: n }, (_, i) => { const g = ((i + turn) / n) * 2 * PI; return P(u + r * cos(g), v + r * sin(g), z); }))); },
+    /** A block that gets narrower in steps, from [height, how far in] pairs. */
+    tiers(mat, [u0, u1, v0, v1], list, cap = true) { s.skin(mat, list.map(([z, i]) => rect(u0 + i, u1 - i, v0 + i, v1 - i, z)), { cap }); },
+    /** A roof with its ridge along u. `h0` and `h1` are how far its ends slope in. */
+    ridge(mat, u0, u1, v0, v1, z0, z1, h0 = 0, h1 = 0, wall = mat) {
+      const v = (v0 + v1) / 2, a = P(u0 + h0, v, z1), b = P(u1 - h1, v, z1), [p, q, r, t] = rect(u0, u1, v0, v1, z0);
+      s.quad(mat, p, q, b, a); s.quad(mat, r, t, a, b); s.tri(h1 ? mat : wall, q, r, b); s.tri(h0 ? mat : wall, t, p, a);
+    },
+    clock(f, t, z, out, r) {
+      const ring = (q) => Array.from({ length: 20 }, (_, i) => [t + q * cos((i / 20) * 2 * PI), z + q * sin((i / 20) * 2 * PI)]);
+      f.fan("gold #c79b45", ring(r), out + 0.05); f.fan("paint #24272a", ring(r * 0.93), out + 0.09);
+      for (let i = 0; i < 12; i++) { const g = (i / 12) * 2 * PI, a = [t + r * 0.68 * cos(g), z + r * 0.68 * sin(g)], b = [t + r * 0.86 * cos(g), z + r * 0.86 * sin(g)]; s.bar("gold #c79b45", f.at(...a, out + 0.11), f.at(...b, out + 0.11), r * 0.07, 0.04); }
+      s.bar("gold #c79b45", f.at(t, z, out + 0.13), f.at(t - r * 0.35, z + r * 0.42, out + 0.13), r * 0.08, 0.04); s.bar("gold #c79b45", f.at(t, z, out + 0.13), f.at(t + r * 0.25, z + r * 0.72, out + 0.13), r * 0.06, 0.04);
+    },
+    disc(f, mat, t, z, r, out, n = 14) { f.fan(mat, Array.from({ length: n }, (_, i) => [t + r * cos((i / n) * 2 * PI), z + r * sin((i / n) * 2 * PI)]), out); },
+    cross(mat, u, v, z, h, w = 0.14) { s.bar(mat, P(u, v, z), P(u, v, z + h), w); s.bar(mat, P(u, v - h * 0.27, z + h * 0.62), P(u, v + h * 0.27, z + h * 0.62), w); },
+    gable(f, mat, t0, t1, z0, z1, o0, o1) { const mid = (t0 + t1) / 2, g = [[t0, z0], [t1, z0], [mid, z1]]; f.fan(mat, g, o1); for (let k = 1; k < 3; k++) { const a = g[k], b = g[(k + 1) % 3]; s.quad(mat, f.at(...a, o1), f.at(...a, o0), f.at(...b, o0), f.at(...b, o1)); } },
+  };
+  return m;
+}
+
+/** The corners of an outline, counterclockwise. */
+export const turned = (ring) => (ring.reduce((n, p, i) => { const q = ring[(i + 1) % ring.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0) < 0 ? [...ring].reverse() : ring);
+/** An outline moved `d` meters inward. */
+export const inset = (ring, d) => ring.map((p, i) => {
+  const a = ring[(i + ring.length - 1) % ring.length], b = ring[(i + 1) % ring.length], n = (q, r) => { const l = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1; return [-(r[1] - q[1]) / l, (r[0] - q[0]) / l]; }, m = n(a, p), o = n(p, b), k = Math.max(0.35, 1 + m[0] * o[0] + m[1] * o[1]);
+  return [p[0] + ((m[0] + o[0]) * d) / k, p[1] + ((m[1] + o[1]) * d) / k];
+});
+/** Roofs and walls for a building with any outline. */
+export function plan({ s, P, front }) {
+  const v2 = (l) => l.map((p) => new THREE.Vector2(...p));
+  const g = {
+    /** A flat top over an outline, with `holes` left open for courtyards. */
+    top(m, ring, z, holes = []) { const all = [ring, ...holes].flat(); for (const t of THREE.ShapeUtils.triangulateShape(v2(ring), holes.map(v2))) { let [a, b, c] = t.map((i) => all[i]); if ((b[0] - a[0]) * (c[1] - a[1]) < (b[1] - a[1]) * (c[0] - a[0])) [b, c] = [c, b]; s.tri(m, P(...a, z), P(...b, z), P(...c, z)); } },
+    /** A roof that slopes in from every side, from [height, how far in] pairs, and is flat on top. */
+    roof(m, ring, list, { holes, lid = m } = {}) { s.skin(m, list.map(([z, d]) => inset(ring, d).map((p) => P(...p, z))), { cap: false }); g.top(lid, inset(ring, list.at(-1)[1]), list.at(-1)[0], holes); },
+    /** Calls `draw` with the front of every side of an outline. */
+    sides(ring, draw) { ring.forEach((p, i) => draw(front(p, ring[(i + 1) % ring.length]), i)); },
+    /** A courtyard: walls that look inward, and its ground. */
+    court(ring, z0, z1, wall, draw) { const r = [...ring].reverse(); r.forEach((p, i) => { const f = front(p, r[(i + 1) % r.length]); f.panel(wall, 0, f.long, z0, z1); draw?.(f); }); g.top("stone #8f8a80", ring, z0); },
+  };
+  return g;
 }

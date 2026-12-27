@@ -1,38 +1,10 @@
 // Landmarks around the Royal Palace in Stockholm's old town, drawn in code: Storkyrkan, the German Church, the House of Nobility with its two wings, and the palace's two curved guard wings.
 // Plans are from OpenStreetMap. Heights, windows and colors are estimated from the openly licensed photos listed in SOURCES.md in Stockholm's folder.
 // Run with: node site/scripts/art/stockholm-old-town.mjs. Run it after npm run new. Add names from DRAW to draw only some.
-import { bow, figure, fluted, kit, spread } from "./stockholm-kit.mjs";
+import { bow, figure, fluted, kit, more, spread } from "./stockholm-kit.mjs";
 
 const { PI, cos, sin, hypot, atan2 } = Math, SELF = "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-old-town.mjs";
 const GOLD = "gold #c79b45", HOLE = "paint #2b2623", BRONZE = "copper #55695c", GREEN = "copper #73987f", IRON = "metal #2f3133";
-
-/** Shapes that several of the buildings use. */
-function more({ s, P, front }) {
-  const box4 = (u0, u1, v0, v1) => ({ S: front([u0, v0], [u1, v0]), E: front([u1, v0], [u1, v1]), N: front([u1, v1], [u0, v1]), W: front([u0, v1], [u0, v0]) });
-  const rect = (u0, u1, v0, v1, z) => [P(u0, v0, z), P(u1, v0, z), P(u1, v1, z), P(u0, v1, z)];
-  const m = {
-    box4, rect,
-    /** Rings with n sides round a spot, from [height, radius] pairs. `turn` is a share of one side. */
-    turned(mat, u, v, list, n = 8, turn = 0.5) { s.skin(mat, list.map(([z, r]) => Array.from({ length: n }, (_, i) => { const g = ((i + turn) / n) * 2 * PI; return P(u + r * cos(g), v + r * sin(g), z); }))); },
-    /** A block that gets narrower in steps, from [height, how far in] pairs. */
-    tiers(mat, [u0, u1, v0, v1], list, cap = true) { s.skin(mat, list.map(([z, i]) => rect(u0 + i, u1 - i, v0 + i, v1 - i, z)), { cap }); },
-    /** A roof with its ridge along u. `h0` and `h1` are how far its ends slope in. */
-    ridge(mat, u0, u1, v0, v1, z0, z1, h0 = 0, h1 = 0, wall = mat) {
-      const v = (v0 + v1) / 2, a = P(u0 + h0, v, z1), b = P(u1 - h1, v, z1), [p, q, r, t] = rect(u0, u1, v0, v1, z0);
-      s.quad(mat, p, q, b, a); s.quad(mat, r, t, a, b); s.tri(h1 ? mat : wall, q, r, b); s.tri(h0 ? mat : wall, t, p, a);
-    },
-    clock(f, t, z, out, r) {
-      const ring = (q) => Array.from({ length: 20 }, (_, i) => [t + q * cos((i / 20) * 2 * PI), z + q * sin((i / 20) * 2 * PI)]);
-      f.fan(GOLD, ring(r), out + 0.05); f.fan("paint #24272a", ring(r * 0.93), out + 0.09);
-      for (let i = 0; i < 12; i++) { const g = (i / 12) * 2 * PI, a = [t + r * 0.68 * cos(g), z + r * 0.68 * sin(g)], b = [t + r * 0.86 * cos(g), z + r * 0.86 * sin(g)]; s.bar(GOLD, f.at(...a, out + 0.11), f.at(...b, out + 0.11), r * 0.07, 0.04); }
-      s.bar(GOLD, f.at(t, z, out + 0.13), f.at(t - r * 0.35, z + r * 0.42, out + 0.13), r * 0.08, 0.04); s.bar(GOLD, f.at(t, z, out + 0.13), f.at(t + r * 0.25, z + r * 0.72, out + 0.13), r * 0.06, 0.04);
-    },
-    disc(f, mat, t, z, r, out, n = 14) { f.fan(mat, Array.from({ length: n }, (_, i) => [t + r * cos((i / n) * 2 * PI), z + r * sin((i / n) * 2 * PI)]), out); },
-    cross(mat, u, v, z, h, w = 0.14) { s.bar(mat, P(u, v, z), P(u, v, z + h), w); s.bar(mat, P(u, v - h * 0.27, z + h * 0.62), P(u, v + h * 0.27, z + h * 0.62), w); },
-    gable(f, mat, t0, t1, z0, z1, o0, o1) { const mid = (t0 + t1) / 2, g = [[t0, z0], [t1, z0], [mid, z1]]; f.fan(mat, g, o1); for (let k = 1; k < 3; k++) { const a = g[k], b = g[(k + 1) % 3]; s.quad(mat, f.at(...a, o1), f.at(...a, o0), f.at(...b, o0), f.at(...b, o1)); } },
-  };
-  return m;
-}
 
 // ---------------------------------------------------------------- Storkyrkan
 async function storkyrkan() {
