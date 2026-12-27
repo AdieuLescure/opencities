@@ -20,8 +20,15 @@ async function trees(box, options) {
   return (await walesTrees(box, options)).filter((t) => away([51.47824, -3.18261], t) > 118 && away([51.48268, -3.1819], t) > 34).map((t) => (inside(CASTLE, t.lat, t.lon) ? { ...t, tall: t.tall + Math.max(0, (known(t.lat, t.lon) ?? GREEN) - GREEN) } : t));
 }
 
+/** Only the lowest rows of Blackfriars Friary's walls still stand in Bute Park, and the laser reads the trees above them. */
+async function roofs(buildings, ...rest) {
+  const read = await walesRoofs(buildings, ...rest);
+  for (const b of buildings) if (b.tags.historic === "ruins" && b.tags.ruins === "wall") { delete b.official; b.tags.height = "1"; }
+  return read;
+}
+
 export default {
-  box: [51.41, -3.28, 51.54, -3.07], ground, level: true, whole: true, joins: true, rails: true, roofs: walesRoofs,
+  box: [51.41, -3.28, 51.54, -3.07], ground, level: true, whole: true, joins: true, rails: true, roofs,
   source: { ...WALES, used: "Bare ground, and heights and shapes of roofs" },
   // The Principality Stadium, which has a map id of its own.
   roofed: ["w1287329038"],

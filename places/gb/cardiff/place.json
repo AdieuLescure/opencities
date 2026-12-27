@@ -104,12 +104,12 @@
     "recorded": 44004,
     "floors": 48,
     "guessed": 148,
-    "sections": 25380,
+    "sections": 25377,
     "bridges": 331,
     "trees": 87658,
     "mappedTrees": 41798,
     "joined": 44968,
-    "blocks": 21504
+    "blocks": 21500
   },
   "relief": 70,
   "built": "2026-12-27",
