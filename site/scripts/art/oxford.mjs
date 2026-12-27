@@ -20,7 +20,7 @@ export const OLD = { wall: "stone #a98f64", trim: "stone #b9a37a", dark: "stone 
 /** Dull lead and slate: the kit's own mirror the blue sky too much on wide roofs. */
 M.lead = "lead #77746d"; M.slate = "slate #66645f";
 /** Plain shapes look darker than detailed ones, so stone and brick are lighter from far away. */
-const far = (c) => { const [r, g, b] = [c >> 16, (c >> 8) & 255, c & 255], k = r - b > 25 ? 1.24 : 1.06; return [r, g, b].reduce((v, q) => v * 256 + min(255, Math.round(q * k)), 0); };
+const far = (c) => { const [r, g, b] = [c >> 16, (c >> 8) & 255, c & 255], k = r - b > 25 ? [1.36, 1.33, 1.24] : [1.06, 1.06, 1.06]; return [r, g, b].reduce((v, q, i) => v * 256 + min(255, Math.round(q * k[i])), 0); };
 export const LEADED = { roof: M.lead }, SLATE = { roof: M.slate };
 
 /** A rectangle around an outline, turned with its longest side: its middle, size and direction. */
