@@ -28,7 +28,7 @@ import { streetNear } from "./street-near.ts";
 import { leavesOf } from "./leaves.ts";
 import { streetsOf } from "./streets.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
-import { backOf, EYES, tilted, type View, zoomed } from "./views.ts";
+import { backOf, EYES, pulled, type Spin, spinFrom, tilted, turned, type View } from "./views.ts";
 
 export type StreetLoading = {
   /** Prepare the whole neighborhood at a snapped destination before moving there. */
@@ -79,7 +79,7 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
   let aboard: { id: string; seat: number } | null = null;
   /** How they are seen. While the camera circles them, `spin` holds where it is, apart from where they look. */
   let view: View = "behind";
-  const spin = { yaw: 0, pitch: 0, far: 4.6 };
+  let spin: Spin = { yaw: 0, pitch: 0, far: 4.6, eyes: false };
   /** Circling is for pictures, so nobody moves. Someone on another's ride still goes where it goes. */
   const still = () => view === "orbit";
   /** The light on everybody, what this person says, and the other people here, once there are any. */
@@ -449,11 +449,11 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
     /** Puts someone with a headset down where they pointed. */
     land(spot: Landing) { if (!ready()) return; at.set(spot.x, spot.y, spot.z); pack = air = soaring = high = false; rising = 0; say(); },
     look(dx: number, dy: number) {
-      if (still()) { spin.yaw -= dx * 0.005; spin.pitch = tilted(view, spin.pitch + dy * 0.004); return; }
+      if (still()) { spin = turned(spin, dx, dy); return; }
       alone = HAND; yaw -= dx * 0.005; pitch = tilted(view, pitch + dy * 0.004);
     },
     /** Brings the circling camera nearer or farther, by a factor. */
-    zoom(by: number) { if (still()) spin.far = zoomed(spin.far, by); },
+    zoom(by: number) { if (still()) spin = pulled(spin, by); },
     view: () => view,
     /** Changes how they are seen. Circling them holds them right where they are, in midair too. A headset has its own. */
     setView(next: View) {
@@ -462,10 +462,11 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
         finish(false);
         held.clear(); sideways = forward = pace = onward = rising = swift = 0; diving = false;
         drive.set(0, turn);
-        Object.assign(spin, { yaw, pitch: tilted("orbit", Math.max(0.12, pitch)), far: Math.max(4.6, away) });
+        spin = spinFrom(view, yaw, pitch, Math.max(4.6, away));
       }
+      // After a picture, they look the way they did before.
+      else pitch = tilted(next, pitch);
       view = next;
-      pitch = tilted(view, pitch);
       say();
     },
     /** Moves the person one step, and puts the camera behind them. */
@@ -589,10 +590,10 @@ export async function explorer({ tunnels = [], pits, city, renderer, solids, dec
       }
 
       const sitting = driving || Boolean(aboard);
-      if (view === "first") {
+      if (view === "first" || (still() && spin.eyes)) {
         aim.set(at.x, at.y + (driving && drive.cycling ? EYES.cycling : driving && now === "duck" ? EYES.duck : sitting ? EYES.sitting : EYES.standing), at.z);
         eye.copy(aim);
-        const [bx, by, bz] = backOf(yaw, pitch);
+        const [bx, by, bz] = still() ? backOf(spin.yaw, spin.pitch) : backOf(yaw, pitch);
         camera.position.copy(eye);
         camera.near = 0.15;
         camera.updateProjectionMatrix();
