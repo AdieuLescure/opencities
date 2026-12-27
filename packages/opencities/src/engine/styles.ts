@@ -29,6 +29,8 @@ export const STYLES: Record<string, Look> = {
   york: { walls: ["#93624f", "#855646", "#a0715b", "#996853", "#e0d8c6", "#b3946f", "#7b5446", "#cfc4a9"], roofs: ["#8a8a89", "#9d9a93", "#6f7376"], ground: "#a19d91", road: "#606165", green: "#5e8046", tiles: ["#9c6248", "#5b6066", "#8f5b46", "#64686c", "#7b5546", "#53595f"], wild: "#6d7d50", glass: 0.35 },
   // Red and brown Georgian brick, yellow brick, gray granite and limestone, painted render and some blue-gray glass, with slate roofs.
   dublin: { walls: ["#8f5745", "#a06a52", "#b39b78", "#a9a69d", "#cfc8b8", "#7e5648", "#c4b69c"], roofs: ["#83868a", "#979692", "#6a6f75"], ground: "#9e9b93", road: "#606165", green: "#5b7d45", tiles: ["#575c63", "#646a70", "#4d535a", "#73675f"], glass: 0.45 },
+  // Dark red brick in long terraces, with cream render, sandstone and Portland stone in the center, under slate.
+  belfast: { walls: ["#8a4a3a", "#9c5743", "#a66a54", "#d9d1c3", "#7f4a3d", "#b8a68b", "#c6bfb0", "#94523f"], roofs: ["#7c7e81", "#94938f", "#63676c"], ground: "#9b988f", road: "#5f6063", green: "#5a7f42", tiles: ["#53585f", "#5f646a", "#494e54", "#6b6562"], wild: "#6d7448", rock: "#77736c", glass: 0.45, photo: 0.4, clear: 30_000 },
   // Red and brown brick under dark Staffordshire tiles.
   potteries: { walls: ["#8b5642", "#9c6149", "#7a4c3d", "#b7a48b", "#a56e55", "#c9bfae"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#9f9b92", road: "#5f6064", green: "#5f7d47", tiles: ["#565b60", "#5d5855", "#6f5548", "#4d5257"], glass: 0.4 },
   // Pale tile, mortar and concrete, with gray roof decks, and dark or blue-gray tiles on small houses.
