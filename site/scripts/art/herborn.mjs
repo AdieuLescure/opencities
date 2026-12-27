@@ -1,4 +1,4 @@
-// Draws Herborn's five landmarks, the church of St. Peter, the station and the churches of Burg and Seelbach, and puts them on the map, each at its own height on the slope.
+// Draws Herborn's five landmarks, the church of St. Peter, the station and the churches of Burg and Seelbach and the lookout tower, and puts them on the map, each at its own height on the slope.
 // Run with: node site/scripts/art/herborn.mjs places/de/herborn
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
@@ -22,6 +22,7 @@ const LIST = [
   { key: "bahnhof", script: "station", name: "Bahnhof Herborn", building: "w195713667", notes: "Outline, walls and the heights of the roofs are measured. The curved gable, the pavilion, the turret's dome and the windows of the front are drawn by eye from a photo, because the survey leaves them out. The ends and the platform side are estimated. The colored panes of the great window are plain glass." },
   { key: "burg", script: "burg", name: "Evangelische Kirche Burg", building: "w350326159", notes: "Outline and heights are measured. The tower's curved eaves, the slate gable, and the windows and doors of the west and south sides are drawn by eye from a photo. The windows of the north side and the round end, and the last ones on the south side, are estimated." },
   { key: "seelbach", script: "seelbach", name: "Evangelische Kirche Seelbach", building: "w804181548", notes: "Outline, walls and heights are measured. The windows, dormers, terrace, cornices, clocks and the shape of the spire are drawn by eye from a photo. The windows of the two sides it doesn't show are estimated." },
+  { key: "lookout", script: "lookout", name: "Aussichtsturm Dillblick", building: "w388023165", notes: "A simple shape, because the tower is from 2015 and its design may be protected. Its place and height are measured. The slats, the stairs and the bracing are left out." },
 ];
 for (const { key, script, ...o } of LIST) {
   const file = join(out, `${script}.glb`), { at, ground: spots } = data[key], [x, y] = p.to({ lat: at[0], lon: at[1] }), up = (e, n) => ground([x + e * 2, y + n * 2]);
