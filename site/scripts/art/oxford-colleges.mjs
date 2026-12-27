@@ -8,6 +8,10 @@ const tudor = { kind: "tudor", doors: 4 }, old = { ...tudor, ...OLD }, hall = { 
 const NOTES = "Heights, roofs, chimneys and dormers are from the Environment Agency's laser scan of early 2023, and the walls stand on OpenStreetMap's outlines. The windows, battlements and other details under about a meter are typical of their time, not measured.";
 const college = (o) => ({ notes: NOTES, ...o });
 
+/** Butterfield's patterned walls at Keble: red brick with bands of white stone and blue-black brick. */
+const BANDS = [[1.2, 0.3, "stone #dccdaa"], [2.3, 0.35, "brick #5e4a4c"], [3.6, 0.3, "stone #dccdaa"], [4.8, 0.5, "brick #5e4a4c"], [6.1, 0.3, "stone #dccdaa"], [7.4, 0.35, "brick #5e4a4c"], [8.6, 0.3, "stone #dccdaa"], [10, 0.5, "brick #5e4a4c"], [11.4, 0.3, "stone #dccdaa"], [12.8, 0.35, "brick #5e4a4c"], [14.2, 0.3, "stone #dccdaa"]];
+const keble = { ...victorian, wall: "brick #98503f", trim: "stone #dccdaa", dark: "brick #5e4a4c", stack: "brick #98503f", stripes: BANDS };
+
 const LIST = {
   brasenose: college({ building: "w227672554", name: "Brasenose College", parts: [
     [old, ["w227672554", "w301653290", "w301653291", "w301653292", "w301653293", "w301653294", "w301653295", "w301661560", "w301661558", "w297710660", "w293724016", "w297710658", "w297710659"]], [old, ["w297710656"]], [hall, ["w297710647"]], [chapel, ["w60929921"]],
@@ -41,8 +45,16 @@ const LIST = {
   christchurch: college({ building: "w24077527", name: "Christ Church", parts: [
     [{ ...tudor, top: "parapet" }, ["w24077527"]], [{ ...tudor, top: "parapet" }, ["w24075773", "w359897757", "w166689681"]], [{ ...tudor, top: "parapet" }, ["w849367648", "w849367647", "w931780661"]], [hall, ["w146575301"]], [tudor, ["w148100589"]], [{ kind: "plain" }, ["w359895135"]], [tudor, ["w931833393"]]] }),
   peckwater: college({ building: "w24449069", name: "Peckwater Quadrangle", parts: [
-    [{ ...georgian, pilasters: "ionic" }, ["w24449069"]], [{ ...georgian }, ["w24448698"]], [georgian, ["w24450437", "w301894833", "w301894834"]]] }),
-  meadow: college({ building: "w24450278", name: "Meadow Building", parts: [[victorian, ["w24450278"]]] }),
+    [{ ...georgian, pilasters: "ionic" }, ["w24449069"]], [{ ...georgian, floors: 3, fronts: [{ near: [-131, -211], reach: 22, floors: 2, bay: 5.4, w: 1.9, tall: 4.4, cols: 4, rows: 6, pilasters: "leaf", doors: 0 }] }, ["w24448698"]], [georgian, ["w24450437", "w301894833", "w301894834"]]] }),
+  keble: college({ building: "w296009662", name: "Keble College", parts: [
+    [{ ...keble, kind: "hall", dormers: false, buttress: 0.8, w: 2.4, from: 0.42, to: 0.92, bay: 5.2, top: "parapet", stripes: BANDS }, ["w296009662", "w295051660", "w295051661"]],
+    [keble, ["w90709838", "w228658820", "w90709864"]], [keble, ["w90709858", "w90709867"]], [keble, ["w90709852", "w296008123"]]] }),
+  stedmund: college({ building: "w297847779", name: "St Edmund Hall", parts: [
+    [{ ...old, doors: 3 }, ["w297847778", "w297847779", "w297847780", "w297847781", "w297847782", "w297847783", "w297847784", "w297847785", "w227484714"]], [{ kind: "georgian", ...SLATE, quoins: true, chimneys: false }, ["w227479101", "w227479102"]], [jacobean, ["w227480040", "w227480041"]]] }),
+  worcester: college({ building: "w849457928", name: "Worcester College", parts: [
+    [{ ...georgian, floors: 3, doors: 0, fronts: [{ near: [-725, 218], reach: 8, floors: 2, arcade: true, doors: 0 }] }, ["w849457928", "w849457927", "w69991341"]], [{ ...georgian, floors: 3, doors: 3 }, ["w301621505", "w301621506", "w301621507", "w301621508", "w301621509", "w301621510", "w169617900"]],
+    [{ ...old, doors: 2, top: "eaves", dormers: true }, ["w93711479", "w301621501", "w301621502"]]] }),
+  meadow: college({ building: "w24450278", name: "Meadow Building", parts: [[{ ...victorian, floors: 5 }, ["w24450278"]]] }),
   balliol: college({ building: "w227664176", name: "Balliol College", parts: [
     [victorian, ["w227664176", "w296615741", "w303916217", "w303916218", "w296615757", "w303916219", "w303916220", "w296615729"]], [chapel, ["w296615723"]], [{ ...hall, ...SLATE }, ["w296615727"]], [tudor, ["w49424069", "w296618260", "w296618261"]], [victorian, ["w362249442", "w303916212", "w296615763", "w296615767", "w303916213", "w296615751", "w303916214", "w303916215", "w303916216", "w296615739", "w296615748"]]] }),
   trinity: college({ building: "w296490471", name: "Trinity College", parts: [
@@ -72,7 +84,7 @@ const DRAW = {
     const c = [134.6, -19.8], t = 8 * RAD, m = STONE.trim; lathe(d, STONE.wall, c, 4, [[3.7, 60], [3.7, 69.2], [4, 69.4], [4, 69.8], [3.4, 69.9]], t); const f = side([133.2, -24.4], [137.4, -23.8]); d.k.slab(M.door, f, [[0.9, 62], [3.4, 62], [3.4, 65.4], [2.9, 66.3], [2.15, 66.7], [1.4, 66.3], [0.9, 65.4]], -0.4, 0.03); d.ring(...c, 2.7, 69.9, 74, 8, 0.28, { m: STONE.wall, cap: "ionic", turn: 0.35, sides: 9 }); d.ring(...c, 2.7, 69.9, 74, 8, 0.28, { m: STONE.wall, cap: "ionic", turn: 0.65, sides: 9 });
     d.k.turned(m, ...c, [[2.4, 74], [3.2, 74.1], [3.2, 74.7], [3.5, 74.9], [3.5, 75.1], [2.7, 75.2]], 24); d.dome(M.lead, ...c, 2.8, 75.1, 2.6, { n: 24, steps: 7, ribs: 8, stop: 0.93 }); d.ball(...c, 77.5, 0.35, M.gold); d.figure(...c, 69.9, 3, m);
     // The lantern over the passage between the hall and the chapel.
-    lathe(d, STONE.wall, [139.3, 29.6], 4, [[2.9, 76], [2.9, 80.4], [3.1, 80.6], [2.6, 80.8]], t); lantern(d, [139.3, 29.6], 2.1, 80.8, 90.4, { turn: t });
+    lathe(d, STONE.wall, [139.3, 29.6], 4, [[2.3, 74], [2.3, 80], [2.6, 80.2], [2.6, 80.5], [2.2, 80.8]], t); lantern(d, [139.3, 29.6], 1.7, 80.8, 90.4, { turn: t });
   },
   allsouls(d) {
     // Hawksmoor's twin towers: each floor steps back until only thin stone posts are left.

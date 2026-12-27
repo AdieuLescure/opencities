@@ -1,6 +1,6 @@
 // Draws Oxford's best-known buildings that are neither a college nor a church: node site/scripts/art/oxford-landmarks.mjs places/gb/oxford, with names at the end to do only those.
 // Outlines are from OpenStreetMap and every height from the laser scan of early 2023. Columns, windows and statues are drawn from what is known of each building, at likely sizes.
-import { M, lathe, ngon, pinnacle, side, tower, turret } from "./college-kit.mjs";
+import { M, lathe, ngon, pinnacle, side, tower, tracery, turret } from "./college-kit.mjs";
 import { church, frame } from "./church-kit.mjs";
 import { around, bays, grow, mix } from "./london-kit.mjs";
 import { LEADED, OLD, SLATE, STONE, outline, run } from "./oxford.mjs";
@@ -163,5 +163,16 @@ const LIST = {
   } }),
   randolph: fine({ building: "w130731852", name: "The Randolph Hotel", parts: [[{ kind: "victorian", ...SLATE, wall: "brick #b99f70", trim: "stone #d9cbaa", floors: 4 }, ["w130731852"]]] }),
   prison: fine({ building: "w30668671", name: "Malmaison Oxford", parts: [[{ kind: "tudor", ...OLD, ...SLATE, floors: 3, chimneys: false }, ["w30668671"]]] }),
+  martyrs: fine({ id: "n16252895", at: [-412.3, 231.2], name: "Martyrs' Memorial", draw(d) {
+    // Three stages of a six-sided spire on steps, with the bishops standing under canopies in the middle one.
+    const { k } = d, c = [-412.3, 231.2], z = 64.3, m = "stone #c3b08a", t = STONE.trim, a = 0.14, ring = (r) => ngon(c, r, 6, a), corner = (r, i, e = 0.5) => { const q = a + ((i + e) / 6) * 2 * PI; return [c[0] + r * cos(q), c[1] + r * sin(q)]; };
+    for (let i = 0; i < 6; i++) lathe(d, t, c, 6, [[4.6 - i * 0.42, z - 0.6 + i * 0.28], [4.6 - i * 0.42, z + 0.2 + i * 0.28], [0, z + 0.2 + i * 0.28]], a);
+    lathe(d, m, c, 6, [[2.05, z + 1.5], [2.05, z + 2.1], [1.85, z + 2.2], [1.85, z + 5.6], [2.1, z + 5.8], [2.1, z + 6.1], [1.1, z + 6.2], [1.1, z + 10.6], [1.5, z + 10.9], [1.5, z + 11.2], [0.72, z + 11.4], [0.66, z + 15.6], [0.85, z + 15.8], [0.55, z + 16.1], [0.06, z + 21.4]], a);
+    for (const f of around(ring(1.85))) { const u = f.long / 2; for (const e of [-0.5, 0.5]) tracery(d, f, { lights: 1, m: t })({ u0: u + e - 0.36, u1: u + e + 0.36, y0: z + 2.7, y1: z + 5.2, arch: true, rise: 0.6 }, 0.03); k.slab(t, f, [[u - 0.95, z + 5.6], [u + 0.95, z + 5.6], [u, z + 7.2]], 0.05, 0.22); }
+    for (const [i, g] of [0, 2, 4].entries()) { void i; d.figure(...corner(1.62, g, 0), z + 6.3, 2.3, t); }
+    for (let i = 0; i < 6; i++) { pinnacle(d, corner(2.25, i), 0.26, z + 1.6, 7.4, t, a); d.bar(t, [...corner(1.75, i), z + 6.2], [...corner(1.75, i), z + 10.4], 0.22); pinnacle(d, corner(1.7, i), 0.17, z + 10.4, 3.6, t, a); pinnacle(d, corner(0.86, i), 0.12, z + 15.2, 2.4, t, a); }
+    for (const f of around(ring(1.72))) k.slab(t, f, [[0.1, z + 9.9], [f.long - 0.1, z + 9.9], [f.long / 2, z + 11.8]], -0.1, 0.1);
+    k.block(t, side([c[0] - 0.4, c[1]], [c[0] + 0.4, c[1]]), 0, 0.8, z + 21.7, z + 21.9, -0.08, 0.08); d.bar(t, [...c, z + 21.2], [...c, z + 22.3], 0.16);
+  } }),
 };
 await run(LIST);

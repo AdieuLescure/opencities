@@ -30,10 +30,10 @@ export function boxOf(id, by = 0) {
 /**
  * Puts one landmark on the map: `node oxford-colleges.mjs places/gb/oxford brasenose`. With `--save folder` it only writes a file to look at.
  * `building` is the map id that opens its page, `parts` lists [style, ids] for whatever the kit can draw by itself, and `draw` adds the rest by hand.
- * `also` lists map ids that `draw` covers, and `ways` the arches that people can walk through: [width, height, one end, the other end].
+ * A landmark that isn't a building has its own `id` and spot, `at`. `also` lists map ids that `draw` covers, and `ways` the arches that people can walk through: [width, height, one end, the other end].
  */
-export async function build({ building, name, notes, parts = [], also = [], draw, ways, step, open, hollow, id, partly }, places, only) {
-  const ids = [...new Set([...parts.flatMap(([, list]) => list), ...also])], all = [building, ...ids].filter((q) => shapes.has(q)).flatMap(outline).flat(), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
+export async function build({ building, name, notes, parts = [], also = [], draw, ways, step, open, hollow, id, partly, at: place }, places, only) {
+  const ids = [...new Set([...parts.flatMap(([, list]) => list), ...also])], all = [building, ...ids].filter((q) => shapes.has(q)).flatMap(outline).flat().concat(place ? [place] : []), xs = all.map((p) => p[0]), ys = all.map((p) => p[1]);
   const mid = [(min(...xs) + max(...xs)) / 2, (min(...ys) + max(...ys)) / 2].map(Math.round), at = [CENTER[0] + mid[1] / METERS, CENTER[1] + mid[0] / EAST], half = Math.ceil(max(max(...xs) - mid[0], max(...ys) - mid[1])) + 25;
   const seen = await surveyed(at, half, flight(2023)), raw = seenFrom(seen, -mid[0], -mid[1]), groups = parts.map(([style, list]) => ({ style, list, plan: joined(list.map(outline)) }));
   // The step between the map and the scan, from the walls that are easy to see.

@@ -138,5 +138,33 @@ const LIST = {
     ]);
     c.tower([14.4, 5.4], { w: 5.6, z1: 21.6, corners: 1.1, top: "none", pins: 5.4, lines: [8, 13.6], stages: [{ y: 14.8, h: 5.2, w: 1.9, lights: 2, kind: "bell" }, { y: 9, h: 3, w: 1.2, lights: 2 }] }); spire(d, c.p([14.4, 5.4]), 2.5, z + 21.5, z + 40, { m: s.wall, trim: s.trim, turn: c.turn(), rows: [{ z: z + 22, h: 3.4, w: 1 }, { z: z + 29, h: 1.6, w: 0.5 }] });
   } }),
+  stpeter: holy({ building: "w62091706", name: "St Edmund Hall Library", also: ["w62091706"], draw(d) {
+    // The old church of St Peter-in-the-East, which is now the library.
+    const w = { w: 1.9, y: 2.4, h: 3.8, lights: 3, rise: 1.3 }, big = { w: 3.4, y: 2.6, h: 5.4, lights: 5 }; church(d, { at: [195.9, 63.5], turn: 14.2, z: 61.2 }, old, [
+      { u: [-19, 19], v: [-7.4, 0.8], h: [0, 9.4], ridge: 11.4, bays: 7, win: w, ends: { e: big, w: big }, buttress: 0.7, top: "parapet" }, { u: [-10.4, 12.7], v: [0.8, 7.4], h: [0, 7.8], ridge: 10.6, bays: 5, win: w, skip: "sw", buttress: 0.7, top: "battlements" },
+      { u: [0.7, 12.7], v: [7.4, 10.7], h: [0, 6.4], ridge: 8.6, bays: 2, win: w, skip: "s", top: "battlements" }, { u: [-8.9, -5.8], v: [-10.7, -7.4], h: [0, 5.6], ridge: 6.8, along: "v", ends: { s: { w: 1.5, y: 0.1, h: 2.8, lights: 1 } }, skip: "n", top: "battlements" },
+    ]).tower([-14.6, 4.4], { w: 6.6, z1: 21.4, corners: 0.9, lines: [8.6, 14.6], stages: [{ y: 15.6, h: 3.4, w: 1.4, lights: 2, kind: "bell" }, { y: 3, h: 3.4, w: 1.4, lights: 2, sides: [2] }] });
+  } }),
+  barnabas: holy({ building: "w304699783", name: "St Barnabas Church", also: ["w304699783"], draw(d) {
+    // A Romanesque church of cement over rubble with bands of brick, and a bell tower like those of Italy.
+    const brick = "brick #a56a50", s = { wall: "stone #cbbfa6", trim: "stone #dcd2bc", dark: "stone #b0a48c", roof: M.slate, stripes: [[2.4, 0.25, brick], [4.4, 0.25, brick], [8, 0.25, brick], [11.6, 0.25, brick]] }, z = 57.5, w = { w: 1.2, y: 8.7, h: 2.4, lights: 1, rise: 0.6 };
+    const c = church(d, { at: [-1154.7, 551.7], turn: 41, z }, s, [
+      { u: [-19, 16.8], v: [-0.8, 9.8], h: [0, 12], ridge: 16.2, bays: 9, win: w, ends: { w: { r: 1.5, y: 12.6, spokes: 8 }, e: { r: 1.5, y: 12.6, spokes: 8 } }, top: "eaves" },
+      { u: [-19, 5.2], v: [-5.4, -0.8], h: [0, 4.6], ridge: 6.8, roof: "lean", high: "n", bays: 6, win: { s: { ...w, y: 2 }, w: { ...w, y: 2, n: 1 } }, skip: "n", top: "eaves" },
+      { apse: [-19, 4.2], r: 3.4, sides: 8, face: 180, h: [0, 6], ridge: 8.4 }, { apse: [16.8, 3.4], r: 4.4, sides: 8, h: [0, 7], ridge: 10 },
+    ]), t = c.tower([10.8, -8.3], { w: 5.6, z1: 30.8, corners: 0.5, top: "parapet", lines: [12, 18, 24], stages: [{ y: 25.4, h: 3.4, w: 1.1, n: 3, lights: 1, kind: "bell", edge: 0.14, rise: 0.55 }, { y: 19.4, h: 2.8, w: 1, n: 2, lights: 1, kind: "bell", edge: 0.14, rise: 0.5 }, { y: 13.4, h: 2.4, w: 0.9, n: 1, lights: 1, rise: 0.45 }] });
+    lathe(d, "tile #8d5b48", c.p([10.8, -8.3]), 4, [[3, z + 31.6], [0.05, z + 35]], c.turn()); void t;
+  } }),
+  philipjames: holy({ building: "w42504649", name: "St Philip and St James Church", also: ["w42504649"], draw(d) {
+    const pink = "stone #b98d76", s = { ...stone, roof: "slate #80604f", stripes: [[3.2, 0.35, pink], [6.2, 0.35, pink], [9.4, 0.35, pink]] }, z = 63.2, w = { w: 1.5, y: 1.9, h: 2.9, lights: 2, rise: 1.2 }, spot = [8.5, -0.9];
+    const c = church(d, { at: [-758.3, 1268.2], turn: 21, z }, s, [
+      { u: [-18.9, 4.9], v: [-5, 3.3], h: [0, 12], ridge: 18, bays: 5, win: { w: 1.3, y: 7.8, h: 2.6, lights: 2, rise: 1 }, ends: { w: { w: 3.4, y: 4.6, h: 8, lights: 4 } }, skip: "e", top: "eaves", buttress: 0.5 },
+      { u: [-18.9, 4.9], v: [3.3, 6.4], h: [0, 5.4], ridge: 7.4, roof: "lean", high: "s", bays: 5, win: { n: w, w: { ...w, n: 1 } }, skip: "s", top: "eaves", buttress: 0.7 }, { u: [-18.9, 4.9], v: [-8.1, -5], h: [0, 5.4], ridge: 7.4, roof: "lean", high: "n", bays: 5, win: { s: w, w: { ...w, n: 1 } }, skip: "n", top: "eaves", buttress: 0.7 },
+      { u: [4.9, 12], v: [-10.8, 7.9], h: [0, 9], ridge: 13, along: "v", ends: { n: { w: 3, y: 3, h: 6, lights: 4 }, s: { w: 3, y: 3, h: 6, lights: 4 } }, top: "eaves", buttress: 0.7 },
+      { u: [7, 12.4], v: [-8.3, 2.9], h: [0, 11.6], ridge: 17.6, skip: "we", plain: "ns", top: "eaves" }, { apse: [12.4, -2.7], r: 5.6, sides: 7, h: [0, 11.6], ridge: 17.6, win: { w: 1.5, y: 5.6, h: 4.6, lights: 2, rise: 1.2 }, buttress: 0.7 },
+    ]);
+    c.tower(spot, { w: 7.8, z1: 27.6, corners: 1, top: "parapet", lines: [18.6], stages: [{ y: 20.2, h: 5.4, w: 1.9, n: 2, lights: 2, kind: "bell", edge: 0.18 }] });
+    spire(d, c.p(spot), 3.6, z + 27.6, z + 43.4, { m: STONE.wall, trim: STONE.trim, turn: c.turn(), rows: [{ z: z + 28.4, h: 2.8, w: 1 }, { z: z + 34, h: 1.8, w: 0.6 }] }); crown(d, c.p(spot), 4.4, 4, z + 27.6, 3.6, STONE.trim, c.turn(45), 0.5);
+  } }),
 };
 await run(LIST);

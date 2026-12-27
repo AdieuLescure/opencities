@@ -180,7 +180,7 @@ function freed(f, others, scan) {
 
 /**
  * Draws one range or group of ranges. `plan` comes from `joined`, `others` holds the plans that touch it, and `style` is one of KINDS with changes.
- * More of `style`: `wall`, `trim`, `dark` and `roof` materials, `doors` (every how many bays a court has one), `fronts` (other styles for the walls near a spot), `skip` (spots whose walls stay plain), `rise` (height of the parapet), `chimneys`, `dormers`, `floors`, `adjust` (a function that may change the strips that were found), `avoid` (spots without chimneys or dormers), `quoins`, `arcade` (arches on the ground floor), `pilasters` ("plain", "ionic" or "leaf") and `extra` (a function that adds to a wall).
+ * More of `style`: `wall`, `trim`, `dark` and `roof` materials, `doors` (every how many bays a court has one), `fronts` (other styles for the walls near a spot), `skip` (spots whose walls stay plain), `rise` (height of the parapet), `chimneys`, `dormers`, `floors`, `adjust` (a function that may change the strips that were found), `avoid` (spots without chimneys or dormers), `quoins`, `arcade` (arches on the ground floor), `pilasters` ("plain", "ionic" or "leaf"), `stripes` (bands of another color: [height, how tall, material]) and `extra` (a function that adds to a wall).
  */
 export function range(d, plan, scan, others, style) {
   const { k } = d, st = { ...KINDS[style.kind ?? "tudor"], wall: M.block, trim: M.trim, dark: M.dark, roof: M.slate, rise: 1, chimneys: KINDS[style.kind ?? "tudor"].chimneys ?? true, dormers: KINDS[style.kind ?? "tudor"].dormers ?? true, ...style }, list = strips(plan, scan, st.strips);
@@ -268,6 +268,8 @@ function facade(d, f, a, b, foot, base, cap, w, { court, blank, roofline = cap }
     w.extra?.(d, f, a, b, foot, cap, at);
   }
   k.wall(w.wall, f, a, b, base, cap, 0, holes); for (const p of put) p();
+  // Bands of brick or stone in another color: [height above the ground, how tall, material].
+  for (const [y, h, m] of w.stripes ?? []) if (foot + y + h < cap - 0.3) d.courses(m, f, a, b, foot + y, foot + y + h, { pitch: 9, out: 0.03, joint: 0, holes });
   // Larger stones at the corners of a wall.
   if (w.quoins) for (const [u, g] of [[0, 1], [f.long, -1]]) if (abs((g > 0 ? a : b) - u) < 0.1 && long > 2) for (let y = foot + 0.6, i = 0; y < cap - 0.5; y += 0.42, i++) { const l = i % 2 ? 0.55 : 0.34; k.block(w.trim, f, min(u, u + g * l), max(u, u + g * l), y, y + 0.36, 0, 0.05); }
   if (tall > 3) d.band(f, a, b, foot - 1.5, foot + 0.55, 0.12, w.dark, [0, 0]);
