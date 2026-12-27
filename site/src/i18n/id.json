@@ -31,6 +31,7 @@
   "search.add": "Tambahkan {name} ke peta",
   "search.build": "Bangun",
   "wish.ask": "{city} belum ada di sini. Mau email saat sudah ada?",
+  "wish.add": "Tambahkan ke daftar keinginan",
   "wish.email": "Alamat email Anda",
   "wish.tell": "Beri tahu saya",
   "wish.promise": "Satu email saat {city} tersedia. Setelah itu kami menghapus Anda dari daftar.",

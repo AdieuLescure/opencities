@@ -31,6 +31,7 @@
   "search.add": "{name} を地図に追加",
   "search.build": "つくる",
   "wish.ask": "{city}はまだありません。公開されたらメールでお知らせしますか？",
+  "wish.add": "ほしい街リストに追加",
   "wish.email": "メールアドレス",
   "wish.tell": "知らせてほしい",
   "wish.promise": "{city}が公開されたらメールを1通お送りします。その後、リストから削除します。",

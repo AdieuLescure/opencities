@@ -31,6 +31,7 @@
   "search.add": "Haritaya ekle: {name}",
   "search.build": "İnşa et",
   "wish.ask": "{city} henüz burada değil. Geldiğinde e-posta ister misin?",
+  "wish.add": "İstek listesine ekle",
   "wish.email": "E-posta adresin",
   "wish.tell": "Bana haber ver",
   "wish.promise": "{city} yayına girince tek bir e-posta. Sonra seni listeden çıkarırız.",
