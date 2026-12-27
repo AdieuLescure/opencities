@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { buildRails, carShape, lineOf } from "../src/engine/rails.ts";
 import { timeline } from "../src/engine/timetable.ts";
 import { checkRails } from "../src/check.mjs";
+import { clearBlocks, layViaducts } from "../src/builder/viaducts.mjs";
 
 const near = (a, b, by = 0.01) => assert.ok(Math.abs(a - b) < by, `${a} isn't ${b}`);
 // A straight track 1 km to the east, with a tunnel in its middle and a stop at 300 m.
@@ -50,4 +51,17 @@ test("no two trains in Warsaw are ever in the same place", async () => {
   const rails = await build(JSON.parse(readFileSync(new URL("../../../places/pl/warsaw/rails.json", import.meta.url), "utf8")));
   for (let t = 0; t < 420; t += 3) { rails.clock(t); const all = rails.trains; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const [a, b] = [all[i], all[j]], d = Math.hypot(a.x - b.x, a.z - b.z); assert.ok(d > 2.5 || Math.abs(a.y - b.y) > 3, `${a.name} and ${b.name} meet at ${t} s, ${a.x}, ${a.z}`); } }
   rails.dispose();
+});
+
+test("a viaduct carries its tracks on columns, follows the ground, and stays the same when it is laid again", async () => {
+  const flat = () => ({ roads: [], buildings: [["w1"], ["w2"]], parts: [] }), lat = (m) => 48.86 + m / 111320, lon = (m) => 2.32 + m / (111320 * Math.cos((48.86 * Math.PI) / 180));
+  const list = [{ name: "a", along: [[lat(0), lon(0), 0.1], [lat(0), lon(60), 7], [lat(0), lon(600), 7]], halls: [[lat(0), lon(200), lat(0), lon(275)]] }], rails = { ...small(), tracks: [[0, 0, 15, 0, 6000, 0, 0], [0, 3000, -500, 0, 0, 1000, 0]], platforms: [], roofs: [], masts: [], routes: [{ name: "a", line: [0, 15, 0, 6000, 0, 0], long: 600, speed: 20, stops: [[240, 30]], hidden: [] }] };
+  const laid = layViaducts(rails, list, flat(), [48.86, 2.32]);
+  assert.deepEqual(checkRails(laid), []); assert.deepEqual(layViaducts(laid, list, flat(), [48.86, 2.32]), laid);
+  assert.deepEqual(laid.tracks.map((t) => t[0]), [6, 0], "a track that only crosses under it stays on the ground");
+  near(lineOf(laid.routes[0].line).at(-1).y, 7, 0.3);
+  const [v] = laid.viaducts, kinds = v.posts.filter((_, i) => i % 3 === 2); assert.ok(kinds.includes(0) && kinds.includes(3)); assert.equal(v.halls.length, 1);
+  const drawn = await build(laid); drawn.dispose();
+  assert.match(checkRails({ ...laid, viaducts: [] })[0], /needs a viaduct/);
+  assert.deepEqual(clearBlocks(flat(), ["w1"]).buildings, [["w2"]]);
 });
