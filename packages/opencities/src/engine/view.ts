@@ -317,6 +317,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   /** Gets the graphics chip ready for things before they are drawn. */
   const prepare = (what: THREE.Object3D) => { next?.teach(what); return prepareFor(renderer, what, camera, city.scene, gone); };
   // It begins here, while the map still loads.
+  // Asked while the chip has nothing to do yet, so nobody waits for the answer.
+  city.pictures.check(renderer);
   void prepare(city.early);
   void prepare(city.scene);
   /** The ground of this city, or of the one next to it. */
@@ -1183,7 +1185,6 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     // A slow phone gets its picture after this long anyway, even if it then stands still for a moment.
     await Promise.race([prepare(city.scene), new Promise((r) => setTimeout(r, PREPARE))]);
     life.signal.throwIfAborted();
-    void prepare(city.later);
   } catch (error) {
     dispose();
     throw error;

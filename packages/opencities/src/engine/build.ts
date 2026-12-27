@@ -346,12 +346,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
   const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
   type Defines = { PAINT?: number; MODEL?: number };
-  const paintOf = (defines: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({ defines: { ...defines, ...extra.defines }, vertexShader: buildingVertex, fragmentShader: buildingFragment, uniforms: { ...lit, ...extra.uniforms, uShow: show }, side: THREE.DoubleSide, transparent: show.value < 1 });
+  // Buildings that stand and buildings that fade in share one program. three.js would make a second one for NormalBlending, and here NoBlending looks the same.
+  const paintOf = (defines: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({ defines: { ...defines, ...extra.defines }, vertexShader: buildingVertex, fragmentShader: buildingFragment, uniforms: { ...lit, ...extra.uniforms, uShow: show }, side: THREE.DoubleSide, transparent: show.value < 1, blending: show.value < 1 ? THREE.NormalBlending : THREE.NoBlending });
   const skins = new Map<string, THREE.ShaderMaterial>(), paintFor = (defines: Defines) => { const key = Object.keys(defines).join(), p = skins.get(key) ?? paintOf(defines); skins.set(key, p); return p; };
   // What buildings are drawn with, on a shape that shows nothing. The graphics chip can prepare it before the first building stands.
   const nothing = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), kinds: Defines[] = [{}, { PAINT: 1 }, { PAINT: 1, MODEL: 1 }];
-  const early = new THREE.Group(), later = new THREE.Group();
-  for (const defines of kinds) { early.add(new THREE.Mesh(nothing, paintFor(defines))); later.add(new THREE.Mesh(nothing, paintOf(defines, { value: 0 }))); }
+  const early = new THREE.Group();
+  for (const defines of kinds) early.add(new THREE.Mesh(nothing, paintFor(defines)));
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
   // Trees have a normal at each corner, which makes a program of its own.
   const leaf = nothing.clone().setAttribute("normal", new THREE.BufferAttribute(new Float32Array(3), 3));
@@ -644,8 +645,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     far: uFar,
     light: light.uniforms,
     pictures, sky,
-    /** How buildings are drawn, to prepare before they stand: first the ones that stand there when the map opens, then the ones that fade in. */
-    early, later,
+    /** How buildings and trees are drawn, to prepare before the first ones stand. */
+    early,
     /** Brings in the photos and trees, where a city has them. */
     async load(renderer: THREE.WebGLRenderer, done: () => void, rest: () => Promise<void>, ready = getReady) {
       nudge = done; getReady = ready;
@@ -874,7 +875,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       hidden.clear();
       for (const paint of skins.values()) paint.dispose();
       nothing.dispose(); leaf.dispose();
-      for (const o of [...early.children, ...later.children]) ((o as THREE.Mesh).material as THREE.Material).dispose();
+      for (const o of early.children) ((o as THREE.Mesh).material as THREE.Material).dispose();
       detail.dispose();
       hills?.dispose();
       past?.dispose();
