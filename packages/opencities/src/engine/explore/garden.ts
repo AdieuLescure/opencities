@@ -128,6 +128,8 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
     place[i * 3] = px; place[i * 3 + 1] = py; place[i * 3 + 2] = pz;
     out[i * 4] = nx * 127; out[i * 4 + 1] = ny * 127; out[i * 4 + 2] = nz * 127;
     for (let k = 0; k < 3; k++) paint[i * 4 + k] = c[k] * 255;
+    // Whether there are leaves left to stand in front of it.
+    paint[i * 4 + 3] = sheet.cards < limits.cards ? 255 : 0;
   };
   const green = (i: number): Rgb => { const t = GREENS[i % GREENS.length], k = 0.82 + 0.36 * roll(); return [t[0] * k * (0.92 + 0.2 * roll()), t[1] * k, t[2] * k]; };
   /** Something to bump into. It never reaches into a street. */
@@ -267,7 +269,7 @@ export function* planting(plants: Plant[], x: number, z: number, sheet: Sheet, l
   }
 }
 
-/** Measures how far a spot is from the nearest street or wall. */
+/** Measures how far a spot is from the nearest street or wall. It remembers what stands around the last spot, so make a new one after buildings change. */
 export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "ground" | "floor" | "push" | "near">): Room {
   // Streets and buildings are found once for each square of 8 meters, from far enough for the widest street to reach it.
   let square = "", streets: Piece[] = [], solids: Solid[] = [];
@@ -335,12 +337,12 @@ const cardFragment = /* glsl */ `
   }`;
 const bodyVertex = /* glsl */ `
   attribute vec4 aOut; attribute vec4 aPaint;
-  varying vec3 vPaint; varying vec3 vOut; varying vec3 vAt; varying float vDist;
-  void main() { vPaint = aPaint.rgb / 255.0; vOut = aOut.xyz; vAt = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
+  varying vec3 vPaint; varying vec3 vOut; varying vec3 vAt; varying float vDist; varying float vBare;
+  void main() { vPaint = aPaint.rgb / 255.0; vBare = 1.0 - aPaint.w / 255.0; vOut = aOut.xyz; vAt = position; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }`;
 /** Behind the leaves are more leaves, painted on the side and darker. Far off, where nothing stands in front of them, they are as light as the others. */
 const bodyFragment = /* glsl */ `
   uniform sampler2D uLeaves; uniform float uLeafy, uPictured; ${lit}
-  varying vec3 vPaint; varying vec3 vOut; varying vec3 vAt; varying float vDist;
+  varying vec3 vPaint; varying vec3 vOut; varying vec3 vAt; varying float vDist; varying float vBare;
   vec4 spray(vec2 p) {
     // Every second row starts half a spray further on. The change from one spray to the next must not count as a change in size.
     vec2 q = vec2(p.x + 0.5 * floor(p.y), p.y);
@@ -348,7 +350,7 @@ const bodyFragment = /* glsl */ `
   }
   void main() {
     vec3 n = normalize(vOut);
-    float away = smoothstep(uLeafy * 0.4, uLeafy, vDist);
+    float away = max(vBare * 0.7, smoothstep(uLeafy * 0.4, uLeafy, vDist));
     vec2 p = n.y > 0.5 ? vAt.xz : vec2(dot(vAt.xz, vec2(-n.z, n.x)), vAt.y);
     vec3 c = vPaint * 0.42;
     vec4 low = spray(p * 5.3 + 0.37), high = spray(vec2(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) * 4.1);
@@ -381,7 +383,6 @@ export function gardenOf(scene: THREE.Scene, roads: Roads, world: World, uniform
   const body = new THREE.ShaderMaterial({ vertexShader: bodyVertex, fragmentShader: bodyFragment, side: THREE.DoubleSide, uniforms: { ...uniforms, uLeafy: leafy, uLeaves: picture, uPictured: pictured } });
   // Only the first shadow on a spot is drawn, so two never add up to a darker one.
   const shade = new THREE.ShaderMaterial({ vertexShader: castVertex, fragmentShader: castFragment, side: THREE.DoubleSide, transparent: true, depthWrite: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp, uniforms });
-  const room = roomOf(roads, world);
   let gone = false, cx = Infinity, cz = Infinity, walls: unknown, steps: ReturnType<typeof planting> | null = null, shown = 0;
   const make = () => {
     const sheet = sheetOf(limits), card = new THREE.InstancedBufferGeometry(), hull = new THREE.BufferGeometry(), dark = new THREE.BufferGeometry();
@@ -408,7 +409,8 @@ export function gardenOf(scene: THREE.Scene, roads: Roads, world: World, uniform
         if (!steps) {
           cx = x; cz = z; walls = contact;
           if (!pages) { if (!plants.some((p) => awayFrom(p, x, z) < limits.reach)) return; pages = [make(), make()]; }
-          steps = planting(plants, x, z, pages[1 - shown].sheet, limits, world.ground, room);
+          // Buildings come and go while someone walks, so the room is measured again each time.
+          steps = planting(plants, x, z, pages[1 - shown].sheet, limits, world.ground, roomOf(roads, world));
         }
       }
       if (!steps || !pages) return;

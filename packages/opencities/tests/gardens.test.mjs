@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
+import * as THREE from "three";
 import test from "node:test";
 import { addGardens, filled, gardensFrom, metersIn } from "../src/builder/gardens.mjs";
 import { checkGardens } from "../src/check.mjs";
 import { DESKTOP, fill, PHONE, planting, plantsOf, sheetOf, sidesOf } from "../src/engine/explore/garden.ts";
-import { roomOf } from "../src/engine/explore/garden.ts";
+import { gardenOf, roomOf } from "../src/engine/explore/garden.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { thingsOf } from "../src/engine/explore/things.ts";
 import { LIMITS, pack, unpack } from "../src/engine/garden-kinds.mjs";
@@ -195,4 +196,17 @@ test("planting that finds no room at all still stops after each small step", () 
   const plants = plantsOf({ plants: gardensFrom([way(2, { landuse: "flowerbed" }, square(200)), hedge(1, square(200), { area: "yes" }), hedge(3, [[0, 0], [200, 0]])], place) }, spot);
   for (const _ of planting(plants, 0, 0, sheetOf(PHONE), PHONE, flat, () => { asked++; return 0; })) { most = Math.max(most, asked); asked = 0; }
   assert.ok(most <= 40, `${most}`);
+});
+test("a hedge makes way when a building arrives later", (t) => {
+  t.mock.method(console, "warn", () => {});
+  let rings = [], solid = [];
+  const world = { ...worldWith(), near: () => worldWith(...rings).near() }, scene = new THREE.Scene(), file = { plants: gardensFrom([hedge(1, [[-9, 0], [9, 0]])], place) };
+  const garden = gardenOf(scene, roadsOf([]), world, {}, file, spot, true, (list) => { solid = list; }), plant = (contact) => { for (let i = 0; i < 200; i++) garden.follow(0, 0, contact); };
+  plant(1);
+  assert.ok(solid.some((p) => p.x > 3));
+  rings = [[[2, -5], [12, -5], [12, 5], [2, 5]]];
+  plant(2);
+  assert.ok(solid.length > 5 && solid.every((p) => p.x + p.r <= 2));
+  garden.dispose();
+  assert.equal(scene.children.length + solid.length, 0);
 });
