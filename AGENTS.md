@@ -261,6 +261,7 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 A place with a `rails.json` has tracks with their beds, slopes, bridges, wires and platforms, and trains that run on them. The viewer loads the file and `engine/rails.ts` only after the first view is up, so they don't slow the opening down. A place without the file loads neither.
 
 - **`npm run trains` makes the file** from OpenStreetMap: tracks, platforms, lines with their colors, directions and stops. `npm run new` runs it too. To correct a line or a track, fix it on OpenStreetMap and run the command again. "Trains" in `BUILDING.md` says how it works.
+- **People can walk on it.** Platforms, banks and railway bridges hold whoever roams, in every place with a `rails.json`, also one that a script made (`engine/footing.ts`).
 - **What it estimates:** how high bridges and viaducts are, what the trains look like, and how often they run, unless the map gives a line's `interval`. So never call it a timetable that people can travel by.
 - **Trams aren't drawn,** because their tracks lie in the street with the cars.
 - **A place can have a script of its own instead,** and then the command leaves its file alone. `places/pl/warsaw` is the example. `site/scripts/art/warsaw-rails.mjs` makes its file from OpenStreetMap's tracks and the survey office's ground heights. What it can't read from a map is in `warsaw-rails.json` beside it: where the stations are, what the trains look like, and which stations each route calls at.
