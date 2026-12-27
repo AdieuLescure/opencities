@@ -45,6 +45,9 @@ export function surfacePassages(center, ways) {
   }
 }
 
+/** The sizes of a sharper photo of the middle of this city, for computers and phones, in pixels. */
+export const closerPhotoIn = (center) => cityAt(center)?.closerPhoto ?? null;
+
 /** Stadiums with a roof that the map doesn't mention, by map id. */
 export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 
