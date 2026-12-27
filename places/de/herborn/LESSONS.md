@@ -7,6 +7,11 @@
   - **A ZIP can be huge, but it can be read in pieces.** Its list of files is at its end, so only the squares inside the map are downloaded.
   - **The photo box of North Rhine-Westphalia reaches into Hesse,** so Hesse's comes first in the list.
 
+## Roads
+
+- **On hills, the aerial photo can hide every street.** With all of the photo showing, pale asphalt in low sun looked like sand, and cars seemed to drive across fields. `photo: 0.35` in the style lets the drawn streets through.
+- **Measure bridges in a valley.** The bare ground leaves bridges out, so roads worked out from it sagged into the valley: the A 45 viaducts were up to 13 m too low. The surface model (DOM1) keeps bridges, and `bridges` in the city's file gives their roads those heights. Uneven spots, such as treetops, don't count, and neither does the valley floor where half of a viaduct was being replaced on the day of the flight.
+
 ## Trees
 
 - **Herborn lies between woods.** The laser scan finds over 260,000 treetops within the map, more than one JavaScript call can take as arguments, so long lists are added one by one.

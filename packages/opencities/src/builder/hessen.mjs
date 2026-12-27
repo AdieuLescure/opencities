@@ -182,6 +182,17 @@ export async function hessenGround(box, say = () => {}) {
   return (lat, lon) => at(...toGrid(lat, lon)) ?? undefined;
 }
 
+/** How high the roads on bridges are, in meters above the sea, from the survey's surface model. It keeps bridges, which the bare ground leaves out. A lamp or a tree over the road is left out. */
+export async function hessenBridges(box, say = () => {}) {
+  say("Reading the heights of bridges from Hesse's surface model...");
+  return middleOf(await openLayer("surface", box, 1, LAYERS));
+}
+/** The middle height of nine spots around a point, or null where they are too uneven for a road, as the top of a tree is. */
+export const middleOf = (at) => (lat, lon) => {
+  const [x, y] = toGrid(lat, lon), all = [-1, 0, 1].flatMap((a) => [-1, 0, 1].map((b) => at(x + a, y + b))).filter((v) => v !== null).sort((a, b) => a - b);
+  return all.length < 9 || all[6] - all[2] > 0.5 ? null : all[4];
+};
+
 /** Every tree of a box that the survey's surface model shows above the ground, with its real height. */
 export const hessenTrees = (box) => bavariaTrees(box, LAYERS, hessenHouses);
 

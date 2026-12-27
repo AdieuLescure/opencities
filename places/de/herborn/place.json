@@ -190,7 +190,7 @@
       "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), surface model DOM1, edited by OpenCities",
       "license": "Datenlizenz Deutschland Zero 2.0",
       "url": "https://hvbg.hessen.de/geoinformation/open-data",
-      "used": "Positions and heights of trees"
+      "used": "Positions and heights of trees, and heights of bridges"
     },
     {
       "name": "Hessische Verwaltung für Bodenmanagement und Geoinformation (HVBG), aerial photo DOP20, edited by OpenCities",

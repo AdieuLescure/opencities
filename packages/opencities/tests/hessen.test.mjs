@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { photoKey } from "../src/builder/ground.mjs";
-import { listed, readBuilding, roofColor } from "../src/builder/hessen.mjs";
+import { listed, middleOf, readBuilding, roofColor } from "../src/builder/hessen.mjs";
 
 const solid = (m, x, tag, type = 1000) => `<bldg:${tag} gml:id="a"><bldg:roofType>${type}</bldg:roofType><bldg:measuredHeight uom="urn:adv:uom:m">${m}</bldg:measuredHeight><bldg:boundedBy><bldg:GroundSurface gml:id="g"><gml:exterior><gml:LinearRing gml:id="r"><gml:posList srsDimension="3">${x} 5614000 200 ${x + 10} 5614000 200 ${x + 10} 5614010 200 ${x} 5614010 200 ${x} 5614000 200</gml:posList></gml:LinearRing></gml:exterior></bldg:GroundSurface></bldg:boundedBy></bldg:${tag}>`;
 
@@ -36,4 +36,12 @@ test("a roof takes its color from its sunny side, not from the shade or a tree",
 test("Herborn has Hesse's photo, not the one of the state next to it", () => {
   assert.equal(photoKey("de", [50.683, 8.303]), "hessen");
   assert.equal(photoKey("de", [51.82, 8.14]), "nrw");
+});
+
+test("a bridge's height leaves out a lamp, and the uneven top of a tree is no road", () => {
+  let n = 0;
+  const from = (list) => { n = 0; return middleOf(() => list[n++])(50.68, 8.3); };
+  assert.equal(from([95, 95.1, 95, 101, 95.1, 95, 95.2, 95.1, 95]), 95.1);
+  assert.equal(from([95, 88, 97, 101, 93, 79, 99, 94, 90]), null);
+  assert.equal(from([95, 95, 95, 95, null, 95, 95, 95, 95]), null);
 });
