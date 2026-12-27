@@ -310,7 +310,7 @@
    "roof": "gable",
    "roofHeight": 2.91,
    "wall": "#d5d0c4",
-   "roofColor": "#54585a",
+   "roofColor": "#6b6f70",
    "windows": "none"
   },
   {
@@ -322,8 +322,8 @@
    ],
    "base": 6.91,
    "top": 7.66,
-   "wall": "#3f4345",
-   "roofColor": "#3f4345",
+   "wall": "#54585a",
+   "roofColor": "#54585a",
    "windows": "none"
   }
  ]

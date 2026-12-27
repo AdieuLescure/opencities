@@ -190,7 +190,7 @@
    "roof": "gable",
    "roofHeight": 2.07,
    "wall": "#d5d0c4",
-   "roofColor": "#54585a",
+   "roofColor": "#6b6f70",
    "windows": "none"
   },
   {
@@ -202,8 +202,8 @@
    ],
    "base": 5.27,
    "top": 6.02,
-   "wall": "#3f4345",
-   "roofColor": "#3f4345",
+   "wall": "#54585a",
+   "roofColor": "#54585a",
    "windows": "none"
   },
   {
@@ -338,7 +338,7 @@
    "roof": "gable",
    "roofHeight": 1.97,
    "wall": "#d5d0c4",
-   "roofColor": "#54585a",
+   "roofColor": "#6b6f70",
    "windows": "none"
   },
   {
@@ -350,8 +350,8 @@
    ],
    "base": 5.17,
    "top": 5.92,
-   "wall": "#3f4345",
-   "roofColor": "#3f4345",
+   "wall": "#54585a",
+   "roofColor": "#54585a",
    "windows": "none"
   },
   {
@@ -462,7 +462,7 @@
    "roof": "gable",
    "roofHeight": 0.53,
    "wall": "#d5d0c4",
-   "roofColor": "#54585a",
+   "roofColor": "#6b6f70",
    "windows": "none"
   },
   {
@@ -474,8 +474,8 @@
    ],
    "base": 3.73,
    "top": 4.48,
-   "wall": "#3f4345",
-   "roofColor": "#3f4345",
+   "wall": "#54585a",
+   "roofColor": "#54585a",
    "windows": "none"
   },
   {
@@ -586,7 +586,7 @@
    "roof": "gable",
    "roofHeight": 0.8,
    "wall": "#d5d0c4",
-   "roofColor": "#54585a",
+   "roofColor": "#6b6f70",
    "windows": "none"
   },
   {
@@ -598,8 +598,8 @@
    ],
    "base": 4,
    "top": 4.75,
-   "wall": "#3f4345",
-   "roofColor": "#3f4345",
+   "wall": "#54585a",
+   "roofColor": "#54585a",
    "windows": "none"
   }
  ]

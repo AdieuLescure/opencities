@@ -60,7 +60,7 @@ function cut(own) {
   return out.filter(([a, b, c, d]) => Math.min(c - a, d - b) > 1.5);
 }
 
-const TILE = "#54585a", RIDGE = "#3f4345", STONE = "#a7a39a";
+const TILE = "#6b6f70", RIDGE = "#54585a", STONE = "#a7a39a";
 /** One hall under a tiled roof. `hip` gives it the hipped and gabled roof (xieshan) of a main hall, otherwise it has plain gables. Columns stand under the eaves of its long sides. */
 function hall(p, [u0, v0, u1, v1], { eave, foot = 0.5, wall, post, gable = wall, hip = false, pitch = 0.62, porch = 1.4, windows = "none", columns = true }) {
   const out = [], put = (corners, rest) => out.push({ outline: corners.map(p.back), ...rest }), box = (a, b, c, d) => [[a, b], [c, b], [c, d], [a, d]];
@@ -169,13 +169,13 @@ for (const w of alley.ways.values()) if (/^w12759122(09|[1-5]\d|6[0-2])$/.test(w
 const tv = await read("tower", "104.0890,30.6590,104.0990,30.6670");
 {
   const about = tv.ways.get(1346091164), home = plan(about.ring), num = (v) => (v === undefined ? undefined : Number.parseFloat(v)), near = (r) => { const [a, b] = r.reduce(([x, y], q) => [x + q[0] / r.length, y + q[1] / r.length], [0, 0]); return within([b, a], about.ring.map(([x, y]) => [y, x])); };
-  const COLORS = { white: "#e9e8e3", red: "#9c4437", ivory: "#e6e1d0" }, SHAPES = { skillion: "slope" }, sections = [];
+  const COLORS = { white: "#e9e8e3", red: "#a8493a", ivory: "#e6e1d0" }, SHAPES = { skillion: "slope" }, sections = [];
   const holes = tv.relations.filter((r) => r.tags?.["building:part"]), parts = [...[...tv.ways.values()].filter((w) => w.tags["building:part"]).map((w) => [w.tags, w.ring]), ...holes.map((r) => [r.tags, tv.ways.get(r.members.find((m) => m.role === "outer")?.ref)?.ring])];
   for (const [t, ring] of parts) {
     const top = num(t.height), base = num(t.min_height) ?? 0;
     if (!ring || !top || !near(ring)) continue;
     const color = COLORS[t["building:colour"]] ?? (/桅杆/.test(t.note ?? "") ? "#d9d8d4" : "#cfccc4"), glass = t["building:material"] === "mirror", roof = SHAPES[t["roof:shape"]];
-    sections.push({ outline: ring, ...(base && { base }), top, ...(roof && { roof, roofHeight: Math.min(num(t["roof:height"]) ?? top - base, top - base), ...(t["roof:direction"] && { slopeToward: num(t["roof:direction"]) }) }), wall: color, roofColor: "#b9b6ae", windows: glass ? "glass" : "none" });
+    sections.push({ outline: ring, ...(base && { base }), top, ...(roof && { roof, roofHeight: Math.min(num(t["roof:height"]) ?? top - base, top - base), ...(t["roof:direction"] && { slopeToward: num(t["roof:direction"]) }) }), wall: color, roofColor: COLORS[t["roof:colour"]] ?? (color === COLORS.white ? color : "#b9b6ae"), windows: glass ? "glass" : "none" });
   }
   console.log(`Tower: ${sections.length} sections, up to ${Math.max(...sections.map((s) => s.top))} m.`, home.rects.length);
   save("w1346091164", "West Pearl Tower", {
