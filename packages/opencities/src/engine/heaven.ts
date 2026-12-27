@@ -1,12 +1,9 @@
 /*! Jetpack City sky, Copyright (c) 2026 dannomayernotabot; Cloud Lab lighting, Copyright (c) 2026 Lovis Odin;
- * Holo sky blending and stars, Copyright (c) 2026 andyszy. MIT, see DATA-LICENSE.md.
- * stars.json: HYG v4.0, David Nash (Astronexus), filtered by Holo, CC BY-SA 4.0.
- * https://github.com/astronexus/HYG-Database https://creativecommons.org/licenses/by-sa/4.0/ */
+ * Holo sky blending and Milky Way, Copyright (c) 2026 andyszy. MIT, see DATA-LICENSE.md. */
 import * as THREE from "three";
 import { aside } from "./aside.ts";
 import { HOURS, type Time } from "./light.ts";
 import type { skyUniforms } from "./sky.ts";
-import stars from "./stars.json" with { type: "json" };
 
 const NOISE3 = /* glsl */ `
 float h31(vec3 p) { p = fract(p * .1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
@@ -111,43 +108,6 @@ export function equator(latitude: number, out: THREE.Matrix3) {
   return out.set(0, a, b, 1, 0, 0, 0, b, -a);
 }
 
-// Holo's two overlapping stereographic charts, side by side in one texture.
-function chart() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 2048;
-  canvas.height = 1024;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Cannot draw the star atlas.");
-  ctx.fillStyle = "black";
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  for (const [, hours, degrees, magnitude, color] of stars) {
-    const ra = THREE.MathUtils.degToRad(hours * 15), dec = THREE.MathUtils.degToRad(degrees);
-    for (const sign of [1, -1]) {
-      if (Math.sin(dec) * sign < -.025) continue;
-      const scale = 480 / (1 + sign * Math.sin(dec));
-      const x = (sign > 0 ? 512 : 1536) + Math.cos(ra) * Math.cos(dec) * scale;
-      const y = 512 + sign * Math.sin(ra) * Math.cos(dec) * scale;
-      const r = (1.8 - .24 * magnitude) * scale / 650;
-      const tint = color > 1 ? "#ffb77c" : color < .2 ? "#a6cfff" : "#fff4d9";
-      const glow = ctx.createRadialGradient(x, y, 0, x, y, 4.5 * r);
-      glow.addColorStop(0, tint + "af");
-      glow.addColorStop(.3, tint + "17");
-      glow.addColorStop(1, tint + "00");
-      ctx.globalAlpha = Math.min(1, .25 * 1.8 ** (4.2 - magnitude));
-      ctx.fillStyle = glow;
-      ctx.fillRect(x - 5 * r, y - 5 * r, 10 * r, 10 * r);
-      ctx.fillStyle = magnitude < 2 ? "#fffdf4" : tint;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, 2 * Math.PI);
-      ctx.fill();
-    }
-  }
-  const map = new THREE.CanvasTexture(canvas);
-  map.generateMipmaps = false;
-  map.minFilter = THREE.LinearFilter;
-  return map;
-}
-
 export function heaven(renderer: THREE.WebGLRenderer, sky: ReturnType<typeof skyUniforms>, still: boolean, wake: () => void) {
   const width = matchMedia("(pointer: coarse)").matches ? 1024 : 2048;
   const target = () => new THREE.WebGLRenderTarget(512, 128, {
@@ -203,7 +163,6 @@ export function heaven(renderer: THREE.WebGLRenderer, sky: ReturnType<typeof sky
     u.uAir.value.set(night ? .16 : 13, night ? 1.2 : 1, .03, night ? .018 : 0);
     u.uCloud.value.set(night ? .26 : .38, night ? 900 : 1100, .016, night ? .25 : .45);
     u.uMore.value.set(night ? .08 : t === "afternoon" ? 1.25 : .8, 1100, .2, night ? .35 : elevation < 12 ? .76 : .16);
-    if (night && !sky.uStars.value) sky.uStars.value = chart();
     u.uTime.value = clock;
     u.uFine.value = still ? 1 : 0;
     const size = still ? width : 512;
@@ -255,7 +214,6 @@ export function heaven(renderer: THREE.WebGLRenderer, sky: ReturnType<typeof sky
       closed = true;
       front.dispose();
       back.dispose();
-      sky.uStars.value?.dispose();
       quad.geometry.dispose();
       quad.material.dispose();
     },
