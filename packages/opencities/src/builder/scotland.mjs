@@ -108,17 +108,23 @@ async function heights(layer, center, half) {
 /** The last grids, because the ground, the roofs and the trees are all read from the same ones. */
 const kept = new Map();
 const once = (layer, center, half) => { const key = `${layer} ${center} ${half}`; if (!kept.has(key)) kept.set(key, heights(layer, center, half)); return kept.get(key); };
-const around = ([s, w, n, e]) => ({ center: [(s + n) / 2, (w + e) / 2], half: Math.ceil(((n - s) * METERS) / 2) + 40 });
+export const around = ([s, w, n, e]) => ({ center: [(s + n) / 2, (w + e) / 2], half: Math.ceil(((n - s) * METERS) / 2) + 40 });
 
-/** The bare ground, for `ground` in a city's file: the middle of nine spots 4 m apart, or undefined where the survey has nothing. */
-export async function scotlandGround(box, say = () => {}) {
-  say("Reading bare ground from Scotland's laser scan...");
-  const { center, half } = around(box), { up, n } = await once("ground", center, half), kx = METERS * Math.cos((center[0] * Math.PI) / 180);
+/** Reads the ground at any spot from a square meter grid around a center: the middle of nine spots 4 m apart, or undefined where the survey has nothing. */
+export function groundAt({ up, n, half }, center) {
+  const kx = METERS * Math.cos((center[0] * Math.PI) / 180);
   return (lat, lon) => {
     const c = Math.floor((lon - center[1]) * kx + half), r = Math.floor(half - (lat - center[0]) * METERS), seen = [];
     for (let j = r - 4; j <= r + 4; j += 4) for (let i = c - 4; i <= c + 4; i += 4) if (i >= 0 && j >= 0 && i < n && j < n && up[j * n + i] !== EMPTY) seen.push(up[j * n + i]);
     return seen.length ? seen.sort((a, b) => a - b)[seen.length >> 1] / 10 : undefined;
   };
+}
+
+/** The bare ground, for `ground` in a city's file. */
+export async function scotlandGround(box, say = () => {}) {
+  say("Reading bare ground from Scotland's laser scan...");
+  const { center, half } = around(box);
+  return groundAt(await once("ground", center, half), center);
 }
 
 /** Heights in decimeters above the sea on a square meter grid around a center, for a script that shapes one landmark. `layer` is "ground" or "top". */
@@ -154,9 +160,9 @@ export function roughness(up, n, k) {
   return off.length ? off.sort((a, b) => a - b)[off.length >> 1] : 0;
 }
 
-/** Trees at the tops of their crowns, for `trees.read` in a city's file. This survey keeps only the highest echo, so leaves are told from roofs by how uneven they are. The builder also leaves out any that stand on a building of the map. `most` trees stay, fewer of them farther from the center. */
-export async function scotlandTrees(box, { most = 38000, rough = 3.5 } = {}) {
-  const { center, half } = around(box), { up, n } = await above(center, half), kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
+/** Trees at the tops of their crowns, from a square meter grid of what stands above the ground, for a survey that keeps only the highest echo. Leaves are told from roofs by how uneven they are. The builder also leaves out any that stand on a building of the map. `most` trees stay, fewer of them farther from the center. */
+export function treesOn({ up, n, half }, center, { most = 38000, rough = 3.5 } = {}) {
+  const kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
   const roll = (k) => { const x = Math.sin((k % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };
   for (let r = 4; r + 4 < n; r++) for (let c = 4; c + 4 < n; c++) {
     const k = r * n + c, v = up[k];
@@ -169,4 +175,10 @@ export async function scotlandTrees(box, { most = 38000, rough = 3.5 } = {}) {
   let by = 4;
   while (by > 0.02 && tops.reduce((s, t) => s + share(t, by), 0) > most) by *= 0.95;
   return tops.filter((t) => t.lot < share(t, by)).map(({ x, y, tall }) => ({ lat: center[0] + y / METERS, lon: center[1] + x / kx, tall, scanned: true }));
+}
+
+/** Every tree, for `trees.read` in a city's file. */
+export async function scotlandTrees(box, options) {
+  const { center, half } = around(box);
+  return treesOn(await above(center, half), center, options);
 }

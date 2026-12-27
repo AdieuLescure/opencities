@@ -1,0 +1,145 @@
+{
+  "id": "gb/cardiff",
+  "name": "Cardiff",
+  "region": "Wales",
+  "country": "United Kingdom",
+  "names": {
+    "zh": {
+      "name": "卡迪夫",
+      "region": "威尔士"
+    },
+    "es": {
+      "name": "Cardiff",
+      "region": "Gales"
+    },
+    "fr": {
+      "name": "Cardiff",
+      "region": "Pays de Galles"
+    },
+    "ja": {
+      "name": "カーディフ",
+      "region": "ウェールズ"
+    },
+    "de": {
+      "name": "Cardiff",
+      "region": "Wales"
+    },
+    "pt": {
+      "name": "Cardiff",
+      "region": "País de Gales"
+    },
+    "it": {
+      "name": "Cardiff",
+      "region": "Galles"
+    },
+    "ko": {
+      "name": "카디프",
+      "region": "웨일스"
+    },
+    "hi": {
+      "name": "कार्डिफ़",
+      "region": "वेल्स"
+    },
+    "pl": {
+      "name": "Cardiff",
+      "region": "Walia"
+    },
+    "ru": {
+      "name": "Кардифф",
+      "region": "Уэльс"
+    },
+    "he": {
+      "name": "קרדיף",
+      "region": "וויילס"
+    },
+    "fi": {
+      "name": "Cardiff",
+      "region": "Wales"
+    },
+    "ar": {
+      "name": "كارديف",
+      "region": "ويلز"
+    },
+    "id": {
+      "name": "Cardiff",
+      "region": "Wales"
+    },
+    "tr": {
+      "name": "Cardiff",
+      "region": "Galler"
+    },
+    "vi": {
+      "name": "Cardiff",
+      "region": "Wales"
+    },
+    "ne": {
+      "name": "Cardiff",
+      "region": "वेल्स"
+    },
+    "th": {
+      "name": "คาร์ดิฟฟ์",
+      "region": "ประเทศเวลส์"
+    }
+  },
+  "kind": "city",
+  "center": [
+    51.474,
+    -3.183
+  ],
+  "reach": 5000,
+  "population": 346100,
+  "populationSource": "https://www.openstreetmap.org/node/738885245",
+  "qualifies": "Cardiff has about 346,100 people.",
+  "osm": "relation/1625787",
+  "wikidata": "Q10690",
+  "style": "cardiff",
+  "maintainers": [
+    "jasoncartwright"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 89169,
+    "drawn": 44200,
+    "recorded": 44004,
+    "floors": 48,
+    "guessed": 148,
+    "sections": 25405,
+    "bridges": 331,
+    "trees": 87660,
+    "mappedTrees": 41801,
+    "joined": 44969,
+    "blocks": 21506
+  },
+  "relief": 70,
+  "built": "2026-12-27",
+  "added": "2026-12-27",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Welsh Government, LiDAR 1 m (2020 to 2023), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://datamap.gov.wales/layers/geonode:welsh_government_lidar_tile_catalogue_2020_2023",
+      "notice": "Contains public sector information licensed under the Open Government Licence v3.0. © Crown copyright, Welsh Government",
+      "used": "Bare ground, and heights and shapes of roofs"
+    },
+    {
+      "name": "Welsh Government, LiDAR 1 m (2020 to 2023), edited by OpenCities",
+      "license": "OGL-UK-3.0",
+      "url": "https://datamap.gov.wales/layers/geonode:welsh_government_lidar_tile_catalogue_2020_2023",
+      "notice": "Contains public sector information licensed under the Open Government Licence v3.0. © Crown copyright, Welsh Government",
+      "used": "Positions and heights of trees"
+    }
+  ]
+}
