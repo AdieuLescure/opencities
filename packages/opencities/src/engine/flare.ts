@@ -84,7 +84,7 @@ export function sunFlare(renderer: THREE.WebGLRenderer, sky: Pick<ReturnType<typ
       if (edge > 1.25) { shown = free = 0; if (waiting) { drop(); waiting = false; } return; }
       at.value.set(where.x * 0.5 + 0.5, where.y * 0.5 + 0.5, camera.aspect);
       if (waiting && asked.every((q) => !q || gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE))) {
-        free = asked.reduce((n, q) => n + (q && gl.getQueryParameter(q, gl.QUERY_RESULT) ? 1 : 0), 0) / SPOTS;
+        free = asked.reduce<number>((n, q) => n + (q && gl.getQueryParameter(q, gl.QUERY_RESULT) ? 1 : 0), 0) / SPOTS;
         drop();
         waiting = false;
       }
