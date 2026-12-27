@@ -71,45 +71,11 @@
     "rise": -0.12
   },
   "landmarks": [
-    {
-      "id": "w1447382976",
-      "name": "Prang Ku",
-      "wikidata": "Q13016733",
-      "names": {
-        "th": "ปรางค์กู่"
-      }
-    },
-    {
-      "id": "n3512350591",
-      "name": "Chao Pho Phaya Lae Monument",
-      "names": {
-        "th": "อนุสาวรีย์เจ้าพ่อพญาแล"
-      }
-    },
-    {
-      "id": "w1446963211",
-      "name": "Chaiyaphum Town Hall",
-      "names": {
-        "th": "สำนักงานเทศบาลเมืองชัยภูมิ"
-      }
-    },
-    {
-      "id": "w1446956377",
-      "name": "Chaiyaphum Province Stadium",
-      "wikidata": "Q13021963",
-      "names": {
-        "fr": "Chaiyaphum Province Stadium",
-        "de": "Chaiyaphum Province Stadium",
-        "th": "สนามกีฬากลางจังหวัดชัยภูมิ"
-      }
-    },
-    {
-      "id": "w737418704",
-      "name": "Chao Pho Phaya Lae Shrine",
-      "names": {
-        "th": "ศาลเจ้าพ่อพญาแล"
-      }
-    }
+    {"id":"w1447382976","name":"Prang Ku","wikidata":"Q13016733","names":{"th":"ปรางค์กู่"}},
+    {"id":"n3512350591","name":"Chao Pho Phaya Lae Monument","names":{"th":"อนุสาวรีย์เจ้าพ่อพญาแล"}},
+    {"id":"w1446963211","name":"Chaiyaphum Town Hall","names":{"th":"สำนักงานเทศบาลเมืองชัยภูมิ"}},
+    {"id":"w1446956377","name":"Chaiyaphum Province Stadium","wikidata":"Q13021963","names":{"fr":"Chaiyaphum Province Stadium","de":"Chaiyaphum Province Stadium","th":"สนามกีฬากลางจังหวัดชัยภูมิ"}},
+    {"id":"w737418704","name":"Chao Pho Phaya Lae Shrine","names":{"th":"ศาลเจ้าพ่อพญาแล"}}
   ],
   "sources": [
     {
