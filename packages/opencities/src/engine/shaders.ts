@@ -270,7 +270,8 @@ export const buildingFragment = /* glsl */ `
           lamp += (i == 0 ? 1.0 - fract(lod) : fract(lod)) * mix(busy * 0.45, one, 1.0 / (1.0 + 0.3 * (step0 + float(i))));
         }
       }
-      // Windows sit back from the wall, so its edge shades them.
+      // Keep the simple edge shadow where the inset is too small to resolve.
+      vec3 unshaded = glass;
       if (facade < 0.5 || facade > 1.5) glass *= 1.0 - near * 0.45 * max(smoothstep(hole.w - 0.13, hole.w, within.y) * step(hole.w, 0.95), 1.0 - smoothstep(hole.x, hole.x + 0.09, within.x));
       // A sill or slab line catches the light under each row.
       if (facade < 0.5 || (facade > 1.5 && facade < 2.5)) {
@@ -279,6 +280,22 @@ export const buildingFragment = /* glsl */ `
         // Narrow trim disappears before it can shimmer. Keep the original floor line in the distance.
         if (separate && vDist < 180.0) {
           float detail = local * body * (1.0 - smoothstep(0.025, 0.12, max(px.x, px.y))) * (1.0 - smoothstep(90.0, 180.0, vDist));
+          if (detail > 0.0 && pane > 0.0 && uNight < 1.0) {
+            // Trace through the opening to the glass, stopping short of the next bay at grazing angles.
+            vec3 across = vec3(n.z, 0.0, -n.x);
+            vec2 view = vec2(dot(eye, across), eye.y);
+            vec2 shift = 0.05 * view / max(0.32, dot(n, eye));
+            vec2 back = within - shift;
+            vec2 edge = min(back - hole.xz, hole.yw - back);
+            vec2 width = max(px * 0.5, vec2(0.001));
+            vec2 reveal = (1.0 - smoothstep(-width, width, edge)) * smoothstep(vec2(0.0), width, abs(shift));
+            float jamb = 0.43 + 0.38 * sun * max(0.0, sign(view.x) * dot(across, uSun));
+            float ledgeLight = view.y > 0.0 ? 0.72 + 0.35 * sun : 0.34;
+            vec3 inset = unshaded * (0.68 + 0.32 * smoothstep(0.0, 0.065, min(edge.x, edge.y)));
+            inset = mix(inset, paint * jamb, reveal.x);
+            inset = mix(inset, paint * ledgeLight, reveal.y);
+            glass = mix(glass, inset, detail * (1.0 - uNight));
+          }
           float rim = 0.022 + 0.014 * pick;
           float surround = band(at.x, hole.x - rim, hole.y + rim, px.x) * band(at.y, hole.z - rim, hole.w + rim, px.y);
           paint *= 1.0 + detail * uFront.z * surround;
