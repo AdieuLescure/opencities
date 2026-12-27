@@ -1178,7 +1178,7 @@
 "w672884508":{"name":"Residència Mullerat","height":14.2,"use":"public"},
 "w672885687":{"height":7.4,"use":"apartments","wikidata":"Q47170467"},
 "w672885767":{"name":"Pistes Poliesportives Creueta del Coll","height":4,"use":"public"},
-"w672895475":{"name":"Casa del Guarda","height":21,"use":"museum","website":"http://museuhistoria.bcn.cat/es/muhba-park-guell-casa-del-guarda"},
+"w672895475":{"name":"Park Güell","use":"museum","website":"http://museuhistoria.bcn.cat/es/muhba-park-guell-casa-del-guarda"},
 "w675236838":{"name":"Centre d'Atenció Primària Roger (CAP Roger)","use":"clinic","website":"https://ics.gencat.cat/ca/Ciutadania/ap/barcelona-ciutat/centres/cap-roger/"},
 "w675612444":{"name":"Junta d'Obres del Port","height":17.6,"architect":"Julio Valdés Humaran","use":"office","website":"https://www.portdebarcelona.cat/ca/port-vell/patrimoni-cultural/propietats/portal-de-la-pau","wikidata":"Q44690328"},
 "w677290480":{"name":"Club de petanca Casa del Rellotge"},
@@ -1909,7 +1909,7 @@
 "r2874834":{"name":"Convent de la Mercè","use":"monastery","wikidata":"Q47170736","height":21},
 "r3278525":{"name":"Faculty of Mathematics","use":"university","website":"https://mat.ub.edu/","height":31.2},
 "r3278526":{"name":"Facultat de Filologia i Comunicació","use":"university","website":"http://www.ub.edu/filologia","height":31.2},
-"r3298476":{"name":"Cathedral of Santa Eulalia","use":"cathedral","website":"https://www.catedralbcn.org/","wikidata":"Q17155","height":80},
+"r3298476":{"name":"Barcelona Cathedral","use":"cathedral","website":"https://www.catedralbcn.org/","wikidata":"Q17155"},
 "r3347844":{"name":"Fundació Joan Miró","use":"museum","website":"https://www.fmirobcn.org/","wikidata":"Q45275033"},
 "r3914899":{"name":"Monestir de Sant Pere de les Puel·les","use":"church","website":"https://benedictinessantperepuelles.cat/"},
 "r4081408":{"name":"Llotja de Mar","use":"commercial","website":"https://www.llotjademar.cat/","wikidata":"Q4895858","height":17.6},
@@ -2005,7 +2005,7 @@
 "r8971631":{"name":"Oficines Fundació Puigvert","height":17.6,"use":"office"},
 "r8974044":{"height":27.8,"use":"apartments","wikidata":"Q118711799"},
 "r8974889":{"name":"Casa Codina","height":24.4,"use":"retail","wikidata":"Q23857576"},
-"r8974896":{"name":"La Pedrera - Casa Milà","height":31.2,"architect":"Antoni Gaudi","use":"public","website":"https://www.lapedrera.com/ca/home","wikidata":"Q207870"},
+"r8974896":{"name":"Casa Milà","height":31.2,"architect":"Antoni Gaudi","use":"public","website":"https://www.lapedrera.com/ca/home","wikidata":"Q207870"},
 "r8994878":{"name":"Transports Metropolitans de Barcelona","height":31.2,"use":"office","website":"https://www.tmb.cat/ca/coneix-tmb/informacio-corporativa/oficines-i-installacions/oficines","wikidata":"Q99023755"},
 "r8995586":{"name":"Barcelona Cicle de l'Aigua SA","height":14.2,"use":"office"},
 "r8996998":{"name":"Parròquia Mare de Déu de Port","height":7.4,"use":"church"},
@@ -2303,5 +2303,6 @@
 "r21294534":{"name":"Palau de Mar","height":14.2,"use":"warehouse","website":"https://www.barcelona.cat/ca/coneixbcn/pics/el-palau-de-mar_93124142014.html","wikidata":"Q11939856"},
 "r21299517":{"name":"Casa Elizalde","height":14.2,"wikidata":"Q19256052"},
 "r21358388":{"name":"Porxos d'en Xifré","use":"apartments","wikidata":"Q2890004"},
-"r21994902":{"name":"Masia de Can Rosés","height":14.2,"use":"public","wikidata":"Q17591785"}
+"r21994902":{"name":"Masia de Can Rosés","height":14.2,"use":"public","wikidata":"Q17591785"},
+"r5503051":{"name":"Camp Nou"}
 }
