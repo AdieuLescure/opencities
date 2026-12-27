@@ -137,7 +137,7 @@
 "w324547963":{"name":"Angelsportverein Herbornseelbach 1982 e.V.","height":4,"use":"pavilion"},
 "w329648469":{"name":"Evangelische Kirche","height":13.9,"use":"church","website":"https://www.unser-kirchspiel.de/unsere-kirchen/die-merkenbacher-kirche/","wikidata":"Q106842690"},
 "w348160809":{"name":"Freie Bibelgemeinde Sinn","height":2.5,"use":"church"},
-"w350326159":{"height":10.5,"use":"church","wikidata":"Q1278570"},
+"w350326159":{"use":"church","wikidata":"Q1278570","name":"Evangelische Kirche Burg"},
 "w354016884":{"height":11,"year":"1953","use":"detached"},
 "w355606377":{"height":16.1,"year":"1897","use":"apartments","wikidata":"Q47532422"},
 "w356789040":{"name":"Burger King","height":4.7,"use":"retail","website":"https://www.burgerking.de/store-locator/store/restaurant_8922"},

@@ -13,3 +13,4 @@ We drew the landmarks' windows, colors and small parts by eye while looking at t
 - **Leonhardsturm:** a [photo on the town's website](https://www.herborn.de/fileadmin/bilder/tourismus/stadtteile/herborn/neue_pforte.jpg), only looked at.
 - **Pfarrkirche St. Petrus:** a photo of the street side from the [parish's website](https://katholischanderdill.de/), only looked at.
 - **Bahnhof Herborn:** "Bahnhof Herborn 2018.jpg" by Marco Dienst, CC BY-SA 4.0, from the [station's article on German Wikipedia](https://de.wikipedia.org/wiki/Bahnhof_Herborn_%28Dillkreis%29).
+- **Evangelische Kirche Burg:** "Burger Kirche.JPG" by Kurt + Else Dietrich, CC BY-SA 3.0, from the [church's article on German Wikipedia](https://de.wikipedia.org/wiki/Evangelische_Kirche_Burg_%28Herborn%29).
