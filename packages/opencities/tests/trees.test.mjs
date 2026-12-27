@@ -7,8 +7,9 @@ import { BANYAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, shapeFrom, shape
 import { shapeTrees } from "../src/builder/tree-shapes.mjs";
 import { treeGeometry, treeShapes } from "../src/engine/detail.ts";
 import { middle } from "../src/engine/explore/grow.ts";
-import { closest, DESKTOP, leafy, leavesOf, MOST, PHONE, stand } from "../src/engine/explore/leaves.ts";
+import { closest, DESKTOP, leafy, leavesOf, MOST, PHONE, stand, vertexShader } from "../src/engine/explore/leaves.ts";
 import { levelsOf } from "../src/engine/explore/twigs.ts";
+import { treeVertex } from "../src/engine/shaders.ts";
 import { compare, sheet } from "./crowns.mjs";
 
 test("a tree's height and shape share one number, and a file without shapes reads as before", () => {
@@ -347,4 +348,22 @@ test("trees are sorted by shape, and a place without shapes is still drawn in on
   assert.deepEqual([near.map((g) => g.count).sort(), far.length], [[1, 1, 2], 1]);
   assert.equal(near.find((g) => g.count === 2).spots.array[6], 9);
   assert.equal(treeShapes(true).sort(spots(10, 110), feet(2))[1].length, 2);
+});
+
+test("no tree shader declares more inputs than WebGL has room for", () => {
+  // Every one that is declared counts, used or not. One too many and those trees vanish, with only a line in the console.
+  const inputs = (shader, defines = []) => {
+    const on = [], names = new Set(["position", "normal", "uv"]);
+    for (const line of shader.split("\n").map((l) => l.trim())) {
+      const [, word, name] = line.match(/^#(ifdef|ifndef)\s+(\w+)/) ?? [];
+      if (word) on.push(defines.includes(name) === (word === "ifdef"));
+      else if (/^#if\b/.test(line)) on.push(true);
+      else if (/^#else\b/.test(line)) on.push(!on.pop());
+      else if (/^#endif\b/.test(line)) on.pop();
+      else if (on.every(Boolean)) for (const [, list] of line.matchAll(/\battribute\s+\w+\s+([^;]+);/g)) for (const n of list.split(",")) names.add(n.trim());
+    }
+    return names.size;
+  };
+  assert.equal(inputs(treeVertex), 6);
+  for (const kind of [["TWIGS"], ["TWIGS", "MIDDLE"]]) assert.ok(inputs(vertexShader, kind) <= 16, `${kind.join(" and ")}: ${inputs(vertexShader, kind)}`);
 });

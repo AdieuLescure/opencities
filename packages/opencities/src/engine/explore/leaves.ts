@@ -24,13 +24,15 @@ export function leafy(shape: number = ROUND, variant = 0, level: Level = 0) {
   return step.value;
 }
 
-const vertexShader = /* glsl */ `
+export const vertexShader = /* glsl */ `
   ${treeTop}
-  attribute vec3 aOffset;
   attribute vec4 aBough;
   attribute vec3 aBand;
   flat varying vec2 vBand;
-  #ifdef MIDDLE
+  // WebGL has room for 16 of these, and counts the ones that nothing uses too.
+  #ifndef MIDDLE
+  attribute vec3 aOffset;
+  #else
   attribute vec3 position1, position2, normal1, normal2;
   attribute vec2 aUv1, aUv2;
   attribute vec4 aBough1, aBough2;
