@@ -234,7 +234,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 - **Look at the ones labeled `look-after-merge`:** each contributor's first two, and one in five of the others. Two pictures and the sources are enough. Then take the label off
 - **When something is wrong,** revert the merge on `main`, add the label `taken-back`, and tell the contributor kindly what to change
 - **Two taken back among the last ten** stop the job, until somebody has improved the rules
-- **The job thanks everyone by itself,** in the first round after their change is live. It never thanks twice, also when somebody already did it with `npm run thank -- NUMBER`
+- **The job thanks everyone right after the merge,** with a link to their certificate, before the change is live. The comment says that the links work soon, usually within the hour. When posting fails, a later round does it. It never thanks twice, and never for a change that was taken back. For every other merge, `npm run finish` or `npm run thank -- NUMBER` thanks people once it is live
 
 ## Claude reads every pull request
 
