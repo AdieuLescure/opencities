@@ -36,7 +36,7 @@ function stops(step) {
 const below = (ring, next, deep) => ring.map((p, i) => { const d = next[i].map((v, j) => v - p[j]), k = deep / abs(d[1]); return p.map((v, j) => v - d[j] * k); });
 
 /** Steel plates catch the light a little differently from one another. After dark, floodlights in the ground light the two faces that look down and inward, so those are "lamp". The outer face mirrors the sky. */
-const OUTER = ["metal #e3e6e8", "metal #dee2e4", "metal #e8eaec", "metal #dadee1"], INNER = ["lamp #d5d7d9", "lamp #d1d4d6", "lamp #d8dadb", "lamp #ced1d4"];
+const OUTER = ["metal #e3e6e8", "metal #dee2e4", "metal #e8eaec", "metal #dadee1"], INNER = ["lamp #e4e4e2", "lamp #e0e1df", "lamp #e8e8e5", "lamp #dddedd"];
 const pick = (i, face) => (face ? INNER : OUTER)[(i * 7 + face * 3 + ((i * i) % 5)) % 4];
 
 export function arch() {
