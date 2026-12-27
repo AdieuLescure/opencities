@@ -9,7 +9,7 @@ import { along, glb, rect, shape } from "./tools.mjs";
 
 const { PI, cos, sin, hypot, atan2, max, min, floor, round, ceil } = Math, [file = "wanda-mound.glb"] = process.argv.slice(2), { center: [LAT, LON], heights, path, steps, railing } = JSON.parse(readFileSync(new URL("wanda-mound.json", import.meta.url), "utf8"));
 if (file === "--at") { console.log(`${LAT}, ${LON}`); process.exit(); }
-const LINES = heights[0].length, spot = (x, y) => [LAT + y / 111250, LON + x / (111320 * cos((LAT * PI) / 180))], ground = groundAt("pl/krakow"), map = (x, y) => { const [lat, lon] = spot(x, y); return ground(...toGrid(lon, lat)); };
+const LINES = heights[0].length, spot = (x, y) => [LAT + y / 111250, LON + x / (111320 * cos((LAT * PI) / 180))], ground = groundAt("pl/krakow"), map = (x, y) => { const [lat, lon] = spot(x, y); return ground(...toGrid([lon, lat])); };
 /** The measured ground, `x` meters east and `y` meters north of the top. */
 const measured = (x, y) => { const r = min(heights.length - 1.001, hypot(x, y)), a = ((atan2(y, x) / (2 * PI)) * LINES + LINES) % LINES, i = floor(r), k = floor(a), v = (p, q) => heights[p][q % LINES], f = a - k, g = r - i; return (v(i, k) * (1 - f) + v(i, k + 1) * f) * (1 - g) + (v(i + 1, k) * (1 - f) + v(i + 1, k + 1) * f) * g; };
 // Beyond the foot of the mound the model runs out onto the map's own ground, along a rim of straight pieces.

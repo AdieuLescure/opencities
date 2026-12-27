@@ -6,7 +6,7 @@ import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs
 import { fromGrid, toGrid } from "../../../packages/opencities/src/builder/poland.mjs";
 
 const { PI, cos, sin, min, max, round, abs } = Math, W = new URL("../../../places/pl/krakow/", import.meta.url), json = (f) => JSON.parse(readFileSync(new URL(f, W), "utf8"));
-const { center } = json("place.json"), scene = json("scene.json"), ground = groundFrom(scene.hills), LON = 222640 * cos((center[0] * PI) / 180), o = toGrid(center[1], center[0]), r1 = (v) => round(v * 100) / 100;
+const { center } = json("place.json"), scene = json("scene.json"), ground = groundFrom(scene.hills), LON = 222640 * cos((center[0] * PI) / 180), o = toGrid([center[1], center[0]]), r1 = (v) => round(v * 100) / 100;
 
 /** How high above the sea the map's ground is on average along a building's outline, which is where its sections start. */
 function footOf(id) {
@@ -14,7 +14,7 @@ function footOf(id) {
   return scene.hills.low + up.reduce((a, b) => a + b, 0) / up.length;
 }
 /** A spot of the map in Poland's grid, minus the origin, and back to latitude and longitude. */
-const spotOf = ([x, y]) => { const [e, n] = toGrid(center[1] + x / LON, center[0] + y / 222640); return [e - o[0], n - o[1]]; }, at = ([e, n]) => { const [lon, lat] = fromGrid(o[0] + e, o[1] + n); return [lat, lon]; };
+const spotOf = ([x, y]) => { const [e, n] = toGrid([center[1] + x / LON, center[0] + y / 222640]); return [e - o[0], n - o[1]]; }, at = ([e, n]) => { const [lon, lat] = fromGrid(o[0] + e, o[1] + n); return [lat, lon]; };
 
 const CONCRETE = "#bdb9b0", RED = "#b4483a", WHITE = "#e8e5de";
 mkdirSync(new URL("buildings/", W), { recursive: true });

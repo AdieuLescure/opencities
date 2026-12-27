@@ -7,7 +7,7 @@ import { layOut, levels } from "../src/builder/roads.mjs";
 import { buildScene } from "../src/builder/scene.mjs";
 import { clipLine } from "../src/builder/shapes.mjs";
 import { checkModel, lowestOf, outlinesOf } from "../src/check.mjs";
-import { Ray, Vector3 } from "three";
+import * as THREE from "three";
 import { pick, solidsOf } from "../src/engine/pick.ts";
 
 // Points are written in meters east and north of the center.
@@ -104,11 +104,22 @@ test("each house of a row that is one model can be tapped", () => {
   const row = { ...model, houses, corners: roofs.flatMap((c, i) => c.map((v, j) => v - (roofs[i - 1]?.[j] ?? 0))), faces: [["#cdc3b1", "stone", 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]] };
   const scene = { buildings: [], models: [placeModel(row, center, () => 5)] }, solids = solidsOf(scene, () => 5);
   assert.deepEqual(solids.map((s) => [s.id, s.high]), [["w1", 17], ["w2", 23]]);
-  const down = (x, y) => pick(new Ray(new Vector3(x, 100, -y), new Vector3(0, -1, 0)), solids)?.id;
+  const down = (x, y) => pick(new THREE.Ray(new THREE.Vector3(x, 100, -y), new THREE.Vector3(0, -1, 0)), solids)?.id;
   assert.deepEqual([down(5, 5), down(15, 5), down(25, 5)], ["w1", "w2", undefined]);
   assert.deepEqual([...outlinesOf(scene).keys()], ["w1", "w2"]);
   const plain = placeModel(model, center, () => 5);
   assert.ok(!("houses" in plain), "a model without houses is placed as before");
+});
+
+test("a house inside a hollow model can be tapped, and so can the model itself", () => {
+  // A wall along the south and the west, 10 m high, whose rough outline takes in a house of 6 m.
+  const wall = (x0, y0, x1, y1) => [[x0, 0, y0], [x1, 0, y1], [x1, 100, y1], [x0, 100, y0]], corners = [...wall(-500, -500, 500, -500), ...wall(-500, -500, -500, 500)], last = [0, 0, 0];
+  const l = { ...model, building: "w9", hollow: true, corners: corners.flatMap((c) => c.map((v, j) => { const d = v - last[j]; last[j] = v; return d; })), faces: [["#cdc3b1", "plain", 0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]] };
+  const tap = (m, x, up, z) => pick(new THREE.Ray(new THREE.Vector3(x, 100 + up, z + 100), new THREE.Vector3(0, -1, -1).normalize()), solidsOf({ buildings: [["w2", 12, -40, -40, -20, -40, -20, -20, -40, -20]], models: [placeModel(m, center, () => 0)] }, () => 0), () => 0)?.id;
+  assert.equal(tap(l, -15, 6, 15), "w2");
+  assert.equal(tap({ ...l, hollow: undefined }, -15, 6, 15), "w9", "without it, the whole outline counts");
+  assert.equal(tap(l, 0, 5, 40), "w9");
+  assert.equal(tap(l, 20, 0, 20), undefined);
 });
 
 test("sections drawn from Google's pictures are left out, with the rest of that building's sections", () => {
@@ -139,4 +150,12 @@ test("a bridge's measured heights carry the map's road, and its own piers replac
   const lay = (more) => layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, ...more }).posts.map(([x]) => Math.abs(x / 2));
   assert.ok(lay({}).some((x) => x < 150));
   assert.ok(lay({ held }).length > 0 && lay({ held }).every((x) => x >= 149));
+});
+
+test("a court is paving, which counts only when asked for", async () => {
+  const { coverOf } = await import("../src/builder/models.mjs");
+  const court = { at: [0, 0], corners: [0, 0, 0, 200, 0, 0, 0, 0, 200], faces: [["#b4694a", 0, 0, 1, 2]] };
+  assert.equal(coverOf(court, [0, 0])([5, 5]), false);
+  assert.equal(coverOf(court, [0, 0], true)([5, 5]), true);
+  assert.deepEqual(coverOf(court, [0, 0], true).box, [0, 0, 40, 40]);
 });
