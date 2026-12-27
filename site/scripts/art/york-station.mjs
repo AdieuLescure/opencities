@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { M, around, bays, mix, side, york } from "./york-kit.mjs";
 
 const { PI, cos, max, round, sin } = Math, d = york(), { k } = d, { s: set } = k;
-const BUFF = "brick #c0a26f", PALE = "stone #cdb78a", ROOF = "slate #6d7276", GLAZED = "paint #bcc6ca", UNDER = "paint #55524e", SKY = "paint #cfd8dc", RIB = "paint #8c877b", WHITE = "paint #e6e2d6", BLUE = "paint #2c3b50", FLOOR = "stone #a39c90", BED = "stone #665f56", RAIL = "metal #8d8881", GLASS = "slate #46525a", GLOW = "lamp #d9b472";
+const BUFF = "brick #c0a26f", PALE = "stone #cdb78a", ROOF = "slate #6d7276", GLAZED = "paint #bcc6ca", UNDER = "paint #55524e", SKY = "paint #cfd8dc", RIB = "paint #8c877b", WHITE = "paint #e6e2d6", BLUE = "paint #2c3b50", BED = "stone #665f56", GLASS = "slate #46525a", GLOW = "lamp #d9b472";
 
 // The platforms bend around a spot far to the west. `t` runs north along the curve and `e` is how far east of its western edge, both in meters.
 const CENTER = [-459.4, 90], R = 433.3, SHIFT = [[-187, -4.5], [-140, -1], [-100, 1], [-60, 2], [-20, 2], [10, 0], [41, -2.5]];
@@ -38,9 +38,8 @@ for (const e of [17.5, 42, 60]) for (let j = 0; j < T.length; j++) {
   if (j + 1 < T.length) for (const [o, z] of [[-0.45, -1], [0.45, 1]]) d.face(RIB, [z, 0, 0], up(at(T[j], e + o), 7.5), up(at(T[j + 1], e + o), 7.5), up(at(T[j + 1], e + o), FOOT + 0.2), up(at(T[j], e + o), FOOT + 0.2));
   if (j + 1 < T.length) d.face(RIB, [0, -1, 0], up(at(T[j], e - 0.45), 7.5), up(at(T[j + 1], e - 0.45), 7.5), up(at(T[j + 1], e + 0.45), 7.5), up(at(T[j], e + 0.45), 7.5));
 }
-// Platforms, tracks, and the brick walls along both sides, with round windows over the arches.
-const strip = (m, e0, e1, y, foot) => { for (let j = 0; j + 1 < T.length; j++) { const p = [at(T[j], e0), at(T[j], e1), at(T[j + 1], e1), at(T[j + 1], e0)]; d.face(m, [0, 1, 0], ...p.map((q) => up(q, y))); if (foot !== undefined) { d.face(PALE, [-1, 0, 0], up(p[0], foot), up(p[3], foot), up(p[3], y), up(p[0], y)); d.face(PALE, [1, 0, 0], up(p[1], foot), up(p[2], foot), up(p[2], y), up(p[1], y)); } } };
-strip(BED, 0, 71.5, 0.05); for (const [a, b] of [[0, 3.5], [14, 21.5], [37.5, 46], [57, 71.5]]) strip(FLOOR, a, b, 0.35, 0.02); for (const e of [6, 11, 24.4, 29.7, 34.7, 49, 54]) for (const o of [-0.72, 0.72]) strip(RAIL, e + o - 0.06, e + o + 0.06, 0.12);
+// The gravel under the tracks, and the brick walls along both sides, with round windows over the arches. The tracks and platforms themselves are in rails.json.
+for (let j = 0; j + 1 < T.length; j++) d.face(BED, [0, 1, 0], ...[at(T[j], 0), at(T[j], 71.5), at(T[j + 1], 71.5), at(T[j + 1], 0)].map((q) => up(q, 0.05)));
 for (let j = 0; j + 1 < T.length; j++) for (const [e, out] of [[0, false], [71.5, true]]) {
   if (out && T[j] > -122 && T[j] < -20) continue; // The front building stands here.
   const ends = [at(T[j], e), at(T[j + 1], e)];
@@ -63,14 +62,14 @@ part(-122, -20, 72.5, 81, 5.8, { windows: 1 }); part(-93, -54.5, 81, 102.5, 7.2,
 part(-88, -66, 74, 82, 12, { windows: 3, roof: 13.4 }); part(-62, -45, 72.5, 92, 9.4, { windows: 2, roof: 11.4 }); part(-137, -121, 72.5, 88, 4, { windows: 1 }); part(-45, -21, 72.5, 80, 5.8, { windows: 1 });
 k.square(BUFF, ...at(-86, 78, false), [[0.7, 12], [0.7, 15.4], [0.85, 15.5], [0.85, 15.9], [0.05, 16]]);
 // Tearooms and offices on the western platform.
-part(-62, 14, -14.5, -0.4, 6.4, { windows: 1 });
+part(-62, 14, -13.2, -0.4, 6.4, { windows: 1 });
 
 // Roofs over the platforms beyond the ends of the shed. Their outlines are from OpenStreetMap.
 const roofs = JSON.parse(readFileSync(new URL("york-station.json", import.meta.url), "utf8"));
 for (const plan of Object.values(roofs)) {
-  k.lid(ROOF, plan, 5.7); k.lid(FLOOR, plan, 0.35);
-  for (const f of around(plan)) { k.pane(WHITE, f, 0, f.long, 5.1, 5.7, 0); d.back(WHITE, f, 0, f.long, 5.1, 5.7, -0.05); k.pane(PALE, f, 0, f.long, 0, 0.35, 0); if (f.long > 20) for (const c of bays(0, f.long, round(f.long / 11))) k.square(WHITE, ...f.plan(c, -2.2), [[0.16, 0.35], [0.16, 5.7]]); }
+  k.lid(ROOF, plan, 5.7);
+  for (const f of around(plan)) { k.pane(WHITE, f, 0, f.long, 5.1, 5.7, 0); d.back(WHITE, f, 0, f.long, 5.1, 5.7, -0.05); if (f.long > 20) for (const c of bays(0, f.long, round(f.long / 11))) k.square(WHITE, ...f.plan(c, -2.2), [[0.16, 0.3], [0.16, 5.7]]); }
 }
 
 let count = 0; for (const p of set.sets.values()) count += p.length / 9; console.log(round(count), "triangles", set.sets.size, "colors");
-await d.place(process.argv[2], { home: [53.958, -1.0932], id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645", ...Object.keys(roofs)], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The spots of the columns and tracks, the windows and the colors are estimated from openly licensed photos on Geograph." });
+await d.place(process.argv[2], { home: [53.958, -1.0932], id: "york-station", name: "York Station", building: "w88112328", replaces: ["w1546558507", "w1546587981", "w1546587989", "w1546597009", "w88143645", ...Object.keys(roofs)], open: true, notes: "The curve of the platforms, the four arches of the roof and the heights are read from the Environment Agency's laser scan. The spots of the columns, the windows and the colors are estimated from openly licensed photos on Geograph." });
