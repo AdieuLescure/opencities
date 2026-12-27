@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { area } from "../src/builder/geo.mjs";
 import { shapeBridge } from "../src/builder/bridges.mjs";
 import { cells, fromScan, greenOf, isRoof, liftDecks, marksTrees, roofsOf, stoodBefore, towersOf } from "../src/builder/measure.mjs";
-import { depthOf, EMPTY, fillScan, pickScans, withHigh } from "../src/builder/scan.mjs";
+import { depthOf, EMPTY, fillScan, LOFTY, pickScans, withHigh } from "../src/builder/scan.mjs";
 import { color } from "../src/builder/sections.mjs";
 
 // A 40 by 40 meter block, in half meters, with a 20 by 20 meter tower in one corner.
@@ -150,6 +150,8 @@ test("a scan that calls towers noise gives their roofs back, without its birds",
   assert.equal(other[7 * n + 7], 4107);
   assert.equal(other[15 * n + 15], EMPTY);
   assert.equal(other[3], 1300);
+  assert.equal(LOFTY.has("USGS_LPC_FL_Southwest_A_2018_LAS_2019"), true);
+  assert.equal(LOFTY.has("USGS_LPC_FL_Southwest_B_2018_LAS_2019"), true);
 });
 
 const scanned = (name, west, east) => ({ properties: { name }, geometry: { type: "Polygon", coordinates: [[[west, 36], [east, 36], [east, 39], [west, 39]]] } });

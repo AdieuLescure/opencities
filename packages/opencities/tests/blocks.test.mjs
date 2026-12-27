@@ -70,3 +70,23 @@ test("a river that runs on into the sea ends at the coast, and one that crosses 
   assert.deepEqual(ashore([20, 0, 8, 0, 0, 0], ([x]) => x > 4 && x < 13), [[13, 0, 8, 0, 5, 0]]);
   assert.deepEqual(ashore([0, 0, 5, 0], () => false), []);
 });
+
+test("a houseboat stays itself where small houses are joined into blocks", () => {
+  // Twelve houses of 12 m and three smaller boats beside them, far more than the map may draw.
+  const M = 1 / 111320, way = (id, x, y, w, d, building) => ({ type: "way", id, tags: { building }, geometry: [[x, y], [x + w, y], [x + w, y + d], [x, y + d], [x, y]].map(([e, n]) => ({ lat: 52.37 + n * M, lon: 4.89 + (e * M) / Math.cos((52.37 * Math.PI) / 180) })) });
+  const houses = Array.from({ length: 12 }, (_, i) => way(i + 1, (i % 6) * 14, 100 + Math.floor(i / 6) * 14, 12, 12, "house")), boats = [0, 1, 2].map((i) => way(50 + i, i * 20, 80, 16, 4, "houseboat"));
+  const built = (buildings) => buildScene({ center: [52.37, 4.89], reach: 1000, kind: "city", map: { buildings, parts: [], ground: [] }, most: 8 }).scene.buildings, own = (list) => list.map((b) => b[0]).filter(Boolean);
+  const all = built([...houses, ...boats]);
+  assert.deepEqual(own(all).filter((id) => /^w5\d$/.test(id)).sort(), ["w50", "w51", "w52"]);
+  assert.ok(all.filter((b) => b[0] === 0).every((b) => b.filter((_, i) => i > 1 && i % 2).every((y) => y > 180)), "a block reaches the boats");
+  assert.ok(built(houses).some((b) => b[0] === 0));
+});
+
+test("a small block keeps four corners where a place asks for it, and is as before elsewhere", () => {
+  const rings = [box(0, 0, 9, 8)], thin = [box(0, 0, 40, 7)], big = [0, 1, 2, 3].map((i) => box(i * 22, 0, 20));
+  assert.ok(outlineOf(rings, undefined, true).every((r) => r.length >= 4));
+  assert.equal(outlineOf(rings, undefined, true).length, 1);
+  assert.ok(outlineOf(rings).every((r) => r.length < 4), "the plain rule cuts it to a triangle or nothing");
+  assert.ok(outlineOf(thin, undefined, true)[0].length >= 4);
+  assert.deepEqual(outlineOf(big, undefined, true), outlineOf(big));
+});
