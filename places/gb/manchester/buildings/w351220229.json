@@ -93,6 +93,33 @@
    "roof": "slope",
    "roofHeight": 10.2,
    "slopeToward": 71
+  },
+  {
+   "outline": [
+    [
+     53.4625332,
+     -2.2919435
+    ],
+    [
+     53.4623483,
+     -2.292826
+    ],
+    [
+     53.4623551,
+     -2.2928301
+    ],
+    [
+     53.4625399,
+     -2.2919475
+    ]
+   ],
+   "top": 33,
+   "windows": "none",
+   "wall": "#8c9296",
+   "roofColor": "#c4c7c8",
+   "roof": "slope",
+   "roofHeight": 10.2,
+   "slopeToward": 71
   }
  ]
 }

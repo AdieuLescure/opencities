@@ -18,23 +18,25 @@ function ground(middle, turn, seats) {
   const block = (id, plan, base, top, o = {}) => (stands[id] ??= []).push({ outline: plan.map(place), ...(base > 0 && { base: tidy(base) }), top: tidy(top), windows: "none", wall: WALL, roofColor: ROOF, ...o });
   /** A block whose top falls toward `[u, v]`, from `high` to `low`. */
   const slope = (id, plan, base, low, high, [u, v], o) => block(id, plan, base, high, { ...(high - low >= 0.2 && { roof: "slope", roofHeight: tidy(high - low), slopeToward: round(90 - turn - (atan2(v, u) * 180) / PI + 720) % 360 }), ...o });
-  /** One piece of a stand between a front line and a back line, each [left, right]: seats, the wall behind them and the roof over them. `lip` is where the roof begins, and `near` and `far` are its heights there and at the back. */
-  const stand = (id, { front, lip, back, near, far }) => {
+  /** One piece of a stand between a front line and a back line, each [left, right]: seats, the wall behind them and the roof over them. `lip` is where the roof begins, and `near` and `far` are its heights there and at the back. `under` is the lowest the roofs beside it get, so no gap opens where two roofs of different heights meet. */
+  const stand = (id, { front, lip, back, near, far, under = min(near, far) }) => {
     const mid = ([a, b]) => a.map((v, i) => (v + b[i]) / 2), f = mid(front), b = mid(back), look = [f[0] - b[0], f[1] - b[1]], wall = back.map((q, i) => q.map((v, k) => mix(v, front[i][k], 2 / hypot(...look))));
     const quad = (p, q) => [p[0], p[1], q[1], q[0]].filter((a, i, all) => !all.slice(0, i).some((o) => hypot(o[0] - a[0], o[1] - a[1]) < 0.01));
-    slope(id, quad(front, wall), 0, 1, min(near, far) - 5, look, { wall: CONCRETE, roofColor: seats });
+    slope(id, quad(front, wall), 0, 1, under - 5, look, { wall: CONCRETE, roofColor: seats });
     block(id, quad(wall, back), 0, min(near, far) - 1);
-    slope(id, quad(lip, back), min(near, far) - 1, min(near, far), max(near, far), far >= near ? look : look.map((v) => -v));
+    slope(id, quad(lip, back), under - 1, min(near, far), max(near, far), far >= near ? look : look.map((v) => -v));
   };
-  return { stands, block, stand };
+  return { stands, block, slope, stand };
 }
 
 export function oldTrafford() {
   const NORTH = "w351220227", WEST = "w351220229", EAST = "w351220231", SOUTH = "w351220232";
-  const { stands, block, stand } = ground([53.46307, -2.291349], 19.38, "#a5544f");
+  const { stands, block, slope, stand } = ground([53.46307, -2.291349], 19.38, "#a5544f");
   stand(NORTH, { front: [[-57, 41], [57, 41]], lip: [[-60, 42.5], [60, 42.5]], back: [[-60, 99], [60, 99]], near: 23.4, far: 37.4 });
   for (const [k, id, back, far] of [[-1, WEST, 119, 34], [1, EAST, 117, 33]]) {
     stand(id, { front: [[k * 57, -41], [k * 57, 41]], lip: [[k * 57, -42.5], [k * 57, 44]], back: [[k * back, -42.5], [k * back, 44]], near: 23.8, far });
+    // The wall that closes its south end, above the low stand.
+    slope(id, [[k * 57, -43.3], [k * back, -43.3], [k * back, -42.5], [k * 57, -42.5]], 0, 22.8, far - 1, [-k, 0]);
     // The corner toward the north: four wedges around the corner of the pitch.
     const tip = [k * 60, 44], rim = [[k * back, 44, 35], [k * 114.5, 62, 35.6], [k * 101, 82, 37], [k * 81, 96.5, 37.8], [k * 60, 99, 37.4]];
     for (let i = 0; i < 4; i++) stand(NORTH, { front: [tip, tip], lip: [tip, tip], back: [rim[i], rim[i + 1]].map(([u, v]) => [u, v]), near: 24, far: (rim[i][2] + rim[i + 1][2]) / 2 });
@@ -48,6 +50,8 @@ export function oldTrafford() {
   for (const k of [-1, 1]) {
     const tip = [k * 57, -42.5], rim = [[k * 98, -43.5], [k * 96, -54], [k * 84, -68], [k * 70, -77], [k * 57, -80]];
     for (let i = 0; i < 4; i++) stand(SOUTH, { front: [tip, tip], lip: [tip, tip], back: [rim[i], rim[i + 1]], near: 16.2, far: 14 });
+    // The middle reaches further back than the corners, so its ends get a wall.
+    block(SOUTH, [[k * 56.5, -90], [k * 57.2, -90], [k * 57.2, -78], [k * 56.5, -78]], 0, 13);
   }
   return stands;
 }
@@ -65,8 +69,8 @@ export function etihad() {
   /** How far the front row is: a rounded box around the pitch, whose long side points 100.9 degrees from east. */
   const front = (d) => { const u = at(1, d), t = rad(100.9); let r = 30; for (; r < 110; r += 0.5) { const x = r * u[0] + 0.5, y = r * u[1] - 14.7, a = max(abs(x * cos(t) + y * sin(t)) - 49, 0), b = max(abs(y * cos(t) - x * sin(t)) - 31.5, 0); if (hypot(a, b) > 9) break; } return r; };
   for (const [id, from, to, n] of [[NORTH, 70.5, 127.5, 9], [WEST, 127.5, 239.5, 16], [SOUTH, 239.5, 325, 13], [EAST, 325, 430.5, 15]]) for (let i = 0; i < n; i++) {
-    const ends = [i, i + 1].map((k) => mix(from, to, k / n)), d = (ends[0] + ends[1]) / 2, line = (r) => ends.map((e) => at(r(e), e));
-    stand(id, { front: line(front), lip: line((e) => max(rIn(e), front(e))), back: line(rOut), near: zIn(d), far: zOut(d) });
+    const ends = [i, i + 1].map((k) => mix(from, to, k / n)), d = (ends[0] + ends[1]) / 2, step = (to - from) / n, line = (r) => ends.map((e) => at(r(e), e)), under = min(...[d - step, d, d + step].flatMap((e) => [zIn(e), zOut(e)]));
+    stand(id, { front: line(front), lip: line((e) => max(rIn(e), front(e))), back: line(rOut), near: zIn(d), far: zOut(d), under });
   }
   // The eight round towers with ramps, and a mast on each. The masts lean outward in truth, and are drawn upright.
   for (const [id, x, y] of [[EAST, 102.5, -36.5], [EAST, 109, 6], [EAST, 100.5, 54.5], [EAST, 78.5, 92.5], [WEST, -76.5, -67.5], [WEST, -99, -30.5], [WEST, -107.5, 18.5], [WEST, -100, 61.5]]) {
