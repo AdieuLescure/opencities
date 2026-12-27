@@ -3,7 +3,9 @@
 //   SLOW=1 node site/scripts/speed.mjs fr/paris         and on a phone connection, 9 megabits a second
 //   DESKTOP=1 node site/scripts/speed.mjs fr/paris      as this computer
 //   FIRST=1 node site/scripts/speed.mjs fr/paris        as someone's first visit, when the graphics chip knows none of the shaders yet
+//   SIZES=out.json node site/scripts/speed.mjs fr/paris  writes only the numbers to a file, on a computer without a graphics card. sizes.mjs uses it
 // One page at a time, so the numbers are fair. Compare two versions on the same computer, never two computers.
+import { writeFileSync } from "node:fs";
 import { chromium } from "playwright-core";
 
 /** What a place may take, as a phone sees it. Times depend on the computer, so these allow for one a little slower than ours. */
@@ -21,6 +23,7 @@ function newShaders(n) {
     return old.call(this, shader, next);
   };
 }
+const browser = await chromium.launch({ channel: process.env.CHANNEL, args: [...(process.env.SIZES ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"] : ["--use-angle=metal", "--enable-gpu"]), "--ignore-gpu-blocklist", "--enable-precise-memory-info", "--js-flags=--expose-gc"] });
 for (const place of process.argv.slice(2)) {
   const context = await browser.newContext(desktop ? { viewport: { width: 1200, height: 750 } } : { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const page = await context.newPage(), wire = await context.newCDPSession(page), names = new Map();
@@ -70,6 +73,7 @@ for (const place of process.argv.slice(2)) {
 }
 await browser.close();
 console.table(rows);
+if (process.env.SIZES) { writeFileSync(process.env.SIZES, JSON.stringify(rows)); process.exit(); }
 if (!desktop && !process.env.SLOW) for (const r of rows) {
   const over = Object.entries(MOST).filter(([k, most]) => r[k] > most);
   console.log(over.length ? `✗ ${r.place} is over the limit: ${over.map(([k, most]) => `${k} ${r[k]}, at most ${most}`).join("; ")}` : `✓ ${r.place} is within every limit`);
