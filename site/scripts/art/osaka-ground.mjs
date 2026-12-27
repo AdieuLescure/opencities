@@ -1,6 +1,6 @@
 // The ground around Osaka Castle, fine enough for its moats. The map's usual grid has a height every 32 m, which turns a moat 20 m deep into a soft dip.
 //   node site/scripts/art/osaka-ground.mjs
-// It changes only `hills` in the place's scene.json, and puts the models there back on the new ground. "npm run new" takes the fine ground away, so run it again after that, before osaka.mjs.
+// It changes `hills` in the place's scene.json, takes trees off the walls, and puts the models there back on the new ground. "npm run new" takes the fine ground away, so run it again after that, before osaka.mjs.
 // The stone walls themselves are a model, see osaka-walls.mjs. Behind the top of a wall the ground stays low for a few meters, so it can't stick out through the stones, and the model covers that strip.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -67,7 +67,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   // The usual heights are kept, so this can run again.
   const kept = join(CACHE, "osaka-usual-hills.json");
   if (!scene.hills.fine) { mkdirSync(CACHE, { recursive: true }); writeFileSync(kept, JSON.stringify(scene.hills)); } else scene.hills = JSON.parse(readFileSync(kept, "utf8"));
-  const { half, across, low, steps } = scene.hills, cell = (2 * half) / (across - 1), small = cell / N, { level, dx, dy, k } = await levels(scene, center), local = ([x, y]) => [(x - dx) / k, y - dy];
+  const { half, across, low, steps } = scene.hills, cell = (2 * half) / (across - 1), small = cell / N, { level, foot, water, dx, dy, k } = await levels(scene, center), local = ([x, y]) => [(x - dx) / k, y - dy];
   let sum = 0;
   const up = steps.map((s) => (sum += s) / 10 + low), seen = new Map();
   const raw = (i, j) => { const key = j * across * N + i; let v = seen.get(key); if (v === undefined) seen.set(key, (v = level(local([i * small - half, half - j * small])))); return v; };
@@ -83,6 +83,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (all && most - least > 1.6) chosen.push(r * across + c);
     else if (all) for (const q of [0, 1, across, across + 1]) { const n = r * across + c + q; up[n] = raw((n % across) * N, floor(n / across) * N) ?? up[n]; }
   }
+  // A corner of a finer square can lie low behind a wall. The squares that share it become finer too, or it would pull their whole ground down.
+  const taken = new Set(chosen);
+  for (let i = 0; i < chosen.length; i++) for (const q of [0, 1, across, across + 1]) {
+    const n = chosen[i] + q, own = raw((n % across) * N, floor(n / across) * N), v = at((n % across) * N, floor(n / across) * N);
+    for (const m of [n, n - 1, n - across, n - across - 1]) if (!taken.has(m)) {
+      const mid = raw((m % across + 0.5) * N, (floor(m / across) + 0.5) * N);
+      if (mid !== null && (abs(v - own) > 0.8 || abs(v - mid) > 1.6)) { taken.add(m); chosen.push(m); }
+    }
+  }
+  chosen.sort((a, b) => a - b);
   const whole = (v) => round((v - low) * 10);
   for (const n of chosen) for (const q of [n, n + 1, n + across, n + across + 1]) up[q] = at((q % across) * N, floor(q / across) * N) ?? up[q];
   let before = 0, square = 0;
@@ -91,7 +101,15 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   before = 0;
   scene.hills = { half, across, low, steps: up.map((v) => { const n = whole(v), s = n - before; before = n; return s; }), fine: { across: N, squares, steps: fine } };
   finerOf(scene.hills, up);
+  // The photo shows crowns over the edges of the walls, and a tree planted there would grow out of the stones. Those trees go.
+  const woods = join(PLACE, "trees.bin"), b = readFileSync(woods), trees = new Int16Array(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)), left = [], around = [[0, 0], [3, 0], [-3, 0], [0, 3], [0, -3]];
+  for (let i = 0; i < trees.length; i += 3) {
+    const [x, y] = local([trees[i] / 2, trees[i + 1] / 2]), near = x > -580 && x < 500 && y > -470 && y < 530;
+    if (!near || !around.some(([a, c]) => foot([x + a, y + c]) !== null || water([x + a, y + c]))) left.push(trees[i], trees[i + 1], trees[i + 2]);
+  }
+  const less = (trees.length - left.length) / 3, about = join(PLACE, "place.json"), place = JSON.parse(readFileSync(about, "utf8"));
+  if (less) { writeFileSync(woods, Buffer.from(Int16Array.from(left).buffer)); place.counts.trees -= less; place.counts.canopy -= less; writeFileSync(about, `${JSON.stringify(place, null, 2)}\n`); }
   const models = join(PLACE, "models");
   writeFileSync(file, JSON.stringify((existsSync(models) ? readdirSync(models) : []).filter((f) => f.endsWith(".json")).reduce((s, f) => addToScene(s, JSON.parse(readFileSync(join(models, f), "utf8")), center), scene)));
-  console.log(`${chosen.length} finer squares, ${fine.length} heights`);
+  console.log(`${chosen.length} finer squares, ${fine.length} heights, ${less} trees taken off the walls`);
 }

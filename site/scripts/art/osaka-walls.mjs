@@ -72,6 +72,8 @@ export async function walls(ground, base) {
   for (const { kind, ring } of await facesOf()) {
     // The main tower's model has its own base.
     if (ring.every(own)) continue;
+    // The survey also has curbs of a few centimeters, and one long line across the inner yard.
+    if (kind === "Wall" && Math.max(...ring.map((p) => p[2])) - Math.min(...ring.map((p) => p[2])) < 0.3) continue;
     if (kind === "Wall") { face(s, STONE, ring, base); continue; }
     const r = flatArea(ring) < 0 ? ring.toReversed() : ring, round = r.reduce((t, p, i) => t + hypot(p[0] - r[(i + 1) % r.length][0], p[1] - r[(i + 1) % r.length][1]), 0), raised = r.map(([x, y, z]) => [x, y, z + 0.06]);
     if (kind === "Roof" || flatArea(r) / round < 3.5) { face(s, kind === "Roof" ? CAP : TOP, raised, base); continue; }
