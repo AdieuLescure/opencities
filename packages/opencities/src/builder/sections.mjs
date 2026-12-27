@@ -27,12 +27,13 @@ const calm = (hex) => {
 /** Nothing in daylight is pure black, and a tower drawn that way looks like a hole in the city. */
 const visible = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), hi = Math.max(...c); return hi >= 60 ? hex : "#" + c.map((v) => Math.round(v * 0.5 + 60 - hi * 0.5).toString(16).padStart(2, "0")).join(""); };
 const plainColor = (v) => { const s = (v ?? "").toLowerCase().split(";")[0].trim(); return NAMES[s] ?? (/^#[0-9a-f]{6}$/.test(s) ? s : /^#[0-9a-f]{3}$/.test(s) ? "#" + [...s.slice(1)].map((c) => c + c).join("") : ""); };
-/** Mappers paint slate roofs navy blue, old copper bright turquoise and clay tiles pure red. */
+/** Mappers paint slate roofs navy blue, old copper bright turquoise and clay tiles pure red or pale pink. */
 export const roofColor = (v) => {
   const c = color(v);
   if (!c) return "";
   const raw = plainColor(v), [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16)), [red, ...rest] = [1, 3, 5].map((i) => parseInt(raw.slice(i, i + 2), 16));
   if (red > 200 && Math.max(...rest) < 90) return MATERIALS.roof_tiles;
+  if (red > 240 && Math.max(...rest) < 200 && Math.min(...rest) > 150 && Math.abs(rest[0] - rest[1]) < 12) return MATERIALS.roof_tiles;
   return b > r + 24 && Math.max(r, g, b) < 130 ? MATERIALS.slate : g > r + 24 && g >= b - 4 && g > 185 ? "#8fae9f" : c;
 };
 /** What is left of an old building. */
