@@ -1,4 +1,5 @@
 import { meaning } from "./gesture.ts";
+import { sunFlare } from "./flare.ts";
 import { carVertex } from "./shaders.ts";
 import { vehicleFrame, type VehiclePose } from "./vehicle.ts";
 import * as THREE from "three";
@@ -275,7 +276,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   if (gone()) { disposeRenderer(); life.signal.throwIfAborted(); }
   const from = (a: [number, number]): [number, number] => { const [x, y] = flatten(place.center)(a); return [x / 2, y / 2]; }, { near, mid } = place.photoSpots ?? {};
   const taken = { ...(near && { near: from(near) }), ...(mid && { mid: from(mid) }) }, looked = [near, mid, place.view?.at, place.walk?.at].flatMap((a) => (a ? [from(a)] : [])).map(([x, y]): [number, number] => [x, -y]);
-  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
+  const extras = { base: files, photos: place.photos, spots: taken, ...(place.photoSpots && looked.length && { focus: looked }), left: drivesLeft(place.id), ...(place.merry && { christmas: place.center }), blossoms: place.blossoms, first: Boolean(plan), stream: streaming, scenery: streaming ? sceneryPlan(plan?.scenery, Boolean(place.photos)) : undefined };
   const city = await buildCity(data, STYLES[place.style] ?? STYLES.city, extras, breath).catch((error) => {
     disposeRenderer(); throw error;
   });
@@ -735,6 +736,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     lines.forEach((l, i) => c.fillText(l, out.width - pad, out.height - tall + pad / 2 + i * size * 1.4));
     out.toBlob(done, "image/jpeg", 0.92);
   };
+  const flare = sunFlare(renderer, city.pictures.uniforms);
   const draw = (now: number) => {
     frame = 0;
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
@@ -792,6 +794,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value);
     } else renderer.render(city.scene, camera);
     city.finish(renderer);
+    flare.draw(camera, city.sun(), dt, still, wake);
     if (shot) { const done = shot; shot = null; keep(done); }
     // A picture of the city, without names over it.
     if (person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
@@ -1117,6 +1120,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     edge.material.dispose();
     close?.dispose();
     next?.dispose();
+    flare.dispose();
     city.pictures.dispose(renderer);
     city.dispose();
     disposeRenderer();
@@ -1363,6 +1367,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
     time(t: Time) { city.setTime(t); next?.setTime(t); wake(); },
     weather(w: "rain" | "snow" | null) { city.setWeather(w); next?.setWeather(w); wake(); },
+    /** Brings out the cherry blossoms, or puts them away. Null follows the calendar, as when a place opens. */
+    bloom(on: boolean | null) { city.setBloom(on); next?.setBloom(on); wake(); },
     /** Draw an externally simulated vehicle. The caller supplies every position and decides when to move. */
     async attachVehicle(url: string, mountRoad: (scene: THREE.Scene, center: [number, number]) => () => void) {
       if (gone() || vehicle || loadingVehicle || person || enteringStreet) throw new Error("A street view is already in use.");
