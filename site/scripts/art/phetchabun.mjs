@@ -1,5 +1,6 @@
 // Draws the landmarks of Phetchabun as light 3D models. Run: node site/scripts/art/phetchabun.mjs <github-username>
 // Outlines and places are from OpenStreetMap and Overture. Shapes and colors are estimated from openly licensed photos on Wikimedia Commons, named beside each one.
+// Modern landmarks, and those without a known date, are plain shapes in plain colors, and modern statues aren't drawn. Keep them so: LESSONS.md in the place's folder says why.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const by = process.argv[2], place = new URL("../../../places/th/phetchabun/", import.meta.url), out = new URL("buildings/", place);
@@ -38,7 +39,7 @@ const tower = (m, c, n, turn, rings) => { const ring = (r) => Array.from({ lengt
 /** A ball with eight sides. */
 const ball = (m, c, up, r, color) => { const R = [[-1, 0.3], [-0.6, 0.8], [0, 1], [0.6, 0.8], [1, 0.3]]; for (let i = 0; i < 4; i++) m.solid(m.circle(c, r * R[i][1], 8), up + r * R[i][0], m.circle(c, r * R[i + 1][1], 8), up + r * R[i + 1][0], color); };
 
-const GOLD = "#d2a22c", BRIGHT = "#e2b843", DEEP = "#b58722", WHITE = "#ece9e2", SHADE = "#d6d2c9";
+const GOLD = "#d2a22c", WHITE = "#ece9e2", SHADE = "#d6d2c9";
 
 /** Things drawn along an axis: `u` runs along it, `v` to its left. */
 function axis(m, c, turn) {
@@ -85,83 +86,44 @@ const m0 = (a, u, v) => a.m.circle(a.at(u, v).slice(0, 2), 0.38, 8);
 const LEAF = ["#5c7c39", "#66873f", "#547334", "#6f9147"], chances = chance(29);
 /** A larger tree, made of two rounded steps. */
 const shade = (m, c, k) => { const t = m.circle(c, 0.25, 4), color = pick(LEAF, chances); m.solid(t, -1, t, k, "#5b4a35"); m.solid(m.circle(c, k * 0.75, 7), k * 0.8, m.circle(c, k, 7), k * 1.4, color); m.solid(m.circle(c, k, 7), k * 1.4, m.circle(c, k * 0.45, 7), k * 2.2, color); };
-/** Rounded shapes along an axis, from [height, middle along, middle across, half length, half width] rings. */
-const round = (m, a, rings, color, n = 14) => { const ring = ([, u, v, ru, rv]) => Array.from({ length: n }, (_, i) => a.at(u + ru * cos((i * 2 * PI) / n), v + rv * sin((i * 2 * PI) / n)).slice(0, 2)); for (let i = 0; i + 1 < rings.length; i++) m.solid(ring(rings[i]), rings[i][0], ring(rings[i + 1]), rings[i + 1][0], color); };
-const a4 = (deg) => (-deg * PI) / 180, spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
+const spot2 = (a, u, v) => a.at(u, v).slice(0, 2);
 
-// The great Buddha, which faces west to the road. Photos: PhetMahaThamm1.jpg, PhetMahaThamm2.jpg, PhetMahaThamm4.jpg. The base stands on OpenStreetMap's outline.
+/** A plain hall along the axis: a base, a body and one straight roof. */
+const simple = (a, { half, w, base, eave, ridge, wall, tile }) => { a.box(-half - 1.2, half + 1.2, -w - 0.6, w + 0.6, -4, base, SHADE); a.box(-half, half, -w * 0.8, w * 0.8, base, eave + 0.6, wall); a.prism([[-w, eave], [w, eave], [0, ridge]], -half - 1, half + 1, tile, wall); };
+
+// The great Buddha: only its plain base with the wide stairs, which face west to the road. The statue is from 2011, so it isn't drawn. The base stands on OpenStreetMap's outline.
 {
-  const m = model([16.446394, 101.153347]), a = axis(m, [0, 0], (174.6 * PI) / 180), PINK = "#dfb09b", PALE = "#ecc8b6", FLOOR = "#cfa793", STEP = "#b06a4c", BRONZE = "#66503e", LIGHT = "#7a614b", STONE = "#cdb7a8";
-  const base = (k, c) => [[-21.4 + k, -17.4], [-16.4, -22.6 + k], [16.4, -22.6 + k], [21.4 - k, -17.4], [21.4 - k, 17.4], [16.4, 22.6 - k], [-16.4, 22.6 - k], [-21.4 + k, 17.4]].map(([u, v]) => spot2(a, u, v));
-  m.solid(base(0), -2, base(0), 7.1, PINK, FLOOR); m.solid(base(-0.3), 7.1, base(-0.3), 7.5, PALE, FLOOR);
-  const edge = [[-21.4, -17.4], [-16.4, -22.6], [16.4, -22.6], [21.4, -17.4], [21.4, 17.4], [16.4, 22.6], [-16.4, 22.6], [-21.4, 17.4]];
-  for (let i = 0; i < 8; i++) { const p = edge[i], q = edge[(i + 1) % 8]; if (i === 3) for (const s of [1, -1]) m.solid(m.along(spot2(a, 21.2, s < 0 ? -17.4 : 6.2), spot2(a, 21.2, s < 0 ? -6.2 : 17.4), 0.25), 7.4, m.along(spot2(a, 21.2, s < 0 ? -17.4 : 6.2), spot2(a, 21.2, s < 0 ? -6.2 : 17.4), 0.25), 8.5, PALE); else { const l = m.along(spot2(a, p[0] * 0.99, p[1] * 0.99), spot2(a, q[0] * 0.99, q[1] * 0.99), 0.25); m.solid(l, 7.4, l, 8.5, PALE); } }
-  // The wide stairs, with a wall and a post on each side.
-  for (let i = 0; i < 12; i++) a.box(21, 32 - i * 0.9, -5.2, 5.2, i ? i * 0.62 : -2, (i + 1) * 0.62, i % 2 ? STEP : "#bb7657");
-  for (const s of [1, -1]) {
-    const v = [Math.min(s * 5.2, s * 6.1), Math.max(s * 5.2, s * 6.1)], side = (x) => [a.at(32.6, x, -2), a.at(32.6, x, 1), a.at(21, x, 8.7), a.at(21, x, -2)], p = side(v[0]), q = side(v[1]);
-    m.face(p.slice().reverse(), PINK); m.face(q, PINK); for (let i = 0; i < 3; i++) m.face([p[i], p[i + 1], q[i + 1], q[i]], i === 1 ? PALE : PINK);
-    tower(m, spot2(a, 21, s * 5.7), 4, a4(5.4), [[7, 0.9, PALE], [11, 0.8, PALE], [11.4, 1.1, PINK], [12.4, 0.2, PINK], [12.5, 0.2, PINK]]);
-    // The doors into the hall under the statue have golden gables.
-    a.box(21, 24, s * 13.2 - 3.2, s * 13.2 + 3.2, -2, 3.4, "#8f6c50"); a.box(24, 24.1, s * 13.2 - 1.9, s * 13.2 + 1.9, -1, 2.8, "#4d3b30");
-    a.prism([[s * 13.2 - 4.1, 3.2], [s * 13.2 + 4.1, 3.2], [s * 13.2, 6.3]], 21, 24.6, "#c3823f", GOLD);
-    for (const w of [8.6, 18]) { const f = m.circle(spot2(a, 27.5, s * w), 0.1, 4); m.solid(f, -1, f, 8, WHITE); }
-  }
-  // The round base: a pale dome, then two golden steps of lotus petals.
-  tower(m, [0, 0], 28, 0, [[7.4, 13.4, STONE], [9, 13.1, STONE], [10.6, 12, STONE], [11.3, 11.2, BRIGHT], [11.7, 11.4, GOLD], [12.9, 10.7, "#a5714a"], [13.6, 9.7, BRIGHT], [14, 8.3, "#a5714a"], [14.9, 7.9, GOLD], [15.6, 8.5, "#a5714a"], [17, 8.2, BRIGHT], [17.6, 8.6, GOLD], [18.5, 7.6, DEEP], [18.55, 7.6, DEEP]]);
-  a.prism([[-3.4, 7.4], [3.4, 7.4], [3.2, 9.6], [1.6, 11.6], [0, 13.8], [-1.6, 11.6], [-3.2, 9.6]], 11, 14, "#eadfbd"); a.box(14, 14.2, -0.8, 0.8, 7.4, 11, GOLD);
-  a.prism([[-2.2, 18.4], [-1.5, 15.6], [0, 13.9], [1.5, 15.6], [2.2, 18.4]], 7, 9, BRIGHT);
-  // The statue: crossed legs, body, arms with the hands in the lap, head, crown and spire.
-  const z = 18.5;
-  round(m, a, [[z, 0.4, 0, 3.3, 5.7], [z + 0.7, 0.4, 0, 3.6, 6], [z + 1.5, 0.3, 0, 3.3, 5.7], [z + 2.2, 0, 0, 2.6, 4.7]], BRONZE, 18);
-  for (const s of [1, -1]) round(m, a, [[z + 0.3, 1.9, s * 4.3, 1.3, 1.6], [z + 1.2, 1.9, s * 4.3, 1.5, 1.8], [z + 2.1, 1.7, s * 4.2, 0.9, 1.2]], LIGHT, 10);
-  round(m, a, [[z + 1.8, -0.6, 0, 1.9, 2.4], [z + 3.4, -0.6, 0, 1.6, 2.1], [z + 5.4, -0.6, 0, 1.8, 2.6], [z + 6.5, -0.7, 0, 1.6, 3], [z + 7.2, -0.7, 0, 1.1, 1.9]], BRONZE, 14);
-  round(m, a, [[z + 6.3, -0.7, 0, 1.85, 2.5], [z + 7, -0.7, 0, 1.5, 2.3], [z + 7.3, -0.7, 0, 0.9, 1.2]], GOLD, 14);
-  for (const s of [1, -1]) { round(m, a, [[z + 2.2, 0.5, s * 3.4, 0.8, 0.75], [z + 4.4, -0.3, s * 3.2, 0.75, 0.75], [z + 6.4, -0.7, s * 2.9, 0.8, 0.8], [z + 7, -0.7, s * 2.5, 0.5, 0.6]], LIGHT, 8); round(m, a, [[z + 4.7, -0.3, s * 3.2, 0.95, 0.95], [z + 5.3, -0.4, s * 3.15, 0.95, 0.95]], GOLD, 8); const f = m.along(spot2(a, 0.6, s * 3.4), spot2(a, 2.6, s * 0.4), 0.55); m.solid(f, z + 2, f, z + 2.9, LIGHT); round(m, a, [[z + 2, 0.6, s * 3.4, 0.85, 0.85], [z + 2.6, 0.6, s * 3.4, 0.85, 0.85]], GOLD, 8); }
-  round(m, a, [[z + 7.1, -0.7, 0, 0.75, 0.85], [z + 7.8, -0.6, 0, 0.8, 0.9]], BRONZE, 10);
-  round(m, a, [[z + 7.6, -0.4, 0, 0.8, 0.9], [z + 8.2, -0.4, 0, 1.3, 1.4], [z + 9.4, -0.4, 0, 1.5, 1.6], [z + 10.5, -0.5, 0, 1.45, 1.55]], LIGHT, 12);
-  for (const s of [1, -1]) round(m, a, [[z + 7.4, -0.5, s * 1.65, 0.25, 0.2], [z + 8.6, -0.5, s * 1.7, 0.3, 0.25], [z + 9.8, -0.5, s * 1.7, 0.2, 0.2]], GOLD, 6);
-  a.box(1.02, 1.2, -0.18, 0.18, z + 8.9, z + 9.6, LIGHT); a.box(0.95, 1.12, -0.5, 0.5, z + 8.35, z + 8.6, "#4a392c"); for (const s of [1, -1]) a.box(0.95, 1.12, s * 0.65 - 0.3, s * 0.65 + 0.3, z + 9.65, z + 9.8, "#2f2620");
-  tower(m, spot2(a, -0.5, 0), 14, 0, [[z + 10.2, 1.85, BRIGHT], [z + 11, 2.05, GOLD], [z + 11.7, 1.8, DEEP], [z + 12.5, 1.1, GOLD], [z + 13, 0.65, BRONZE], [z + 14.8, 0.2, BRIGHT], [z + 15, 0.45, GOLD], [z + 15.5, 0.12, GOLD], [z + 16.5, 0.05, GOLD]]);
-  // The round hedge and the fountain in front.
-  const f = spot2(a, 47, 0); m.solid(m.circle(f, 9.5, 20), -1, m.circle(f, 9.5, 20), 1.3, "#5f7a3a", "#5f7a3a"); m.solid(m.circle(f, 7.6, 20), 1, m.circle(f, 7.6, 20), 1.45, "#8a6a55", "#6f9aa5"); m.solid(m.circle(f, 0.25, 5), 1.4, m.circle(f, 0.1, 5), 6, "#dfeaf0");
-  m.save("w1340993941", "Phra Phuttha Maha Thammaracha", "The base's outline is from OpenStreetMap. A travel page gives the statue as almost 12 m across the lap and 16.5 m high, and over 35 m from the ground. Everything else is estimated from the open photos PhetMahaThamm1.jpg, PhetMahaThamm2.jpg and PhetMahaThamm4.jpg on Wikimedia Commons. The back, and how far the stairs reach, are made up.");
+  const m = model([16.446394, 101.153347]), a = axis(m, [0, 0], (174.6 * PI) / 180), PINK = "#dfb09b", FLOOR = "#cfa793";
+  const base = [[-21.4, -17.4], [-16.4, -22.6], [16.4, -22.6], [21.4, -17.4], [21.4, 17.4], [16.4, 22.6], [-16.4, 22.6], [-21.4, 17.4]].map(([u, v]) => spot2(a, u, v));
+  m.solid(base, -2, base, 7.5, PINK, FLOOR); for (let i = 0; i < 12; i++) a.box(21, 32 - i * 0.9, -5.2, 5.2, i ? i * 0.62 : -2, (i + 1) * 0.62, FLOOR);
+  m.save("w1340993941", "Phra Phuttha Maha Thammaracha", "The base's outline is from OpenStreetMap. Its height of about 7.5 m, the stairs and the colors are estimated from the open photos PhetMahaThamm1.jpg and PhetMahaThamm4.jpg on Wikimedia Commons. The great Buddha that stands here is a modern statue, so it is left out.");
 }
 
-// Wat Mahathat: the old brick chedi, with its hall and a second hall to the east. Photos: PhetMaha2.jpg, PhetMaha3.jpg, PhetMaha5.jpg, PhetMaha6.jpg and the one of Wiki Loves Monuments 2015.
+// Wat Mahathat: the old brick chedi, with the plain shapes of its hall, a second hall to the east and the bell tower. Photos: PhetMaha2.jpg, PhetMaha3.jpg, PhetMaha5.jpg, PhetMaha6.jpg and the one of Wiki Loves Monuments 2015.
 {
   const m = model([16.420476, 101.154637]), T = (11 * PI) / 180, a = axis(m, [0, 0], T), OLD = "#a9583a", DIM = "#8d4a33", TOP = "#b96a49", sq = (h) => h * Math.SQRT2;
   tower(m, [0, 0], 4, T, [[-1, sq(5.7), DIM], [1.1, sq(5.7), OLD], [1.1001, sq(5.3), DIM], [2.3, sq(5.2), OLD], [2.3001, sq(4.8), OLD], [3.4, sq(4.6), TOP], [3.4001, sq(4.1), OLD], [5, sq(4.1), "#e8c12f"], [6.3, sq(4.1), OLD], [7, sq(4.3), DIM], [7.3, sq(4.6), TOP], [8.2, sq(4.6), TOP], [8.2001, sq(3.2), OLD], [9.4, sq(2.7), DIM], [9.8, sq(2.9), TOP], [10.2, sq(2.3), OLD], [11.4, sq(2), DIM], [11.8, sq(2.15), TOP], [12.1, sq(1.6), OLD], [14.6, sq(1.35), DIM], [15, sq(1.5), TOP], [15.4, sq(1.3), TOP], [15.41, sq(1.3), TOP]]);
   tower(m, [0, 0], 12, 0, [[15.3, 1.3, WHITE], [16, 1.75, WHITE], [17.2, 1.75, WHITE], [18.3, 0.8, WHITE], [18.6, 0.6, WHITE], [22, 0.06, WHITE], [22.01, 0.05, WHITE]]);
   for (const [p, q] of [[[-8.5, -8.5], [8.5, -8.5]], [[8.5, -8.5], [8.5, 8.5]], [[8.5, 8.5], [-8.5, 8.5]], [[-8.5, 8.5], [-8.5, -8.5]]]) { const l = m.along(spot2(a, ...p), spot2(a, ...q), 0.15); m.solid(l, -1, l, 1, WHITE); tower(m, spot2(a, ...p), 4, T, [[-1, 0.5, WHITE], [1.3, 0.5, WHITE], [1.8, 0.1, WHITE], [1.81, 0.1, WHITE]]); }
-  const RED = "#b8492f", TRIM = "#c79a3e", FRONT = "#c9a657", DOOR = "#7c4a2c";
-  const one = axis(m, [40.5, 4.2], T), two = axis(m, [49.3, -17.4], T); one.m = m; two.m = m;
-  hall(one, { half: 11.6, w: 6.6, wall: 0, steps: [[13.4, 12.4, 6.4], [10.6, 13.4, 7.4], [7.4, 14.4, 8.4]], base: 1.2, tile: RED, trim: TRIM, horn: TRIM, white: WHITE, front: FRONT, door: DOOR, pillars: WHITE });
-  hall(two, { half: 11.4, w: 4.4, wall: 0, steps: [[13, 9.6, 5.6], [9.4, 10.5, 6.5]], base: 1, tile: RED, trim: TRIM, horn: TRIM, white: WHITE, front: FRONT, door: DOOR, pillars: WHITE });
+  const one = axis(m, [40.5, 4.2], T), two = axis(m, [49.3, -17.4], T);
+  simple(one, { half: 11.6, w: 6.6, base: 1.2, eave: 6.4, ridge: 14.4, wall: WHITE, tile: "#b8492f" }); simple(two, { half: 11.4, w: 4.4, base: 1, eave: 5.6, ridge: 10.5, wall: WHITE, tile: "#b8492f" });
   // The bell tower between them.
   const b = spot2(a, 22, -12), B = axis(m, b, T);
-  B.box(-2.2, 2.2, -2.2, 2.2, -1, 2.6, SHADE); for (const u of [-1.7, 1.7]) for (const v of [-1.7, 1.7]) { const p = m.circle(spot2(B, u, v), 0.35, 4); m.solid(p, 2.5, p, 9.4, WHITE); }
-  for (const z of [5.6, 9]) B.box(-2.1, 2.1, -2.1, 2.1, z, z + 0.7, GOLD); tower(m, b, 10, 0, [[3.4, 0.7, "#6d5a35"], [4.6, 0.4, "#6d5a35"], [4.7, 0.3, "#6d5a35"]]); tower(m, b, 4, T, [[9.7, 3.1, WHITE], [10.6, 1.9, GOLD], [11.4, 1.5, WHITE], [12.4, 0.7, GOLD], [15, 0.05, GOLD], [15.01, 0.05, GOLD]]);
+  B.box(-2.2, 2.2, -2.2, 2.2, -1, 9.7, WHITE); tower(m, b, 4, T, [[9.7, 3.1, GOLD], [15, 0.05, GOLD], [15.01, 0.05, GOLD]]);
   for (const [u, v, k] of [[14, 14, 3.2], [60, 14, 3.4], [66, -6, 3], [30, -26, 3]]) shade(m, spot2(a, u, v), k);
-  m.save("w1456688283", "Wat Mahathat", "OpenStreetMap has the chedi's outline, and Overture those of the two halls. The heights, about 22 m for the chedi, and the colors are estimated from the open photos PhetMaha2.jpg, PhetMaha3.jpg, PhetMaha5.jpg and PhetMaha6.jpg on Wikimedia Commons, taken in 2019. The chedi has the white tip of those photos. Where the bell tower and the trees stand is made up.");
+  m.save("w1456688283", "Wat Mahathat", "OpenStreetMap has the chedi's outline, and Overture those of the two halls. The heights, about 22 m for the chedi, and the colors are estimated from the open photos PhetMaha2.jpg, PhetMaha3.jpg, PhetMaha5.jpg and PhetMaha6.jpg on Wikimedia Commons, taken in 2019. The chedi has the white tip of those photos. No page was found that says how old the halls and the bell tower are, so they count as modern and are only plain shapes. Where the bell tower and the trees stand is made up.");
 }
 
-// The city pillar shrine, which faces west to the road. Photos: the two named in the notes. It stands on the Overture outline that fits the photo from the road.
+// The city pillar shrine, which faces west to the road, as a plain shape. It stands on the Overture outline that fits the photo from the road.
 {
   const m = model([16.42097, 101.16008]), a = axis(m, [-17, 2], (193 * PI) / 180), WALL = "#a33a2a", TILE = "#8a3038", RAIL = "#c0552f";
-  a.box(-6, 6, -6, 6, -1, 2, RAIL, "#b98c6a"); for (const s of [1, -1]) { a.box(-6, 6, Math.min(s * 5.6, s * 6), Math.max(s * 5.6, s * 6), 2, 2.9, GOLD); a.box(5.6, 6, Math.min(s * 2.6, s * 6), Math.max(s * 2.6, s * 6), 2, 2.9, GOLD); }
-  for (let i = 0; i < 8; i++) a.box(6, 9.6 - i * 0.45, -2.5, 2.5, i ? i * 0.25 : -1, (i + 1) * 0.25, i % 2 ? "#55585a" : "#66696b"); for (const s of [1, -1]) a.box(6, 9.8, Math.min(s * 2.5, s * 2.9), Math.max(s * 2.5, s * 2.9), -1, 1.9, WALL);
-  a.box(-3, 3, -3, 3, 2, 6, WALL); a.box(3, 3.1, -1, 1, 2, 5, "#4a2a20");
-  for (const u of [-4.3, 4.3]) for (const v of [-2.4, 2.4]) for (const c of [spot2(a, u, v), spot2(a, v, u)]) { const p = m.circle(c, 0.28, 6); m.solid(p, 2, p, 6.4, GOLD); }
-  const cross = axis(m, [-17, 2], (283 * PI) / 180);
-  for (const x of [a, cross]) { for (const [h, up] of [[5, 0], [3.6, 0.9]]) x.roof({ u0: -h, u1: h, w: 3.4, ridge: 9.4 + up, eave: 5.8 + up, tile: TILE, trim: BRIGHT }); for (const d of [1, -1]) x.gable(d * 4.6, d, 3.2, 9.4, 5.8, "#b9682f"); }
-  tower(m, [-17, 2], 4, (13 * PI) / 180, [[9.8, 1.3, GOLD], [11.2, 0.5, BRIGHT], [13.4, 0.05, BRIGHT], [13.41, 0.05, BRIGHT]]);
-  const side = axis(m, spot2(a, 4, -10.5), (193 * PI) / 180); side.box(-2.4, 2.4, -2, 2, -1, 0.7, RAIL); for (const u of [-1.9, 1.9]) for (const v of [-1.6, 1.6]) { const p = m.circle(spot2(side, u, v), 0.2, 5); m.solid(p, 0.6, p, 4.2, GOLD); } side.roof({ u0: -2.7, u1: 2.7, w: 2.5, ridge: 6.8, eave: 3.9, tile: TILE, trim: BRIGHT }); for (const d of [1, -1]) side.gable(d * 2.4, d, 2.4, 6.8, 3.9, "#b9682f");
-  // The pole with a golden dragon around it, two poles with golden birds, and the low wall along the road.
-  const pole = spot2(a, 7.5, -16); tower(m, pole, 8, 0, [[-1, 0.75, "#c23a26"], [12, 0.6, GOLD], [12.8, 0.1, GOLD], [12.81, 0.1, GOLD]]); for (let i = 0; i < 26; i++) { const t = i * 0.72; ball(m, [pole[0] + 0.8 * cos(t), pole[1] + 0.8 * sin(t)], 1.4 + i * 0.4, 0.42, i % 2 ? BRIGHT : GOLD); }
-  for (const s of [1, -1]) { const c = spot2(a, 10.4, s * 5), p = m.circle(c, 0.16, 6); m.solid(p, -1, p, 8.4, WALL); ball(m, c, 8.9, 0.55, BRIGHT); const w = m.along(spot2(a, 10.4, s * 5 - 0.9), spot2(a, 10.4, s * 5 + 0.9), 0.14); m.solid(w, 9, w, 9.4, GOLD); const l = m.along(spot2(a, 12, s * 3.6), spot2(a, 12, s * 19), 0.2); m.solid(l, -1, l, 0.7, WALL); m.solid(l, 0.7, l, 1.4, GOLD); for (let v = 3.6; v < 20; v += 3.85) tower(m, spot2(a, 12, s * v), 4, (13 * PI) / 180, [[-1, 0.55, RAIL], [1.8, 0.5, GOLD], [2.4, 0.1, GOLD], [2.41, 0.1, GOLD]]); }
+  a.box(-6, 6, -6, 6, -1, 2, RAIL, "#b98c6a"); for (let i = 0; i < 4; i++) a.box(6, 9.6 - i * 0.9, -2.5, 2.5, i ? i * 0.5 : -1, (i + 1) * 0.5, "#66696b"); a.box(-3.6, 3.6, -3.6, 3.6, 2, 6.4, WALL);
+  for (const x of [a, axis(m, [-17, 2], (283 * PI) / 180)]) x.prism([[-3.6, 5.8], [3.6, 5.8], [0, 9.9]], -5, 5, TILE, GOLD);
+  tower(m, [-17, 2], 4, (13 * PI) / 180, [[8.6, 1.4, GOLD], [13.4, 0.05, GOLD], [13.41, 0.05, GOLD]]);
+  const side = axis(m, spot2(a, 4, -10.5), (193 * PI) / 180); side.box(-2.4, 2.4, -2, 2, -1, 4.2, RAIL); side.prism([[-2.5, 3.9], [2.5, 3.9], [0, 6.8]], -2.7, 2.7, TILE, GOLD);
+  for (const s of [1, -1]) { const l = m.along(spot2(a, 12, s * 3.6), spot2(a, 12, s * 19), 0.2); m.solid(l, -1, l, 1.4, WALL); }
   for (const [u, v, k] of [[-9, -9, 4], [-10, 8, 4.4], [2, 12, 3.8], [-3, -17, 3.6], [6, 17, 3.2]]) shade(m, spot2(a, u, v), k);
-  m.save("n2322827369", "Phetchabun City Pillar Shrine", "Drawn on the Overture outline by the road that fits the photos, about 17 m west of OpenStreetMap's point. The height of about 13 m, the sizes and the colors are estimated from two open photos on Wikimedia Commons, ศาลเจ้าพ่อหลักเมือง จ.เพชรบูรณ์.jpg and ศาลเจ้าพ่อหลักเมืองเพชรบูรณ์.jpg. The back, and where the trees stand, are made up.");
+  m.save("n2322827369", "Phetchabun City Pillar Shrine", "Drawn on the Overture outline by the road that fits the photos, about 17 m west of OpenStreetMap's point. The height of about 13 m, the sizes and the colors are estimated from two open photos on Wikimedia Commons, ศาลเจ้าพ่อหลักเมือง จ.เพชรบูรณ์.jpg and ศาลเจ้าพ่อหลักเมืองเพชรบูรณ์.jpg. It is from 2006, so it is only a plain shape, without its dragon and birds. The back, and where the trees stand, are made up.");
 }
 
 // Wat Tung Sadiang: its largest hall. No open photo was found, so only the outline, from Overture, and the red roof, from an open Sentinel-2 picture, are its own.
