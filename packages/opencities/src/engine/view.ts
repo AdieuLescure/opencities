@@ -183,6 +183,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let streetsAsked: Promise<ReturnType<typeof import("./road-facts.ts").roadFactsOf>> | null = null;
   // Only a missing file means that there is nothing to know. Anything else may work next time.
   const readStreets = async () => { const [{ roadFactsOf }, r] = await Promise.all([import("./road-facts.ts"), fetch(`${files}/road-facts.json`, { signal: life.signal })]); if (!r.ok && r.status !== 404) throw new Error(`road-facts.json could not be loaded (${r.status}).`); return roadFactsOf(r.ok ? await r.json() : null, data); };
+  const roadFacts = () => (streetsAsked ??= readStreets().catch((error) => { streetsAsked = null; throw error; }));
   // The files of the first view are asked for along with the streets and the ground, not after them.
   const early = new Map<string, Promise<Rows>>(), square = squaresFrom(plan?.spots ?? [], (name) => large<Rows>(`${within}/${name}.json`));
   if (plan && !plan.stream) for (const { key } of plan.spots.filter((s) => turnOf(s, eyeOf(initialPose ? viewOf(place, initialPose) : homeOf(place), Math.max(1, el.clientWidth), Math.max(1, el.clientHeight))) < 0)) { const file = square(key); file.catch(() => {}); early.set(key, file); }
@@ -707,6 +708,27 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     looking = false;
     closeUp();
   };
+  /** Waits for the next picture, to save it. */
+  let shot: ((picture: Blob | null) => void) | null = null;
+  /** The picture on the screen, with the credit that the map licenses require. It must be read right after it is drawn. */
+  const keep = (done: (picture: Blob | null) => void) => {
+    const out = document.createElement("canvas"), c = out.getContext("2d");
+    if (!c) return done(null);
+    out.width = view.width; out.height = view.height;
+    c.drawImage(view, 0, 0);
+    const size = Math.max(11, Math.round(out.width / 90)), pad = size / 2, lines: string[] = [];
+    c.font = `500 ${size}px system-ui,sans-serif`;
+    for (const part of (credit.textContent ?? "").split(" | ")) {
+      const longer = lines.length ? `${lines[lines.length - 1]} | ${part}` : part;
+      if (lines.length && c.measureText(longer).width <= out.width - pad * 2) lines[lines.length - 1] = longer; else lines.push(part);
+    }
+    const wide = Math.max(...lines.map((l) => c.measureText(l).width)) + pad * 2, tall = lines.length * size * 1.4 + pad;
+    c.fillStyle = "rgba(10,10,10,.6)";
+    c.fillRect(out.width - wide, out.height - tall, wide, tall);
+    c.fillStyle = "#fff"; c.textAlign = "right"; c.textBaseline = "top";
+    lines.forEach((l, i) => c.fillText(l, out.width - pad, out.height - tall + pad / 2 + i * size * 1.4));
+    out.toBlob(done, "image/jpeg", 0.92);
+  };
   const draw = (now: number) => {
     frame = 0;
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
@@ -754,7 +776,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value);
     } else renderer.render(city.scene, camera);
     city.finish(renderer);
-    placeTags();
+    if (shot) { const done = shot; shot = null; keep(done); }
+    // A picture of the city, without names over it.
+    if (person?.view() === "orbit") for (const t of tags) t.node.style.visibility = "hidden";
+    else placeTags();
     if ((!still || person) && visible && !resting && !worn && !frame && !gone()) frame = requestAnimationFrame(draw);
   };
   /** Takes the headset off. The page goes on once the session has really ended. */
@@ -1155,7 +1180,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
      * What the map says about each street: its name, direction, lanes, speed limit, sidewalks and bike lanes. Null when this place doesn't have it.
      * The file is downloaded the first time someone asks, never while the place opens. A failed download can be tried again.
      */
-    roadFacts: () => (streetsAsked ??= readStreets().catch((error) => { streetsAsked = null; throw error; })),
+    roadFacts,
     /** Which streamed squares are mounted, waiting, or need a retry. */
     tileStatus: () => buildingStream?.status() ?? null,
     /** Trees and aerial tiles currently held by the camera. */
@@ -1397,6 +1422,11 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         if (rendererClosing) disposeRenderer();
       }
     },
+    /** The next picture of the city as a JPEG, with the credit on it, or null when there is none to take. */
+    snapshot(): Promise<Blob | null> {
+      if (!person || worn || resting || !visible || gone()) return Promise.resolve(null);
+      return new Promise((done) => { shot?.(null); shot = done; wake(); });
+    },
     /** Puts a person in the city, on the street nearest to a spot, to the place's own starting spot, or to the middle of the view if someone has moved it. Facing is a compass direction in degrees. With a stop of the tour, they start in the air a short flight from it. With `where`, they arrive exactly at the spot, at that height above the sea and looking that way, as someone who was invited there. */
     async explore(folder: string, avatar: string, at?: [lat: number, lon: number], facing = 0, stop?: Landmark, where?: { y: number; facing: number }) {
       if (person || enteringStreet || vehicle || loadingVehicle || gone()) return null;
@@ -1408,7 +1438,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         const own = !at && place.walk && Math.hypot(goal.x - home.x, goal.z - home.z) < 1 ? place.walk : null, start = at ?? own?.at, spot = start && flat(start), way = own?.facing ?? facing;
         select(null);
         const high = stop && approach(stop);
-        const next = await explorer({ tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), shops: shopsLoaded(), spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
+        const next = await explorer({ tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), id: place.id, roadFacts, shops: shopsLoaded(), spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
         if (cancelled()) { next?.leave(); return null; }
         if (!next) return null;
         person = next;
