@@ -8,3 +8,4 @@
   - **Check how far apart the stops are.** Phra Kan Shrine is 122 m from Phra Prang Sam Yot, and one arrival could check off both. The shrine is still a model that opens its page, and Prang Khaek took its stop.
   - **Old stone is darker than it seems.** The first colors looked right alone and far too pale beside the photos. Compare both side by side in daylight.
   - **Thin ornaments vanish edge-on.** The leaf-shaped stones on a prang need some thickness, or they look like sticks from the side.
+  - **Check when a landmark was built before drawing its details.** We found nothing in Thai law about digital 3D models of modern works, so they stay on the safe side. The shrine of about 1953 is a few plain parts, and the undated monument of Sa Kaeo Circle isn't drawn. The circle is still a tour stop, with a `shape` over the island so that it can be tapped.

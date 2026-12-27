@@ -1,6 +1,6 @@
-// Landmarks of Lopburi, drawn in code: Phra Prang Sam Yot, the prang and the great hall of Wat Phra Si Rattana Mahathat, Prang Khaek, a hall of King Narai's Palace, the Phra Kan Shrine and the monument of Sa Kaeo Circle.
+// Landmarks of Lopburi, drawn in code: Phra Prang Sam Yot, the prang and the great hall of Wat Phra Si Rattana Mahathat, Prang Khaek, a hall of King Narai's Palace, and the Phra Kan Shrine. The shrine is modern, so it is only a simple shape.
 // The heights of the two great prangs are published (see `notes`), and where they stand comes from OpenStreetMap and Overture. Everything else is estimated from openly licensed photos on Wikimedia Commons.
-// Run with: node site/scripts/art/lopburi.mjs places/th/lopburi GITHUB_USERNAME [samyot|mahathat|wihan|khaek|palace|shrine|sakaeo]
+// Run with: node site/scripts/art/lopburi.mjs places/th/lopburi GITHUB_USERNAME [samyot|mahathat|wihan|khaek|palace|shrine]
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join as path } from "node:path";
@@ -199,54 +199,17 @@ function drawPalace() {
   return g;
 }
 
-/** The shrine stands on a high base over an older ruin, with long stairs toward the west, drawn toward the south. */
+/** The shrine of about 1953, only as plain parts in plain colors: a base, stairs toward the west (drawn toward the south), a hall and two roofs. Its maker's rights may still run. */
 function drawShrine() {
-  const g = shape(), F = 4.2, W = 3.5, D = 6.4, STONE = "stone #7d7b74", LIGHT = "stone #c9c4b6", ROOF = "slate #b9b7ae", GOLD = "gold #c99a35", GREEN = "paint #2f6a55", BLUE = "paint #3f7fa8";
-  g.skin("stone #6d665c", [[-1.5, 0.7], [F - 0.5, 0.5], [F - 0.5, 0.9], [F, 0.9]].map(([y, k]) => rect(0, 0, (W + k) * 2, (D + k) * 2, y)), { base: true });
-  steps(g, LIGHT, 2.6, D + 0.9, F, 18, 0.36, -0.4); for (const x of [-1.5, 1.5]) g.bar(LIGHT, [x, F + 0.4, D + 0.9], [x, 0.5, D + 7.4], 0.3, 0.8);
-  // Granite walls with posts and green lattice windows.
-  block(g, STONE, -W + 0.3, W - 0.3, F, F + 4, -D + 0.3, D - 1.4);
-  for (const x of [-W + 0.25, W - 0.25]) for (let i = 0; i < 6; i++) { const z = -D + 0.3 + (i * (2 * D - 0.6)) / 5; block(g, LIGHT, x - 0.24, x + 0.24, F, F + 4, z - 0.24, z + 0.24); if (i < 5) { const c = z + (2 * D - 0.6) / 10, s = Math.sign(x); block(g, GREEN, x - s * 0.1 - 0.12, x - s * 0.1 + 0.12, F + 0.9, F + 3.5, c - 0.75, c + 0.75); } }
-  for (const x of [-1.3, 1.3]) block(g, LIGHT, x - 0.22, x + 0.22, F, F + 4, D - 0.55, D - 0.1);
-  block(g, DARK, -1.1, 1.1, F, F + 2.7, D - 1.45, D - 1.35); plate(g, "paint #a8261f", [[-1.2, F + 2.5], [1.2, F + 2.5], [1.2, F + 3.4], [-1.2, F + 3.4]], D - 0.3, 0.05);
-  for (const x of [-1, 1]) for (const y of [0.5, 0.95]) block(g, GREEN, x > 0 ? 1.4 : -W, x > 0 ? W : -1.4, F + y - 0.05, F + y + 0.05, D + 0.4, D + 0.5);
-  // A low roof all around, a short wall, and a steep roof over it with a gable at each end.
-  const y = F + 4; block(g, LIGHT, -W - 0.2, W + 0.2, y, y + 0.35, -D - 0.2, D + 0.2);
-  g.skin(ROOF, [[y + 0.3, 0.95], [y + 0.45, 0.95], [y + 1.25, -0.5]].map(([v, k]) => rect(0, 0, (W + k) * 2, (D + k) * 2, v)), { base: true });
-  block(g, LIGHT, -W + 0.6, W - 0.6, y + 1.2, y + 1.9, -D + 0.6, D - 0.6);
-  g.skin(ROOF, [[y + 1.8, 0.35], [y + 1.95, 0.35], [y + 2.5, -0.5]].map(([v, k]) => rect(0, 0, (W + k) * 2, (D + k) * 2, v)), { base: true });
-  for (const s of [-1, 1]) { const a = [s * 2.9, y + 2.35], b = [0, y + 5], q = [[...a, D - 0.3], [...a, -D + 0.3], [...b, -D + 0.3], [...b, D - 0.3]]; g.quad(ROOF, ...(s > 0 ? q : [...q].reverse())); g.quad(ROOF, ...(s > 0 ? [...q].reverse() : q)); }
-  for (const k of [0, 180]) {
-    const s = shape(), e = D - 0.35; plate(s, BLUE, [[-2.7, y + 2.3], [2.7, y + 2.3], [0, y + 4.8]], e, 0.2); plate(s, GOLD, [[-1.1, y + 2.5], [1.1, y + 2.5], [0, y + 4]], e + 0.06, 0.08);
-    for (const d of [-1, 1]) { s.bar(GOLD, [d * 3, y + 2.2, e + 0.1], [0, y + 5.05, e + 0.1], 0.24, 0.3); s.bar(GOLD, [d * 3, y + 2.2, e + 0.1], [d * 3.45, y + 2.85, e + 0.1], 0.16); for (let i = 1; i < 7; i++) { const t = i / 7, x = d * 3 * (1 - t), v = y + 2.2 + 2.85 * t; s.bar(GOLD, [x, v, e + 0.1], [x + d * 0.12, v + 0.42, e + 0.1], 0.1); } }
-    s.bar(GOLD, [-2.9, y + 2.3, e + 0.1], [2.9, y + 2.3, e + 0.1], 0.2); s.bar(GOLD, [0, y + 5, e + 0.1], [0, y + 6.1, e + 0.25], 0.14); add(g, s.turn(k));
-  }
-  return g;
-}
-
-/** The monument in the pond of the roundabout: an eight-sided bowl with a tall shaft. The four footbridges are left out, because a model is solid. */
-function drawSaKaeo() {
-  const g = shape(), CREAM = "paint #e6d5b0", ROSE = "paint #e5cfc3", SHAFT = "paint #ead0b2", GOLD = "paint #c8ad66", RIM = "paint #96403f", BAND = "paint #a9814f", LAMP = "lamp #ffd48a";
-  const at = (r, y) => Array.from({ length: 8 }, (_, i) => { const a = PI / 8 + (i * PI) / 4, k = r / cos(PI / 8); return [cos(a) * k, y, -sin(a) * k]; });
-  const eight = (m, list) => g.skin(m, list.map(([y, r]) => at(r, y)), { base: true });
-  /** Repeats something on all eight sides, drawn toward the south. */
-  const around = (draw) => { for (let i = 0; i < 8; i++) { const s = shape(); draw(s, i); add(g, s.turn(i * 45)); } };
-  eight(CREAM, [[-2, 11.2], [1.7, 11.2]]); eight(RIM, [[1.7, 11.4], [2, 11.4]]);
-  eight(ROSE, [[2, 8.9], [5, 8.8]]); eight(CREAM, [[5, 9], [5.4, 9.1], [6.6, 8.9], [7.2, 9.05], [8, 9.7], [8.8, 10.5], [9.2, 10.9]]); eight(CREAM, [[9.2, 11], [10.9, 11.1]]); eight(RIM, [[10.9, 11.3], [11.3, 11.2]]);
-  around((s, i) => {
-    // Two rows of petals, scrolls around a medal on the rim, and pointed finials beside the way in.
-    for (let k = -5; k <= 5; k++) { const x = k * 0.62; plate(s, GOLD, leaf(x, 5.45, 0.46, 0.95), 9.14, 0.12); if (k > -5) block(s, BAND, x - 0.42, x - 0.2, 6.75, 7.05, 8.7, 9.1); }
-    for (const k of [-3.2, -1.9, 1.9, 3.2]) for (const [a, b] of [[0.55, 0.38], [0.24, 0.1]]) for (let q = 0; q < 10; q++) { const u = (q / 10) * 2 * PI, v = ((q + 1) / 10) * 2 * PI; s.bar(BAND, [k + cos(u) * a, 10.05 + sin(u) * a, 11.12], [k + cos(v) * a, 10.05 + sin(v) * a, 11.12], a - b, 0.1); }
-    plate(s, "gold #cfae5c", Array.from({ length: 14 }, (_, q) => [cos((q / 14) * 2 * PI) * 0.62, 10.05 + sin((q / 14) * 2 * PI) * 0.62]), 11.2, 0.16);
-    block(s, LAMP, -4.1, 4.1, 10.72, 10.8, 11.02, 11.16);
-    if (i % 2) for (const x of [-1.5, 1.5]) { block(s, CREAM, x - 0.4, x + 0.4, 2, 2.7, 9.7, 10.5); s.skin(RIM, [[2.7, 0.55], [2.9, 0.55], [4.3, 0.02]].map(([y, r]) => rect(x, 10.1, r * 2, r * 2, y)), { base: true }); }
-    // Gilded leaves point up and down along the shaft.
-    for (const [y, h] of [[11.5, 1], [19.6, -0.95], [20.1, 0.95], [27.6, -1]]) for (const x of [-1, 0, 1]) { const p = [[x - 0.48, y], [x + 0.48, y], [x, y + h * (x ? 0.8 : 1.25)]]; plate(s, GOLD, h > 0 ? p : [p[1], p[0], p[2]], 3.62, 0.12); }
-    s.bar(GOLD, [1.47, 11.5, 3.55], [1.47, 27.6, 3.55], 0.13);
-  });
-  eight(SHAFT, [[11.3, 3.5], [27.6, 3.5]]);
-  for (const y of [11.35, 19.7, 27.5]) eight(BAND, [[y, 3.62], [y + 0.4, 3.62]]);
-  eight(GOLD, [[27.9, 3.75], [28.2, 3.75]]); eight(SHAFT, [[28.2, 3.4], [28.8, 2.7], [29, 1.6]]);
+  const g = shape(), F = 4.2, W = 3.5, D = 6.4, y = F + 4, BASE = "paint #6d665c", WALL = "paint #a5a299", ROOF = "paint #b9b7ae";
+  block(g, BASE, -W - 0.8, W + 0.8, -1.5, F, -D - 0.8, D + 0.8);
+  steps(g, WALL, 3.2, D + 0.8, F, 9, 0.72, -0.4);
+  block(g, WALL, -W, W, F, y, -D, D);
+  g.skin(ROOF, [[y, 0.9], [y + 0.3, 0.9], [y + 1.9, -0.6]].map(([v, k]) => rect(0, 0, (W + k) * 2, (D + k) * 2, v)), { base: true });
+  // A plain gable roof along the hall.
+  const e = D - 0.3, a = [-3, y + 1.9], b = [3, y + 1.9], c = [0, y + 5.8];
+  g.quad(ROOF, [...b, e], [...b, -e], [...c, -e], [...c, e]); g.quad(ROOF, [...a, -e], [...a, e], [...c, e], [...c, -e]);
+  g.tri(WALL, [...a, e], [...b, e], [...c, e]); g.tri(WALL, [...b, -e], [...a, -e], [...c, -e]); g.quad(ROOF, [...a, -e], [...b, -e], [...b, e], [...a, e]);
   return g;
 }
 
@@ -258,8 +221,7 @@ const ALL = {
   wihan: { draw: drawWihan, facing: 180, o: { id: "wat-mahathat-great-hall", name: "Great Hall of Wat Phra Si Rattana Mahathat", building: "w196252384", partly: true, at: [14.798667, 100.614257], source: `${OSM}196252384`, notes: `${DRAWN} Where it stands, its length and its width are from the outline in Overture. No published height was found. The height of about 15 m, the shape and the colors are estimated from ${SEEN}. The back wall is drawn like the front.` } },
   khaek: { draw: drawKhaek, facing: 180, o: { id: "prang-khaek", name: "Prang Khaek", building: "n2066042913", at: [14.802277, 100.61164], source: "https://www.openstreetmap.org/node/2066042913", notes: `${DRAWN} Where it stands and its length are from the outline in Overture. No published height was found. The height of about 15 m, the shape and the colors are estimated from ${SEEN}. The small ruins beside it aren't drawn.` } },
   palace: { draw: drawPalace, facing: 90, o: { id: "king-narai-palace", name: "King Narai's Palace", building: "w40634521", at: [14.799618, 100.609956], source: `${OSM}40634521`, notes: `${DRAWN} This is the front of the Dusit Sawan Thanya Mahaprasat Hall, with its place and size from the outline in Overture. No published height was found. The height of about 13 m, the shape and the colors are estimated from ${SEEN}. The other halls of the palace keep their plain blocks.` } },
-  shrine: { draw: drawShrine, facing: 272.7, o: { id: "phra-kan-shrine", name: "Phra Kan Shrine", building: "w1128114911", at: [14.802269, 100.615047], source: `${OSM}1128114911`, notes: `${DRAWN} The plan is the outline on the map. No published height was found. The height of about 14 m, the shape and the colors are estimated from ${SEEN}. The older ruin behind it isn't drawn.` } },
-  sakaeo: { draw: drawSaKaeo, facing: 180, o: { id: "sa-kaeo-circle", name: "Sa Kaeo Circle", building: "n14188561438", at: [14.799658, 100.634205], source: "https://www.openstreetmap.org/node/14188561438", notes: `${DRAWN} The base is the island on the map. No published height was found. The height of about 29 m, the shape and the colors are estimated from ${SEEN}. The four footbridges aren't drawn.` } },
+  shrine: { draw: drawShrine, facing: 272.7, o: { id: "phra-kan-shrine", name: "Phra Kan Shrine", building: "w1128114911", at: [14.802269, 100.615047], source: `${OSM}1128114911`, notes: `${DRAWN} It was built in about 1953 (https://tivrela.com/en/san-phra-kan/), so it is a simple shape of plain parts. The plan is the outline on the map. No published height was found. The height of about 14 m is estimated from ${SEEN}. The older ruin behind it isn't drawn.` } },
 };
 
 const [folder, by, only] = process.argv.slice(2);
@@ -267,7 +229,7 @@ if (!folder || !by) throw new Error("Give the place's folder and your GitHub use
 const out = mkdtempSync(path(tmpdir(), "lopburi-"));
 try {
   // The hall comes before the prang, because the last one names the temple they share.
-  for (const name of ["samyot", "wihan", "mahathat", "khaek", "palace", "shrine", "sakaeo"]) {
+  for (const name of ["samyot", "wihan", "mahathat", "khaek", "palace", "shrine"]) {
     if (only && only !== name) continue;
     const { draw, facing, o } = ALL[name], g = draw(), file = path(out, `${name}.glb`);
     writeFileSync(folder === "--test" ? path(by, `${name}.glb`) : file, glb(g));
