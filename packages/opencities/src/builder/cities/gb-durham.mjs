@@ -15,22 +15,21 @@ const FOOTBRIDGES = {
   25510974: [[54.780634, -1.613384, 74.1], [54.780643, -1.61346, 74.4], [54.780673, -1.613722, 74.4], [54.780682, -1.613798, 72.6]],
 };
 
-/** The heights of raised roads, and of the footbridges within 2 m of their lines. */
-async function decks(box, options) {
-  const { center: [lat, lon], low } = options, wide = await englandDecks(box, options), kx = METERS * Math.cos((lat * Math.PI) / 180);
-  const lines = Object.values(FOOTBRIDGES).map((l) => l.map(([a, b, up]) => [(b - lon) * kx, (a - lat) * METERS, up - low]));
-  return (east, north, expected) => {
-    for (const l of lines) for (let i = 1; i < l.length; i++) {
-      const [ax, ay, a] = l[i - 1], [bx, by, b] = l[i], dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((east - ax) * dx + (north - ay) * dy) / (dx * dx + dy * dy)));
-      if (Math.hypot(ax + dx * t - east, ay + dy * t - north) < 2) return a + (b - a) * t;
+/** The heights of raised roads, and of the footbridges within 2 m of their lines, in meters above the sea. */
+async function bridges(box, say) {
+  const wide = await englandDecks(box, say), kx = METERS * Math.cos((54.775 * Math.PI) / 180);
+  return (lat, lon, expected) => {
+    for (const l of Object.values(FOOTBRIDGES)) for (let i = 1; i < l.length; i++) {
+      const [ay, ax, a] = l[i - 1], [by, bx, b] = l[i], dx = (bx - ax) * kx, dy = (by - ay) * METERS, x = (lon - ax) * kx, y = (lat - ay) * METERS, t = Math.max(0, Math.min(1, (x * dx + y * dy) / (dx * dx + dy * dy)));
+      if (Math.hypot(dx * t - x, dy * t - y) < 2) return a + (b - a) * t;
     }
-    return wide(east, north, expected);
+    return wide(lat, lon, expected);
   };
 }
 
 // Durham, whose cathedral and castle stand on a wooded rock that the River Wear runs around on three sides. Its banks climb about 25 m in 60 m, so the ground needs a height every 10 m. The laser scan measures its roofs, bridges, bare ground and trees. `mountains` draws the hills past the map's edge, up to the North Pennines.
 export default {
-  box: [54.7, -1.7, 54.86, -1.44], ground: englandGround, whole: true, hilly: true, mountains: true, step: 10, roofs: englandRoofs, decks, footbridges: FOOTBRIDGES, joins: true,
+  box: [54.7, -1.7, 54.86, -1.44], ground: englandGround, whole: true, hilly: true, mountains: true, step: 10, roofs: englandRoofs, bridges, footbridges: FOOTBRIDGES, joins: true,
   source: { ...EA, used: "Bare ground, and heights and shapes of roofs" },
   trees: { source: { ...EA, used: "Positions and heights of trees" }, read: (box) => englandTrees(box, { most: 60000 }) },
 };
