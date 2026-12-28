@@ -23,15 +23,15 @@ export const showsShader = /* glsl */ `
     vec2 s = m / size;
     #if SHOW == 0
       // Arrows of light that rush down the street.
-      float v = m.x * 0.30 + abs(m.y) * 0.62 - t * 5.2, band = floor(v / 6.2832), line = smoothstep(0.72, 0.93, sin(v)), fine = smoothstep(0.90, 0.99, sin(v * 3.0 + 1.0)), side = smoothstep(0.24, 0.5, abs(s.y));
+      float v = m.x * 0.30 + abs(m.y) * 0.62 - t * 3.6, band = floor(v / 6.2832), line = smoothstep(0.72, 0.93, sin(v)), fine = smoothstep(0.90, 0.99, sin(v * 3.0 + 1.0)), side = smoothstep(0.24, 0.5, abs(s.y));
       vec3 base = mix(vec3(0.92, 0.02, 0.24), vec3(0.62, 0.05, 0.78), 0.5 + 0.5 * sin(m.x * 0.03 - t * 0.4)); base = mix(base, vec3(0.05, 0.45, 1.0), side * 0.75);
       return base * (0.72 + 0.28 * h21(vec2(band, 3.0))) + line * vec3(1.0, 0.94, 0.96) + fine * 0.35 * vec3(0.3, 0.95, 1.0);
     #endif
     #if SHOW == 1
       // A walk through deep space.
-      vec2 p = vec2(m.x - t * 6.0, m.y) * 0.055; float a = clouds(p + vec2(t * 0.05, 0.0)), b = clouds(p * 1.4 + a * 2.4 + vec2(4.0, -t * 0.06)), c = clouds(p * 0.7 - b * 1.6 + 9.0);
+      vec2 p = vec2(m.x - t * 4.0, m.y) * 0.055; float a = clouds(p + vec2(t * 0.05, 0.0)), b = clouds(p * 1.4 + a * 2.4 + vec2(4.0, -t * 0.06)), c = clouds(p * 0.7 - b * 1.6 + 9.0);
       vec3 q = mix(vec3(0.01, 0.01, 0.09), vec3(0.42, 0.05, 0.62), smoothstep(0.35, 0.75, a)); q = mix(q, vec3(0.05, 0.34, 1.0), smoothstep(0.45, 0.85, b) * 0.85); q += vec3(1.0, 0.36, 0.10) * pow(smoothstep(0.42, 0.88, c), 2.2) * 1.5; q += vec3(1.0, 0.75, 0.55) * pow(smoothstep(0.62, 0.9, b * a * 1.8), 3.0);
-      for (float k = 1.0; k < 3.5; k++) { vec2 g = vec2(m.x - t * 6.0 * k, m.y) * (0.75 / k), i = floor(g); float r = h21(i + k * 7.0); q += (0.7 + 0.3 * sin(t * 4.0 + r * 40.0)) * smoothstep(0.17, 0.02, length(fract(g) - 0.5 - 0.3 * (vec2(r, h21(i + 5.0)) - 0.5))) * step(0.86, r) * vec3(0.9, 0.95, 1.0); }
+      for (float k = 1.0; k < 3.5; k++) { vec2 g = vec2(m.x - t * 0.9 * k, m.y) * (0.75 / k), i = floor(g); float r = h21(i + k * 7.0); q += (0.7 + 0.3 * sin(t * 2.0 + r * 40.0)) * smoothstep(0.17, 0.02, length(fract(g) - 0.5 - 0.3 * (vec2(r, h21(i + 5.0)) - 0.5))) * step(0.86, r) * vec3(0.9, 0.95, 1.0); }
       return q;
     #endif
     #if SHOW == 2
@@ -46,7 +46,7 @@ export const showsShader = /* glsl */ `
       // Glass balls that drift by, some near and some far.
       vec3 c = mix(vec3(0.01, 0.02, 0.16), vec3(0.03, 0.10, 0.42), s.y + 0.5);
       for (float k = 0.0; k < 4.0; k++) {
-        float z = 0.055 + k * 0.035; vec2 g = vec2(m.x - t * (7.5 - k * 1.4), m.y + sin(t * 0.3 + k) * 2.0) * z + k * 5.3, i = floor(g); float r = h21(i + k * 3.1), big = 0.20 + 0.26 * h21(i + 8.0); vec2 f = fract(g) - 0.5 - (0.5 - big) * 0.9 * (vec2(r, h21(i + 2.0)) * 2.0 - 1.0); float d = length(f) / big;
+        float z = 0.055 + k * 0.035; vec2 g = vec2(m.x - t * (2.4 - k * 0.35), m.y + sin(t * 0.3 + k) * 2.0) * z + k * 5.3, i = floor(g); float r = h21(i + k * 3.1), big = 0.20 + 0.26 * h21(i + 8.0); vec2 f = fract(g) - 0.5 - (0.5 - big) * 0.9 * (vec2(r, h21(i + 2.0)) * 2.0 - 1.0); float d = length(f) / big;
         if (d < 1.0 && r > 0.22) { vec3 tone = mix(vec3(0.25, 0.85, 1.0), mix(vec3(1.0), vec3(0.45, 0.35, 1.0), step(0.6, r)), step(0.45, r)); float light = 0.22 + 0.75 * pow(d, 3.0) + 0.9 * smoothstep(0.34, 0.12, length(f / big - vec2(-0.35, 0.35))); c = mix(c, tone * light, smoothstep(1.0, 0.94, d) * 0.92); }
       }
       return c;
@@ -55,26 +55,26 @@ export const showsShader = /* glsl */ `
       // Leaves of fire on the wind.
       vec3 c = mix(vec3(0.42, 0.07, 0.01), vec3(1.0, 0.42, 0.05), clouds(vec2(m.x - t * 2.0, m.y) * 0.09));
       for (float k = 0.0; k < 5.0; k++) {
-        float z = 0.10 + k * 0.045; vec2 g = vec2(m.x - t * (3.0 + k * 1.3), m.y + sin(m.x * 0.04 + t * 0.6 + k * 2.0) * 2.5) * z + k * 3.7, i = floor(g); float r = h21(i + k), a = r * 6.2832 + t * (r - 0.5) * 3.0; vec2 f = fract(g) - 0.5; f = mat2(cos(a), sin(a), -sin(a), cos(a)) * f;
-        float leaf = length(vec2(f.x, f.y * (1.9 + 0.8 * sin(t * 2.0 + r * 9.0)))) - 0.36; vec3 tone = mix(vec3(1.0, 0.75, 0.12), mix(vec3(1.0, 0.30, 0.03), vec3(0.75, 0.05, 0.03), step(0.66, r)), step(0.33, r)); c = mix(c, tone * (0.7 + 0.5 * smoothstep(0.03, 0.0, abs(f.y)) + 0.3 * f.x), smoothstep(0.02, -0.02, leaf));
+        float z = 0.10 + k * 0.045; vec2 g = vec2(m.x - t * (1.1 + k * 0.03), m.y + sin(m.x * 0.04 + t * 0.6 + k * 2.0) * 2.5) * z + k * 3.7, i = floor(g); float r = h21(i + k), a = r * 6.2832 + t * (r - 0.5) * 1.1; vec2 f = fract(g) - 0.5; f = mat2(cos(a), sin(a), -sin(a), cos(a)) * f;
+        float leaf = length(vec2(f.x, f.y * (1.9 + 0.8 * sin(t * 1.2 + r * 9.0)))) - 0.36; vec3 tone = mix(vec3(1.0, 0.75, 0.12), mix(vec3(1.0, 0.30, 0.03), vec3(0.75, 0.05, 0.03), step(0.66, r)), step(0.33, r)); c = mix(c, tone * (0.7 + 0.25 * smoothstep(0.03, 0.0, abs(f.y)) + 0.3 * f.x), smoothstep(0.02, -0.02, leaf));
       }
       return c;
     #endif
     #if SHOW == 5
       // Hearts, diamonds, spades and clubs in neon.
-      float w = 11.0; vec2 g = vec2(m.x - t * 6.5, m.y) / w + 0.5, i = floor(g), f = (fract(g) - 0.5) * 2.15; float k = mod(i.x + i.y * 2.0, 4.0), d = suit(f.yx * vec2(1.0, -1.0), k), beat = 0.65 + 0.35 * sin(t * 3.0 - i.x * 0.9);
+      float w = 11.0; vec2 g = vec2(m.x - t * 2.6, m.y) / w + 0.5, i = floor(g), f = (fract(g) - 0.5) * 2.15; float k = mod(i.x + i.y * 2.0, 4.0), d = suit(f.yx * vec2(1.0, -1.0), k), beat = 0.65 + 0.35 * sin(t * 1.5 - i.x * 0.9);
       vec3 tone = k < 0.5 ? vec3(1.0, 0.08, 0.30) : k < 1.5 ? vec3(1.0, 0.60, 0.05) : k < 2.5 ? vec3(0.15, 0.65, 1.0) : vec3(0.35, 1.0, 0.35), c = vec3(0.03, 0.0, 0.07) + vec3(0.30, 0.0, 0.42) * (smoothstep(0.46, 0.5, abs(fract(g.x) - 0.5)) + smoothstep(0.46, 0.5, abs(fract(g.y) - 0.5))) * 0.8;
       return c + tone * beat * (exp(-abs(d) * 9.0) * 0.9 + smoothstep(0.07, 0.03, abs(d)) * 0.9) + tone * 0.22 * step(d, 0.0) + vec3(1.0) * smoothstep(0.03, 0.0, abs(d)) * 0.7 * beat;
     #endif
     #if SHOW == 6
       // Silk ribbons on black.
       vec3 c = vec3(0.01, 0.0, 0.05);
-      for (float k = 0.0; k < 7.0; k++) { float y = (sin(m.x * (0.028 + k * 0.006) - t * (0.7 + k * 0.13) + k * 1.9) * 0.33 + sin(m.x * 0.071 + t * 0.4 + k * 4.0) * 0.10) * size.y, wide = 1.1 + 1.5 * (0.5 + 0.5 * sin(m.x * 0.05 + k * 2.3 + t)), d = abs(m.y - y); c += rainbow(k * 0.11 + m.x * 0.0022 - t * 0.05 + 0.78) * (exp(-d * d / (wide * wide)) * 0.8 + 0.20 * exp(-d * 0.35)); }
+      for (float k = 0.0; k < 7.0; k++) { float y = (sin(m.x * (0.028 + k * 0.006) - t * (0.38 + k * 0.06) + k * 1.9) * 0.33 + sin(m.x * 0.071 + t * 0.4 + k * 4.0) * 0.10) * size.y, wide = 1.1 + 1.5 * (0.5 + 0.5 * sin(m.x * 0.05 + k * 2.3 + t)), d = abs(m.y - y); c += rainbow(k * 0.11 + m.x * 0.0022 - t * 0.05 + 0.78) * (exp(-d * d / (wide * wide)) * 0.8 + 0.20 * exp(-d * 0.35)); }
       return c;
     #endif
     #if SHOW == 7
       // The town's name flies by over a sunburst.
-      float every = 92.0, x = m.x - t * 9.0, r = length(vec2(mod(x, every) - every * 0.5, m.y)), a = atan(m.y, mod(x, every) - every * 0.5), ray = step(0.5, fract(a * 16.0 / 6.2832 + t * 0.12)); vec3 c = mix(vec3(0.42, 0.02, 0.42), vec3(0.95, 0.18, 0.10), ray) * (0.45 + 0.55 * smoothstep(40.0, 4.0, r));
+      float every = 92.0, x = m.x - t * 5.0, r = length(vec2(mod(x, every) - every * 0.5, m.y)), a = atan(m.y, mod(x, every) - every * 0.5), ray = step(0.5, fract(a * 16.0 / 6.2832 + t * 0.12)); vec3 c = mix(vec3(0.42, 0.02, 0.42), vec3(0.95, 0.18, 0.10), mix(0.5, ray, smoothstep(5.0, 13.0, r))) * (0.45 + 0.55 * smoothstep(40.0, 4.0, r));
       // It reads for people who look down the street, so each line runs across it.
       vec2 whole = vec2(textureSize(uBoard, 0)); float shape = uWords.z * whole.x / max(uWords.w * whole.y, 0.001); vec2 f = vec2(m.y / (size.y * 0.90) + 0.5, 0.5 - (mod(x, every) - every * 0.5) / (size.y * 0.90) * shape); if (uWords.z > 0.0 && f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0) { vec4 w = TAP(vec2(uWords.x + f.x * uWords.z, 1.0 - (uWords.y + (1.0 - f.y) * uWords.w))); c = mix(c, w.rgb / max(w.a, 0.02), smoothstep(0.2, 0.6, w.a)); }
       return c;

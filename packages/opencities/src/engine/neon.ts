@@ -101,7 +101,7 @@ const wallFragment = /* glsl */ `
     vec3 c = vec3(0.020, 0.028, 0.070) + vec3(0.30, 0.15, 0.20) * exp(-abs(r.y) * 7.0); c += tone * side * (1.0 - smoothstep(tall - 0.02, tall, r.y)) * smoothstep(-0.30, 0.0, r.y) * (0.35 + 0.65 * step(0.4, fract(r.y * 46.0)));
     return c + mix(vec3(1.0, 0.52, 0.30), vec3(0.85, 0.30, 0.75), hash(vec2(k, 1.0))) * smoothstep(-0.02, -0.35, r.y) * 0.55;
   }
-  /** Dark glass: small windows with people behind some of them, and lines of light along its floors or up its walls. */
+  /** Dark glass: small windows, some of them lit, and lines of light along its floors or up its walls. */
   vec3 glassWall(float tall, float px, float py) {
     float id = floor(tall * 2.0 + 0.5), col = vAt.x / 3.0, row = vAt.y / 3.4; vec2 cell = floor(vec2(col, row)); float near = 1.0 - smoothstep(0.35, 1.0, max(px / 3.0, py / 3.4)), busy = 0.24 + 0.30 * hash(vec2(floor(row / 3.0), id)), mood = hash(vec2(id, 2.0)), luck = hash(cell + id);
     float pane = band(col, 0.14, 0.86, px / 3.0) * band(row, 0.24, 0.80, py / 3.4);
