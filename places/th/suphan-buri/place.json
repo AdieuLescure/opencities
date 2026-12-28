@@ -72,30 +72,11 @@
     "facing": 266
   },
   "landmarks": [
-    {
-      "id": "w905357564",
-      "name": "Wat Phra Si Rattana Mahathat",
-      "wikidata": "Q106990189"
-    },
-    {
-      "id": "w201375114",
-      "name": "Wat Pa Lelai",
-      "wikidata": "Q2552305"
-    },
-    {
-      "id": "w1328382472",
-      "name": "Wat Phra Rup",
-      "wikidata": "Q106990035"
-    },
-    {
-      "id": "w905335902",
-      "name": "Banharn-Jamsai Tower",
-      "wikidata": "Q13023408"
-    },
-    {
-      "id": "w905382665",
-      "name": "Dragon Descendants Museum"
-    }
+    {"id":"w905357564","name":"Wat Phra Si Rattana Mahathat","wikidata":"Q106990189","names":{"zh":"瑪哈泰寺","de":"Wat Phra Si Rattana Mahathat","th":"วัดพระศรีรัตนมหาธาตุ"}},
+    {"id":"w201375114","name":"Wat Pa Lelai","wikidata":"Q2552305","names":{"de":"Wat Pa Lelai","th":"วัดป่าเลไลยก์วรวิหาร"}},
+    {"id":"w1328382472","name":"Wat Phra Rup","wikidata":"Q106990035","names":{"de":"Wat Phra Rub","th":"วัดพระรูป"}},
+    {"id":"w905335902","name":"Banharn-Jamsai Tower","wikidata":"Q13023408","names":{"es":"Torre Banharn Jamsai","th":"หอคอยบรรหาร-แจ่มใส"}},
+    {"id":"w905382665","name":"Dragon Descendants Museum"}
   ],
   "sources": [
     {
