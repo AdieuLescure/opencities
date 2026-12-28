@@ -198,12 +198,18 @@ The report starts with what needs a person:
 
 ## Finish with one command
 
+**Tell your agent `/land 31`.** It checks that you may merge this one and that everything on this page passed for its newest commit. Then it clears it for the next [merge train](#clear-one-for-a-train) with `npm run finish -- 31 --train`, or merges it with the command below while trains don't land yet, and does the steps after the merge.
+
+**Code that an agent wrote needs a critical review by a model from another family first,** such as GPT for code that Claude wrote. An agent never clears or merges it without one.
+
 When it is good, `npm run finish -- 31` does the rest. It merges the newest `main` in, checks again if anything changed since the review, merges with `--no-ff` and pushes. Then it waits for the deploy, checks the live page and the certificate, waits for the checks on `main`, and removes the worktree, the branch and the report.
 
 - Put your fixes in commits in the worktree first. They go in with the merge
 - It thanks the contributor by itself once the live pages work, with links to their work and their certificate. `--thanks FILE` posts your own words instead, which is nicer when you changed something or have an idea for what they could do next
 - `--trailer "Key: value"` adds a line to the end of the merge's message
 - If it stops halfway, solve what it says and run it again. It goes on from where it was
+
+It uses the address that git knows for the main repository, whatever you call it, so it also works beside your own fork.
 
 It works for one full review at a time. Groups of places, and several pull requests that only change buildings, are merged by hand, as below.
 
@@ -242,7 +248,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 ## Merge trains
 
-A merge train joins every small change that is ready, checks them together, and puts them on `main` with one push. It leaves with whatever is ready, even a single one. `site/scripts/train.mjs` holds the rules, and `site/scripts/run-train.mjs` runs them in three jobs of `.github/workflows/auto-merge.yml`:
+A merge train joins every small change that is ready and everything that a maintainer cleared, checks them together, and puts them on `main` with one push. It leaves with whatever is ready, even a single one. `site/scripts/train.mjs` holds the rules, and `site/scripts/run-train.mjs` runs them in three jobs of `.github/workflows/auto-merge.yml`:
 
 1. **Compose** joins them on the newest `main`, one merge commit each. It waits while the checks on `main` itself fail
 2. **Check** builds the same train again and runs the same three checks as a pull request, except whose name is in `by`, because each pull request's own checks have said that. It is the only job that runs anything from a pull request, so it has no secrets
@@ -257,6 +263,18 @@ A merge train joins every small change that is ready, checks them together, and 
 - **One that conflicts** stays out of this train, and the others go on
 - **A train never changes `.github/`.** A person merges that
 - **Every landed pull request gets a comment** that says a train landed it, and the label `merged-by-itself`. The rules above for changes that were taken back stay the same
+
+### Clear one for a train
+
+`npm run finish -- 31 --train` does all the checks of `npm run finish`, but pushes nothing. It marks the exact commit that you reviewed with the status `train`, and the next train takes it, also when it is a city or code. `npm run finish -- 31 --not` takes that back until the train lands it.
+
+- **Only people in "Who can merge" count,** and only William and Andy for their own. The scripts read that table on `main`, so keep its form: the name in bold, then the username in code
+- **A new commit isn't cleared.** Neither is one where a maintainer commented, or anyone else wrote a review, after the clearing. Look at it, then clear it again. The label `hold` stops it too
+- **All the other rules stay:** it is open, no draft, has no conflicts, no maintainer still asks for changes, and its checks passed. Only the limits for small changes don't count, because you looked at the files
+- **Claude has to be done with that commit.** Where it wasn't sure or couldn't read everything, clearing it afterwards is your decision. Where it found something to change, clearing doesn't help. Get a new answer from Claude, or if it is wrong, say why in a comment and merge with `npm run finish -- 31`
+- **Your fixes have to be in the pull request.** A train doesn't see commits in the worktree, so the command refuses until you push them to its branch
+- **While `TRAINS` isn't `land`,** a cleared one only shows up in the report. `npm run finish -- 31` still merges it
+- **After it landed,** run `npm run finish -- 31` for the rest
 
 ## Claude reads every pull request
 
@@ -373,7 +391,7 @@ The checks themselves are under "Our six principles".
    - The contributor's before and after pictures show that a shared change leaves other places as they were. Open another city yourself only when they are missing or look wrong
    - Don't write extra tests for something the pull request's own tests cover. If something odd happens, try it once more first
    - An inside is of a public place: open its `public` page, and see that it says anyone may visit. The model shows no staff, security or private rooms. See [interiors.md](interiors.md)
-5. **Merge.** Push the fixes to the contributor's branch, so the pull request stays theirs. Only the four people in "Who can merge" can update `main`. Use `npm run finish`, or merge locally with `--no-ff` and push from your own account
+5. **Merge.** Push the fixes to the contributor's branch, so the pull request stays theirs. Only the people in "Who can merge" can update `main`. Use `/land` or `npm run finish`, or merge locally with `--no-ff` and push from your own account
 6. **Finish.** Follow "After a merge" in [AGENTS.md](../AGENTS.md): check the live site, thank the contributor and clean up. Thank them as soon as the live page and their certificate work. The check on `main` takes about 3 minutes and repeats what already passed, so look at it last, before you clean up
 
 ## Sources

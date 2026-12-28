@@ -5,7 +5,7 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, forTrain, label, minutesLeft, push, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
@@ -52,8 +52,8 @@ async function mainStops(cwd) {
 async function compose(cwd) {
   give({ cars: "" });
   let ready = [];
-  for (const number of await smallOnes()) {
-    const p = await readPull(number);
+  for (const number of await smallOnes({ trains: true })) {
+    const p = await forTrain(number);
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
@@ -72,7 +72,7 @@ async function compose(cwd) {
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before each push. One that no longer holds stops all of it, because what is left was never checked without it.
  *  When main moved, the same versions join the newest main and land if they still fit (Andy, December 28, 2026). That exact mix is checked on main afterwards, not before, and no train lands while those checks fail.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, why = still, stops = mainStops, tell = say } = {}) {
+export async function land(cwd, train, { go = false, why = (c) => still(c, forTrain), stops = mainStops, tell = say } = {}) {
   await confirm(cwd, train);
   const list = train.cars.map((c) => `#${c.number}`).join(", "), later = (reason) => { tell(`Nothing landed: ${reason}. The next train tries again.`); return null; };
   // The files are read first, so that the questions right before the push take a moment.

@@ -17,13 +17,54 @@ export const SMALL = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(?:(?:buildings|bridges|b
 export const OWNER = REPO.split("/")[0], MOST = 40, EVERY = 60, BYTES = 2_000_000, CHECKS = ["places", "tests", "build"];
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 
-/** Why a person has to look at this pull request first, or null when it can go in by itself. `files` have a path, change, mode and text. */
-export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, labels, touched, checks, review, files }) {
+/** The status that clears one exact commit for a merge train. `npm run finish -- 31 --train` sets it. */
+export const MARK = "train";
+const MAINTAINER = /^(OWNER|MEMBER|COLLABORATOR)$/, same = (a, b) => a?.toLowerCase() === b?.toLowerCase();
+/** The people in "Who can merge" in docs/reviewing.md, in small letters, and whether they may merge everything, also their own. A page that can't be read names nobody. */
+export function mergersOf(page) {
+  const people = new Map(), part = page.split(/^## /m).find((p) => /^Who can merge\s*\n/.test(p)) ?? "";
+  for (const [, who, what] of part.matchAll(/^\| (\*\*.+?) \| (.+) \|$/gm)) for (const [, login] of who.matchAll(/\(`([a-z\d-]+)`\)/gi)) people.set(login.toLowerCase(), /^Everything\b/.test(what));
+  return people;
+}
+/** Those people in the newest version of the page that is here. The job on GitHub has only some of the files, but git can get this one. */
+export async function mergers(main = "HEAD", cwd) { const page = await run("git", ["show", `${main}:docs/reviewing.md`], { cwd }); return mergersOf(page.ok ? page.said : ""); }
+/** Whether this person may clear a pull request of that author. Only those who merge everything may clear their own. */
+export const mayClear = (people, login, author) => { const all = people.get(login?.toLowerCase()); return all !== undefined && (all || !same(login, author)); };
+/** Who cleared it and when, or null. GitHub gives only the newest mark of a commit, so a later one takes an earlier one back. Whatever is missing or odd doesn't count. */
+export function clearedBy(mark, author, people) {
+  const at = Date.parse(mark?.createdAt), by = mark?.creator;
+  return mark?.context === MARK && mark.state === "SUCCESS" && by?.__typename === "User" && mayClear(people, by.login, author) && Number.isFinite(at) ? { login: by.login, at } : null;
+}
+/** Who spoke up after it was cleared, or asked for changes that still stand. Whoever cleared it can overrule only their own. */
+export function objection({ author, comments, reviews }, cleared) {
+  const later = (t) => !(Date.parse(t) < cleared.at), name = (x) => x.author?.login ?? "somebody", last = new Map();
+  const word = comments.find((c) => MAINTAINER.test(c.authorAssociation) && name(c) !== "github-actions" && later(c.createdAt)) ?? reviews.find((r) => (MAINTAINER.test(r.authorAssociation) || !same(name(r), author)) && later(r.submittedAt));
+  if (word) return `${name(word)} said something after it was cleared`;
+  for (const r of reviews) if (MAINTAINER.test(r.authorAssociation) && /^(APPROVED|CHANGES_REQUESTED|DISMISSED)$/.test(r.state)) last.set(name(r), r.state);
+  const no = [...last].find(([who, state]) => state === "CHANGES_REQUESTED" && !same(who, cleared.login));
+  return no ? `${no[0]} asked for changes` : null;
+}
+
+/** Why a person has to look at this pull request first, or null when it can go in by itself. `files` have a path, change, mode and text.
+ *  A person who `cleared` it for a train has looked at its files, so the limits for small changes don't count then. Everything else does. */
+export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, labels, touched, checks, review, answer, cleared, files }) {
   if (state !== "OPEN") return "it isn't open";
   if (base !== "main") return "it isn't meant for main";
   if (draft) return "it is a draft";
   if (labels.includes("hold")) return "it has the label hold";
   if (touched) return `${touched} has started on it`;
+  const no = cleared ? null : notSmall(files);
+  if (no) return no;
+  if (conflicts) return "it doesn't join main cleanly";
+  // Two pull requests can have the same version. GitHub then shows the checks of both, so each one has to pass.
+  const missing = CHECKS.find((name) => { const all = checks.filter((c) => c.name === name && c.app === "github-actions" && c.from === FROM); return !all.length || all.some((c) => c.result !== "SUCCESS"); });
+  if (missing) return `the check "${missing}" hasn't passed`;
+  // Whoever cleared it can decide what Claude left to a person, but only after reading that. A clearing never overrules a no.
+  if (review === "SUCCESS" || (cleared && ["PENDING", "ERROR"].includes(review) && /^Claude (isn't sure|couldn't)\b/.test(answer?.text ?? "") && Date.parse(answer.at) < cleared.at)) return null;
+  return review === "FAILURE" ? "Claude found something to change" : "Claude hasn't passed it";
+}
+/** Why these files are more than a small change to one place, or null. */
+function notSmall(files) {
   if (!files.length || files.length > MOST) return `it changes ${files.length} files`;
   const other = files.find((f) => !SMALL.test(f.path));
   if (other) return `it changes ${other.path}`;
@@ -39,11 +80,7 @@ export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, lab
     try { data = JSON.parse(f.text); } catch { return `${f.path} can't be read`; }
     if (privateIn(data).length) return `${f.path} may have a phone number or an email address`;
   }
-  if (conflicts) return "it doesn't join main cleanly";
-  // Two pull requests can have the same version. GitHub then shows the checks of both, so each one has to pass.
-  const missing = CHECKS.find((name) => { const all = checks.filter((c) => c.name === name && c.app === "github-actions" && c.from === FROM); return !all.length || all.some((c) => c.result !== "SUCCESS"); });
-  if (missing) return `the check "${missing}" hasn't passed`;
-  return review === "SUCCESS" ? null : review === "FAILURE" ? "Claude found something to change" : "Claude hasn't passed it";
+  return null;
 }
 /** Two of the last ten taken back means that something is wrong with the rules, so everything waits for a person. */
 export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes("taken-back")).length >= 2;
@@ -52,9 +89,9 @@ const names = (list) => (list?.nodes ?? []).map((l) => l.name);
 /** Where the checks of a pull request come from. Another workflow could have jobs of the same names. */
 const FROM = `pull_request /${REPO}/actions/workflows/check.yml`;
 const FIELDS = `number title state isDraft mergeable baseRefName headRefName headRefOid headRepositoryOwner { login } author { login } labels(first: 100) { totalCount nodes { name } }
-  comments(last: 100) { totalCount nodes { author { login } authorAssociation } } reviews(last: 100) { totalCount nodes { author { login } } }
+  comments(last: 100) { totalCount nodes { author { login } authorAssociation createdAt } } reviews(last: 100) { totalCount nodes { author { login } authorAssociation state submittedAt } }
   files(first: 60) { totalCount nodes { path changeType } }
-  commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state creator { login } } } } } } } }`;
+  commits(last: 1) { nodes { commit { oid status { context(name: "${MARK}") { context state createdAt creator { login __typename } } } statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state description createdAt creator { login } } } } } } } }`;
 /** Asks GitHub, up to three times, because a big question sometimes fails for a moment. */
 export async function ask(inside) {
   const [owner, name] = REPO.split("/");
@@ -93,39 +130,47 @@ async function loadFiles(pr) {
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 }
 
-/** The open pull requests that change only small files, oldest first. Most need a person because of their files, so GitHub isn't asked anything more about those. */
-export async function smallOnes() {
+/** The open pull requests that change only small files, oldest first. Most need a person because of their files, so GitHub isn't asked anything more about those. For `trains`, also those with a mark, whoever set it. `readPull` decides whether it counts. */
+export async function smallOnes({ trains = false, asks = ask } = {}) {
   const open = [];
   for (let after = "null"; after;) {
-    const { pullRequests: p } = await ask(`pullRequests(first: 50, after: ${after}, states: OPEN, orderBy: { field: CREATED_AT, direction: ASC }) { nodes { number files(first: 60) { totalCount nodes { path } } } pageInfo { hasNextPage endCursor } }`);
+    const { pullRequests: p } = await asks(`pullRequests(first: 50, after: ${after}, states: OPEN, orderBy: { field: CREATED_AT, direction: ASC }) { nodes { number files(first: 60) { totalCount nodes { path } }${trains ? ` commits(last: 1) { nodes { commit { status { context(name: "${MARK}") { state } } } } }` : ""} } pageInfo { hasNextPage endCursor } }`);
     open.push(...p.nodes);
     after = p.pageInfo.hasNextPage ? JSON.stringify(p.pageInfo.endCursor) : null;
   }
-  return open.filter((p) => p.files?.totalCount && p.files.totalCount <= MOST && p.files.nodes.every((f) => SMALL.test(f.path))).map((p) => p.number);
+  return open.filter((p) => (trains && p.commits?.nodes[0]?.commit?.status?.context?.state === "SUCCESS") || (p.files?.totalCount && p.files.totalCount <= MOST && p.files.nodes.every((f) => SMALL.test(f.path)))).map((p) => p.number);
 }
-/** Everything about one pull request as it is now. `why` is the reason that a person has to look first, or null. */
-export async function readPull(number) {
-  const { pullRequest: pr } = await ask(`pullRequest(number: ${number}) { ${FIELDS} }`), login = pr.author?.login, commit = pr.commits.nodes[0]?.commit, list = pr.files?.nodes ?? [];
+/** Everything about one pull request as it is now. `why` is the reason that a person has to look first, or null. Only `trains` look at the mark, so nothing else ever merges a pull request because of it. `table` gives the people in "Who can merge". */
+export async function readPull(number, { trains = false, table = mergers, asks = ask } = {}) {
+  const { pullRequest: pr } = await asks(`pullRequest(number: ${number}) { ${FIELDS} }`), login = pr.author?.login, commit = pr.commits.nodes[0]?.commit, list = pr.files?.nodes ?? [];
   const plain = (s) => s.replace(/\p{Cc}+/gu, " ").trim(), found = { number: pr.number, sha: pr.headRefOid, title: plain(pr.title), login, from: plain(`${pr.headRepositoryOwner?.login ?? login}/${pr.headRefName}`) };
   if (!login) return { ...found, why: "its author is gone" };
   if (commit?.oid !== pr.headRefOid) return { ...found, why: "it has just changed" };
   // What isn't shown could be the label hold, or a person who said no.
   if ([pr.labels, pr.comments, pr.reviews, commit.statusCheckRollup?.contexts].some((l) => l && l.nodes.length !== l.totalCount) || !pr.labels) return { ...found, why: "it has too many labels, comments, reviews or checks to read" };
+  const said = commit.statusCheckRollup?.contexts.nodes ?? [], claude = said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions"), mark = trains ? commit.status?.context : null;
+  if (mark && mark.state !== "SUCCESS") return { ...found, why: `${mark.creator?.login ?? "somebody"} took it off the train` };
+  const cleared = mark && clearedBy(mark, login, await table());
+  const judge = (more) => reasonFor({
+    state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), cleared,
+    checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow.resourcePath}` })),
+    // Only GitHub's own job may say so. See claude-review.mjs.
+    review: claude?.state, answer: claude && { text: claude.description, at: claude.createdAt }, ...more,
+  });
+  if (cleared) return { ...found, why: objection({ author: login, comments: pr.comments.nodes, reviews: pr.reviews.nodes }, cleared) ?? judge({ files: [] }) };
   const other = list.find((f) => !SMALL.test(f.path));
   if (!list.length || list.length !== pr.files.totalCount || other) return { ...found, why: `it changes ${other?.path ?? `${pr.files?.totalCount ?? 0} files`}` };
   if (!(await run("git", ["cat-file", "-e", `HEAD:places/${SMALL.exec(list[0].path)[1]}/place.json`])).ok) return { ...found, why: "its place isn't on the map yet" };
-  const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login), said = commit.statusCheckRollup?.contexts.nodes ?? [];
-  return { ...found, why: reasonFor({
-    state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper && (helper.author?.login ?? "somebody"),
-    checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow.resourcePath}` })), files: await readFiles(pr),
-    // Only GitHub's own job may say so. See claude-review.mjs.
-    review: said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
-  }) };
+  const helper = pr.comments.nodes.find((c) => MAINTAINER.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login);
+  return { ...found, why: judge({ touched: helper && (helper.author?.login ?? "somebody"), files: await readFiles(pr) }) };
 }
 /** Asks again right before a push, because a review, a comment or a label can come in at any moment. No answer counts as a reason too. */
 export async function still({ number, sha }, read = readPull) {
   try { const now = await read(number); return now.sha === sha ? now.why : "it has just changed"; } catch (e) { return `GitHub couldn't say whether it still may: ${e.message.split("\n").at(-1)}`; }
 }
+
+/** The same for a train, which also takes what a maintainer cleared. */
+export const forTrain = (number, table) => readPull(number, { trains: true, table });
 
 /** Pushes only if main is still at `base`. Git alone would also go on when main moved to a version that is already inside what goes up, and then nobody would have asked about that main. It never forces: a hook compares what GitHub says main is, and GitHub refuses when it moves after that. */
 export async function push(cwd, base, tip) {

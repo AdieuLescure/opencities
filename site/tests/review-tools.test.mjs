@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { mergeOf, must, stateOf, watch } from "../scripts/pull-request.mjs";
+import { cleanUp, mainRemote, mergeOf, must, onlyHere, REPO, stateOf, watch } from "../scripts/pull-request.mjs";
 import { thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
@@ -51,6 +51,55 @@ test("the merge on main is found, also when main moved after the review", async 
     assert.equal(await mergeOf(head, "main", cwd), merge);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
+test("the main repository is found by its address, also beside a fork", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "main-remote-")), git = (...a) => must("git", a, { cwd }), fork = "https://github.com/ann/opencities.git";
+  try {
+    await git("init", "-q"); await assert.rejects(mainRemote(cwd), /git remote add upstream/);
+    await git("remote", "add", "origin", fork); await assert.rejects(mainRemote(cwd), /It knows: origin/);
+    for (const url of [`https://github.com/${REPO}-old`, `https://github.com.example.org/${REPO}`, `https://example.org/github.com/${REPO}`, `/home/ann/${REPO}`]) { await git("remote", "set-url", "origin", url); await assert.rejects(mainRemote(cwd), url); }
+    await git("remote", "set-url", "origin", fork); await git("remote", "add", "main-one", fork);
+    for (const url of [`https://github.com/${REPO}`, `https://ann@github.com/${REPO}.git`, `git@github.com:${REPO}.git`, `ssh://git@github.com/${REPO.toUpperCase()}.git`]) { await git("remote", "set-url", "main-one", url); assert.equal(await mainRemote(cwd), "main-one"); }
+    await git("remote", "set-url", "--push", "main-one", fork); await assert.rejects(mainRemote(cwd));
+    await git("remote", "set-url", "origin", `https://github.com/${REPO}.git`); assert.equal(await mainRemote(cwd), "origin");
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+/** A pull request beside a main that moved, reviewed in a worktree of its own. */
+async function reviewed(work) {
+  const at = mkdtempSync(join(tmpdir(), "reviewed-")), root = join(at, "main"), tree = join(at, "tree"), run = (cwd) => (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd });
+  const main = run(root), review = run(tree), save = async (cwd, file, text) => { writeFileSync(join(cwd, file), text); await run(cwd)("add", "."); await run(cwd)("commit", "-qm", `Change ${file}`); return run(cwd)("rev-parse", "HEAD"); };
+  try {
+    mkdirSync(root); await main("init", "-q", "-b", "main"); await save(root, "a", "1\n");
+    await main("worktree", "add", "-q", "-b", "review-1", tree); const head = await save(tree, "b", "theirs\n"); await save(root, "c", "moved\n");
+    await work({ root, tree, head, main, review, save, clean: (kept = ["main"]) => cleanUp(root, tree, "review-1", kept), extra: () => onlyHere(tree, ["HEAD"], [head, "main"]), gone: async () => !existsSync(tree) && !(await main("branch", "--list", "review-1")) });
+  } finally { rmSync(at, { recursive: true, force: true }); }
+}
+test("a merge of main is nothing of its own, but a fix in the worktree is", () => reviewed(async ({ tree, root, review, save, extra }) => {
+  await review("merge", "-q", "--no-edit", "main"); assert.deepEqual(await extra(), []);
+  await save(root, "c", "moved again\n"); await review("merge", "-q", "--no-edit", "main"); assert.deepEqual(await extra(), []);
+  await save(tree, "b", "fixed\n"); await save(root, "c", "and again\n"); await review("merge", "-q", "--no-edit", "main");
+  assert.match((await extra()).join(), /^\w+ Change b$/);
+}));
+test("a merge that somebody solved or changed by hand counts as work", () => reviewed(async ({ tree, root, review, save, extra }) => {
+  await review("merge", "-q", "--no-commit", "--no-ff", "main"); writeFileSync(join(tree, "b"), "slipped in\n"); await review("add", "."); await review("commit", "-qm", "sneaky"); assert.equal((await extra()).length, 1);
+  await review("reset", "-q", "--hard", "HEAD^1"); await save(root, "b", "ours\n");
+  await assert.rejects(review("merge", "-q", "--no-edit", "main")); writeFileSync(join(tree, "b"), "both\n"); await review("add", "."); await review("commit", "-qm", "solved");
+  assert.match((await extra()).join(), /solved/);
+}));
+test("after a train, the review is cleaned up although its merge of main never landed", () => reviewed(async ({ head, main, review, clean, gone }) => {
+  await review("merge", "-q", "--no-edit", "main"); await main("merge", "-q", "--no-ff", "-m", "the train", head);
+  assert.deepEqual(await clean(), []); assert.ok(await gone());
+}));
+test("cleaning up keeps a fix that isn't on main, and changes without a commit", () => reviewed(async ({ tree, head, main, review, save, clean, gone }) => {
+  await main("merge", "-q", "--no-ff", "-m", "the train", head);
+  const fix = await save(tree, "b", "fixed\n"); assert.match((await clean()).join(), /Change b/);
+  await review("checkout", "-q", "--detach", head); assert.match((await clean()).join(), /Change b/); assert.equal(await main("rev-parse", "review-1"), fix);
+  await review("checkout", "-q", "review-1"); await review("reset", "-q", "--hard", head); writeFileSync(join(tree, "b"), "not saved\n"); await assert.rejects(clean());
+  assert.ok(!(await gone())); await main("rev-parse", "review-1");
+}));
+test("a squashed pull request is cleaned up, because GitHub keeps its commits", () => reviewed(async ({ root, head, save, clean, gone }) => {
+  await save(root, "b", "theirs\n"); assert.equal((await clean()).length, 1);
+  assert.deepEqual(await clean(["main", head]), []); assert.ok(await gone());
+}));
 test("a thank-you names only what the pull request itself changed", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "words-for-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd });
   const save = async (id, file, data) => { mkdirSync(join(cwd, "places", id, "buildings"), { recursive: true }); writeFileSync(join(cwd, "places", id, file), JSON.stringify(data)); await git("add", "."); await git("commit", "-qm", file); return git("rev-parse", "HEAD"); };

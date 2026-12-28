@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { cell, must, pictures, REPO, run, withSite } from "./pull-request.mjs";
+import { cell, mainRemote, must, pictures, REPO, run, withSite } from "./pull-request.mjs";
 
 const BUILDING = /^places\/([a-z]{2}\/[a-z0-9-]+)\/buildings\/[a-z]\d+\.json$/;
 /** The buildings in the output of `git diff --raw -z`, or null if anything else changes: another file, a deleted one, a link or a program. */
@@ -21,10 +21,11 @@ export const closed = (text) => [...new Set(text.match(/https?:\/\/[^\s"'<>)\\]+
 
 /** One pull request, and which buildings it changes. `files` is null when it needs the full review. */
 export async function readPull(root, number) {
+  const remote = await mainRemote(root), main = `refs/remotes/${remote}/main`;
   const pr = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "number,title,author,state,headRefOid,url"], { cwd: root }));
-  await must("git", ["fetch", "-q", "origin", `pull/${number}/head`], { cwd: root });
-  const files = onlyBuildings(await must("git", ["diff", "--raw", "--no-renames", "--no-abbrev", "-z", `origin/main...${pr.headRefOid}`], { cwd: root }));
-  const known = files && (await Promise.all([...new Set(files.map((f) => f.place))].map((p) => run("git", ["cat-file", "-e", `origin/main:places/${p}/place.json`], { cwd: root })))).every((r) => r.ok);
+  await must("git", ["fetch", "-q", remote, `pull/${number}/head`], { cwd: root });
+  const files = onlyBuildings(await must("git", ["diff", "--raw", "--no-renames", "--no-abbrev", "-z", `${main}...${pr.headRefOid}`], { cwd: root }));
+  const known = files && (await Promise.all([...new Set(files.map((f) => f.place))].map((p) => run("git", ["cat-file", "-e", `${main}:places/${p}/place.json`], { cwd: root })))).every((r) => r.ok);
   return { ...pr, files: known ? files : null };
 }
 
@@ -39,7 +40,7 @@ export async function reviewBuildings(root, pulls) {
     writeFileSync(lock, String(process.pid));
   }
   try {
-    const main = await must("git", ["rev-parse", "origin/main"], { cwd: root });
+    const remote = await mainRemote(root), main = await must("git", ["rev-parse", `refs/remotes/${remote}/main`], { cwd: root });
     if (!existsSync(tree)) await must("git", ["worktree", "add", "-q", "--detach", tree, main], { cwd: root });
     // The folder is used again and again, so never throw away work that someone left in it.
     const head = await must("git", ["rev-parse", "HEAD"], at), ours = existsSync(tip) && readFileSync(tip, "utf8") === head;
@@ -100,7 +101,7 @@ ${bad.length ? `## Not ready\n\n${bad.map((b) => `- #${b.number} ${cell(b.title)
     for (const w of noted) console.log(`! ${w.name} links to a closed map or site: ${w.closed.join(" ")}`);
     for (const w of blank) console.log(`! No picture of ${w.name}`);
     console.log(`\n${good.length} passed, ${bad.length} not. Report: ${file}`);
-    if (good.length) console.log(`If main moves before you merge, check again only if this prints something:\n  git diff --name-only ${main.slice(0, 8)} origin/main -- packages site package-lock.json ${places.map((p) => `places/${p}`).join(" ")}`);
+    if (good.length) console.log(`If main moves before you merge, check again only if this prints something:\n  git diff --name-only ${main.slice(0, 8)} ${remote}/main -- packages site package-lock.json ${places.map((p) => `places/${p}`).join(" ")}`);
     return !bad.length && !noted.length && !blank.length;
   } finally { rmSync(lock, { force: true }); }
 }

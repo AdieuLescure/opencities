@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { joinMain, mergersOf, minutesLeft, readPull, reasonFor, broken, landed, smallOnes, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -55,6 +55,68 @@ test("everything is asked again right before the push", async () => {
   assert.match(await says({ sha: "a", why: "Claude hasn't passed it" }), /Claude/);
   assert.match(await says({ sha: "b", why: null }), /changed/);
   assert.match(await still(pull, async () => { throw new Error("HTTP 502"); }), /502/);
+});
+/** What GitHub says about a pull request that changes code, cleared by ann. */
+const PAGE = "# Rules\n\n## Who can merge\n\n| Who | What they merge |\n| --- | --- |\n| **Ann** (`ann`) and **Ben** (`Ben-B`) | Cities. Everything else goes to **Zed** (`zed`) |\n| **Bo** (`bo`) | Everything, also their own |\n\n## Next\n\n| **Eve** (`eve`) | Everything |\n";
+const people = mergersOf(PAGE), list = (...nodes) => ({ totalCount: nodes.length, nodes }), day = (n) => `2026-12-${n}T10:00:00Z`;
+const cleared = (more) => ({ context: "train", state: "SUCCESS", createdAt: day(20), creator: { login: "ann", __typename: "User" }, ...more });
+const claude = (state, description, createdAt = day(19)) => ({ context: "claude-review", state, description, createdAt, creator: { login: "github-actions" } });
+const checkRuns = good.checks.map((c) => ({ name: c.name, conclusion: "SUCCESS", checkSuite: { app: { slug: c.app }, workflowRun: { event: "pull_request", workflow: { resourcePath: c.from.slice(13) } } } }));
+const says = async (mark, { says: answer = claude("SUCCESS", "Claude passed it"), oid = "a", trains = true, table = async () => people, checks = checkRuns, ...more } = {}) => (await readPull(7, { trains, table, asks: async () => ({ pullRequest: {
+  number: 7, title: "New code", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", baseRefName: "main", headRefName: "x", headRefOid: "a", author: { login: "cat" }, labels: list(), comments: list(), reviews: list(), files: list({ path: "site/x.mjs", changeType: "ADDED" }),
+  commits: { nodes: [{ commit: { oid, status: mark && { context: mark }, statusCheckRollup: { contexts: list(...checks, answer) } } }] }, ...more,
+} }) })).why;
+test("the people who may clear one are those in the table, and only its first column", () => {
+  assert.deepEqual([...people], [["ann", false], ["ben-b", false], ["bo", true]]);
+  assert.equal(mergersOf("nothing here").size, 0);
+  const real = mergersOf(readFileSync(new URL("../../docs/reviewing.md", import.meta.url), "utf8"));
+  assert.ok(real.size > 2); assert.deepEqual([real.get("andyszy"), real.get("william-wei-zhu"), real.get("grimnoth")], [true, true, false]);
+});
+test("a maintainer clears one commit for a train, also when it is code", async () => {
+  assert.equal(await says(cleared()), null);
+  for (const mark of [null, undefined]) assert.match(await says(mark), /it changes site/);
+  assert.match(await says(cleared(), { oid: "older" }), /just changed/);
+});
+test("only a train looks at the mark", async () => {
+  assert.match(await says(cleared(), { trains: false }), /it changes site/);
+  const asks = async () => ({ pullRequests: { nodes: [{ number: 1, files: list({ path: "site/x.mjs" }), commits: { nodes: [{ commit: { status: { context: { state: "SUCCESS" } } } }] } }, { number: 2, files: list({ path: "site/x.mjs" }), commits: { nodes: [{ commit: { status: null } }] } }, { number: 3, files: list({ path: "places/pl/krakow/buildings/w1.json" }) }], pageInfo: {} } });
+  assert.deepEqual(await smallOnes({ trains: true, asks }), [1, 3]);
+  assert.deepEqual(await smallOnes({ asks }), [3]);
+});
+test("a mark from somebody else, a program or oneself doesn't count", async () => {
+  for (const creator of [{ login: "cat", __typename: "User" }, { login: "zed", __typename: "User" }, { login: "ann", __typename: "Bot" }, { login: "ann" }, null]) assert.match(await says(cleared({ creator })), /it changes site/);
+  for (const more of [{ createdAt: null }, { createdAt: "soon" }, { context: "other" }]) assert.match(await says(cleared(more)), /it changes site/);
+  assert.match(await says(cleared(), { author: { login: "Ann" } }), /it changes site/);
+  assert.equal(await says(cleared({ creator: { login: "bo", __typename: "User" } }), { author: { login: "bo" } }), null);
+  assert.match(await says(cleared(), { table: async () => mergersOf("") }), /it changes site/);
+});
+test("a later mark takes it back, also for a small change", async () => {
+  for (const state of ["FAILURE", "ERROR", "PENDING", undefined]) for (const path of ["site/x.mjs", "places/pl/krakow/buildings/w1.json"]) assert.match(await says(cleared({ state }), { files: list({ path, changeType: "ADDED" }) }), /took it off/);
+});
+test("a cleared one still needs everything else", async () => {
+  assert.match(await says(cleared(), { labels: list({ name: "hold" }) }), /hold/);
+  assert.match(await says(cleared(), { isDraft: true }), /draft/);
+  assert.match(await says(cleared(), { state: "CLOSED" }), /open/);
+  assert.match(await says(cleared(), { mergeable: "CONFLICTING" }), /cleanly/);
+  assert.match(await says(cleared(), { checks: checkRuns.slice(1) }), /hasn't passed/);
+  assert.match(await says(cleared(), { comments: { totalCount: 101, nodes: [] } }), /too many/);
+});
+test("whoever speaks up after the clearing stops it", async () => {
+  const comment = (login, authorAssociation, createdAt) => ({ comments: list({ author: { login }, authorAssociation, createdAt }) }), review = (login, authorAssociation, state, submittedAt) => ({ reviews: list({ author: { login }, authorAssociation, state, submittedAt }) });
+  assert.match(await says(cleared(), comment("ben", "COLLABORATOR", day(21))), /ben said something/);
+  for (const more of [comment("ben", "COLLABORATOR", day(19)), comment("cat", "NONE", day(21)), comment("github-actions", "COLLABORATOR", day(21))]) assert.equal(await says(cleared(), more), null);
+  assert.match(await says(cleared(), review("dan", "NONE", "COMMENTED", day(21))), /dan said something/);
+  assert.match(await says(cleared(), review("ben", "MEMBER", "CHANGES_REQUESTED", day(18))), /ben asked for changes/);
+  for (const more of [review("ann", "MEMBER", "CHANGES_REQUESTED", day(18)), review("ben", "MEMBER", "COMMENTED", day(18))]) assert.equal(await says(cleared(), more), null);
+});
+test("clearing decides what Claude left open before it, and never overrules a no", async () => {
+  const unsure = "Claude isn't sure, so a person decides", lost = "Claude couldn't read 2 large files, so a person decides";
+  for (const answer of [claude("PENDING", unsure), claude("ERROR", lost)]) assert.equal(await says(cleared(), { says: answer }), null);
+  assert.match(await says(cleared(), { says: claude("PENDING", unsure, day(21)) }), /hasn't passed it/);
+  assert.match(await says(cleared(), { says: claude("PENDING", "Claude is reading it") }), /hasn't passed it/);
+  assert.match(await says(cleared(), { says: claude("ERROR", "There is a newer version") }), /hasn't passed it/);
+  assert.match(await says(cleared(), { says: { context: "other" } }), /hasn't passed it/);
+  assert.match(await says(cleared(), { says: claude("FAILURE", "Claude found something to change") }), /found something/);
 });
 test("two mistakes stop everything", () => {
   assert.equal(stopped([["taken-back"], [], ["merged-by-itself", "taken-back"]]), true);

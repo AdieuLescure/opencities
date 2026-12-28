@@ -25,6 +25,34 @@ export async function mergeOf(head, main, cwd) {
   return (await list("--first-parent")).findLast((c) => after.has(c)) ?? null;
 }
 
+/** The remote that is the main repository, because "origin" is a fork for many people. Both its addresses have to name it, so nothing is ever pushed anywhere else. */
+export async function mainRemote(cwd) {
+  const is = (url) => /^(?:https:\/\/(?:[^/@\s]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([^/\s]+\/[^/\s]+?)(?:\.git)?\/?$/i.exec(url)?.[1].toLowerCase() === REPO.toLowerCase();
+  const all = (await must("git", ["remote"], { cwd })).split("\n").filter(Boolean);
+  for (const name of [...all].sort((a, b) => (b === "origin") - (a === "origin"))) {
+    const urls = (await Promise.all([[], ["--push"]].map((push) => must("git", ["remote", "get-url", "--all", ...push, name], { cwd })))).join("\n").split("\n");
+    if (urls.every(is)) return name;
+  }
+  throw new Error(`None of the addresses that git knows here is the main repository, ${REPO}${all.length ? `. It knows: ${all.join(", ")}` : ""}. Add it once, then run this again:\n  git remote add upstream https://github.com/${REPO}.git`);
+}
+/** The commits in `tips` that are neither in `kept` nor hold only what git makes again by itself. A merge with something on `main` that is exactly what git makes of its two sides has no work of its own. One that somebody solved by hand does. */
+export async function onlyHere(cwd, tips, kept) {
+  const list = (await must("git", ["rev-list", "--parents", ...tips, "--not", ...kept], { cwd })).split("\n").filter(Boolean).map((l) => l.split(" ")), mine = new Set(list.map(([c]) => c)), own = [];
+  for (const [commit, ...sides] of list) {
+    const again = sides.length === 2 && sides.some((s) => !mine.has(s)) ? await run("git", ["merge-tree", "--write-tree", ...sides], { cwd }) : null;
+    if (!again?.ok || again.said !== await must("git", ["rev-parse", `${commit}^{tree}`], { cwd })) own.push(await must("git", ["log", "-1", "--format=%h %s", commit], { cwd }));
+  }
+  return own;
+}
+/** Removes the folder and the branch of a review, but only when all of it is safely in `kept`: main, and what GitHub merged. A train lands the pull request's own commits, so a merge of main that the review made never gets there, and it isn't missed. Gives what would be lost instead. Never forces: git keeps a folder with other changes. */
+export async function cleanUp(root, tree, branch, kept) {
+  const own = await onlyHere(root, [`refs/heads/${branch}`, await must("git", ["rev-parse", "HEAD"], { cwd: tree })], kept);
+  if (own.length) return own;
+  await must("git", ["worktree", "remove", tree], { cwd: root });
+  await must("git", ["branch", "-D", branch], { cwd: root });
+  return [];
+}
+
 // Checks and the deploy in one question. GitHub counts these apart from `gh api repos/...`, whose limit all sessions share.
 const QUESTION = `query($owner: String!, $name: String!, $sha: GitObjectID!) { repository(owner: $owner, name: $name) { object(oid: $sha) { ... on Commit { statusCheckRollup { contexts(first: 100) { nodes {
   __typename ... on CheckRun { name status conclusion } ... on StatusContext { context state } } } } } } } }`;
