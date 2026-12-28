@@ -52,12 +52,12 @@
 "w134705461":{"name":"Red Rose Building","use":"commercial"},
 "w134706100":{"name":"Mercantile Centre"},
 "w134706512":{"name":"Saint John Arts Centre","use":"arts_centre","website":"https://www.saintjohnartscentre.com/","wikidata":"Q117244582"},
-"w134706515":{"name":"City Market","use":"marketplace","website":"https://www.sjcitymarket.ca/","wikidata":"Q10522183"},
+"w134706515":{"name":"Saint John City Market","use":"marketplace","website":"https://www.sjcitymarket.ca/","wikidata":"Q10522183"},
 "w134767733":{"name":"Dan Guimond Auto Sales","height":2.6},
 "w134767736":{"name":"Wonder Auto Centre","height":5.2},
 "w134793497":{"name":"The Home Depot","height":6.7},
 "w135048009":{"name":"Holiday Inn Express & Suites","use":"hotel","website":"https://m.ihg.com/hotels/holidayinnexpress/us/en/hoteldetail/yytms"},
-"w135048200":{"name":"Blockhouse 1777","height":8.3,"use":"historic"},
+"w135048200":{"name":"Fort Howe Blockhouse","height":8.3,"use":"historic"},
 "w135169227":{"name":"Fire Station 4","height":7.1,"use":"fire_station","website":"https://saintjohn.ca/en/public-safety/saint-john-fire-department"},
 "w135460125":{"name":"Golden Ball","use":"commercial"},
 "w135519642":{"name":"Deluxe French Fries","height":4.5,"use":"fast_food","website":"https://www.deluxefrenchfries.com/"},
@@ -144,7 +144,7 @@
 "w163512430":{"name":"Carleton Community Centre","use":"community_centre"},
 "w163512704":{"name":"Martello Tower Visitor Centre","height":4.3},
 "w163513132":{"name":"Hillcrest Baptist Church","use":"place_of_worship"},
-"w163525866":{"name":"Carleton Martello Tower","height":17.2,"use":"attraction","wikidata":"Q3533130"},
+"w163525866":{"name":"Carleton Martello Tower","use":"attraction","wikidata":"Q3533130"},
 "w163525880":{"name":"St. Jude's Anglican Church","use":"place_of_worship"},
 "w163527961":{"name":"Tim Hortons","height":4.7,"use":"cafe"},
 "w163527966":{"name":"Fire Station 6","height":4.8,"use":"fire_station","website":"https://saintjohn.ca/en/public-safety/saint-john-fire-department"},
@@ -334,5 +334,6 @@
 "r9808176":{"name":"Delta Hotels by Marriott Saint John","use":"hotel"},
 "r10242773":{"name":"Loch Lomond Villa - The Villa","use":"social_facility"},
 "r13191685":{"name":"Salvation Army Community Church","use":"place_of_worship"},
-"r14060726":{"name":"Saint Mark's United Church","use":"place_of_worship","website":"https://stmarksunited.ca"}
+"r14060726":{"name":"Saint Mark's United Church","use":"place_of_worship","website":"https://stmarksunited.ca"},
+"w910511869":{"name":"Reversing Falls Bridge"}
 }

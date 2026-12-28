@@ -48,6 +48,26 @@ const SEEN = [
   [[-66.081193,45.286318],[-66.081025,45.286522],[-66.081263,45.286618],[-66.08143,45.286414]],
 ];
 
+/** Colors and kinds of windows of the best-known towers, estimated from the openly licensed photos in SOURCES.md. `concrete;glass` gives windows in long strips. */
+const LOOKS = {
+  w159919326: ["#aca08e", "concrete;glass"], // Brunswick Square
+  r9808176: ["#cbc3b7", "concrete;glass"], // The hotel over its shops
+  w705299878: ["#d3cec2", "concrete"], // City Hall
+  w159765199: ["#a1978a", "concrete;glass"], // Brunswick House
+  w150578855: ["#b6a78c", "concrete;glass"], // J.D. Irving
+  w611886447: ["#c8b99e", "stone"], // Irving Oil
+  w160050291: ["#7d3a33", "brick"], // Hilton
+  w134529564: ["#8a5648", "brick"], // Admiral Beatty
+  w1500638053: ["#50565b", "concrete;glass"], // The first building of Fundy Quay
+  w159765135: ["#8f8b84", "stone"], // Trinity Church
+};
+export function looked(buildings, sections = [], looks = LOOKS) {
+  const found = new Map();
+  for (const b of buildings) { const look = looks[`${(b.type ?? "way")[0]}${b.id}`]; if (look && b.tags) { [b.tags["building:colour"], b.tags["building:material"]] = look; found.set(b.id, look); } }
+  // The parts that the scan found have numbers of their own: the building's, times 100, and up.
+  for (const s of sections) { const look = found.get(Math.floor(s.id / 100)); if (look && s.tags) [s.tags["building:colour"], s.tags["building:material"]] = look; }
+}
+
 /** Storage tanks are plain steel, one height all the way across, with no windows. Returns their numbers. */
 export function plainTanks(buildings, { up, n, half, center }) {
   const { to } = project(center), tanks = new Set();
@@ -67,7 +87,8 @@ export function plainTanks(buildings, { up, n, half, center }) {
 
 /**
  * Where the scan's tall, uneven spots are cranes, containers, fences and the edges of the Harbour Bridge, and not trees. In meters east and north of the middle of the map.
- * `YARDS` are the port on both sides of the harbor and the wharf at Fort La Tour. `SPANS` are the middle lines of the bridge and its ramps.
+ * `YARDS` are the port on both sides of the harbor and the wharf at Fort La Tour. `SPANS` are the middle lines of the bridge and its ramps, and of the road and the railway over the Reversing Falls.
+ * The shelter around Carleton Martello Tower during its repairs isn't a ring of trees either.
  */
 const MIDDLE = [45.274, -66.066];
 const YARDS = [
@@ -78,13 +99,14 @@ const YARDS = [
 const SPANS = [
   [[-730, -300], [-700, -400], [-625, -1100], [-640, -1200]], [[-730, -300], [-690, -200], [-620, -100], [-500, -10], [-300, 90]],
   [[-700, -300], [-620, -200], [-590, -110], [-620, -20], [-700, -20]], [[-700, -20], [-670, -60], [-710, -250]],
+  [[-1712, -1659], [-1534, -1566]], [[-1865, -1710], [-1533, -1512]], [[-807, -2449], [-805, -2444]],
 ];
 const within = (ring, x, y) => ring.reduce((c, [a, b], i) => { const [p, q] = ring[(i || ring.length) - 1]; return b > y !== q > y && x < ((p - a) * (y - b)) / (q - b) + a ? !c : c; }, false);
 const beside = (line, x, y) => Math.min(...line.slice(1).map(([a, b], i) => { const [p, q] = line[i], k = Math.max(0, Math.min(1, ((x - p) * (a - p) + (y - q) * (b - q)) / ((a - p) ** 2 + (b - q) ** 2))); return Math.hypot(x - p - k * (a - p), y - q - k * (b - q)); }));
 /** Whether a treetop in the scan can be a tree. */
 export function canGrow({ lat, lon }) {
   const x = (lon - MIDDLE[1]) * WEST, y = (lat - MIDDLE[0]) * METERS;
-  return !YARDS.some((r) => within(r, x, y)) && !SPANS.some((l) => beside(l, x, y) < 22);
+  return !YARDS.some((r) => within(r, x, y)) && !SPANS.some((l) => beside(l, x, y) < 20);
 }
 /** Woods hold far more trees than the map has room for, so those along the streets count four times: uptown with its squares, the North End, the West Side, the East Side and Millidgeville. Each is a spot and how far it goes, in meters. */
 const STREETS = [[45.2715, -66.056, 950], [45.279, -66.056, 700], [45.281, -66.08, 1100], [45.254, -66.083, 1500], [45.246, -66.105, 1100], [45.281, -66.03, 900], [45.302, -66.09, 900]];
@@ -102,6 +124,7 @@ async function roofs(buildings, box, options) {
   const back = trusted(buildings, grid), fitted = await scan.roofs([...buildings, ...houses], box, options), own = new Set(buildings.map((b) => b.id));
   back(fitted.sections);
   const tanks = plainTanks(buildings, grid);
+  looked(buildings, fitted.sections);
   return {
     ...fitted, sections: withoutTrees(fitted.sections.filter((s) => own.has(Math.floor(s.id / 100)) && !tanks.has(Math.floor(s.id / 100))), buildings, grid),
     houses: pieces.flatMap((q, i) => (houses[i].official?.rise || Number(houses[i].tags.height) >= 2.2 ? [{ ring: q.ring, m: Number(houses[i].tags.height) || undefined, official: houses[i].official }] : [])),

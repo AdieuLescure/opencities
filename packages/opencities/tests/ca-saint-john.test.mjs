@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canGrow, plainTanks, withoutGone } from "../src/builder/cities/ca-saint-john.mjs";
+import { canGrow, looked, plainTanks, withoutGone } from "../src/builder/cities/ca-saint-john.mjs";
 
 const center = [45.274, -66.066], half = 200, n = 400, square = (lat, lon, size) => [[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]].map(([a, b]) => ({ lat: lat + a * size, lon: lon + b * size }));
 /** A scan where everything stands `tall` decimeters above the ground. */
@@ -23,4 +23,10 @@ test("a storage tank gets one height and steel walls, and a house keeps its own"
 
 test("no trees grow on the container yard or the Harbour Bridge, but they do in King's Square", () => {
   assert.deepEqual([{ lat: 45.2635, lon: -66.067 }, { lat: 45.2692, lon: -66.0747 }, { lat: 45.2733, lon: -66.0565 }].map(canGrow), [false, false, true]);
+});
+
+test("a known tower gets its color, with its parts, and no other building does", () => {
+  const tower = { type: "way", id: 7, tags: { building: "yes" } }, other = { type: "relation", id: 7, tags: { building: "yes" } }, part = { id: 701, tags: { "building:part": "yes" } };
+  looked([tower, other], [part], { w7: ["#aca08e", "concrete"] });
+  assert.deepEqual([tower, part, other].map((b) => b.tags["building:colour"]), ["#aca08e", "#aca08e", undefined]);
 });
