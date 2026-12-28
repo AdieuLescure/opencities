@@ -185,39 +185,21 @@ function cathedral() {
   return { id: "w102152591", name: "Glasgow Cathedral", b, says: "The ground falls about 7 m from the west door to the east end. Windows, buttresses and colors are estimated from photos." };
 }
 
-/** The eight silver shells, as strips across each one. The outlines are OpenStreetMap's, in meters from `at`, and the height of every strip is read from the scan. */
-async function armadillo() {
-  const at = [55.858, -4.262], ALONG = -21.8, b = board({ at, turn: 0, wall: "#b4b9bd" }), a = (ALONG * PI) / 180, STRIP = 5;
+/** The eight silver shells, each as one simple block under one roof, because the building is recent and its architects may hold rights in its design. The outlines are OpenStreetMap's, in meters from `at`, after each shell's highest point in the scan. */
+function armadillo() {
+  const b = board({ at: [55.858, -4.262], turn: 0, wall: "#b4b9bd" });
   const SHELLS = [
-    [[-1662, 197.5], [-1662.5, 202.5], [-1658.5, 206.5], [-1655, 209.5], [-1652, 212], [-1663.5, 208.5], [-1667, 207], [-1669.5, 206], [-1668, 202.5], [-1665, 196.5], [-1661.5, 191]],
-    [[-1660, 185.5], [-1657.5, 181.5], [-1652.5, 177.5], [-1652.5, 183], [-1652, 188.5], [-1651, 195.5], [-1650.5, 198.5], [-1648, 202.5], [-1645, 206.5], [-1642.5, 210], [-1639.5, 212.5], [-1637, 214.5], [-1644, 215], [-1646, 214.5], [-1648, 213.5], [-1652, 212], [-1655, 209.5], [-1658.5, 206.5], [-1662.5, 202.5], [-1662, 197.5], [-1661.5, 191]],
-    [[-1652, 175], [-1651.5, 173], [-1650.5, 171.5], [-1643, 166], [-1640, 176.5], [-1637, 186], [-1634.5, 192], [-1631, 200], [-1626.5, 209], [-1622, 216.5], [-1632, 217], [-1634, 216.5], [-1635.5, 215.5], [-1637, 214.5], [-1639.5, 212.5], [-1642.5, 210], [-1645, 206.5], [-1648, 202.5], [-1650.5, 198.5], [-1651, 195.5], [-1652, 188.5], [-1652.5, 183], [-1652.5, 177.5]],
-    [[-1643, 164], [-1642.5, 162.5], [-1642, 161], [-1630, 154], [-1628, 154.5], [-1627, 155.5], [-1623.5, 159], [-1618.5, 165.5], [-1613.5, 174.5], [-1610, 182], [-1607, 191], [-1605, 199], [-1604, 206.5], [-1604, 211.5], [-1604, 213.5], [-1604.5, 214.5], [-1605.5, 215], [-1607, 215.5], [-1619.5, 218.5], [-1621, 217.5], [-1622, 216.5], [-1626.5, 209], [-1631, 200], [-1634.5, 192], [-1637, 186], [-1640, 176.5], [-1643, 166]],
-    [[-1619, 151], [-1615.5, 151], [-1612.5, 152], [-1607.5, 154.5], [-1603.5, 158.5], [-1599, 163.5], [-1596, 168], [-1592.5, 174.5], [-1591, 180], [-1590, 185], [-1589, 191], [-1589, 195], [-1589.5, 200], [-1591, 204.5], [-1591.5, 205.5], [-1593, 207], [-1594.5, 208.5], [-1596, 209.5], [-1597.5, 210], [-1604, 211.5], [-1604, 206.5], [-1605, 199], [-1607, 191], [-1610, 182], [-1613.5, 174.5], [-1618.5, 165.5], [-1623.5, 159], [-1627, 155.5]],
-    [[-1608, 149.5], [-1603.5, 149.5], [-1599, 150.5], [-1594, 152], [-1590, 154.5], [-1586, 158], [-1583, 161.5], [-1580, 165.5], [-1578, 168.5], [-1577, 172.5], [-1576.5, 177.5], [-1576.5, 183], [-1577, 186.5], [-1578.5, 191.5], [-1580, 196], [-1581, 197.5], [-1582, 199], [-1583.5, 200.5], [-1585, 202], [-1587, 203], [-1591, 204.5], [-1589.5, 200], [-1589, 195], [-1589, 191], [-1590, 185], [-1591, 180], [-1592.5, 174.5], [-1596, 168], [-1599, 163.5], [-1603.5, 158.5], [-1607.5, 154.5], [-1612.5, 152]],
-    [[-1565, 171], [-1565.5, 175], [-1566.5, 179], [-1568.5, 183.5], [-1569.5, 186.5], [-1571, 188.5], [-1573, 191], [-1576, 193.5], [-1579, 195], [-1580, 196], [-1578.5, 191.5], [-1577, 186.5], [-1576.5, 183], [-1576.5, 177.5], [-1577, 172.5], [-1578, 168.5], [-1580, 165.5], [-1583, 161.5], [-1586, 158], [-1590, 154.5], [-1594, 152], [-1599, 150.5], [-1594.5, 149], [-1590, 149], [-1585.5, 150], [-1581, 151.5], [-1576.5, 153.5], [-1572, 156], [-1568, 160], [-1564.5, 163], [-1564.5, 166.5]],
-    [[-1565, 171], [-1564.5, 163], [-1568, 160], [-1572, 156], [-1576.5, 153.5], [-1581, 151.5], [-1553.6, 158.4], [-1557.4, 164.6], [-1561, 168.4]],
+    [14.6, [[-1662, 197.5], [-1662.5, 202.5], [-1658.5, 206.5], [-1655, 209.5], [-1652, 212], [-1663.5, 208.5], [-1667, 207], [-1669.5, 206], [-1668, 202.5], [-1665, 196.5], [-1661.5, 191]]],
+    [23, [[-1660, 185.5], [-1657.5, 181.5], [-1652.5, 177.5], [-1652.5, 183], [-1652, 188.5], [-1651, 195.5], [-1650.5, 198.5], [-1648, 202.5], [-1645, 206.5], [-1642.5, 210], [-1639.5, 212.5], [-1637, 214.5], [-1644, 215], [-1646, 214.5], [-1648, 213.5], [-1652, 212], [-1655, 209.5], [-1658.5, 206.5], [-1662.5, 202.5], [-1662, 197.5], [-1661.5, 191]]],
+    [31.4, [[-1652, 175], [-1651.5, 173], [-1650.5, 171.5], [-1643, 166], [-1640, 176.5], [-1637, 186], [-1634.5, 192], [-1631, 200], [-1626.5, 209], [-1622, 216.5], [-1632, 217], [-1634, 216.5], [-1635.5, 215.5], [-1637, 214.5], [-1639.5, 212.5], [-1642.5, 210], [-1645, 206.5], [-1648, 202.5], [-1650.5, 198.5], [-1651, 195.5], [-1652, 188.5], [-1652.5, 183], [-1652.5, 177.5]]],
+    [39.1, [[-1643, 164], [-1642.5, 162.5], [-1642, 161], [-1630, 154], [-1628, 154.5], [-1627, 155.5], [-1623.5, 159], [-1618.5, 165.5], [-1613.5, 174.5], [-1610, 182], [-1607, 191], [-1605, 199], [-1604, 206.5], [-1604, 211.5], [-1604, 213.5], [-1604.5, 214.5], [-1605.5, 215], [-1607, 215.5], [-1619.5, 218.5], [-1621, 217.5], [-1622, 216.5], [-1626.5, 209], [-1631, 200], [-1634.5, 192], [-1637, 186], [-1640, 176.5], [-1643, 166]]],
+    [35.9, [[-1619, 151], [-1615.5, 151], [-1612.5, 152], [-1607.5, 154.5], [-1603.5, 158.5], [-1599, 163.5], [-1596, 168], [-1592.5, 174.5], [-1591, 180], [-1590, 185], [-1589, 191], [-1589, 195], [-1589.5, 200], [-1591, 204.5], [-1591.5, 205.5], [-1593, 207], [-1594.5, 208.5], [-1596, 209.5], [-1597.5, 210], [-1604, 211.5], [-1604, 206.5], [-1605, 199], [-1607, 191], [-1610, 182], [-1613.5, 174.5], [-1618.5, 165.5], [-1623.5, 159], [-1627, 155.5]]],
+    [32, [[-1608, 149.5], [-1603.5, 149.5], [-1599, 150.5], [-1594, 152], [-1590, 154.5], [-1586, 158], [-1583, 161.5], [-1580, 165.5], [-1578, 168.5], [-1577, 172.5], [-1576.5, 177.5], [-1576.5, 183], [-1577, 186.5], [-1578.5, 191.5], [-1580, 196], [-1581, 197.5], [-1582, 199], [-1583.5, 200.5], [-1585, 202], [-1587, 203], [-1591, 204.5], [-1589.5, 200], [-1589, 195], [-1589, 191], [-1590, 185], [-1591, 180], [-1592.5, 174.5], [-1596, 168], [-1599, 163.5], [-1603.5, 158.5], [-1607.5, 154.5], [-1612.5, 152]]],
+    [27.1, [[-1565, 171], [-1565.5, 175], [-1566.5, 179], [-1568.5, 183.5], [-1569.5, 186.5], [-1571, 188.5], [-1573, 191], [-1576, 193.5], [-1579, 195], [-1580, 196], [-1578.5, 191.5], [-1577, 186.5], [-1576.5, 183], [-1576.5, 177.5], [-1577, 172.5], [-1578, 168.5], [-1580, 165.5], [-1583, 161.5], [-1586, 158], [-1590, 154.5], [-1594, 152], [-1599, 150.5], [-1594.5, 149], [-1590, 149], [-1585.5, 150], [-1581, 151.5], [-1576.5, 153.5], [-1572, 156], [-1568, 160], [-1564.5, 163], [-1564.5, 166.5]]],
+    [21.2, [[-1565, 171], [-1564.5, 163], [-1568, 160], [-1572, 156], [-1576.5, 153.5], [-1581, 151.5], [-1553.6, 158.4], [-1557.4, 164.6], [-1561, 168.4]]],
   ];
-  const scanAt = [55.8593, -4.2876], HALF = 80, { up, n } = await above(scanAt, HALF), kx = 111320 * cos((at[0] * PI) / 180), shift = [(scanAt[1] - at[1]) * kx, (scanAt[0] - at[0]) * 111320];
-  const height = ([x, y]) => { const c = Math.floor(x - shift[0] + HALF), r = Math.floor(HALF - (y - shift[1])); return c >= 0 && r >= 0 && c < n && r < n ? up[r * n + c] / 10 : 0; };
-  const across = ([x, y]) => -x * sin(a) + y * cos(a), hold = ([x, y], ring) => { let c = false; ring.forEach(([ax, ay], i) => { const [bx, by] = ring[(i + 1) % ring.length]; if (ay > y !== by > y && x < ((bx - ax) * (y - ay)) / (by - ay) + ax) c = !c; }); return c; };
-  /** The part of an outline on one side of a line along the building. */
-  const clip = (ring, line, k) => ring.flatMap((p, i) => { const q = ring[(i + 1) % ring.length], [d, e] = [p, q].map((s) => k * (across(s) - line)), t = d / (d - e); return [...(d >= 0 ? [p] : []), ...(d >= 0 !== e >= 0 ? [[p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]] : [])]; });
-  const area = (r) => abs(r.reduce((s, [x, y], i) => { const [c, d] = r[(i + 1) % r.length]; return s + x * d - c * y; }, 0) / 2);
-  SHELLS.forEach((shell, k) => {
-    const lines = shell.map(across), from = min(...lines), count = Math.ceil((max(...lines) - from) / STRIP), wide = (max(...lines) - from) / count, spots = [], xs = shell.map((p) => p[0]), ys = shell.map((p) => p[1]);
-    for (let x = min(...xs); x < max(...xs); x++) for (let y = min(...ys); y < max(...ys); y++) if (hold([x, y], shell) && height([x, y]) > 2) spots.push([across([x, y]), height([x, y])]);
-    // The upper part of the heights near a line, because the edge of the next shell is lower.
-    const near = (line) => { const h = spots.filter((s) => abs(s[0] - line) < 1.6).map((s) => s[1]).sort((p, q) => p - q); return h.length ? h[Math.floor(h.length * 0.6)] : 0; };
-    const ups = Array.from({ length: count + 1 }, (_, i) => near(from + i * wide));
-    for (let i = 0; i < count; i++) {
-      const ring = clip(clip(shell, from + i * wide, 1), from + (i + 1) * wide, -1), [low, high] = [min(ups[i], ups[i + 1]), max(ups[i], ups[i + 1])];
-      if (ring.length < 3 || area(ring) < 1.5 || high < 2) continue;
-      const rise = min(high - low, high - 0.5), way = ups[i] > ups[i + 1] ? -ALONG : 180 - ALONG;
-      b.plan(ring, 0, high, b.wall, { roofColor: k % 2 ? "#b9bec2" : "#c3c8cb", ...(rise > 0.4 && { roof: "slope", roofHeight: round(rise * 10) / 10, slopeToward: round((way + 360) % 360) }) });
-    }
-  });
-  return { id: "w10759864", name: "SEC Armadillo", b, says: "Each shell is drawn as flat strips, so its curve is only roughly right. The silver color is estimated from photos." };
+  SHELLS.forEach(([top, shell], k) => b.plan(shell, 0, top, b.wall, { roof: "dome", roofHeight: round(top * 6) / 10, roofColor: k % 2 ? "#b9bec2" : "#c3c8cb" }));
+  return { id: "w10759864", name: "SEC Armadillo", b, says: "Each shell is one simple block under one roof, on purpose, because the building is recent. The silver color is estimated from photos." };
 }
 
 /** Big modern buildings keep the map's outlines, with a roof that slopes as the scan says and no rows of windows, so a grandstand doesn't look like an office. Each entry is [map id, name, wall, roof, other options]. */
@@ -275,7 +257,7 @@ function scottMonument() {
 
 const folder = join(process.argv[2], "buildings"), PAGE = { w26605473: ["https://commons.wikimedia.org/wiki/File:Kelvingrove_Art_Gallery_and_Museum_-_aerial_-_2025-04-17.jpg"], r11951: ["https://commons.wikimedia.org/wiki/File:Kelvingrove_Art_Gallery_and_Museum_%26_Glasgow_University_-_aerial_-_2025-04-17.jpg"], r900378: ["https://commons.wikimedia.org/wiki/File:Glasgow_-_aerial_-_2025-04-17_03.jpg"], w102152591: ["https://commons.wikimedia.org/wiki/File:Glasgow_-_aerial_-_panorama_-_2025-04-17_01.jpg"], w10759864: ["https://www.openstreetmap.org/way/10759864"] };
 mkdirSync(folder, { recursive: true });
-for (const { id, name, b, says, facts = {} } of [kelvingrove(), university(), cityChambers(), cathedral(), await armadillo(), tower(), scottMonument(), ...(await plainOnes(process.argv[2]))]) {
+for (const { id, name, b, says, facts = {} } of [kelvingrove(), university(), cityChambers(), cathedral(), armadillo(), tower(), scottMonument(), ...(await plainOnes(process.argv[2]))]) {
   writeFileSync(join(folder, `${id}.json`), `${JSON.stringify({ id, name, by: "jasoncartwright", facts, shapeSources: [SCAN, ...(PAGE[id] ?? [`https://www.openstreetmap.org/${{ w: "way", r: "relation" }[id[0]]}/${id.slice(1)}`])], notes: `Made by site/scripts/art/glasgow.mjs. ${id === "w222709055" ? "" : "Walls, roofs and towers are measured from Scotland's laser scan of 2020 and 2021. "}${says}`, sections: b.sections }, null, 1).replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+)\s+\]/g, "[$1, $2]")}\n`);
   console.log(`${name}: ${b.sections.length} sections`);
 }

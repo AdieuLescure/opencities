@@ -11,4 +11,5 @@
 - **The scan caught tower cranes.** Three of their arms came out as slim towers on roofs, up to 111 m high. `CRANES` in `builder/cities/gb-glasgow.mjs` leaves them out.
 - **The scan missed Glasgow Tower,** which is too slim, so its height is the map's. The cabin's height and the tower's shape are estimated.
 - **The Cathedral stands on a slope.** The ground falls about 7 m from its west door to its east end, so its heights were measured from the west door and moved to the average ground.
+- **The SEC Armadillo is simple on purpose.** It opened in 1997, so its architects may hold rights in its design. Each shell is one block under one rounded roof, and please keep it that way.
 - **Left to do:** the stadiums are plain blocks without seats, Central Station's glass roof is one flat block, and the Finnieston Crane and the ruined Caledonia Road Church could use a shape of their own.
