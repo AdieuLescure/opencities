@@ -94,8 +94,8 @@ The order matters: when two of them pull against each other, the higher one wins
 | Who | What they merge |
 | --- | --- |
 | **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Cities and parks, buildings that can't merge by themselves, and shared changes that come with them when the recommendation is very clear |
-| **Andy** (`andyszy`) | Everything, also their own pull requests and changes to how the whole app looks, without asking William (William, December 27, 2026). The checks and every speed limit stay |
-| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, and so do close calls that the six principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
+| **Andy** (`andyszy`) | Everything, without asking William: their own pull requests, everybody else's, and changes to how the whole app looks. Andy's yes counts like William's (William, December 27, 2026). The checks and every speed limit stay |
+| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him or Andy, and so do close calls that the six principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
 
 - **Ben, Boxuan, Rafael and AnushkCoder take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
