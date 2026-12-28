@@ -75,46 +75,11 @@
     "rise": 0.05
   },
   "landmarks": [
-    {
-      "id": "w1038670621",
-      "name": "Old Pathum Thani Provincial Hall",
-      "names": {
-        "th": "ศาลากลางจังหวัดปทุมธานี (หลังเก่า)"
-      }
-    },
-    {
-      "id": "n4571891590",
-      "name": "Wat Hong Pathummawat",
-      "wikidata": "Q100594970",
-      "names": {
-        "de": "Wat Hong Pathumawat",
-        "th": "วัดหงษ์ปทุมาวาส"
-      }
-    },
-    {
-      "id": "w965047592",
-      "name": "Pathum Thani 1 Bridge",
-      "wikidata": "Q13022446",
-      "names": {
-        "th": "สะพานปทุมธานี"
-      }
-    },
-    {
-      "id": "n891271924",
-      "name": "Pathum Thani City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองจังหวัดปทุมธานี"
-      }
-    },
-    {
-      "id": "w480005963",
-      "name": "Wat Makham",
-      "wikidata": "Q99472146",
-      "names": {
-        "de": "Wat Makham",
-        "th": "วัดมะขาม"
-      }
-    }
+    {"id":"w1038670621","name":"Old Pathum Thani Provincial Hall","names":{"th":"ศาลากลางจังหวัดปทุมธานี (หลังเก่า)"}},
+    {"id":"n4571891590","name":"Wat Hong Pathummawat","wikidata":"Q100594970","names":{"de":"Wat Hong Pathumawat","th":"วัดหงษ์ปทุมาวาส"}},
+    {"id":"w965047592","name":"Pathum Thani 1 Bridge","wikidata":"Q13022446","names":{"th":"สะพานปทุมธานี"}},
+    {"id":"n891271924","name":"Pathum Thani City Pillar Shrine","names":{"th":"ศาลหลักเมืองจังหวัดปทุมธานี"}},
+    {"id":"w480005963","name":"Wat Makham","wikidata":"Q99472146","names":{"de":"Wat Makham","th":"วัดมะขาม"}}
   ],
   "sources": [
     {
