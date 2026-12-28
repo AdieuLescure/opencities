@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { newer } from "../src/builder/cities/ca-london-ontario.mjs";
+import { newer, recounted } from "../src/builder/cities/ca-london-ontario.mjs";
 
 const square = (lat, lon, size) => [[0, 0], [0, 1], [1, 1], [1, 0], [0, 0]].map(([a, b]) => ({ lat: lat + a * size, lon: lon + b * size }));
 
@@ -11,3 +11,9 @@ test("a tower newer than the scan gets its listed height, and its base a share b
   assert.deepEqual([tower, other, high, low, away].map((b) => b.tags.height), ["96", "12", "96.0", "9.6", undefined]);
 });
 
+
+test("a building with too many floors on the map loses them, and no other does", () => {
+  const wrong = { id: 7, tags: { building: "yes", "building:levels": "23", height: "79" } }, right = { id: 8, tags: { building: "yes", "building:levels": "24" } };
+  recounted([wrong, right], new Set([7]));
+  assert.deepEqual([wrong.tags, right.tags], [{ building: "yes" }, { building: "yes", "building:levels": "24" }]);
+});
