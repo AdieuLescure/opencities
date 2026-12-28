@@ -42,7 +42,7 @@
 "w158535596":{"name":"Gool Market","use":"marketplace"},
 "w159100695":{"name":"Software Technology Park 1","use":"office"},
 "w210059239":{"name":"National Defence University","use":"public"},
-"w210059240":{"name":"President NDU House","use":"residential"},
+"w210059240":{"use":"residential"},
 "w215308162":{"name":"New Cape Grace Guest House","use":"hotel"},
 "w225853624":{"name":"Public Procurement Regulatory Authority","use":"government"},
 "w225853625":{"name":"The World Bank Pakistan","use":"bank"},
