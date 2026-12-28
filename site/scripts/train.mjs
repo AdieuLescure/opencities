@@ -57,19 +57,27 @@ export async function alsoChanged(cwd, from, to, changed) {
   return changed.find((c) => there.has(c.path))?.path;
 }
 /** The first of these files that anything on main ever changed and this version doesn't have, if any, even when it was taken back since. Its checks could have run in between.
- *  Every ordinary commit that main got since counts. A merge counts only where it holds something else than git makes by joining its two parents, such as a conflict solved by hand or a side thrown
- *  away. So a branch that took in the newest main and then landed doesn't count for what it took in. Which parent comes first says nothing, because main's own line often jumps to such a branch.
- *  Git can't join more than two parents again, so a merge of three counts when it differs from one of them. `--sparse` shows every merge, because git otherwise leaves out those that it finds
- *  redundant. A merge that holds what both its parents hold can't hide anything, so only the others are joined again, which spares a job most downloads. */
+ *  Every ordinary commit that main got since counts, also one that makes the same edit again: that asks for one reading too many, never one too few. A merge counts only where it holds something else
+ *  than git makes by joining its two parents, such as a conflict solved by hand or a side thrown away. So a branch that took in the newest main and then landed doesn't count for what it took in.
+ *  Which parent comes first says nothing, because main's own line often jumps to such a branch. Git can't join more than two parents again, so a merge of three counts when it differs from one of
+ *  them. `--sparse` shows every merge, because git otherwise leaves out those that it finds redundant. A merge that holds what both its parents hold can't hide anything, so only the others are
+ *  joined again, which spares a job most downloads. */
 export async function everChanged(cwd, sha, main, changed) {
-  if (!changed.length) return;
-  const files = changed.map((c) => c.path), log = (...how) => git(cwd, "--literal-pathspecs", "log", "--no-renames", "--name-only", "-z", ...how, "--", ...files), range = `${sha}..${main}`;
-  const first = (names) => names.split(/[\0\n]/).find(Boolean), plain = first(await log("--full-history", "--no-merges", "--format=", range));
-  if (plain) return plain;
-  const merges = (await log("--full-history", "--sparse", "--min-parents=2", "--diff-merges=separate", "--format=%x01%H %P%x02", range)).split("\x01").slice(1).map((m) => m.split("\x02"))
-    .map(([who, names]) => ({ who: who.split(" "), name: first(names) })).filter((m) => m.name);
-  const odd = merges.find((m) => m.who.length > 3), two = [...new Set(merges.map((m) => m.who[0]))];
-  return odd?.name ?? (two.length ? first(await log("--no-walk", "--sparse", "--diff-merges=remerge", "--format=", ...two)) : undefined);
+  const all = [...new Set(changed.map((c) => c.path))], range = `${sha}..${main}`;
+  if (all.some((f) => f.includes("\ufffd"))) throw new Error("A file has a name that isn't text.");
+  // A person may clear a pull request with thousands of files, more than one command can take.
+  for (let at = 0; at < all.length; at += 500) {
+    // A name can hold any sign but a zero, so each is known by its place: right after a line with its modes.
+    const log = async (...how) => {
+      const parts = (await git(cwd, "--literal-pathspecs", "log", "--no-renames", "--raw", "-z", "--format=%H %P", ...how, "--", ...all.slice(at, at + 500))).split("\0"), out = [];
+      for (let i = 0; i < parts.length; i++) if (/^\n?:\d/.test(parts[i])) out.at(-1).names.push(parts[++i]); else if (parts[i]) out.push({ who: parts[i].trim().split(" "), names: [] });
+      return out.filter((c) => c.names.length);
+    };
+    const plain = await log("--full-history", "--no-merges", range), merges = plain.length ? [] : await log("--full-history", "--sparse", "--min-parents=2", "--diff-merges=separate", range);
+    const found = plain[0] ?? merges.find((m) => m.who.length > 3), two = [...new Set(merges.map((m) => m.who[0]))];
+    if (found) return found.names[0];
+    for (let i = 0; i < two.length; i += 500) { const [m] = await log("--no-walk", "--sparse", "--diff-merges=remerge", ...two.slice(i, i + 500)); if (m) return m.names[0]; }
+  }
 }
 
 /** Why a pull request that a person read on main `read`, as its mark names it, can't go on `main`, or null. `read` must name exactly one commit that `main` holds. Main mustn't have changed a file

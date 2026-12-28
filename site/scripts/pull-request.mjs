@@ -25,6 +25,7 @@ export const bare = (env = process.env) => Object.fromEntries(Object.entries(env
 export const run = (command, args, { cwd, env, timeout, bare: strip } = {}) => new Promise((done) => {
   const p = spawn(command, args, { cwd, env: { ...(strip ? bare() : process.env), ...env }, stdio: ["ignore", "pipe", "pipe"], timeout });
   let out = "", said = "";
+  for (const s of [p.stdout, p.stderr]) s.setEncoding("utf8"); // Otherwise a letter that arrives in two halves is lost.
   p.stdout.on("data", (d) => { said += d; });
   for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out += d; });
   p.on("error", (e) => done({ ok: false, out: e.message, said: "" }));

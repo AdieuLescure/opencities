@@ -115,6 +115,24 @@ test("a merge counts by what it holds, not by which parent comes first", () => r
   // Three parents at once.
   assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")])), undefined); assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")], { b: "5\n" })), "b");
 }));
+test("a file with an odd name counts like any other, and thousands of files fit", () => repo(async ({ here, make, base }) => {
+  const at = (sha) => git(make, "checkout", "-q", "--detach", sha), write = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
+  for (const path of ["line\nbreak", "\n", "\x02", "a\x01b", " :100644", "\n:1", "東京"]) {
+    at(base); const read = write(path, "1\n"), side = write("d", "1\n"); at(read); const plain = write(path, "2\n");
+    // Only a merge changes it, and the next one takes that back.
+    at(read); write("e", "1\n"); git(make, "merge", "-q", "--no-ff", "--no-commit", side); writeFileSync(join(make, path), "3\n"); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); const merged = git(make, "rev-parse", "HEAD");
+    at(read); write("f", "1\n"); git(make, "merge", "-q", "-s", "ours", "-m", "x", merged); const gone = git(make, "rev-parse", "HEAD");
+    for (const main of [plain, gone]) { git(here, "fetch", "-q", make, main); assert.equal(await everChanged(here, read, main, [{ path }]), path, JSON.stringify(path)); }
+    assert.equal(await everChanged(here, read, gone, [{ path: "b" }]), undefined);
+    // One merge that changes two of the files, and git's own join of two that both sides changed.
+    at(read); writeFileSync(join(make, "z"), "1\n"); const two = write("y", "1\n"); git(make, "merge", "-q", "--no-ff", "-m", "x", side); const own = git(make, "rev-parse", "HEAD");
+    git(make, "checkout", "-q", "--detach", side); git(make, "merge", "-q", "--no-ff", "-m", "x", two); const other = git(make, "rev-parse", "HEAD"); git(here, "fetch", "-q", make, own, other);
+    assert.equal(await everChanged(here, two, own, [{ path }, { path: "y" }, { path: "z" }]), undefined); assert.equal(await everChanged(here, two, other, [{ path }, { path: "y" }, { path: "z" }]), undefined);
+    const many = Array.from({ length: 20000 }, (_, i) => ({ path: `places/zz/a-long-name-for-a-place/buildings/w${i}-${"x".repeat(60)}.json` }));
+    if (path === "東京") { assert.equal(await everChanged(here, read, gone, many), undefined); assert.equal(await everChanged(here, read, gone, [...many, { path }]), path); }
+  }
+  await assert.rejects(everChanged(here, base, base, [{ path: "\ufffd" }]));
+}));
 test("what a person acknowledged is the head and the main they were shown, and main changing their files asks again", () => repo(async ({ here, base, pull, onMain }) => {
   const car = pull(1, { b: "2\n" }), shown = readWord(car.sha, base), as = (given, main) => readAs(here, given, car.sha, main);
   await fetchCars(here, [car]);
