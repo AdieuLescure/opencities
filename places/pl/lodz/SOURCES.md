@@ -9,7 +9,7 @@
 
 ## Landmark models
 
-**© 2026 [CityTilt (Mapojazd)](https://citytilt.com/).** The contributor licenses the original geometry of the eight exported Łódź models under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) to the extent of the rights they hold. Please credit CityTilt (Mapojazd), link to the licence and indicate any changes. Patryk Raba (Rabusek) adapted the procedural models for OpenCities, simplified the geometry, rebuilt window details and rounded coordinates to decimetres.
+**© 2026 [CityTilt (Mapojazd)](https://citytilt.com/).** The contributor licenses the original geometry of the eight exported Łódź models under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) to the extent of the rights they hold. Please credit CityTilt (Mapojazd), link to the licence and indicate any changes. Rabusek adapted the procedural models for OpenCities, simplified the geometry, rebuilt window details and rounded coordinates to decimetres.
 
 The city database and the [OpenStreetMap outlines](https://www.openstreetmap.org/copyright) remain under ODbL 1.0. The model licence covers the original contributions to the exported geometry only. It grants no rights in the underlying architecture, trademarks or CityTilt application and generator code.
 
