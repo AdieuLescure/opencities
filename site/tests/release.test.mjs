@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { advice, ahead, decide, issue, move, pages, timing } from "../scripts/release.mjs";
+import { advice, ahead, behind, decide, farEnough, issue, move, pages, still, timing } from "../scripts/release.mjs";
 
 const HOUR = 3_600_000;
 const r = (sha, state, ago) => ({ sha, passed: state === "pass", failed: state === "fail", at: 10 * HOUR - ago * HOUR });
@@ -28,8 +28,22 @@ test("half a list is no answer", async () => {
   const full = Array.from({ length: 100 }, (_, i) => i), read = (last) => (page) => page < last ? full : [7];
   assert.equal((await pages(read(3))).length, 201);
   assert.equal(await pages(read(99)), null);
+  assert.equal((await pages(read(99), undefined, { part: true })).length, 1000);
   assert.equal((await pages(read(99), (some) => some.includes(5))).length, 100);
+  const page = [{ head_sha: "b", conclusion: "success" }, { head_sha: "c", conclusion: "failure" }];
+  assert.deepEqual([farEnough("a")(page), farEnough("c")(page), farEnough(null)(page), farEnough(null)([page[1]])], [false, true, true, false]);
   await assert.rejects(pages(() => { throw new Error("busy"); }));
+});
+
+test("later pushes don't start the hour again, and a check that was started again isn't a pass", () => {
+  const push = (before, hour) => ({ before, timestamp: `2026-12-28T0${hour}:00:00Z` }), pushes = [push("c", 4), push("b", 3), push("a", 2), push("z", 1)];
+  assert.equal(behind(pushes, "a"), Date.parse("2026-12-28T02:00:00Z"));
+  assert.equal(behind(pushes, "gone"), 0);
+  // Two hours without checks, and then a failure ten minutes ago
+  assert.equal(decide([r("b", "fail", 0.2)], 10 * HOUR, 8 * HOUR).stuck?.sha, "b");
+  assert.equal(decide([r("b", "fail", 0.2)], 10 * HOUR, 9.5 * HOUR).stuck, null);
+  const run = { head_sha: "a", status: "completed", conclusion: "success" };
+  assert.deepEqual([still(run, "a"), still(run, "b"), still({ ...run, status: "in_progress", conclusion: null }, "a"), still({ ...run, conclusion: "failure" }, "a")], [true, false, false, false]);
 });
 
 test("one issue says it is stuck, and closes only when release has moved", () => {
@@ -42,6 +56,8 @@ test("one issue says it is stuck, and closes only when release has moved", () =>
   assert.deepEqual(issue(open, "c", moves), { close: 5 });
   // The issue step can fail after a move, so a later run closes it.
   assert.deepEqual(issue(open, "c", waits), { close: 5 });
+  // Deleting the branch is no move.
+  assert.equal(issue(open, null, waits), null);
   assert.equal(issue(undefined, "a", waits), null); assert.equal(issue(undefined, "c", moves), null);
 });
 

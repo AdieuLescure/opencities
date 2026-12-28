@@ -19,7 +19,8 @@ jobs:
   release:
     if: github.repository == 'william-wei-zhu/opencities' && github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'push')
     # The same key as "Merge small changes", because GitHub doesn't let a job's own token push versions that change a workflow.
-    environment: merge
+    # A run that only says what it would do gets no key.
+    environment: ${{ vars.RELEASE == 'on' && 'merge' || '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

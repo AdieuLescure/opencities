@@ -106,7 +106,9 @@ async function main(go) {
     await post(`issues/${t.of}/comments`, null, `body=${kind(t, was.user?.login, by.head.sha)}`);
   }
 
-  const { from, tip, list } = await look(cwd), { to, blocked } = decide(list), good = to?.sha ?? from, open = mine.find((t) => t.open);
+  const { from, tip, list, whole } = await look(cwd);
+  if (!whole) throw new Error("GitHub doesn't list the checks back to where `release` is, so nothing here can name the first failure. Look at main by hand");
+  const { to, blocked } = decide(list), good = to?.sha ?? from, open = mine.find((t) => t.open);
   if (open) {
     if (!good || !(await run("git", ["merge-base", "--is-ancestor", open.sha, good], { cwd })).ok) return say(`#${open.number} is taking back #${open.of}. One at a time.`);
     say(`\`main\` passes with #${open.of} in it, so #${open.number} isn't needed.`);
