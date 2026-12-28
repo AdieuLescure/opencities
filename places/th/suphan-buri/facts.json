@@ -121,7 +121,7 @@
 "w631420443":{"name":"7-Eleven"},
 "w631420448":{"name":"CPS Mansion Suphanburi","use":"hotel"},
 "w659638196":{"name":"Big C"},
-"w905335902":{"name":"Banhan Jamsai Tower;Banharn-Jamsai Tower","height":7.4,"wikidata":"Q13023408"},
+"w905335902":{"name":"Banharn-Jamsai Tower","height":123,"wikidata":"Q13023408"},
 "w905357564":{"name":"Wat Phra Si Rattana Mahathat"},
 "w905357567":{"name":"Rua Yai Sub District Municipality","use":"office"},
 "w905382665":{"name":"Dragon Descendants Museum","use":"museum","website":"http://www.dragonmuseum.com"},
@@ -131,7 +131,7 @@
 "w1328382468":{"name":"พิพิธภัณฑ์วัดพระรูป","use":"museum"},
 "w1328382469":{"name":"อุโบสถ","use":"place_of_worship"},
 "w1328382471":{"name":"เจดีย์เก่า"},
-"w1328382472":{"name":"โบสถ์มอญ"},
+"w1328382472":{"name":"Wat Phra Rup"},
 "w1328382473":{"name":"โบราณสถานพระพุทธไสยาสน์"},
 "w1328382477":{"name":"ฌาปนสถาน","use":"crematorium"},
 "w1328382500":{"name":"มณฑปหลวงพ่อดีและอดีตเจ้าอาวาส","use":"temple"},
@@ -139,5 +139,6 @@
 "w1534776580":{"name":"Suphanburi Police Station","use":"police","website":"https://mueang.suphanburi.police.go.th/"},
 "w1551271259":{"name":"Phra Wihan Wat Mahathat","use":"temple"},
 "w1570556307":{"name":"แขวงฯสุพรรณบุรีที่ 1","height":7.4},
-"r6737924":{"name":"Suan Nam เรือนอาหารสวนน้ำ","use":"restaurant"}
+"r6737924":{"name":"Suan Nam เรือนอาหารสวนน้ำ","use":"restaurant"},
+"w201375114":{"name":"Wat Pa Lelai"}
 }
