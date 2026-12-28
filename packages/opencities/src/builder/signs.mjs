@@ -70,6 +70,7 @@ function lettering(style, t, country) {
   const roman = (...keys) => keys.map(tag).find((s) => s !== name && streetName(s, style, country) && latin(s));
   if (style === "new-orleans") return [name, roman("fr")];
   if (style === "dublin") {
+    if (!streetName(name, style, country)) return [];
     const irish = roman("ga");
     return irish ? [irish, name] : [name, roman("en")];
   }
@@ -164,11 +165,14 @@ export function cornersFrom(ways, place) {
     }
     const translations = second.get(look);
     if (other !== full && streetName(other, look, country)) {
-      const previous = translations.get(full);
+      // Different streets can share an Irish inscription, even at the same junction.
+      const key = look === "dublin" ? `${full}\0${other}` : full;
+      const previous = translations.get(key);
       const companion = look === "jerusalem" && (/\p{Script=Hebrew}/u.test(full) ? t["name:ar"] : t["name:he"])?.trim();
       const third = companion && streetName(companion, look, country) &&
         (/\p{Script=Hebrew}/u.test(full) ? /\p{Script=Arabic}/u : /\p{Script=Hebrew}/u).test(companion) ? companion : undefined;
-      if (!previous || rank < previous.rank || (rank === previous.rank && third && !previous.third)) translations.set(full, { name: other, rank, third });
+      if (!previous || rank < previous.rank || (rank === previous.rank && third && !previous.third)) translations.set(key, { full, name: other, rank, third });
+      return key;
     }
     return full;
   }
@@ -199,17 +203,22 @@ export function cornersFrom(ways, place) {
     if (p.roads.size < 2) continue;
     // One piece may have both names and the next just the English one.
     for (const [name, arms] of p.roads) {
-      const alias = second.get(p.look).get(name)?.name;
-      if (p.roads.has(alias)) { arms.push(...p.roads.get(alias)); p.roads.delete(alias); }
+      const lines = second.get(p.look).get(name);
+      if (!lines) continue;
+      for (const alias of [lines.full, lines.name]) {
+        if (alias !== name && p.roads.has(alias)) { arms.push(...p.roads.get(alias)); p.roads.delete(alias); }
+      }
     }
     if (p.roads.size < 2) continue;
     // At a fork prefer the two streets that most nearly cross at right angles.
-    const list = [...p.roads.keys()].sort();
+    const list = [...p.roads.keys()].sort(), first = (key) => second.get(p.look).get(key)?.full ?? key;
     let best = -1, pair;
     for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) {
+      if (first(a) === first(b)) continue;
       const angle = Math.abs(Math.sin((bearing(p.roads.get(a)) - bearing(p.roads.get(b))) * Math.PI / 180));
       if (angle > best) { best = angle; pair = [a, b]; }
     }
+    if (!pair) continue;
     const key = JSON.stringify(pair), groups = pairs.get(key) ?? [], point = { ...p, id, pair };
     // A divided crossing can have four nodes. Join through any of them, not just the first.
     const group = [point];
@@ -220,7 +229,9 @@ export function cornersFrom(ways, place) {
 
   const names = [], indexes = new Map(), corners = [], nodes = [];
   const index = (name, look) => {
-    const other = second.get(look).get(name), lines = other ? [name, other.name, ...(other.third ? [other.third] : [])] : [name], key = JSON.stringify(lines);
+    const other = second.get(look).get(name);
+    const lines = other ? [other.full, other.name, ...(other.third ? [other.third] : [])] : [second.get(style).get(name)?.full ?? name];
+    const key = JSON.stringify(lines);
     if (!indexes.has(key)) { indexes.set(key, names.length); names.push(lines); }
     return indexes.get(key);
   };

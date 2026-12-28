@@ -24,9 +24,9 @@ type Street = { index: number; style: StyleId; name2?: string; dx: number; dz: n
 type Things = ReturnType<typeof thingsOf>;
 const SEEN = 110, CELL = 60, W = 384, H = 96, COLS = 4, RADIUS = 0.036;
 const sided = (style: StyleId) => style === "korea" || style === "tokyo" || style === "hong-kong" || style === "los-angeles";
-const nameOf = ({ names, green }: SignFile, i: number): Sign => {
+const nameOf = ({ names, green, id }: SignFile, i: number): Sign => {
   const [name, second, companion] = names[i];
-  return { name, name2: companion ?? second, name3: companion ? second : undefined, green };
+  return { name, name2: companion ?? second, name3: companion ? second : undefined, green: green ?? id?.startsWith("us/") };
 };
 export function street(file: SignFile, corner: Corner, index: number, bearing: number): Street {
   const sign = nameOf(file, index), [lat, lon] = corner;

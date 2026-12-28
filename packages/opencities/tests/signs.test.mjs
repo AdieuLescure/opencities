@@ -256,6 +256,20 @@ test("Irish and Marathi use a mapped local name, never an unrelated translation"
   assert.deepEqual(names("in/mumbai", [18.95, 72.82], { name: "Pandey Marg", "name:mr": "पांडे मार्ग" }), ["पांडे मार्ग", "Pandey Marg"]);
 });
 
+test("Dublin keeps each English name when two roads share an Irish name", () => {
+  const place = { id: "ie/dublin", center: [53.34, -6.26], reach: 1000 };
+  const tags = { highway: "residential", "name:ga": "Ascaill Choill Na bhFeanna" };
+  const a = { lat: 53.34, lon: -6.26 }, b = { lat: 53.341, lon: -6.26 };
+  const data = cornersFrom([
+    { id: 1, tags: { ...tags, name: "Beechwood Avenue Lower" }, nodes: [1, 3], geometry: [a, { ...a, lon: -6.259 }] },
+    { id: 2, tags: { ...tags, name: "Beechwood Avenue Upper" }, nodes: [2, 4], geometry: [b, { ...b, lon: -6.259 }] },
+    { id: 3, tags: { highway: "residential", name: "Beechwood Road" }, nodes: [1, 2], geometry: [a, b] },
+  ], place);
+  assert.deepEqual(data.corners.map(c => [data.names[c[2]], data.names[c[4]]].find(n => n[0] === tags["name:ga"])?.[1]),
+    ["Beechwood Avenue Lower", "Beechwood Avenue Upper"]);
+  assert.deepEqual(crossing(place, { name: "Grattan Bridge", "name:ga": "Droichead Grattan" }, { name: "Capel Street" }).corners, []);
+});
+
 test("Jerusalem keeps the mapped name first, its other script and the Latin line", () => {
   const place = { id: "il/jerusalem", center: [31.778, 35.2245], reach: 1000 };
   const data = crossing(place, { name: "בן יהודה", "name:ar": "بن يهودا", "name:en": "Ben Yehuda" }, { name: "יפו" });
@@ -386,6 +400,20 @@ function drawing(t) {
   const renderer = { initTexture() {}, copyTextureToTexture(_, sheet) { copies.push(sheet); } }, scene = new THREE.Scene();
   return { renderer, scene, fonts, copies, loaded, pen };
 }
+
+test("an oversized Seattle blade falls back to green even without plain corners", async (t) => {
+  const { renderer, scene, loaded, pen } = drawing(t), colors = [];
+  const data = { ...file, id: "us/seattle", style: "seattle", names: [["South Roberto Maestas Festival Street"], ["Martin Luther King Junior Way South"]] };
+  assert.equal(street(data, corner, 0, 90).style, "generic");
+  t.mock.method(pen, "fill", () => colors.push(pen.fillStyle));
+  const signs = streetSigns(scene, world, roads, thingsOf(flat, roads), data, () => [0, 0], {}, true, "/viewer/");
+  signs.follow(renderer, 0, 0, walls);
+  loaded.resolve();
+  await new Promise(resolve => setImmediate(resolve));
+  signs.follow(renderer, 0, 0, walls);
+  signs.dispose();
+  assert.ok(colors.includes("#00694b"));
+});
 
 test("station names fit by font size, and Tube signs wait for Transit Sans", async (t) => {
   const { renderer, scene, fonts, loaded, pen } = drawing(t), text = [], solids = [];
