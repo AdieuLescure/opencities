@@ -148,8 +148,8 @@ export function toneOf(small, n) {
   };
 }
 
-/** One day's pictures from the Sentinel-2 satellites, as kept by Microsoft's Planetary Computer: a layer for each of the satellite's own tiles. The curve keeps detail in both sunlit snow and dark rock, which the ready-made color picture burns out. */
-const satellite = (items, { range = "1000,12500", gamma = 1.9, bands = ["B04", "B03", "B02"] } = {}) => (box, size) => items.map((item) => `https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${size}x${size}.png?${new URLSearchParams([["collection", "sentinel-2-l2a"], ["item", item], ...bands.map((b) => ["assets", b]), ["rescale", range], ["nodata", "0"], ["resampling", "bilinear"], ["color_formula", `Gamma RGB ${gamma}`]])}`);
+/** One day's pictures from the Sentinel-2 satellites, as kept by Microsoft's Planetary Computer: a layer for each of the satellite's own tiles. The curve keeps detail in both sunlit snow and dark rock, which the ready-made color picture burns out. `reproject` blends the satellite's 10 m squares into each other, because without it they lie on the ground like tiles. */
+const satellite = (items, { range = "1000,12500", gamma = 1.9, bands = ["B04", "B03", "B02"] } = {}) => (box, size) => items.map((item) => `https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${size}x${size}.png?${new URLSearchParams([["collection", "sentinel-2-l2a"], ["item", item], ...bands.map((b) => ["assets", b]), ["rescale", range], ["nodata", "0"], ["resampling", "bilinear"], ["reproject", "bilinear"], ["color_formula", `Gamma RGB ${gamma}`]])}`);
 
 /** Where open aerial photos come from, by country. `box` is for a photo of one city only, `[south, west, north, east]`, `area` is the same for photos that need no filling or brightening, `leaves` is for photos that show treetops, by infrared light or by sharp ones taken in summer, and `snowy` keeps the photo's own light, because evening it out turns snow gray and its shade yellow. Each answers with the address of one square photo between two corners, [west, south, east, north], or with several to lay over each other. With `read` it makes the photo itself instead, also of the country past the map's edge. */
 export const PHOTOS = {
@@ -196,7 +196,7 @@ export const PHOTOS = {
   },
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
-  // Only around Herborn. It comes before North Rhine-Westphalia, because that state's box reaches across the border.
+  // Only around Herborn and Dillenburg. It comes before North Rhine-Westphalia, because that state's box reaches across the border.
   hessen: HESSEN_PHOTO,
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
   nrw: {
@@ -242,6 +242,12 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20260109T142721_R053_T19GBQ_20260109T180225", "S2C_MSIL2A_20260109T142721_R053_T19GCQ_20260109T180225"], { range: "1000,5000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Only around Banff, for the forests and the bare limestone. August 23, 2024 had no clouds, the lakes were turquoise and almost no snow was left. The curve is darker than Bariloche's, because the rock is pale.
+  banff: {
+    country: "ca", area: [51.0, -115.85, 51.37, -115.24], snowy: true,
+    at: satellite(["S2B_MSIL2A_20240823T183919_R070_T11UNS_20240824T000559", "S2B_MSIL2A_20240823T183919_R070_T11UPS_20240824T000559"], { range: "1000,7000", gamma: 1.7 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2024", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Only around Lagos, for the color of the ground. May 5, 2023 had almost no clouds here and none of the dust that the dry season brings.
   ng: {
     area: [6.35, 3.28, 6.6, 3.55],
@@ -258,6 +264,12 @@ export const PHOTOS = {
   edinburgh: {
     country: "gb", area: [55.88, -3.33, 56.02, -3.05],
     at: satellite(["S2B_MSIL2A_20260625T113319_R080_T30UVG_20260625T141327", "S2B_MSIL2A_20260625T113319_R080_T30VVH_20260625T141327"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Around Lincoln, for the fields and woods on the hill and in the fen below it. May 25, 2026 had no clouds over it, and the fields were green.
+  lincoln: {
+    country: "gb", area: [53.165, -0.66, 53.295, -0.42],
+    at: satellite(["S2C_MSIL2A_20260525T110621_R137_T30UXE_20260525T144513"], { range: "1000,4000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
   // Around Durham, for the fields and woods along the Wear. May 13, 2025 had no clouds over it, and the fields were green. In a dry July they are brown.
