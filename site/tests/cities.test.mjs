@@ -31,6 +31,9 @@ test("only towns come into the list: no camps, ruins, ghost towns or whole regio
   const en = JSON.parse(readFileSync(new URL("../assets/cities/en.json", import.meta.url))), ids = new Set(en.map(([id]) => id));
   for (const id of ["Q152802", "Q268729", "Q987729", "Q29317", "Q30990", "Q55342984", "Q3851905"]) assert.ok(!ids.has(id), id);
 });
+test("names have no broken letters and no crude words", () => {
+  for (const f of readdirSync(new URL("../assets/cities/", import.meta.url))) for (const [id, ...names] of JSON.parse(readFileSync(new URL(`../assets/cities/${f}`, import.meta.url)))) for (const n of names) if (typeof n === "string") assert.ok(!/[?\uFFFD<>]|putetes/.test(n), `${f} ${id} ${n}`);
+});
 test("a city is on the map by its number, or by its name when it is close", () => {
   const here = hereOf(world, [{ id: "pt/lisbon", name: "Lisbon", center: [38.7, -9.1], wikidata: "Q2", walk: { at: [1, 2] } }, { id: "us/springfield", name: "Springfield", center: [39.8, -89.65] }]);
   assert.deepEqual(here, { Q2: { id: "pt/lisbon", name: "Lisbon", at: [1, 2] }, Q1: { id: "us/springfield", name: "Springfield", at: [39.8, -89.65] } });

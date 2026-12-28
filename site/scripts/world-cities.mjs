@@ -23,7 +23,7 @@ const LARGE = 500_000;
 
 const all = (await getJson(FROM)).features.map((f) => f.properties).filter((p) => /^Q\d+$/.test(p.WIKIDATAID ?? "") && !OUT.has(p.WIKIDATAID) && !/station|historic/i.test(p.FEATURECLA)).sort((a, b) => b.POP_MAX - a.POP_MAX), seen = new Set();
 const cities = all.filter((p) => !seen.has(p.WIKIDATAID) && seen.add(p.WIKIDATAID)).map((p) => ({
-  id: p.WIKIDATAID, name: p.NAME_EN || p.NAME, region: p.ADM1NAME ?? "", country: /^[A-Z]{2}$/.test(p.ISO_A2) ? p.ISO_A2 : "", at: [p.LATITUDE, p.LONGITUDE], people: p.POP_MAX, large: p.POP_MAX >= LARGE || /^Admin-0 capital/.test(p.FEATURECLA),
+  id: p.WIKIDATAID, name: p.NAME_EN || p.NAME, region: /\?/.test(p.ADM1NAME ?? "") ? "" : p.ADM1NAME ?? "", country: /^[A-Z]{2}$/.test(p.ISO_A2) ? p.ISO_A2 : "", at: [p.LATITUDE, p.LONGITUDE], people: p.POP_MAX, large: p.POP_MAX >= LARGE || /^Admin-0 capital/.test(p.FEATURECLA),
   names: Object.fromEntries(LANGUAGES.map((l) => [l, p[`NAME_${l.toUpperCase()}`]]).filter(([, n]) => n)), also: [p.NAME, ...(p.NAMEALT ?? "").split("|")],
 }));
 
@@ -64,6 +64,8 @@ for (const c of large) {
 }
 
 mkdirSync(to, { recursive: true });
+// Somebody added a crude word to this name at Wikidata.
+const rude = cities.find((c) => c.id === "Q2584195"); if (rude) rude.names.es = "Villa Constitución";
 // One city on each line: its number at Wikidata, name, region, country and where it is. The largest come first.
 const file = (name, lines) => writeFileSync(new URL(`${name}.json`, to), `[\n${lines.map((l) => JSON.stringify(l)).join(",\n")}\n]\n`);
 file("en", cities.map((c) => [c.id, c.name, c.region, c.country, ...c.at.map((x) => +x.toFixed(2))]));
