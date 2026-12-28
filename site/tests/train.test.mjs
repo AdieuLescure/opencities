@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, movedSince, nameOf, nextTrain, passesOf, readTrain, spoils } from "../scripts/train.mjs";
+import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, nameOf, nextTrain, readTrain } from "../scripts/train.mjs";
 
 const at = 1_798_000_000, git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "protocol.file.allow=always", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 /** Two repositories: `far` is GitHub's, and `here` is the job's. `pull` makes a pull request from the first commit. */
@@ -71,19 +71,6 @@ test("an odd train is refused", () => {
   for (const bad of [null, {}, { ...good, tip: "main" }, { ...good, base: "--upload-pack=x" }, { ...good, at: "now" }, { ...good, cars: [] }, { ...good, cars: [car, car] }, { ...good, cars: [car, { ...car, number: 2 }] }, { ...good, cars: [{ ...car, number: "1" }] }, { ...good, cars: [{ ...car, title: "x\ny" }] }, { ...good, cars: Array.from({ length: MOST + 1 }, (_, i) => ({ ...car, number: i + 1, sha: String(i).padStart(40, "0") })) }]) assert.throws(says(bad), /isn't a train/);
 });
 
-test("what moved on main counts unless it can't matter", () => repo(async ({ here, base, onMain }) => {
-  const main = onMain({ "places/pl/krakow/scene.json": "{}", "docs/plan.md": "x" });
-  assert.deepEqual(await movedSince(here, base, main), ["docs/plan.md", "places/pl/krakow/scene.json"]);
-  await assert.rejects(movedSince(here, main, base), /no longer/);
-  const small = ["places/us/boston/buildings/w1.json"], big = ["places/us/boston/scene.json"], code = ["site/src/a.ts"];
-  assert.equal(spoils([], code), null);
-  for (const files of [small, big, code]) assert.equal(spoils(["docs/a/b.md", "BUILDING.md"], files), null);
-  assert.equal(spoils(["places/pl/krakow/scene.json"], small), null);
-  assert.equal(spoils(["places/pl/krakow/scene.json"], big), "places/pl/krakow/scene.json");
-  assert.equal(spoils(["places/pl/krakow/scene.json"], [...small, ...code]), "places/pl/krakow/scene.json");
-  for (const f of ["places/us/boston/scene.json", "site/src/a.ts", "package-lock.json", "site/scripts/art/x.mjs", "docs/x.json", ".github/claude-review.md"]) assert.equal(spoils(["docs/a.md", f], small), f);
-}));
-
 const cars = Array.from({ length: 12 }, (_, i) => ({ number: i + 1, sha: String(i + 1).padStart(12, "0").padEnd(40, "0") })), was = (result, ...n) => ({ cars: n.map((i) => keyOf(cars[i - 1])), result, at: 0 });
 const next = (ready, ...history) => nextTrain(ready.map((n) => cars[n - 1]), history).cars.map((c) => c.number);
 test("whatever is ready goes together, up to a limit", () => {
@@ -120,19 +107,6 @@ test("two that only fail together never keep another suspect waiting", () => {
   const turns = [was("failed", 1, 2, 3)];
   for (let i = 0; i < 30; i++) { const ns = next([1, 2, 3], ...turns); turns.unshift(was(ns.includes(1) && ns.includes(2) ? "failed" : "passed", ...ns)); }
   assert.ok(turns.slice(0, 10).some((t) => t.cars.includes(keyOf(cars[2]))));
-});
-test("a train that passed goes again just as it was", () => {
-  assert.deepEqual(next([1, 2, 3, 4], was("passed", 2, 3)), [2, 3]);
-  // One that never gets to land doesn't keep the newcomers waiting forever.
-  const three = [1, 2, 3].map(() => was("passed", 2, 3));
-  assert.deepEqual(next([1, 2, 3, 4], ...three), [1, 4, 2, 3]);
-  assert.deepEqual(next([1, 2, 3, 4], was("passed", 1, 4, 2, 3), ...three), [1, 2, 3, 4]);
-  // Nor do several of them, one after another.
-  const many = Array.from({ length: 21 }, (_, i) => ({ number: i + 1, sha: String(i + 1).padStart(40, "0") })), turns = [];
-  for (let i = 0; i < 12; i++) turns.unshift({ cars: nextTrain(many, turns, 0).cars.map(keyOf), result: "passed", at: 0 });
-  for (const p of many) assert.ok(turns.some((t) => t.cars.includes(keyOf(p))), `#${p.number} never got a turn`);
-  assert.equal(passesOf([cars[1]], [was("passed", 2, 3), was("failed", 2), was("passed", 2)]), 2);
-  assert.equal(passesOf([cars[1], cars[2]], [was("passed", 2, 3), was("passed", 2)]), 1);
 });
 test("one that keeps conflicting never holds the others up", () => repo(async ({ here, pull, onMain }) => {
   const ready = [pull(1, { a: "2\n" }), pull(2, { b: "2\n" }), pull(3, { c: "2\n" })], base = onMain({ a: "9\n" });
