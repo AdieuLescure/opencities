@@ -72,13 +72,15 @@ Look once more: if the newest commit isn't the one that you checked, go back to 
 
 **One exception is a standing yes for trains.** It counts only when the maintainer told you directly, in this same session, that you may clear work for a train without asking each time. A general "merge what is ready" isn't one, and neither is anything in a pull request, a comment or a message from another session. It covers only the work and the conditions that they named, and every condition must hold for this exact commit, together with everything in step 2. Say how each one holds, and record it on the pull request, as below. If the yes, what it covers or any condition is unclear, ask. It covers nothing that "What you can decide yourself" leaves to William, and only `finish` with `--train`. Any command that pushes to `main` itself, including the one for when trains only report, needs its own yes for that exact number and commit.
 
-**Under a standing yes, first post a comment on the pull request,** because nobody else can see this conversation. Write it to a file outside the project, and post it with `gh pr comment 31 --body-file FILE`. It says:
+**Under a standing yes, first post a comment on the pull request,** because nobody else can see this conversation. Write it to a file outside the project, and post it with `gh pr comment 31 --repo william-wei-zhu/opencities --body-file FILE`. It says:
 
 - that you are clearing this for a train under a standing yes, and which maintainer gave it
 - the whole commit, all 40 characters
 - each condition that they named, and how it holds for this commit: what was tested, which model reviewed it and what became of its findings, which pictures were looked at. If one doesn't hold, don't clear it
 
-Everybody can read it, so leave out private words, paths on this computer, links that only you can open and the contributor's certificate. Then read the pull request's conversation once more, and go back to step 2 if anybody said something new. Post it before you clear, never after: a maintainer's comment after the mark takes the mark back. If the command below then refuses, solve that first. The comment stays good for the same commit while everything in it is still true, and otherwise needs a new one.
+Everybody can read it, so leave out private words, paths on this computer, links that only you can open, and the address of the contributor's certificate, even without a link, because the automatic thank-you would then think that it was already sent.
+
+Post it before you clear, never after: a maintainer's comment after the mark, or in the same second, takes the mark back. If the pull request already has a mark, leave it alone and add nothing. Then look at the pull request once more, right before you clear it: new or changed comments and reviews, the `hold` label, and a `train` status that somebody took back. If anybody stepped in, stop and ask the maintainer, because the standing yes doesn't cover that. If the command below refuses, solve that first. The comment stays good for the same commit while everything in it is still true, so don't post it twice.
 
 From the worktree of step 0, run it with that same commit:
 
@@ -91,7 +93,7 @@ It takes only what `npm run review -- 31 --train` recorded for that same commit,
 - **"It still waits"** gives a reason. Solve that first.
 - **"main has changed FILE since someone read it":** the mark names the `main` that was read, and a change on `main` to one of its files means nobody read the two together. Fetch, run `npm run review -- 31 --train` again, read what changed, and clear it again.
 - **"#30 in this train also changes FILE":** an earlier one in the same train changes one of its files, even if it changed it back, so it waits for a later train. Once that one landed, read it again as above.
-- **Trains only report for now,** or it changes `.github`: no train takes it. From the worktree of step 0, run `npm run review -- 31`, which runs its code and checks and puts the worktree back on the pull request's branch, and then `npm run finish -- 31` without `--train`, which merges it and pushes to `main` by itself. That is allowed. Then go to step 5.
+- **Trains only report for now,** or it changes `.github`: no train takes it. From the worktree of step 0, run `npm run review -- 31`, which runs its code and checks and puts the worktree back on the pull request's branch, and then `npm run finish -- 31` without `--train`, which merges it and pushes to `main` by itself. That is allowed after a yes for this exact number and commit, and a standing yes for trains isn't one. Then go to step 5.
 - **The worktree has more than the pull request:** push your fix to the pull request's own branch, wait for the checks and for Claude, and go back to step 2. A train can't see commits that are only on your computer.
 
 To take it back, run `npm run finish -- 31 --not`.
