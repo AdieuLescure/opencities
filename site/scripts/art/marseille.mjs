@@ -1,7 +1,7 @@
 // Draws Marseille's landmarks: Notre-Dame de la Garde with the fort it stands on.
 //   node site/scripts/art/marseille.mjs FOLDER [name]
 // Saves a .glb file for each in FOLDER and puts it on the map. Run it again after "npm run new", which takes the models off the map.
-// Heights, the plan and the terraces are measured from IGN's LiDAR HD surface model (Licence Ouverte 2.0). Windows, stripes, ornaments and colors are estimated from openly licensed photos, listed in places/fr/marseille/SOURCES.md.
+// The plan, the terraces, the roofs and the tops of the tower, the dome and the statue are measured from IGN's LiDAR HD surface model (Licence Ouverte 2.0). Storeys, windows, stripes, ornaments and colors are estimated by eye from openly licensed photos, listed in places/fr/marseille/SOURCES.md.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { box, grow, lift, masonry as plainMasonry, sides } from "./masonry.mjs";
@@ -123,57 +123,60 @@ function garde() {
     all.forEach((f, i) => { const w = f.long / 2; k.wall(WHITE, f, -w, w, FLOOR - 0.5, top, 0, i ? [] : low); });
     for (const [u, r] of [[-2.6, 0.6], [0.3, 0.8]]) arch(all[0], u, FLOOR + 2.4, r, r + 0.26, 0.14, 11, 0.14, TRIM);
     cornice(p, top + 0.1, 0.3); k.lid(ROOF, p, top + 0.1);
-    // The apse: seven blind arches on red columns, two green belts, a row of blocks and a crest of small points.
-    const cx = CROSS + WIDE - 0.2, R = 4.35, yt = z(167.3), half = Array.from({ length: 8 }, (_, i) => { const a = -PI / 2 + (i / 7) * PI; return [cx + R * cos(a), R * sin(a)]; }), a0 = top + 1.75, a1 = top + 4.35, spring = a1 - 0.56;
-    for (const f of sides(half).slice(0, 7)) {
+    // The apse: a round wall with five blind arches on red columns, two green belts, a row of blocks and a crest of small points.
+    const cx = CROSS + WIDE - 0.2, R = 4.35, yt = z(167.3), N = 15, ring = (n) => Array.from({ length: n + 1 }, (_, i) => { const a = -PI / 2 + (i / n) * PI; return [cx + R * cos(a), R * sin(a)]; }), half = ring(N), a0 = top + 1.75, spring = top + 3.7;
+    for (const f of sides(half).slice(0, N)) {
       const w = f.long / 2;
-      k.wall(WHITE, f, -w, w, top, yt, 0, [hole(0, 1.12, a0, a1, { arch: true, deep: 0.28, fill: (h, d) => k.pane(WHITE, f, h.u0, h.u1, h.y0, h.y1, d) })]);
-      arch(f, 0, spring, 0.56, 0.82, 0.12, 9, 0.12);
-      for (const q of [-1, 1]) { const [x, , n] = f.at(q * 0.68, 0, 0.08); column(x, -n, a0, spring, 0.1, RED, 6); }
+      k.pane(WHITE, f, -w, w, top, yt, 0);
       for (const [y, tall] of [[top + 1.1, 0.4], [yt - 0.42, 0.32]]) k.block(GREEN, f, -w, w, y, y + tall, 0, 0.05);
-      k.row(TRIM, f, -w, w, 0.65, 0.26, yt - 0.95, yt - 0.55, 0, 0.26);
-      for (const u of [-2 / 3, 0, 2 / 3]) k.slab(TRIM, f, [[u * w - 0.27, yt + 0.12], [u * w + 0.27, yt + 0.12], [u * w + 0.2, yt + 0.42], [u * w, yt + 0.72], [u * w - 0.2, yt + 0.42]], 0.12, 0.3);
+      k.block(TRIM, f, -0.15, 0.15, yt - 0.85, yt - 0.48, 0, 0.26);
+      k.slab(TRIM, f, [[-0.4, yt + 0.12], [0.4, yt + 0.12], [0.28, yt + 0.42], [0, yt + 0.72], [-0.28, yt + 0.42]], 0.12, 0.3);
+    }
+    for (const f of sides(ring(5)).slice(0, 5)) {
+      arch(f, 0, spring, 0.72, 1.04, 0.36, 11, 0.4);
+      for (const q of [-1, 1]) { const [x, , n] = f.at(q * 0.88, 0, 0.24); column(x, -n, a0, spring, 0.12, RED, 6); }
     }
     k.ledge(TRIM, half, [[0, yt - 0.12], [0.4, yt], [0.4, yt + 0.14], [-0.2, yt + 0.14]]);
-    const edge = half.map(([x, n]) => [x, yt + 0.1, -n]); for (let i = 0; i < 7; i++) s.tri(ROOF, edge[i], edge[i + 1], [cx, z(169.2), 0]);
+    const edge = half.map(([x, n]) => [x, yt + 0.1, -n]); for (let i = 0; i < N; i++) s.tri(ROOF, edge[i], edge[i + 1], [cx, z(169.2), 0]);
   }
-  // The bell tower.
+  // The bell tower. The scan gives its width and its terrace. The storeys are placed by eye, from a level photo.
   {
-    const H = 4.35, plan = box(-H, H, -H, H), S1 = z(164.6), S2 = z(174.4), S3 = z(185.4), TOP = z(187);
+    const H = 4.35, plan = box(-H, H, -H, H), S1 = z(161), SM = z(169.2), S2 = z(177.4), S3 = z(185.4), TOP = z(187);
     for (const f of sides(plan)) {
-      const inner = H - 1.45, porch = f.out[0] < 0.9, spring = FLOOR + 4.5;
+      const inner = H - 1.45, porch = f.out[0] < 0.9, spring = FLOOR + 3.2;
       // The porch is open to the front and to both sides, under a wide arch in two rings of green and white. The fourth side stands against the church.
       k.wall(WHITE, f, -H, H, FLOOR - 0.5, S1, 0, porch ? [hole(0, 3.4, FLOOR, spring + 1.7, { arch: true, deep: 1.3, fill: (h, d) => { k.pane(DARK, f, h.u0, h.u1, h.y0, h.y1, d); arch(f, 0, spring, 1.25, 1.7, d + 0.5, 13, 0.5); } })] : []);
       if (porch) { arch(f, 0, spring, 1.75, 2.45, 0.16, 19); for (const q of [-1, 1]) k.block(TRIM, f, q < 0 ? -2.75 : 1.7, q < 0 ? -1.7 : 2.75, spring - 0.35, spring, 0, 0.24); }
       // Two storeys of five narrow arches. The middle one is a window with a balcony.
-      for (const [a, b] of [[S1, S2]]) {
-        const w = (inner * 2) / 5, hs = [-2, -1, 0, 1, 2].map((i) => hole(i * w, w * 0.68, a + 1.7, a + 6.1, { arch: true, deep: i ? 0.22 : 0.4, fill: i ? (h, d) => k.pane(TRIM, f, h.u0, h.u1, h.y0, h.y1, d) : glass(f, 0) }));
+      for (const [a, b] of [[S1, SM], [SM, S2]]) {
+        const w = (inner * 2) / 5, hs = [-2, -1, 0, 1, 2].map((i) => hole(i * w, w * 0.68, a + 1.5, a + 5.5, { arch: true, deep: i ? 0.22 : 0.4, fill: i ? (h, d) => k.pane(TRIM, f, h.u0, h.u1, h.y0, h.y1, d) : glass(f, 0) }));
         k.wall(WHITE, f, -H, H, a, b, 0, hs);
         k.block(TRIM, f, -0.75, 0.75, a + 1.2, a + 1.5, 0, 0.8); rail(f, -0.75, 0.75, a + 1.5, 0.9, 0.8);
-        for (const u of [-1.6, 0, 1.6]) k.slab(GREEN, f, [[u - 0.42, a + 7.9], [u, a + 7.48], [u + 0.42, a + 7.9], [u, a + 8.32]], 0, 0.05);
+        for (const u of [-1.6, 0, 1.6]) for (const [m, q, d] of [[TRIM, 0.48, 0.08], [DARK, 0.22, 0.1]]) k.slab(m, f, [[u - q, a + 7.05], [u, a + 7.05 - q], [u + q, a + 7.05], [u, a + 7.05 + q]], 0, d);
+        k.block(GREEN, f, -inner, inner, a + 5.95, a + 6.3, 0, 0.05);
       }
       // The belfry: three tall arches with red columns and dark louvers.
       const w = (inner * 2) / 3;
-      k.wall(WHITE, f, -H, H, S2, S3, 0, [-1, 0, 1].map((i) => hole(i * w, w * 0.8, S2 + 1.6, S2 + 8.6, { arch: true, deep: 0.8, fill: (h, d) => { k.pane(DARK, f, h.u0, h.u1, h.y0, h.y1, d); for (let y = h.y0 + 0.5; y < h.y1 - 0.9; y += 0.95) k.block("slate #5b5a57", f, h.u0, h.u1, y, y + 0.14, d, d + 0.45); } })));
-      for (const i of [-1, 0, 1]) arch(f, i * w, S2 + 8.6 - w * 0.4, w * 0.4, w * 0.5, 0.12, 9, 0.12);
-      for (const i of [-1.5, -0.5, 0.5, 1.5]) { const [x, , n] = f.at(i * w * 0.985, 0, 0.1); column(x, -n, S2 + 1.6, S2 + 7.9, 0.2, RED, 7); }
-      rail(f, -inner, inner, S2 + 0.5, 1, 0.18);
+      k.wall(WHITE, f, -H, H, S2, S3, 0, [-1, 0, 1].map((i) => hole(i * w, w * 0.8, S2 + 0.6, S2 + 6.6, { arch: true, deep: 0.8, fill: (h, d) => { k.pane(DARK, f, h.u0, h.u1, h.y0, h.y1, d); for (let y = h.y0 + 0.5; y < h.y1 - 0.9; y += 0.95) k.block("slate #5b5a57", f, h.u0, h.u1, y, y + 0.14, d, d + 0.45); } })));
+      for (const i of [-1, 0, 1]) arch(f, i * w, S2 + 6.6 - w * 0.4, w * 0.4, w * 0.5, 0.12, 9, 0.12);
+      for (const i of [-0.5, 0.5]) { const [x, , n] = f.at(i * w, 0, 0.1); column(x, -n, S2 + 0.6, S2 + 6.6 - w * 0.4, 0.2, RED, 7); }
+      k.block(GREEN, f, -H, H, S3 - 0.95, S3 - 0.55, 0, 0.08);
       // Striped piers at the corners, and a ledge between the storeys.
       for (const q of [-1, 1]) courses(f, q < 0 ? -H - 0.3 : H - 1.3, q < 0 ? -H + 1.3 : H + 0.3, FLOOR, S3 - 0.4, 0, 0.3);
       k.row(TRIM, f, -H, H, 0.62, 0.3, S3 - 0.5, S3 + 0.2, 0, 0.5);
     }
-    for (const y of [S1, S2]) k.ledge(TRIM, plan, [[0.3, y - 0.3], [0.5, y - 0.12], [0.5, y + 0.12], [0.3, y + 0.25]]);
+    for (const y of [S1, SM, S2]) k.ledge(TRIM, plan, [[0.3, y - 0.3], [0.5, y - 0.12], [0.5, y + 0.12], [0.3, y + 0.25]]);
     k.block(TRIM, sides(plan)[3], -H - 0.4, H + 0.4, FLOOR, FLOOR + 0.6, 0, 0.45);
     k.ledge(TRIM, plan, [[0.3, S3], [0.6, S3 + 0.3], [1, S3 + 0.8], [1, TOP], [-0.2, TOP]]); k.lid(PAVING, grow(plan, 0.2), TOP);
-    for (const f of sides(grow(plan, 0.8))) rail(f, -f.long / 2 + 1.1, f.long / 2 - 1.1, TOP, 1.3, 0);
-    // An angel with a trumpet on each corner.
+    for (const f of sides(grow(plan, 0.8))) { rail(f, -f.long / 2 + 1.1, f.long / 2 - 1.1, TOP, 1.3, 0); k.slab(TRIM, f, [[-0.5, TOP + 0.6], [0, TOP], [0.5, TOP + 0.6], [0.5, TOP + 1.8], [-0.5, TOP + 1.8]], -0.3, 0.15); }
+    // An angel on each corner, with a trumpet raised outward, and the shield of the city in the middle of each rail.
     for (const a of [1, 3, 5, 7]) {
       const g = (a * PI) / 4, x = (H + 0.25) * Math.SQRT2 * cos(g), n = (H + 0.25) * Math.SQRT2 * sin(g), o = [cos(g), sin(g)], P = (out, side, y) => [x + o[0] * out - o[1] * side, y, -(n + o[1] * out + o[0] * side)];
       k.square(TRIM, x, n, [[0.85, TOP], [0.85, TOP + 1.7], [0.95, TOP + 1.8], [0.95, TOP + 2]]);
       k.turned(TRIM, x, n, [[0.62, TOP + 2], [0.5, TOP + 2.8], [0.36, TOP + 3.6], [0.46, TOP + 4.1], [0.4, TOP + 4.5], [0.14, TOP + 4.7]], 9);
       k.turned(TRIM, x, n, [[0.05, TOP + 4.65], [0.23, TOP + 4.8], [0.25, TOP + 5], [0.05, TOP + 5.25]], 8);
       for (const q of [-1, 1]) { s.bar(TRIM, P(-0.35, q * 0.2, TOP + 4.2), P(-0.75, q * 1.0, TOP + 4.75), 0.16, 0.65); s.bar(TRIM, P(-0.5, q * 0.45, TOP + 4.1), P(-0.7, q * 0.95, TOP + 2.9), 0.14, 0.6); }
-      s.bar(TRIM, P(0.2, 0.1, TOP + 4.85), P(1.35, 0.1, TOP + 4.6), 0.13);
+      s.bar(TRIM, P(0.2, 0.1, TOP + 4.85), P(1.2, 0.1, TOP + 5.5), 0.15); s.bar(TRIM, P(0.1, 0.35, TOP + 4.2), P(0.75, 0.15, TOP + 5.1), 0.18);
     }
     // The round pedestal with its sixteen red columns.
     const y = TOP, c0 = y + 3.3, c1 = y + 8.2;
@@ -185,13 +188,18 @@ function garde() {
   }
   // The fort. Each terrace has the height the laser scan gives it, and a low wall around it.
   k.turn(-41.5);
-  // Its walls lean in a little, with a ledge under the low wall and a few narrow slits.
-  const terrace = (m, plan, y0, y1, wall = 0.9) => {
+  // Its walls lean in a little, with a ledge under the low wall. `openings` draws the windows that photos show on a side.
+  const terrace = (m, plan, y0, y1, openings, wall = 0.9) => {
     const foot = grow(plan, 0.7), a = lift(foot, y0), b = lift(plan, y1);
     a.forEach((p, i) => { const j = (i + 1) % a.length; s.quad(m, p, a[j], b[j], b[i]); });
-    if (y1 - y0 > 6) for (const f of sides(plan)) { k.block(TRIM, f, -f.long / 2, f.long / 2, y1 - 0.55, y1 - 0.25, 0, 0.22); const n = Math.floor(f.long / 7.5); for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 7.5; k.block(DARK, f, u - 0.22, u + 0.22, y1 - 3.6, y1 - 2.3, 0, 0.21); } } k.lid(PAVING, plan, y1); if (wall) k.ledge(m, plan, [[0, y1 - 0.2], [0, y1 + wall], [-0.45, y1 + wall], [-0.45, y1 - 0.02]]);
+    if (y1 - y0 > 6) sides(plan).forEach((f, i) => { k.block(TRIM, f, -f.long / 2, f.long / 2, y1 - 0.55, y1 - 0.25, 0, 0.22); openings?.(f, i, y1); }); k.lid(PAVING, plan, y1); if (wall) k.ledge(m, plan, [[0, y1 - 0.2], [0, y1 + wall], [-0.45, y1 + wall], [-0.45, y1 - 0.02]]);
   };
-  terrace(FORT, [[13.8, 29.9], [3.5, 17.7], [-1.0, 17.8], [-1.7, 11.3], [-12.1, 0.1], [-21.1, -1.5], [-30.9, -8.8], [-31.0, -11.8], [-10.1, -17.9], [-7.7, -20.0], [-7.8, -25.0], [-0.1, -32.8], [25.7, -55.4], [29.2, -55.5], [35.9, -47.8], [42.0, -47.4], [41.6, -27.9], [45.8, -20.1], [49.9, -18.2], [53.5, -13.8], [53.6, -10.8], [26.3, 13.5], [27.0, 17.6], [16.8, 29.7]], -6, z(152.3));
+  terrace(FORT, [[13.8, 29.9], [3.5, 17.7], [-1.0, 17.8], [-1.7, 11.3], [-12.1, 0.1], [-21.1, -1.5], [-30.9, -8.8], [-31.0, -11.8], [-10.1, -17.9], [-7.7, -20.0], [-7.8, -25.0], [-0.1, -32.8], [25.7, -55.4], [29.2, -55.5], [35.9, -47.8], [42.0, -47.4], [41.6, -27.9], [45.8, -20.1], [49.9, -18.2], [53.5, -13.8], [53.6, -10.8], [26.3, 13.5], [27.0, 17.6], [16.8, 29.7]], -6, z(152.3), (f, i, y) => {
+    const opening = (u, w, from, to) => k.block(GLASS, f, u - w / 2, u + w / 2, y - from, y - to, 0, 0.24);
+    if (i === 20) for (let j = 0; j < 6; j++) for (const q of [-0.55, 0.55]) opening((j - 2.5) * 5.6 + q, 0.85, 3, 1.7); // Six pairs on the long north-east side
+    if (i === 22) { for (const u of [-5, -1.6, 0, 1.6, 5]) opening(u, 0.5, 2, 1.3); opening(0, 0.4, 5.6, 3.4); } // The north corner, to the north-east
+    if (i === 0) for (let j = 0; j < 7; j++) opening((j - 3) * 2, 0.35, 2.5, 1.5); // The north corner, to the north-west
+  });
   terrace(FORT, [[-30.0, -9.1], [-30.0, -11.5], [-10.1, -17.3], [-7.2, -19.5], [-7.3, -24.4], [-0.3, -23.6], [24.0, -45.1], [35.0, -45.4], [41.5, -46.5], [40.5, -29.4], [44.9, -20.2], [39.9, -15.4], [38.1, -10.3], [29.8, -2.6], [21.6, 4.7], [17.6, 8.4], [8.4, 17.1], [3.9, 17.2], [3.5, 12.2], [-7.4, 5.5], [-11.8, -0.5], [-21.2, -2.1]], z(151), FLOOR);
   // The low building beside the tower. Photos show narrow windows to the north-east and north-west, a wider one at the end of that side, and a large one to the south-east.
   // No photo shows the walls of the second one behind the apse, so it stays a plain block.
@@ -214,11 +222,11 @@ function virgin(k, y0, y1) {
   // Her head under a veil, and the crown.
   s.skin(GOLD, [ring(8.75, 0.42, 0.52, 0.08), ring(9.3, 0.6, 0.62, 0.04), ring(9.9, 0.62, 0.6, 0), ring(10.35, 0.5, 0.48, 0), ring(10.5, 0.3, 0.3, 0)]);
   s.skin(GOLD, [ring(10.25, 0.52, 0.5), ring(10.45, 0.56, 0.54), ring(10.7, 0.6, 0.58, 0, 0, 0.12), ring(11.2, 0.62, 0.6, 0, 0, 0.3)], { cap: false });
-  // The child on her left arm, with open arms.
+  // The child on her left arm, with both hands raised.
   const cx = -0.62 * u, cn = -0.95 * u;
   s.skin(GOLD, [ring(6.1, 0.42, 0.42, cx, cn), ring(6.9, 0.46, 0.44, cx, cn), ring(7.7, 0.36, 0.42, cx, cn), ring(8.05, 0.18, 0.2, cx, cn)]);
   s.skin(GOLD, [ring(8, 0.16, 0.16, cx, cn, 0, 10), ring(8.25, 0.32, 0.3, cx, cn, 0, 10), ring(8.55, 0.32, 0.3, cx, cn, 0, 10), ring(8.8, 0.12, 0.12, cx, cn, 0, 10)]);
-  for (const q of [-1, 1]) s.bar(GOLD, [cx, y0 + 7.6 * u, -(cn + q * 0.3 * u)], [cx - 0.55 * u, y0 + 8.05 * u, -(cn + q * 1.0 * u)], 0.24 * u);
+  for (const q of [-1, 1]) s.bar(GOLD, [cx, y0 + 7.6 * u, -(cn + q * 0.3 * u)], [cx - 0.45 * u, y0 + 8.6 * u, -(cn + q * 0.85 * u)], 0.24 * u);
   // Her arms: the left one under the child, the right one across.
   s.bar(GOLD, [0, y0 + 7.4 * u, 1.15 * u], [-0.95 * u, y0 + 6.1 * u, 1.05 * u], 0.5 * u);
   s.bar(GOLD, [0, y0 + 7.4 * u, -1.15 * u], [-0.95 * u, y0 + 6.3 * u, -0.45 * u], 0.48 * u);
@@ -226,7 +234,7 @@ function virgin(k, y0, y1) {
 
 const SCAN = "https://www.data.gouv.fr/datasets/mns-lidar-hd";
 const ALL = {
-  "notre-dame-de-la-garde": [garde, { name: "Notre-Dame de la Garde", building: "w69137913", at: [43.284082, 5.371028], replaces: ["w69140037", "w69134510", "w69126139", "w69124361", "w69139827"], notes: "Drawn in code by site/scripts/art/marseille.mjs. The plan, the terraces and every height are measured from the laser scan, which puts the top of the statue 210 m above the sea. The map has the dome 6 m too far east, so the scan's place is used. Windows, stripes, sculptures and colors are estimated from openly licensed photos." }],
+  "notre-dame-de-la-garde": [garde, { name: "Notre-Dame de la Garde", building: "w69137913", at: [43.284082, 5.371028], replaces: ["w69140037", "w69134510", "w69126139", "w69124361", "w69139827"], notes: "Drawn in code by site/scripts/art/marseille.mjs. The plan, the terraces, the roofs and the tops of the tower, the dome and the statue are measured from the laser scan, which puts the top of the statue 210 m above the sea. The map has the dome 6 m too far east, so the scan's place is used. Everything else is estimated by eye from openly licensed photos: storeys, windows, stripes, sculptures and colors." }],
 };
 for (const [id, [draw, o]] of Object.entries(ALL)) {
   if (only && only !== id) continue;
