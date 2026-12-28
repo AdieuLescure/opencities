@@ -1,7 +1,7 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { measure, styleFor } from "../engine/explore/signs/index.js";
-import { METERS } from "./geo.mjs";
+import { insideOf, METERS } from "./geo.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { ROADS } from "./roads.mjs";
 
@@ -10,13 +10,26 @@ const raised = (v) => v && v !== "no";
 const districts = { "us/honolulu": "Waikiki", "us/new-orleans": "French Quarter" };
 // The standalone builder runs without TypeScript. The tests compare this with PLATED.
 export const plated = new Set(["fr/paris", "gb/london", "nl/amsterdam", "us/new-york"]);
-export const twoLines = (style) => ["generic", "new-orleans", "hong-kong", "korea", "tokyo"].includes(style);
+export const twoLines = (style) => ["generic", "new-orleans", "hong-kong", "korea", "tokyo", "dublin", "helsinki", "brussels", "wellington", "athens", "bangkok", "mumbai", "jerusalem", "dubai", "taipei", "macau", "beijing", "shanghai"].includes(style);
+const mapped = new Set(["san-francisco", "los-angeles", "new-orleans", "korea", "berlin", "tokyo", "hong-kong", "waikiki", "chicago"]);
+
+export function signPlace(folder, place) {
+  const path = place.id === "au/sydney" ? new URL("./sydney-sign-border.json", import.meta.url) : join(folder, "border.json");
+  if (!existsSync(path)) return place;
+  const rings = JSON.parse(readFileSync(path, "utf8")).rings.map((ring) => insideOf(ring, .002));
+  return { ...place, contains: (at) => rings.reduce((hit, ring) => hit !== ring(at), false) };
+}
 
 // A district with its own signs need not contain the center of the map.
-export function signStyle({ center, id, name, kind }, at) {
+export function signStyle({ center, id, kind, contains }, at) {
   if (kind === "park" || plated.has(id)) return;
-  const country = id?.split("/")[0];
-  const own = districts[id] ? styleFor({ city: districts[id], country }) : styleFor({ lat: center[0], lon: center[1], city: name, country });
+  const [country, city] = (id ?? "").split("/");
+  const own = styleFor({ city: districts[id] ?? city, country }) ?? styleFor({ lat: center[0], lon: center[1], country });
+  if (own?.endsWith("-chinatown") || own?.endsWith("-koreatown") || own === "london-banglatown" || own === "los-angeles-historic" || own === "dubai") return "generic";
+  if (own && !mapped.has(own)) {
+    if (own === "portland" && center[1] > -120) return "generic";
+    return at && contains && !contains(at) ? "generic" : own;
+  }
   if (!own || (at && styleFor({ lat: at[0], lon: at[1], country }) !== own)) return "generic";
   return own;
 }
@@ -55,6 +68,15 @@ function lettering(style, t, country) {
   if (!twoLines(style)) return [name];
   const roman = (...keys) => keys.map(tag).find((s) => s !== name && streetName(s, style, country) && latin(s));
   if (style === "new-orleans") return [name, roman("fr")];
+  if (style === "dublin") {
+    const irish = roman("ga");
+    return irish ? [irish, name] : [name, roman("en")];
+  }
+  if (style === "helsinki") return [name, roman("sv")];
+  if (style === "brussels" && latin(tag("fr") ?? "") && latin(tag("nl") ?? "")) return [tag("fr"), tag("nl")];
+  if (style === "wellington") return [name, roman("mi")];
+  if (style === "mumbai" && latin(name) && /\p{Script=Devanagari}/u.test(tag("mr") ?? "")) return [tag("mr"), name];
+  if (!mapped.has(style)) return plainNames(t, name, country);
   if (style === "tokyo") {
     if (!latin(name)) for (const [rank, key] of ["en", "ja_rm", "ja-Latn"].entries()) {
       const other = roman(key);
@@ -134,13 +156,19 @@ export function cornersFrom(ways, place) {
     const [full, other, rank = 0] = lettering(look, t, country);
     if (!streetName(full, look, country)) return;
     // A whole dedication can take four meters. Use a mapped short name or leave it out.
-    if (look !== "generic" && measure(look, { name: full, name2: other }).width > 2.5) {
+    if (mapped.has(look) && measure(look, { name: full, name2: other }).width > 2.5) {
       const short = t.short_name?.trim();
       if (!twoLines(look) && streetName(short, look, country) && measure(look, { name: short }).width <= 2.5) return short;
       return;
     }
     const translations = second.get(look);
-    if (streetName(other, look, country) && rank < (translations.get(full)?.rank ?? Infinity)) translations.set(full, { name: other, rank });
+    if (other !== full && streetName(other, look, country)) {
+      const previous = translations.get(full);
+      const companion = look === "jerusalem" && (/\p{Script=Hebrew}/u.test(full) ? t["name:ar"] : t["name:he"])?.trim();
+      const third = companion && streetName(companion, look, country) &&
+        (/\p{Script=Hebrew}/u.test(full) ? /\p{Script=Arabic}/u : /\p{Script=Hebrew}/u).test(companion) ? companion : undefined;
+      if (!previous || rank < previous.rank || (rank === previous.rank && third && !previous.third)) translations.set(full, { name: other, rank, third });
+    }
     return full;
   }
   for (const { nodes, geometry, tags: t = {} } of ways.slice().sort((a, b) => a.id - b.id)) {
@@ -191,7 +219,7 @@ export function cornersFrom(ways, place) {
 
   const names = [], indexes = new Map(), corners = [], nodes = [];
   const index = (name, look) => {
-    const other = second.get(look).get(name)?.name, lines = other ? [name, other] : [name], key = JSON.stringify(lines);
+    const other = second.get(look).get(name), lines = other ? [name, other.name, ...(other.third ? [other.third] : [])] : [name], key = JSON.stringify(lines);
     if (!indexes.has(key)) { indexes.set(key, names.length); names.push(lines); }
     return indexes.get(key);
   };
@@ -211,7 +239,7 @@ export function cornersFrom(ways, place) {
 }
 
 export async function addSigns(folder, say, building = false) {
-  const place = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), style = signStyle(place);
+  const place = signPlace(folder, JSON.parse(readFileSync(join(folder, "place.json"), "utf8"))), style = signStyle(place);
   if (!style) return say(plated.has(place.id) ? `${place.name} uses street plates from road-facts.json.` : `No street signs for parks: ${place.name}.`);
   const [lat, lon] = place.center, up = place.reach / METERS, side = up / Math.cos(lat * Math.PI / 180);
   const box = [lat - up, lon - side, lat + up, lon + side].map((n) => n.toFixed(7)).join(",");

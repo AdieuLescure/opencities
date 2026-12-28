@@ -1,7 +1,8 @@
 import { metrics, syllables } from './advances.js';
 const capRatio = {
-    'Gothic A1': .8,
-    'Libre Baskerville': .77, Overpass: .7, Tinos: .655, Japanese: .85, Chinese: .85,
+    Cabin: .7, Cinzel: .7, 'Stardos Stencil': .694, Bengali: .75, 'Roboto Slab': .711,
+    'Archivo Narrow': .686, 'Barlow Condensed': .7, 'Gothic A1': .8,
+    'Libre Baskerville': .77, DINish: .69, Overpass: .7, Tinos: .655, Japanese: .85, Chinese: .85,
 };
 // Separate CSS names prevent a late Latin-ext load from replacing the base face.
 const catalog = Object.entries(metrics).map(([file, [family, weight, em, chars, widths]]) => {
@@ -60,12 +61,14 @@ function estimate(ch) {
         return .72;
     return .63;
 }
-export function label(value, face, cap, sx = 1, tracking = 0, generic = false) {
-    value = value.normalize('NFC');
-    if (joined.test(value))
-        tracking = 0;
-    const size = cap / capRatio[face];
+export function coverage(value, face, generic = false, tracking = 0) {
     const parts = catalog.filter(f => f.family === face);
+    // Preserve the Hawaiian ʻokina when the primary face lacks it.
+    if ((face === 'Libre Baskerville' || face === 'Roboto Slab') && value.includes('ʻ')) {
+        const fallback = catalog.find(f => f.family === 'Tinos' && f.advances.has('ʻ'));
+        if (fallback)
+            parts.push(fallback);
+    }
     if (generic && !/\p{Script=Latin}/u.test(value) && /\p{Script=Cyrillic}/u.test(value)) {
         parts.sort((a, b) => Number(b.font.file.includes('cyrillic')) - Number(a.font.file.includes('cyrillic')));
     }
@@ -86,22 +89,31 @@ export function label(value, face, cap, sx = 1, tracking = 0, generic = false) {
     // Overpass has no "ầ", and a browser would hang its accent on the next letter.
     if (generic && (odd || (missing && !/[\p{Script=Latin}\p{Script=Cyrillic}]/u.test(value))))
         used.clear();
-    if (!generic && value && parts.length && !used.size)
-        used.add(parts[0].font);
     const fonts = parts.map(p => p.font).filter(f => used.has(f));
+    return { fonts, missing, advance, first: parts[0]?.font };
+}
+export function label(value, face, cap, tracking = 0, generic = false) {
+    value = value.normalize('NFC');
+    if (joined.test(value))
+        tracking = 0;
+    const size = cap / capRatio[face];
+    const { fonts, missing, advance, first } = coverage(value, face, generic, tracking);
+    if (!generic && value && first && !fonts.length)
+        fonts.push(first);
     // The local CJK plates were sized for full ems, including their punctuation.
     const device = missing && (generic || /[\p{Script=Greek}\p{Script=Georgian}\p{Script=Armenian}\p{Script=Ethiopic}]/u.test(value) || joined.test(value) || rtl.test(value));
     const local = face === 'Japanese' ? '"Hiragino Sans", "Yu Gothic", "Noto Sans CJK JP", '
         : face === 'Chinese' ? '"PingFang HK", "Microsoft JhengHei", "Noto Sans CJK HK", '
             : face === 'Gothic A1' ? '"Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", ' : '';
-    const family = fonts.map(f => `"${f.family}", `).join('') + (device ? fallback : local + 'sans-serif');
+    const family = face === 'Bengali' ? '"Kohinoor Bangla", "Noto Sans Bengali", "Nirmala UI", sans-serif'
+        : fonts.map(f => `"${f.family}", `).join('') + (device ? fallback : local + 'sans-serif');
     const direction = rtl.test(value.match(/\p{L}/u)?.[0] ?? '') ? 'rtl' : 'ltr';
-    const run = { kind: 'text', value, size, sx, sy: 1, spacing: tracking * size, device, direction,
-        family, weight: fonts[0]?.weight ?? 700, fonts, width: advance * size * sx, ascent: cap, descent: size * .2, overhang: 0 };
+    const run = { kind: 'text', value, size, scale: 1, spacing: tracking * size, device, direction,
+        family, weight: fonts[0]?.weight ?? 700, fonts, width: advance * size, ascent: cap, descent: size * .2, overhang: 0 };
     if (device) {
         const box = bounds(run);
         run.overhang = box ? Math.max(0, box.actualBoundingBoxLeft ?? 0, (box.actualBoundingBoxRight ?? 0) - box.width) : 0;
-        run.width = (box ? box.width + 2 * run.overhang : Array.from(value).reduce((w, ch) => w + (estimate(ch) + tracking) * size, 0)) * sx;
+        run.width = box ? box.width + 2 * run.overhang : Array.from(value).reduce((w, ch) => w + (estimate(ch) + tracking) * size, 0);
         run.ascent = box?.actualBoundingBoxAscent ?? size * .95;
         run.descent = box?.actualBoundingBoxDescent ?? size * .32;
     }
@@ -113,6 +125,12 @@ export function label(value, face, cap, sx = 1, tracking = 0, generic = false) {
         if (/\p{M}/u.test(letters))
             run.descent = size * .33;
     }
+    return run;
+}
+export function bladeLabel(value, face, cap, sx = 1, tracking = 0) {
+    const run = label(value, face, cap, tracking);
+    run.sx = sx;
+    run.width *= sx;
     return run;
 }
 const loads = new WeakMap();

@@ -1,10 +1,10 @@
 import { drawing, panel, polygon, put, rect } from './drawing.js';
 import { label } from './fonts.js';
-import { outerRight } from './names.js';
+import { abbreviate, outerRight } from './names.js';
 export function generic({ name, name2, green }) {
-    const line = (text, cap) => label(text, 'Overpass', cap, 1, 0, true);
+    const line = (text, cap) => label(text, 'Overpass', cap, 0, true);
     let main = line(name, name2 ? 34 : 41), lower = name2 ? line(name2, 26) : undefined;
-    // At 384 pixels, give a long dedication two lines before narrowing the letters.
+    // At 384 pixels, give a long dedication two lines before reducing the type size.
     if (!lower && main.width > 880) {
         const gaps = [...name.matchAll(/ /g)].map(m => m.index);
         const split = gaps.sort((a, b) => Math.abs(a - name.length / 2) - Math.abs(b - name.length / 2))[0];
@@ -20,25 +20,79 @@ export function generic({ name, name2, green }) {
     panel(d, green ? '#00694b' : '#3d4a57', 8);
     rect(d, 6, 6, w - 12, h - 12, 4, '#fff', 2.5);
     function centre(run, y, room) {
-        const scale = Math.min(1, (w - 56) / run.width);
-        run.sx *= scale;
-        run.width *= scale;
-        run.sy = Math.min(1, room / (run.ascent + run.descent));
+        run.scale = Math.min(1, (w - 56) / run.width, room / (run.ascent + run.descent));
+        run.width *= run.scale;
         // Center capitals on the plate. Other scripts go by their own height.
-        put(d, run, w / 2, y + (run.ascent - (run.device ? run.descent : 0)) * run.sy / 2, '#fff', 'center');
+        put(d, run, w / 2, y + (run.ascent - (run.device ? run.descent : 0)) * run.scale / 2, '#fff', 'center');
     }
     centre(main, lower ? 43 : 48, lower ? 56 : 70);
     if (lower)
         centre(lower, 104, 50);
     return d;
 }
+export function london(sign) {
+    const { name } = abbreviate('london', sign.name);
+    const type = (text) => label(text, 'Archivo Narrow', 35, .025);
+    const red = type(String(sign.district ?? '').toUpperCase());
+    const extra = red.width ? red.width + 20 : 0;
+    let first = type(name), last = type('');
+    if (first.width + extra > 352) {
+        // Balance the two lines including the postcode, never orphan the postcode.
+        let best = Infinity;
+        for (const split of name.matchAll(/ /g)) {
+            const a = type(name.slice(0, split.index)), b = type(name.slice(split.index + 1));
+            const score = Math.max(a.width, b.width + extra);
+            if (score < best) {
+                best = score;
+                first = a;
+                last = b;
+            }
+        }
+    }
+    const end = last.width ? last : first;
+    const w = Math.max(first.width, end.width + extra) + 48, h = last.width ? 117 : 72;
+    const d = drawing(w, h, h * .0024);
+    panel(d, '#f7f7f4', 6);
+    rect(d, 1, 1, w - 2, h - 2, 5, '#7c7c78', 2.5);
+    put(d, first, 24, 53, '#121214');
+    if (last.width)
+        put(d, last, 24, h - 19, '#121214');
+    put(d, red, 44 + end.width, h - 19, '#b3122e');
+    return d;
+}
 export function berlin(sign) {
-    const main = label(sign.name, 'Overpass', 28, .9);
+    const main = label(sign.name, 'DINish', 28);
     const w = main.width + 44;
     const d = drawing(w, 56, .15);
     panel(d, '#f4f4f0', 6);
     rect(d, 3, 3, w - 6, 50, 4, '#15171a', 2);
     put(d, main, 22, 41, '#15171a');
+    return d;
+}
+export function paris(sign) {
+    const { name } = abbreviate('paris', sign.name);
+    const district = String(sign.district ?? '').trim().replace(/(?:er|e|ème)$/i, '');
+    const match = /^(RUE|AVENUE|BOULEVARD|QUAI|PLACE|IMPASSE|PASSAGE|ALLÉE|SQUARE|ROUTE|COURS) (.+)$/.exec(name);
+    const kind = label(match?.[1] ?? '', 'Barlow Condensed', 20, .04);
+    const street = label(match?.[2] ?? name, 'Barlow Condensed', 26, .04);
+    const w = Math.max(250, kind.width + 44, street.width + 48);
+    const top = district ? 24 : 0;
+    const d = drawing(w, 96, .4, top);
+    const green = '#1d6b3a', blue = '#17388f';
+    if (district) {
+        const arr = label(`${district}${district === '1' ? 'er' : 'e'} Arrt`, 'Barlow Condensed', 10);
+        const arch = (half, height) => Array.from({ length: 33 }, (_, i) => {
+            const t = i / 16 - 1;
+            return [w / 2 + t * half, top - height * (1 - t * t)];
+        });
+        polygon(d, arch(57, 24), green, true);
+        polygon(d, arch(43, 18), blue);
+        put(d, arr, w / 2, top - 2, '#fff', 'center');
+    }
+    panel(d, green, 3);
+    rect(d, 8, top + 8, w - 16, 80, 1, blue);
+    put(d, kind, w / 2, top + 39, '#fff', 'center');
+    put(d, street, w / 2, top + (match ? 74 : 61), '#fff', 'center');
     return d;
 }
 function pointed(width, h, right, korea) {
@@ -67,10 +121,10 @@ function pointed(width, h, right, korea) {
 }
 export function korea(sign) {
     const right = outerRight(sign);
-    const main = label(sign.name, 'Gothic A1', 32, 1, .01);
-    const roman = label(sign.name2 ?? '', 'Overpass', 20, .88);
-    const from = label(String(sign.range?.from ?? ''), 'Overpass', 16, .94);
-    const to = label(String(sign.range?.to ?? ''), 'Overpass', 16, .94);
+    const main = label(sign.name, 'Gothic A1', 32, .01);
+    const roman = label(sign.name2 ?? '', 'Overpass', 20);
+    const from = label(String(sign.range?.from ?? ''), 'Overpass', 16);
+    const to = label(String(sign.range?.to ?? ''), 'Overpass', 16);
     const range = sign.range ? from.width + to.width + 56 : 0;
     const w = Math.max(320, main.width + range + 76, roman.width + 81);
     const d = pointed(w, 96, right, true);
@@ -94,7 +148,7 @@ function bilingual(sign) {
 export function tokyo(sign) {
     const { local, english } = bilingual(sign);
     const main = label(local, 'Japanese', 28);
-    const lower = label(english, 'Overpass', 17, .85);
+    const lower = label(english, 'Overpass', 17);
     const w = Math.max(310, main.width + 76, lower.width + 76);
     const right = outerRight(sign);
     const d = pointed(w, 84, right, false);
@@ -105,8 +159,8 @@ export function tokyo(sign) {
 }
 export function hongKong(sign) {
     const { local, english } = bilingual(sign);
-    const main = label(english, 'Overpass', 22, .9);
-    const lower = label(local, 'Chinese', 26, 1, .22);
+    const main = label(english, 'Overpass', 22);
+    const lower = label(local, 'Chinese', 26, .22);
     const w = Math.max(310, main.width + 68, lower.width + 68);
     const d = drawing(w, 84, .3);
     const right = outerRight(sign);
