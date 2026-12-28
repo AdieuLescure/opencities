@@ -404,7 +404,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
     onGo(to.place, { building: to.kind === "page" ? to.id : undefined });
   }, [id, away, onGo]);
   // A shop's page belongs to its city.
-  useEffect(() => { seek.current++; setFound(null); }, [id]);
+  useEffect(() => { seek.current++; setFound(null); setCrew(null); }, [id]);
   // What someone searched for waits until its city is on the screen, and until they have landed there.
   useEffect(() => {
     const to = sought.current;
