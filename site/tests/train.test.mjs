@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readAs, readTrain, readWord, sinceRead } from "../scripts/train.mjs";
+import { everChanged, MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readAs, readTrain, readWord, sinceRead } from "../scripts/train.mjs";
 import { joinMain } from "../scripts/auto-merge.mjs";
 import { land, mainSays, ours } from "../scripts/run-train.mjs";
 
@@ -86,6 +86,23 @@ test("a merge that throws away what main held counts as a change of it", () => r
     const main = git(make, "rev-parse", "HEAD"); git(make, "push", "-qf", "origin", `${main}:refs/heads/main`); git(here, "fetch", "-q", "origin", "main");
     assert.equal(await sinceRead(here, read.slice(0, 12), main, car.sha), "main has changed b since someone read it");
   }
+}));
+test("a merge counts by what it holds, not by which parent comes first", () => repo(async ({ here, make, base }) => {
+  const commit = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", path); return git(make, "rev-parse", "HEAD"); }, at = (sha) => git(make, "checkout", "-q", "--detach", sha);
+  const merge = (ours, theirs, { how = [], b } = {}) => { at(ours); git(make, "merge", "-q", "--no-ff", "--no-commit", ...how, ...[theirs].flat()); if (b) writeFileSync(join(make, "b"), b); git(make, "add", "-A"); git(make, "commit", "-qm", "merge"); return git(make, "rev-parse", "HEAD"); };
+  const ever = async (read, main) => { git(make, "push", "-qf", "origin", `${main}:refs/heads/main`); git(here, "fetch", "-q", "origin", "main"); return everChanged(here, read, main, [{ path: "b" }]); };
+  at(base); const start = commit("b", "1\n"), old = commit("d", "1\n"); at(start); const read = commit("b", "9\n");
+  // The branch took in main and became main itself, so the main that someone read is its second parent.
+  assert.equal(await ever(read, merge(old, read)), undefined); assert.equal(await ever(read, merge(read, old)), undefined);
+  // A merge that wrote b itself, thrown away again by a merge that has it as the second parent. Nothing differs at the end.
+  const side = (from, file) => { at(from); return commit(file, "1\n"); }, wrote = merge(side(read, "e"), side(read, "f"), { b: "5\n" });
+  const gone = merge(side(read, "g"), wrote, { how: ["-s", "ours"] });
+  assert.equal(git(make, "show", `${gone}:b`), "9"); assert.equal(await ever(read, gone), "b"); assert.equal(await ever(read, wrote), "b");
+  // An older version chosen by hand, then the right one again.
+  const older = merge(old, read, { b: "1\n" }), again = merge(side(read, "h"), older, { how: ["-s", "ours"] });
+  assert.equal(await ever(read, older), "b"); assert.equal(await ever(read, again), "b");
+  // Three parents at once.
+  assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")])), undefined); assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")], { b: "5\n" })), "b");
 }));
 test("what a person acknowledged is the head and the main they were shown, and main changing their files asks again", () => repo(async ({ here, base, pull, onMain }) => {
   const car = pull(1, { b: "2\n" }), shown = readWord(car.sha, base), as = (given, main) => readAs(here, given, car.sha, main);

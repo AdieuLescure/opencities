@@ -57,10 +57,13 @@ export async function alsoChanged(cwd, from, to, changed) {
   return changed.find((c) => there.has(c.path))?.path;
 }
 /** The first of these files that anything on main ever changed and this version doesn't have, if any, even when it was taken back since. Its checks could have run in between.
- *  A branch that took in the newest main and then landed holds merges that differ from its own older files. Those change nothing on main, so a merge counts only by what it changed on main's own
- *  line, its first parents. Every ordinary commit counts wherever it is, because main can also come in as the second parent, when someone joins it into their copy and pushes that. */
+ *  Every ordinary commit that main got since counts. A merge counts only where it holds something else than git makes by joining its two parents, such as a conflict solved by hand or a side thrown
+ *  away. So a branch that took in the newest main and then landed doesn't count for what it took in. Which parent comes first says nothing, because main's own line often jumps to such a branch.
+ *  Git can't join more than two parents again, so a merge of three counts for every file in which it differs from one of them. */
 export async function everChanged(cwd, sha, main, changed) {
-  for (const { path } of changed) for (const how of [["--full-history", "--no-merges"], ["--first-parent"]]) if (await git(cwd, "--literal-pathspecs", "rev-list", ...how, "-n", "1", `${sha}..${main}`, "--", path)) return path;
+  const range = `${sha}..${main}`, ask = (path, ...how) => git(cwd, "--literal-pathspecs", ...how, range, "--", path);
+  for (const { path } of changed) if (await ask(path, "rev-list", "-n", "1", "--full-history", "--no-merges") || await ask(path, "rev-list", "-n", "1", "--full-history", "--min-parents=3")
+    || await ask(path, "log", "--full-history", "--min-parents=2", "--max-parents=2", "--diff-merges=remerge", "--no-renames", "--name-only", "--format=")) return path;
 }
 
 /** Why a pull request that a person read on main `read`, as its mark names it, can't go on `main`, or null. `read` must name exactly one commit that `main` holds. Main mustn't have changed a file
