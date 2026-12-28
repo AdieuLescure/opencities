@@ -1,5 +1,5 @@
 import { PHOTO_ATLAS_GRID, PHOTO_PAD, PHOTO_SIZE } from "./scenery-format.mjs";
-import { dome } from "./sky.ts";
+import { dome, horizon } from "./sky.ts";
 
 /** Late afternoon light, shared by every city. */
 export const LIGHT = { sky: "#4a80b4", mid: "#9dbfd6", horizon: "#ecdcc6", storm: "#a3abb4", water: "#3d6278", sand: "#e0d3b5" };
@@ -15,10 +15,24 @@ const day = /* glsl */ `
 
 export const fog = /* glsl */ `
   ${day}
-  uniform vec3 uHorizon;
+  uniform vec3 uHorizon; uniform vec3 uMid;
   uniform float uFar;
   uniform float uSnow;
-  vec3 haze(vec3 c, float d) { return mix(c, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, d)); }
+  ${horizon}
+  /** Puts the air in front of a color. d: how deep it lies in the picture, at: where it is. Everything outdoors ends with this, so it also gives shade a cooler and sunlight a warmer tone. After Jetpack City, see DATA-LICENSE.md. */
+  vec3 haze(vec3 c, float d, vec3 at) {
+    float g = dot(c, vec3(0.3, 0.59, 0.11)), day = 1.0 - uNight;
+    c = mix(c, c * c * (3.0 - 2.0 * c), 0.22 * day * step(g, 1.0));
+    c *= mix(vec3(1.0), mix(vec3(0.95, 1.0, 1.05), vec3(1.03, 1.0, 0.95), smoothstep(0.08, 0.6, g)), day * (0.3 + 0.7 * uAir));
+    vec3 way = at - cameraPosition; float t = max(length(way), 0.001); way /= t;
+    // Air is thickest near the ground, so towers rise out of it. This is the mean along the line of sight.
+    float a = max(cameraPosition.y, 0.0) / 140.0, b = max(at.y, 0.0) / 140.0, low = abs(b - a) < 0.01 ? exp(-a) : (exp(-a) - exp(-b)) / (b - a);
+    float much = mix(1.7, 1.2, min(uNight * 4.0, 1.0)) * max(t / uFar - 0.2, 0.0) * (0.45 + 0.9 * low);
+    // Blue light is scattered most, so far things turn blue first.
+    vec3 through = exp(-much * vec3(0.86, 1.0, 1.2)), air = airAt(way);
+    vec3 blue = mix(air, uMid, 0.6 * exp(-much) * uAir * (1.0 - 0.7 * max(dot(way, uDisc), 0.0)));
+    return mix(c * through + blue * (1.0 - through), air, smoothstep(uFar * 0.5, uFar * 1.25, d));
+  }
 `;
 
 /** The real ground from above, sharpest near the center, or wherever the sharper photos were taken. Used only where a city has photos. */
@@ -64,6 +78,13 @@ const photo = /* glsl */ `
   }
   #endif
   #endif
+`;
+/** Light from the sky on something that faces n: warm from the side of the sun, blue from the other. An overcast sky lights every side alike. Comes after `fog`. */
+export const skylight = /* glsl */ `
+  vec3 skylight(vec3 n) {
+    vec2 sunny = uDisc.xz / max(length(uDisc.xz), 0.001);
+    return mix(vec3(0.46, 0.51, 0.60), vec3(0.62, 0.67, 0.75), 0.5 + 0.5 * n.y) * mix(vec3(1.0), mix(vec3(0.90, 0.96, 1.05), vec3(1.10, 1.03, 0.95), 0.5 + 0.5 * dot(n.xz, sunny)), (1.0 - uNight) * uAir);
+  }
 `;
 /** Whether the sun reaches a spot, or another building is in the way. */
 export const sunlight = /* glsl */ `
@@ -137,13 +158,14 @@ export const buildingFragment = /* glsl */ `
   ${fog}
   ${photo}
   ${sunlight}
+  ${skylight}
   uniform vec3 uTone[4]; uniform float uHelp; uniform float uShow; uniform float uHours;
   #ifdef CITY_SKIN
   uniform float uDistrict;
   #else
   #define uDistrict (-1.0)
   #endif
-  uniform vec3 uWalls[6]; uniform vec3 uRoofs[3]; uniform float uStorm; uniform vec3 uSky; uniform vec3 uMid;
+  uniform vec3 uWalls[6]; uniform vec3 uRoofs[3]; uniform float uStorm; uniform vec3 uSky;
   varying vec2 vWall; flat varying vec4 vBuild; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
   #ifdef PAINT
   flat varying vec3 vPaint;
@@ -359,8 +381,8 @@ export const buildingFragment = /* glsl */ `
     for (int i = 1; i < 4; i++) if (kind > float(i) - 0.5) tone = uTone[i];
     paint = mix(paint, tone, uHelp * (roof ? 0.8 : 0.6)); glass = mix(glass, tone, uHelp * 0.35);
 
-    vec3 ambient = uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y);
-    vec3 light = ambient + uBeam * sun * 0.62;
+    vec3 ambient = uShade * skylight(n);
+    vec3 light = ambient + uBeam * sun * 0.7;
     vec3 lit = mix(paint * light, glass * (0.72 * uShade + 0.34 * light), pane);
     // Ceiling lights are brighter than the floor beneath them.
     lamp *= 0.72 + 0.4 * smoothstep(0.0, 1.0, fract(max(vWall.y, 0.0) / 3.5));
@@ -373,20 +395,22 @@ export const buildingFragment = /* glsl */ `
     float over = vPos.y;
     #endif
     lit *= mix(0.72, 1.0, smoothstep(0.0, 14.0, over));
+    // Sunny streets throw warm light back up the walls.
+    if (!roof) lit += paint * uBeam * vec3(0.12, 0.10, 0.07) * exp(-max(over, 0.0) / 24.0) * (1.0 - pane) * (1.0 - uNight) * (1.0 - uStorm);
     // Street lamps wash the lowest floors.
     if (!roof) lit += paint * vec3(0.55, 0.36, 0.19) * uNight * exp(-max(over, 0.0) / 7.0) * (1.0 - pane);
     // Floodlights on the crowns of some tall towers.
     if (!roof && tall > 90.0 && pick > 0.5) lit += mix(vec3(1.0, 0.84, 0.62), vec3(0.80, 0.88, 1.0), step(0.8, pick)) * (0.25 + paint) * uNight * 0.55 * smoothstep(tall - 16.0, tall, vWall.y);
     // A landmark whose whole frame is lit after dark, in the same light as its detailed version.
     if (facade > 5.5) lit = mix(lit, mix(paint, vec3(1.0, 0.76, 0.46), 0.42) * (0.78 + 0.37 * abs(n.x * 0.8 + n.z * 0.6)), uNight);
-    gl_FragColor = vec4(haze(lit, vDist) + lamps * (1.0 - smoothstep(uFar * 0.5, uFar * 1.6, vDist)), uShow);
+    gl_FragColor = vec4(haze(lit, vDist, vPos) + lamps * (1.0 - smoothstep(uFar * 0.5, uFar * 1.6, vDist)), uShow);
   }
 `;
 
 export const flatVertex = /* glsl */ `
   varying vec3 vPos; varying float vDist;
   void main() {
-    vPos = position;
+    vPos = (modelMatrix * vec4(position, 1.0)).xyz;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -397,7 +421,7 @@ export const flatVertex = /* glsl */ `
 const water = /* glsl */ `
   vec3 mirrored(vec3 c, vec3 at, float far) {
     float low = 1.0 - clamp(normalize(cameraPosition - at).y, 0.0, 1.0);
-    return mix(c, uHorizon, smoothstep(150.0, 2200.0, far) * 0.55 * low * low * low * low);
+    return mix(c, airAt(normalize(at - cameraPosition)), smoothstep(150.0, 2200.0, far) * 0.55 * low * low * low * low);
   }
 `;
 
@@ -482,9 +506,9 @@ export const flatFragment = /* glsl */ `
       c *= 1.0 + 0.045 * sin(vPos.x * 0.021 + 1.3 * sin(vPos.z * 0.013)) * sin(vPos.z * 0.027 + sin(vPos.x * 0.017));
     }
     #ifdef EDGE
-    c = mix(c, uHorizon, smoothstep(EDGE * 0.68, EDGE * 0.98, max(abs(vPos.x), abs(vPos.z))));
+    c = mix(c, airAt(normalize(vPos - cameraPosition)), smoothstep(EDGE * 0.68, EDGE * 0.98, max(abs(vPos.x), abs(vPos.z))));
     #endif
-    gl_FragColor = vec4(haze(c, vDist), 1.0);
+    gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
 `;
 
@@ -662,7 +686,7 @@ export const terrainFragment = /* glsl */ `
     #ifndef COUNTRY
     c += street * uNight * vec3(0.30, 0.17, 0.07);
     #endif
-    gl_FragColor = vec4(haze(c, vDist), 1.0);
+    gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
 `;
 
@@ -680,9 +704,9 @@ export const beyondFragment = /* glsl */ `
     c *= mix(1.0, clamp(dot(normalize(vNormal2), uSun) / uSun.y, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6)) * uGround;
     #ifdef EDGE
     // In clear air the far edge would show, so it fades into the sky.
-    c = mix(c, uHorizon, smoothstep(EDGE * 0.68, EDGE * 0.98, max(abs(vPos.x), abs(vPos.z))));
+    c = mix(c, airAt(normalize(vPos - cameraPosition)), smoothstep(EDGE * 0.68, EDGE * 0.98, max(abs(vPos.x), abs(vPos.z))));
     #endif
-    gl_FragColor = vec4(haze(c, vDist), 1.0);
+    gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
 `;
 
@@ -693,8 +717,9 @@ export const skyVertex = /* glsl */ `
 
 export const skyFragment = /* glsl */ `
   ${day}
-  ${dome}
   uniform vec3 uSky; uniform vec3 uMid; uniform vec3 uHorizon; uniform float uStorm;
+  ${horizon}
+  ${dome}
   varying vec3 vDir;
   void main() {
     vec3 d = normalize(vDir);
@@ -714,10 +739,9 @@ export const skyFragment = /* glsl */ `
       c += stars;
       c = mix(c, vec3(0.93, 0.94, 0.90), smoothstep(0.99972, 0.9998, sun) * dusk);
     }
-    float drawn = uDrawn * (1. - uStorm);
-    if (drawn > 0.) {
-      vec3 air = mix(gradient, drawnSky(d, gradient, stars, sun, dusk), smoothstep(.0, .055, up));
-      c = mix(c, air, drawn);
+    if (uAir > 0.) {
+      vec3 air = mix(airAt(d), drawnSky(d, gradient, stars, sun, dusk), smoothstep(.0, .055, up));
+      c = mix(c, air, uAir);
     }
     // A little noise hides the bands a slow gradient would show.
     c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 160.0;
@@ -1017,7 +1041,7 @@ export const treeLight = /* glsl */ `
       }
     }
     #endif
-    return haze(c, vDist);
+    return haze(c, vDist, vPos);
   }
 `;
 
@@ -1266,14 +1290,14 @@ export const streetFragment = /* glsl */ `
     // Lamplight pools on the street after dark.
     c = c * uGround + c * uNight * vec3(0.62, 0.42, 0.22) * (0.6 + 0.4 * cos(along * 0.2417));
     if (rain > 0.01) c = mirror(c, water, across, along, half_);
-    gl_FragColor = vec4(haze(c, vDist), 1.0 - smoothstep(210.0, 270.0, vDist));
+    gl_FragColor = vec4(haze(c, vDist, vPos), 1.0 - smoothstep(210.0, 270.0, vDist));
   }
 `;
 
 export const carVertex = /* glsl */ `
-  varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt;
+  varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt; varying vec3 vPos;
   void main() {
-    vColor = instanceColor; vAt = position;
+    vColor = instanceColor; vAt = position; vPos = (instanceMatrix * vec4(position, 1.0)).xyz;
     vN = normalize(mat3(instanceMatrix) * normal);
     vUp = position.y; vEnd = normal.z;
     vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
@@ -1283,8 +1307,8 @@ export const carVertex = /* glsl */ `
 `;
 
 export const carFragment = /* glsl */ `
-  ${day}
-  uniform float uFar; uniform vec3 uHorizon;
+  ${fog}
+  varying vec3 vPos;
   varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt;
   void main() {
     // Dark glass around the upper half, body color on the roof and below.
@@ -1301,6 +1325,6 @@ export const carFragment = /* glsl */ `
     #endif
     // Headlights in front, tail lights behind.
     if (lamp) c = mix(c, vEnd > 0.0 ? vec3(1.0, 0.93, 0.78) : vec3(0.85, 0.10, 0.06), uNight);
-    gl_FragColor = vec4(mix(c, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, vDist)), 1.0);
+    gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
 `;
