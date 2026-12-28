@@ -78,7 +78,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       let at=0
       for(let j=1;j+3<id.length;j+=2){
         const x=id[j]/2,y=id[j+1]/2,X=id[j+2]/2,Y=id[j+3]/2,len=Math.hypot(X-x,Y-y)
-        if(len>10&&Math.min(x,X)<cx+112&&Math.max(x,X)>cx-112&&Math.min(y,Y)<112-cz&&Math.max(y,Y)>-112-cz){
+        if(len>0&&Math.min(x,X)<cx+112&&Math.max(x,X)>cx-112&&Math.min(y,Y)<112-cz&&Math.max(y,Y)>-112-cz){
           const edge={id,o:vec(x,y),d:vec((X-x)/len,(Y-y)/len),len,at,h:id[0]/2,wide:id[0]>=9?7:4}
           edges.push(edge)
           if(j===1&&edge.o.distanceTo(center)<105)ends.push({edge,sign:1})
@@ -100,13 +100,33 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       layer.lie.push(...lieOf(ground, x, z));
       layer.way.push(0, 0, 0);
     }
-    function join(a:Edge,b:Edge,sign:number,s:number){
+    // Where the roadway of f lies across one sidewalk of e. It is cut to that sidewalk's strip, so any angle works.
+    function across(e:Edge,side:number,f:Edge){
+      const u=(p:V)=>(p.x-e.o.x)*e.d.x+(p.y-e.o.y)*e.d.y,v=(p:V)=>side*((p.y-e.o.y)*e.d.x-(p.x-e.o.x)*e.d.y)
+      const end=offset(f.o,f.d,f.len),out=normal(f.d)
+      let shape=[offset(f.o,out,f.h),offset(end,out,f.h),offset(end,out,-f.h),offset(f.o,out,-f.h)].map(p=>[u(p),v(p)])
+      for(const [axis,limit,sign] of [[1,e.h,1],[1,e.h+e.wide,-1],[0,0,1],[0,e.len,-1]]){
+        shape=shape.flatMap((p,i)=>{
+          const q=shape[(i+1)%shape.length],a=(p[axis]-limit)*sign,b=(q[axis]-limit)*sign
+          const cut=a*b<0?[p.map((n,k)=>n+(q[k]-n)*a/(a-b))]:[]
+          return a>=0?[p,...cut]:cut
+        })
+      }
+      if(!shape.length)return null
+      const along=shape.map(p=>p[0]),lo=Math.min(...along),hi=Math.max(...along)
+      return hi-lo>.05?{e,side,lo,hi}:null
+    }
+    type Entry={a:Edge,b:Edge,sign:number,s:number,off:number,cuts:NonNullable<ReturnType<typeof across>>[]}
+    const entries:Entry[]=[]
+    function join({a,b,sign,s,off,cuts}:Entry){
       const t=sign===1?0:b.len,dir=b.d.clone().multiplyScalar(sign),side=Math.sign(a.d.cross(dir))
       const n=normal(a.d).multiplyScalar(side),origin=offset(a.o,a.d,s)
       const reach=b.h+Math.max(a.wide,b.wide)+3,depth=a.h+Math.max(a.wide,b.wide)+3
-      if(s<reach+.1||s>a.len-reach-.1||b.len<depth+.1||Math.abs(a.d.dot(dir))>.13)return false
+      if(off>.45||s<reach+.1||s>a.len-reach-.1||b.len<depth+.1||Math.abs(a.d.dot(dir))>.13)return false
       if(gaps.get(a.id)?.some(h=>h.side===side&&a.at+s+reach>h.lo&&a.at+s-reach<h.hi))return false
       if(gaps.get(b.id)?.some(h=>Math.abs(h.lo-b.at-t)<depth||Math.abs(h.hi-b.at-t)<depth))return false
+      // A rounded corner would lie on another road that enters here.
+      if(entries.some(o=>o.cuts!==cuts&&o.cuts.some(c=>c.side===side&&c.e.id===a.id&&a.at+s+reach>c.e.at+c.lo&&a.at+s-reach<c.e.at+c.hi)))return false
       if((pits.length&&cut(origin.x,-origin.y))||inPark(origin))return false
       addGap(a,side,s-reach,s+reach)
       for(const turn of [-1,1]){
@@ -147,14 +167,27 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       }
       return true
     }
-    if(!country)for(const {edge:b,sign} of ends){
-      const tip=offset(b.o,b.d,sign===1?0:b.len)
-      for(const a of edges){
-        if(a.id===b.id||Math.abs(a.d.dot(b.d))>.13)continue
-        const x=tip.x-a.o.x,y=tip.y-a.o.y
-        if(Math.abs(x*a.d.y-y*a.d.x)>.45)continue
-        if(join(a,b,sign,x*a.d.x+y*a.d.y))break
+    if(!country&&ends.length){
+      const parts=new Map<Road,Edge[]>()
+      for(const e of edges){const list=parts.get(e.id);if(list)list.push(e);else parts.set(e.id,[e])}
+      for(const {edge:b,sign} of ends){
+        const tip=offset(b.o,b.d,sign===1?0:b.len)
+        for(const [id,own] of parts){
+          if(id===b.id)continue
+          // The road enters when its tip lies on this roadway. Around a shared node the curb is already lowered.
+          let a:Edge|undefined,s=0,off=own[0].h
+          for(const e of own){
+            const x=tip.x-e.o.x,y=tip.y-e.o.y,along=x*e.d.x+y*e.d.y,away=Math.abs(x*e.d.y-y*e.d.x)
+            if(away<=off&&along>=-.45&&along<=e.len+.45){a=e;s=along;off=away}
+          }
+          if(!a||own.some(e=>Math.min(tip.distanceTo(e.o),tip.distanceTo(offset(e.o,e.d,e.len)))<.01))continue
+          const cuts=own.flatMap(e=>parts.get(b.id)!.flatMap(f=>[-1,1].flatMap(side=>[across(e,side,f),across(f,side,e)].filter(c=>c!==null))))
+          entries.push({a,b,sign,s,off,cuts})
+        }
       }
+      // Corners go first, because they need a sidewalk without other openings.
+      const plain=entries.filter(entry=>!join(entry))
+      for(const {cuts} of plain)for(const {e,side,lo,hi} of cuts)addGap(e,side,lo,hi)
     }
     const draw = (lines: Road[], layer: number) => {
       for (const id of lines) { if(layer!==1&&!close(id))continue; const [w,...flat]=id; const holes=layer===1?gaps.get(id):undefined;

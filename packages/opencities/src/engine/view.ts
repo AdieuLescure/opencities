@@ -14,7 +14,7 @@ import { type Framed, framedOn } from "./summit.ts";
 import type { Part } from "./parts.ts";
 import { applyEdits, type Business, type Edits, type Facts, flatten, howKnown, type Landmark, type Place, type Sight } from "./data.ts";
 import type { Time } from "./light.ts";
-import { apart, blocksOf, holds, pick, seenOf, shell, type Solid, solidsOf } from "./pick.ts";
+import { apart, blocksOf, holds, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
 import { prepare as prepareFor } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
 import { lookOf } from "./styles.ts";
@@ -314,19 +314,12 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   };
   /** Street taps need unnamed walls too. Only a whole map can keep the same walls forever. */
   const walls = streaming ? mapWalls : () => (every ??= here.flatMap((rows) => solidIn(rows, true)));
-  async function prepareWalls(cancelled:()=>boolean){
-    if(streaming || every) return;
-    const staged:Solid[]=[]
-    let since=performance.now()
-    for(const rows of here){
-      if (cancelled()) return
-      for(const item of solidIn(rows,true)) staged.push(item)
-      if(performance.now()-since>8){
-        await ((globalThis as typeof globalThis & {scheduler?:{yield?:()=>Promise<void>}}).scheduler?.yield?.() ?? new Promise<void>(r=>setTimeout(r,0)))
-        since=performance.now()
-      }
-    }
-    if(!cancelled()) every = staged
+  let wallVersion = 0;
+  async function prepareWalls(cancelled: () => boolean) {
+    if (streaming) return;
+    const pause = () => (globalThis as typeof globalThis & { scheduler?: { yield?: () => Promise<void> } }).scheduler?.yield?.() ?? new Promise<void>((r) => setTimeout(r, 0));
+    const read = await wallsInSteps(here, (rows) => solidIn(rows, true), () => wallVersion, () => cancelled() || every !== null, pause);
+    if (read) every = read;
   }
   // The site's own triangles already include its fence.
   const obstacles = () => [...solids(), ...walls().filter((s) => !s.site)];
@@ -728,6 +721,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let looking = false, closeEpoch = 0;
   const rewall = (rows: Rows) => {
     every = null;
+    wallVersion++;
     collisionSquares = [];
     for (const square of held.values()) if (square.rows === rows) { square.walls = undefined; heldVersion++; }
     if (!streaming) person?.resurface(walls());
@@ -856,7 +850,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       for(const [key,{rows}] of held)if(rows.p.length)roofTiles.push({box:squareByKey.get(key)!.box,rows})
       roofVersion=heldVersion
     }
-    if((streaming || (coming && !coming.busy())) && city.dress(roofTiles,look.x,look.z,cam.distance,roofVersion,!!person) && still)wake();
+    if((streaming || (coming && !coming.busy())) && city.dress(roofTiles,look.x,look.z,person?60:cam.distance,roofVersion,!!person) && still)wake();
     city.update(still ? 0 : dt);
     if (vehicle?.frame) clearVehicle(vehicle.frame);
     city.showTraffic(camera, trafficUrl, headset?.far);
@@ -1577,10 +1571,11 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
         const own = !at && place.walk && Math.hypot(goal.x - home.x, goal.z - home.z) < 1 ? place.walk : null, start = at ?? own?.at, spot = start && flat(start), way = own?.facing ?? facing;
         select(null);
         const high = stop && approach(stop);
-        const next = await explorer({ furniture, signs, tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), useOf: (b) => facts[b]?.use, landmarks, street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), urban: place.kind === "city", id: place.id, roadFacts, shops: shopsLoaded(), postboxes: place.postboxes ? (postboxes ??= get<BoxFile | null>("postboxes.json", null).catch(() => null)) : undefined, gardens: place.gardens ? (gardens ??= get<GardenFile | null>("gardens.json", null).catch(() => null)) : undefined, spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
+        const version = wallVersion, next = await explorer({ furniture, signs, tunnels: data.hills?.tunnels, pits: data.hills?.pits, city, renderer, solids: streaming ? [] : walls(), useOf: (b) => facts[b]?.use, landmarks, street: streaming ? streetLoading : undefined, cancelled, decks: data.decks ?? [], floors: data.floors, deckPaths: data.deckPaths, green: data.green, roads: data.roads, reach: place.reach, highest: highestOf(data.hills), left: drivesLeft(place.id), urban: place.kind === "city", id: place.id, roadFacts, shops: shopsLoaded(), postboxes: place.postboxes ? (postboxes ??= get<BoxFile | null>("postboxes.json", null).catch(() => null)) : undefined, gardens: place.gardens ? (gardens ??= get<GardenFile | null>("gardens.json", null).catch(() => null)) : undefined, spot: (a) => { const [x, y] = flat(a); return [x / 2, -y / 2]; } }, folder, avatar, where && spot ? { x: Math.max(-place.reach, Math.min(place.reach, spot[0] / 2)), z: Math.max(-place.reach, Math.min(place.reach, -spot[1] / 2)), facing: where.facing, exact: true, high: where.y - zeroOf(data.hills, place), hold: true } : high ? { ...high, exact: true } : spot ? { x: spot[0] / 2, z: -spot[1] / 2, facing: (-way * Math.PI) / 180, exact: Boolean(own), rise: own?.rise } : { x: goal.x, z: goal.z, facing: goal.angle });
         if (cancelled()) { next?.leave(); return null; }
         if (!next) return null;
         person = next;
+        if (!streaming && version !== wallVersion) next.resurface(walls());
         city.close(true);
         resize(); wake();
         return person;

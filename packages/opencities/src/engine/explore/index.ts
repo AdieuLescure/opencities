@@ -888,7 +888,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
  ]
  const [paint,trim,accent,stone]=schemes[district]
  const canvas=document.createElement('canvas')
- canvas.width=1024;canvas.height=512
+ canvas.width=1024;canvas.height=272
  const ctx=canvas.getContext('2d')!
  const hex=(v:number)=>'#'+v.toString(16).padStart(6,'0')
  const rect=(c:string,x:number,y:number,w:number,h:number)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
@@ -1091,92 +1091,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
   rect(edge,0,248,256,8);rect('#15100d55',0,242,256,8)
   ctx.restore()
  }
- // Upper walls. Four repeating bays share the storefront texture.
- for(let i=0;i<4;i++){
-  ctx.save();ctx.translate(i*256,256)
-  rect(['#6b8090','#a6593e','#f2e6ce','#e3d8c4'][district],0,0,256,256)
-  const masonry=district===1 || (district===3 && i===1)
-  if(district===3&&i===1)rect("#a05641",0,0,256,256)
-  const course=masonry?7:26
-  for(let row=0;row*course<256;row++){
-   const y=row*course, span=masonry?18:85
-   rect(masonry?'#e2b99c66':'#27191330',0,y,256,1)
-   for(let l=-(row%2)*span/2;l<256;l+=span){
-    const right=Math.min(256,l+span),left=Math.max(0,l)
-    rect((row+Math.floor(l/span)+i)%3===0?'#f5d8b924':'#321b0c13',left,y+1,right-left,Math.min(255-y,course-1))
-    if(l>=0)rect(masonry?'#ead0aa55':'#59473444',l,y,1,Math.min(256-y,course))
-   }
-  }
-  const count=i===3?1:district===0?4:2
-  for(let j=0;j<count;j++){
-   const span=256/count,l=span*j+span*.17,w=span*.66
-   if(district>0){
-     rect('#120e0b80',l-12,29,w+24,15)
-     rect('#e0ceab',l-12,22,w+24,10)
-     rect('#f4e9d3',l-12,21,w+24,3)
-     rect('#eedabb',l+w*.42,15,w*.16,18)
-   }
-   rect('#594f43',l-6,36,w+12,186);rect('#e2d7c2',l-3,39,w+6,178)
-   const glass=ctx.createLinearGradient(0,40,0,215)
-   glass.addColorStop(0,'#24364a');glass.addColorStop(.36,'#91adc0');glass.addColorStop(.52,'#627d92');glass.addColorStop(.53,'#364657');glass.addColorStop(1,'#1e2830')
-   ctx.fillStyle=glass;ctx.fillRect(l,44,w,165)
-   if((i+j)%3===0){
-     const drop=25+(i*19+j*11)%72
-     rect('#cec6b0',l,44,w,drop)
-     for(let h=48;h<44+drop;h+=6)rect('#89765d66',l,h,w,1)
-   }
-   if(district===0){
-     rect('#cce8f733',l+3,48,w*.34,153)
-     rect('#d0e1e8',l-3,35,2,187)
-   }else{
-     rect('#fff0d74d',l,46,w*.17,160)
-     rect('#e4d9c5',l,154,w,3)
-     if(district===3){
-       ctx.strokeStyle='#f9eed3';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(l-8,30);ctx.lineTo(l+w*.5,8);ctx.lineTo(l+w+8,30);ctx.stroke()
-     }
-   }
-   rect('#b6ad97',l,104,w,5);rect('#b6ad97',l+w/2,44,4,165)
-   rect('#322b24aa',l-9,220,w+18,9);rect('#eee1c7',l-9,212,w+18,9)
-  }
-  if(district===3){
-   rect('#655342',0,231,256,25)
-   rect('#c8b49a',0,235,256,14)
-   rect('#fff1d6',0,228,256,4)
-   for(const x of [0,244]){
-    rect('#998771',x,0,12,229)
-    rect('#fff3de',x+2,0,4,229)
-    for(let h=14;h<221;h+=36)rect('#695f52',x,h,12,2)
-   }
-   if(i===0)for(let j=0;j<2;j++){
-    const x=64+128*j
-    ctx.strokeStyle='#423935';ctx.lineWidth=14;ctx.beginPath();ctx.arc(x,65,49,Math.PI,2*Math.PI);ctx.stroke()
-    ctx.strokeStyle='#ffe9c6';ctx.lineWidth=10;ctx.stroke()
-    rect('#192c34',x-54,157,108,6)
-    rect('#233239',x-54,207,108,6)
-    for(let k=-48;k<52;k+=10)rect('#182731',x+k,160,3,50)
-   }
-  }
-  if(district===1){
-   // Staggered brick arches, limestone sills and iron lintels.
-   for(const x of [0,243]){
-     rect('#602f25',x,0,13,256);rect('#c3714c',x+1,0,8,256)
-     for(let y=6;y<256;y+=7)rect('#dbb59d',x,y,11,1)
-   }
-   rect('#633828',0,234,256,22);rect('#d39369',0,234,256,4)
-   for(let x=6;x<253;x+=14){rect('#a85537',x,240,9,13);rect('#e4aa78',x,240,9,2)}
-   if(i===1)for(const x of [64,192]){
-     ctx.beginPath();ctx.arc(x,57,42,Math.PI,2*Math.PI)
-     ctx.strokeStyle='#512d24';ctx.lineWidth=20;ctx.stroke()
-     ctx.strokeStyle='#ce8058';ctx.lineWidth=15;ctx.stroke()
-     rect('#ead8b8',x-6,3,12,21)
-     rect('#263641',x-41,60,82,5)
-   }
-  }
-  const cornice=district===2||district===3
-  if(cornice){rect('#62594c',0,0,256,14);rect('#f6e9cf',0,0,256,6)}
-  ctx.restore()
- }
- rect('#fff',1008,490,16,22)
+ rect('#fff',1008,260,16,12)
  const atlas=new THREE.CanvasTexture(canvas)
  material.map=atlas
  const bays = frontageBays();
@@ -1197,7 +1112,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    const turn=Math.sign(ring.reduce((sum,a,i)=>{const b=ring[(i+1)%ring.length];return sum+a.x*b.y-b.x*a.y},0))
    for(let i=0;i<ring.length;i++){
     const a=ring[i],b=ring[(i+1)%ring.length],len=a.distanceTo(b)
-    if(len<1.15)continue
+    if(len<2.8)continue
     const dx=(b.x-a.x)/len,dz=(a.y-b.y)/len,nx=-dz*turn,nz=dx*turn
     const off=(x-a.x)*nx+(z+a.y)*nz
     if(off<0||off>72)continue
@@ -1213,7 +1128,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
   const sin=Math.sin(facing),cos=Math.cos(facing),depth=(x1:number,z1:number)=>(x1-x)*sin+(z1-z)*cos
   const rank=(e:typeof edges[number])=>district===1?e.dist+(Math.min(depth(e.x,e.z),depth(e.x+e.dx*e.len,e.z+e.dz*e.len))>1?60:0):e.dist+(depth(e.x+e.dx*e.len/2,e.z+e.dz*e.len/2)>4?60:0)
   edges.sort((a,b)=>rank(a)-rank(b))
-  let budget=52, reliefBudget=88, returns=14
+  let budget=52
   for(const e of edges){
    if(!budget)break
    const {dx,dz,nx,nz,len,floor}=e
@@ -1227,28 +1142,6 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
     }
     indexQuad();v(a,y,d);v(b,y,d);v(b,t,f);v(a,t,f)
    }
-   // Short exposed returns get a single window rather than a compressed shop.
-   if(len<2.8){
-     if(returns<=0 || e.dist>36 || bays.occupied(e,0,len))continue
-     returns--
-     const room=e.high-floor-3.88
-     const floors=room>=2.48?Math.min(5,Math.max(1,Math.round(room/3.45))):0
-     const pitch=floors?Math.min(3.88,room/floors):0
-     for(let i=0;i<=floors;i++){
-       const y=i===0?.08:3.76+(i-1)*pitch,h=3.76+i*pitch
-       quad(.01,len-.01,y,h,.07,.07,0xffffff)
-       uv.push(.752,.004,.997,.004,.997,.493,.752,.493)
-     }
-     const c=district===1?0x934730:stone
-     for(let i=0;i<=floors;i++){
-       const h=3.76+i*pitch
-       quad(0,len,h-.24,h-.16,.07,.21,c,.58)
-       quad(0,len,h-.16,h,.21,.21,c)
-       quad(0,len,h,h,.21,.07,c,1.1)
-     }
-     while(uv.length<positions.length/3*2)uv.push(.995,.015)
-     continue
-   }
    for(let i=0;i<count&&budget;i++){
     const m=step*(i+.5),a=m-step*.47,b=m+step*.47
     if(Math.hypot(e.x+dx*m-x,e.z+dz*m-z)>(district===3?72:65))continue
@@ -1260,16 +1153,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
 
     wall(district===3?m-step*.499:a,district===3?m+step*.499:b,.05,3.72,.048,0xffffff)
     const panel=Math.abs(Math.floor(e.x*13+e.z*17)+Math.floor(i/2)*3)%4; const lo=(panel+.006)/4,hi=lo+.247
-    uv.push(lo,.504,hi,.504,hi,.996,lo,.996)
-    const room=e.high-floor-3.88
-    const upperLevels=e.dist<(district===3?72:52)&&room>=2.48?Math.min(5,Math.max(1,Math.round(room/3.45))):0
-    const pitch=upperLevels?Math.min(3.88,room/upperLevels):3.45
-    if(upperLevels){
-     for(let j=0;j<upperLevels;j++){
-      wall(m-step*.499,m+step*.499,3.76+j*pitch,3.76+(j+1)*pitch,.069,0xffffff)
-      const left=district===1?(.006+(j===0?1:j%2===1?0:2))/4:district===3?(.006+(j===0?0:j===upperLevels-1?2:1))/4:panel===3?.0015:lo,right=left+.247;uv.push(left,.004,right,.004,right,.493,left,.493)
-     }
-    }
+    uv.push(lo,.0662,hi,.0662,hi,.9926,lo,.9926)
     quad(a,b,3.7,3.79,.29,.05,0xffffff)
     const awning=district===2?panel!==2:district===0?panel===1||panel===2:panel===0&&varied<6
     if(e.dist<30&&step>3.6&&e.high-floor>5.2){
@@ -1294,55 +1178,15 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
       wall(l,r,2.39,2.425,1.425,trim)
      }
     }
-    const balcony=district===2&&e.high>floor+8.5
-    if(balcony){
-     quad(a,b,4.57,4.57,.05,.69,stone)
-     wall(a,b,4.4,4.58,.69,stone)
-     wall(a,b,5.35,5.43,.68,0x252a27)
-     for(let j=0;j<=17;j++){const l=a+(b-a)*j/17;wall(l,l+.038,4.57,5.4,.68,0x292923)}
-    }
-    if(e.dist<44 && upperLevels){
+    if(e.dist<44 && e.high-floor>=6.36){
       const pier=district===1?0x813b27:district===0?0x49515b:0xd8c6a9
-      const top=Math.min(e.high-floor-.2,3.76+pitch*upperLevels)
       const depth=district===0?.38:.22
-      wall(a,a+.23,.16,top,depth,pier)
-      wall(a+.23,a+.34,.16,top,depth-.04,pier,.43)
+      wall(a,a+.23,.16,3.83,depth,pier)
+      wall(a+.23,a+.34,.16,3.83,depth-.04,pier,.43)
       wall(a-.04,a+.34,.04,.52,depth+.04,pier,.62)
       wall(a,b,3.64,3.83,.32,pier)
       wall(a,b,3.47,3.64,.22,pier,.42)
-      for(let y=3.73+pitch;y<=top+.01;y+=pitch){
-       if(district!==0||y>top-1){
-        quad(a,b,y-.03,y+.13,.36,.08,pier,1.2)
-        wall(a,b,y-.15,y,.34,pier)
-        wall(a,b,y-.27,y-.15,.09,pier,.41)
-       }
-      }
-
-      const corbel=district===0?0x384959:district===1?0x994731:0xd9c7a0
-      if(e.dist<33){
-        const hi=top-.12
-        wall(a,b,hi-.45,hi-.18,.24,corbel,.46)
-        wall(a,b,hi-.18,hi,.56,corbel)
-        quad(a,b,hi-.18,hi-.42,.56,.09,corbel,.6)
-        quad(a,b,hi,hi,.56,.06,corbel,1.25)
-        if(district===2||district===3){
-          for(let j=0;j<5;j++){
-            const q=a+(j+.35)*(b-a)/5
-            wall(q,q+.18,hi-.51,hi-.18,.38,corbel)
-          }
-        }
-        if(district===0||district===1){
-          wall(a+.28,a+.34,3.79,hi-.18,.25,trim)
-          wall(b-.24,b-.14,3.79,hi-.18,.25,trim,.8)
-        }
-        if(district===2&&hi>13&&Math.abs(pitch-3.45)<.2){
-          quad(a,b,11.47,11.47,.07,.63,stone)
-          wall(a,b,11.32,11.47,.63,stone)
-          for(const y of [11.65,12.21,12.32])wall(a,b,y,y+.065,.625,0x262b28)
-          for(let j=0;j<=12;j++){const q=a+(b-a)*j/12;wall(q,q+.038,11.47,12.32,.62,0x282826)}
-        }
-      }
-      if(!awning&&varied%3===0){
+      if(e.dist<33&&!awning&&varied%3===0){
        wall(b-.92,b-.12,2.85,3.46,.36,enamel)
        wall(b-.85,b-.19,2.94,3.01,.365,trim)
       }
@@ -1359,40 +1203,6 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
         quad(a,b,3.72,3.72,.09,.75,0x435363)
         wall(a,b,3.65,3.78,.755,0xbab4a0)
         for(let u=a+.11;u<b;u+=.71)quad(u,u+.05,3.61,3.61,.08,.75,0x233241)
-      }
-      if(balcony){
-        for(const y of [4.77,5.24])wall(a,b,y,y+.04,.69,0x192327)
-      }
-    }
-    // Limit detailed returns to the nearest bays, sharing the existing material.
-    if(e.dist<37 && step>3.1 && upperLevels>0 && reliefBudget>0){
-      const face=[0x93aaba,0xe2c69e,0xf3e6c8,0xe7dcd0][district]
-      const reveal=(u:number,y:number,t:number,back:number,front:number,color:number,light:number)=>{
-        const v=(h:number,d:number)=>{
-          positions.push(e.x+dx*u+nx*d,floor+h,e.z+dz*u+nz*d)
-          const k=shade*light/255
-          colors.push((color>>16)*k,((color>>8)&255)*k,(color&255)*k)
-        }
-        indexQuad();v(y,back);v(t,back);v(t,front);v(y,front)
-      }
-      const levels=Math.min(4,upperLevels),lights=district===0?4:2
-      const span=step/lights
-      for(let level=0;level<levels&&reliefBudget>=lights;level++){
-        const h=3.76+pitch*level
-        for(let j=0;j<lights;j++){
-          reliefBudget--
-          const l=m-step*.5+span*(j+.17),r=l+span*.66
-          const low=h+.162*pitch,high=h+.832*pitch,front=district===0?.34:.235
-          const edge=district===0?.085:.135
-          reveal(l,low,high,.07,front,face,.44)
-          reveal(r,low,high,.07,front,face,.72)
-          wall(l-edge,l,low,high,front,face)
-          wall(r,r+edge,low,high,front,face,.91)
-          quad(l-edge,r+edge,low,low,.07,front+.08,face,1.17)
-          wall(l-edge,r+edge,low-.105,low,front+.08,face,.84)
-          quad(l-edge,r+edge,high,high,.07,front,face,.36)
-          wall(l-edge,r+edge,high,high+.13,front,face,1.08)
-        }
       }
     }
     while(uv.length<positions.length/3*2)uv.push(.995,.015)

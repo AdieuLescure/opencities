@@ -149,3 +149,21 @@ export function shell(solids: Solid[]) {
 
 /** How much of a landmark shows from a spot, from 0 to 1: the share of `spots` on it that nothing else hides. `ids` are all of its buildings, so one in front of another hides nothing. */
 export const seenOf = (eye: THREE.Vector3, spots: THREE.Vector3[], solids: Solid[], ids: Set<string>, ground?: Ground) => spots.filter((to) => ids.has(pick(new THREE.Ray(eye, to.clone().sub(eye).normalize()), solids, ground)?.id ?? "")).length / spots.length;
+
+/** Reads walls a little at a time, so the page keeps moving. It starts again when they change meanwhile, and gives null once nobody needs them. */
+export async function wallsInSteps<R>(from: readonly R[], read: (rows: R) => Solid[], version: () => number, stopped: () => boolean, pause: () => Promise<void>, budget = 8) {
+  for (;;) {
+    const start = version(), all: Solid[] = [];
+    let since = performance.now();
+    for (const rows of from) {
+      if (stopped()) return null;
+      for (const s of read(rows)) all.push(s);
+      if (performance.now() - since < budget) continue;
+      await pause();
+      if (version() !== start) break;
+      since = performance.now();
+    }
+    if (stopped()) return null;
+    if (version() === start) return all;
+  }
+}

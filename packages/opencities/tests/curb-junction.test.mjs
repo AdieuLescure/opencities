@@ -78,3 +78,23 @@ test("wet footpaths and plazas retain across, clearance and width separately fro
     assert.equal(r.getZ(r.count-4), 0);
   } finally { streets.dispose(); }
 });
+
+test("a road that enters without a shared node crosses no raised sidewalk, whatever the angle", () => {
+  // Paris roads 1471 and 377 meet at a dot of 0.192. The others are steeper, gentler and bent, and one pair enters side by side.
+  const turned = (degrees, x = 0) => { const a = degrees * Math.PI / 180; return [x, 0, x + 120 * Math.cos(a), 120 * Math.sin(a)].map(Math.round); };
+  const cases = [[turned(90)], [turned(79)], [turned(101)], [turned(45)], [turned(150)], [turned(25)], [[1, 0, 7, 9, 90, 60]], [turned(90), turned(80, 24)]];
+  for (const lines of cases) {
+    const main = [10, -200, 0, 200, 0], streets = streetsOf(new THREE.Scene(), [main, ...lines.map((l) => [8, ...l])], [], () => 0, { defines: {}, uniforms: {} });
+    try {
+      streets.follow(0, 0, []);
+      const clear = (x, y, what) => assert.ok(streets.floor(x, 0, -y) < .02, `${what} at ${x}, ${y} for ${lines}`);
+      for (const l of lines) for (let i = 0; i + 3 < l.length; i += 2) {
+        const [x, y, X, Y] = l.slice(i, i + 4).map((n) => n / 2), long = Math.hypot(X - x, Y - y), dx = (X - x) / long, dy = (Y - y) / long;
+        for (let s = 0; s < long; s++) for (const u of [-3.5, 0, 3.5]) if (i === 0 || s > 3) clear(x + dx * s - dy * u, y + dy * s + dx * u, "entering road");
+      }
+      for (let x = -60; x <= 60; x++) for (const y of [-4.5, 0, 4.5]) clear(x, y, "main road");
+      assert.ok(streets.floor(0, 0, 8) > .15, "the far sidewalk stays");
+      assert.ok(streets.floor(-80, 0, -8) > .15 && streets.floor(80, 0, 8) > .15, "the sidewalk goes on beyond");
+    } finally { streets.dispose(); }
+  }
+});
