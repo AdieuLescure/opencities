@@ -101,6 +101,10 @@ test("a merge counts by what it holds, not by which parent comes first", () => r
   // An older version chosen by hand, then the right one again.
   const older = merge(old, read, { b: "1\n" }), again = merge(side(read, "h"), older, { how: ["-s", "ours"] });
   assert.equal(await ever(read, older), "b"); assert.equal(await ever(read, again), "b");
+  // Two branches that each threw away an older main, joined one after the other: main goes from B to A and back to B, and both joins are git's own.
+  const r = again; at(r); commit("b", "A\n"); const a1 = git(make, "rev-parse", "HEAD"), b1 = commit("b", "B\n"), a2 = commit("b", "A\n"), b2 = commit("b", "B\n");
+  const f = merge(side(a1, "k"), b1, { how: ["-s", "ours"] }), z = merge(side(b1, "l"), a2, { how: ["-s", "ours"] }), g = merge(b2, f), h = merge(g, z);
+  assert.deepEqual([b2, g, h].map((x) => git(make, "show", `${x}:b`)), ["B", "A", "B"]); assert.equal(await ever(b2, g), "b"); assert.equal(await ever(b2, h), "b");
   // Three parents at once.
   assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")])), undefined); assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")], { b: "5\n" })), "b");
 }));
