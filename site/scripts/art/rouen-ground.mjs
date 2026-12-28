@@ -101,8 +101,27 @@ const walls = quays.flatMap(([, , , side, lines]) => lines.flatMap((line) =>
     const [x, y, h] = line[i];
     return { x, y, h, a, b, v, side };
   })));
+// The unnamed D 6015 cuttings run between the upper carriageways. The
+// bare-earth grid includes short strips of the level above, across both
+// lanes. Follow the open parts of each cutting through those gaps. Each
+// row gives the half-width then east, north and metres above map zero
+// along the centre. The two approaches at Corneille each span a pair of
+// single-lane ways, so their profiles follow the divider.
+const cuttings = [
+  [3.5, [[-724,-26.4,5], [-681,-46.3,3.2], [-669,-51.8,2.8]]],
+  [3.1, [[-641,-62.9,3], [-610,-75.3,3.2], [-590,-83.4,3.5], [-570,-91.4,4.5],
+         [-553,-98.3,4.9], [-543,-102.3,4.8], [-520,-111.5,4.1], [-511,-115.2,4]]],
+  [5.1, [[-9,-302,9.3], [7,-307,9.2], [21,-311.4,8.6], [36,-316.1,7.7], [58,-323.1,6]]],
+  [5.1, [[104,-337.8,6], [114,-341,6.5], [130,-346.1,7.8], [145,-350.7,8.7], [161,-355.9,9.2], [176,-360.8,9.3]]],
+];
 function at(k, i, j) {
   const x = (k % across + i / N) * cell - half, y = half - (floor(k / across) + j / N) * cell;
+  for (const [radius, line] of cuttings) {
+    if (x <= line[0][0] || x > line.at(-1)[0]) continue;
+    const end = line.findIndex(([a]) => a >= x);
+    const [a, b, h] = line[end - 1], [c, d, v] = line[end], t = (x - a) / (c - a);
+    if (Math.abs(y - (b + (d - b) * t)) < radius) return round((h + (v - h) * t) * 10);
+  }
   let gap = 5.7, e = x, n = y;
   for (const s of streets.get(k) ?? []) {
     const t = max(0, min(1, ((x - s.x) * s.dx + (y - s.y) * s.dy) / s.length));
@@ -155,6 +174,11 @@ const elevation = groundFrom(hills, true);
 for (const [x, n, ngf] of [
   [-350, -187.4, 11.2], [-350, -207.4, 5.3], // Bourse and Voie sur Berge
   [-350, -465, 11.8], [-350, -394.4, 5.3], // Jean Moulin and Béthencourt
+  [-686, -44, 4.5], [-550.1, -100.2, 6], // D 6015 at Quai du Havre
+  [45.6, -317.3, 8.1], [44.4, -321.1, 8.1], // west of Pont Corneille
+  [122, -346, 8.2], [123, -341.7, 8.3], // east of Pont Corneille
+  [-550, -90.8, 9.2], [45, -328.2, 11.6], [122, -352, 11.4], // upper roads beside them
+  [-236, -249.3, 5.4], [76, -351, 5.2], // beneath Boieldieu and Corneille
   [452, -465, 11.0], // Avenue Aristide Briand
 ]) {
   if (Math.abs(elevation([x * 2, n * 2]) + low - ngf) > 0.5) throw Error("Check quay height at " + [x, n]);
