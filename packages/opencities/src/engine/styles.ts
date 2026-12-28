@@ -128,6 +128,8 @@ export const STYLES: Record<string, Look> = {
   "san-francisco": { walls: ["#e4dccf", "#d6c6ad", "#c7cdcc", "#d3b7a1", "#b5a491", "#ece6dc"], roofs: ["#aaa59d", "#8d8984", "#cbc6be"], ground: "#a19d96", road: "#67676b", green: "#647b4c" },
   // White and cream stucco, warm tan and pale concrete, with blue-gray glass downtown and red clay tiles on the houses, over dry coastal ground.
   "san-diego": { walls: ["#ebe4d6", "#d9c9ae", "#c9c6be", "#e3d6c1", "#b9a58c", "#a9b5bb"], roofs: ["#b9b5ac", "#98968f", "#d2cec5"], ground: "#aaa18d", road: "#67676a", green: "#6c7d4b", tiles: ["#a65f47", "#b4735a", "#8f7767", "#94938c", "#7d7a74"], glass: 0.5 },
+  // Painted wood and pale stucco in white, cream, sage, sea blue and butter yellow, under gray and brown shingles with some clay tiles, on golden coastal ground below hills of redwood and oak.
+  "santa-cruz": { walls: ["#ece6d9", "#d9ccb2", "#b9c3b4", "#a9bcc4", "#e3d3a8", "#c9b096", "#d8d6cf", "#b89c86"], roofs: ["#a8a49c", "#8b8883", "#c6c1b7"], ground: "#aaa28a", road: "#66676a", green: "#687c48", tiles: ["#77736d", "#86796a", "#6a6865", "#93806c", "#a8674e"], wild: "#5f6d45", glass: 0.25, rock: "#a58f6b" },
   // Gray-blue glass, pale concrete and old red brick, under dark firs.
   seattle: { walls: ["#8f9ea8", "#c9c5bb", "#7f8f9a", "#9a5d4a", "#b3bcc0", "#d7d2c6"], roofs: ["#9b9e9f", "#83888b", "#bcbfbd"], ground: "#a09e97", road: "#616569", green: "#4f7048", tiles: ["#5f6468", "#52595d", "#7a5a4c"] },
   // Honey sandstone, red-brown brick, pale render and blue-gray glass, with terracotta tiles on the houses.
