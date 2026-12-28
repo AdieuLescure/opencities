@@ -157,6 +157,12 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/brigham-city-temple-grounds.mjs",
       "used": "Shape of Brigham City Utah Temple grounds"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/brigham-city-wheelchair.mjs",
+      "used": "Shape of Wheelchair"
     }
   ],
   "view": {
