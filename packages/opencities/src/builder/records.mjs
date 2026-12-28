@@ -50,6 +50,9 @@ export const lawnsIn = (center) => Boolean(cityAt(center)?.lawns);
 /** Dry docks that stay full of water, such as one with a museum ship in it, by map id. */
 export const floodedIn = (center) => cityAt(center)?.flooded ?? [];
 
+/** The metro viaducts of a city that describes them, for `viaducts.mjs`. */
+export const viaductsIn = (center) => cityAt(center)?.viaducts;
+
 /** Local roof estimates for buildings without detailed sections. */
 export const typicalRoofIn = (center) => cityAt(center)?.typicalRoof;
 
@@ -249,3 +252,6 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
   }
   return added ? { added, source: city.source } : null;
 }
+
+/** Whether trees that stand in a lane move to the curb, for a city whose trees are the tops of crowns that a laser scan found. */
+export const curbsTreesIn = (center) => Boolean(cityAt(center)?.trees?.curb);
