@@ -103,6 +103,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | Path | What it holds |
 | --- | --- |
 | `places/<country>/<place>/place.json` | Name, center, style, opening view, sources |
+| `places/<country>/<place>/style.json` | The colors of its walls, roofs, ground and streets, if no shared style fits |
 | `places/<country>/<place>/scene.json` | The map. Made by a command, so never edit it by hand |
 | `places/<country>/<place>/facts.json` | Names, kinds, heights and links of buildings from OpenStreetMap, by map id. Made by a command |
 | `places/<country>/<place>/buildings/<map id>.json` | **Contributed buildings** |
@@ -401,7 +402,7 @@ npm run new -- "Kyoto, Japan" --reach 3000
 - If the map still tags a finished building as under construction, add `"completed": [{ "id": "w123456", "why": "...", "source": "...", "checked": "2026-12-23" }]` to `place.json` and run the same command again. The builder draws it as the kind of building named in its `construction` tag. In `why`, say what the page in `source` says about its progress. Remove the line once the map agrees.
 - The free map service is sometimes busy. Wait a few minutes and run the same command again. Finished downloads are kept, so it continues where it stopped.
 - **For a big city, download the map first.** The free service isn't meant for that much data. Get a `.osm.pbf` file of the area from [BBBike](https://download.bbbike.org/osm/bbbike/) or [Geofabrik](https://download.geofabrik.de/), keep it in `.cache/`, and add `--extract .cache/NewYork.osm.pbf`.
-- Then set `style` in `place.json` to one from `packages/opencities/src/engine/styles.ts`, or add a new style there.
+- Then set `style` in `place.json` to one of the shared styles in `packages/opencities/src/engine/styles.ts`. **If none fits, give your place its own `style.json` in its folder,** as `places/gb/bristol` has, and set `style` to your place's name. Don't add it to `styles.ts`.
 - Street signs follow the city or district at each corner. Elsewhere they are plain. To give a city its own signs, add its design and the area where it is used in `packages/opencities/src/engine/explore/signs/`. See "Street level" in `BUILDING.md`.
 - **Keep what is only about your place in its own files,** so your pull request doesn't collide with others:
   - Its own heights, ground or trees go in `packages/opencities/src/builder/cities/<country>-<place>.mjs`. Copy one that is close to what you need. It is found by itself, and its `box` must hold your place and touch no other city's box.
