@@ -62,6 +62,9 @@ export function surfacePassages(center, ways) {
   }
 }
 
+/** The sizes of a sharper photo of the middle of this city, for computers and phones, in pixels. */
+export const closerPhotoIn = (center) => cityAt(center)?.closerPhoto ?? null;
+
 /** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide. */
 export function measuredPaths(center, ways) {
   const lines = cityAt(center)?.footbridges;
