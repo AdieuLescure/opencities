@@ -17,9 +17,31 @@ const STONE = "stone #b9ab8f", PALE = "stone #c7baa0", DARK = "stone #a09378", W
 /** The garden's edge, along the retaining walls and the railing above them, as [east, north]. */
 const EDGE = [[-34.6, -16], [-33.3, -20.2], [-29.1, -23.7], [-22.9, -25.5], [0.1, -27.4], [6.6, -27.7], [11.7, -26.6], [29.4, -25.1], [37, -24], [36.1, 3.2], [28.9, 2.6], [30.4, 16.4], [-11.6, 31.4], [-18, 33.2], [-23.4, 31.6], [-26.4, 28.1], [-32.9, 7.7]];
 
+const HALF = [27.68, 10.785], RISE = (TOP - GARDEN) / 4;
+/** The height of the earth between the steps, at spots along the temple and across it: up to the feet of the columns in the east, lower in the west and north. */
+const FLOOR = { "-27.5,-9.8": 2.55, "-27.5,0": 2.4, "-27.5,10": 2.25, "-18,-9.8": 2.9, "-18,0": 2.6, "-18,10": 2.3, "0,-9.8": 3.12, "0,0": 2.75, "0,10": 2.35, "14,-9.8": 3.15, "14,0": 3, "14,10": 2.5, "27,-9.8": 3.18, "27,0": 3.1, "27,10": 2.55 };
+const LONG = [-27.5, -18, 0, 14, 27], WIDE = [-9.8, 0, 10];
+
 if (process.argv.includes("--pits")) {
   const place = ([e, n], ...up) => [SPOT[0] + n / 111320, SPOT[1] + e / (111320 * cos((37.07 * PI) / 180))].map((v) => Math.round(v * 1e7) / 1e7).concat(up);
-  console.log(JSON.stringify({ name: "Temple of Apollo", edge: EDGE.map((p) => place(p)), floor: [EDGE.map((p) => place(p, GARDEN))] }));
+  const spot = (u, v, up) => place([MIDDLE[0] + u * cos(TURN) + v * sin(TURN), MIDDLE[1] - u * sin(TURN) + v * cos(TURN)], Math.round(up * 100) / 100);
+  /** What people walk on in the temple: a little under the earth between the steps, and a slope under the steps on every side. It comes before the garden, because the first piece at a spot counts. */
+  const platform = () => {
+    // Three rings of the same corners: the earth, the edge of the top step, and the foot of the lowest one. The north and the west have lost their upper steps.
+    const m = LONG.length + 2, k = WIDE.length + 2, OUT = 1, us = [-HALF[0] - OUT, -HALF[0], ...LONG, HALF[0], HALF[0] + OUT], vs = [-HALF[1] - OUT, -HALF[1], ...WIDE, HALF[1], HALF[1] + OUT];
+    const height = (i, j) => {
+      // The northwestern corner is gone down to the garden.
+      if (!i || !j || i === m + 1 || j === k + 1 || (i === 1 && j >= k - 1)) return GARDEN;
+      // The northeastern corner has only its two lowest steps.
+      if (i === m && j >= k - 1) return 1.95;
+      const u = LONG[min(max(i - 2, 0), LONG.length - 1)], v = WIDE[min(max(j - 2, 0), WIDE.length - 1)], earth = FLOOR[`${u},${v}`] - 0.06;
+      return i === 1 || j === k ? min(earth, 2.15) : i === m || j === 1 ? min(earth, 2.72) : earth;
+    };
+    const p = (i, j) => spot(us[i], vs[j], height(i, j)), pieces = [];
+    for (let i = 0; i <= m; i++) for (let j = 0; j <= k; j++) pieces.push([p(i, j), p(i + 1, j), p(i + 1, j + 1)], [p(i, j), p(i + 1, j + 1), p(i, j + 1)]);
+    return pieces;
+  };
+  console.log(JSON.stringify({ name: "Temple of Apollo", edge: EDGE.map((p) => place(p)), floor: [...platform(), EDGE.map((p) => place(p, GARDEN))] }));
   process.exit();
 }
 
@@ -34,7 +56,6 @@ const block = (m, u0, u1, v0, v1, low, high, wear = 0) => s.skin(m, [low, high].
 const loose = (m, u, v, long, wide, low, high, turn) => { const c = cos(turn), d = sin(turn); s.skin(m, [low, high].map((up, i) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => { const a = (x * long) / 2 - rough(0.12), b = (y * wide) / 2 - rough(0.12); return at(u + a * c - b * d, v + a * d + b * c, up + (i ? rough(0.12) : 0)); }))); };
 
 // The stepped base. It is whole along the south and the east. The north and west sides are broken off lower down.
-const HALF = [27.68, 10.785], RISE = (TOP - GARDEN) / 4;
 /** One long course cut into blocks, so the joints and the worn edge show. */
 const course = (m, u0, u1, v0, v1, low, high, wear, long = 2.2) => { const n = Math.round((u1 - u0) / long); for (let i = 0; i < n; i++) block(m, u0 + ((u1 - u0) * i) / n, u0 + ((u1 - u0) * (i + 1)) / n - 0.03, v0, v1, low, high - Math.abs(rough(wear)), wear / 2); };
 const across = (m, v0, v1, u0, u1, low, high, wear, long = 2.2) => { const n = Math.round((v1 - v0) / long); for (let i = 0; i < n; i++) block(m, u0, u1, v0 + ((v1 - v0) * i) / n, v0 + ((v1 - v0) * (i + 1)) / n - 0.03, low, high - Math.abs(rough(wear)), wear / 2); };
@@ -50,10 +71,9 @@ for (let k = 0; k < 4; k++) {
   // The west end.
   if (k < 2) across(k % 2 ? STONE : DARK, -HALF[1] - out + back, HALF[1] + out - 1.7, -HALF[0] - out, -HALF[0] - out + 1.6, low, high, 0.14, 2.4);
 }
-// Earth and grass between the steps, up to the feet of the columns in the east, lower in the west and north.
-const FLOOR = { "-27.5,-9.8": 2.55, "-27.5,0": 2.4, "-27.5,10": 2.25, "-18,-9.8": 2.9, "-18,0": 2.6, "-18,10": 2.3, "0,-9.8": 3.12, "0,0": 2.75, "0,10": 2.35, "14,-9.8": 3.15, "14,0": 3, "14,10": 2.5, "27,-9.8": 3.18, "27,0": 3.1, "27,10": 2.55 };
+// Earth and grass between the steps.
 {
-  const us = [-27.5, -18, 0, 14, 27], vs = [-9.8, 0, 10], p = (u, v) => at(u, v, FLOOR[`${u},${v}`]);
+  const us = LONG, vs = WIDE, p = (u, v) => at(u, v, FLOOR[`${u},${v}`]);
   for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) s.quad(EARTH, p(us[i], vs[j]), p(us[i + 1], vs[j]), p(us[i + 1], vs[j + 1]), p(us[i], vs[j + 1]));
 }
 
