@@ -73,6 +73,14 @@ export async function addStreet(folder, say, { extract } = {}) {
       const ways = extract ? readExtract(extract, [filters], edges.map(Number))[0] : await overpass(`[out:json][timeout:180];(${filters.map((f) => f + box + ";").join("")});out body geom;`, { maxAge: RECENT });
       paths = streetPaths(ways, project(place.center), scene.reach * 2);
     }
+    // A city that paves only what the map says is paved with stones asks for those alone.
+    if (!paths && (await import("./records.mjs")).pavesWalks(place.center)) {
+      const { project } = await import("./geo.mjs"), { streetPaths } = await import("./copenhagen-streets.mjs"), { pavedPaths } = await import("./paved.mjs"), filters = ['way["highway"="pedestrian"]["surface"]', 'relation["highway"="pedestrian"]["surface"]'];
+      const found = extract ? readExtract(extract, [filters], edges.map(Number))[0] : await overpass(`[out:json][timeout:180];(${filters.map((f) => f + box + ";").join("")});out body geom;`, { maxAge: RECENT });
+      // Walls that stand on the ground, so the paving of a street between houses reaches them.
+      const walls = [...scene.buildings.map((b) => b.slice(2)), ...(scene.parts ?? []).filter((p) => p[1] < 4).map((p) => p.slice(10))];
+      paths = pavedPaths(found, (ways) => streetPaths(ways, project(place.center), scene.reach * 2), walls);
+    }
     // The coarse zone lookup puts Petra across the border in winter.
     const timeZone = place.id?.startsWith("jo/") ? "Asia/Amman" : timeZoneAt(lat, lon);
     const about = { paths, source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone, raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };

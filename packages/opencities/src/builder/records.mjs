@@ -1,6 +1,7 @@
 // Building heights and trees that cities publish themselves. Heights are used only for buildings whose height the map doesn't have.
 import { readdirSync } from "node:fs";
 import { isUndrawn } from "./undrawn.mjs";
+import { leavesStreets } from "./paved.mjs";
 import { addFrance } from "./france.mjs";
 import { boxOf, inside, METERS, middle } from "./geo.mjs";
 
@@ -76,6 +77,14 @@ export function measuredPaths(center, ways) {
     way.tags = { ...way.tags, across: lines[way.id].width ?? 3 };
     delete way.nodes;
   }
+}
+
+/** Whether walking streets and squares get paving where the map says they are paved with stones, and only there. */
+export const pavesWalks = (center) => Boolean(cityAt(center)?.paved);
+
+/** Those streets leave the streets for cars, because `street.json` draws them. */
+export function pavedWalks(center, ways) {
+  if (pavesWalks(center)) for (let i = ways.length; i--;) if (leavesStreets(ways[i].tags)) ways.splice(i, 1);
 }
 
 /** The same footbridges for `heightsAlong`, as if each were a model with a measured road. `low` is the map's zero above the sea. */
