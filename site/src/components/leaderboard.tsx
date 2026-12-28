@@ -3,8 +3,8 @@ import Image, { getImageProps } from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type Listed, NAME } from "@/lib/brand";
-import type { Part } from "@/lib/cities";
-import type { Columns, Open } from "@/lib/columns";
+import type { OpenCity, Part } from "@/lib/cities";
+import type { Columns } from "@/lib/columns";
 import { localeOf, pathOf } from "@/lib/language";
 import { type Leader, type Ranking, RANKINGS, ranked } from "@/lib/leaders";
 import type { Makers } from "@/lib/makers";
@@ -24,7 +24,7 @@ const EASE = "cubic-bezier(.16,1,.3,1)", GLASS = "rounded-lg border border-white
 const isStill = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const faceOf = (user: string, size: number) => getImageProps({ src: `https://github.com/${user}.png`, alt: "", width: size, height: size }).props.src;
 
-type Props = { /** The tab that the address asks for. */ tab: Tab; open: (Open & { part: number })[]; parts: Part[]; news: News[]; leaders: Leader[]; places: Listed[]; /** What each place counts for in every ranking. */ heights: Record<string, Record<Ranking, number>> };
+type Props = { /** The tab that the address asks for. */ tab: Tab; open: OpenCity[]; parts: Part[]; news: News[]; leaders: Leader[]; places: Listed[]; /** What each place counts for in every ranking. */ heights: Record<string, Record<Ranking, number>> };
 
 /** Everyone who built the map, ranked in several ways, beside a globe where their places stand as columns of light. */
 export function Leaderboard({ tab: asked, open: free, parts, news, leaders, places: listed, heights }: Props) {
@@ -123,7 +123,7 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
   );
   return (
     <People tab={tab} onTab={turn} stage={stage}>
-      {choosing ? <StillOpen places={places} open={free} parts={parts} part={part} onPart={setPart} chosen={dream} onChoose={setDream} /> : !board ? <BuildWith places={byId} onIdea={(id) => { setInside(null); globe.current?.look([id]); }} /> :
+      {choosing ? <StillOpen open={free} parts={parts} part={part} onPart={setPart} chosen={dream} onChoose={setDream} /> : !board ? <BuildWith places={byId} onIdea={(id) => { setInside(null); globe.current?.look([id]); }} /> :
       <div ref={top} className="grid min-w-0 grid-cols-[minmax(0,1fr)] scroll-mt-[46svh] gap-4 pt-5 min-[900px]:scroll-mt-20">
         <Landed news={news} places={byId} onPlace={(p) => { setTouring(false); setInside(p); }} onNews={(id) => { if (id && !inside && !chosen && !touring && day === null) globe.current?.ping(id); else globe.current?.hint(null); }} />
         <button aria-pressed={touring} onClick={tour} className={`flex min-h-12 items-center justify-center gap-2.5 rounded-lg border px-4 text-base font-semibold ${touring ? "border-[#f3c56b] bg-[#f3c56b] text-black" : "border-line hover:bg-surface"}`}>

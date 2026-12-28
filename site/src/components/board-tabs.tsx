@@ -1,8 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { type Listed, plain, REPO } from "@/lib/brand";
-import { builderOf, type Part } from "@/lib/cities";
-import type { Open } from "@/lib/columns";
+import { buildersOf, type OpenCity, type Part } from "@/lib/cities";
 import { localeOf } from "@/lib/language";
 import { contributePrompt, ideaPrompt } from "@/lib/prompts";
 import { useClaims } from "./claims";
@@ -14,13 +13,15 @@ const FIELD = "h-12 w-full min-w-0 rounded-lg border border-line bg-page px-3 te
 /** How many cities show at first. */
 const SOME = 12;
 
-type StillOpenProps = { places: Listed[]; open: (Open & { part: number })[]; parts: Part[]; /** The part of the world shown, if not all of them. */ part: number | null; onPart: (k: number | null) => void; chosen: number | null; onChoose: (i: number | null) => void };
+/** Every claim counts here, also one that shares its name with a place on the map. */
+const NONE: Listed[] = [];
+type StillOpenProps = { open: OpenCity[]; parts: Part[]; /** The part of the world shown, if not all of them. */ part: number | null; onPart: (k: number | null) => void; chosen: number | null; onChoose: (i: number | null) => void };
 /** The large cities that nobody has built yet, each with a way to claim it and a prompt to build it. */
-export function StillOpen({ places, open, parts, part, onPart, chosen, onChoose }: StillOpenProps) {
+export function StillOpen({ open, parts, part, onPart, chosen, onChoose }: StillOpenProps) {
   const text = useText(), { t, language } = text, locale = localeOf(language), [asked, setAsked] = useState(""), [all, setAll] = useState(false), q = plain(asked.trim());
   const found = open.map((c, i) => ({ ...c, i })).filter((c) => (q ? plain(`${c.name} ${c.region}`).includes(q) : part === null || c.part === part)), few = found.slice(0, all ? undefined : SOME);
   const shown = chosen !== null && !few.some((c) => c.i === chosen) ? [{ ...open[chosen], i: chosen }, ...few] : few;
-  const claims = useClaims(places), builders = useMemo(() => open.map((c) => builderOf(c, claims)), [open, claims]);
+  const claims = useClaims(NONE), builders = useMemo(() => buildersOf(open, claims), [open, claims]);
   /** One of the cities that nobody is building. */
   const pick = () => { const nobody = open.flatMap((_, i) => (builders[i] ? [] : [i])); setAsked(""); onChoose(nobody[Math.floor(Math.random() * nobody.length)] ?? null); };
   const people = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
