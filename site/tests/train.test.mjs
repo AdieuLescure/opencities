@@ -168,7 +168,7 @@ test("a file with an odd name counts like any other, and thousands of files fit"
     const many = Array.from({ length: 20000 }, (_, i) => ({ path: `places/zz/a-long-name-for-a-place/buildings/w${i}-${"x".repeat(60)}.json` }));
     if (path === "東京") { assert.equal(await everChanged(here, read, gone, many), undefined); assert.equal(await everChanged(here, read, gone, [...many, { path }]), path); }
   }
-  const long = Array.from({ length: 500 }, (_, i) => ({ path: `${`${"x".repeat(200)}/`.repeat(18)}${i}` })); assert.equal(await everChanged(here, base, base, long), undefined);
+  const long = Array.from({ length: 500 }, (_, i) => ({ path: `${`${"x".repeat(200)}/`.repeat(18)}${i}` })); at(base); const later = write("d", "2\n"); git(here, "fetch", "-q", make, later); assert.equal(await everChanged(here, base, later, long), undefined);
   await assert.rejects(everChanged(here, base, base, [{ path: "\ufffd" }]));
 }));
 test("what a person acknowledged is the head and the main they were shown, and main changing their files asks again", () => repo(async ({ here, base, pull, onMain }) => {
