@@ -227,6 +227,24 @@ test("a file that main had and took back is compared too when main moved", () =>
   assert.match(said.at(-1), /a changed there too/);
   assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], moved);
 }));
+test("a file that comes out differently on the new main never lands unchecked", () => repo(async ({ here, far, make, base, onMain }) => {
+  const lines = (top, low) => `${top}\n${"-\n".repeat(8)}${low}\n`;
+  const save = (text) => { writeFileSync(join(make, "s"), text); git(make, "add", "."); git(make, "commit", "-qm", "its own"); return git(make, "rev-parse", "HEAD"); };
+  // Main and the pull request both raise the top, and then the pull request takes that back and raises the foot.
+  const start = onMain({ s: lines(10, 0) }), checkedOn = onMain({ s: lines(20, 0) });
+  git(make, "checkout", "-q", "--detach", start); const early = save(lines(20, 0)), sha = save(lines(10, 15));
+  git(make, "push", "-q", "origin", `${sha}:refs/pull/1/head`);
+  const car = { number: 1, sha, title: "x", from: "ann/b" }; await fetchCars(here, [car]);
+  const { train } = await joinCars(here, { base: checkedOn, cars: [car], at }), said = [];
+  assert.equal(git(here, "show", `${train.tip}:s`), lines(20, 15).trim());
+  // Then main takes in that early version, which leaves the file as it is there.
+  git(make, "checkout", "-q", "--detach", checkedOn); git(make, "merge", "-q", "--no-ff", "-m", "early", early); git(make, "push", "-q", "origin", "HEAD:main");
+  const moved = git(make, "rev-parse", "HEAD");
+  assert.equal(git(make, "diff", "--name-only", checkedOn, moved), "");
+  assert.equal(await land(here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l) }), null);
+  assert.match(said.at(-1), /s changed there too/);
+  assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], moved);
+}));
 test("today's batch leaves out a file that main changed and took back", () => repo(async (r) => {
   // Its checks could have run on the version in between.
   const { one, other, start } = twice(r); other(); const back = r.onMain({ s: git(r.here, "show", `${start}:s`) + "\n" });
