@@ -221,6 +221,14 @@ test("a road that the map leaves flat on the water is raised onto a wharf", () =
   assert.ok(solve([{ road: { ...road, raised: undefined } }])(300, 0) < 0.1, "only when the model asks for it");
 });
 
+test("a measured path may have a width of its own", async () => {
+  const { measuredPaths } = await import("../src/builder/records.mjs"), munnar = [10.112, 77.085], tags = { highway: "primary", bridge: "yes" }, geometry = [{ lat: 10.10678, lon: 77.12333 }, { lat: 10.10578, lon: 77.12461 }];
+  const dam = { type: "way", id: 289022441, tags, geometry }, street = { type: "way", id: 1, tags, geometry };
+  measuredPaths(munnar, [dam, street]);
+  assert.equal(dam.tags.across, 7);
+  assert.equal(street.tags, tags);
+});
+
 test("a street follows the deck that a model measured, also where the map would leave it in the river", () => {
   const p = project([54.776, -1.578]), way = (points, tags = {}) => ({ type: "way", tags: { highway: "pedestrian", ...tags }, nodes: points.map(String), geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
   // The banks are as high as the deck, and the ground between them drops 10 m to the water.
@@ -302,6 +310,14 @@ test("a path over a small arched bridge follows the curve of its model, and not 
     const [[, ...deck]] = layOut(levels(overModels([way(middle, { bridge: "yes", layer: "1", loose: true })], models, p), { to, told }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).decks;
     for (const i of [0, deck.length - 3]) assert.ok(Math.abs(Math.abs(deck[i]) - 30) <= 1 && deck[i + 2] / 2 < 0.4, `${deck}`);
   }
+});
+
+test("a street follows the deck that a model measured, also where the map would leave it in the river", () => {
+  const p = project([54.776, -1.578]), way = (points, tags = {}) => ({ type: "way", tags: { highway: "pedestrian", ...tags }, nodes: points.map(String), geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
+  // The banks are as high as the deck, and the ground between them drops 10 m to the water.
+  const ground = ([x]) => (Math.abs(x) < 30 ? 20 : 30), ways = [way([[-200, 0], [-40, 0]]), way([[-40, 0], [0, 0], [40, 0]], { bridge: "yes" }), way([[40, 0], [200, 0]])];
+  const middle = (more) => { const { V, h, lines } = levels(ways, { to: (q) => p.to(q).map((v) => v / 2), ground, ...more }); return h[lines.find((l) => l.bridge).path.find((v) => Math.abs(V[v].x) < 1)]; };
+  assert.ok(Math.abs(middle({ told: (x) => (Math.abs(x) <= 45 ? 31 : undefined) }) - 31) < 0.3);
 });
 
 test("trees that fill a park evenly stay off a model's low terrace", () => {

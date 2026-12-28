@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { filesOf, kindOf, MODELS, plain, resultOf, rulesFor, shorter, textOf, waiting } from "../scripts/claude-review.mjs";
+import { answerOnce, filesOf, kindOf, MODELS, plain, resultOf, rulesFor, shorter, textOf, waiting } from "../scripts/claude-review.mjs";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 test("each kind gets its own rules", () => {
@@ -26,6 +26,16 @@ test("a large file is read whole when GitHub leaves out its changes, without its
   const { text, unread } = textOf({ title: "T", files: [large("places/a/b/buildings/w1.json", file), large("c.mjs", "run()"), large("places/a/b/buildings/w2.json", "{ broken"), large("d.mjs")] });
   assert.match(text, /whole new file\)\n\| run\(\)[\s\S]*Call Eva/);
   assert.deepEqual(unread, ["d.mjs", "places/a/b/buildings/w2.json"]);
+});
+test("a large data file with the same key twice goes to a person, because only the last one would show", () => {
+  const read = (whole) => textOf({ title: "T", files: [{ filename: "places/a/b/buildings/w1.json", status: "added", changes: 9, whole }] });
+  for (const whole of ['{"notes":"Call Eva","notes":"Old inn"}', '{"notes":"Call Eva","\\u006eotes" : "Old inn"}', '{"sections":[{"top":9},{"wall":"Call Eva","top":9,"wall":"#fff"}]}', '{"a":{"x":1},"b":[{}],"a":2}']) {
+    const { text, unread } = read(whole);
+    assert.deepEqual(unread, ["places/a/b/buildings/w1.json"]);
+    assert.doesNotMatch(text, /Old inn|#fff/);
+  }
+  // The same key in different objects, or the same words as a value, is fine.
+  for (const whole of ['{"top":1,"in":{"top":2,"in":[{"top":3},{"top":4}]}}', '{"name":"name","notes":"\\"name\\": {","more":["name","name"]}']) assert.deepEqual(read(whole).unread, []);
 });
 test("nothing in a pull request can pass for a heading or a note of the script", () => {
   // Every kind of line break, the end of the pull request, and a note like ours.
@@ -74,4 +84,13 @@ test("the job never touches the code of a pull request", () => {
   const job = read(".github/workflows/claude-review.yml").replace(/^\s*#.*$/gm, "");
   assert.match(job, /ref: main/);
   assert.doesNotMatch(job, /pull_request|head\.(sha|ref)|refs\/pull|npm ci/);
+});
+
+test("the review of a version that started last has the last word", async () => {
+  // Newest first, as GitHub gives them. `during` is what another review writes in the same moment.
+  const github = (list, during = []) => ({ list, last: async (id, nth = 0) => list[nth]?.id === id, status: async (state) => { list.unshift(...during); const s = { id: list.length + 1, state }; list.unshift(s); return s; } });
+  const alone = github([{ id: 1 }]), late = github([{ id: 2 }, { id: 1 }]), both = github([{ id: 1 }], [{ id: 2, state: "failure" }]);
+  assert.deepEqual([await answerOnce(alone, 1, "success", ""), alone.list[0].state], [true, "success"]);
+  assert.deepEqual([await answerOnce(late, 1, "success", ""), late.list[0].id], [false, 2]);
+  assert.equal(await answerOnce(both, 1, "success", ""), false); assert.equal(both.list[0].state, "pending");
 });
