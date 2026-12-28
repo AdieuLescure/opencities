@@ -81,11 +81,4 @@ for (const [x, y] of gates) for (const s of [-3.7, 3.7]) { const side = Math.abs
 for (const [x, y] of [[30, -11], [30, 11], [44, -5.6], [44, 5.6], [52, -9], [52, 9], [66, -9], [66, 9], [74, -6], [74, 6], [35, 24], [35, 46], [-30, -23], [-8, -23], [16, -23], [-42, 66], [10, 79], [52, -23], [66, 17]]) k.lamp(x, y, { tall: 3.8, iron: BLACK });
 for (const [x, y, t] of [[50, -5.4, 0], [68, -5.4, 0], [50, 5.4, 180], [68, 5.4, 180], [-31, -9, 270], [-31, 9, 270]]) k.bench(x, y, t);
 for (const s of plan.steps) if (s.length > 1) k.stairs(s[0], s.at(-1), 3, { m: CAP, rail: BLACK });
-// A stone bench, a slab on two legs, in the sitting area by the small path southwest of the temple.
-{
-  const X = -75, Y = -63, z = k.ground(X, Y) + 0.18, STONE = "stone #b9b3a8", at = (u, v, h) => [X + u, Y + v, z + h];
-  k.bar("concrete #c6c1b7", at(0.1, -1.4, -0.1), at(0.1, 1.4, -0.1), 1.6, 0.21);
-  k.bar(STONE, at(0, -0.9, 0.41), at(0, 0.9, 0.41), 0.44, 0.1);
-  for (const v of [-0.66, 0.66]) k.bar(STONE, at(0, v - 0.08, 0.18), at(0, v + 0.08, 0.18), 0.34, 0.37);
-}
 k.save(out);

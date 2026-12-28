@@ -165,6 +165,12 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/logan-temple-grounds.mjs",
       "used": "Shape of Logan Utah Temple grounds"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/logan-temple-bench.mjs",
+      "used": "Shape of Logan Utah Temple bench with trumpet and camera"
     }
   ],
   "measured": "2026-12-27",
