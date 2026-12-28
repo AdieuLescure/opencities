@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addToScene } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { swedenGround } from "../../../packages/opencities/src/builder/sweden.mjs";
-import { away, EAST_SHORE, EAST_WATER, EDGE, inside, LAKE, LANDING, LOWER, NORTH_SIDE, QUAY, quayHeight, QUAY_SIDE, QUAYS, SEA, SHORE_UNDER, UNDER, UPPER, WATER_SQUARE, WEST_WATER, WEST_WET, WET } from "./stockholm-slussen-plan.mjs";
+import { away, EAST_SHORE, EAST_WATER, EDGE, fromEnd, inside, LAKE, LANDING, LOWER, NORTH_SIDE, QUAY, quayHeight, QUAY_SIDE, QUAYS, SEA, SHORE_UNDER, UNDER, UPPER, WATER_SQUARE, WEST_WATER, WEST_WET, WET } from "./stockholm-slussen-plan.mjs";
 
 const { round, floor, sqrt, min } = Math, folder = fileURLToPath(new URL("../../../places/se/stockholm/", import.meta.url)), json = (f) => JSON.parse(readFileSync(folder + f, "utf8"));
 const scene = json("scene.json"), { center } = json("place.json"), { from } = project(center), again = process.argv.indexOf("--from"), old = again < 0 ? scene : JSON.parse(readFileSync(process.argv[again + 1], "utf8"));
@@ -30,6 +30,8 @@ const side = ([a, b], ring) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]),
 const beside = ({ edge, ring }, p) => !inside(p, ring) && edge.slice(1).some((b, i) => { const a = edge[i], d = [b[0] - a[0], b[1] - a[1]], l = d[0] ** 2 + d[1] ** 2, t = ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / l; return t > 0 && t < 1 && ((p[0] - a[0]) * d[1] - (p[1] - a[1]) * d[0]) * side(edge, ring) > 0 && Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t) < OUT + 6; });
 function truth(p) {
   const [x] = p, water = away(WATER_SQUARE, p), wet = inside(p, WATER_SQUARE);
+  // Under the bridge's north end the ground stays below the road, and in front of it the street is as high as the road.
+  const [past, out] = fromEnd(p); if (past > -21 && past < 0 && Math.abs(out) < 23.5) return past > -4.5 ? 4.9 : past > -15 ? 4.2 : LAKE; if (past >= 0 && past < 4 && out > -23.5 && out < 10) return 4.95 - past * 0.05;
   if (inside(p, LANDING)) return upper(p) - UNDER;
   if (inside(p, EAST_WATER)) return SEA;
   if (inside(p, WEST_WATER)) return LAKE;
