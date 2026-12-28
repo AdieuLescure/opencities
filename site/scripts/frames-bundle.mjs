@@ -56,6 +56,8 @@ export function manifest(root, out, { run, attempt, head, base, side }) {
     throw new Error("Give the run, attempt, head, base and side");
   }
   const paths = ["site/public/opencities.js", "site/public/viewer", "site/public/drive", ...BENCHMARKS.map((id) => `site/public/places/${id}`)];
+  const surfaces = "site/public/places/surfaces.webp";
+  if (existsSync(join(root, surfaces))) paths.push(surfaces);
   rmSync(out, { recursive: true, force: true });
   const files = paths.flatMap((path) => filesIn(root, path)).sort().map((path) => {
     const to = join(out, path);

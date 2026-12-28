@@ -55,6 +55,11 @@ test("the manifest lists every copied file, and nothing that isn't a plain known
   assert.deepEqual(files[0], { path: "site/public/drive/car.bin", size: 3, sha256: createHash("sha256").update("car").digest("hex") });
   assert.equal(readFileSync(join(out, files[0].path), "utf8"), "car");
 
+  const surfaces = "site/public/places/surfaces.webp";
+  writeFileSync(join(root, surfaces), "shared texture");
+  assert.ok(manifest(root, out, about).files.some((file) => file.path === surfaces));
+  assert.equal(readFileSync(join(out, surfaces), "utf8"), "shared texture");
+
   symlinkSync(join(root, "site/public/opencities.js"), join(root, "site/public/viewer/link.js"));
   assert.throws(() => manifest(root, out, about), /Not a plain file/);
   assert.throws(() => manifest(root, out, { ...about, head: "main" }), /Give the run/);
