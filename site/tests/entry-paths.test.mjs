@@ -7,8 +7,9 @@ import { delimiter, dirname, join } from "node:path";
 import test from "node:test";
 
 const REPO = "william-wei-zhu/opencities", URL_ = `https://github.com/${REPO}.git`, SCRIPTS = JSON.parse(readFileSync(join(import.meta.dirname, "../../package.json"), "utf8")).scripts;
-// The real git, found once. Nothing below can find another command by its name.
-const GIT = (process.env.PATH ?? "").split(delimiter).map((d) => join(d, "git")).find((f) => existsSync(f)), GIT_PARTS = spawnSync(GIT, ["--exec-path"], { encoding: "utf8" }).stdout.trim();
+// The real git, found once with its own folder of helpers, whatever GIT_EXEC_PATH says here. Nothing below can find another command by its name.
+const partsOf = (file) => { const { GIT_EXEC_PATH: _, ...env } = process.env; return spawnSync(file, ["--exec-path"], { env, encoding: "utf8" }).stdout?.trim() ?? ""; };
+const [GIT, GIT_PARTS] = (process.env.PATH ?? "").split(delimiter).map((d) => join(d, "git")).filter((f) => existsSync(f)).map((f) => [f, partsOf(f)]).find(([, parts]) => parts && existsSync(join(parts, "git-receive-pack"))) ?? assert.fail("These tests need git.");
 
 /** Stands in for `git`: what uses the network goes to the folder that plays GitHub, or doesn't run. */
 function fakeGit({ far, url, real }) {
