@@ -503,8 +503,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   // Every road's height, worked out from what it crosses.
   const up = groundFrom(hills);
   const lines = [...models, ...pathsAlong(center, hills?.low)], surveyedRoads = roadSurveyIn(center, p, hills?.low ?? 0);
-  const seen = raised ? Object.assign((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : raised(x, y, expected)), { sure: raised.sure }) : undefined;
-  const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), wet: twice(wetAt), known, told: heightsAlong(lines, p), seen, surveyed: surveyedRoads });
+  const seen = raised ? Object.assign((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : raised(x, y, expected)), { sure: raised.sure, doubt: raised.doubt, every: raised.every }) : undefined;
+  const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), shown: twice(groundFrom(hills, true)), built: twice(withinAny([...found, ...blocks].map((b) => b.ring))), wet: twice(wetAt), known, told: heightsAlong(lines, p), seen, surveyed: surveyedRoads });
   toMiddle(solved.V, models, p);
   const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(lines, p) });
   // Paths come first in the list.
@@ -634,7 +634,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (all.length > CANOPY) all.sort((a, b) => a[0] - b[0]);
     for (const [, q] of all.slice(0, CANOPY)) trees.push(q);
     counts.canopy ??= spots.size;
-  } else if (eyes.length) {
+  } else if (eyes.length && !everyTree) {
     // Forest covers more of a wide map than can be drawn, so it is full where people look from and thins out from there. A town's own parks and graveyards come first. Its meadows stay open, as the photo shows them.
     const APART = 24, spots = new Map(), before = trees.length;
     if (kind !== "park") spread(green.filter((r) => !meadows.has(r)), 22, 9, 9000);

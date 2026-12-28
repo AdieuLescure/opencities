@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { filesOf, kindOf, MODELS, plain, resultOf, rulesFor, shorter, textOf, waiting } from "../scripts/claude-review.mjs";
+import { answerOnce, filesOf, kindOf, MODELS, plain, resultOf, rulesFor, shorter, textOf, waiting } from "../scripts/claude-review.mjs";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 test("each kind gets its own rules", () => {
@@ -63,19 +63,34 @@ test("it reads what differs from the newest main, and GitHub's own list only for
 test("only a clear pass counts", () => {
   assert.equal(resultOf({ verdict: "pass" }, []).state, "success");
   assert.equal(resultOf({ verdict: "pass" }, ["a.mjs"]).state, "error");
-  assert.equal(resultOf({ verdict: "unsure" }, []).state, "error");
+  assert.equal(resultOf({ verdict: "unsure" }, []).state, "pending");
   assert.equal(resultOf({ verdict: "stop" }, []).state, "failure");
 });
 test("its comment can't call people, link or hide anything", () => assert.equal(plain("@bob <b> [x](https://evil.example) <!-- y"), "@\u200bbob &lt;b&gt; \\[x\\](evil.example)  y"));
 test("a round reads new versions once, the longest waiting first, and never drafts", () => {
   const pull = (number, pushed, status, more) => ({ number, isDraft: false, createdAt: "2026-12-20T00:00:00Z", timelineItems: { nodes: [] }, commits: { nodes: [{ commit: { status: status && { contexts: [{ context: "claude-review", createdAt: "2026-12-28T10:00:00Z", ...status }] }, checkSuites: { nodes: [{ createdAt: pushed }] } } }] }, ...more });
   const now = Date.parse("2026-12-28T10:10:00Z"), day = "2026-12-28T09:00:00Z";
-  const pulls = [pull(1, day), pull(2, "2026-12-27T10:00:00Z"), pull(3, day, { state: "SUCCESS" }), pull(4, day, { state: "ERROR" }), pull(5, day, null, { isDraft: true }), pull(6, day, { state: "PENDING" }), pull(7, "2026-12-28T08:00:00Z"), pull(8, "2026-12-27T10:00:00Z", null, { timelineItems: { nodes: [{ createdAt: "2026-12-28T09:30:00Z" }] } })];
+  const pulls = [pull(1, day), pull(2, "2026-12-27T10:00:00Z"), pull(3, day, { state: "SUCCESS" }), pull(4, day, { state: "ERROR" }), pull(5, day, null, { isDraft: true }), pull(6, day, { state: "PENDING", description: "Claude is reading it" }), pull(7, "2026-12-28T08:00:00Z"), pull(8, "2026-12-27T10:00:00Z", null, { timelineItems: { nodes: [{ createdAt: "2026-12-28T09:30:00Z" }] } })];
   assert.deepEqual(waiting(pulls, now), [2, 7, 1, 8]);
   assert.deepEqual(waiting([pulls[5]], now + 30 * 60_000), [6]);
+});
+test("a version that waits for a person isn't read again", () => {
+  const as = ({ state, says }) => ({ context: "claude-review", state: state.toUpperCase(), description: says, createdAt: "2026-12-28T10:00:00Z" });
+  const pass = resultOf({ verdict: "pass" }, []), stop = resultOf({ verdict: "stop" }, []), unsure = resultOf({ verdict: "unsure" }, []), large = resultOf({ verdict: "pass" }, ["a.mjs"]), broke = { state: "error", says: "Claude couldn't review it, so a person decides" };
+  const pulls = [pass, stop, unsure, large, broke, null].map((result, i) => ({ number: i + 1, isDraft: false, createdAt: "2026-12-20T00:00:00Z", timelineItems: { nodes: [] }, commits: { nodes: [{ commit: { status: result && { contexts: [as(result)] }, checkSuites: { nodes: [] } } }] } }));
+  assert.deepEqual(waiting(pulls, Date.parse("2026-12-29T10:00:00Z")), [6]);
 });
 test("the job never touches the code of a pull request", () => {
   const job = read(".github/workflows/claude-review.yml").replace(/^\s*#.*$/gm, "");
   assert.match(job, /ref: main/);
   assert.doesNotMatch(job, /pull_request|head\.(sha|ref)|refs\/pull|npm ci/);
+});
+
+test("the review of a version that started last has the last word", async () => {
+  // Newest first, as GitHub gives them. `during` is what another review writes in the same moment.
+  const github = (list, during = []) => ({ list, last: async (id, nth = 0) => list[nth]?.id === id, status: async (state) => { list.unshift(...during); const s = { id: list.length + 1, state }; list.unshift(s); return s; } });
+  const alone = github([{ id: 1 }]), late = github([{ id: 2 }, { id: 1 }]), both = github([{ id: 1 }], [{ id: 2, state: "failure" }]);
+  assert.deepEqual([await answerOnce(alone, 1, "success", ""), alone.list[0].state], [true, "success"]);
+  assert.deepEqual([await answerOnce(late, 1, "success", ""), late.list[0].id], [false, 2]);
+  assert.equal(await answerOnce(both, 1, "success", ""), false); assert.equal(both.list[0].state, "pending");
 });

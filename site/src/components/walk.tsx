@@ -9,7 +9,7 @@ import { type Key, localeOf, unitsOf } from "@/lib/language";
 import { track } from "@/lib/analytics";
 import { type Close, goLive, type Invited, inviteLink, leaveRoom, LIVE, type Live, type Person, rememberLive, type Rides, roomNow, wantsLive } from "@/lib/live";
 import { EMOJI, OUTFITS, PEOPLE } from "opencities-live/rules";
-import { closes } from "@/lib/roaming";
+import { closes, picked } from "@/lib/roaming";
 import type { Step } from "./guide";
 import { Hours, useOpen } from "./hours";
 import { Back, useText } from "./text";
@@ -72,10 +72,10 @@ function findRegions(signal: AbortSignal, found: (areas: Region[]) => void) {
 
 /** The way in: the largest button on the page, with the people you can be standing on it. */
 export const WalkButton = ({ id, place, onClick }: { id: string; place: string; onClick: () => void }) => {
-  const { t, count } = useText(), people = useHere().places[id] ?? 0;
+  const { t, count } = useText(), people = useHere().places[id] ?? 0, words = t("walk.in", { place });
   return (
     <button onClick={onClick} className="group relative flex h-30 lg:h-[clamp(7.5rem,min(28cqi,18dvh),9rem)] items-center overflow-hidden rounded-lg bg-linear-to-b from-[#7fb2dc] to-[#f6dcc0] ps-5 text-start text-black hover:brightness-105 max-sm:h-27 max-sm:ps-4">
-      <span className="relative z-10 min-w-0 flex-1 text-[clamp(1.25rem,6.6cqi,1.7rem)] leading-[1.12] font-bold tracking-tight text-balance">{t("walk.in", { place })}{people > 0 && <span className="mt-1 block text-[0.72em] leading-tight font-semibold tracking-normal">{count("walk.with", people)}</span>}</span>
+      <span className={`relative z-10 min-w-0 flex-1 ${words.length > 30 ? "text-[clamp(1.05rem,5.2cqi,1.35rem)]" : "text-[clamp(1.25rem,6.6cqi,1.7rem)]"} leading-[1.12] font-bold tracking-tight text-balance`}>{words}{people > 0 && <span className="mt-1 block text-[0.72em] leading-tight font-semibold tracking-normal">{count("walk.with", people)}</span>}</span>
       <img src={`${FOLDER}/looks/crew-carpet-duck.webp`} alt="" className="h-full max-[22.5rem]:h-[78%] w-auto shrink-0 self-end transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none origin-bottom" />
     </button>
   );
@@ -365,16 +365,19 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
 
   /** Whatever someone picks, they are on it or flying with it right away. */
   const use = async (next: Way, paint = coat, /** They rode it already. */ still = false) => {
-    const before = [way, coat] as const, turn = ++latest.current;
+    const before = [way, coat] as const;
     setWay(next); setCoat(paint); setHelp(true); setCar(isRide(next) ? "loading" : "idle");
     if (next !== way && !still) track("way chosen", { way: next });
-    try { await me.current?.use(next, paint, CAR); if (turn === latest.current) setCar("idle"); } catch { if (turn === latest.current) { setWay(before[0]); setCoat(before[1]); setCar("failed"); } }
+    const now = await picked(latest, async () => me.current?.use(next, paint, CAR), () => { setWay(before[0]); setCoat(before[1]); });
+    if (now) setCar(now);
   };
 
   const ski = async () => {
-    const turn = ++latest.current;
+    const before = way;
     setWay("walk"); setHelp(true); setCar("loading");
-    try { await me.current?.ski(true); if (turn === latest.current) setCar("idle"); area.current?.focus({ preventScroll: true }); } catch { if (turn === latest.current) setCar("failed"); }
+    // Without the skis, they are still on their ride.
+    const now = await picked(latest, async () => { await me.current?.ski(true); area.current?.focus({ preventScroll: true }); }, () => setWay(before));
+    if (now) setCar(now);
   };
   // The skis come off with the snow.
   useEffect(() => { if (skiing && !canSki) void me.current?.ski(false); }, [skiing, canSki]);

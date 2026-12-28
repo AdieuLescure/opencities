@@ -8,7 +8,7 @@ import { T, useText } from "./text";
 import { type Key, localeOf, pathOf, unitsOf } from "@/lib/language";
 import { contributePrompt, usePrompt } from "@/lib/prompts";
 import WORDS from "@/i18n/en.json";
-import { Copy, Share } from "./copy";
+import { Copy, CopyLine, Share } from "./copy";
 import { Hours, useOpen } from "./hours";
 import { Exa, useFound } from "./more";
 import { KINDS } from "./walk";
@@ -30,7 +30,19 @@ const Prompt = ({ title, text, children }: { title: string; text: string; childr
 };
 /** Names no city unless someone searched for a missing one, so adding and improving both stay open. */
 export const ContributePanel = ({ subject, places, onPick }: { subject: string; places: Listed[]; /** Chooses a wanted city to build. */ onPick: (name: string) => void }) => { const text = useText(), claims = useClaims(places); return <Prompt title={subject ? text.t("build.title", { name: subject }) : text.t("contribute")} text={contributePrompt(text, { missing: subject })}><Challenge places={places} /><MostWanted most={10} onPick={onPick} className="rounded-lg border border-line p-1.5" /><Claims claims={claims} /></Prompt>; };
-export const UsePanel = ({ place }: { place: Listed }) => { const text = useText(); return <Prompt title={text.t("use")} text={usePrompt(text, place)} />; };
+export const UsePanel = ({ place }: { place: Listed }) => { const text = useText(); return <><Prompt title={text.t("use")} text={usePrompt(text, place)} /><Connect /></>; };
+/** One line for each app, so that people can add our MCP server to it. */
+const SERVER = `${SITE}/api/mcp`, Connect = () => {
+  const { t } = useText();
+  return (
+    <section className="grid gap-4 border-t border-line pt-5">
+      <div className="grid gap-2"><h2 className="text-3xl leading-none">{t("connect")}</h2><p className="text-lg">{t("connect.how")}</p></div>
+      <CopyLine name="Claude Code" text={`claude mcp add --transport http opencities ${SERVER}`} />
+      <CopyLine name="Codex" text={`codex mcp add opencities --url ${SERVER}`} />
+      <CopyLine name={t("connect.other")} text={SERVER}>{t("connect.where")}</CopyLine>
+    </section>
+  );
+};
 
 const ORDER = ["year", "height", "floors", "renovated", "material"], HIDDEN = ["architect", "style"], FACTS = new Set([...ORDER, "use", "address", "elevation"]), SOME = 5;
 const words = (s: string) => s.replaceAll("_", " ");
