@@ -118,68 +118,11 @@
     "rise": 0.3
   },
   "landmarks": [
-    {
-      "id": "w43456286",
-      "name": "Holy Trinity Cathedral",
-      "wikidata": "Q2599114",
-      "names": {
-        "zh": "圣三一大教堂",
-        "es": "Catedral de la Santísima Trinidad",
-        "fr": "Cathédrale de la Sainte-Trinité d'Addis-Abeba",
-        "ja": "至聖三者大聖堂",
-        "de": "Kathedrale der Heiligsten Dreifaltigkeit",
-        "pt": "Catedral de Santíssima Trindade",
-        "it": "Cattedrale della Santissima Trinità",
-        "ru": "Собор Святой Троицы",
-        "he": "קתדרלת השילוש הקדוש",
-        "ar": "كاتدرائية الثالوث القدوس",
-        "id": "Gereja Tritunggal Kudus",
-        "tr": "Kutsal Üçleme Katedrali",
-        "th": "อาสนวิหารตรีเอกภาพอันศักดิ์สิทธิ์"
-      },
-      "also": [
-        "w1202702324",
-        "w1202702325"
-      ]
-    },
-    {
-      "id": "r20780702",
-      "name": "Adwa Victory Memorial Museum"
-    },
-    {
-      "id": "w855656485",
-      "name": "Commercial Bank of Ethiopia",
-      "wikidata": "Q27857526",
-      "names": {
-        "zh": "埃塞俄比亚商业银行总部",
-        "es": "Sede del Banco Comercial de Etiopía",
-        "de": "Commercial Bank of Ethiopia Headquarters",
-        "it": "Torre della Banca Commerciale d'Etiopia",
-        "th": "สำนักงานใหญ่ธนาคารพาณิชย์แห่งเอธิโอเปีย"
-      }
-    },
-    {
-      "id": "w1409395227",
-      "name": "African Union Headquarters",
-      "also": [
-        "w148082748"
-      ],
-      "wikidata": "Q4655013",
-      "names": {
-        "zh": "非盟会议中心",
-        "es": "AU Conference Center and Office Complex",
-        "fr": "Centre de conférence de l'Union africaine",
-        "ja": "アフリカ連合会議センター",
-        "it": "Palazzo dell'Unione africana",
-        "ar": "مركز المؤتمرات الاتحاد الأفريقي"
-      }
-    },
-    {
-      "id": "w42981919",
-      "name": "Medhane Alem Cathedral",
-      "wikidata": "Q16934542",
-      "names": {}
-    }
+    {"id":"w43456286","name":"Holy Trinity Cathedral","wikidata":"Q2599114","names":{"zh":"圣三一大教堂","es":"Catedral de la Santísima Trinidad","fr":"Cathédrale de la Sainte-Trinité d'Addis-Abeba","ja":"至聖三者大聖堂","de":"Kathedrale der Heiligsten Dreifaltigkeit","pt":"Catedral de Santíssima Trindade","it":"Cattedrale della Santissima Trinità","ru":"Собор Святой Троицы","he":"קתדרלת השילוש הקדוש","ar":"كاتدرائية الثالوث القدوس","id":"Gereja Tritunggal Kudus","tr":"Kutsal Üçleme Katedrali","th":"อาสนวิหารตรีเอกภาพอันศักดิ์สิทธิ์"},"also":["w1202702324","w1202702325"]},
+    {"id":"r20780702","name":"Adwa Victory Memorial Museum"},
+    {"id":"w855656485","name":"Commercial Bank of Ethiopia","wikidata":"Q27857526","names":{"zh":"埃塞俄比亚商业银行总部","es":"Sede del Banco Comercial de Etiopía","de":"Commercial Bank of Ethiopia Headquarters","it":"Torre della Banca Commerciale d'Etiopia","th":"สำนักงานใหญ่ธนาคารพาณิชย์แห่งเอธิโอเปีย"}},
+    {"id":"w1409395227","name":"African Union Headquarters","also":["w148082748"],"wikidata":"Q4655013","names":{"zh":"非盟会议中心","es":"AU Conference Center and Office Complex","fr":"Centre de conférence de l'Union africaine","ja":"アフリカ連合会議センター","it":"Palazzo dell'Unione africana","ar":"مركز المؤتمرات الاتحاد الأفريقي"}},
+    {"id":"w42981919","name":"Medhane Alem Cathedral","wikidata":"Q16934542","names":{}}
   ],
   "sources": [
     {
