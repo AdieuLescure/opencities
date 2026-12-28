@@ -578,7 +578,7 @@
 "w776815181":{"name":"Valdi Lomits","use":"fast_food"},
 "w776815182":{"name":"Kaehni"},
 "w776847536":{"name":"Podium Gym"},
-"w776909190":{"name":"La Casa de Ana","use":"house"},
+"w776909190":{"use":"house"},
 "w777205748":{"name":"El Bergel","use":"house"},
 "w777358456":{"name":"Bodega Bueras","use":"house"},
 "w777388141":{"name":"Donde La Mary"},

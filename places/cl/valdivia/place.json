@@ -129,6 +129,7 @@
     ],
     "facing": 205
   },
+  "private": ["w776909190"],
   "landmarks": [
     {"id":"w173580991","name":"Submarino O'Brien","wikidata":"Q3008681","names":{"es":"Submarino O'Brien","fr":"O'Brien","fi":"O’Brien"}},
     {"id":"w310581430","name":"Valdivia Cathedral","wikidata":"Q16490513","names":{"zh":"玫瑰聖母教堂","es":"Catedral de Valdivia","id":"Katedral Valdivia"}},
