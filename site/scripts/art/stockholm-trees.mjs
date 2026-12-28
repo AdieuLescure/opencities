@@ -5,7 +5,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { freeCrowns, STOCKHOLM_CROWNS } from "../../../packages/opencities/src/builder/crowns.mjs";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
-import { boxOf, inside, insideOf, project } from "../../../packages/opencities/src/builder/geo.mjs";
+import { boxOf, inside, project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { CONE, SHAPES, shapeIn, tallOf, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 import { pairs, shore } from "./stockholm-shore.mjs";
 
