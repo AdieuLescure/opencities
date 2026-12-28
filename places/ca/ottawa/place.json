@@ -123,6 +123,7 @@
     "distance": 420,
     "rise": 0.32
   },
+  "private": ["w474425061", "w481439822", "w474425366", "w68586279", "w117890075", "w474425132", "w353283940", "w428089564", "w478830580"],
   "landmarks": [
     {"id":"w128127767","name":"Parliament Hill","also":["w68588665","w128127770","w68588556","r2187815"],"wikidata":"Q1589289","names":{"zh":"国会山","es":"Parliament Hill","fr":"Colline du Parlement","ja":"パーラメント・ヒル","de":"Parliament Hill","pt":"Parliament Hill","it":"Collina del Parlamento","ko":"팔러먼트 힐","ru":"Парламентский холм","he":"גבעת הפרלמנט","tr":"Parliament Hill"}},
     {"id":"w68588409","name":"Château Laurier","names":{"zh":"劳里埃城堡费尔蒙酒店","es":"Château Laurier","fr":"Château Laurier","ja":"シャトー・ローリエ","de":"Château Laurier","pt":"Château Laurier","it":"Château Laurier","hi":"शातो लोरिये","ru":"Шато-Лорье"}},
