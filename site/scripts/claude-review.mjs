@@ -62,7 +62,7 @@ export function textOf({ title, body, files }) {
     if (words === undefined || part.length > room) { unread.push(f.filename); continue; }
     text += part; room -= part.length;
   }
-  if (made.length) text += `\n\n=== Not shown, because a command made them or they aren't text\n${made.map((f) => f.filename).join("\n").slice(0, 20_000)}`;
+  if (made.length) text += `\n\n=== Not shown, because a command made them from open map data or they aren't text. signs.json holds street names, never businesses. Other steps test the map data and scan it for private data, so a file in this list is no reason to be unsure\n${made.map((f) => f.filename).join("\n").slice(0, 20_000)}`;
   if (unread.length) text += `\n\n=== Not shown, because they are too large\n${unread.join("\n").slice(0, 20_000)}`;
   return { text, unread };
 }
