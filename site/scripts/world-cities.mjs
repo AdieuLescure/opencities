@@ -68,6 +68,8 @@ mkdirSync(to, { recursive: true });
 for (const c of cities) for (const l of LANGUAGES) if (c.names[l] && c.names[l] !== c.name) c.names[l] = c.names[l].replace(/\s*[,،、，(（].*$|(?<=\S)- .*$|-भूटान$/u, "").trim() || undefined;
 // Somebody added a crude word to this name at Wikidata.
 const rude = cities.find((c) => c.id === "Q2584195"); if (rude) rude.names.es = "Villa Constitución";
+// In Spanish, Wikidata calls Caibarién by the name of the town beside it, Placetas.
+const beside = cities.find((c) => c.id === "Q289328"); if (beside) delete beside.names.es;
 // One city on each line: its number at Wikidata, name, region, country and where it is. The largest come first.
 const file = (name, lines) => writeFileSync(new URL(`${name}.json`, to), `[\n${lines.map((l) => JSON.stringify(l)).join(",\n")}\n]\n`);
 file("en", cities.map((c) => [c.id, c.name, c.region, c.country, ...c.at.map((x) => +x.toFixed(2))]));

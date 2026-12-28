@@ -87,7 +87,7 @@ async function create(query) {
   const { LOCAL, TREELINE } = await import("../src/builder/sections.mjs");
   const { addRecords, cityBridges, cityGround, cityTrees, groundCredit, groundStep, hasMountains, isFlat, keepsHills, levelsLakes, needsBare, needsCalm, raisesPeaks, wholeGround } = await import("../src/builder/records.mjs");
   const { isLevel, settles } = await import("../src/builder/records.mjs");
-  const place = await lookUp(query);
+  const place = await lookUp(query, Boolean(values.approved));
   if (!place) throw new Error(`Nothing called "${query}" was found. Try adding the state or country.`);
   if (values.name) place.name = values.name;
   const id = `${place.code}/${slug(place.name)}`, folder = join("places", id);
