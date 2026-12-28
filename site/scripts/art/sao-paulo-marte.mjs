@@ -105,7 +105,8 @@ if (process.argv.includes("--grade")) {
   }
   for (const [k, t] of weights) {
     const d = runway.along((k % across) * cell - half, Math.floor(k / across) * cell - half);
-    const target = 722.5 - 0.9 * Math.min(1, Math.max(0, (d - 300) / 1150));
+    // OurAirports: the field is at 2,371 ft, and the 30 end of the runway is 3 ft lower than the 12 end.
+    const target = 722.7 - 0.9 * Math.min(1, Math.max(0, (d - 300) / 1150));
     heights[k] += Math.round((10 * (target - low) - heights[k]) * t * t * (3 - 2 * t));
   }
   scene.hills.steps = heights.map((h, i) => h - (heights[i - 1] ?? 0));
