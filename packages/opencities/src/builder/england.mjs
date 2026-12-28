@@ -175,6 +175,30 @@ export async function englandRoofs(buildings, box, { center, drawn = [], say = (
   return fitRoofs(buildings, { ...(areas ? await fromStreet(tall, center, half, scan) : tall), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
 }
 
+/** How high raised roads and railways stand, for `bridges` in a city's file. The answer takes a spot and the height that was expected there, both heights in meters above the sea. It is null where the scan shows no bridge, such as one that is newer. */
+export async function englandDecks(box, say = () => {}) {
+  say("Reading the heights of raised roads from the Environment Agency's laser scan...");
+  const { center, half } = around(box), [ground, last] = await Promise.all([once("ground", center, half), once("last", center, half)]), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = decksIn(ground, last, { half, low: 0 });
+  // Many points lie right on the edge between two spots of the grid, so tiny errors are rounded off.
+  const even = (v) => Math.round(v * 1e5) / 1e5;
+  return (lat, lon, expected) => at(even((lon - center[1]) * kx), even((lat - center[0]) * METERS), expected);
+}
+
+/** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. It takes meters east and north, and its heights are above `low`. */
+export function decksIn(ground, last, { half, low }) {
+  const n = last.n;
+  return (east, north, expected) => {
+    const c = Math.floor(east + half), r = Math.floor(half - north), seen = [], under = ground.up[r * n + c];
+    if (!(c > 2 && r > 2 && c < n - 2 && r < n - 2) || under === EMPTY) return null;
+    // A line on the map can be a meter or two beside its bridge, so the higher half of what is around it counts.
+    for (let j = r - 2; j <= r + 2; j++) for (let i = c - 2; i <= c + 2; i++) if (last.up[j * n + i] !== EMPTY) seen.push(last.up[j * n + i]);
+    if (seen.length < 12) return null;
+    const up = seen.sort((a, b) => a - b)[Math.floor(seen.length * 0.6)], over = (up - under) / 10;
+    // Nothing stands there, or a tall building does.
+    return (over < 2 && expected - (under / 10 - low) > 4) || over > 30 ? null : up / 10 - low;
+  };
+}
+
 /** Trees at the tops of their crowns, for `trees.read` in a city's file. The laser goes through a crown and not through a roof, so a spot counts as leaves where its first echo is well above its last. `most` trees stay, fewer of them farther from the center. */
 export async function englandTrees(box, { most = 38000, scan } = {}) {
   const { center, half } = around(box), { up, n } = await above("first", center, half, scan), last = (await above("last", center, half, scan)).up, kx = METERS * Math.cos((center[0] * Math.PI) / 180), tops = [];
