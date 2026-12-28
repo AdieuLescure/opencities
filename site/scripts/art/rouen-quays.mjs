@@ -154,21 +154,22 @@ function moorings(east, north, draw, plain) {
 // From Pont Corneille to Pont Mathilde. The gangways stop at the inshore
 // vessel. Longitudinal offsets in each row follow the IGN aerial photograph.
 function paris(at) {
-  // East, north, angle from east, position of gangway, offsets from bank outwards.
+  // East, north, angle from east, gangway position and reach, then offsets
+  // from bank outwards. Each ramp meets the sloping bank at about 3.4 m.
   const rows = [
-    [244.5, -442, -17, -11, [3, -3]],
-    [289, -457, -17, -6, [1, -1]],
-    [342.5, -473, -17, 12, [-5, 5]],
-    [392, -489, -17, 9, [-3, 3]],
-    [460.5, -524, -33, 14, [0, 0, 0]],
-    [515, -560.5, -34, 8, [-1, 0, 2, 0]],
-    [565.5, -602, -43, 14, [0, 4]],
-    [607, -651.5, -54, -10, [-1, 2]],
-    [641, -701, -56, 4, [1, -1]],
+    [244.5, -442, -17, -11, 15, [3, -3]],
+    [289, -457, -17, -6, 16, [1, -1]],
+    [342.5, -473, -17, 12, 21, [-5, 5]],
+    [392, -489, -17, 9, 21, [-3, 3]],
+    [460.5, -524, -33, 14, 17, [0, 0, 0]],
+    [515, -560.5, -34, 8, 15, [-1, 0, 2, 0]],
+    [565.5, -602, -43, 14, 16, [0, 4]],
+    [607, -651.5, -54, -10, 18, [-1, 2]],
+    [641, -701, -56, 4, 21, [1, -1]],
   ];
-  rows.forEach(([east, north, angle, ramp, offsets], row) => {
+  rows.forEach(([east, north, angle, ramp, reach, offsets], row) => {
     at(east, north, angle, (g, { hull, cabin, railing, mast }, plain) => {
-      const bank = -offsets.length * 2.92, end = bank - 12;
+      const bank = -offsets.length * 2.92, end = bank - reach;
       g.bar(grey, [ramp, 1.53, bank + 0.7], [ramp, 1.96, end], 1.25, 0.2);
       if (!plain) for (const k of sides) railing(ramp + k * 0.57, bank + 0.7, ramp + k * 0.57, end, 1.63, 2.06);
       offsets.forEach((x, i) => {
