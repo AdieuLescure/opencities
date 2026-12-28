@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { kindOf, MODELS, plain, resultOf, rulesFor, textOf, waiting } from "../scripts/claude-review.mjs";
+import { kindOf, MODELS, plain, resultOf, rulesFor, shorter, textOf, waiting } from "../scripts/claude-review.mjs";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 test("each kind gets its own rules", () => {
@@ -17,6 +17,15 @@ test("files that Claude can't read are named, never left out quietly", () => {
   const { text, unread } = textOf({ title: "T", body: null, files: [{ filename: "places/a/b/scene.json", status: "added", changes: 9 }, { filename: "a.mjs", status: "added", changes: 9 }, { filename: "b.mjs", status: "added", changes: 1, patch: "+x" }, { filename: "c.mjs", status: "added", changes: 1, patch: "y".repeat(700_000) }] });
   assert.deepEqual(unread, ["a.mjs", "c.mjs"]);
   assert.match(text, /\+x[\s\S]*scene\.json[\s\S]*too large\na\.mjs\nc\.mjs/);
+});
+test("a large file is read whole when GitHub leaves out its changes, without its long lists of numbers", () => {
+  const section = (lon) => ({ outline: [[48.1, lon], [48.2, lon], [48.2, 11.9]], base: 0, top: 9, wall: "#cdc3b1" });
+  const file = JSON.stringify({ id: "w1", name: "Old inn", notes: "Call Eva", at: [48.1, 11.7], sections: [section(11.7), section(11.8), { ...section(11.7), top: 90 }] });
+  assert.deepEqual(JSON.parse(shorter(file)), { id: "w1", name: "Old inn", notes: "Call Eva", at: [48.1, 11.7], sections: [{ times: 2, each: { outline: "(6 numbers)", base: 0, top: 9, wall: "#cdc3b1" } }, { outline: "(6 numbers)", base: 0, top: 90, wall: "#cdc3b1" }] });
+  const large = (filename, whole) => ({ filename, status: "added", changes: 9, whole });
+  const { text, unread } = textOf({ title: "T", files: [large("places/a/b/buildings/w1.json", file), large("c.mjs", "run()"), large("places/a/b/buildings/w2.json", "{ broken"), large("d.mjs")] });
+  assert.match(text, /whole new file\)\nrun\(\)[\s\S]*Call Eva/);
+  assert.deepEqual(unread, ["d.mjs", "places/a/b/buildings/w2.json"]);
 });
 test("only a clear pass counts", () => {
   assert.equal(resultOf({ verdict: "pass" }, []).state, "success");
