@@ -81,11 +81,11 @@ async function create(query) {
   const { buildScene, collegesIn, halfOf, hidePrivate, includeCompleted, leaveOut, mostFor, parksIn, readMap } = await import("../src/builder/scene.mjs");
   const { beyondFor, endsAtBorder, hillsFor, photoKey, photosAt, photosFor, stepFor } = await import("../src/builder/ground.mjs");
   const { elevationOf } = await import("../src/builder/elevation.mjs");
-  const { tallSpots, wideWater } = await import("../src/builder/bare.mjs");
+  const { islandsOf, tallSpots, wideWater } = await import("../src/builder/bare.mjs");
   const { insideOf, project } = await import("../src/builder/geo.mjs");
   const { canopyFor } = await import("../src/builder/canopy.mjs");
   const { LOCAL, TREELINE } = await import("../src/builder/sections.mjs");
-  const { addRecords, cityBridges, cityGround, cityTrees, groundCredit, groundStep, hasMountains, isFlat, keepsHills, needsBare, needsCalm, raisesPeaks, wholeGround } = await import("../src/builder/records.mjs");
+  const { addRecords, cityBridges, cityGround, cityTrees, groundCredit, groundStep, hasMountains, isFlat, keepsHills, levelsLakes, needsBare, needsCalm, raisesPeaks, wholeGround } = await import("../src/builder/records.mjs");
   const { isLevel, settles } = await import("../src/builder/records.mjs");
   const place = await lookUp(query);
   if (!place) throw new Error(`Nothing called "${query}" was found. Try adding the state or country.`);
@@ -136,7 +136,7 @@ async function create(query) {
   if (forest) map.ground.push(...forest.ways);
   // Summits whose height the map knows, for ground heights that blur them.
   const raise = raisesPeaks(center), peaks = park || raise ? map.ground.filter((e) => e.type === "node" && e.tags?.natural === "peak" && Number(e.tags.ele) > 0).map((e) => ({ lat: e.lat, lon: e.lon, height: Number(e.tags.ele) })) : [];
-  const { hills: usual, relief, survey, flat } = await hillsFor(center, halfOf(reach), stepFor(halfOf(reach), groundStep(center) ?? (mountains ? 20 : 32)), { keep: keepsHills(center), forceFlat: isFlat(center), level: isLevel(center), survey: park && place.code === "us", say, known, peaks, raise, settle: settles(center), tall: needsBare(center) ? tallSpots([...map.buildings, ...map.parts], needsBare(center) === true ? undefined : needsBare(center)) : null, lakes: needsBare(center) || needsCalm(center) ? wideWater(map.ground, center) : [] });
+  const { hills: usual, relief, survey, flat } = await hillsFor(center, halfOf(reach), stepFor(halfOf(reach), groundStep(center) ?? (mountains ? 20 : 32)), { keep: keepsHills(center), forceFlat: isFlat(center), level: isLevel(center), survey: park && place.code === "us", say, known, peaks, raise, settle: settles(center), tall: needsBare(center) ? tallSpots([...map.buildings, ...map.parts], needsBare(center) === true ? undefined : needsBare(center)) : null, lakes: needsBare(center) || needsCalm(center) || levelsLakes(center) ? wideWater(map.ground, center) : [], islands: levelsLakes(center) ? islandsOf(map.ground) : null });
   const { finerIn } = await import("../src/builder/records.mjs"), { finerGround, waterIn } = await import("../src/builder/finer.mjs"), { heightsAlong } = await import("../src/builder/models.mjs"), finer = usual && finerIn(center);
   const hills = finer ? await finerGround(usual, center, finer.spots, finer.read, { water: waterIn(map.ground), basins: finer.basins, roads: heightsAlong(models, project(center)) }) : usual;
   // Mountains don't stop at the map's edge, so the country around a park, or a city like Rio de Janeiro, is drawn too.
