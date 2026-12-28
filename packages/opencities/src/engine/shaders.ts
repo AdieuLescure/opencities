@@ -128,6 +128,9 @@ export const buildingVertex = /* glsl */ `
   attribute vec4 aTurn; attribute vec2 aLow; // which way it faces, with what is known (0 to 3) and the facade in one number, then seed and height in meters
   #ifdef PAINT
   attribute vec4 aPaint; flat varying vec3 vPaint; // its real color, or below 0 when nobody recorded one, which the fourth number of aPaint says
+  #ifdef SURFACES
+  uniform bool uPainted;
+  #endif
   #endif
   varying vec2 vWall; flat varying vec4 vBuild; varying vec3 vNormal2; varying vec3 vPos; varying float vDist;
   void main() {
@@ -136,6 +139,9 @@ export const buildingVertex = /* glsl */ `
     vBuild = vec4(aLow.x, known, both - known * 8.0, aLow.y); vNormal2 = aTurn.xyz;
     #ifdef PAINT
     vPaint = aPaint.a > 0.5 ? aPaint.rgb : vec3(-1.0);
+    #ifdef SURFACES
+    if (!uPainted) vPaint = vec3(-1.0);
+    #endif
     #endif
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vDist = -mv.z;

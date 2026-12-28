@@ -353,13 +353,23 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
   const surfaces = buildingSurfaces();
   type Defines = { PAINT?: number; MODEL?: number; SURFACES?: number };
-  // Keep the same precompiled programs for decks and landmarks, but leave their textures off.
+  // Decks and landmarks share the building programs but not the surface texture.
   const plain = { uSurfaces: { value: null }, uSurfacesReady: { value: false } };
   // Buildings that stand and buildings that fade in share one program. three.js would make a second one for NormalBlending, and here NoBlending looks the same.
-  const paintOf = ({ SURFACES, ...defines }: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({ defines: { ...defines, ...(!defines.MODEL && { SURFACES: 1 }), ...extra.defines }, vertexShader: buildingVertex, fragmentShader: buildingFragment, uniforms: { ...lit, ...extra.uniforms, ...(SURFACES ? surfaces.uniforms : plain), uShow: show }, side: THREE.DoubleSide, transparent: show.value < 1, blending: show.value < 1 ? THREE.NormalBlending : THREE.NoBlending });
+  const paintOf = ({ PAINT, MODEL, SURFACES }: Defines, show = { value: 1 }) => {
+    const material = new THREE.ShaderMaterial({
+      defines: { PAINT: 1, ...(MODEL ? { MODEL: 1 } : { SURFACES: 1 }), ...extra.defines },
+      vertexShader: buildingVertex, fragmentShader: buildingFragment,
+      uniforms: { ...lit, ...extra.uniforms, ...(SURFACES ? surfaces.uniforms : plain), uPainted: { value: Boolean(PAINT) }, uShow: show },
+      side: THREE.DoubleSide, transparent: show.value < 1, blending: show.value < 1 ? THREE.NormalBlending : THREE.NoBlending,
+    });
+    // Plain blocks have no paint buffer. Zero alpha means no recorded color.
+    if (!PAINT) Object.assign(material.defaultAttributeValues, { aPaint: [0, 0, 0, 0] });
+    return material;
+  };
   const skins = new Map<string, THREE.ShaderMaterial>(), paintFor = (defines: Defines) => { const key = Object.keys(defines).join(), p = skins.get(key) ?? paintOf(defines); skins.set(key, p); return p; };
   // What buildings are drawn with, on a shape that shows nothing. The graphics chip can prepare it before the first building stands.
-  const nothing = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), kinds: Defines[] = [{}, { PAINT: 1 }, { PAINT: 1, MODEL: 1 }];
+  const nothing = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), kinds: Defines[] = [{}, { PAINT: 1, MODEL: 1 }];
   const early = new THREE.Group();
   for (const defines of kinds) early.add(new THREE.Mesh(nothing, paintFor(defines)));
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
