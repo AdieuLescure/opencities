@@ -32,4 +32,4 @@ npm run landmark -- places/ca/saint-john .cache/trinity-church.glb --building w1
 npm run landmark -- places/ca/saint-john .cache/reversing-falls-bridge.glb --building w910511869 --at "45.259518,-66.086714" --name "Reversing Falls Bridge" --by gdilla --source "https://www.openstreetmap.org/way/910511869" --license ODbL-1.0 --open
 ```
 
-Keep `road` in `models/reversing-falls-bridge.json`, and build the map again after drawing the bridge.
+Keep `road` in `models/reversing-falls-bridge.json`, and build the map again after drawing the bridge. Without that last step the bridge lies on the water, and the road stands on plain posts.
