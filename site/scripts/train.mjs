@@ -122,7 +122,8 @@ export function nextTrain(ready, history, now = Date.now()) {
   const seen = (p) => history.indexOf(last.get(keyOf(p))), when = (p) => (seen(p) < 0 ? Infinity : seen(p));
   const groups = [...new Set(fresh.map((p) => last.get(keyOf(p))).filter(Boolean))].map((t) => fresh.filter((p) => last.get(keyOf(p)) === t)), same = groups.find((g) => g.every((p) => passesOf([p], history) < 3));
   if (!turn) return { cars: (same ?? [...fresh].sort((a, b) => (when(a) === when(b) ? 0 : when(b) - when(a)))).slice(0, MOST), out };
-  const group = suspects.filter((p) => last.get(keyOf(p)) === last.get(keyOf(suspects[0])));
+  // The suspects that waited longest go first too.
+  const oldest = Math.max(...suspects.map(seen)), group = suspects.filter((p) => seen(p) === oldest);
   return { cars: group.slice(0, Math.ceil(group.length / 2)), out };
 }
 /** How many trains each of these passed in without landing, at least. */

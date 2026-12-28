@@ -116,6 +116,11 @@ test("new ones that fail never keep the suspects waiting", () => {
   assert.deepEqual(next([1, 2, 3, 4, 5, 6], was("failed", 3, 4), was("failed", 1, 2)), [1]);
   assert.deepEqual(next([1, 2, 5, 6], was("failed", 1), was("failed", 1, 2)), [5, 6]);
 });
+test("two that only fail together never keep another suspect waiting", () => {
+  const turns = [was("failed", 1, 2, 3)];
+  for (let i = 0; i < 30; i++) { const ns = next([1, 2, 3], ...turns); turns.unshift(was(ns.includes(1) && ns.includes(2) ? "failed" : "passed", ...ns)); }
+  assert.ok(turns.slice(0, 10).some((t) => t.cars.includes(keyOf(cars[2]))));
+});
 test("a train that passed goes again just as it was", () => {
   assert.deepEqual(next([1, 2, 3, 4], was("passed", 2, 3)), [2, 3]);
   // One that never gets to land doesn't keep the newcomers waiting forever.
