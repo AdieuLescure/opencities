@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { SceneData } from "./build.ts";
 import type { Scenery } from "./scenery.ts";
 import type { Model } from "./models.ts";
+import type { TilePalette } from "./house-roofs.ts";
 import type { Part } from "./parts.ts";
 import { pitched } from "./parts.ts";
 import { tileOf } from "./grid.ts";
@@ -28,9 +29,10 @@ export function numbersOf(count: number, gone: number[] = []) {
 }
 
 /** Divides a map into squares, so the ones in view can load first. They are tiles of the standard web map grid, so a spot has the same square on every map it is on. Busy areas get smaller squares. What is left over, such as streets and water, stays in `base`. */
-export function cut(data: SceneData, center: [lat: number, lon: number], tiles?: string[], known: (id: string | 0) => number = () => 0, stream = false): { base: SceneData; spots: Spot[]; rows: Map<string, Rows>; /** The detailed buildings, by map id. */ details: Map<string, Part[]> } {
+export function cut(data: SceneData, center: [lat: number, lon: number], tiles?: TilePalette, known: (id: string | 0) => number = () => 0, stream = false): { base: SceneData; spots: Spot[]; rows: Map<string, Rows>; /** The detailed buildings, by map id. */ details: Map<string, Part[]> } {
   const light = lighten(data.parts ?? []);
-  const { flat, tiled } = tiles ? pitched(data.buildings, tiles) : { flat: data.buildings, tiled: [] as Part[] }, numbers = numbersOf(flat.length, data.gone);
+  // Numbered before any get a pitched roof, because `gone` counts them all.
+  const all = numbersOf(data.buildings.length, data.gone), { flat, tiled, numbers } = tiles ? pitched(data.buildings, tiles, all) : { flat: data.buildings, tiled: [] as Part[], numbers: all };
   type Thing = { /** Its tile at the narrowest zoom. */ x: number; y: number; size: number; box: [number, number, number, number]; high: number; put: (rows: Rows, spot: Spot) => void };
   const things: Thing[] = [], finest = stream ? STREAM_NARROWEST : NARROWEST, wide = 111320 * 2 * Math.cos((center[0] * Math.PI) / 180);
   const add = (list: number[], step: number, high: number, size: number, put: Thing["put"]) => {
