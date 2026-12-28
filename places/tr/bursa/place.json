@@ -103,6 +103,7 @@
     {"id":"w397551853","name":"Muradiye Camii","names":{"es":"Mezquita de Muradiye","tr":"Bursa Muradiye Camii"}}
   ],
   "photos": null,
+  "private": ["w1551692391"],
   "counts": {
     "mapped": 15199,
     "drawn": 15199,
