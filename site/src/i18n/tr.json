@@ -468,6 +468,7 @@
   "people.share": "Sertifikayı paylaş",
   "people.share.place": "Sertifikayı paylaş: {place}",
   "people.all": "Tüm katkıda bulunanlar",
+  "people.soon": "Bu sertifika yakında hazır olacak. Birkaç dakika sonra tekrar deneyin.",
   "see3d": "3D olarak gör: {place}",
   "openmap": "Haritayı aç",
   "prompt.help": "Gerçek şehirlerin açık kaynaklı 3D haritası OpenCities'e katkıda bulunmama yardım et.",

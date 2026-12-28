@@ -468,6 +468,7 @@
   "people.share": "Share certificate",
   "people.share.place": "Share {place} certificate",
   "people.all": "All contributors",
+  "people.soon": "This certificate will be ready soon. Try again in a few minutes.",
   "see3d": "See {place} in 3D",
   "openmap": "Open the map",
   "prompt.help": "Help me contribute to OpenCities, an open-source 3D map of real cities.",
