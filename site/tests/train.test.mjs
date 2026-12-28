@@ -96,11 +96,11 @@ test("after a failure the others go first, then the suspects by halves until one
   assert.deepEqual(go("failed", bad), bad);
   assert.deepEqual(go("passed", all), [5]);
   assert.deepEqual(go("failed", bad), [1, 2]);
-  assert.deepEqual(go("passed", bad), [1]);
-  assert.deepEqual(go("failed", [2, 3, 4]), [2]);
-  assert.deepEqual(go("failed", [2, 3, 4]), [2]);
-  assert.deepEqual(go("passed", [2, 3, 4]), [3]);
-  assert.deepEqual(go("passed", [2, 4]), [4]);
+  assert.deepEqual(go("passed", bad), [3]);
+  assert.deepEqual(go("passed", [1, 2, 4]), [4]);
+  assert.deepEqual(go("passed", [1, 2]), [1]);
+  assert.deepEqual(go("failed", [2]), [2]);
+  assert.deepEqual(go("failed", [2]), [2]);
   const { cars: none, out } = nextTrain([cars[1]], h);
   assert.deepEqual([none, out.get(2)], [[], "its checks failed twice when it was alone"]);
   assert.deepEqual(next([2]), [2], "a new version starts again");
