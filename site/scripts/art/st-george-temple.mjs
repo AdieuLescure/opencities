@@ -1,5 +1,6 @@
 // The St. George Utah Temple: white plastered walls that step in at every ledge, weathered buttresses, two rows of round and arched windows, battlements all around, and a square tower at the east end with two octagons, a dark dome and a weather vane.
-// Its plan and the height of every ledge come from the public 2017 laser scan. Windows, doors, stairs, the railing, the dome of 2021 and the wing at the west end follow openly licensed photos on Wikimedia Commons.
+// Its plan and the height of every ledge come from the public 2017 laser scan. Windows, doors, stairs, the railing and the dome follow openly licensed photos on Wikimedia Commons. SOURCES.md in places/us/st-george names each photo and its author.
+// The annex of 2023 and the new wing at the west end are plain blocks. They follow the public domain aerial photos of 2021 and 2024 (USDA NAIP).
 //   node site/scripts/art/st-george-temple.mjs OUT.glb
 import { existsSync } from "node:fs";
 import { text } from "./temple-letters.mjs";
@@ -137,14 +138,12 @@ const body = [[W0, S], [T, S], [T + 1.8, S - 1.8], [E - 1.8, S - 1.8], [E, S], [
   for (const s of [-1, 1]) { const y = s < 0 ? S : N; k.flat(ROOF, s < 0 ? [[T, y + 0.5], [T + 1.8, y - 1.5], [E - 1.8, y - 1.5], [E - 0.4, y + 0.5]] : [[E - 0.4, y - 0.5], [E - 1.8, y + 1.5], [T + 1.8, y + 1.5], [T, y - 0.5]], 23.36); }
 }
 
-// ---- The wing at the west end ----
+// ---- The new wing at the west end ----
 
-{
-  const S2 = S + 1.35, N2 = N - 1.35, X = -30.6, C = 1.5, ring = [[X + C, S2], [W0, S2], [W0, N2], [X + C, N2], [X, N2 - C], [X, S2 + C]], L = W0 - X - C, H = N2 - S2 - 2 * C, bay = H / 5;
-  const side = (flip) => { const b = [3.2, 9], p = [0.42, 6.2]; return { bays: (flip ? b.map((v) => L - v).reverse() : b).map((v) => [v, "side"]), butts: flip ? p.map((v) => L - v).reverse() : p, piers: flip ? p.map((v) => L - v).reverse() : p, cellar: !flip }; };
-  mass(ring, [side(false), null, side(true), { piers: [] }, { bays: [0.5, 1.5, 2.5, 3.5, 4.5].map((i) => [i * bay, "side"]), butts: [0.42, bay, 2 * bay, 3 * bay, 4 * bay, H - 0.42], piers: [0.42, bay, 2 * bay, 3 * bay, 4 * bay, H - 0.42] }, { piers: [] }]);
-  k.flat(ROOF, k.inset(ring, 0.4), 23.6);
-}
+/** A plain block with a flat roof: [west, south, east, north] and its height. */
+const plain = ([x0, y0, x1, y1], high) => { const r = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; for (let i = 0; i < 4; i++) k.quad(WALL, [...r[i], LOW], [...r[(i + 1) % 4], LOW], [...r[(i + 1) % 4], high], [...r[i], high]); k.quad(ROOF, ...r.map((p) => [...p, high])); };
+// It is newer than the scan. The aerial photo of 2024 shows its length, and that its roof lies about a meter lower than the battlements.
+plain([-28.8, S + 1.35, W0 + 0.2, N - 1.35], 23.6);
 
 // ---- The tower ----
 
@@ -210,26 +209,8 @@ const sides = (a, low, high, f, m = WALL) => { const r = oct(a); for (let i = 0;
 
 // ---- The annex to the north, finished in 2023 ----
 
-{
-  // Its outline and steps follow the public aerial photo of 2021, and its heights the length of the shadows there.
-  /** A plain block with a base, a ledge under the roof and a low edge around it. `faces[i]` puts windows in: 0 south, 1 east, 2 north, 3 west. */
-  const hall = ([x0, y0, x1, y1], high, faces = {}, { roof = high - 0.55 } = {}) => {
-    const r = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; for (let i = 0; i < 4; i++) { if (faces[i] === null) continue; const w = k.wall(WALL, r[i], r[(i + 1) % 4], LOW, high); faces[i]?.(w); w.done(); }
-    k.molding(TRIM, r, [[0.14, LOW], [0.14, 1.2], [0, 1.38]]); k.molding(TRIM, r, [[0, high - 1.25], [0.08, high - 1.2], [0.08, high - 1.02], [0.34, high - 0.76], [0.42, high - 0.72], [0.42, high - 0.52], [0.02, high - 0.42]]); k.molding(TRIM, r, [[0, high - 0.14], [0.07, high - 0.12], [0.07, high], [-0.45, high]]);
-    const n = k.inset(r, 0.45); for (let i = 0; i < 4; i++) { const a = n[i], b = n[(i + 1) % 4]; k.quad(WALL, [...b, roof], [...a, roof], [...a, high], [...b, high]); } k.quad(ROOF, ...n.map((p) => [...p, roof]));
-  };
-  /** Arched windows with a flat pilaster on both sides of each. */
-  const row = (many, { z = 1.75, top = 4.75, wide = 1.3, from = 0, to = 0, post = 5.2 } = {}) => (w) => { const L = w.long - from - to, st = L / many; for (let i = 0; i < many; i++) arched(w, from + (i + 0.5) * st, z, top, wide, { rows: 5 }); for (let i = 0; i <= many; i++) { const u = min(max(from + i * st, 0.42), w.long - 0.42); w.block(WALL, u - 0.36, u + 0.36, LOW, post, 0.26); w.block(TRIM, u - 0.42, u + 0.42, post - 0.16, post + 0.02, 0.32); w.block(TRIM, u - 0.42, u + 0.42, LOW, 1.36, 0.36); } };
-  hall([-38, 20, -16.8, 66], 6.45, { 0: row(3, { to: 6.5 }), 1: null, 2: row(2, { to: 10.4 }), 3: (w) => { row(4, { from: 6.6, to: 18.6 })(w); row(3, { from: 31.6 })(w); } }); hall([-46.2, 48.2, -37.6, 59.4], 5.2, { 1: null, 3: (w) => w.window(w.long / 2, G - 0.2, 3.3, 3.6, { deep: 0.4, glass: "metal #8b9092", frame: FRAME, bars: 1, rows: 5, bar: 0.05 }) });
-  hall([-4.2, 24, 15.2, 66], 6.45, { 0: row(2, { from: 11 }), 1: row(9), 2: row(2, { from: 1 }), 3: null }); hall([-16.8, 12, 6.6, 24.2], 6.45, { 0: null, 1: row(1, { from: 1, to: 0 }), 2: null, 3: row(1, { from: 4.5 }) });
-  hall([-28.4, 65.4, -17, 69.4], 6.95, { 0: null, 1: null, 2: row(3) }); hall([-4.4, 65.4, 6.8, 69.4], 6.95, { 0: null, 2: row(3), 3: null });
-  // The long middle hall, with a row of small windows under its roof.
-  const over = (w) => { const many = 10, st = w.long / many; for (let i = 0; i < many; i++) w.window((i + 0.5) * st, 7, 7.55, 1.3, { arch: "round", rise: 0.4, deep: 0.25, glass: GLASS, frame: FRAME, bars: 4, bar: 0.04 }); }; hall([-17.2, 16.4, -3.8, 70], 9.3, { 0: null, 1: over, 3: over });
-  hall([-19.6, 69, -1.8, 73.2], 7.6, { 0: null, 2: row(3, { wide: 1.9, top: 5.3, z: 1.6, post: 6.1 }), 1: row(1), 3: row(1) });
-  // The low tower over the way in: three tall doors in arches, and the railing of the great tower again.
-  const E0 = [-14.7, 68, -6.7, 74.6]; hall(E0, 11.2, { 0: null, 2: (w) => { const c = w.long / 2; w.window(c, G, 5.2, 4.4, { arch: "round", deep: 1.1, steps: 2, glass: GLASS, frame: FRAME, jamb: WALL, bars: 4, rows: 3, bar: 0.07, hood: 0.14, hoodOf: TRIM, hoodWide: 0.32, parts: 20 }); for (const s of [-1, 1]) { const u = c + s * 0.72; w.block(TRIM, u - 0.68, u + 0.68, G, G + 2.7, -0.95, { back: -1.1 }); w.block("lamp #ffe2b0", u - 0.46, u + 0.46, G + 0.5, G + 2.4, -0.93, { back: -1 }); for (const v of [-0.23, 0.23]) k.bar(FRAME, w.p(u + v * 0.8, G + 0.5, -0.9), w.p(u + v * 0.8, G + 2.4, -0.9), 0.04); } for (const s of [-1, 1]) { w.block(WALL, c + s * 3.45 - 0.42, c + s * 3.45 + 0.42, LOW, 9.4, 0.32); w.block(TRIM, c + s * 3.45 - 0.5, c + s * 3.45 + 0.5, 9.2, 9.45, 0.4); } }, 1: (w) => arched(w, w.long / 2 + 1.6, 7.4, 9.5, 1), 3: (w) => arched(w, w.long / 2 - 1.6, 7.4, 9.5, 1) });
-  const rail = [[E0[0] + 0.3, E0[1] + 0.3], [E0[2] - 0.3, E0[1] + 0.3], [E0[2] - 0.3, E0[3] - 0.3], [E0[0] + 0.3, E0[3] - 0.3]]; for (let i = 0; i < 4; i++) { const w = k.wall(TRIM, rail[i], rail[(i + 1) % 4], 11, 12), L = w.long, many = 8, st = (L - 0.5) / many; solid(w, TRIM, 0, L, 11.18, 11.34, 0.1, -0.1); solid(w, TRIM, 0, L, 11.98, 12.14, 0.12, -0.12); solid(w, TRIM, -0.24, 0.24, 11.18, 12.24, 0.24, -0.24); solid(w, TRIM, -0.3, 0.3, 12.24, 12.38, 0.3, -0.3); for (let q = 0; q < many; q++) { const c = 0.25 + (q + 0.5) * st, r = 0.31; for (let v = 0; v < 12; v++) { const [e, f] = [v, v + 1].map((t) => (t / 12) * TAU); k.bar(TRIM, w.p(c + r * cos(e), 11.66 + r * sin(e), 0), w.p(c + r * cos(f), 11.66 + r * sin(f), 0), 0.09); } } }
-}
+// Plain walls and roofs, because the design is from after 1990. The outlines follow the public aerial photo of June 2024, and the heights the length of the shadows in those of 2021 and 2024.
+for (const [ring, high] of [[[-38, 20, -16.8, 66], 6.45], [[-46.2, 48.2, -37.6, 59.4], 5.2], [[-4.2, 24, 15.2, 66], 6.45], [[-16.8, 12, 6.6, 24.2], 6.4], [[-28.4, 65.4, -17, 69.4], 6.95], [[-4.4, 65.4, 6.8, 69.4], 6.95], [[-17.2, 16.4, -3.8, 70], 9.3], [[-19.6, 69, -1.8, 73.2], 7.6], [[-14.7, 68, -6.7, 74.6], 11.2]]) plain(ring, high);
 
 // ---- The two flights of stairs to the east doors ----
 
