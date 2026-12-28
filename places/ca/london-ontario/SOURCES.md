@@ -11,8 +11,8 @@ All were read on December 28, 2026.
 
 - **Centro South, 135.3 m:** [Skyscraper Center](https://www.skyscrapercenter.com/building/centro-south-tower/36724).
 - **131 King Street, 103.6 m:** [Skyscraper Center](https://www.skyscrapercenter.com/building/131-king-street/34440).
-- **Azure, 96.3 m:** the top floor, from drawings that [SkyscraperPage](https://skyscraperpage.com/b107133/london/azure-condominiums) quotes.
-- **SOHOSQ, 83.2 m:** elevation drawings that [SkyscraperPage](https://skyscraperpage.com/b113785/london/sohosq-1) quotes. The floors of both towers and of the lower part are from [RENX](https://renx.ca/medallion-nearing-completion-of-588-unit-london-apartment).
+- **Azure, 96.3 m:** the top floor, 316 ft, which [SkyscraperPage](https://skyscraperpage.com/b107133/london/azure-condominiums) credits to the rezoning application. The same page has a height for the roof that was measured in Google Earth. That one isn't used, so the tower is drawn a little too low.
+- **SOHOSQ, 83.2 m:** the roof, 273 ft, which [SkyscraperPage](https://skyscraperpage.com/b113785/london/sohosq-1) credits to the elevation drawings, not to Google Earth. The floors of both towers and of the lower part are from [RENX](https://renx.ca/medallion-nearing-completion-of-588-unit-london-apartment).
 - **One Richmond Row, Riverwalk and Clarence Square** are estimated from their floors, so no height is given for them. SkyscraperPage counts [32](https://skyscraperpage.com/b119340/london/one-richmond-row) and [24](https://skyscraperpage.com/b113782/london/riverwalk) floors for the first two. The map counts 26 for Clarence Square, and [SkyscraperPage](https://skyscraperpage.com/b107136/london/clarence-square-london) 25.
 
 ## Photos that were looked at

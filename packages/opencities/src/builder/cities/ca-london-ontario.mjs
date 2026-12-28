@@ -9,7 +9,7 @@ const BOX = [42.9, -81.38, 43.08, -81.12], MOVED = [-0.17, 0.67], scan = canada(
 const roll = (n) => { const x = Math.sin((n % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };
 
 /**
- * Towers finished after the scan, by map id, with their heights in meters: Centro South and 131 King Street from the Skyscraper Center, and Azure's top floor and SoHo Square from drawings that SkyscraperPage quotes.
+ * Towers finished after the scan, by map id, with their heights in meters: Centro South and 131 King Street from the Skyscraper Center, Azure's top floor from its rezoning application and SOHOSQ from its elevation drawings, both as SkyscraperPage credits them.
  * Heights that SkyscraperPage measured in Google Earth are left out on purpose. SOURCES.md has every page.
  */
 const NEWER = new Map([[140559754, 135.3], [1320094891, 103.6], [702443255, 96.3], [1559195498, 83.2]]);
