@@ -1,5 +1,5 @@
-// The riding hall of Dillenburg's state stud: a long hall with a cross wing that faces the riding ground with a stone center, a pediment with a clock, round windows over arched ones and a flag on its steep roof.
-// Its walls, roofs and heights are from Hesse's survey office (LoD2). The front's windows, door, pediment, clock, roof windows, chimneys and flag are drawn by eye from a photo on Wikimedia Commons, which SOURCES.md names. The sides that it doesn't show are estimated.
+// The riding hall of Dillenburg's state stud: a long hall with a cross wing that faces the riding ground with a stone center, a pediment with a clock, round windows over arched ones, under a steep roof.
+// Its walls, roofs and heights are from Hesse's survey office (LoD2). The front's windows, door, pediment, clock, roof windows and chimneys are drawn by eye from a photo on Wikimedia Commons, which SOURCES.md names. The sides that it doesn't show are estimated.
 // Run with: node site/scripts/art/dillenburg-riding-hall.mjs dillenburg-riding-hall.glb
 import { readFileSync, writeFileSync } from "node:fs";
 import { DARK, survey } from "./herborn-survey.mjs";
@@ -43,12 +43,9 @@ const isFront = (w) => w.every(([e]) => e > 18.5);
 for (const p of parts) t.walls({ walls: p.walls.filter((w) => !isFront(w)) }, [[-99, WALL]], [], 4, { every: 4.6, wide: 1.5, style: tall, levels: [[2.6, 6.4], [7, 8.6, { bars: [2, 2] }]] });
 for (const p of parts) t.roofs(p, ROOF);
 
-// Small roof windows toward the riding ground, two chimneys and the flag.
+// Small roof windows toward the riding ground, and two chimneys. The flag in the photo is left out, because the site shows no flags.
 const small = { wall: ROOF, roof: ROOF, frame: FRAME };
 for (const n of [-13.5, -9.8, -6.2, 6.2, 9.8, 13.5]) t.dormer([17.9 - n * 0.05, n], -3, 0.6, 11.7, 12.3, 1.3, small);
 for (const [e, n, y] of [[17.6, -0.3, 12.7], [16.5, -0.3, 14.3]]) t.dormer([e, n], -3, 0.6, y, y + 0.6, 1.3, small);
 for (const n of [-11.5, 11.5]) t.turned(STONE, [14, n], [[0.55, 13.5], [0.55, 16.3], [0.68, 16.3], [0.68, 16.55], [0.001, 16.55]], 4, 0.5);
-const POLE = [13.96, -0.28];
-t.turned("metal #c9ccd0", POLE, [[0.09, 17.6], [0.05, 23.8], [0.001, 23.82]], 8);
-["paint #1c1c1c", "paint #b3261e", "paint #d9a81e"].forEach((c, i) => { const y = 23.6 - i * 0.55; for (const s of [1, -1]) t.flat(c, (x, z) => [POLE[0], POLE[1] + s * x, z], s > 0 ? [[0.05, y - 0.55], [2.4, y - 0.55], [2.4, y], [0.05, y]] : [[-2.4, y - 0.55], [-0.05, y - 0.55], [-0.05, y], [-2.4, y]]); });
 writeFileSync(process.argv[2] ?? "dillenburg-riding-hall.glb", glb(t.s));

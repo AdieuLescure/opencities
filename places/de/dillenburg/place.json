@@ -148,15 +148,15 @@
     },
     {
       "name": "Useibert (photo)",
-      "license": "ODbL-1.0",
+      "license": "CC BY-SA 4.0",
       "url": "https://commons.wikimedia.org/wiki/File:Dillenburg_Forstdenkmal.JPG",
-      "used": "Shape of Forstdenkmal"
+      "used": "Photo that guided the shape of Forstdenkmal"
     },
     {
       "name": "Muck (photo)",
-      "license": "ODbL-1.0",
+      "license": "CC BY-SA 4.0",
       "url": "https://commons.wikimedia.org/wiki/File:Bismarcktempel_(Dillenburg)-01.jpg",
-      "used": "Shape of Bismarcktempel"
+      "used": "Photo that guided the shape of Bismarcktempel"
     }
   ],
   "view": {

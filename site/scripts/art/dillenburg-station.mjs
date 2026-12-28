@@ -2,7 +2,7 @@
 // Its walls, roofs and heights are from Hesse's survey office (LoD2). The windows, doors, gable, clock, awnings and chimneys are drawn by eye from a photo on Wikimedia Commons, which SOURCES.md names. The sides that it doesn't show are estimated.
 // Run with: node site/scripts/art/dillenburg-station.mjs dillenburg-station.glb
 import { readFileSync, writeFileSync } from "node:fs";
-import { DARK, survey } from "./herborn-survey.mjs";
+import { survey } from "./herborn-survey.mjs";
 import { glb } from "./tools.mjs";
 
 const { parts } = JSON.parse(readFileSync(new URL("dillenburg.json", import.meta.url), "utf8")).bahnhof, t = survey(Number(process.argv[3] ?? 0));
@@ -25,7 +25,7 @@ for (const p of parts) t.roofs(p, ROOF);
   t.clock(at, x, 13.5, 0.75, "paint #f4f2ec", "metal #2b2d30");
 }
 
-// The porch: three doors under red awnings, the DB sign and a stone eagle above them.
+// The porch: three doors under red awnings. The railway's logo and the eagle above them are left out.
 {
   const f = t.wall([-9.29, 5.14], [-7.3, -4.74]), L = f.long, at = (a, b, o = 0) => f.at(a, b, o + 0.6);
   const bays = [1.9, L / 2, L - 1.9];
@@ -34,10 +34,6 @@ for (const p of parts) t.roofs(p, ROOF);
   t.quad(ROOF, at(0, 6.8, 0), at(L, 6.8, 0), at(L, 6.8, -0.7), at(0, 6.8, -0.7));
   for (const c of bays) t.block(RED, at, c - 1.45, c + 1.45, 4.05, 4.95, 0, 0.55, true);
   for (let i = 0; i < 5; i++) t.block("stone #a9a39a", at, 0.6, L - 0.6, i * 0.2 - 0.2, i * 0.2, 0, 1.8 - i * 0.3);
-  t.block("paint #f4f2ec", at, L / 2 - 0.75, L / 2 + 0.75, 6.55, 7.65, 0, 0.14, true); t.block(RED, at, L / 2 - 0.62, L / 2 + 0.62, 6.67, 7.53, 0.14, 0.17);
-  t.block("paint #f4f2ec", at, L / 2 - 0.42, L / 2 - 0.1, 6.85, 7.35, 0.17, 0.19); t.block("paint #f4f2ec", at, L / 2 + 0.08, L / 2 + 0.4, 6.85, 7.35, 0.17, 0.19);
-  for (const k of [-1, 1]) t.beams(DARK, at, [[L / 2 + k * 0.15, 6.0, L / 2 + k * 1.6, 6.4], [L / 2 + k * 0.15, 5.8, L / 2 + k * 1.3, 6.1]], 0.16, 0.06);
-  t.block(DARK, at, L / 2 - 0.2, L / 2 + 0.2, 5.5, 6.3, 0, 0.18);
 }
 
 // Two chimneys on the north wing.
