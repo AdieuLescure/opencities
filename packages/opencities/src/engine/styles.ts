@@ -22,6 +22,8 @@ export const STYLES: Record<string, Look> = {
   london: { walls: ["#a58d62", "#8f5a46", "#cfcabd", "#b39a6c", "#e2dccd", "#9a958a"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#a09c93", road: "#5f6064", green: "#5f7d47", tiles: ["#565c62", "#666a6d", "#7a5546", "#4d5358"], glass: 0.6 },
   // Cream Bath stone, gray-brown Pennant sandstone, red brick, and the painted render of the terraces above the harbor, under slate and clay pantiles.
   bristol: { walls: ["#cfbf9c", "#978b7a", "#9a5f4c", "#ddd3bf", "#c9b48c", "#a4694f", "#d9b79c", "#b3a083", "#c6cbc6", "#dcc9a4"], roofs: ["#8d8e8d", "#a3a19b", "#6e7376"], ground: "#9f9c8e", road: "#5f6164", green: "#5b7b43", tiles: ["#5b6065", "#94573f", "#6b6a68", "#a4654b", "#7d5546"], wild: "#5c7447", rock: "#a3937f", glass: 0.4 },
+  // Red and brown brick terraces from the days of the coalfield, buff Coal Measures sandstone, a little pale render, and newer houses in brown brick, under slate and brown concrete tiles.
+  durham: { walls: ["#8c6a5a", "#9b7a68", "#7d5e50", "#ab9678", "#a18a6e", "#bfae8c", "#876b5d", "#d6cfc0", "#947564"], roofs: ["#8a8a88", "#9b9992", "#6f7071"], ground: "#a5a196", road: "#626365", green: "#5f8143", tiles: ["#5e6368", "#6a6d70", "#54585d", "#7c6256", "#6f5b51", "#8a5f4c"], wild: "#6f7d48", glass: 0.35, photo: 0.4, clear: 24_000 },
   // The industrial cities of northern England: dark red and orange brick, buff sandstone and cream terracotta, with some blue-gray glass, under Welsh slate and concrete tiles.
   northern: { walls: ["#8d4f3e", "#a05f49", "#7c493c", "#b9a183", "#b0705a", "#cabda6", "#94908a"], roofs: ["#84868a", "#96948f", "#6b7075"], ground: "#9c998f", road: "#5f6064", green: "#5c7c45", tiles: ["#53595f", "#60656a", "#4a5056", "#6f5148"], wild: "#697a50", glass: 0.6 },
   // Gray-brown Pennant sandstone with pale Bath stone around the windows, red and buff brick, cream and white render, and Portland stone, under Welsh slate and brown tiles.
@@ -40,6 +42,8 @@ export const STYLES: Record<string, Look> = {
   dublin: { walls: ["#8f5745", "#a06a52", "#b39b78", "#a9a69d", "#cfc8b8", "#7e5648", "#c4b69c"], roofs: ["#83868a", "#979692", "#6a6f75"], ground: "#9e9b93", road: "#606165", green: "#5b7d45", tiles: ["#575c63", "#646a70", "#4d535a", "#73675f"], glass: 0.45 },
   // Dark red brick in long terraces, with cream render, sandstone and Portland stone in the center, under slate.
   belfast: { walls: ["#8a4a3a", "#9c5743", "#a66a54", "#d9d1c3", "#7f4a3d", "#b8a68b", "#c6bfb0", "#94523f"], roofs: ["#7c7e81", "#94938f", "#63676c"], ground: "#9b988f", road: "#5f6063", green: "#5a7f42", tiles: ["#53585f", "#5f646a", "#494e54", "#6b6562"], wild: "#6d7448", rock: "#77736c", glass: 0.45, photo: 0.4, clear: 30_000 },
+  // Red and pale yellow brick, cream render and golden limestone, under slate and brown tiles, between water meadows. The old buildings get their stone from the builder.
+  oxford: { walls: ["#a06a56", "#cbb489", "#d8cdb6", "#ab7863", "#d0bb94", "#946553", "#e0d8c8", "#c2a27e"], roofs: ["#83868a", "#979489", "#6b7076"], ground: "#a29c8e", road: "#606165", green: "#5c7d43", tiles: ["#5b6167", "#666a6d", "#8a604f", "#765a4c"], wild: "#6f8150", glass: 0.4 },
   // Red and brown brick under dark Staffordshire tiles.
   potteries: { walls: ["#8b5642", "#9c6149", "#7a4c3d", "#b7a48b", "#a56e55", "#c9bfae"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#9f9b92", road: "#5f6064", green: "#5f7d47", tiles: ["#565b60", "#5d5855", "#6f5548", "#4d5257"], glass: 0.4 },
   // Pale tile, mortar and concrete, with gray roof decks, and dark or blue-gray tiles on small houses.
@@ -52,6 +56,8 @@ export const STYLES: Record<string, Look> = {
   brittany: { walls: ["#ece7dc", "#e4dccb", "#efece4", "#d8cfbd", "#b3aa99", "#e8e0d0"], roofs: ["#8d9094", "#a5a6a5", "#73787e"], ground: "#8f9a70", road: "#636569", green: "#5f7d42", tiles: ["#565c64", "#4c525a", "#646a71", "#5c6068"], wild: "#5f7446", glass: 0.15 },
   // Blond limestone, bright where it was cleaned and gray-brown where it wasn't, with pale render, under low roofs of faded clay tile.
   bordeaux: { walls: ["#d9c8a4", "#cdb98f", "#e2d5b8", "#c4b08a", "#bcae93", "#ddd0b4", "#e4dccb"], roofs: ["#a8a49b", "#8f8e8a", "#bdb8ad"], ground: "#aca28f", road: "#676768", green: "#607b46", tiles: ["#b27d5f", "#a5694d", "#bd8d6e", "#97644c"], glass: 0.2, photo: 0.4 },
+  // Bordeaux's stone and clay tile. The hills blur the painted ground, so more of the photo shows.
+  montpellier: { walls: ["#d9c8a4", "#cdb98f", "#e2d5b8", "#c4b08a", "#bcae93", "#ddd0b4", "#e4dccb"], roofs: ["#b08a70", "#a88268", "#b8947c"], ground: "#aca28f", road: "#676768", green: "#607b46", tiles: ["#b27d5f", "#a5694d", "#bd8d6e", "#97644c"], glass: 0.2, photo: 0.75, close: 1000 },
   // Rose and orange brick, bare or under pale render, with some white stone, under low roofs of canal tile.
   toulouse: { walls: ["#c08468", "#b57a60", "#cd9a7c", "#d9bfa2", "#c79072", "#e0cfb8", "#b98a70"], roofs: ["#b06f51", "#a2634a", "#bb8163", "#a87a62"], ground: "#ab9f8d", road: "#676768", green: "#607b46", tiles: ["#b87a5a", "#aa6a4d", "#c18a69", "#9c634a"], glass: 0.2, photo: 0.4 },
   // White and pale plaster, beige tile and concrete, with clay roofs on old houses and dark green forest on the hills.
@@ -159,6 +165,8 @@ export const STYLES: Record<string, Look> = {
   baghdad: { walls: ["#d4c09e", "#c4ab85", "#dfd3be", "#b89b78", "#cbb694", "#e5ddd0"], roofs: ["#c8bfae", "#b3aa9a", "#d6cfc2"], ground: "#b5a68c", road: "#6b6865", green: "#5c7544", glass: 0.2 },
   // Warm Karbala buff brick, sandstone and cream plaster with flat desert roofs and date-palm oasis greens.
   karbala: { walls: ["#d7c4a3", "#c7af88", "#e2d6c1", "#bca07c", "#ceb997", "#e8e0d2"], roofs: ["#cbc2b1", "#b7ae9e", "#d8d1c4"], ground: "#b8a98e", road: "#6c6966", green: "#597542", glass: 0.15 },
+  // Red brick and tiles that look like it, cream and white plaster over timber frames, yellow brick and flint, under Kent's orange and brown clay tiles with some Welsh slate.
+  canterbury: { walls: ["#955f4a", "#e6dfce", "#8a5745", "#d8c9a6", "#a66d54", "#b39a70", "#ece8de", "#a39a88"], roofs: ["#8c8984", "#9c9790", "#6f7274"], ground: "#a09b90", road: "#606165", green: "#5f8046", tiles: ["#95583f", "#85523f", "#5d6368", "#9f644b", "#76564a", "#666a6d"], glass: 0.35 },
   // Gray and cream plaster, timber and metal siding, dark and blue tile roofs, and deep green forest on black and rust-colored cinders.
   fuji: { walls: ["#d5cdbf", "#b9b1a3", "#c8b194", "#e2dcd0", "#8f7a66", "#a9a59b"], roofs: ["#7c8084", "#9a9a95", "#5f666d"], ground: "#8b8878", road: "#6a6b6c", green: "#51683f", tiles: ["#4d535a", "#5a6673", "#6e6a66", "#7b5548", "#4a5c70"], wild: "#50633f", conifers: true, country: true, clear: 30_000, fades: true },
   // White and cream plaster, face brick and concrete, with gray iron and clay tile roofs, on dry summer ground under gray sandstone.
