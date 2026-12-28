@@ -28,7 +28,7 @@ export function StillOpen({ places, open, parts, part, onPart, chosen, onChoose 
     <div className="grid gap-4 pt-5">
       <div className="flex flex-wrap gap-2">
         <input type="search" value={asked} onChange={(e) => { setAsked(e.target.value); onChoose(null); }} placeholder={t("open.find")} aria-label={t("open.find")} autoComplete="off" className={`${FIELD} ph-no-capture flex-1 basis-52`} />
-        <button onClick={pick} className="flex min-h-12 items-center rounded-lg bg-[#f3c56b] px-4 text-base font-semibold text-black hover:brightness-105 max-sm:flex-1 max-sm:justify-center">{t("open.pick")}</button>
+        <button onClick={pick} className="flex min-h-12 items-center rounded-lg bg-[#f3c56b] px-4 text-base font-semibold whitespace-nowrap text-black hover:brightness-105 max-sm:grow max-sm:justify-center">{t("open.pick")}</button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {parts.map((p, k) => (
@@ -54,9 +54,9 @@ export function StillOpen({ places, open, parts, part, onPart, chosen, onChoose 
                   <p>{t("open.free", { name: c.name })}</p>
                   <a href={`${REPO}/issues/new?template=place.yml&title=${encodeURIComponent(full)}&name=${encodeURIComponent(full)}`} target="_blank" rel="noopener noreferrer" className={`${BUTTON} justify-self-start bg-page`}>{t("open.claim", { name: c.name })}</a>
                   <p className="text-muted">{t("open.claims")}</p>
+                  <h3 className="pt-1 text-lg font-semibold">{t("with.ai")}</h3>
+                  <Copy text={contributePrompt(text, { missing: full })} label={t("copy.prompt")} color="bg-[#0059d1] text-white hover:brightness-110" />
                 </>}
-                <h3 className="pt-1 text-lg font-semibold">{t("with.ai")}</h3>
-                <Copy text={contributePrompt(text, { missing: full })} label={t("copy.prompt")} color="bg-[#0059d1] text-white hover:brightness-110" />
               </div>}
             </li>
           );

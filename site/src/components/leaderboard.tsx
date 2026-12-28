@@ -103,7 +103,7 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
 
   const stage = (
     <>
-      <div ref={box} className="absolute inset-0 isolate overflow-hidden select-none" dir="ltr" />
+      <div ref={box} className="absolute inset-0 isolate overflow-hidden bg-[#03070c] select-none" dir="ltr" />
       <div className="pointer-events-none absolute inset-x-0 top-0 bg-gradient-to-b from-[#03070c]/85 to-transparent px-4 pt-3.5 pb-14 min-[900px]:px-7 min-[900px]:pt-7">
         <h2 key={`${tab} ${by}`} className="font-serif text-[clamp(1.6rem,3.3vw,2.9rem)] leading-[1.06] text-balance motion-safe:animate-[rise_.6s_cubic-bezier(.16,1,.3,1)]">{board ? t(`leaders.ask.${by}`) : choosing ? t("open.title") : t("with.title")}</h2>
         <p className="mt-1.5 max-w-[56ch] text-[15px] text-[#d3dbe2]">{board ? t(`leaders.about.${by}`) : choosing ? t("open.about", { count: number.format(free.length) }) : t("with.about")}</p>
