@@ -78,6 +78,8 @@ function browsers({ started = () => {}, slowly = 0, by = "a test" } = {}) {
       getByLabel: () => label, getByRole: () => status, evaluate: async (what) => (what.name === "drawsWith" ? by : wrong === "hangs" ? never : programs),
       screenshot: async ({ style }) => {
         shot++;
+        if (wrong.startsWith("crawls")) await pause(1500);
+        if (wrong === "crawls-empty") return black;
         // The bare map is looked at once four looks were alike. "first" draws its first real frame then, and "redrawn" a new one after it.
         if (style) { checks++; shot = 0; }
         if (wrong === "late" && checks) says = ["Some map details could not be loaded."];
@@ -144,6 +146,10 @@ test("only a view that still changes or loads speaks for a slow computer", async
   const took = (ids, by) => pictures("http://site", "us/portland", stopsOf(...ids), folder(t), { launch: browsers({ by }), opening: false, seconds: 4 });
   const soft = await took(["moving", "loading", "compiling", "blank", "hollow", "waits", "failed", "plain", "broken", "closed", "hangs"], SOFT);
   assert.deepEqual(soft.map((s) => s.slow), [true, true, true, ...Array(8).fill(false)]);
+  // One look takes so long that four don't fit, long after the last file came.
+  const crawl = await took(["crawls", "crawls-empty"], SOFT);
+  assert.deepEqual(crawl.map((s) => [s.problem, s.slow]), [["The view was drawn too slowly to check it in 4 seconds", true], ["The view was drawn too slowly to check it in 4 seconds", false]]);
+  assert.equal((await took(["crawls"], "ANGLE (Apple, ANGLE Metal Renderer: Apple M4)"))[0].slow, false);
   assert.equal(soft[5].problem, "The page says: Loading Portland...");
   assert.equal(soft[6].problem, "The map didn't open in 40 seconds. The page says: Portland could not be loaded.");
   const skipped = { name: "last", problem: "Skipped", skipped: true };

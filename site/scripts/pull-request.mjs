@@ -297,9 +297,9 @@ function follow(page) {
   // three.js only writes it down when a surface can't be drawn.
   page.on("console", (m) => { if (m.type() === "error" && /^THREE\./.test(m.text())) broke.push(m.text().split("\n")[0]); });
   return {
-    /** What the last looks showed: a map that stayed blank, or one that kept changing. */
-    blank: false, moved: false,
-    fresh() { open.clear(); bad.clear(); broke.length = 0; last = Date.now(); came = 0; this.blank = this.moved = false; },
+    /** What the last looks showed: a map that stayed blank, one that kept changing, or a drawn one with too few looks since its last file to check it. */
+    blank: false, moved: false, few: false,
+    fresh() { open.clear(); bad.clear(); broke.length = 0; last = Date.now(); came = 0; this.blank = this.moved = this.few = false; },
     /** Something is still on its way, or came less than a second ago and may not be drawn yet. */
     busy(programs) { if (programs) last = came = Date.now(); return open.size > 0 || Date.now() - last < 1000; },
     /** Files or drawing programs were still coming in until just now. */
@@ -334,8 +334,10 @@ async function keep(page, seen, to, seconds, end) {
       seen.moved = !isStill(recent, recent.length);
       // A map that changes isn't an empty one any more.
       if (seen.moved) seen.blank = false;
+      const loads = seen.busy(programs);
+      seen.few = loads || (looks.length < 4 && !isBlank(now));
       const because = (what) => { if (!seen.blank) why = what; };
-      if (seen.busy(programs)) { because(`The map was still loading after ${seconds} seconds${seen.waitsFor() ? `: ${seen.waitsFor()}` : ""}`); looks = []; }
+      if (loads) { because(`The map was still loading after ${seconds} seconds${seen.waitsFor() ? `: ${seen.waitsFor()}` : ""}`); looks = []; }
       else if (isStill(looks)) return whole;
       else if (looks.length > 3) because(`The view still changed after ${seconds} seconds`);
       else because(`The view was drawn too slowly to check it in ${seconds} seconds`);
@@ -412,7 +414,7 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
         // What broke on the page says more than how long it took.
         const problem = e.message.split("\n")[0], wrong = e.slow && seen?.wrong(), said = e.slow && !wrong && page && (await within(3000, says(page), "").catch(() => ""));
         // Only a view that still changed, or still loaded without a graphics card, speaks for a slow computer. An empty map or a message doesn't.
-        const slow = !!e.slow && !wrong && !said && !!seen && !seen.blank && (seen.moved || (isSoftware(by) && seen.arriving()));
+        const slow = !!e.slow && !wrong && !said && !!seen && !seen.blank && (seen.moved || (isSoftware(by) && (seen.few || seen.arriving())));
         made.push({ name: l.name, problem: wrong || (said ? `${problem}. The page says: ${said}` : problem), slow, by });
         // It may hang, so the next picture gets a new one. Closing it also ends whatever this one still waits for.
         await close();
