@@ -11,12 +11,12 @@ import { modelGeometry } from "../src/engine/models.ts";
 import { partGeometry } from "../src/engine/parts.ts";
 import { cut } from "../src/engine/squares.ts";
 import { withLook } from "../src/look.mjs";
-import { renderLook } from "../src/engine/styles.ts";
+import { lookOf } from "../src/engine/styles.ts";
 import { weightOfPlace } from "../src/weight.mjs";
 
 const folder = new URL("../../../places/us/philadelphia/", import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, folder), "utf8"));
-const originals = read("scene.json"), place = withLook(fileURLToPath(folder), read("place.json")), look = renderLook(place);
+const originals = read("scene.json"), place = withLook(fileURLToPath(folder), read("place.json")), look = lookOf(place);
 addSites(fileURLToPath(folder), place, originals, groundOf);
 const buildings = readdirSync(new URL("buildings/", folder)).filter((name) => name.endsWith(".json"))
   .map((name) => read(`buildings/${name}`));

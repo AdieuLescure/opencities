@@ -11,7 +11,7 @@ import { partGeometry, pitched } from "../src/engine/parts.ts";
 import { solidsOf } from "../src/engine/pick.ts";
 import { bringIn, cut, listed, numbersOf, turnOf } from "../src/engine/squares.ts";
 import { withLook } from "../src/look.mjs";
-import { renderLook, STYLES } from "../src/engine/styles.ts";
+import { lookOf, STYLES } from "../src/engine/styles.ts";
 import { weightOfPlace } from "../src/weight.mjs";
 
 THREE.ColorManagement.enabled = false;
@@ -29,7 +29,7 @@ const triangles = (list) => {
 };
 
 for (const id of ["us/hanover", "us/scottsdale"]) test(`squares of ${id} hold exactly what the whole map draws`, () => {
-  const data = bare(read(id)), look = renderLook(withLook(fileURLToPath(new URL(`../../../places/${id}`, import.meta.url)), JSON.parse(readFileSync(new URL(`../../../places/${id}/place.json`, import.meta.url), "utf8")))), ground = groundOf(data.hills), known = () => 0, raised = { ground, banks: data.banks ?? (data.posts && []), posts: data.posts };
+  const data = bare(read(id)), look = lookOf(withLook(fileURLToPath(new URL(`../../../places/${id}`, import.meta.url)), JSON.parse(readFileSync(new URL(`../../../places/${id}/place.json`, import.meta.url), "utf8")))), ground = groundOf(data.hills), known = () => 0, raised = { ground, banks: data.banks ?? (data.posts && []), posts: data.posts };
   const { flat, tiled, numbers } = pitched(data.buildings, look.tiles, numbersOf(data.buildings.length, data.gone)), { base, spots, rows } = cut(data, centerOf(id), look.tiles);
   const whole = [buildingGeometry({ ...data, buildings: flat }, ground, known, look, numbers), partGeometry([...(data.parts ?? []), ...tiled], known, ground, look), decksOf(data.decks ?? [], look.road, data.deckColors, raised)()];
   const roads = decksOf(base.decks ?? [], look.road, base.deckColors, raised), pieces = spots.flatMap((s) => {
@@ -44,7 +44,7 @@ for (const id of ["us/hanover", "us/scottsdale"]) test(`squares of ${id} hold ex
 });
 
 test("regional bays fit whole walls without changing contributed buildings or towers", () => {
-  const [london, paris, tokyo] = ["london", "paris", "tokyo"].map((style) => renderLook({ style }));
+  const [london, paris, tokyo] = ["london", "paris", "tokyo"].map((style) => lookOf({ style }));
   const ring = [0, 0, 120, 0, 120, 20, 0, 20], ground = () => 0;
   const block = (style, index, kind = 0, height = 24) => buildingGeometry({ buildings: [["w1", height, ...ring]], stadiums: [] }, ground, () => kind, style, [index]);
   const bays = (g) => g.attributes.aWall.getX(1) - g.attributes.aWall.getX(0);

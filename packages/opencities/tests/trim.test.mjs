@@ -7,10 +7,12 @@ import { CONTRIBUTED } from "../src/engine/data.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { trimOf } from "../src/engine/explore/trim.ts";
-import { renderLook, STYLES } from "../src/engine/styles.ts";
+import { STYLES } from "../src/engine/styles.ts";
+import { withLook } from "../src/look.mjs";
+import { fileURLToPath } from "node:url";
 
-const paris = renderLook({ style: "paris" }), bordeaux = renderLook({ style: "bordeaux" });
-const edinburgh = renderLook({ style: "edinburgh", look: STYLES.city });
+const { paris, bordeaux } = STYLES;
+const edinburgh = withLook(fileURLToPath(new URL("../../../places/gb/edinburgh/", import.meta.url)), {}).look;
 const ground = () => 0;
 const road = roadsOf([[6, -200, -16, 200, -16]]);
 function house(height = 16, ring = [0, 0, 24, 0, 24, 20, 0, 20]) {
