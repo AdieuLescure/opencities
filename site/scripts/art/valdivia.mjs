@@ -97,38 +97,14 @@ async function add(file, s, o, plain) {
   if (folder) await addLandmark(folder, `${out}/${file}.glb`, { by: "luisns", source: SOURCE, license: "MIT", ...(plain && { plain: `${out}/${file}-plain.glb` }), ...o }, console.log);
 }
 
-// Hotel Dreams: a slab whose river side leans back like two sails. White ribs run up it and stand free above the roof.
+// Hotel Dreams: a plain slab on purpose, because the building is recent. Its leaning walls and the open ribs above its roof are left out.
 {
-  const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", dark = "glass #3a4a4c", roof = 57, tip = 75.5, ribs = 5;
-  // How far a rib has moved in and back at a height, from its foot to its tip.
-  const lean = (u) => (u / tip) ** 2, front = (u) => 13 - 7 * lean(u), side = (k, f, u) => k * (1.7 + (f - 1.7) * (1 - 0.26 * lean(u)));
-  const levels = [0, 7, 13, 16.6, 20.2, 23.8, 27.4, 31, 34.6, 38.2, 41.8, 45.4, 49, roof];
-  const draw = (near) => {
-    // The far version stands a little inside the near one, so its shadow doesn't show on the walls.
-    const s = shape(), tuck = near ? 0 : 0.4, L = (u) => side(-1, 20, u) + tuck, R = (u) => side(1, 20, u) - tuck, f = (u) => front(u) - 1.5 - tuck, rows = near ? levels : [0, 13, 23.8, 34.6, 45.4, roof], back = -11 + tuck;
-    for (let i = 0; i + 1 < rows.length; i++) {
-      const [a, b] = [rows[i], rows[i + 1]];
-      s.quad(glass, p(L(a), f(a), a), p(R(a), f(a), a), p(R(b), f(b), b), p(L(b), f(b), b));
-      s.quad(white, p(L(a), back, a), p(L(a), f(a), a), p(L(b), f(b), b), p(L(b), back, b));
-      s.quad(white, p(R(a), f(a), a), p(R(a), back, a), p(R(b), back, b), p(R(b), f(b), b));
-      s.quad(white, p(R(a), back, a), p(L(a), back, a), p(L(b), back, b), p(R(b), back, b));
-      if (!near) continue;
-      // Windows on the side toward the city, in strips.
-      s.quad(dark, p(R(b) - 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, b - 0.5), p(R(b) - 1.5, back - 0.08, b - 0.5));
-    }
-    // Plain bands stand for the floors.
-    for (const u of [13, 20.2, 27.4, 34.6, 41.8, 49]) s.bar(white, p(L(u), front(u) - 0.9, u), p(R(u), front(u) - 0.9, u), 1.4, 0.6);
-    s.quad(white, p(L(roof), f(roof), roof), p(R(roof), f(roof), roof), p(R(roof), back, roof), p(L(roof), back, roof));
-    for (const k of [-1, 1]) {
-      for (let i = 0; i < ribs; i++) {
-        const at = mix(2, 20, i / (ribs - 1)), us = near ? [0, 10, 20, 30, 40, 50, roof, 63, 69, tip] : [0, 30, roof, tip];
-        for (let j = 0; j + 1 < us.length; j++) s.bar(white, p(side(k, at, us[j]), front(us[j]), us[j]), p(side(k, at, us[j + 1]), front(us[j + 1]), us[j + 1]), near ? 0.8 : 1.1, near && us[j] >= 69 ? 0.9 : 1.4);
-      }
-      for (const u of near ? [61, 65.5, 70] : [65.5]) s.bar(white, p(side(k, 2, u), front(u) - 0.3, u), p(side(k, 20, u), front(u) - 0.3, u), near ? 0.4 : 0.8);
-    }
-    return s;
-  };
-  await add("dreams", draw(true), { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A plain massing with its ribs and no sign, because the building is recent. Estimated from openly licensed photos. Its 75.5 m to the tips of the ribs is OpenStreetMap's height, and the roof at 57 m is their share in the photos. Google's Open Buildings 2.5D Temporal reads a roof of 48 m, so the real tips may be lower. The side toward the city isn't in the photos and is made up." }, draw(false));
+  const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", roof = 57, s = shape(), corner = [[11.5, -18], [11.5, 18], [-11, 18], [-11, -18]];
+  corner.forEach(([f, r], i) => { const [g, q] = corner[(i + 1) % 4]; s.quad(i ? white : glass, p(f, r, 0), p(g, q, 0), p(g, q, roof), p(f, r, roof)); });
+  s.quad(white, ...corner.map(([f, r]) => p(f, r, roof)));
+  // Plain bands stand for the floors.
+  for (let u = 13; u < roof; u += 7.2) s.bar(white, p(11.6, -18, u), p(11.6, 18, u), 0.4, 0.6);
+  await add("dreams", s, { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A plain slab on purpose, because the building is recent. Its leaning walls and the open ribs above its roof are left out. The roof at 57 m is estimated from openly licensed photos and OpenStreetMap's 75.5 m, which is the height of the ribs. Google's Open Buildings 2.5D Temporal reads a roof of 48 m." });
 }
 
 // The bridges. Each is a girder that is deep over its two river piers and thin in the middle of its spans, between two thick piers near the banks.
