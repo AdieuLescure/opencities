@@ -39,8 +39,8 @@ export async function refreshRoads(folder, say = () => {}, read) {
   // Read here, because the list of cities itself needs this file.
   const { cityBridges, drawsPaths, pathsAlong, raisesRails, roadSurveyIn } = await import("./records.mjs"), paths = drawsPaths(place.center);
   if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
-  // Heights from a scan are better than worked out ones.
-  const old = scene.decks ?? [], seen = /scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : await cityBridges(place.center, boxAround(p, scene.reach * 1.05), p, scene.hills?.low ?? 0, say);
+  // Heights from a scan are better than worked out ones, and those read again better than those that the map already has.
+  const old = scene.decks ?? [], seen = (await cityBridges(place.center, boxAround(p, scene.reach * 1.05), p, scene.hills?.low ?? 0, say)) ?? (/scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined);
   const surveyed = roadSurveyIn(place.center, p, scene.hills?.low ?? 0);
   const lines = [...models, ...pathsAlong(place.center, scene.hills?.low)], { roads, decks, banks, posts, deckPaths, oneWay, counts } = roadsOf(ways, scene, p, { known, seen, along: heightsAlong(lines, p), held: heldBy(lines, p), middle: (points) => toMiddle(points, models, p), surveyed }), thin = old.map((d, i) => [d, scene.deckColors?.[i] ?? ""]).filter(([d]) => d[0] < 2);
   if (paths) platforms(decks, deckPaths, models);
