@@ -16,7 +16,7 @@ const lineOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer"
 
 /** OpenStreetMap numbers its outlines in order. One past this number was drawn after the survey, so the building may be newer than the scan. */
 const DRAWN_SINCE = 1_430_000_000;
-/** Leaves out the buildings where the scan of 2025 saw bare ground: more than 400 that were torn down, such as an old mall and oil tanks. A corner of a tree over the plot doesn't save them. */
+/** Leaves out the buildings where the scan of 2025 saw bare ground: hundreds that were torn down, such as an old mall and oil tanks. A corner of a tree over the plot doesn't save them. */
 export function withoutGone(buildings, { up, n, half, center }, since = DRAWN_SINCE) {
   const { to } = project(center);
   let gone = 0;
