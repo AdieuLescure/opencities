@@ -81,20 +81,20 @@ async function take(browser, plan, to) {
   let camera = null;
   if (plan.kind === "place") camera = plan.camera;
   if (plan.kind === "building") {
-    if (plan.around?.length) {
-      // From the south-east, far enough to see the whole outline and a little of the street around it.
+    if (plan.around?.length && plan.frame !== "select") {
+      // From the south-east, near enough that the building fills the middle, and with its middle in the middle: the camera never goes lower than 25 m over the ground, so on a slope a camera aimed at the ground looks over the building.
       const lat = plan.around.reduce((s, p) => s + p[0], 0) / plan.around.length, lon = plan.around.reduce((s, p) => s + p[1], 0) / plan.around.length;
       const wide = Math.max(...plan.around.map((p) => Math.hypot((p[0] - lat) * 111320, (p[1] - lon) * 111320 * Math.cos((lat * Math.PI) / 180))));
-      camera = { at: [lat, lon], facing: 325, distance: Math.max(160, wide * 4.5, plan.top * 4), rise: 0.32 };
+      camera = { at: [lat, lon], facing: 325, distance: Math.max(110, wide * 3, plan.top * 3), rise: 0.45 };
     } else await page.evaluate((id) => window.city.select(id), plan.id);
   }
   if (camera) await page.evaluate((c) => window.city.setCamera(c), camera);
   if (plan.kind === "street") {
-    // Stands a few steps down the first street of the corner and looks back at its plates.
-    const [lat, lon, , way] = plan.corner, from = step([lat, lon], way, 16);
+    // Stands down the first street of the corner and looks back at its plates through the walker's own eyes, so the walker can't hide them.
+    const [lat, lon, , way] = plan.corner, from = step([lat, lon], way, 24);
     await page.evaluate(async ({ from, facing }) => {
       window.walker = await window.city.explore("/avatars", "a", from, facing);
-      window.walker?.setView?.("behind");
+      window.walker?.setView?.("first");
     }, { from, facing: (way + 180) % 360 });
     camera = { street: from, facing: (way + 180) % 360 };
   }
@@ -121,11 +121,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [{ chromium }, still] = await Promise.all([import("playwright-core"), import("./pull-request.mjs")]);
   ({ isStill, isBlank } = still);
   const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-  for (const n of numbers) {
-    const files = await filesOf(n), plan = await planFor(files), started = Date.now();
-    const said = plan.kind === "none" ? { ok: false, why: "no place to show" } : await take(browser, plan, join(out, `${n}.jpg`)).catch((e) => ({ ok: false, why: e.message.split("\n")[0] }));
+  // NUMBER:select frames a building as its page does, for comparison.
+  for (const arg of numbers) {
+    const [n, frame] = arg.split(":"), name = frame ? `${n}-${frame}` : n;
+    const files = await filesOf(n), plan = { ...(await planFor(files)), frame }, started = Date.now();
+    const said = plan.kind === "none" ? { ok: false, why: "no place to show" } : await take(browser, plan, join(out, `${name}.jpg`)).catch((e) => ({ ok: false, why: e.message.split("\n")[0] }));
     const result = { number: Number(n), site, plan: { ...plan, around: plan.around ? `${plan.around.length} corners` : undefined }, ...said, wall: Math.round((Date.now() - started) / 1000) };
-    writeFileSync(join(out, `${n}.json`), JSON.stringify(result, null, 2));
+    writeFileSync(join(out, `${name}.json`), JSON.stringify(result, null, 2));
     console.log(JSON.stringify(result));
   }
   await browser.close();

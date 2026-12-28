@@ -18,11 +18,23 @@ export const u = (n: number) => n * 2;
 export const file = (...path: string[]) => readFile(join(/*turbopackIgnore: true*/ process.cwd(), ...path));
 const url = (data: Buffer | string, type: string) => `data:image/${type};base64,${Buffer.from(data).toString("base64")}`;
 
-/** The place in 3D, on the right. */
-export async function picture({ picture: p }: Pick<Certificate, "picture">) {
-  if (!p) return null;
+/** A picture of what this pull request changed, taken after it merged: from file storage when POSTCARDS_URL is set, else from public/postcards. Null when nobody took one, as for old or code-only pull requests. */
+export async function postcard(path: string): Promise<Buffer | null> {
+  const number = path.split("/")[1];
+  if (!/^\d+$/.test(number ?? "")) return null;
+  const from = process.env.POSTCARDS_URL;
+  try {
+    if (!from) return await file("public/postcards", `${number}.jpg`);
+    const r = await fetch(`${from}/${number}.jpg`, { signal: AbortSignal.timeout(5000) });
+    return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
+  } catch { return null; }
+}
+
+/** What it made in 3D, on the right: its postcard, else the place's opening view. */
+export async function picture({ picture: p, shot }: Pick<Certificate, "picture"> & { shot?: Buffer | null }) {
+  if (!p && !shot) return null;
   const width = u(SIZE.width - START), height = u(SIZE.height), end = u(FULL - START), paper = [0xfa, 0xf7, 0xf0];
-  const pixels = await sharp(await file("public/places", p, "preview.jpg")).resize(u(SIZE.width), height, { kernel: "lanczos3" }).extract({ left: u(SKIP), top: 0, width, height }).removeAlpha().raw().toBuffer();
+  const pixels = await sharp((shot ?? await file("public/places", p!, "preview.jpg"))).resize(u(SIZE.width), height, { kernel: "lanczos3" }).extract({ left: u(SKIP), top: 0, width, height }).removeAlpha().raw().toBuffer();
   let grain = 7;
   for (let x = 0; x < end; x++) {
     const t = x / end, keep = t * t * t * (t * (t * 6 - 15) + 10);
@@ -50,7 +62,7 @@ const fonts = () => Promise.all([file("assets/GeistSerif-Regular.ttf"), ...["Reg
 
 /** The certificate as JPEG, which every site accepts and loads quickly. */
 export async function certificate(work: Certificate): Promise<Buffer> {
-  const [art, avatar, logo, type] = await Promise.all([picture(work), face(work.user), file("public/brand/logo-large.webp").then((b) => sharp(b).resize(860, 860).png().toBuffer()).then((b) => url(b, "png")), fonts()]);
+  const [art, avatar, logo, type] = await Promise.all([postcard(work.path).then((shot) => picture({ ...work, shot })), face(work.user), file("public/brand/logo-large.webp").then((b) => sharp(b).resize(860, 860).png().toBuffer()).then((b) => url(b, "png")), fonts()]);
   const size = sizeOf(work.user, work.title.slice(work.user.length + 1));
   const drawn = new ImageResponse(
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", width: "100%", height: "100%", padding: u(EDGE), color: INK, fontFamily: "Sans", fontSize: u(24) }}>
