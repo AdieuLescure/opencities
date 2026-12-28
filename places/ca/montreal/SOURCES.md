@@ -12,6 +12,7 @@ The City's 3D building models of 2016 were only used to check the heights. Nothi
 - **Biosphere:** 62 m, on [Wikipedia](https://en.wikipedia.org/wiki/Montreal_Biosphere). The survey sees the top 58.6 m above the average ground under it, and the ground there falls by 7 m.
 - **Montreal Tower:** 165 m, on [the Olympic Park's own page](https://parcolympique.qc.ca/en/our-facilities/olympic-park-tower/). The survey sees its top 164 m above the stadium's average ground.
 - **Olympic Stadium:** the park gives [61 m of free height](https://parcolympique.qc.ca/le-parc/donnees-et-statistiques/) under the middle of the roof. The model is 60 m tall there, as the survey has it.
+- **Le George** is finished: [its own site](https://legeorge.ca/) rents its apartments out.
 
 Read on December 28, 2026.
 
