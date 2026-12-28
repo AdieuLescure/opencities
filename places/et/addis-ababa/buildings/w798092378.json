@@ -5,10 +5,9 @@
  "shapeSources": [
   "https://www.openstreetmap.org/way/798092378",
   "https://sites.research.google/gr/open-buildings/temporal/",
-  "https://capitalethiopia.com/2023/06/02/zemen-banks-hq-inaugurated/",
-  "https://www.emporis.com/statistics/tallest-buildings/country/100011/ethiopia"
+  "https://capitalethiopia.com/2023/06/02/zemen-banks-hq-inaugurated/"
  ],
- "notes": "Drawn 112 m tall, the figure that Emporis marks as an estimate, so no height is given. The tower's place on its lot is from satellite heights.",
+ "notes": "Drawn 112 m tall, which is estimated from its 36 floors, so no height is given. The tower's place on its lot is from satellite heights.",
  "sections": [
   {
    "outline": [
