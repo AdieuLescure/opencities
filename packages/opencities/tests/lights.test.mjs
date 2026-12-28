@@ -6,6 +6,7 @@ import { solidsOf } from "../src/engine/pick.ts";
 import { checkLights } from "../src/check.mjs";
 import { FACES, facesShader } from "../src/engine/faces.ts";
 import { neon } from "../src/engine/neon.ts";
+import { player } from "../src/engine/player.ts";
 import { SHOWS, showsShader } from "../src/engine/shows.ts";
 
 const about = { center: [36.13, -115.163], reach: 5000 };
@@ -127,4 +128,16 @@ test("a map that stands still gets a new picture for every part of the lights", 
   assert.equal(seen(made), made.group.children.length, "everything at night");
   assert.ok(seen(made) > 5 && pictures < 500);
   made.dispose();
+});
+
+test("a screen that stands still is drawn again when its signs arrive late", async () => {
+  const renderer = { compileAsync: async () => {}, getRenderTarget: () => null, setRenderTarget() {}, render() {}, autoClear: true }, board = new THREE.Texture();
+  let asked = 0;
+  const films = player(board, { value: 0 }, () => { asked += 1; }), screen = films.add({ shows: [SHOWS[0]], wide: 10, high: 5, hold: 8 }, true);
+  const draw = async () => { asked = 0; screen.saw(); films.play(renderer); await new Promise((r) => setTimeout(r, 1)); return asked; };
+  await draw();
+  assert.equal(await draw(), 1, "its first picture"); assert.equal(await draw(), 0);
+  board.needsUpdate = true;
+  assert.equal(await draw(), 1, "the signs arrived"); assert.equal(await draw(), 0);
+  films.dispose();
 });

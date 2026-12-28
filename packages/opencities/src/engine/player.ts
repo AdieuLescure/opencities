@@ -7,7 +7,7 @@ type Program = { shows: ShowName[]; wide: number; high: number; hold: number; wo
 export function player(board: THREE.Texture, time: THREE.IUniform<number>, again: () => void = () => {}) {
   const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))), scene = new THREE.Scene(), eye = new THREE.Camera();
   quad.frustumCulled = false; scene.add(quad);
-  const films = new Map<ShowName, { material: THREE.ShaderMaterial; ready: boolean }>(), screens: { program: Program; target: THREE.WebGLRenderTarget; seen: boolean; shown?: ShowName }[] = [];
+  const films = new Map<ShowName, { material: THREE.ShaderMaterial; ready: boolean }>(), screens: { program: Program; target: THREE.WebGLRenderTarget; seen: boolean; shown?: ShowName; board?: number }[] = [];
   /** Gets a picture ready in the background. Until then its screen keeps what it had. */
   const film = (name: ShowName, renderer: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget) => {
     let f = films.get(name);
@@ -38,8 +38,8 @@ export function player(board: THREE.Texture, time: THREE.IUniform<number>, again
         const { shows, wide, high, hold, words } = s.program, turn = time.value / hold, k = Math.floor(turn) % shows.length, part = turn - Math.floor(turn), wipe = shows.length > 1 ? Math.max(0, (part - 0.93) / 0.07) : 0, now = film(shows[k], renderer, s.target), next = wipe > 0 || (part > 0.4 && !asked) ? film(shows[(k + 1) % shows.length], renderer, s.target) : null, w = s.target.width, h = s.target.height, edge = Math.round(w * wipe);
         if (next && !next.ready) asked = true;
         renderer.autoClear = false;
-        // Its screen was drawn before this picture was, so a new one shows only the next time.
-        if (now.ready && s.shown !== shows[k]) { s.shown = shows[k]; again(); }
+        // Its screen was drawn before this picture was, so a new one shows only the next time. The signs in it may also arrive later than the picture.
+        if (now.ready && (s.shown !== shows[k] || s.board !== board.version)) { s.shown = shows[k]; s.board = board.version; again(); }
         // The next show slides in along the street.
         for (const [f, from, to] of [[now, edge, w], [next, 0, edge]] as const) {
           if (!f?.ready || to <= from) continue;
