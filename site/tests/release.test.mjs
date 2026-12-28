@@ -93,9 +93,9 @@ test("release only ever goes forward on main", async () => {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("it moves at most once an hour, and waits when GitHub doesn't say when it last moved", () => {
-  const moves = [{ timestamp: "2026-12-28T09:13:05Z" }, { timestamp: "2026-12-28T09:08:36Z" }], at = (t) => Date.parse(`2026-12-28T${t}Z`);
-  assert.deepEqual([minutesLeft(moves, 60, at("09:13:05")), minutesLeft(moves, 60, at("10:12:30")), minutesLeft(moves, 60, at("10:13:05")), minutesLeft(moves, 0, at("09:13:05"))], [60, 1, 0, 0]);
-  assert.deepEqual([minutesLeft([], 60), minutesLeft([{}], 60)], [60, 60]);
-  assert.deepEqual([undefined, "", "soon", "-5", "1.5", "0", "30"].map(minutes), [60, 60, 60, 60, 60, 0, 30]);
+test("it can wait between two moves, also when GitHub doesn't say when it moved to where it is", () => {
+  const moves = [{ after: "b", timestamp: "2026-12-28T09:13:05Z" }, { after: "a", timestamp: "2026-12-28T09:08:36Z" }], at = (t) => Date.parse(`2026-12-28T${t}Z`);
+  assert.deepEqual([minutesLeft(moves, "b", 60, at("09:13:05")), minutesLeft(moves, "b", 60, at("10:12:30")), minutesLeft(moves, "b", 60, at("10:13:05")), minutesLeft(moves, "b", 0, at("09:13:05"))], [60, 1, 0, 0]);
+  assert.deepEqual([minutesLeft([], "b", 60), minutesLeft([{}], "b", 60), minutesLeft(moves, "c", 60, at("12:00:00"))], [60, 60, 60]);
+  assert.deepEqual([undefined, "", "soon", "-5", "1.5", "0", "30"].map(minutes), [0, 0, 60, 60, 60, 0, 30]);
 });

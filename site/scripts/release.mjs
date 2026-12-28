@@ -15,13 +15,13 @@ export function decide(runs, now = Date.now(), since) {
   const i = runs.findIndex((r) => r.passed), left = i < 0 ? runs : runs.slice(0, i), oldest = left.at(-1);
   return { to: runs[i] ?? null, blocked: left.findLast((r) => r.failed) ?? null, stuck: i < 0 && oldest && now - (since ?? oldest.at) > STUCK * 60_000 ? oldest : null };
 }
-/** The minutes until it may move again, from GitHub's list of when `release` moved. Where Vercel builds `release`, every move costs the owner money. When GitHub doesn't say when it last moved, it waits a whole round. */
-export function minutesLeft(moves, every, now = Date.now()) {
-  const last = Math.max(...moves.map((m) => Date.parse(m.timestamp)));
+/** The minutes until it may move again, from GitHub's list of when `release` moved. Where Vercel builds `release`, every move costs the owner money. When GitHub's list doesn't say yet when it moved to `tip`, where it is now, it waits a whole round. */
+export function minutesLeft(moves, tip, every, now = Date.now()) {
+  const last = Math.max(...moves.filter((m) => m.after === tip).map((m) => Date.parse(m.timestamp)));
   return Number.isFinite(last) ? Math.max(0, Math.ceil(every - (now - last) / 60_000)) : every;
 }
-/** How long it waits between two moves. Only a whole number counts, and anything else is an hour. */
-export const minutes = (said) => /^\d{1,4}$/.test(said ?? "") ? Number(said) : 60;
+/** How long it waits between two moves: not at all, unless a maintainer sets it. A setting that isn't a whole number counts as an hour. */
+export const minutes = (said) => !said ? 0 : /^\d{1,4}$/.test(said) ? Number(said) : 60;
 /** What the benchmark machine said about a version. It is only advice for now, so this never holds anything back, but it says when it would have. */
 export function timing(statuses) {
   const s = statuses.find((x) => x.context === TIMING);
@@ -98,7 +98,7 @@ async function main(go) {
   if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: Date.parse(await must("git", ["log", "-1", "--format=%cI", tip], { cwd })), url: null });
   const since = from && list.length && !list.some((r) => r.passed) ? behind(await api("activity?ref=refs/heads/main&per_page=100"), from) : undefined;
   const found = decide(list, Date.now(), since), { to, blocked } = found;
-  const every = minutes(process.env.RELEASE_MINUTES), left = to && from && every ? minutesLeft(await api("activity?ref=refs/heads/release&per_page=100"), every) : 0;
+  const every = minutes(process.env.RELEASE_MINUTES), left = to && from && every ? minutesLeft(await api("activity?ref=refs/heads/release&per_page=100"), from, every) : 0;
   if (left) say(`\`release\` stays at ${link(from)} for ${left} more minutes, because it moves only so often. ${link(to.sha)} is ready, and [its checks](${to.url}) passed.`);
   else if (to) {
     say(`${go ? "Moves" : "Would move"} \`release\` from ${from ? link(from) : "nothing"} to ${link(to.sha)}. [Its checks](${to.url}) passed.`);
