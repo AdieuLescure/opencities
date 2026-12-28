@@ -25,7 +25,7 @@ export async function mergeOf(head, main, cwd) {
   return (await list("--first-parent")).findLast((c) => after.has(c)) ?? null;
 }
 
-/** Whether a merge is on the live site: "live", "not yet" or "unknown". The site names the commit it was built from, often a later one than the merge, and git says whether that one contains it. "unknown" never counts as live. */
+/** Whether a merge is on the live site: "live", "not yet" or "unknown". The site names the commit it was built from, often a later one than the merge, and git says whether that one contains it. "unknown" means that the site didn't say, and it never counts as live. */
 export async function isLive(merge, cwd, { ask = fetch, git = run, site = "https://opencities.dev" } = {}) {
   let live;
   try {
@@ -35,9 +35,9 @@ export async function isLive(merge, cwd, { ask = fetch, git = run, site = "https
   if (!/^[0-9a-f]{40}$/.test(live ?? "")) return "unknown";
   const contains = async () => (await git("git", ["merge-base", "--is-ancestor", merge, live], { cwd, timeout: 10_000 })).code;
   let code = await contains();
-  // Git answers 0 for yes and 1 for no. Anything else usually means that the live commit isn't here yet.
-  if (code !== 0 && code !== 1) { await git("git", ["fetch", "-q", "origin", "main"], { cwd, timeout: 30_000 }); code = await contains(); }
-  return code === 0 ? "live" : code === 1 ? "not yet" : "unknown";
+  // Git answers 0 for yes and 1 for no. Anything else usually means that the live commit isn't here yet. One that git can't find even then doesn't count as having it.
+  if (code !== 0 && code !== 1) { await git("git", ["fetch", "-q", `https://github.com/${REPO}.git`, "main"], { cwd, timeout: 30_000 }); code = await contains(); }
+  return code === 0 ? "live" : "not yet";
 }
 
 // Checks and the deploy in one question. GitHub counts these apart from `gh api repos/...`, whose limit all sessions share.

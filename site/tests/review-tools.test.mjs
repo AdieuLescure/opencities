@@ -89,8 +89,8 @@ test("a merge is live only when the commit the site names contains it", async ()
   assert.equal(await of(site(sha), git(1)), "not yet");
   // A live commit that isn't here yet is fetched first.
   const late = git(128, 0); assert.equal(await of(site(sha), late), "live"); assert.deepEqual(late.calls, ["merge-base", "fetch", "merge-base"]);
-  assert.equal(await of(site(sha), git(128, 128)), "unknown");
-  assert.equal(await of(site(sha), git(null, null)), "unknown");
+  assert.equal(await of(site(sha), git(128, 128)), "not yet");
+  assert.equal(await of(site(sha), git(null, null)), "not yet");
   for (const ask of [site(null), site("--all"), site(sha, false), async () => { throw new Error("timed out"); }, async () => ({ ok: true, json: async () => JSON.parse("<html>") })]) { const none = git(); assert.equal(await of(ask, none), "unknown"); assert.deepEqual(none.calls, []); }
 });
 test("the site names the commit it was built from, or nothing", async () => {
