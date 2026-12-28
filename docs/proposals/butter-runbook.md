@@ -211,10 +211,15 @@ The publisher creates `RUN-ATTEMPT.webp` (opening views, at most 256 KiB) before
 main-only reporter resolves the revision through GitHub's API, downloads the pinned
 files without credentials, rechecks the open PR,
 workflow, commits, measurements and bounds, then updates one advisory comment. It never
-writes a commit status. Offline or stale means no new comment. A visit over twice its
-seven-visit median on any measure, or six one-second samples with `util1 >= 95` and
-`pstate <= 3` in one visit, invalidates the whole comparison. Missing GPU readings
-stop the measurement. See `journalctl -u oc-timing -u oc-publish`; after a bad build,
+writes a commit status. Offline or stale means no new comment.
+
+Butter rests ten seconds before each timing visit, including warm-ups. Each visit opens
+one place on one side in a fresh sandboxed browser. The two static servers keep their
+compressed files. Six one-second samples with `util1 >= 95` and `pstate <= 3` stop that
+visit. Close the browser, rest and repeat the same side in the same pair, at most twice.
+Persistent low state or missing readings stop the measurement without a report. Never
+retry for a slow time: a visit over twice its seven-visit median on any measure still
+invalidates the comparison. See `journalctl -u oc-timing -u oc-publish`; after a bad build,
 rerun **all** Frames jobs for a new attempt. After an uncertain PUT compare the remote and
 queued bytes before removing the matching local file. Stop with
 `sudo systemctl disable --now oc-timing.timer oc-publish.timer` and
