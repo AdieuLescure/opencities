@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { REPO } from "../scripts/pull-request.mjs";
 import { touch } from "../scripts/check-neighbors.mjs";
-import { after, alike, apartOf, changed, full, fullFor, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
+import { after, alike, apartOf, changed, follow, full, fullFor, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
 
 const pass = (sha, more) => ({ sha, passed: true, attempt: 1, at: 1, ...more }), fail = (sha, more) => ({ sha, failed: true, attempt: 2, again: ["tests: npm test"], at: 10, url: "u", ...more }), asked = (sha) => pass(sha, { asked: true, at: 20 });
 
@@ -142,6 +142,12 @@ test("those taken back are counted by who opened them and from which branch, nev
   // When the job asks whether to take one back, the same count holds.
   assert.match(why({ mine: [], taken: [{ number: 11, merged: hours(2) }, { number: 12, merged: hours(5) }] }), /within a day/);
   assert.match(why({ mine: [], taken: [{ number: 13, open: true }] }), /another/);
+});
+test("a landed take-back whose first line was edited away is told to a person, and nothing more goes back meanwhile", () => {
+  const mine = read([{ number: 11, state: "closed", created_at: "2026-12-28T01:00:00Z", pull_request: { merged_at: "2026-12-28T02:00:00Z" }, body: '<!-- take-back {"of":7} -->' }, { number: 12, state: "closed", created_at: "2026-12-28T01:00:00Z", pull_request: { merged_at: "2026-12-28T02:00:00Z" }, body: '<!-- take-back {"of":8 -->' }]);
+  const { tell, lost } = follow([{ number: 11, merged: hours(10) }, { number: 12, merged: hours(10) }, { number: 13, merged: hours(30) }, { number: 14, open: true }, { number: 15, merged: hours(200) }], mine, now);
+  assert.deepEqual([tell.map((t) => t.of), lost], [[7], [12, 13]]);
+  assert.match(why({ lost }), /#12 took something back, and its first line can't be read/);
 });
 test("its own pull requests are known by their first line, and the comment is kind", () => {
   const [t, ...rest] = read([{ number: 9, state: "closed", created_at: "2026-12-28T10:00:00Z", pull_request: { merged_at: "2026-12-28T11:00:00Z" }, body: '<!-- take-back {"of":7,"sha":"s","why":"tests: npm test","url":"https://x"} -->\nText' }, { number: 10, state: "open", created_at: "2026-12-28T10:00:00Z", pull_request: {}, body: "Other" }]);
