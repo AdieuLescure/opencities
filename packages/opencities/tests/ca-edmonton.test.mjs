@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { filesIn, meters, overruled, toCity } from "../src/builder/cities/ca-edmonton.mjs";
+import { filesIn, meters, onGround, overruled, toCity } from "../src/builder/cities/ca-edmonton.mjs";
 
 test("Edmonton's own grid is found from latitude and longitude", () => {
   // The corner of square 000_037, from the City's list of squares.
@@ -31,4 +31,11 @@ test("the scan overrules a planned tower's height, and leaves a true one alone",
   const plan = { id: 1, tags: { height: "142", "building:levels": "42" }, geometry: square }, part = { id: 2, tags: { height: "142", "building:part": "yes" }, geometry: square }, real = { id: 3, tags: { height: "16" }, geometry: square };
   assert.equal(overruled([plan, part, real], { up, n, half, center }).length, 2);
   assert.deepEqual([plan.tags, part.tags.height, real.tags.height], [{}, "15.0", "16"]);
+});
+
+test("a road that the map calls a bridge, but lies on solid ground, keeps the ground's height", () => {
+  const n = 20, ground = { n, up: new Int16Array(n * n).fill(6300) }, top = { n, up: new Int16Array(n * n).fill(6301) };
+  assert.equal(onGround(ground, top, 0, 0), 630);
+  top.up.fill(6360);
+  assert.equal(onGround(ground, top, 0, 0), null);
 });

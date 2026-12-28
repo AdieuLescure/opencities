@@ -105,9 +105,9 @@
     "floors": 8,
     "guessed": 637,
     "sections": 9097,
-    "bridges": 201,
-    "trees": 79668,
-    "mappedTrees": 79668,
+    "bridges": 184,
+    "trees": 79667,
+    "mappedTrees": 79667,
     "joined": 20097,
     "blocks": 14546
   },
@@ -124,69 +124,11 @@
     "rise": 0.2
   },
   "landmarks": [
-    {
-      "id": "w42782487",
-      "name": "Alberta Legislature",
-      "names": {
-        "zh": "亞伯達省議會大廈",
-        "es": "Edificio de la Legislatura de Alberta",
-        "fr": "Édifice de l'Assemblée législative de l'Alberta",
-        "ja": "アルバータ州議会議事堂",
-        "pl": "Alberta Legislature Building"
-      }
-    },
-    {
-      "id": "r17644228",
-      "name": "Muttart Conservatory",
-      "names": {
-        "zh": "穆塔德植物園",
-        "es": "Conservatorio Muttart",
-        "fr": "Muttart Conservatory",
-        "ja": "ムタート植物園",
-        "pt": "Muttart Conservatory",
-        "ko": "뮤타트 식물원"
-      }
-    },
-    {
-      "id": "w448626254",
-      "name": "Rogers Place",
-      "names": {
-        "zh": "羅傑斯廣場",
-        "es": "Rogers Place",
-        "fr": "Rogers Place",
-        "ja": "ロジャーズ・プレイス",
-        "de": "Rogers Place",
-        "pt": "Rogers Place",
-        "it": "Rogers Place",
-        "ko": "로저스 플레이스",
-        "pl": "Rogers Place",
-        "ru": "Роджерс Плэйс",
-        "fi": "Rogers Place",
-        "ar": "روجرز بليس",
-        "tr": "Rogers Place"
-      }
-    },
-    {
-      "id": "w198826612",
-      "name": "Hotel Macdonald",
-      "names": {
-        "zh": "麥當勞旅店",
-        "fr": "Hôtel Macdonald",
-        "ja": "ホテル・マクドナルド"
-      }
-    },
-    {
-      "id": "w221525672",
-      "name": "Art Gallery of Alberta",
-      "names": {
-        "zh": "亞伯達省立美術館",
-        "es": "Galería de Arte de Alberta",
-        "fr": "Galerie d'art de l'Alberta",
-        "ja": "アルバータ美術館",
-        "de": "Art Gallery of Alberta",
-        "ru": "Художественная галерея Альберты"
-      }
-    }
+    {"id":"w42782487","name":"Alberta Legislature","names":{"zh":"亞伯達省議會大廈","es":"Edificio de la Legislatura de Alberta","fr":"Édifice de l'Assemblée législative de l'Alberta","ja":"アルバータ州議会議事堂","pl":"Alberta Legislature Building"}},
+    {"id":"r17644228","name":"Muttart Conservatory","names":{"zh":"穆塔德植物園","es":"Conservatorio Muttart","fr":"Muttart Conservatory","ja":"ムタート植物園","pt":"Muttart Conservatory","ko":"뮤타트 식물원"}},
+    {"id":"w448626254","name":"Rogers Place","names":{"zh":"羅傑斯廣場","es":"Rogers Place","fr":"Rogers Place","ja":"ロジャーズ・プレイス","de":"Rogers Place","pt":"Rogers Place","it":"Rogers Place","ko":"로저스 플레이스","pl":"Rogers Place","ru":"Роджерс Плэйс","fi":"Rogers Place","ar":"روجرز بليس","tr":"Rogers Place"}},
+    {"id":"w198826612","name":"Hotel Macdonald","names":{"zh":"麥當勞旅店","fr":"Hôtel Macdonald","ja":"ホテル・マクドナルド"}},
+    {"id":"w221525672","name":"Art Gallery of Alberta","names":{"zh":"亞伯達省立美術館","es":"Galería de Arte de Alberta","fr":"Galerie d'art de l'Alberta","ja":"アルバータ美術館","de":"Art Gallery of Alberta","ru":"Художественная галерея Альберты"}}
   ],
   "sources": [
     {
@@ -240,17 +182,23 @@
       "used": "Shape of Art Gallery of Alberta"
     },
     {
+      "name": "gdilla",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/relation/17644228",
+      "used": "Shape of Muttart Conservatory"
+    },
+    {
+      "name": "gdilla",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/461598489",
+      "used": "Shape of High Level Bridge"
+    },
+    {
       "name": "City of Edmonton, Trees",
       "license": "Open Government Licence – City of Edmonton",
       "notice": "Contains information licensed under the Open Government Licence – City of Edmonton.",
       "url": "https://data.edmonton.ca/d/eecg-fc54",
       "used": "Species of the trees that the City looks after, matched to treetops"
-    },
-    {
-      "name": "gdilla",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/relation/17644228",
-      "used": "Shape of Muttart Conservatory"
     }
   ]
 }

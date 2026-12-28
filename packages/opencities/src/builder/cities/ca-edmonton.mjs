@@ -157,10 +157,21 @@ async function roofs(buildings, box, options) {
   return { ...fitted, sections: withoutTrees(fitted.sections, buildings, all) };
 }
 
-/** How high raised roads stand. */
+/** How high raised roads stand. The map calls a few roads bridges that lie on solid ground, such as Emily Murphy Park Road, and there the ground's own height counts. The bare ground has no bridges in it, so under a real one it lies lower than what the scan saw first. */
 async function bridges(box) {
-  const { center, half } = around(box), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = decksIn(await heights("ground", center, half), await heights("top", center, half), { half, low: 0 });
-  return (lat, lon, expected) => at((lon - center[1]) * kx, (lat - center[0]) * METERS, expected);
+  const { center, half } = around(box), kx = METERS * Math.cos((center[0] * Math.PI) / 180), ground = await heights("ground", center, half), top = await heights("top", center, half), at = decksIn(ground, top, { half, low: 0 });
+  return (lat, lon, expected) => {
+    const x = (lon - center[1]) * kx, y = (lat - center[0]) * METERS, seen = at(x, y, expected);
+    return seen ?? onGround(ground, top, x, y);
+  };
+}
+/** The ground's height where most of what is within 2 m of a spot lies on it, or null. */
+export function onGround(ground, top, x, y) {
+  const { n } = top, c = Math.floor(x + n / 2), r = Math.floor(n / 2 - y);
+  if (!(c > 2 && r > 2 && c < n - 3 && r < n - 3)) return null;
+  let flat = 0;
+  for (let j = r - 2; j <= r + 2; j++) for (let i = c - 2; i <= c + 2; i++) { const k = j * n + i; if (top.up[k] !== EMPTY && ground.up[k] !== EMPTY && top.up[k] - ground.up[k] < 5) flat++; }
+  return flat > 15 ? ground.up[r * n + c] / 10 : null;
 }
 
 const roll = (n) => { const x = Math.sin((n % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };

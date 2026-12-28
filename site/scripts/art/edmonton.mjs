@@ -1,11 +1,11 @@
-// The Alberta Legislature and the Hotel Macdonald in some detail, and the Muttart Conservatory, Rogers Place and the Art Gallery of Alberta as simple shapes on purpose, because their architects are living or died less than 70 years ago.
+// The Alberta Legislature, the Hotel Macdonald and the High Level Bridge in some detail, and the Muttart Conservatory, Rogers Place and the Art Gallery of Alberta as simple shapes on purpose, because their architects are living or died less than 70 years ago.
 // Every size was read from the City of Edmonton's laser scan of June 2025, 20 cm to a step. Windows, columns and colors are estimated from openly licensed photos.
 //   node site/scripts/art/edmonton.mjs FOLDER
 // Then put each on the map with npm run landmark. LESSONS.md in places/ca/edmonton has the commands.
 import { writeFileSync } from "node:fs";
 import { along, cross, glb, mix, plus, round, shape, sub, unit } from "./tools.mjs";
 
-const folder = process.argv[2] ?? ".", { PI, cos, sin, hypot, floor } = Math;
+const folder = process.argv[2] ?? ".", { PI, cos, sin, hypot, floor, max } = Math;
 // Plans are lists of [east, north] in meters, counterclockwise. `flat` lays one at a height.
 const flat = (plan, y) => plan.map(([e, n]) => [e, y, -n]), block = (s, m, plan, low, top) => s.skin(m, [flat(plan, low), flat(plan, top)]);
 const box = (x0, x1, n0, n1) => [[x0, n0], [x1, n0], [x1, n1], [x0, n1]];
@@ -183,4 +183,51 @@ const WEST = [
   for (const [x, n, d, top] of [[47.3, 25.5, 18.3, 20.7], [47.1, -44.7, 18.3, 20.8], [15, -9.4, 14.2, 16.8], [79.4, -9.7, 14.2, 16.5]]) { block(s, WALL, diamond(x, n, d), -2, 3.3); pyramid(x, n, d - 0.2, 3.3, top, d > 15 ? 10 : 8); }
   block(s, WALL, diamond(47.2, -9.6, 18.2), -2, 2.8); pyramid(47.2, -9.7, 4.2, 2.8, 6.9, 3);
   writeFileSync(`${folder}/muttart.glb`, glb(s));
+}
+
+// --- The High Level Bridge of 1913: rails above, cars below. It runs straight for 654 m, and `at` turns meters along it, across it and up into the map's directions. The middle is 53.529624, -113.51136, and heights are over the road there, 45.2 m above the map's zero.
+{
+  const s = shape(), STEEL = "metal #3b3a38", CONCRETE = "concrete #a9a399", TIES = "paint #6a5f52", LONG = 654, u = [-214 / 653.72, -617.7 / 653.72], w = [-u[1], u[0]];
+  // The road climbs a little toward the south. `soil` is the ground under the bridge.
+  const rise = (d) => along([[0, 0], [356, 0], [460, 0.7], [564, 1.6], [654, 2.3]], d), soil = (d) => along([[-8, 35], [18, 27], [44, 19.6], [70, 14.2], [96, 10], [122, 2.7], [335, 2.7], [356, 13.5], [434, 12.6], [486, 9.3], [512, 8.7], [538, 9.8], [564, 13.8], [590, 16.3], [616, 22.8], [642, 27.6], [668, 34]], d) - 45.2;
+  const at = (d, v, y) => { const m = d - LONG / 2; return [u[0] * m + w[0] * v, y, -(u[1] * m + w[1] * v)]; }, bar = (m, a, b, wide, high) => s.bar(m, at(...a), at(...b), wide, high), over = (d, v, y) => [d, v, y + rise(d)];
+  const stops = [0, 356, 460, 564, 654], runs = (f) => { for (let i = 1; i < stops.length; i++) f(stops[i - 1], stops[i]); };
+  runs((a, b) => {
+    const slab = (m, v0, v1, y0, y1) => s.skin(m, [y0, y1].map((y) => [at(...over(a, v0, y)), at(...over(b, v0, y)), at(...over(b, v1, y)), at(...over(a, v1, y))]), { base: true });
+    slab(CONCRETE, -7.6, 7.2, -0.9, -0.2);
+    slab(TIES, -1.7, 2.1, 5.2, 5.8);
+    for (const v of [-7.5, 7.1]) for (const y of [0.55, 1.15]) bar(STEEL, over(a, v, y), over(b, v, y), 0.09);
+    for (const v of [-5, 4.6]) { bar(STEEL, over(a, v, 4.2), over(b, v, 4.2), 0.9, 0.8); bar(STEEL, over(a, v, -1.3), over(b, v, -1.3), 0.7, 1); }
+    for (const v of [-0.9, 1.3]) bar(STEEL, over(a, v, 5.9), over(b, v, 5.9), 0.12, 0.2);
+  });
+  // Between the two decks.
+  for (let d = 3; d < LONG; d += 7.3) {
+    for (const v of [-5, 4.6]) { bar(STEEL, over(d, v, -1), over(d, v, 4), 0.42); bar(STEEL, over(d, v, 1.7), over(Math.min(d + 2.6, LONG), v, 4), 0.25); bar(STEEL, over(d, v, 1.7), over(max(d - 2.6, 0), v, 4), 0.25); }
+    bar(STEEL, over(d, -5, 4.7), over(d, 4.6, 4.7), 0.45, 0.8);
+    for (const v of [-7.5, 7.1]) bar(STEEL, over(d, v, -0.2), over(d, v, 1.2), 0.12);
+  }
+  for (let d = 12; d < LONG; d += 36) for (const v of [-2.4, 2.8]) bar(STEEL, over(d, v, 4.6), over(d, v, 11), 0.16);
+  // Three long trusses over the river, on four piers.
+  const PIERS = [81, 169, 257, 344], LOW = -10.4;
+  for (let i = 1; i < PIERS.length; i++) for (const v of [-5, 4.6]) {
+    const a = PIERS[i - 1], step = (PIERS[i] - a) / 10;
+    bar(STEEL, [a, v, LOW], [PIERS[i], v, LOW], 0.6, 0.8);
+    for (let k = 0; k <= 10; k++) { const d = a + k * step; bar(STEEL, [d, v, LOW], [d, v, -1], 0.4); if (k < 10) bar(STEEL, [d, v, k % 2 ? LOW : -1], [d + step, v, k % 2 ? -1 : LOW], 0.55); }
+  }
+  for (let d = PIERS[0]; d <= PIERS[3]; d += 8.77) bar(STEEL, [d, -5, LOW], [d, 4.6, LOW], 0.35);
+  for (const d of PIERS) { const ring = (l, v, y) => [at(d - l, -0.2 - v, y), at(d + l, -0.2 - v, y), at(d + l, -0.2 + v, y), at(d - l, -0.2 + v, y)]; s.skin(CONCRETE, [ring(3.4, 9, Math.min(soil(d), -35) - 3), ring(2.4, 7, LOW - 3.5), ring(3, 7.6, LOW - 1.8), ring(3, 7.6, LOW - 0.4)]); }
+  // Steel towers on both banks: pairs of legs that spread toward the ground, with crossed bars.
+  const bents = (from, to, count) => {
+    const list = Array.from({ length: count }, (_, k) => mix(from, to, k / (count - 1)));
+    list.forEach((d, k) => {
+      const low = soil(d) - 1, top = rise(d) - 3.6, high = top - low, foot = (v) => v + Math.sign(v) * high * 0.13;
+      for (const v of [-5, 4.6]) bar(STEEL, [d, v, top], [d, foot(v), low], 0.55);
+      const rows = max(Math.round(high / 9), 1), y = (r) => mix(top, low, r / rows), x = (v, r) => mix(v, foot(v), r / rows);
+      for (let r = 0; r < rows; r++) { bar(STEEL, [d, x(-5, r), y(r)], [d, x(4.6, r + 1), y(r + 1)], 0.22); bar(STEEL, [d, x(4.6, r), y(r)], [d, x(-5, r + 1), y(r + 1)], 0.22); bar(STEEL, [d, x(-5, r), y(r)], [d, x(4.6, r), y(r)], 0.3); }
+      if (k % 2 && k) { const p = list[k - 1], base = soil(p) - 1; for (const v of [-5, 4.6]) { bar(STEEL, [p, v, top], [d, foot(v), low], 0.22); bar(STEEL, [d, v, top], [p, foot(v), base], 0.22); } }
+    });
+    for (const v of [-5, 4.6]) for (let k = 1; k < list.length; k++) bar(STEEL, [list[k - 1], v, rise(list[k - 1]) - 2.6], [list[k], v, rise(list[k]) - 2.6], 0.5, 2);
+  };
+  bents(12, 78, 6); bents(347, 640, 20);
+  writeFileSync(`${folder}/high-level-bridge.glb`, glb(s));
 }
