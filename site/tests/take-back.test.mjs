@@ -5,6 +5,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { touch } from "../scripts/check-neighbors.mjs";
 import { after, alike, apartOf, changed, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
 
 const pass = (sha, more) => ({ sha, passed: true, attempt: 1, at: 1, ...more }), fail = (sha, more) => ({ sha, failed: true, attempt: 2, again: ["tests: npm test"], at: 10, url: "u", ...more }), asked = (sha) => pass(sha, { asked: true, at: 20 });
@@ -51,6 +52,9 @@ test("only the same failures in both logs blame a version", () => {
   const unreachable = log(tap(2, "reads the map", ["  error: 'connect ENETUNREACH 140.82.112.3:443'", "  code: 'ENETUNREACH'"]), done), fetched = log(tap(2, "reads the map", ["  error: 'fetch failed'", "  code: 'ERR_TEST_FAILURE'", "  name: 'TypeError'"]), done);
   const ended = log(tap(7, "site/tests/big.test.mjs", ["  exitCode: ~", "  signal: 'SIGKILL'", "  error: 'test failed'", "  code: 'ERR_TEST_FAILURE'"]), done);
   for (const l of [unreachable, fetched, ended, log("not ok 2 - adds up", done), log(tap(2, "adds up", ["  error: 'aborted'", "  code: 'ERR_TEST_FAILURE'", "  name: 'AbortError'"])), log(tap(2, "adds up", ["  failureType: 'hookFailure'", "  error: 'x'", "  code: 'ERR_TEST_FAILURE'"])), log(tap(2, "adds up", ["  exitCode: 1", "  error: 'test failed'", "  code: 'ERR_TEST_FAILURE'"])), log(adds, "##[error]Something else went wrong"), log(adds, "  failureType: 'testTimeoutFailure'"), log(adds, "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"), log(adds, "##[error]The runner has received a shutdown signal."), log(adds, "##[error]Process completed with exit code 137.")]) assert.deepEqual(marks(l), [], l);
+  // A test whose details were cut off before they end shows nothing, also when the runner's error stands inside them.
+  const cut = tap(2, "adds up").slice(0, -1), stop = "##[error]The operation was canceled.";
+  for (const l of [log(cut), log(cut, done), log(cut, stop), log(adds, cut.slice(0, 7), stop, "  ...")]) assert.deepEqual(marks(l), [], l);
   assert.deepEqual(alike([job(1)], [job(2)], { 1: unreachable, 2: unreachable }), []);
   assert.deepEqual(alike([job(1)], [job(2)], { 1: ended, 2: ended }), []);
   // A job that failed without a clear error, or ran out of time, makes the whole attempt say nothing.
@@ -157,6 +161,11 @@ test("git finds the way between two versions, and undoes a whole merge without t
     assert.equal(await landed(dir, t, pull({ merge_commit_sha: s }), "squashed"), s);
     assert.equal(await landed(dir, t, pull({ merge_commit_sha: e }), "squashed"), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("whether two maps overlap doesn't depend on which one is asked about first", () => {
+  const a = { center: [60, 0], reach: 3000 }, b = { center: [60.04, 0.10786], reach: 3000 };
+  assert.deepEqual([touch(a, b), touch(b, a)], [true, true]);
+  assert.deepEqual([touch(a, { ...b, center: [60.04, 0.2] }), touch({ ...b, center: [60.04, 0.2] }, a)], [false, false]);
 });
 test("the maps of places are apart only when npm run neighbors wouldn't compare them", async () => {
   const dir = mkdtempSync(join(tmpdir(), "take-back-"));

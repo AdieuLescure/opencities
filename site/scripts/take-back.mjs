@@ -28,18 +28,19 @@ const fault = (b) => {
 /** What a log names as broken, only from lines that show that the code failed: tests that failed an assertion or threw a plain error, the errors of `npm run check` and `npm run neighbors`, and those of the compiler. Nothing at all when anything else failed or the machine may have, so a person looks. */
 export function marks(log) {
   if (MACHINE.test(log)) return [];
-  const all = lines(log).map((l) => l.replace(/^\d{4}-\S+Z /, "")), out = [];
+  const all = lines(log).map((l) => l.replace(/^\d{4}-\S+Z /, "")), out = [], error = (l) => /^(?:::error::|##\[error\])(.*)$/.exec(l)?.[1];
+  // Every error line counts, also one inside what a test printed, because the runner can stop in the middle of it.
+  if (all.some((l) => { const e = error(l); return e !== undefined && !/^places\/[^/]+\/[^/]+: /.test(e) && !/^Process completed with exit code [12]\.?$/.test(e); })) return [];
   for (let i = 0; i < all.length; i++) {
-    const t = /^(\s*)not ok \d+ - (.+?)(?:\s+#.*)?$/.exec(all[i]), e = /^(?:::error::|##\[error\])(.*)$/.exec(all[i]);
+    const t = /^(\s*)not ok \d+ - (.+?)(?:\s+#.*)?$/.exec(all[i]), e = error(all[i]);
     if (t) {
-      const end = all.indexOf(`${t[1]}  ...`, i), seen = fault(all.slice(i + 1, end < 0 ? all.length : end).join("\n"));
+      // A test whose details never end was cut off, so it shows nothing.
+      const end = all.indexOf(`${t[1]}  ...`, i), seen = end < 0 ? null : fault(all.slice(i + 1, end).join("\n"));
       if (seen === null) return [];
       if (seen) out.push(t[2].trim());
-      i = end < 0 ? all.length : end;
-    } else if (e) {
-      if (/^places\/[^/]+\/[^/]+: /.test(e[1])) out.push(e[1].trim());
-      else if (!/^Process completed with exit code [12]\.?$/.test(e[1])) return [];
-    } else {
+      i = end;
+    } else if (e?.startsWith("places/")) out.push(e.trim());
+    else {
       const m = /^\s*✗ (.+)$/.exec(all[i]) ?? /^(.*(?:error TS\d+|Type error):.+)$/.exec(all[i]);
       if (m) out.push(m[1].trim());
     }
@@ -142,6 +143,24 @@ export async function undo(cwd, { sha, before, number }, tip) {
   return git(cwd, "-c", `user.name=${ME}`, "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", tree, "-p", tip, "-m", `Take back #${number}`, "-m", `This reverts commit ${sha}, reversing\nchanges made to ${before}.`);
 }
 
+/** Why pull request `pr` may not land while the checks of main fail, or null when it takes back exactly the merge that this script blamed for the failure that main has now. `runs` are the checks of pushes to main as GitHub lists them, and must reach back to the last one that passed. An app has to have opened it, with its note, and it has to be one commit that undoes that merge and nothing else. */
+export async function mends(cwd, pr, runs) {
+  const note = noteOf(pr.body), hex = (s) => /^[0-9a-f]{40}$/.test(s ?? "");
+  if (pr.author?.__typename !== "Bot" || !note || note.head !== pr.headRefOid || pr.headRefName !== `take-back/${note.of}` || ![note.sha, note.first, note.head].every(hex) || !Number.isInteger(note.run)) return "it isn't a pull request as this job makes them";
+  const push = runs.filter((r) => r.head_branch === "main" && r.event === "push").sort((a, b) => b.run_number - a.run_number), green = push.find((r) => r.conclusion === "success");
+  if (!green) return "GitHub doesn't list the last version of main that passed";
+  const red = push.filter((r) => r.run_number > green.run_number && r.conclusion === "failure").at(-1);
+  if (push.find((r) => /^(success|failure)$/.test(r.conclusion)) === green || red?.id !== note.run || red.head_sha !== note.first) return "it was made for another failure than the one that main has now";
+  try {
+    await git(cwd, "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main", `+refs/heads/${pr.headRefName}:refs/take-back/head`);
+    const is = async (a, b) => (await run("git", ["merge-base", "--is-ancestor", a, b], { cwd })).ok, head = await git(cwd, "rev-parse", "refs/take-back/head"), up = await parentsOf(cwd, head), before = (await parentsOf(cwd, note.sha))[0];
+    if (head !== pr.headRefOid || up.length !== 1) return "it changed after the job made it";
+    if (!(await is(note.sha, note.first)) || await is(note.sha, green.head_sha) || !(await is(note.first, "refs/remotes/origin/main"))) return "the merge that it takes back isn't between the last version that passed and the first that failed";
+    const again = before && await undo(cwd, { sha: note.sha, before, number: note.of }, up[0]);
+    return again && await git(cwd, "rev-parse", `${again}^{tree}`) === await git(cwd, "rev-parse", `${head}^{tree}`) ? null : "it changes more than taking back that merge";
+  } catch { return "git can't tell what it takes back"; }
+}
+
 /** What the first line of a pull request that this script opened says, or null. */
 export const noteOf = (body) => { try { return body?.startsWith(MARK) ? JSON.parse(body.slice(MARK.length, body.indexOf(" -->"))) : null; } catch { return null; } };
 /** The pull requests that this script has opened, from their first line. */
@@ -150,7 +169,7 @@ export const read = (list) => list.filter((p) => p.pull_request && p.body?.start
   if (!note) throw new Error(`The first line of #${p.number} can't be read`);
   return { ...note, number: p.number, open: p.state === "open", merged: p.pull_request.merged_at ? Date.parse(p.pull_request.merged_at) : null, at: Date.parse(p.created_at) };
 });
-const bodyOf = (note) => `${MARK}${JSON.stringify(note)} -->\nThis takes back #${note.of}, because the checks of \`main\` fail since it went in: [${note.why}](${note.url}). They failed twice on ${link(note.sha)}, and the version before it passes.\n\nIt goes through the same checks as every pull request. To keep #${note.of} instead, close this one and fix \`main\`. Nobody has to tell the contributor: that happens by itself once this is in, as long as this stays the one commit that the job made.`;
+export const bodyOf = (note) => `${MARK}${JSON.stringify(note)} -->\nThis takes back #${note.of}, because the checks of \`main\` fail since it went in: [${note.why}](${note.url}). They failed twice on ${link(note.sha)}, and the version before it passes.\n\nIt goes through the same checks as every pull request. To keep #${note.of} instead, close this one and fix \`main\`. Nobody has to tell the contributor: that happens by itself once this is in, as long as this stays the one commit that the job made.`;
 /** What the contributor hears once their change is out again. */
 export const kind = (t, login, commit) => `${MARK}#${t.number} -->\nHi ${login ? `@${login}` : "there"}, thank you for your work on this. After it went in, a check on \`main\` failed: [${t.why}](${t.url}). So that everybody else can go on, #${t.number} has taken it back for now. Nothing is lost, and we would like to have it.\n\nTo bring it back:\n\n1. Start a new branch from the newest \`main\`\n2. Run \`git revert ${commit}\`, which puts your change back\n3. Fix what the check says, and see that it passes on your computer\n4. Open a new pull request\n\nIf you aren't sure what went wrong, ask here and somebody will help.`;
 
@@ -229,7 +248,7 @@ async function main(go) {
   if (await git(cwd, "rev-parse", "refs/remotes/origin/main") !== tip) return say(`${what} \`main\` has moved since this round began, so the next round looks again.`);
   const branch = `take-back/${number}`;
   await git(cwd, "push", "-q", "origin", `${commit}:refs/heads/${branch}`);
-  try { say(`${what} Takes it back: ${JSON.parse(await post("pulls", key, `title=Take back #${number}`, `head=${branch}`, "base=main", `body=${bodyOf({ of: number, sha, head: commit, why: again.join(", "), url })}`)).html_url}`); }
+  try { say(`${what} Takes it back: ${JSON.parse(await post("pulls", key, `title=Take back #${number}`, `head=${branch}`, "base=main", `body=${bodyOf({ of: number, sha, head: commit, first: blocked.sha, run: blocked.id, why: again.join(", "), url })}`)).html_url}`); }
   catch (e) { await git(cwd, "push", "-q", "origin", `:refs/heads/${branch}`); throw e; }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.includes("--go"));

@@ -17,8 +17,8 @@ const KNOWN = {
 const middle = (list) => (list.length ? list.sort((a, b) => a - b)[list.length >> 1] : null);
 const wide = (lat) => METERS * Math.cos((lat * Math.PI) / 180);
 
-/** Whether the maps of two places overlap, from their `center` and `reach`. Only these pairs are compared. take-back.mjs asks it too. */
-export const touch = (a, b) => { const both = a.reach + b.reach; return Math.abs(a.center[0] - b.center[0]) * METERS < both && Math.abs(a.center[1] - b.center[1]) * wide(a.center[0]) < both; };
+/** Whether the maps of two places overlap, from their `center` and `reach`. Only these pairs are compared. A degree of longitude is narrower farther from the equator, so the narrower one counts, and the order of the two never matters. take-back.mjs asks it too. */
+export const touch = (a, b) => { const both = a.reach + b.reach; return Math.abs(a.center[0] - b.center[0]) * METERS < both && Math.abs(a.center[1] - b.center[1]) * Math.min(wide(a.center[0]), wide(b.center[0])) < both; };
 
 /** A map's ground, bridges and roads at any latitude and longitude. `low` is the height of its zero. */
 export function surveyOf(place, scene, low) {

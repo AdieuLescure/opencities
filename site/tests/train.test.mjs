@@ -6,7 +6,8 @@ import { dirname, join } from "node:path";
 import test from "node:test";
 import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, nameOf, nextTrain, readTrain } from "../scripts/train.mjs";
 import { joinMain } from "../scripts/auto-merge.mjs";
-import { land, mainSays, ours } from "../scripts/run-train.mjs";
+import { land, mainSays, ours, whileRed } from "../scripts/run-train.mjs";
+import { bodyOf, undo } from "../scripts/take-back.mjs";
 
 const at = 1_798_000_000, git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "protocol.file.allow=always", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 /** Two repositories: `far` is GitHub's, and `here` is the job's. `pull` makes a pull request from the first commit. */
@@ -303,3 +304,38 @@ test("ten that passed but keep missing their landing let the others go first", (
   const many = Array.from({ length: 11 }, (_, i) => ({ number: i + 1, sha: String(i).padStart(40, "a") })), before = [{ cars: many.slice(0, 10).map(keyOf), result: "passed", at: 0 }];
   assert.equal(nextTrain(many, before).cars[0].number, 11);
 });
+
+test("while main fails, only the pull request that takes back what broke it lands, alone", () => repo(async (r) => {
+  const culprit = r.onMain({ "places/us/one/buildings/w1.json": "{}" }), later = r.onMain({ "places/us/two/buildings/w2.json": "{}" }), main = () => git(r.here, "ls-remote", r.far, "refs/heads/main").split("\t")[0];
+  // What take-back.mjs pushes: one commit that undoes the merge, on a branch of its own.
+  const head = (tip) => undo(r.here, { sha: culprit, before: r.base, number: 9 }, tip), back = await head(later), push = (sha, n) => git(r.here, "push", "-qf", "origin", `${sha}:refs/heads/take-back/9`, `${sha}:refs/pull/${n}/head`);
+  push(back, 10);
+  const runs = [{ id: 51, run_number: 1, head_sha: r.base, conclusion: "success" }, { id: 55, run_number: 2, head_sha: culprit, conclusion: "failure" }, { id: 56, run_number: 3, head_sha: later, conclusion: "failure" }].map((x) => ({ head_branch: "main", event: "push", ...x }));
+  const note = { of: 9, sha: culprit, head: back, first: culprit, run: 55, why: "tests: npm test", url: "u" }, pr = (more = {}) => ({ body: bodyOf(note), headRefName: "take-back/9", headRefOid: back, author: { __typename: "Bot", login: "app" }, ...more });
+  const car = { number: 10, sha: back, title: "Take back #9", from: "william/take-back/9" }, red = (cars, p = pr(), list = runs) => whileRed(r.here, cars, list, async () => p);
+  assert.equal(await red([car]), null);
+  for (const [why, ...a] of [
+    [/itself fail$/, [car, r.pull(1, { b: "2\n" })]],
+    [/a pull request as this job makes them/, [car], pr({ author: { __typename: "User", login: "ann" } })],
+    [/a pull request as this job makes them/, [car], pr({ body: "Take back #9" })],
+    [/just changed/, [car], pr({ headRefOid: later })],
+    [/another failure/, [car], pr({ body: bodyOf({ ...note, run: 56, first: later }) })],
+    [/another failure/, [car], pr({ body: bodyOf({ ...note, run: 56 }) })],
+    [/last version of main that passed/, [car], pr(), runs.slice(1)],
+    [/another failure/, [car], pr(), [...runs, { id: 57, run_number: 4, head_sha: back, conclusion: "success", head_branch: "main", event: "push" }]],
+    [/isn't between/, [car], pr({ body: bodyOf({ ...note, sha: later, first: culprit }) })],
+  ]) assert.match(await red(...a), why);
+  // A look-alike made by hand that also changes something else.
+  git(r.here, "checkout", "-q", "--detach", back); writeFileSync(join(r.here, "x"), "1\n"); git(r.here, "add", "."); git(r.here, "commit", "-qm", "x"); const more = git(r.here, "rev-parse", "HEAD");
+  git(r.here, "checkout", "-q", "--detach", later); git(r.here, "commit", "-q", "--allow-empty", "-m", "y"); const two = git(r.here, "rev-parse", "HEAD");
+  git(r.here, "merge", "-q", "--no-ff", "-m", "z", back); const joined = git(r.here, "rev-parse", "HEAD");
+  for (const [sha, why] of [[more, /changes more/], [joined, /it changed after/]]) { push(sha, 10); assert.match(await red([{ ...car, sha }], pr({ headRefOid: sha, body: bodyOf({ ...note, head: sha }) })), why); }
+  push(back, 10);
+  // It still lands only as a train that was checked, and is asked again right before the push.
+  const ordinary = r.pull(1, { "places/us/three/buildings/w3.json": "{}" }), said = [], go = async (cars, p) => { await fetchCars(r.here, cars); const { train } = await joinCars(r.here, { base: later, cars, at }); return land(r.here, train, { go: true, why: () => null, stops: (cwd, c) => red(c, p), tell: (l) => said.push(l) }); };
+  assert.equal(await go([ordinary], pr({ author: { __typename: "User", login: "ann" }, headRefOid: ordinary.sha })), null);
+  assert.equal(main(), later);
+  assert.match(said.at(-1), /itself fail.*#1 can't mend them/);
+  assert.deepEqual([...(await go([car])).keys()], [10]);
+  assert.equal(git(r.here, "ls-tree", "--name-only", "-r", main()).includes("places/us/one/buildings/w1.json"), false);
+}));
