@@ -99,7 +99,7 @@ async function add(file, s, o, plain) {
 
 // Hotel Dreams: a slab whose river side leans back like two sails. White ribs run up it and stand free above the roof.
 {
-  const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", dark = "glass #3a4a4c", steel = "metal #d9dad5", roof = 57, tip = 75.5, ribs = 5;
+  const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", dark = "glass #3a4a4c", roof = 57, tip = 75.5, ribs = 5;
   // How far a rib has moved in and back at a height, from its foot to its tip.
   const lean = (u) => (u / tip) ** 2, front = (u) => 13 - 7 * lean(u), side = (k, f, u) => k * (1.7 + (f - 1.7) * (1 - 0.26 * lean(u)));
   const levels = [0, 7, 13, 16.6, 20.2, 23.8, 27.4, 31, 34.6, 38.2, 41.8, 45.4, 49, roof];
@@ -115,25 +115,20 @@ async function add(file, s, o, plain) {
       if (!near) continue;
       // Windows on the side toward the city, in strips.
       s.quad(dark, p(R(b) - 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, b - 0.5), p(R(b) - 1.5, back - 0.08, b - 0.5));
-      // Balconies between the ribs, on the floors with rooms.
-      if (i >= 2) for (const k of [-1, 1]) { s.bar(white, p(side(k, 2.2, a), front(a) - 0.8, a), p(side(k, 19.8, a), front(a) - 0.8, a), 1.4, 0.35); s.bar(steel, p(side(k, 2.2, a), front(a) - 0.15, a + 1.05), p(side(k, 19.8, a), front(a) - 0.15, a + 1.05), 0.08); }
     }
-    if (!near) for (const u of [13, 20.2, 27.4, 34.6, 41.8, 49]) s.bar(white, p(L(u), front(u) - 0.9, u), p(R(u), front(u) - 0.9, u), 1.4, 0.8);
+    // Plain bands stand for the floors.
+    for (const u of [13, 20.2, 27.4, 34.6, 41.8, 49]) s.bar(white, p(L(u), front(u) - 0.9, u), p(R(u), front(u) - 0.9, u), 1.4, 0.6);
     s.quad(white, p(L(roof), f(roof), roof), p(R(roof), f(roof), roof), p(R(roof), back, roof), p(L(roof), back, roof));
     for (const k of [-1, 1]) {
       for (let i = 0; i < ribs; i++) {
         const at = mix(2, 20, i / (ribs - 1)), us = near ? [0, 10, 20, 30, 40, 50, roof, 63, 69, tip] : [0, 30, roof, tip];
         for (let j = 0; j + 1 < us.length; j++) s.bar(white, p(side(k, at, us[j]), front(us[j]), us[j]), p(side(k, at, us[j + 1]), front(us[j + 1]), us[j + 1]), near ? 0.8 : 1.1, near && us[j] >= 69 ? 0.9 : 1.4);
-        if (near) s.bar(white, p(side(k, at, 66), front(66), 66), p(side(k, at, roof), front(roof) - 7, roof), 0.4);
       }
       for (const u of near ? [61, 65.5, 70] : [65.5]) s.bar(white, p(side(k, 2, u), front(u) - 0.3, u), p(side(k, 20, u), front(u) - 0.3, u), near ? 0.4 : 0.8);
     }
-    // The canopy over the entrance.
-    s.bar(white, p(-11, 18.5, 7.5), p(11, 18.5, 7.5), 11, 0.9);
-    for (const at of [-9.5, -3.2, 3.2, 9.5]) s.bar(white, p(at, 22.5, 0), p(at, 22.5, 7.2), 0.6);
     return s;
   };
-  await add("dreams", draw(true), { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A simple shape, estimated from openly licensed photos. Its 75.5 m to the tips of the ribs is OpenStreetMap's height, and the roof at 57 m is their share in the photos. Google's Open Buildings 2.5D Temporal reads a roof of 48 m, so the real tips may be lower. The side toward the city isn't in the photos and is made up." }, draw(false));
+  await add("dreams", draw(true), { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A plain massing with its ribs and no sign, because the building is recent. Estimated from openly licensed photos. Its 75.5 m to the tips of the ribs is OpenStreetMap's height, and the roof at 57 m is their share in the photos. Google's Open Buildings 2.5D Temporal reads a roof of 48 m, so the real tips may be lower. The side toward the city isn't in the photos and is made up." }, draw(false));
 }
 
 // The bridges. Each is a girder that is deep over its two river piers and thin in the middle of its spans, between two thick piers near the banks.
