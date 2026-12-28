@@ -226,26 +226,31 @@ export function isStill(looks, alike = 4) {
   const last = looks.at(-1), before = looks.slice(-alike, -1);
   return before.length === alike - 1 && before.every((l) => l.reduce((sum, v, i) => sum + Math.abs(v - last[i]), 0) / last.length < 0.8);
 }
-/** Whether a look at the bare map shows nothing: hardly any dot differs from the one beside it. On the maps we have, at least 9 in 100 do. */
-export const isBlank = (look, wide = 120) => look.filter((v, i) => i % wide && Math.abs(v - look[i - 1]) > 4).length < look.length * 0.02;
+/** Whether a look shows nothing of the map: hardly any dot differs from the one beside it. On the maps we have, at least 9 in 100 do. Names and buttons also show over an empty map, so only dots that are the same on the `bare` map count. */
+export const isBlank = (look, bare = look, wide = 120) => {
+  const same = (i) => Math.abs(look[i] - bare[i]) <= 8;
+  return look.filter((v, i) => i % wide && Math.abs(v - look[i - 1]) > 4 && same(i) && same(i - 1)).length < look.length * 0.02;
+};
 /** What a step comes to, or an error once its time is up. A browser that hangs never says so by itself. */
 export async function within(ms, step, problem) {
   let timer;
   const late = new Promise((_, fail) => { timer = setTimeout(() => fail(slow(typeof problem === "function" ? problem() : problem)), ms); });
   try { return await Promise.race([step, late]); } finally { clearTimeout(timer); }
 }
-/** An error that may only mean that this computer is slow. */
+/** An error that only says that time ran out. Whether this computer is slow is for `pictures` to tell. */
 const slow = (problem) => Object.assign(new Error(problem), { slow: true });
-/** The pictures that a place still lacks, each with the reason. It needs exactly one of the opening view and one of each landmark, also when the browser never started. */
-export function missing(shots, landmarks, opening = true) {
+/** The pictures that a place still lacks, each with the reason. It needs exactly one of the opening view and one of each landmark, also when the browser never started. With `folder`, its file has to be there too. */
+export function missing(shots, landmarks, opening = true, folder) {
+  const there = (s) => s?.file && (!folder || existsSync(join(folder, s.file)));
   const wanted = [...(opening ? ["Opening view"] : []), ...landmarks.map((l) => l.name)], extra = (shots ?? []).slice(wanted.length);
-  return [...wanted.flatMap((name, i) => (shots?.[i]?.file && shots[i].name === name ? [] : [{ problem: "It was never taken", ...shots?.[i], name }])), ...extra.map((s) => ({ name: s.name, problem: "It is one picture too many" }))];
+  return [...wanted.flatMap((name, i) => (there(shots?.[i]) && shots[i].name === name ? [] : [{ problem: "It was never taken", ...shots?.[i], name }])), ...extra.map((s) => ({ name: s.name, problem: "It is one picture too many" }))];
 }
 /** Whether a computer draws 3D without a graphics card, by the name its browser gives. */
 export const isSoftware = (by) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(by ?? "");
-/** What to do about pictures that only took too long, or nothing if something else is wrong with one of them. */
+/** What to do about pictures that this computer was too slow for, or nothing if something else may be wrong with one of them. One that was skipped says nothing either way. */
 export function tooSlow(lacks) {
-  if (!lacks.length || !lacks.every((s) => s.slow)) return "";
+  const tried = lacks.filter((s) => !s.skipped);
+  if (!tried.length || !tried.every((s) => s.slow)) return "";
   const by = lacks.find((s) => s.by)?.by;
   return `This is probably about this computer, not about your place. The view didn't load or stand still in time.
 ${isSoftware(by) ? `The browser draws without a graphics card here (${by}), which can take minutes for one picture.` : `The browser draws with ${by ?? "a graphics card it didn't name"}. Close other programs and try again.`}
@@ -281,8 +286,8 @@ const countPrograms = () => {
 /** Follows what the page fetches and what breaks on it, since the last `fresh`. */
 function follow(page) {
   const open = new Set(), bad = new Map(), broke = [];
-  let last = 0;
-  const path = (r) => new URL(r.url()).pathname, name = (p) => p.split("/").slice(-2).join("/"), done = (r) => { if (open.delete(r)) last = Date.now(); };
+  let last = 0, came = 0;
+  const path = (r) => new URL(r.url()).pathname, name = (p) => p.split("/").slice(-2).join("/"), done = (r) => { if (open.delete(r)) last = came = Date.now(); };
   page.on("request", (r) => { if (FILE.test(path(r)) || r.resourceType() === "script") open.add(r); });
   page.on("response", (r) => { const p = path(r); if (!FILE.test(p) || !NEEDED.test(p)) return; if (r.status() >= 400) bad.set(p, r.status()); else bad.delete(p); });
   page.on("requestfinished", done);
@@ -292,18 +297,24 @@ function follow(page) {
   // three.js only writes it down when a surface can't be drawn.
   page.on("console", (m) => { if (m.type() === "error" && /^THREE\./.test(m.text())) broke.push(m.text().split("\n")[0]); });
   return {
-    fresh() { open.clear(); bad.clear(); broke.length = 0; last = Date.now(); },
+    /** What the last looks showed: a map that stayed blank, or one that kept changing. */
+    blank: false, moved: false,
+    fresh() { open.clear(); bad.clear(); broke.length = 0; last = Date.now(); came = 0; this.blank = this.moved = false; },
     /** Something is still on its way, or came less than a second ago and may not be drawn yet. */
-    busy(programs) { if (programs) last = Date.now(); return open.size > 0 || Date.now() - last < 1000; },
+    busy(programs) { if (programs) last = came = Date.now(); return open.size > 0 || Date.now() - last < 1000; },
+    /** Files or drawing programs were still coming in until just now. */
+    arriving: () => open.size > 0 || Date.now() - came < 10_000,
     waitsFor: () => [...open].map((r) => name(path(r)))[0],
     wrong: () => (broke.length ? `The page has an error: ${broke[0]}` : bad.size ? `A file didn't load: ${[...bad].map(([p, why]) => `${name(p)} (${why})`).slice(0, 3).join(", ")}` : ""),
   };
 }
+/** What the page tells its visitor, such as that it still loads or that something failed. */
+const says = async (page) => (await page.getByRole("status").filter({ hasText: /\S/ }).allInnerTexts()).join(" ").replace(/\s+/g, " ").trim();
 /** Stops when something is missing or broken, or when the map lost its graphics card. All of these can stand perfectly still. */
 async function healthy(page, seen) {
   if (seen.wrong()) throw new Error(seen.wrong());
-  const said = await page.getByRole("status").filter({ hasText: /\S/ }).allInnerTexts();
-  if (said.length) throw new Error(`The page says: ${said.join(" ").replace(/\s+/g, " ")}`);
+  const said = await says(page);
+  if (said) throw new Error(`The page says: ${said}`);
   if (await page.getByLabel(MAP).evaluate((c) => c.getContext("webgl2")?.isContextLost() !== false)) throw new Error("The map lost the graphics card");
 }
 /** Takes one picture of a view that has loaded and stands still. How long that takes depends on the computer: without a graphics card, one look can need seconds. So Playwright's own limit of 30 seconds is off, and `seconds` is the only one.
@@ -312,26 +323,30 @@ async function keep(page, seen, to, seconds, end) {
   let why = "";
   const stop = Math.min(Date.now() + seconds * 1000, end), late = () => why || `The browser didn't answer for ${seconds} seconds`;
   const picture = await within(seconds * 1000, (async () => {
-    let looks = [];
+    let looks = [], recent = [], box;
     const look = async () => {
       // Two frames, so that a page too busy to draw isn't taken for a still one.
       const programs = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(window.programsLeft?.() ?? 0)))));
-      const box = await page.getByLabel(MAP).boundingBox(), whole = await page.screenshot({ timeout: 0 });
-      looks.push(await small(whole, box));
-      if (seen.busy(programs)) { why = `The map was still loading after ${seconds} seconds${seen.waitsFor() ? `: ${seen.waitsFor()}` : ""}`; looks = []; }
+      box = await page.getByLabel(MAP).boundingBox();
+      const whole = await page.screenshot({ timeout: 0 }), now = await small(whole, box);
+      looks.push(now);
+      recent = [...recent, now].slice(-4);
+      seen.moved = !isStill(recent, recent.length);
+      // A map that changes isn't an empty one any more.
+      if (seen.moved) seen.blank = false;
+      const because = (what) => { if (!seen.blank) why = what; };
+      if (seen.busy(programs)) { because(`The map was still loading after ${seconds} seconds${seen.waitsFor() ? `: ${seen.waitsFor()}` : ""}`); looks = []; }
       else if (isStill(looks)) return whole;
-      else if (looks.length > 3) why = `The view still changed after ${seconds} seconds`;
-      // Too few looks to tell. A blank map stays the reason until there are enough.
-      else if (!/blank/.test(why)) why = `The view was drawn too slowly to check it in ${seconds} seconds`;
+      else if (looks.length > 3) because(`The view still changed after ${seconds} seconds`);
+      else because(`The view was drawn too slowly to check it in ${seconds} seconds`);
     };
     for (; Date.now() < stop; await wait(400)) {
       if (!(await look())) continue;
       await healthy(page, seen);
-      // The map alone, because names and buttons also show over an empty one.
-      const bare = await page.screenshot({ timeout: 0, clip: await page.getByLabel(MAP).boundingBox(), style: "* { visibility: hidden !important } canvas { visibility: visible !important }" });
-      if (isBlank(await small(bare))) { why = `The map was still blank after ${seconds} seconds`; looks = []; continue; }
+      const bare = await small(await page.screenshot({ timeout: 0, style: "* { visibility: hidden !important } canvas { visibility: visible !important }" }), box);
       const last = await look();
       if (!last) continue;
+      if (isBlank(looks.at(-1), bare)) { why = `The map was still blank after ${seconds} seconds`; seen.blank = true; looks = []; continue; }
       await healthy(page, seen);
       return (await import("sharp")).default(last).jpeg({ quality: 80 }).toBuffer();
     }
@@ -368,7 +383,7 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
   const close = async () => { const b = browser; browser = page = null; if (b) await shut(b); };
   const visit = async (l, i) => {
     if (!page) await start();
-    const opens = (step, problem, maybe) => step.catch((e) => { throw e.name === "TimeoutError" ? Object.assign(slow(problem), { slow: !maybe || isSoftware(by) }) : e; });
+    const opens = (step, problem) => step.catch((e) => { throw e.name === "TimeoutError" ? slow(problem) : e; });
     // An empty page first, so that nothing the last one still says counts for this one.
     await page.goto("about:blank");
     seen.fresh();
@@ -376,7 +391,7 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
     await opens(page.getByLabel(MAP).waitFor({ timeout: 40_000 }), "The map didn't open in 40 seconds");
     await opens(page.getByRole("status").filter({ hasText: /\S/ }).first().waitFor({ state: "detached", timeout: 40_000 }), "The map was still loading after 40 seconds");
     // The view turns to a landmark when its page opens. Until then the opening view stands still too.
-    if (l.id) await opens(page.getByRole("main").getByRole("button", { name: /^Back to / }).waitFor({ timeout: 90_000 }), `The page of ${l.id} didn't open`, true);
+    if (l.id) await opens(page.getByRole("main").getByRole("button", { name: /^Back to / }).waitFor({ timeout: 90_000 }), `The page of ${l.id} didn't open`);
     await keep(page, seen, join(out, `${i}.jpg`), seconds, end);
     const more = [], press = async (key, times) => { for (let k = 0; k < times; k++) await page.getByLabel(MAP).press(`Shift+${key}`); };
     if (around) for (const side of ["back", "above"]) {
@@ -392,11 +407,13 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
       const left = () => end - Date.now();
       // A browser that doesn't start won't start for the next picture either, so that ends it for the caller to report.
       if (!i && left() > 0) await within(left(), start(), over).catch((e) => { if (!e.slow) throw e; });
-      if (left() <= 0) { made.push({ name: l.name, problem: `Skipped. ${over}`, slow: true, by }); continue; }
+      if (left() <= 0) { made.push({ name: l.name, problem: `Skipped. ${over}`, skipped: true }); continue; }
       try { made.push(await within(left(), visit(l, i), over)); } catch (e) {
         // What broke on the page says more than how long it took.
-        const wrong = e.slow && seen?.wrong();
-        made.push({ name: l.name, problem: wrong || e.message.split("\n")[0], slow: !wrong && !!e.slow, by });
+        const problem = e.message.split("\n")[0], wrong = e.slow && seen?.wrong(), said = e.slow && !wrong && page && (await within(3000, says(page), "").catch(() => ""));
+        // Only a view that still changed, or still loaded without a graphics card, speaks for a slow computer. An empty map or a message doesn't.
+        const slow = !!e.slow && !wrong && !said && !!seen && !seen.blank && (seen.moved || (isSoftware(by) && seen.arriving()));
+        made.push({ name: l.name, problem: wrong || (said ? `${problem}. The page says: ${said}` : problem), slow, by });
         // It may hang, so the next picture gets a new one. Closing it also ends whatever this one still waits for.
         await close();
         clear(out, new RegExp(`^${i}(-\\w+)?\\.jpg$`));

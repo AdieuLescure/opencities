@@ -75,7 +75,7 @@ ${results.map((r) => `- [${r.ok ? "x" : " "}] ${r.name}`).join("\n")}
 - [ ] I opened every source and found the number there
 - [ ] Nothing was copied or traced from Google, Apple, Bing, Yelp or Tripadvisor
 `);
-const failed = results.filter((r) => !r.ok), lacks = missing(shots, landmarks), hint = tooSlow(lacks);
+const failed = results.filter((r) => !r.ok), lacks = missing(shots, landmarks, true, out), hint = tooSlow(lacks);
 for (const r of failed) console.log(`\n✗ ${r.name}\n${r.out.split("\n").slice(-25).join("\n")}`);
 if (speed && !speed.ok) console.log(`\n✗ speed\n${speed.out}`);
 const notes = results[0].out.split("\n").filter((l) => /^ {4}(!|An idea)/.test(l));
