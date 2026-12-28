@@ -108,7 +108,7 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
     avatar.wear("jetpack");
     avatar.hover(false, false, 0, 0, 0);
     avatar.play("idle");
-    rising = run.air ? run.vy : 0; air = run.air; from = at.y; jumps = 0; speed = 1; onward = pace = 0;
+    rising = run.air ? run.vy : 0; air = run.air; from = at.y; jumps = 0; speed = 1; onward = 0;
     say();
   };
   const closed = () => gone || cancelled();
