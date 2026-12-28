@@ -91,19 +91,21 @@ test("people walk under a model that is open, and not through one that isn't", (
   assert.equal(walls(false).length, 1); assert.equal(walls(true).length, 0);
 });
 
-test("nothing on a screen flashes three times a second or more", () => {
+// This reads how fast each part repeats by itself. One spot can blink more often than that, because a part may pass it several times in a round, so the limits are well below three.
+// After changing a picture, also count on a screen how often single spots turn light and dark.
+test("each moving part of a screen repeats slowly", () => {
   for (const [name, shader] of Object.entries({ facesShader, showsShader })) {
     let found = 0;
     for (const [all, how, speed] of shader.matchAll(/(abs\((?:sin|cos)|sin|cos|floor|fract)\((?:[^()]*[+-] ?)?t \* (\d+\.\d+)/g)) {
       // A wave turns once in 2π, and twice as often when only its size counts.
       const often = how.startsWith("abs") ? speed / Math.PI : /sin|cos/.test(how) ? speed / (2 * Math.PI) : Number(speed);
-      assert.ok(often < 3, `${name}: ${all} repeats ${often.toFixed(1)} times a second`); found += 1;
+      assert.ok(often <= (how === "floor" || how === "fract" ? 2.5 : 1.5), `${name}: ${all} repeats ${often.toFixed(1)} times a second`); found += 1;
     }
     assert.ok(found > 5, `${name} has moving parts to look at`);
   }
   // The reels: how many pictures go by in a second when they start.
   const [, first, more] = facesShader.match(/\(stop2 - t\) \* (\d\.\d+) \+ (\d\.\d+) \* \(stop2 - t\) \* \(stop2 - t\)/).map(Number);
-  assert.ok(first + 2 * more * 3 < 3);
+  assert.ok(first + 2 * more * 3 < 1);
 });
 
 test("a map that stands still gets a new picture for every part of the lights", async () => {
