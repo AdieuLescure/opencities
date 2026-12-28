@@ -116,12 +116,12 @@
   "added": "2026-12-28",
   "view": {
     "at": [
-      51.0381,
-      -114.0532
+      51.0444,
+      -114.0632
     ],
-    "facing": 318,
-    "distance": 900,
-    "rise": 0.25
+    "facing": 340,
+    "distance": 720,
+    "rise": 0.17
   },
   "landmarks": [
     {
@@ -247,12 +247,5 @@
       "url": "https://data.calgary.ca/Environment/Public-Trees/tfs4-3wwa",
       "used": "Species of the trees that the City looks after, matched to treetops"
     }
-  ],
-  "walk": {
-    "at": [
-      51.03655,
-      -114.0508
-    ],
-    "facing": 318
-  }
+  ]
 }

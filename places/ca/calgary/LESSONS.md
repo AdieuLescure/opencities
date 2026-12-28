@@ -5,12 +5,12 @@
 - **A pit in 2020 can be a tower today.** The ground there is taken from the foot of the City's model, or the tower would stand in the hole.
 - **Some heights and floors on the map are plainly wrong.** `WRONG` leaves out four of them, and `KNOWN` holds the published heights of two towers from 2024 and one that the map has at almost twice its height.
 - **The newest mid-size towers keep the map's number of floors,** because nobody published a height that could be opened: The Hat at 14th Street, Sunalta Heights and Nude.
-- **Some crowns are missing.** The City's models leave out fins and masts, so a few towers are 10 to 25 m lower than their published height, such as Jamieson Place and Centennial Place East.
+- **Crowns are drawn for 15 tall towers.** The first build cut them off, because a building gets the usual height of its roof. Their parts are read from the City's models. Where the published height is still higher, one slim fin stands for the rest, and it is estimated. TD Canada Trust Tower (9 m short) and Fifth & Fifth (14 m short) have no crown in the models, so nothing was made up for them.
 - **Unfinished towers aren't on the map:** Lincoln Tower, Imperia, Gallery First and Tenth, and the new arena, Scotia Place. Look again in 2027 and 2028.
-- **The Saddledome is in its last season.** Scotia Place is planned to replace it in the fall of 2027. When it closes or comes down, take it out of the tour and choose another opening view.
-- **Nobody can walk over the Peace Bridge yet.** The builder reads a path over a bridge only when it has a `name`, and this one has `bridge:name`.
+- **The Saddledome is in its last season.** Scotia Place is planned to replace it in the fall of 2027. When it closes or comes down, take it out of the tour.
+- **Nobody can walk over the Peace Bridge yet.** The builder reads a path over a bridge only when it has a `name`, and this one has only `bridge:name`. Reading that too would change every city, so it needs its own pull request.
 - **Centre Street Bridge has two decks,** so its lower road is rightly 10 m below what the survey sees.
-- **Scotsman's Hill side makes the best opening view:** the Saddledome with the skyline behind it.
+- **The opening view faces 340° toward Calgary Tower,** because only from there it stands clear from its foot to its mast. From the southeast, with the Saddledome in front, the tower is tiny, and the arena is to be replaced.
 
 The landmarks are in `buildings/` and `models/`, so they stay when the map is built again:
 
