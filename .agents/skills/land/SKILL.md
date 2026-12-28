@@ -86,7 +86,7 @@ In this order:
 2. **Post the comment, and wait 10 seconds.** A maintainer's comment takes a mark back when it was written or edited after the mark, or in the same second. A comment for this same commit still counts while everything in it is true, so don't post or edit it then.
 3. **Look at the pull request once more:** new or changed comments and reviews, the `hold` label, and the `train` status. If anybody stepped in, stop and ask the maintainer, because the standing yes doesn't cover that.
 4. **Clear it** with the command below. If it refuses, solve that first, and start again at 1.
-5. **Look once more right after it.** These are separate steps, so the command doesn't notice what somebody wrote or took back since step 3. If anybody did, take the mark back with `npm run finish -- 31 --not`, and ask the maintainer.
+5. **Look once more right after it,** also at the `train` statuses before yours. These are separate steps, so the command doesn't notice what somebody wrote or took back since step 3. If anybody did, take the mark back with `npm run finish -- 31 --not`, and ask the maintainer.
 
 From the worktree of step 0, run it with that same commit:
 
