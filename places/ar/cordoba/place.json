@@ -132,7 +132,7 @@
     "facing": 262
   },
   "landmarks": [
-    {"id":"w1149552632","name":"Córdoba Cathedral","wikidata":"Q2942294","names":{"zh":"哥多華聖母升天主教座堂","es":"Catedral de Córdoba, Argentina","fr":"Cathédrale Notre-Dame-de-l'Assomption de Córdoba","de":"Kathedrale von Córdoba","it":"Cattedrale di Notre-Dame-de-l'Assomption de Córdoba","ru":"Собор Успения Пресвятой Богородицы","id":"Katedral Córdoba"}},
+    {"id":"w1149552632","name":"Córdoba Cathedral","wikidata":"Q2942294","names":{"zh":"哥多華聖母升天主教座堂","es":"Catedral de Córdoba","fr":"Cathédrale Notre-Dame-de-l'Assomption de Córdoba","de":"Kathedrale von Córdoba","it":"Cattedrale di Notre-Dame-de-l'Assomption de Córdoba","ru":"Собор Успения Пресвятой Богородицы","id":"Katedral Córdoba"}},
     {"id":"w1356799523","name":"Capuchin Church","wikidata":"Q5912812","names":{"zh":"嘉布遣會聖心教堂","es":"Iglesia del Sagrado Corazón de Jesús","it":"Chiesa del Sacro Cuore di Gesù","hi":"इग्लेसिया दे लोस कैपुचिनोस"}},
     {"id":"w219439829","name":"Church of the Society of Jesus"},
     {"id":"w417139372","name":"Faro del Bicentenario","wikidata":"Q5856553","names":{"es":"Faro del Bicentenario"}},
