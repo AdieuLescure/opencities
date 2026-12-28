@@ -7,14 +7,14 @@ import { join } from "node:path";
 export const REPO = "william-wei-zhu/opencities";
 const json = (f) => JSON.parse(readFileSync(f, "utf8")), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Runs a program without a shell. `out` is everything it printed, and `said` only its answer, without hints and warnings. */
-export const run = (command, args, { cwd, env } = {}) => new Promise((done) => {
-  const p = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] });
+/** Runs a program without a shell. `out` is everything it printed, and `said` only its answer, without hints and warnings. After `timeout` milliseconds it is stopped. */
+export const run = (command, args, { cwd, env, timeout } = {}) => new Promise((done) => {
+  const p = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"], timeout });
   let out = "", said = "";
   p.stdout.on("data", (d) => { said += d; });
   for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out += d; });
   p.on("error", (e) => done({ ok: false, out: e.message, said: "" }));
-  p.on("close", (code) => done({ ok: code === 0, out: out.trim(), said: said.trim() }));
+  p.on("close", (code) => done({ ok: code === 0, code, out: out.trim(), said: said.trim() }));
 });
 /** The same, for a command that has to work. */
 export async function must(...a) { const r = await run(...a); if (!r.ok) throw new Error(`${a[0]} ${a[1].join(" ")}\n${r.out}`); return r.said; }
@@ -23,6 +23,21 @@ export async function must(...a) { const r = await run(...a); if (!r.ok) throw n
 export async function mergeOf(head, main, cwd) {
   const list = async (...a) => (await must("git", ["rev-list", ...a, main, `^${head}`], { cwd })).split("\n").filter(Boolean), after = new Set(await list("--ancestry-path"));
   return (await list("--first-parent")).findLast((c) => after.has(c)) ?? null;
+}
+
+/** Whether a merge is on the live site: "live", "not yet" or "unknown". The site names the commit it was built from, often a later one than the merge, and git says whether that one contains it. "unknown" never counts as live. */
+export async function isLive(merge, cwd, { ask = fetch, git = run, site = "https://opencities.dev" } = {}) {
+  let live;
+  try {
+    const r = await ask(`${site}/api/version`, { signal: AbortSignal.timeout(10_000), cache: "no-store", headers: { "cache-control": "no-cache" } });
+    live = r.ok ? (await r.json())?.commit : null;
+  } catch { return "unknown"; }
+  if (!/^[0-9a-f]{40}$/.test(live ?? "")) return "unknown";
+  const contains = async () => (await git("git", ["merge-base", "--is-ancestor", merge, live], { cwd, timeout: 10_000 })).code;
+  let code = await contains();
+  // Git answers 0 for yes and 1 for no. Anything else usually means that the live commit isn't here yet.
+  if (code !== 0 && code !== 1) { await git("git", ["fetch", "-q", "origin", "main"], { cwd, timeout: 30_000 }); code = await contains(); }
+  return code === 0 ? "live" : code === 1 ? "not yet" : "unknown";
 }
 
 // Checks and the deploy in one question. GitHub counts these apart from `gh api repos/...`, whose limit all sessions share.

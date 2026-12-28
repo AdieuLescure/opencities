@@ -7,7 +7,7 @@ import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { changesOf } from "./findings.mjs";
-import { askGitHub, checks, mergeOf, must, REPO, run, watch } from "./pull-request.mjs";
+import { askGitHub, checks, isLive, mergeOf, must, REPO, run, watch } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 
 const SITE = "https://opencities.dev", HOUR = 3600_000, stop = (m) => { console.error(m); process.exit(1); }, wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
@@ -63,9 +63,14 @@ if (!commit) stop("GitHub doesn't name the merge yet. Run this again in a minute
 const files = (await must("git", ["diff", "--name-only", "-z", `${commit}^1`, commit], top)).split("\0"), places = [...new Set(files.map((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1]).filter(Boolean))];
 /** Asks our own site again until there is an answer, or the time is up. Never use it for GitHub: `watch` asks that far less often. */
 const until = async (minutes, ask) => { for (const end = Date.now() + minutes * 60_000; ;) { const a = await ask(); if (a || Date.now() > end) return a; await wait(6); } };
-// GitHub repeats the checks on main while the site deploys.
-const github = watch(() => askGitHub(commit, root)), deploy = await github.deploy;
-console.log(deploy === "success" ? "✓ deployed" : `! The deploy says "${deploy ?? "nothing yet"}". A newer push can replace it, so the live pages decide.`);
+// GitHub repeats the checks on main while the site deploys. The live site can be built from a later commit than the merge, so the site itself says when the merge is there.
+const github = watch(() => askGitHub(commit, root));
+let state;
+await until(8, async () => (state = await isLive(commit, root)) === "live");
+if (state === "not yet") stop("It is merged, but not live yet, so nothing was posted or cleaned up. The live site only moves on when the checks on main pass. Run this again later.");
+// A site that can't say yet, as on the first deploy with this address, is judged by the merge's own deploy and its pages.
+const deploy = state === "live" || (await github.deploy);
+console.log(state === "live" ? "✓ live" : `! The site can't say which commit is live. The deploy says "${deploy ?? "nothing yet"}", so the live pages decide.`);
 
 const get = async (path) => { try { const r = await fetch(`${SITE}/${path}`, { signal: AbortSignal.timeout(20_000), headers: { "cache-control": "no-cache" } }); return { ok: r.ok, text: path.startsWith("music/") ? (await r.body?.cancel(), "") : await r.text() }; } catch { return { ok: false, text: "" }; } };
 const { THEMES, roundOf } = await import("../src/lib/music.ts"), certificate = `contributors/${user}/${number}`, live = [...places.map((p) => p.split("/").at(-1)), certificate, ...places.filter((p) => THEMES.includes(p)).map((p) => `music/${roundOf(p)[0]}.m4a`)];

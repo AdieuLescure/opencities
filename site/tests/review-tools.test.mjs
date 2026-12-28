@@ -4,8 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { mergeOf, must, stateOf, watch } from "../scripts/pull-request.mjs";
-import { thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
+import { isLive, mergeOf, must, stateOf, watch } from "../scripts/pull-request.mjs";
+import { thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
 test("only what other cities can feel is shared", () => {
@@ -80,6 +80,35 @@ test("a thank-you links the work and the certificate, once", () => {
   assert.equal(thanked(by("will", "Yours: https://opencities.dev/contributors/ann/7"), "ann", "7", city), true);
   assert.equal(thanked(by("will", "Yours: https://opencities.dev/contributors/ann/71"), "ann", "7", city), false);
   assert.equal(thanked(by("ann", "Is it contributors/ann/7?"), "ann", "7", city), false);
+});
+test("a merge is live only when the commit the site names contains it", async () => {
+  const sha = "a".repeat(40), site = (commit, ok = true) => async (url, o) => { assert.equal(url, "https://opencities.dev/api/version"); assert.ok(o.signal); return { ok, json: async () => ({ commit }) }; };
+  const git = (...codes) => { const calls = []; return { calls, run: async (_, args, o) => { assert.ok(o.timeout); calls.push(args[0]); return { code: args[0] === "fetch" ? 0 : codes.shift() }; } }; };
+  const of = (ask, g) => isLive("merge", ".", { ask, git: g.run });
+  assert.equal(await of(site(sha), git(0)), "live");
+  assert.equal(await of(site(sha), git(1)), "not yet");
+  // A live commit that isn't here yet is fetched first.
+  const late = git(128, 0); assert.equal(await of(site(sha), late), "live"); assert.deepEqual(late.calls, ["merge-base", "fetch", "merge-base"]);
+  assert.equal(await of(site(sha), git(128, 128)), "unknown");
+  assert.equal(await of(site(sha), git(null, null)), "unknown");
+  for (const ask of [site(null), site("--all"), site(sha, false), async () => { throw new Error("timed out"); }, async () => ({ ok: true, json: async () => JSON.parse("<html>") })]) { const none = git(); assert.equal(await of(ask, none), "unknown"); assert.deepEqual(none.calls, []); }
+});
+test("the site names the commit it was built from, or nothing", async () => {
+  const { GET } = await import("../src/app/api/version/route.ts"), was = process.env.LIVE_COMMIT;
+  try {
+    for (const [set, commit] of [["b".repeat(40), "b".repeat(40)], ["", null], ["something else", null]]) { process.env.LIVE_COMMIT = set; const r = GET(); assert.deepEqual(await r.json(), { commit }); assert.equal(r.headers.get("cache-control"), "no-store"); }
+  } finally { if (was === undefined) delete process.env.LIVE_COMMIT; else process.env.LIVE_COMMIT = was; }
+});
+test("a thank-you says soon until the site has the merge", async () => {
+  const posted = async (state, soon) => {
+    let body;
+    const gh = async (_, args) => (args[1] === "comment" ? ((body = args.at(-1)), "url") : JSON.stringify({ comments: [] }));
+    await thank({ number: "7", user: "ann", commit: "c", me: "will", soon }, { gh, live: async () => state, write: async (user, number, ...rest) => thanksOf({ user, number, places: [{ slug: "austin", name: "Austin", full: "Austin, Texas", added: true, landmarks: ["UT Tower"], works: [] }], soon: rest.at(-1) }) });
+    return body;
+  };
+  assert.match(await posted("live"), /Austin, Texas is live now/);
+  for (const words of [await posted("not yet"), await posted("unknown"), await posted("live", true)]) { assert.match(words, /is on its way to the map:[\s\S]*Soon anyone can[\s\S]*as soon as your change is live/); assert.doesNotMatch(words, /is live now|can now/); }
+  assert.match(thanksOf({ user: "ann", number: "7", places: [], soon: true }), /on its way to the live site/);
 });
 const check = (name, status, conclusion = null) => ({ __typename: "CheckRun", name, status, conclusion }), status = (state, context = "Vercel") => ({ __typename: "StatusContext", context, state });
 const answer = (...nodes) => ({ data: { repository: { object: { statusCheckRollup: { contexts: { nodes } } } } } });
