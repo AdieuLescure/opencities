@@ -1,5 +1,5 @@
 // Flat letters for name stones and carved lines, from the outlines in an open font.
-//   import { text } from "./letters.mjs"; text(k, "paint #6b6357", "HOLINESS TO THE LORD", 0.2, (u, z) => w.p(4 + u, 9 + z, 0.02));
+//   import { text } from "./temple-letters.mjs"; text(k, "paint #6b6357", "HOLINESS TO THE LORD", 0.2, (u, z) => w.p(4 + u, 9 + z, 0.02));
 import { readFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
 import { inside } from "./temple-kit.mjs";
