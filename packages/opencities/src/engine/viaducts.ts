@@ -25,6 +25,16 @@ const GIRDER = 3.85, WALL = 6.85, EDGE = 2.95, LOW = -1.05;
 /** A longer span has tall girders that the trains run between. */
 const TALL = 50;
 
+/** The outlines of the platforms in a viaduct's stations, so people can stand on them. */
+export function platformsOn({ halls }: Viaduct, path: Point[]): Point[][] {
+  const at = [0]; for (let i = 1; i < path.length; i++) at.push(at[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].z - path[i - 1].z));
+  const beside = (s: number, off: number): Point => { let i = 0; while (i + 2 < at.length && at[i + 1] <= s) i++; const a = path[i], b = path[i + 1], l = at[i + 1] - at[i] || 1, t = (s - at[i]) / l; return { x: a.x + (b.x - a.x) * t - ((b.z - a.z) / l) * off, y: a.y + (b.y - a.y) * t + 0.74, z: a.z + (b.z - a.z) * t + ((b.x - a.x) / l) * off }; };
+  return halls.flatMap(([from, to]) => {
+    const stops = [from / 10, ...at.filter((s) => s > from / 10 + 0.2 && s < to / 10 - 0.2), to / 10];
+    return [-1, 1].map((k) => [...stops.map((s) => beside(s, k * EDGE)), ...stops.map((s) => beside(s, k * WALL)).reverse()]);
+  });
+}
+
 /** Draws all viaducts of a place into the squares of its railways. The bars of their girders come back as matrices for one shape: a cube 1 m wide that starts at 0 and points along +x. */
 export function drawViaducts(list: (Viaduct & { path: Point[] })[], ground: Ground, squareAt: (p: Point) => { bed: Corners; over: Corners }) {
   const bars: THREE.Matrix4[] = [], x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
