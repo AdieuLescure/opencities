@@ -1,6 +1,5 @@
 import * as THREE from "three";
 import type { SceneData } from "./build.ts";
-import type { Rows } from "./squares.ts";
 import { pairs } from "./facades.ts";
 import { fenceOf, FENCE_HEIGHT } from "./fence.mjs";
 import { CONTRIBUTED, type Landmark } from "./data.ts";
