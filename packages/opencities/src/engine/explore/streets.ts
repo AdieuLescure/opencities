@@ -18,8 +18,10 @@ const sidewalkWidth = (width: number) => width >= 9 ? 7 : 4;
 /** Rouen’s upper quays and riverside roads follow the Seine at different heights. */
 const quay = /^(Quai (du Havre|de la Bourse|Pierre Corneille|de Paris|Cavelier de la Salle|Jean Moulin)|Voie sur Berge Rive Droite|Tunnel de Boieldieu)$/;
 type Sidewalk = Sides & { quay?: boolean };
-export function rouenSidewalk(road?: Pick<RoadFacts, "name" | "sidewalk">): Sidewalk | undefined {
-  return road?.name && quay.test(road.name) ? { ...road.sidewalk, quay: true } : road?.sidewalk;
+// The older, coarse grid blends both levels into one slope. Clipping the
+// pavement there would expose a strip of bare ground across the road.
+export function rouenSidewalk(fineGround: boolean, road?: Pick<RoadFacts, "name" | "sidewalk">): Sidewalk | undefined {
+  return fineGround && road?.name && quay.test(road.name) ? { ...road.sidewalk, quay: true } : road?.sidewalk;
 }
 
 /** Real streets around a person: asphalt, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are typical. */
