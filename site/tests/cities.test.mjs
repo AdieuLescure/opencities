@@ -21,7 +21,7 @@ test("a city is found by another name too, after the ones that have it as their 
 });
 test("well-known cities are in the list, by their English and other names", () => {
   const read = (f) => JSON.parse(readFileSync(new URL(`../assets/cities/${f}.json`, import.meta.url))), en = read("en"), also = read("also"), find = (typed, own = []) => named(en, new Map(own), typed, also).map((c) => c.id);
-  for (const [typed, id] of Object.entries({ Lisbon: "Q597", Lisboa: "Q597", Madrid: "Q2807", Cairo: "Q85", Mumbai: "Q1156", Bombay: "Q1156", Calcutta: "Q1348", Saigon: "Q1854", Kiev: "Q1899", Peking: "Q956", København: "Q1748", Cuttack: "Q207324", Mansoura: "Q223587", Astana: "Q1520", Mississauga: "Q50816", Salé: "Q466046", Yiwu: "Q1011138", Cixi: "Q706161", Saipan: "Q51679" })) assert.equal(find(typed)[0], id, typed);
+  for (const [typed, id] of Object.entries({ Lisbon: "Q597", Lisboa: "Q597", Madrid: "Q2807", Cairo: "Q85", Mumbai: "Q1156", Bombay: "Q1156", Calcutta: "Q1348", Saigon: "Q1854", Kiev: "Q1899", Peking: "Q956", København: "Q1748", Cuttack: "Q207324", Mansoura: "Q223587", Astana: "Q1520", Mississauga: "Q50816", Salé: "Q466046", Yiwu: "Q1011138", Cixi: "Q706161", Saipan: "Q51679", Cannes: "Q39984", Santorini: "Q129296", Whistler: "Q203122", "Jersey City": "Q26339", Tromso: "Q26087" })) assert.equal(find(typed)[0], id, typed);
   assert.equal(find("Lissabon", read("de"))[0], "Q597"); assert.equal(find("มาดริด", read("th"))[0], "Q2807");
 });
 test("a city is on the map by its number, or by its name when it is close", () => {
