@@ -10,11 +10,11 @@ import { widthOf } from "../../../packages/opencities/src/builder/roads.mjs";
 import { readStreets, roadsIn } from "../../../packages/opencities/src/builder/streets.mjs";
 import { finerOf } from "../../../packages/opencities/src/engine/fine.ts";
 
-const { max, min, round, hypot, floor, ceil, sqrt } = Math;
+const { max, min, round, hypot, floor, ceil } = Math;
 const folder = new URL("../../../places/fr/paris/", import.meta.url).pathname, read = (f) => JSON.parse(readFileSync(folder + f, "utf8")), scene = read("scene.json"), place = read("place.json"), { center } = place;
 const { half } = scene.hills, STEP = 32, N = 8, across = round((2 * half) / STEP) + 1, cell = (2 * half) / (across - 1), small = cell / N, p = project(center);
-/** How far from the river the ground may be finer, how far a street's edge is from its middle, and how much the wide squares may miss the scan by, in meters. Then how far behind a bridge the street is put right. */
-const BESIDE = 190, EDGE = 14, ROUGH = 0.25, BEHIND = 16;
+/** How far from the river the ground may be finer, how far beside a street it still counts, and how much the wide squares may miss the scan by there, in meters. Then how far behind a bridge the street is put right. Every finer square costs 128 triangles, so a yard or a roof that nobody drives over doesn't get one. */
+const BESIDE = 190, EDGE = 3, ROUGH = 1, BEHIND = 16;
 
 const where = (x, y) => p.from([x * 2, y * 2]), a = where(-half - 20, -half - 20), b = where(half + 20, half + 20);
 const survey = await franceGround([a.lat, a.lon, b.lat, b.lon], console.log);
@@ -34,9 +34,9 @@ const zero = min(...up);
 up.forEach((v, k) => { up[k] = v - zero; });
 const low = round(hills.low * 10 + zero) / 10;
 
-// Every square that a street near the river touches.
-const wanted = new Set();
-for (const [, ...f] of scene.roads) { const l = pairs(f); for (let i = 0; i + 1 < l.length; i++) { const [x, y] = l[i], [c, d] = l[i + 1], n = ceil(hypot(c - x, d - y) / 5) || 1; for (let t = 0; t <= n; t++) for (const e of [-EDGE, 0, EDGE]) for (const g of [-EDGE, 0, EDGE]) { const i = floor((x + ((c - x) * t) / n + e + half) / cell), j = floor((half - (y + ((d - y) * t) / n + g)) / cell); if (i >= 0 && j >= 0 && i < across - 1 && j < across - 1) wanted.add(j * across + i); } } }
+// Every corner of a smaller square that lies on a street, or just beside it.
+const street = new Set();
+for (const [w, ...f] of scene.roads) { const l = pairs(f), wide = w / 2 + EDGE; for (let k = 0; k + 1 < l.length; k++) { const [x, y] = l[k], [c, d] = l[k + 1], n = ceil(hypot(c - x, d - y) / 2) || 1; for (let t = 0; t <= n; t++) { const X = x + ((c - x) * t) / n, Y = y + ((d - y) * t) / n; for (let j = ceil((half - Y - wide) / small); j <= (half - Y + wide) / small; j++) for (let i = ceil((X - wide + half) / small); i <= (X + wide + half) / small; i++) if (hypot(i * small - half - X, half - j * small - Y) <= wide) street.add(j * across * N + i); } } }
 // The scan takes bridges away, and part of the street behind each one with them. There the street keeps the height the road has where the bridge starts.
 const extract = process.argv.indexOf("--extract"), { found: streets } = await readStreets(folder, place, extract > 0 ? roadsIn(process.argv[extract + 1]) : undefined);
 const surface = await franceSurface([a.lat, a.lon, b.lat, b.lon], console.log), isBridge = (w) => Boolean(w.tags.bridge) && w.tags.bridge !== "no", from = new Map(), raised = new Map();
@@ -59,13 +59,19 @@ for (const w of streets.filter(isBridge)) for (const line of [w.geometry, [...w.
   }
 }
 const at = (i, j) => { const q = where(i * small - half, half - j * small), v = survey(q.lat, q.lon); return v === undefined ? null : max(round((v - low) * 10), raised.get(j * across * N + i) ?? 0); };
-for (const key of raised.keys()) { const i = key % (across * N), j = floor(key / (across * N)), k = floor(j / N) * across + floor(i / N); wanted.add(k); if (!(i % N) && !(j % N)) up[k] = at(i, j); }
-const chosen = [...wanted].sort((a, b) => a - b).filter((k) => {
+for (const key of raised.keys()) { const i = key % (across * N), j = floor(key / (across * N)), k = floor(j / N) * across + floor(i / N); if (!(i % N) && !(j % N)) up[k] = at(i, j); }
+const chosen = up.map((_, k) => k).filter((k) => {
   const c = k % across, r = floor(k / across);
-  if (!beside([(c + 0.5) * cell - half, half - (r + 0.5) * cell])) return false;
+  if (c === across - 1 || r === across - 1 || !beside([(c + 0.5) * cell - half, half - (r + 0.5) * cell])) return false;
   let miss = 0;
-  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) { const v = at(c * N + i, r * N + j); if (v === null) return false; const u = i / N, w = j / N, [a, b, d, e] = [up[k], up[k + 1], up[k + across], up[k + across + 1]]; miss += (v - (u + w <= 1 ? a + (b - a) * u + (d - a) * w : e + (d - e) * (1 - u) + (b - e) * (1 - w))) ** 2; }
-  return sqrt(miss) / (N + 1) / 10 > ROUGH;
+  for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
+    const v = at(c * N + i, r * N + j);
+    if (v === null) return false;
+    if (!street.has((r * N + j) * across * N + c * N + i)) continue;
+    const u = i / N, w = j / N, [a, b, d, e] = [up[k], up[k + 1], up[k + across], up[k + across + 1]];
+    miss = max(miss, Math.abs(v - (u + w <= 1 ? a + (b - a) * u + (d - a) * w : e + (d - e) * (1 - u) + (b - e) * (1 - w))));
+  }
+  return miss / 10 > ROUGH;
 });
 const squares = [], steps = [];
 let before = 0, last = 0;
@@ -74,4 +80,4 @@ scene.hills = { ...hills, low, steps: up.map((v, k) => v - (k ? up[k - 1] : 0)),
 finerOf(scene.hills, up);
 // Every model stands on the new ground.
 writeFileSync(`${folder}scene.json`, JSON.stringify(readdirSync(`${folder}models`).filter((f) => f.endsWith(".json")).reduce((s, f) => addToScene(s, read(`models/${f}`), center), scene)));
-console.log(`${chosen.length} finer squares of ${wanted.size} with streets, and ${pits.filter((v) => v !== null).length} pits filled. The lowest ground is ${low} m above the sea.`);
+console.log(`${chosen.length} finer squares, and ${pits.filter((v) => v !== null).length} pits filled. The lowest ground is ${low} m above the sea.`);
