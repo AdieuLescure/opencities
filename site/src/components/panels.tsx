@@ -48,6 +48,7 @@ export function PickedPanel({ picked, place, children }: { picked: Picked; place
     );
   }
   if (picked.type === "sight") return <Fragment key={picked.id}>{children}<Wild picked={picked} place={place} /></Fragment>;
+  if (picked.site) return <Site key={picked.id} picked={picked} place={place} />;
   return <Fragment key={picked.id}>{children}<Building picked={picked} place={place} /></Fragment>;
 }
 
@@ -94,6 +95,26 @@ function Wild({ picked: { id, sight: s }, place }: { picked: Extract<Picked, { t
     </>
   );
 }
+
+function Site({ picked: { facts, edit, id, at }, place }: { picked: Extract<Picked, { type: "building" }>; place: Listed }) {
+  const { t } = useText(), named = edit?.name ?? facts.name, name = named ?? t("site");
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><H>{name}</H></div>
+        <Share url={`${SITE}${pathOf(place.id)}?building=${id}`} title={`${name}, ${place.name}`} />
+      </div>
+      <p>{t("site.note")}</p>
+      <p className="flex flex-wrap gap-2">
+        <Go href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: named ? `${named}, ${place.name}` : at.join(",") })}`}>{t("link.google")}</Go>
+      </p>
+      <p className="text-[15px]"><Out href={`https://www.openstreetmap.org/${id[0] === "w" ? "way" : "relation"}/${id.slice(1)}`}>OpenStreetMap</Out></p>
+    </>
+  );
+}
+
+/** Kinds of building that anyone may usually walk into, so the prompt may offer to build their inside. Never homes, hotels, offices or schools. */
+const PUBLIC = /^(museum|gallery|library|church|cathedral|basilica|chapel|mosque|temple|synagogue|shrine|place_of_worship|train_station|townhall|theatre|arts_centre)$/;
 
 /** What Exa finds, the key facts, what is inside and where to go next. What isn't known is left out. */
 function Building({ picked: { facts: f, edit, id, at }, place }: { picked: Extract<Picked, { type: "building" }>; place: Listed }) {
@@ -152,7 +173,7 @@ function Building({ picked: { facts: f, edit, id, at }, place }: { picked: Extra
         <Go href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: named ? [named, a.address, place.name].filter(Boolean).join(", ") : at.join(",") })}`}>{t("link.google")}</Go>
         {a.record && <Go href={a.record}>{t("link.record")}</Go>}
       </p>
-      <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t("improve")} text={contributePrompt(text, { place, building: { id, name: named, at } })} />
+      <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t("improve")} text={contributePrompt(text, { place, building: { id, name: named, at }, inside: Boolean(named) && PUBLIC.test(f.use ?? "") && !place.insides?.includes(id) })} />
       <p className="-mt-2 text-[15px] text-muted">{t("paste.building")}</p>
       {edit?.notes && <p>{edit.notes}</p>}
       <p className="flex flex-wrap gap-x-5 gap-y-1 text-[15px]">
