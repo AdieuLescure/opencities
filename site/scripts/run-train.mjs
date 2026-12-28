@@ -5,7 +5,7 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { TRAIN, OWNER, ask, askAll, broken, forTrain, label, minutesLeft, push, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, forTrain, label, mergers, minutesLeft, push, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
@@ -51,9 +51,11 @@ async function mainStops(cwd) {
 
 async function compose(cwd) {
   give({ cars: "" });
+  // Who may clear comes from the main that this train starts from, and again from the one it lands on.
   let ready = [];
+  const base = await newest(cwd), table = () => mergers(base, cwd);
   for (const number of await smallOnes({ trains: true })) {
-    const p = await forTrain(number);
+    const p = await forTrain(number, table);
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
@@ -62,7 +64,7 @@ async function compose(cwd) {
   const before = await history();
   // A train that only reports lands nothing, so the same ones would be checked again and again.
   if (!LAND) ready = ready.filter((p) => { const seen = before.find((t) => t.cars.includes(keyOf(p)))?.result === "passed"; if (seen) say(`- #${p.number} passed in its last train, and trains only report for now`); return !seen; });
-  const { train, out } = await makeTrain(cwd, { base: await newest(cwd), ready: ready.map(({ number, sha, title, from }) => ({ number, sha, title, from })), history: before, at: Math.floor(Date.now() / 1000) });
+  const { train, out } = await makeTrain(cwd, { base, ready: ready.map(({ number, sha, title, from }) => ({ number, sha, title, from })), history: before, at: Math.floor(Date.now() / 1000) });
   for (const [number, why] of out) say(`- #${number} stays out of this train: ${why}`);
   if (!train) return say("Nothing is left, so no train leaves.");
   say(`A train of ${train.cars.length} leaves from ${train.base.slice(0, 12)} as ${train.tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}`);
@@ -71,12 +73,13 @@ async function compose(cwd) {
 
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before each push. One that no longer holds stops all of it, because what is left was never checked without it.
  *  When main moved, the same versions join the newest main and land if they still fit (Andy, December 28, 2026). That exact mix is checked on main afterwards, not before, and no train lands while those checks fail.
+ *  `why` asks about one car with "Who can merge" as it is on the main that the push goes onto.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, why = (c) => still(c, forTrain), stops = mainStops, tell = say } = {}) {
+export async function land(cwd, train, { go = false, why = (c, main) => still(c, (n) => forTrain(n, () => mergers(main, cwd))), stops = mainStops, tell = say } = {}) {
   await confirm(cwd, train);
   const list = train.cars.map((c) => `#${c.number}`).join(", "), later = (reason) => { tell(`Nothing landed: ${reason}. The next train tries again.`); return null; };
   // The files are read first, so that the questions right before the push take a moment.
-  await Promise.all(train.cars.map((c) => why(c)));
+  await Promise.all(train.cars.map((c) => why(c, train.base)));
   let base = null, tip = null;
   for (let left = 4; ; left--) {
     const main = await newest(cwd);
@@ -88,7 +91,7 @@ export async function land(cwd, train, { go = false, why = (c) => still(c, forTr
     if (joined.out.size) return later(`main moved, and ${[...joined.out].map(([n, r]) => `#${n} stays out because ${r}`).join(", ")}`);
     const halt = await stops(cwd);
     if (halt) return later(halt);
-    const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c)]))).filter(([, r]) => r);
+    const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c, main)]))).filter(([, r]) => r);
     if (reasons.length) return later(reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", "));
     const mix = main === train.base ? "exactly as it was checked" : `on ${main.slice(0, 12)}, because main moved. The checks on main will say whether that mix works`;
     if (!go) { tell(`This train would land now as ${joined.train.tip.slice(0, 12)}: ${list}, ${mix}. Trains only report for now, so nothing was pushed.`); return null; }

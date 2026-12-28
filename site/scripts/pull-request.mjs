@@ -44,10 +44,14 @@ export async function onlyHere(cwd, tips, kept) {
   }
   return own;
 }
-/** Removes the folder and the branch of a review, but only when all of it is safely in `kept`: main, and what GitHub merged. A train lands the pull request's own commits, so a merge of main that the review made never gets there, and it isn't missed. Gives what would be lost instead. Never forces: git keeps a folder with other changes. */
+/** Ignored files that installing, building and checking make again by themselves. Git would remove every other ignored file with the folder, without asking, and those can be someone's own work. */
+const MADE = [/(^|\/)node_modules\//, /(^|\/)dist\//, /\.tsbuildinfo$/, /(^|\/)\.DS_Store$/, /^site\/\.next\//, /^site\/next-env\.d\.ts$/, /^site\/public\/(places|world|avatars|viewer)\//, /^site\/public\/opencities\.js$/];
+/** Removes the folder and the branch of a review, but only when all of it is safely in `kept`: main, and what GitHub merged. A train lands the pull request's own commits, so a merge of main that the review made never gets there, and it isn't missed. Gives what would be lost instead, also ignored files that nothing makes again. Never forces: git keeps a folder with other changes. */
 export async function cleanUp(root, tree, branch, kept) {
   const own = await onlyHere(root, [`refs/heads/${branch}`, await must("git", ["rev-parse", "HEAD"], { cwd: tree })], kept);
   if (own.length) return own;
+  const ignored = (await must("git", ["status", "--porcelain", "-z", "--ignored=matching", "--untracked-files=all"], { cwd: tree })).split("\0").filter((l) => l.startsWith("!! ")).map((l) => l.slice(3)).filter((f) => !MADE.some((m) => m.test(f)));
+  if (ignored.length) return ignored.map((f) => `${f} (ignored by git, so nobody else has it)`);
   await must("git", ["worktree", "remove", tree], { cwd: root });
   await must("git", ["branch", "-D", branch], { cwd: root });
   return [];

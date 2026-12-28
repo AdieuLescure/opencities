@@ -168,10 +168,11 @@ test("when one no longer fits the newest main, nothing lands", () => checked(asy
   assert.equal(main(), moved);
   assert.match(said.at(-1), /#2 stays out because it doesn't join/);
 }));
-test("when main moves right before the push, everything is asked again", () => checked(async ({ here, main, onMain, go }) => {
+test("when main moves right before the push, everything is asked again, about the main that it goes onto", () => checked(async ({ here, base, main, onMain, go }) => {
   let asked = 0, moved;
-  const merged = await go({ why: () => { if (++asked === 3) moved = onMain({ "docs/a.md": "x" }); return null; } });
+  const onto = [], merged = await go({ why: (c, at) => { onto.push(at); if (++asked === 3) moved = onMain({ "docs/a.md": "x" }); return null; } });
   assert.equal(asked, 6);
+  assert.deepEqual(onto, [base, base, base, base, moved, moved]);
   assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), moved);
   assert.equal(main(), merged.get(2));
 }));

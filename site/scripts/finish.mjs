@@ -8,7 +8,7 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { MARK, forTrain, mayClear, mergers, still } from "./auto-merge.mjs";
+import { MARK, clearWords, forTrain, mayClear, mergers, pullUrl, still, twinsNow } from "./auto-merge.mjs";
 import { changesOf } from "./findings.mjs";
 import { askGitHub, checks, mergeOf, must, REPO, run, watch } from "./pull-request.mjs";
 import { cleanUp, mainRemote, onlyHere } from "./pull-request.mjs";
@@ -26,12 +26,12 @@ let pr = await read();
 const user = pr.author.login, branch = `review-${number}`;
 if (pr.state === "CLOSED") stop(`#${number} was closed without a merge.`);
 
-/** Says on GitHub whether trains may take this exact commit. Only a mark from somebody in "Who can merge" counts. */
-const mark = (state, words) => must("gh", ["api", `repos/${REPO}/statuses/${pr.headRefOid}`, "-f", `state=${state}`, "-f", `context=${MARK}`, "-f", `description=${words}`], top);
+/** Says on GitHub whether trains may take this exact commit of this pull request. Only a mark from somebody in "Who can merge" that names this pull request counts. */
+const mark = (state, words) => must("gh", ["api", `repos/${REPO}/statuses/${pr.headRefOid}`, "-f", `state=${state}`, "-f", `context=${MARK}`, "-f", `target_url=${pullUrl(number)}`, "-f", `description=${words}`], top);
 if (values.train && pr.state === "MERGED") stop(`#${number} is merged already. Do what is left with: npm run finish -- ${number}`);
 if (values.not) {
   if (pr.state === "MERGED") stop(`#${number} is merged already, so it can't be taken back this way. Revert it instead: see docs/reviewing.md.`);
-  await mark("failure", "Not cleared for a merge train any more");
+  await mark("failure", `#${number} isn't cleared for a merge train any more`);
   console.log(`✓ #${number} is no longer cleared, and trains leave it out. One that was landing this very moment can still have taken it. The label "hold" keeps a pull request out of everything that merges by itself.`);
   process.exit(0);
 }
@@ -68,8 +68,11 @@ if (pr.state === "OPEN") {
     pr = await read();
     if (pr.state !== "OPEN" || pr.headRefOid !== passed.sha) stop(`#${number} changed meanwhile, so nothing was cleared. Look at it, then review it again: npm run review -- ${number}`);
     const me = await must("gh", ["api", "user", "-q", ".login"], top), people = await mergers(base, root);
-    if (!mayClear(people, me, user)) stop(`${me} can't clear #${number}, so trains wouldn't count it. "Who can merge" in docs/reviewing.md says who can. Only Andy and William clear their own.`);
-    await mark("success", `Cleared by ${me} for the next merge train`);
+    const changed = (await must("git", ["diff", "--no-renames", "--name-only", "-z", `${base}...${passed.sha}`], at)).split("\0").filter(Boolean);
+    if (!mayClear(people, me, user, changed)) stop(`${me} can't clear #${number}, so trains wouldn't count it. "Who can merge" in docs/reviewing.md says who can: only those who merge everything clear their own, or anything outside places/.`);
+    const twins = await twinsNow(number, passed.sha);
+    if (twins) stop(`Nothing was cleared: ${twins}. A mark is on a commit, so trains take only a pull request whose newest commit is its own.`);
+    await mark("success", clearWords(number, me));
     console.log(`✓ #${number} is cleared at ${passed.sha.slice(0, 12)}. It isn't merged yet. A new commit, or a comment from a maintainer, means that it has to be cleared again.`);
     const why = await still({ number, sha: passed.sha }, (n) => forTrain(n, async () => people)), { ok, said } = await run("gh", ["api", `repos/${REPO}/actions/variables/TRAINS`, "-q", ".value"], top);
     if (why) console.log(`! It still waits: ${why}.`);

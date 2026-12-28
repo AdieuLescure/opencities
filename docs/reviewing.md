@@ -266,12 +266,14 @@ A merge train joins every small change that is ready and everything that a maint
 
 ### Clear one for a train
 
-`npm run finish -- 31 --train` does all the checks of `npm run finish`, but pushes nothing. It marks the exact commit that you reviewed with the status `train`, and the next train takes it, also when it is a city or code. `npm run finish -- 31 --not` takes that back until the train lands it.
+`npm run finish -- 31 --train` does all the checks of `npm run finish`, but pushes nothing. It marks the exact commit that you reviewed with the status `train`, which names #31 and its address, and the next train takes it, also when it is a city or code. `npm run finish -- 31 --not` takes that back until the train lands it.
 
-- **Only people in "Who can merge" count,** and only William and Andy for their own. The scripts read that table on `main`, so keep its form: the name in bold, then the username in code
-- **A new commit isn't cleared.** Neither is one where a maintainer commented, or anyone else wrote a review, after the clearing. Look at it, then clear it again. The label `hold` stops it too
+- **Only people in "Who can merge" count,** and only those whose row starts with "Everything" for their own. Those whose row starts with "Cities and parks" clear only pull requests that change nothing outside `places/`. Docs, scripts, the engine, workflows and anything else need somebody with "Everything". A row that starts with other words clears nothing. Every train reads the table again on the exact `main` that it pushes onto, so keep its form: the name in bold, then the username in code, and those first words
+- **A mark counts only for the pull request that it names,** and only on a commit that no other open pull request has as its newest. `npm run finish` refuses to clear such a commit
+- **Any other `train` status takes it off the train,** whoever set it. Anyone who may write statuses could take one off this way, but never put one on, so that is the safe side
+- **A new commit isn't cleared.** Neither is one where a maintainer commented, or anyone else wrote a review, after the clearing, or changed what they wrote before. Look at it, then clear it again. The label `hold` stops it too
 - **All the other rules stay:** it is open, no draft, has no conflicts, no maintainer still asks for changes, and its checks passed. Only the limits for small changes don't count, because you looked at the files
-- **Claude has to be done with that commit.** Where it wasn't sure or couldn't read everything, clearing it afterwards is your decision. Where it found something to change, clearing doesn't help. Get a new answer from Claude, or if it is wrong, say why in a comment and merge with `npm run finish -- 31`
+- **Claude has to be done with that commit.** Only where it read everything and said "Claude isn't sure, so a person decides" is clearing it afterwards your decision. Where it found something to change, couldn't read or review it, or gave no answer, clearing doesn't help. Get a new answer from Claude, or if it is wrong, say why in a comment and merge with `npm run finish -- 31`
 - **Your fixes have to be in the pull request.** A train doesn't see commits in the worktree, so the command refuses until you push them to its branch
 - **While `TRAINS` isn't `land`,** a cleared one only shows up in the report. `npm run finish -- 31` still merges it
 - **After it landed,** run `npm run finish -- 31` for the rest
@@ -286,7 +288,7 @@ Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read 
 | Red cross, "Claude found something to change" | The contributor changes it, or answers that Claude is wrong |
 | Yellow dot, "Claude isn't sure, so a person decides" | A person decides. Don't wait for the dot to change, because it stays until there is a new version |
 | Yellow dot, "Claude is reading it" | Wait a few minutes |
-| Red cross, "Claude couldn't …" | Claude couldn't read some files or gave no answer, so a person decides |
+| Red cross, "Claude couldn't …" | Claude couldn't read some files or gave no answer, so a person decides. Clearing it for a train doesn't count then: a person merges it with `npm run finish -- 31` |
 
 - **Small changes to one place** go live by themselves only when it passes
 - **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this
@@ -327,7 +329,7 @@ git merge --no-ff COMMIT -m "Merge pull request #56 from USERNAME/BRANCH" -m "TI
 git push origin HEAD:main
 ```
 
-Use the commit that the report names, and run the review again if the pull request has a newer one. If `main` moved, check again only when the command that the review printed lists a file. Then thank everyone at once with `npm run thank -- 56 59 63`. It waits until each certificate works, and never thanks anyone twice. Keep the folder for next time.
+Use the commit that the report names, and run the review again if the pull request has a newer one. These don't go through `npm run finish -- 31 --train`, because the fast lane keeps no record of each review that it needs. If `main` moved, check again only when the command that the review printed lists a file. Then thank everyone at once with `npm run thank -- 56 59 63`. It waits until each certificate works, and never thanks anyone twice. Keep the folder for next time.
 
 **One landmark's 3D model counts as a building** when the pull request changes only that landmark: its files in `models/` and `near/`, its own lines in `scene.json`, `facts.json` and `place.json`, and its license notice in `SOURCES.md`. `npm run review -- buildings` doesn't take these yet, so do the same by hand: merge the newest `main` in a worktree, run `npm run check -- places/sg/singapore` and `npm test`, compare `scene.json` with `main` to see that only that landmark's blocks left, and take the two pictures. Lau Pa Sat (#86) was the first.
 

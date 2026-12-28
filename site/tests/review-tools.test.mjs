@@ -96,6 +96,15 @@ test("cleaning up keeps a fix that isn't on main, and changes without a commit",
   await review("checkout", "-q", "review-1"); await review("reset", "-q", "--hard", head); writeFileSync(join(tree, "b"), "not saved\n"); await assert.rejects(clean());
   assert.ok(!(await gone())); await main("rev-parse", "review-1");
 }));
+test("cleaning up keeps ignored files that nothing makes again, and removes only what installing and building made", () => reviewed(async ({ root, tree, head, main, clean, gone }) => {
+  await main("merge", "-q", "--no-ff", "-m", "the train", head);
+  writeFileSync(join(root, ".git/info/exclude"), "node_modules/\n.next/\n.cache/\n");
+  for (const dir of ["node_modules/x", "site/node_modules/y", "site/.next", ".cache"]) mkdirSync(join(tree, dir), { recursive: true });
+  for (const f of ["node_modules/x/a.js", "site/node_modules/y/b.js", "site/.next/c", ".cache/my-notes.md"]) writeFileSync(join(tree, f), "x\n");
+  assert.match((await clean()).join(), /\.cache\/.*ignored/); assert.ok(!(await gone()));
+  rmSync(join(tree, ".cache"), { recursive: true });
+  assert.deepEqual(await clean(), []); assert.ok(await gone());
+}));
 test("a squashed pull request is cleaned up, because GitHub keeps its commits", () => reviewed(async ({ root, head, save, clean, gone }) => {
   await save(root, "b", "theirs\n"); assert.equal((await clean()).length, 1);
   assert.deepEqual(await clean(["main", head]), []); assert.ok(await gone());
