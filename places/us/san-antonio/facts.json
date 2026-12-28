@@ -1952,7 +1952,7 @@
 "w677504527":{"name":"Discount Tire"},
 "w677704726":{"name":"Dignowity Meats","use":"restaurant"},
 "w677773114":{"name":"Science and Engineering Building","use":"university"},
-"w678533278":{"name":"Whiter","height":4,"use":"detached"},
+"w678533278":{"height":4,"use":"detached"},
 "w678629299":{"name":"McDonald's","use":"fast_food","website":"https://www.mcdonalds.com/us/en-us/location/20171.html"},
 "w678629300":{"name":"J. Anthony's Seafood Cafe","use":"restaurant"},
 "w678959307":{"name":"Benson Barracks"},
