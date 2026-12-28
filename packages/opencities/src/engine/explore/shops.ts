@@ -22,7 +22,7 @@ const GROUPS: [RegExp, string][] = [
   [/^(bank|dry_cleaning|laundry|copyshop|travel_agency|ticket|storage_rental|car_repair|car|tailor|optician|hairdresser|beauty|massage|tattoo|cosmetics)$/, "#31404c"],
 ];
 const colorOf = (kind: string) => GROUPS.find(([r]) => r.test(kind))?.[1] ?? "#1f5273";
-/** The streets that shops face where a place draws its walking streets: those for cars, the walking streets, and the edges of the paved squares.
+/** The streets that shops face where a place paves its walking streets, which are then no streets for cars: those for cars, the walking streets, and the edges of the paved squares.
  * People walk under an awning there, so a walking street counts as its middle line, without width. */
 export const shopStreets = (streets: [width: number, ...line: number[]][], paths: Paths) => roadsOf([...streets, ...paths.walk.map(([, ...line]): [number, ...number[]] => [0, ...line]), ...paths.plazas.map((ring): [number, ...number[]] => [0, ...ring, ring[0], ring[1]])]);
 

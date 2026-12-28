@@ -9,11 +9,15 @@ export const pavingOf = (tags) => (tags?.highway !== "pedestrian" ? null : SETTS
 /** Whether the map says that this is a walking street or square paved with stones. */
 export const isPaved = (tags) => Boolean(pavingOf(tags));
 
-/** Whether the map puts it on the ground under the open sky, where `street.json` can pave it. A bridge, a tunnel, a level of its own, a way indoors and a private one aren't. A passage under a building lies at street level, so it is. */
-export const onGround = (tags) => (!tags.tunnel || tags.tunnel === "no" || tags.tunnel === "building_passage") && (!tags.bridge || tags.bridge === "no") && !Number(tags.layer) && tags.indoor !== "yes" && tags.access !== "private" && tags.access !== "no";
+/** Whether the map puts it on the ground under the open sky, where `street.json` can pave it. A bridge, a tunnel, a level of its own, a way indoors and a private one aren't. A passage under a building lies at street level, so it is.
+ * The map has many words for indoors, such as `yes`, `area`, `corridor` and `room`, so only `no` counts as outdoors. */
+export const onGround = (tags) => (!tags.tunnel || tags.tunnel === "no" || tags.tunnel === "building_passage") && (!tags.bridge || tags.bridge === "no") && !Number(tags.layer) && (!tags.indoor || tags.indoor === "no") && tags.access !== "private" && tags.access !== "no";
 
 /** Whether cars' streets do without it, because `street.json` draws it. What isn't on the ground stays a street, so a bridge keeps its deck. */
 export const leavesStreets = (tags) => isPaved(tags) && tags.area !== "yes" && onGround(tags);
+
+/** The same way, marked as `walked` for `levels` and `layOut` in `roads.mjs`. The roads still count it where they cross, so a bridge over it stays as high as it was, and only its strip on the ground is left out. */
+export const asWalked = (way) => ({ ...way, tags: { ...way.tags, walked: true } });
 
 /** Tells whether a way or a relation is a bridge though the map doesn't say so: all of it lies on a contributed bridge that is `whole`. This is the rule of `levels` in `roads.mjs`, so what the roads raise as a bridge keeps its road and isn't paved on the ground below.
  * `known` are the contributed bridges, and `p` is the map's projection. */

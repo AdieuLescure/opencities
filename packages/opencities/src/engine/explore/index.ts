@@ -306,8 +306,8 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       if (style.post) posts.named(plates.posts);
     }
     if (!f) return;
-    // Walking streets that a place draws are no streets for cars, and shops face them all the same.
-    shops = shopsOf(city.scene, walls, f.paths ? shopStreets(streetsNow, f.paths) : net, f, spot, surface, city.closeUp.small, plates?.around);
+    // Where a place paves its walking streets, they are no streets for cars, and shops face them all the same. `setts` says that it does. Any other place keeps its streets as they are.
+    shops = shopsOf(city.scene, walls, f.paths?.setts ? shopStreets(streetsNow, f.paths) : net, f, spot, surface, city.closeUp.small, plates?.around);
     if (f.paths) {
       streets.paths(f.paths);
       const net = roadsOf([...f.paths.walk, ...f.paths.cycles, ...f.paths.blue]);
