@@ -189,8 +189,8 @@ for (const [id, building, at, draw, notes] of models) {
       id, name, building, by, at, notes,
       terrainFit: ["ayla", "aqaba-church"].includes(id),
       open: ["ayla", "aqaba-church"].includes(id),
-      source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/aqaba.mjs",
-      license: "ODbL-1.0", credit: "OpenCities, Aqaba landmarks drawn in code",
+      source: "https://github.com/balwahidi/opencities/blob/6dec44948467b5a7b7759da4fb0280d60f6feaab/site/scripts/art/aqaba.mjs",
+      license: "ODbL-1.0", credit: "Aqaba landmarks by balwahidi",
     }, console.log);
   } finally {
     rmSync(out, { recursive: true });

@@ -1,6 +1,14 @@
 # Aqaba
 
-Accessed 2026-12-28. The models are original procedural geometry. Photographs informed proportions and color. No image pixels are embedded.
+Accessed 2026-12-28. The models are original procedural geometry. The drawings use mapped footprints, published measurements and estimates of architectural proportions and color. No photograph was traced, adapted into a texture or included in the map. The visitor credit links to the original drawing code. The licenses below describe the reference photographs.
+
+## Wikimedia Commons photographers
+
+The file links below give the original descriptions and licenses.
+
+- Senia L, *View of Aqaba 1*, and Michael Goodine, *Aqaba Fort* ([CC BY 2.0](https://creativecommons.org/licenses/by/2.0/)).
+- Freedom's Falcon, *Aqaba Castle Palm trees and Flagpole* and *Aqaba Mosque JO*, Oyoyoy, *Aqaba flagpole 2013*, and Tarek7, *Ayla01* and *Ayla02* ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)).
+- Bel Adone, *Early church of Aqaba02* (public domain).
 
 ## Gulf and hills
 
