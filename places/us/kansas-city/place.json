@@ -170,27 +170,27 @@
   "heights": "Measured by the 2020 and 2018 laser scans where possible, otherwise from OpenStreetMap or estimated",
   "view": {
     "at": [
-      39.22026,
-      -94.50133
+      39.0815,
+      -94.5861
     ],
-    "facing": 315,
-    "distance": 210,
-    "rise": 0.26
+    "facing": 12,
+    "distance": 620,
+    "rise": 0.2
   },
   "walk": {
     "at": [
-      39.22017,
-      -94.5005
+      39.0826,
+      -94.5861
     ],
-    "facing": 277,
-    "rise": -0.15
+    "facing": 10,
+    "rise": -0.05
   },
   "private": ["w1092684265", "w1123805113"],
   "landmarks": [
-    {"id":"w178169553","name":"Kansas City Missouri Temple","names":{"zh":"密蘇里堪薩斯城聖殿","es":"Templo de Kansas City","fr":"Temple mormon de Kansas City"}},
     {"id":"w466820799","name":"Liberty Memorial","names":{"zh":"第一次世界大戰國家紀念博物館","es":"Museo y Monumento Nacional de la Primera Guerra Mundial","fr":"Mémorial de la Liberté","ja":"国立第一次世界大戦記念博物館","de":"Liberty Memorial","it":"National World War I Museum and Memorial","fi":"Liberty Memorial","vi":"Đài tưởng niệm Đệ nhất Thế chiến Quốc gia"}},
     {"id":"w23770231","name":"Union Station","names":{"zh":"聯合車站","es":"Union Station","fr":"Kansas City Union","ja":"ユニオン駅","de":"Union Station","hi":"यूनियन स्टेशन","pl":"Kansas City Union Station"}},
     {"id":"w175514558","name":"Kauffman Center","names":{"zh":"考夫曼表演艺术中心","de":"Kauffman Center for the Performing Arts","it":"Kauffman Center for the Performing Arts"}},
-    {"id":"w38501411","name":"T-Mobile Center","names":{"zh":"斯普林特中心","es":"T-Mobile Center","fr":"T-Mobile Center","ja":"スプリント・センター","de":"Sprint Center","pt":"T-Mobile Center","it":"T-Mobile Center","ko":"스프린트 센터","pl":"T-Mobile Center","ru":"Ти-Мобайл Центр","ar":"تي موبايل سنتر"}}
+    {"id":"w38501411","name":"T-Mobile Center","names":{"zh":"斯普林特中心","es":"T-Mobile Center","fr":"T-Mobile Center","ja":"スプリント・センター","de":"Sprint Center","pt":"T-Mobile Center","it":"T-Mobile Center","ko":"스프린트 센터","pl":"T-Mobile Center","ru":"Ти-Мобайл Центр","ar":"تي موبايل سنتر"}},
+    {"id":"w178169553","name":"Kansas City Missouri Temple","names":{"zh":"密蘇里堪薩斯城聖殿","es":"Templo de Kansas City","fr":"Temple mormon de Kansas City"}}
   ]
 }
