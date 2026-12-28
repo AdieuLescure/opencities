@@ -86,9 +86,9 @@
       35.66575,
       138.5719
     ],
-    "facing": 240,
-    "distance": 325,
-    "rise": 0.27
+    "facing": 220,
+    "distance": 640,
+    "rise": 0.3
   },
   "landmarks": [
     {"id":"w226826581","name":"Kofu Castle","wikidata":"Q969909","names":{"zh":"甲府城","es":"Castillo de Kōfu","fr":"Château de Kōfu","ja":"甲府城","de":"Burg Kōfu","ko":"고후성"}},
