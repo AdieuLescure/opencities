@@ -1,5 +1,12 @@
 // The Logan Utah Temple (dedicated 1884): a castle of dark rubble limestone with buff sandstone trim, two end towers with white wooden lanterns and domes, eight-sided corner turrets, stepped buttresses and battlements.
 // The outline is OpenStreetMap's, the heights come from the public 2018 laser scan, and the windows, turrets, lanterns and vanes follow openly licensed photos on Wikimedia Commons. Stone colors and window sizes are estimated from those photos.
+// The photos, from Wikimedia Commons:
+//   https://commons.wikimedia.org/wiki/File:Logan_Utah_Temple.jpg (Cory Maylett, CC BY-SA 3.0)
+//   https://commons.wikimedia.org/wiki/File:Logan_Utah_Temple_-_Oct_2024.jpg (NightWolf1223, CC BY-SA 4.0)
+//   https://commons.wikimedia.org/wiki/File:Logan_Utah_Temple_(34).jpg (Whatsupchadjames, CC BY-SA 4.0)
+//   https://commons.wikimedia.org/wiki/File:Logan_Utah_Temple_Entrance.jpg (Rick Willoughby, CC BY 2.0)
+//   https://commons.wikimedia.org/wiki/File:Logan_Temple_airphoto_-_panoramio.jpg (Michael Gordon, CC BY 3.0)
+//   https://commons.wikimedia.org/wiki/File:Logan_LDS_Temple.jpg (Daver1956, CC BY-SA 4.0)
 //   node site/scripts/art/logan-temple.mjs OUT.glb
 import { gon, kit, rect, roll } from "./temple-kit.mjs";
 

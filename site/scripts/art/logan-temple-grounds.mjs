@@ -1,6 +1,7 @@
 // The grounds of the Logan Utah Temple: the lawns on its hill, the white iron fence of round arches, the east plaza with its round fountain, flower beds, walks, drives, lilacs, lamps and parking.
 // Walks, drives, flower beds, fences and gates have their outlines from OpenStreetMap, saved in logan-temple-grounds.json. The parking follows the public domain aerial photo, and the fountain, fence and planting follow openly licensed photos.
 // Which spaces are taken and which flower stands where are typical, not recorded.
+// The photos are listed with their licenses at the top of logan-temple.mjs.
 //   node site/scripts/art/logan-temple-grounds.mjs OUT.glb
 import { readFileSync } from "node:fs";
 import { gon, roll, smooth } from "./temple-kit.mjs";
