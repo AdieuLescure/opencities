@@ -1443,7 +1443,7 @@
 "w326416399":{"name":"Highlands Therapy Collective","height":4.5,"use":"commercial"},
 "w326416441":{"name":"Aristocrat Liquor","height":5},
 "w326417061":{"name":"Be-a-Bella Candy & Gift","height":3.5,"use":"retail"},
-"w326417175":{"name":"Greene Residence","height":6.6,"use":"house"},
+"w326417175":{"height":6.6,"use":"house"},
 "w326417745":{"name":"Coliseum Inn","use":"apartments"},
 "w328047175":{"name":"PAW Centre"},
 "w336758065":{"name":"Athabasca Hall","height":13.3,"use":"university"},

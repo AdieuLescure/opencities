@@ -123,6 +123,7 @@
     "distance": 640,
     "rise": 0.2
   },
+  "private": ["w326417175"],
   "landmarks": [
     {"id":"w42782487","name":"Alberta Legislature","names":{"zh":"亞伯達省議會大廈","es":"Edificio de la Legislatura de Alberta","fr":"Édifice de l'Assemblée législative de l'Alberta","ja":"アルバータ州議会議事堂","pl":"Alberta Legislature Building"}},
     {"id":"r17644228","name":"Muttart Conservatory","names":{"zh":"穆塔德植物園","es":"Conservatorio Muttart","fr":"Muttart Conservatory","ja":"ムタート植物園","pt":"Muttart Conservatory","ko":"뮤타트 식물원"}},
