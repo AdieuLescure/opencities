@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { groundFrom } from "../../../packages/opencities/src/builder/bridges.mjs";
 import { shape } from "./tools.mjs";
 import { kit, more, plan, read, turned } from "./stockholm-kit.mjs";
-import { away, BASINS, BRIDGE, EDGE, inside, LAKE, LANDING, QUAY, QUAY_SIDE, quayHeight, QUAYS, UNDER, UPPER, WALK, WATER_SQUARE } from "./stockholm-slussen-plan.mjs";
+import { away, BASINS, BRIDGE, EDGE, inside, LAKE, LANDING, METRO, MOUTH, QUAY, QUAY_SIDE, quayHeight, QUAYS, ROAD_MOUTH, UNDER, UPPER, WALK, WATER_SQUARE } from "./stockholm-slussen-plan.mjs";
 
 const { hypot, max, min, round, ceil, floor, PI, cos, sin } = Math, O = [40, -590], BY = { source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-slussen.mjs", credit: "Landmark drawings for OpenCities, by jgerell" };
 const scene = read("scene.json"), ground = groundFrom(scene.hills), low = scene.hills.low, sea = (x, y) => ground([x * 2, y * 2]) + low;
@@ -48,7 +48,7 @@ const bench = (x, y, z, turn, long = 4) => { const c = cos(turn), d = sin(turn),
 const bed = (ring, z, tall = 0.45) => { const r = turned(ring); s.skin(CAP, [r.map((p) => P(...p, z)), r.map((p) => P(...p, z + tall))], { cap: false }); flat("plain #6f8a4c", [r], z + tall - 0.05); };
 
 // ——— The upper square. Its height follows the ground, evened out, and the streets across it are the map's own.
-const spots = []; for (let x = -96; x < 98; x += 4) for (let y = -752; y < -578; y += 4) if (inside([x, y], UPPER) && away(EDGE, [x, y], false) > 10) spots.push([x, y, sea(x, y) + UNDER]);
+const spots = []; for (let x = -96; x < 98; x += 4) for (let y = -752; y < -578; y += 4) if (inside([x, y], UPPER) && away(EDGE, [x, y], false) > 10 && away(METRO, [x, y]) > 5) spots.push([x, y, sea(x, y) + UNDER]);
 const high = ([x, y]) => { let sum = 0, all = 0; for (const [a, b, z] of spots) { const d = (a - x) ** 2 + (b - y) ** 2; if (d > 900) continue; const w = 1 / (d + 30) ** 2; sum += z * w; all += w; } return all ? max(sum / all, away(EDGE, [x, y], false) > 10 ? sea(x, y) + 0.23 : 0) : 13; };
 const streets = []; for (const [w, ...r] of scene.roads) { const l = Array.from({ length: r.length / 2 }, (_, i) => [r[i * 2] / 2, r[i * 2 + 1] / 2]); if (w < 5.5) continue; for (let i = 0; i + 1 < l.length; i++) { const [a, b] = [l[i], l[i + 1]], len = hypot(b[0] - a[0], b[1] - a[1]) || 1, d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len]; if (![a, b].some((p) => p[0] > -110 && p[0] < 110 && p[1] > -770 && p[1] < -570)) continue; const h = w / 2 + 0.4, e = 1.5; streets.push([[a[0] - d[0] * e - d[1] * h, a[1] - d[1] * e + d[0] * h], [b[0] + d[0] * e - d[1] * h, b[1] + d[1] * e + d[0] * h], [b[0] + d[0] * e + d[1] * h, b[1] + d[1] * e - d[0] * h], [a[0] - d[0] * e + d[1] * h, a[1] - d[1] * e - d[0] * h]]); } }
 const EAST = [[17, -615], [45, -628.5], [54, -635], [44.5, -640.5], [18.5, -646.5], [14.5, -642.5]], WEST = [[1.5, -606.5], [6, -641.5], [1, -647.5], [-9.5, -629], [-13, -619.5], [-5.5, -610]], STAIR = [[5.5, -640], [15, -640], [16.2, -612], [2.2, -608]];
@@ -56,10 +56,21 @@ const EAST = [[17, -615], [45, -628.5], [54, -635], [44.5, -640.5], [18.5, -646.
 const paved = pieces(turned(UPPER), [], [...streets, STAIR, LANDING], 4); flat(PAVE, paved, high);
 { // The stone front, from the west to the golden bridge: an upper wall with its parapet.
   const top = (p) => [...p, high(p) + 1.05];
-  const upperWall = [[[72, -636.5], [67, -632], [54.5, -628], [41, -619], [17, -610], [16.2, -612]], [[2.2, -608], [1, -598], [-21, -589.5], [-41.5, -580], [-52, -573.5], [-56.5, -577], [-46.5, -590], [-57, -598], [-65, -604.5], [-96.5, -598.5]]];
+  const upperWall = [[[72, -636.5], [67, -632], [54.5, -628], [41, -619], [17, -610], [16.2, -612]], [[2.2, -608], [1, -598], [-21, -589.5], [-41.5, -580], [-52, -573.5], [-56.5, -577], [-46.5, -590]], [[-65, -604.5], [-96.5, -598.5]]];
   for (const l of upperWall) wall(l.map(top).reverse(), QUAY - 0.5, { thick: 0.6 });
   // Fill between the edge of the paving and the walls that stand a little outside it.
   for (const r of [[[-39, -585.5], [-0.5, -603], [1.5, -606.5], [2.2, -608], [1, -598], [-21, -589.5], [-41.5, -580], [-52, -573.5]], [[17, -610], [41, -619], [54.5, -628], [67, -632], [41, -619.5], [16.5, -616]]]) flat(PAVE, [r].flatMap((q) => pieces(turned(q))), (q) => high(q) - 0.01);
+  { // The metro goes in under the square through a wide opening, with a pillar between the lines.
+    const [a, b] = MOUTH, l = hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], g = (e, in_) => [a[0] + d[0] * e + d[1] * in_, a[1] + d[1] * e - d[0] * in_], FLOOR = 7.15, TOP = 12.3, DEEP = 8.4, INNER = "plain #5d5b57";
+    const block = (m, e0, e1, i0, i1, z0, z1) => { const r = turned([g(e0, i0), g(e1, i0), g(e1, i1), g(e0, i1)]); s.skin(m, [r.map((p) => P(...p, z0)), r.map((p) => P(...p, typeof z1 === "number" ? z1 : z1(p)))], { base: true }); };
+    block(STONE, 0, l, 0, 0.6, QUAY - 0.5, FLOOR); block(STONE, 0, 0.9, 0, 0.6, FLOOR, TOP); block(STONE, l - 0.9, l, 0, 0.6, FLOOR, TOP); block(STONE, 0, l, 0, 0.6, TOP, (p) => high(p) + 1.05); block(CAP, -0.05, l + 0.05, -0.15, 0.75, TOP - 0.02, TOP + 0.5); block("stone #8a867e", 13, 13.8, 0.1, 0.9, FLOOR, TOP); block("stone #8a867e", 13, 13.8, 4.6, 5.4, FLOOR, TOP);
+    const q = (m, ...c) => s.quad(m, ...c.map(([e, i, z]) => P(...g(e, i), z))); q(INNER, [0.9, 0.6, FLOOR], [0.9, DEEP, FLOOR], [l - 0.9, DEEP, FLOOR], [l - 0.9, 0.6, FLOOR]); q(INNER, [l - 0.9, 0.6, TOP], [l - 0.9, DEEP, TOP], [0.9, DEEP, TOP], [0.9, 0.6, TOP]); q(INNER, [0.9, 0.6, FLOOR], [0.9, 0.6, TOP], [0.9, DEEP, TOP], [0.9, DEEP, FLOOR]); q(INNER, [l - 0.9, DEEP, FLOOR], [l - 0.9, DEEP, TOP], [l - 0.9, 0.6, TOP], [l - 0.9, 0.6, FLOOR]); q(DARK, [0.9, DEEP, FLOOR], [0.9, DEEP, TOP], [l - 0.9, DEEP, TOP], [l - 0.9, DEEP, FLOOR]);
+    for (const e of [5, 9, 17, 20]) for (const i of [2, 5]) s.bar("lamp #f4efe2", P(...g(e, i), TOP - 0.12), P(...g(e, i + 1.4), TOP - 0.12), 0.14); }
+  { // The road tunnel under Mariaberget: the bridge's ramps go in above, and the street below.
+    const [a, b, c] = ROAD_MOUTH, top2 = 17.2, f = front(b, c), at2 = ([x, y]) => ((x - b[0]) * (c[0] - b[0]) + (y - b[1]) * (c[1] - b[1])) / f.long, hole = (x0, x1, z0, z1) => { f.slab(CAP, x0 - 0.5, x1 + 0.5, Z(z1), Z(z1 + 0.5), 0, 0.35); f.panel(DARK, x0, x1, Z(z0), Z(z1), 0.06); };
+    f.slab(STONE, 0, f.long, Z(1.5), Z(top2), -0.4, 0); f.slab(CAP, -0.1, f.long + 0.1, Z(top2), Z(top2 + 0.3), -0.5, 0.15);
+    for (const [p, w] of [[[-171, -638], 8.5], [[-180, -640], 8.5], [[-189, -637], 5.5]]) { const m = at2(p); hole(m - w / 2 + 0.1, m + w / 2 - 0.1, 10.9, 15.9); } { const m = at2([-198, -642.6]); hole(m - 4.6, m + 4.6, 7.6, 13.8); }
+    wall([[...b, 15.2], [...a, 15.2]].reverse(), 1.5, { thick: 0.5 }); flat(PAVE, pieces(turned([a, b, [-160, -652], [-144.5, -651], [-148.5, -640]])), 14.55); const w = front([-139, -621.6], [-150.6, -622.9]), m = 5.8; w.slab(CAP, m - 4.4, m + 4.4, Z(6.9), Z(7.4), 0, 0.3); w.panel(DARK, m - 3.9, m + 3.9, Z(2.4), Z(6.9), 0.25); }
   // The east side, above the streets to Stadsgården, with the mouths of their tunnels.
   const side = [[94, -703], [93.5, -683.5], [71, -674.5], [98.5, -661.5], [106.5, -653]]; wall(side.map(top), 1.8); const f = front([98.5, -661.5], [106.5, -653]); f.panel(DARK, 1.2, f.long - 0.8, Z(2.2), Z(7.2), 0.05);
   wall([[98, -730], [96, -712], [94, -703]].map(top), 1.8);

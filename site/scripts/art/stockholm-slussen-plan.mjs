@@ -29,6 +29,15 @@ export const QUAY_SIDE = [[-125, -548], [-85, -556], [-52, -552], [-3, -571.5], 
 export const BRIDGE = { line: [[90, -645.5, 12.7], [104, -615.5, 11.4], [119, -583, 9.6], [133, -553, 7.6], [146, -525, 5.9], [150.5, -515, 5.4], [156, -503, 5]], half: 22.5 };
 /** A spot seen from the bridge's north end: how far past the end it lies, and how far out to the east of its middle. */
 export const fromEnd = ([x, y]) => { const [[a, b], [c, d]] = BRIDGE.line.slice(-2), l = Math.hypot(c - a, d - b), u = (c - a) / l, v = (d - b) / l; return [(x - c) * u + (y - d) * v, (x - c) * v - (y - d) * u]; };
+/** The mouth of the metro's tunnel under the square: its two sides in the wall, and the room behind it, 9 m deep. */
+export const MOUTH = [[-65, -604.5], [-46.5, -590]];
+export const METRO = [[-65.6, -603.9], [-45.9, -588.5], [-41, -585.5], [-33.5, -596], [-60, -617], [-70, -606.5]];
+/** The front of the road tunnel under Mariaberget, from the house in the east to the west side of the ramps. The scan saw a mound over it. */
+export const ROAD_MOUTH = [[-150.8, -622.6], [-163, -633.9], [-211, -645.9]];
+export const RAMPS = [[-150.8, -619], [-150.8, -622.6], [-147, -634], [-161, -644], [-216, -653], [-218, -636], [-196, -606], [-150.8, -606]];
+/** The foot of the house beside it, where the hill under the house pushed out in front of its wall. */
+export const HOUSE = [[-88, -613], [-150.8, -619], [-150.8, -622.6], [-149.6, -632], [-89, -626]];
+export const ALLEY = [[-147, -634], [-161, -644], [-158, -655], [-144, -655]];
 /** Where the bridge lands on the upper square. The road lies on the ground there, and a wall under the bridge hides it. */
 export const LANDING = [[70, -636], [73, -634], [108, -650.5], [106.5, -653], [96, -648], [72, -636.5]];
 /** The low street and the void beside the upper square, down to the wall below Katarinavägen. */

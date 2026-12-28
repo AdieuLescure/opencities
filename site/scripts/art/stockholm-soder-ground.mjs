@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { addToScene } from "../../../packages/opencities/src/builder/landmark.mjs";
 import { swedenGround } from "../../../packages/opencities/src/builder/sweden.mjs";
-import { away, EAST_SHORE, EAST_WATER, EDGE, fromEnd, inside, LAKE, LANDING, LOWER, NORTH_SIDE, QUAY, quayHeight, QUAY_SIDE, QUAYS, SEA, SHORE_UNDER, UNDER, UPPER, WATER_SQUARE, WEST_WATER, WEST_WET, WET } from "./stockholm-slussen-plan.mjs";
+import { away, EAST_SHORE, EAST_WATER, EDGE, fromEnd, HOUSE, inside, LAKE, LANDING, LOWER, ALLEY, METRO, NORTH_SIDE, QUAY, quayHeight, QUAY_SIDE, QUAYS, RAMPS, SEA, SHORE_UNDER, UNDER, UPPER, WATER_SQUARE, WEST_WATER, WEST_WET, WET } from "./stockholm-slussen-plan.mjs";
 
 const { round, floor, sqrt, min } = Math, folder = fileURLToPath(new URL("../../../places/se/stockholm/", import.meta.url)), json = (f) => JSON.parse(readFileSync(folder + f, "utf8"));
 const scene = json("scene.json"), { center } = json("place.json"), { from } = project(center), again = process.argv.indexOf("--from"), old = again < 0 ? scene : JSON.parse(readFileSync(process.argv[again + 1], "utf8"));
@@ -32,6 +32,9 @@ function truth(p) {
   const [x] = p, water = away(WATER_SQUARE, p), wet = inside(p, WATER_SQUARE);
   // Under the bridge's north end the ground stays below the road, and in front of it the street is as high as the road.
   const [past, out] = fromEnd(p); if (past > -21 && past < 0 && Math.abs(out) < 23.5) return past > -4.5 ? 4.9 : past > -15 ? 4.2 : LAKE; if (past >= 0 && past < 4 && out > -23.5 && out < 10) return 4.95 - past * 0.05;
+  // The mouths of two tunnels: the metro's under the square, and the road's under Mariaberget.
+  if (inside(p, METRO)) return QUAY - UNDER;
+  if (inside(p, RAMPS)) return 2.6; if (inside(p, ALLEY)) return 14.3; if (inside(p, HOUSE)) return 3.3;
   if (inside(p, LANDING)) return upper(p) - UNDER;
   if (inside(p, EAST_WATER)) return SEA;
   if (inside(p, WEST_WATER)) return LAKE;

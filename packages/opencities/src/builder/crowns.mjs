@@ -14,6 +14,12 @@ export const SAO_PAULO_CROWNS = {
   read: (box) => crownsIn(box, ["2103111211", "2103111213"]),
 };
 
+/** The same survey over the middle of Stockholm, read by `site/scripts/art/stockholm-soder-trees.mjs`. */
+export const STOCKHOLM_CROWNS = {
+  source: { name: "Meta and World Resources Institute, Canopy Height Maps v2 (2026), source imagery © 2016 Vantor", short: "Meta & WRI CHMv2, imagery © 2016 Vantor", license: "CC BY 4.0", url: "https://registry.opendata.aws/dataforgood-fb-forestsv2/", used: "Trees on Södermalm, Långholmen and Reimersholme" },
+  read: (box) => crownsIn(box, ["1200312213"]),
+};
+
 // From sampa.world's OpenFoliage. Vary the position within each cell so
 // the trees of a level wood don't stand in rows. Stable between builds.
 function offset(x, y) {

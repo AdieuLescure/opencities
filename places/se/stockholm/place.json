@@ -108,7 +108,7 @@
     "guessed": 11230,
     "sections": 10322,
     "bridges": 1287,
-    "trees": 55511,
+    "trees": 70541,
     "mappedTrees": 6533
   },
   "relief": 54,
@@ -255,6 +255,13 @@
       "license": "ODbL-1.0",
       "url": "https://github.com/william-wei-zhu/opencities",
       "used": "Shapes of landmarks, drawn in code"
+    },
+    {
+      "name": "Meta and World Resources Institute, Canopy Height Maps v2 (2026), source imagery © 2016 Vantor",
+      "short": "Meta & WRI CHMv2, imagery © 2016 Vantor",
+      "license": "CC BY 4.0",
+      "url": "https://registry.opendata.aws/dataforgood-fb-forestsv2/",
+      "used": "Trees on Södermalm, Långholmen and Reimersholme"
     }
   ]
 }
