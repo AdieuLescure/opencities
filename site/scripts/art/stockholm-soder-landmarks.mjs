@@ -108,5 +108,12 @@ async function mosque() {
   await c.save({ far: 320, id: "stockholm-mosque", name: "Stockholm Mosque", building: "w37079917", source: SELF, credit: CREDIT });
 }
 
-const DRAW = { museum, tower, laurin, lift, theatre, customs, mosque }, only = process.argv.slice(2);
+// ---------------------------------------------------------------- The tall chimney behind Münchenbryggeriet, the old brewery
+async function chimney() {
+  const c = start([-1101.7, -655.9], 0, {}), { x } = c, B = "brick #8f4a36";
+  x.turned(B, 0, 0, [[BASE, 2.4], [6, 2.3], [6.4, 2.1], [42, 1.35], [43, 1.6], [44.4, 1.6], [45, 1.3]], 16); for (const z of [14, 24, 34]) x.turned("metal #55504a", 0, 0, [[z, 2.18 - z * 0.0205], [z + 0.25, 2.18 - z * 0.0205]], 16); x.turned("paint #26292b", 0, 0, [[44.9, 1.3], [45, 0.02]], 16);
+  await c.save({ far: 80, id: "munchenbryggeriet-chimney", name: "Münchenbryggeriet chimney", building: "n11752125847", source: SELF, credit: CREDIT });
+}
+
+const DRAW = { museum, tower, laurin, lift, theatre, customs, mosque, chimney }, only = process.argv.slice(2);
 for (const [name, draw] of Object.entries(DRAW)) if (!only.length || only.includes(name)) await draw();

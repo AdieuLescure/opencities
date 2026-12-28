@@ -187,5 +187,31 @@ async function ersta() {
   await c.save({ far: 400, id: "ersta-kyrka", name: "Ersta Church", building: "w117481563", source: SELF, credit: CREDIT });
 }
 
-const DRAW = { katarina, maria, sofia, hogalid, allhelgona, erik, ersta }, only = process.argv.slice(2);
+// ---------------------------------------------------------------- Andreaskyrkan: a white church hall with a gabled front
+async function andreas() {
+  const W = "paint #e6e1d3", R = "metal #4a4f52", c = church([92.3, -1089], 105.3, { wall: W, trim: "paint #f1ede2", foot: "ashlar #9b948a", roof: R, pane: "glass #3a4a55" }), { x } = c, E = 11.6;
+  for (const [n, f] of Object.entries(x.box4(-16, 16, -9.3, 9.2))) { const m = f.long / 2; c.wall(f, E, { corner: 0.8 }); f.slab("paint #f1ede2", 0, f.long, 5.2, 5.6, 0, 0.25);
+    if (n !== "E") { for (const t of spread(n === "W" ? 3 : 6, 0.8, f.long - 0.8)) { c.light(f, t, 1.8, 6.4, 10.2); f.panel("glass #3a4a55", t - 0.6, t + 0.6, 2, 4.2, 0.1); } continue; }
+    // The front on Högbergsgatan: three doors, three wide windows, a gable in the middle and a small one at each side.
+    for (const j of [-1, 0, 1]) { c.door(f, m + j * 3.3, 1.5, 3.6); c.light(f, m + j * 3.3, 2, 6.4, 9.8); } for (const j of [-1, 1]) { c.light(f, m + j * 7.2, 1.8, 6.4, 10); x.gable(f, W, m + j * 7.2 - 2.1, m + j * 7.2 + 2.1, E, E + 1.3, -0.4, 0.35); f.panel("stone #b5ab9b", m + j * 7.2 - 1.2, m + j * 7.2 + 1.2, 3, 4.4, 0.1); }
+    f.box(W, m, 10.2, E, E + 1.6, -4, 0.2); x.gable(f, W, m - 5.1, m + 5.1, E + 1.6, E + 4.4, -4, 0.2); f.band(R, [[m - 5.5, E + 1.5], [m, E + 4.6], [m + 5.5, E + 1.5]], 0.18, -4, 0.6); c.rose(f, m, E + 2.1, 0.8, 0.2, 2); }
+  c.pitched(-16.4, 15.4, -9.7, 9.6, E, 15.2); x.cross("stone #d8d3c6", 15.8, 0, E + 4.5, 1.7, 0.2);
+  await c.save({ far: 200, id: "andreaskyrkan", name: "Andreaskyrkan", building: "w37079818", source: SELF, credit: CREDIT });
+}
+
+// ---------------------------------------------------------------- St Paul's Church by Mariatorget: a small pink church with a green ridge turret
+async function paul() {
+  const Q = "paint #cf9f8c", T = "paint #ddb9a8", R = "slate #777079", G = "copper #8fae9c", D = "slate #46474c", c = church([-537.7, -946.6], -76.7, { wall: Q, trim: T, foot: "ashlar #8d867c", roof: R, pane: "glass #39434b" }), { s, x } = c, E = 6.6, TOP = 14.6;
+  const side = (f, n) => { c.wall(f, E, { corner: 0 }); for (const t of spread(n, 0.6, f.long - 0.6)) for (const j of [-0.62, 0.62]) c.light(f, t + j, 0.95, 1.8, 5.2, { tip: 0.7, edge: 0.18 }); for (let i = 0; i <= n; i++) { const t = 0.6 + ((f.long - 1.2) * i) / n; f.box(Q, t, 0.7, BASE, 4.6, 0, 0.9); s.quad(D, f.at(t - 0.4, 4.5, 0.95), f.at(t + 0.4, 4.5, 0.95), f.at(t + 0.4, 6, 0), f.at(t - 0.4, 6, 0)); } };
+  const nave = x.box4(-7.6, 7.2, -5.8, 13.9); side(nave.E, 4); side(nave.W, 4); c.pitched(-8, 7.6, -13.4, 13.9, E, TOP, "v");
+  // The low hall behind the nave
+  for (const [n, f] of Object.entries(x.box4(-14.2, 14.1, -13.9, -5.9))) { c.wall(f, 5, { corner: 0 }); if (n !== "N") for (const t of spread(n === "S" ? 7 : 2, 0.8, f.long - 0.8)) c.light(f, t, 1.1, 1.6, 4, { tip: 0.7, edge: 0.18 }); } x.tiers(R, [-14.2, 14.1, -13.9, -5.9], [[5, -0.4], [7.8, 3.9]]); { const f = x.box4(-7.6, 7.2, -13.4, -12).S; f.panel(Q, 0, f.long, 5, E); }
+  { // The front toward the square, with a rose window and a gabled porch.
+    const f = nave.N, m = f.long / 2; f.panel(Q, 0, f.long, 1.2, E); f.slab("ashlar #8d867c", 0, f.long, BASE, 1.2, 0, 0.2); f.fan(Q, [[0, E], [f.long, E], [m, TOP]], 0.02); f.band(G, [[-0.5, E - 0.4], [m, TOP + 0.3], [f.long + 0.5, E - 0.4]], 0.3, -0.7, 0.5); c.rose(f, m, 8.6, 1.5); for (const j of [-1, 1]) { c.light(f, m + j * 4.2, 0.9, 4.6, 7, { tip: 0.6, edge: 0.25 }); f.box(Q, m + j * 7, 0.9, BASE, 4.8, 0, 1); f.lathe(D, m + j * 7, 0.5, [[4.8, 0.7], [6, 0.05]], 4); }
+    f.box(Q, m, 3.8, BASE, 3.4, 0, 1.8); x.gable(f, Q, m - 1.9, m + 1.9, 3.4, 6, 0, 1.8); f.band(D, [[m - 2.3, 3.1], [m, 6.3], [m + 2.3, 3.1]], 0.24, 0, 2.1); c.door(f, m, 1.5, 3, { tip: 0.7, out: 1.85 }); x.cross(G, -0.2, 13.8, TOP + 0.3, 1.3, 0.14); }
+  x.turned(G, -0.2, 9.4, [[TOP - 2.6, 1.9], [TOP - 0.2, 1.4], [TOP + 1.4, 1.25]], 8); x.turned(G, -0.2, 9.4, [[TOP + 1.3, 1.05], [TOP + 3.8, 1.05]], 8); x.turned(DARK, -0.2, 9.4, [[TOP + 1.7, 1.12], [TOP + 3.3, 1.12]], 8); for (const p of ring8(-0.2, 9.4, 1.18, 0)) x.turned(G, ...p, [[TOP + 1.4, 0.16], [TOP + 3.8, 0.16]], 4); c.spire(G, -0.2, 9.4, [[TOP + 3.6, 1.6], [TOP + 4.2, 1.7], [TOP + 5.4, 0.95], [TOP + 10.6, 0.06]], 8, 0);
+  await c.save({ far: 260, id: "sankt-paulskyrkan", name: "Sankt Paulskyrkan", building: "w37296264", source: SELF, credit: CREDIT });
+}
+
+const DRAW = { katarina, maria, sofia, hogalid, allhelgona, erik, ersta, andreas, paul }, only = process.argv.slice(2);
 for (const [name, draw] of Object.entries(DRAW)) if (!only.length || only.includes(name)) await draw();

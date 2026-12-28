@@ -39,9 +39,9 @@ function truth(p) {
   if (inside(p, QUAY_SIDE)) return QUAY - UNDER;
   if (inside(p, UPPER)) return p[1] > -655 || x < 60 ? QUAY - UNDER : 2.3;
   if (inside(p, LOWER)) return 2.3;
-  for (const q of QUAYS) if (beside(q, p)) return q.name === "Kornhamn" ? LAKE : SEA;
   // Beside the water the ground drops under the quay's edge.
   for (const q of QUAYS) { const d = away(q.edge, p, false); if (inside(p, q.ring)) return d < 4.6 ? (q.name === "Kornhamn" ? LAKE : SEA) : quayHeight(q, p) - UNDER; }
+  for (const q of QUAYS) if (beside(q, p)) return q.name === "Kornhamn" ? LAKE : SEA;
   return survey(...spot(p));
 }
 const seen = new Map(), at = (i, j) => { const k = j * across * N + i; if (!seen.has(k)) seen.set(k, truth([i * small - half, half - j * small])); return seen.get(k); };
@@ -64,6 +64,6 @@ const near = (r) => { for (let i = 0; i < r.length; i += 2) if (!inside([r[i] / 
 scene.water = [...old.water.filter((r) => !near(r)), ...[WET, WEST_WET, ...QUAYS.filter((q) => q.name === "Kornhamn").map(wide)].map((l) => l.flatMap((p) => p.map((v) => round(v * 2))))];
 // The land ends under the paving instead of at its edge, where its sandy rim showed.
 { const close = (r, [x, y]) => { let best = -1, least = 1; for (let i = 0; i < r.length; i += 2) { const d = Math.hypot(r[i] / 2 - x, r[i + 1] / 2 - y); if (d < least) [best, least] = [i, d]; } return best; };
-  scene.land = old.land.map((r) => { const a = close(r, [516.5, -770.5]), b = close(r, [239, -389]); return a < 0 || b < 0 ? r : [...r.slice(0, a + 2), ...SHORE_UNDER.flat().map((v) => round(v * 2)), ...r.slice(b)]; }); if (scene.land.every((r, i) => r === old.land[i])) throw new Error("The shore at Slussen has changed on the map. Look at SHORE_UNDER again."); }
+  scene.land = old.land.map((r) => { const a = close(r, [1340, -1033.5]), b = close(r, [239, -389]); return a < 0 || b < 0 ? r : [...r.slice(0, a + 2), ...SHORE_UNDER.flat().map((v) => round(v * 2)), ...r.slice(b)]; }); if (scene.land.every((r, i) => r === old.land[i])) throw new Error("The shore at Slussen has changed on the map. Look at SHORE_UNDER again."); }
 writeFileSync(`${folder}scene.json`, JSON.stringify(readdirSync(`${folder}models`).filter((f) => f.endsWith(".json")).reduce((t, f) => addToScene(t, json(`models/${f}`), center), scene)));
 console.log(`${chosen.length} finer squares, ${round(JSON.stringify(scene.hills.fine).length / 1024)} KB.`);

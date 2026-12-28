@@ -116,7 +116,8 @@ for (const t of [0.12, 0.9]) { const [a, b, c, d] = BASINS[2], e = (p, q, r = t)
   for (const [x, y] of [[-85, -567], [-45, -574], [-8, -585], [32, -594], [55, -606], [8, -552], [32, -513], [64, -483], [98, -500]]) lamp(x, y, y > -555 && x < 100 && x > 0 ? walk([x, y]) : QUAY);
 }
 // ——— Stone quays on both sides of the old town's bridge and along Stadsgården.
-for (const q of QUAYS) { const z = (p) => quayHeight(q, p); flat(PAVE, pieces(turned(q.ring)), z); q.edge.slice(1).forEach((b, i) => { const a = q.edge[i], n = front(b, a); s.quad(CAP, P(...b, LAKE - 1.8), P(...a, LAKE - 1.8), P(...a, z(a)), P(...b, z(b))); n.slab(CAP, 0, n.long, Z(z(a)), Z(z(a) + 0.22), -0.5, 0.02); for (let t = 9; t < n.long; t += 18) { const e = n.at(t, 0, -1.4); more({ s, P: (u, v, h) => [u, h - base, v], front }).turned(BLACK, e[0], e[2], [[z(a), 0.28], [z(a) + 0.45, 0.2], [z(a) + 0.5, 0.36], [z(a) + 0.62, 0.3]], 8); } }); }
+const stone = (q, { s, P, front, Z, base, flat }) => { const z = (p) => quayHeight(q, p); flat(PAVE, pieces(turned(q.ring)), z); q.edge.slice(1).forEach((b, i) => { const a = q.edge[i], n = front(b, a); s.quad(CAP, P(...b, LAKE - 1.8), P(...a, LAKE - 1.8), P(...a, z(a)), P(...b, z(b))); n.slab(CAP, 0, n.long, Z(z(a)), Z(z(a) + 0.22), -0.5, 0.02); for (let t = 9; t < n.long; t += 18) { const e = n.at(t, 0, -1.4); more({ s, P: (u, v, h) => [u, h - base, v], front }).turned(BLACK, e[0], e[2], [[z(a), 0.28], [z(a) + 0.45, 0.2], [z(a) + 0.5, 0.36], [z(a) + 0.62, 0.3]], 8); } }); };
+for (const q of QUAYS) if (!q.east) stone(q, { s, P, front, Z, base, flat });
 // ——— Beds, benches and lamps on the upper square.
 bed([[-32, -649], [-33, -652], [-50.5, -660.5], [-53.5, -659.5], [-48.5, -650]], high([-42, -654])); bed([[-60, -628], [-44, -634], [-46, -638], [-64, -633]], high([-54, -633])); bed([[-80, -621], [-70, -614], [-68, -617], [-78, -625]], high([-74, -619])); bed([[-32, -616], [-20, -612], [-19, -616], [-30, -620]], high([-25, -616]));
 for (const [x, y, t] of [[-55, -612, 0.2], [-40, -622, 0.2], [-70, -630, 0.4], [-28, -604, -0.4], [-45, -600, -0.4], [58, -640, 0.2]]) bench(x, y, high([x, y]), t);
@@ -130,6 +131,11 @@ for (const [a, b, w] of [[[10.4, -640, high([10, -640])], [11, -609, 7], 8], [[1
 const DRAWN = "Drawn in code as simple shapes. The plan and the steps are from OpenStreetMap, and the levels from Lantmäteriet's laser scan and openly licensed photos, listed in SOURCES.md.";
 await k.save({ building: "w1391913204", id: "slussen", name: "Slussen", replaces: ["w1391913205", "w634716658"], open: true, far: 1500, notes: DRAWN, ...BY });
 
+{ // ——— The quay from the harbor terminal to the east end of the cliffs, as a shape of its own, because it is long.
+  const o = [917, -930], q = kit({ o, u: [1, 0], trim: CAP, pane: GLASS, bars: STEEL }), zero = sea(...o), Q = (x, y, z) => q.P(x - o[0], y - o[1], z - zero), own = { s: q.s, P: Q, front: (a, b) => q.front([a[0] - o[0], a[1] - o[1]], [b[0] - o[0], b[1] - o[1]]), Z: (z) => z - zero, base: zero, flat: (m, list, z) => { for (const p of list) for (let i = 1; i + 1 < p.length; i++) q.s.tri(m, ...[p[0], p[i], p[i + 1]].map((c) => Q(...c, z(c)))); } };
+  for (const e of QUAYS) if (e.east) stone(e, own);
+  await q.save({ building: "w507898120", id: "stadsgarden-quay", name: "Stadsgården", open: true, far: 120, notes: DRAWN, ...BY });
+}
 { // ——— The golden bridge: a flat road on one smooth body, thick in the middle and thin at its edges.
   const { line, half } = BRIDGE, mid = [119, -582], z0 = 4.2, q = kit({ o: mid, u: [1, 0], trim: GOLD, pane: GLASS, bars: STEEL }), b = q.s, zero = z0 - 0.2, B = (x, y, z) => q.P(x - mid[0], y - mid[1], z - zero), n = line.map((p, i) => { const a = line[max(0, i - 1)], c = line[min(line.length - 1, i + 1)], l = hypot(c[0] - a[0], c[1] - a[1]); return [(c[1] - a[1]) / l, -(c[0] - a[0]) / l]; });
   const cut = (i, e, z) => B(line[i][0] + n[i][0] * e, line[i][1] + n[i][1] * e, line[i][2] + z);
