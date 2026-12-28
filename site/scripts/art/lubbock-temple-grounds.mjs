@@ -1,5 +1,6 @@
 // The grounds of the Lubbock Texas Temple: the iron fence on its granite wall, the curved terrace garden on the north, walks, lawns, beds, lamps and benches.
-// Outlines follow the public domain USDA aerial photo and OpenStreetMap. The look of the fence, lamps, terrace and beds follows photos; which plant grows where is typical, not recorded.
+// Outlines follow the public domain USDA aerial photo and OpenStreetMap. The look of the fence, lamps, terrace and beds follows photos at https://churchofjesuschristtemples.org/lubbock-texas-temple/photographs/
+// (seen for reference only, none copied); which plant grows where is typical, not recorded.
 //   node --experimental-strip-types site/scripts/art/lubbock-temple-grounds.mjs OUT.glb
 import { existsSync, readFileSync } from "node:fs";
 import { groundOf } from "../../../packages/opencities/src/engine/hills.ts";
