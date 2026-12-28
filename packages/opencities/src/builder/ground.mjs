@@ -242,6 +242,12 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20260109T142721_R053_T19GBQ_20260109T180225", "S2C_MSIL2A_20260109T142721_R053_T19GCQ_20260109T180225"], { range: "1000,5000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Only around Banff, for the forests and the bare limestone. August 23, 2024 had no clouds, the lakes were turquoise and almost no snow was left. The curve is darker than Bariloche's, because the rock is pale.
+  banff: {
+    country: "ca", area: [51.0, -115.85, 51.37, -115.24], snowy: true,
+    at: satellite(["S2B_MSIL2A_20240823T183919_R070_T11UNS_20240824T000559", "S2B_MSIL2A_20240823T183919_R070_T11UPS_20240824T000559"], { range: "1000,7000", gamma: 1.7 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2024", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Only around Lagos, for the color of the ground. May 5, 2023 had almost no clouds here and none of the dust that the dry season brings.
   ng: {
     area: [6.35, 3.28, 6.6, 3.55],
