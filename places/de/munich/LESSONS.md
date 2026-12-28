@@ -27,6 +27,7 @@
 
 - The Siegestor's bronze lions and figure reach about 28 m, estimated from one photo. The stone gate below is 21 m, which the surface model confirms. Its three arches are square openings.
 - The hall and the terrace under the Angel of Peace have estimated heights. The whole is 38 m, as [the city says](https://www.muenchen.de/sehenswuerdigkeiten/friedensengel).
+- The Monopteros was a closed drum, as the survey and the map have it. Its columns, their number and all heights below the published 16 m are estimated from two photos.
 - The Olympic Tower's widths above 192 m, its single floors and its colors are estimated.
 - The needle of Saint Peter's above 74 m is estimated, so that the cross ends at the published 91 m. The flagpole of Nymphenburg Palace and the thin rod on the Chinese Tower are estimated too.
 - Windows, friezes, statues and colors of all models are estimated from photos.
@@ -44,4 +45,5 @@ All are from Wikimedia Commons. Nothing was traced or copied from them.
 - **The Chinese Tower:** [Diliff](https://commons.wikimedia.org/wiki/File:Munich_English_Gardens_-_Chinese_Tower_Beer_Garden_-_August_2006.jpg) (CC BY 2.5), [Daderot](https://commons.wikimedia.org/wiki/File:Chinesischer_Turm,_Munich_-_DSC07116.JPG) (public domain), [an unknown author](https://commons.wikimedia.org/wiki/File:Val_189_6.jpg) (public domain).
 - **Saint Peter's:** [Jorge Royan](https://commons.wikimedia.org/wiki/File:Munich_-_The_Alter_Peter_tower_-_7411.jpg) (CC BY-SA 3.0).
 - **The Olympic Tower:** [Taxiarchos228](https://commons.wikimedia.org/wiki/File:M%C3%BCnchen_-_Olympiaturm_-_Gesamtansicht1.jpg) (FAL).
+- **The Monopteros:** [Julian Herzog](https://commons.wikimedia.org/wiki/File:Monopteros_Englischer_Garten_Munich_2014_01.jpg) (CC BY 4.0), [Jakub Hałun](https://commons.wikimedia.org/wiki/File:Monopteros,_Englischer_Garten,_Munich,_20251110_0842_6041.jpg) (CC BY 4.0).
 - **The Siegestor:** [Diego Delso](https://commons.wikimedia.org/wiki/File:Puerta_de_la_Victoria,_M%C3%BAnich,_Alemania,_2012-04-30,_DD_01.JPG) (CC BY-SA 3.0).
