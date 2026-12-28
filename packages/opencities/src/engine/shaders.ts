@@ -258,9 +258,13 @@ export const buildingFragment = /* glsl */ `
     if (!roof) paint *= grain;
     #endif
     if (roof) {
+      float pictured = 0.0;
       #ifdef PHOTO
       // Low roofs show the real one. Photos lean on tall buildings, so those keep a typical roof.
-      if (!known && facade < 3.5 && n.y > ROOF) paint = mix(paint, fromAbove(vPos.xz), uPhoto * uTown * 0.92 * (1.0 - smoothstep(26.0, 48.0, tall)));
+      if (!known && facade < 3.5 && n.y > ROOF) {
+        pictured = uPhoto * (1.0 - smoothstep(26.0, 48.0, tall));
+        paint = mix(paint, fromAbove(vPos.xz), pictured * uTown * 0.92);
+      }
       #endif
       if (!known && uDistrict>=0.0 && facade<3.5){
         vec3 zinc=uDistrict==2.0?vec3(.36,.45,.56):uDistrict==3.0?vec3(.32,.36,.40):vec3(.53,.50,.46);
@@ -270,7 +274,8 @@ export const buildingFragment = /* glsl */ `
         float blur=fwidth(course);
         float roofSeam=band(course,.0,.055,blur)-band(course,.055,.125,blur);
         float fade=1.0-smoothstep(.3,1.0,blur);
-        paint=mix(paint,zinc*(.70+.56*pick),euro?.75:.33);
+        // Only for roofs that the photo doesn't show, so real colors stay.
+        paint=mix(paint,zinc*(.70+.56*pick),(euro?.75:.33)*(1.0-pictured));
         paint*=1.0+.45*roofSeam*fade;
         if(!euro)paint*=1.0-.11*band(vPos.z*.33,0.,.06,fwidth(vPos.z*.33))*fade;
       }
