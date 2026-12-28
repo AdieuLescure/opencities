@@ -126,10 +126,11 @@ export async function joinMain(cwd, pulls, why = still) {
     } catch (e) { out.set(p.number, e.message.split("\n").at(-1)); }
   }
   for (let left = 2; ; left--) {
+    await git("fetch", "-q", "origin", "main");
+    const main = await git("rev-parse", "FETCH_HEAD");
     for (const [i, reason] of (await Promise.all(good.map((p) => why(p)))).entries()) if (reason) out.set(good[i].number, reason);
     good = good.filter((p) => !out.has(p.number));
-    await git("fetch", "-q", "origin", "main");
-    const main = await git("rev-parse", "FETCH_HEAD"), merged = new Map(), clash = new Map();
+    const merged = new Map(), clash = new Map();
     let tip = main;
     for (const { number, sha, title } of good) {
       const joined = await run("git", ["merge-tree", "--write-tree", tip, sha], { cwd });
@@ -168,32 +169,35 @@ export async function label(number) {
     await new Promise((done) => setTimeout(done, 5000));
   }
 }
-/** The pull requests that this job put on main within a day, newest first, from main itself. */
-export async function landed(cwd, now = Date.now()) {
+/** The pull requests that this job put on main within a day, newest first, from main itself. With `trains`, only those that came by train, which name their branch. */
+export async function landed(cwd, now = Date.now(), trains = false) {
   await must("git", ["fetch", "-q", "origin", "main"], { cwd });
-  const said = await must("git", ["log", "--first-parent", `--since=${Math.floor(now / 1000) - 86_400}`, "-n", "60", "--format=%an %s", "FETCH_HEAD"], { cwd });
-  return [...new Set(said.split("\n").flatMap((l) => Number(/^github-actions\[bot\] Merge pull request #(\d+)\b/.exec(l)?.[1]) || []))];
+  const said = await must("git", ["log", "--first-parent", `--since=${Math.floor(now / 1000) - 86_400}`, "--format=%an %s", "FETCH_HEAD"], { cwd });
+  return [...new Set(said.split("\n").flatMap((l) => (/^github-actions\[bot\] Merge pull request #(\d+)\b( from )?/.exec(l)?.[trains ? 2 : 1] && Number(/#(\d+)/.exec(l)[1])) || []))];
 }
+/** What GitHub says about these numbers. */
+const about = async (numbers, what) => (numbers.length ? Object.values(await ask(numbers.map((n) => `p${n}: pullRequest(number: ${n}) { number state ${what} }`).join(" "))) : []);
 /** A job can stop between the push and the label. Without it nobody is thanked, and what is taken back isn't counted. */
-async function labelRest() {
-  const numbers = await landed(process.cwd());
-  if (!numbers.length) return;
-  const found = await ask(numbers.map((n) => `p${n}: pullRequest(number: ${n}) { number state labels(first: 20) { nodes { name } } }`).join(" "));
-  for (const p of Object.values(found)) if (p?.state === "MERGED" && !names(p.labels).includes("merged-by-itself")) await label(p.number);
+export const unlabeled = async (cwd) => (await about(await landed(cwd), "labels(first: 20) { nodes { name } }")).filter((p) => !names(p.labels).includes("merged-by-itself"));
+/** The owner gets no thank-you, only the line that says how it landed. */
+async function noteRest(cwd) {
+  for (const p of await about(await landed(cwd, Date.now(), true), "author { login } comments(last: 50) { nodes { body } }")) if (p?.state === "MERGED" && p.author?.login === OWNER && !p.comments.nodes.some((c) => c.body.includes(TRAIN))) console.log(`#${p.number} ${await thank({ number: String(p.number), user: OWNER, own: TRAIN, me: "github-actions", cwd })}`);
 }
 /** Everybody whom an earlier round didn't thank. `now` are the ones that this round has just merged and thanked, because GitHub may not show those comments yet. */
 async function thankRest(go, now) {
-  const { merged } = await ask(`merged: pullRequests(first: 30, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefOid mergeCommit { oid } author { login } labels(first: 20) { nodes { name } } comments(last: 50) { nodes { body author { login } } } } }`);
+  const { merged } = await ask(`merged: pullRequests(first: 100, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefOid mergeCommit { oid } author { login } labels(first: 20) { nodes { name } } comments(last: 50) { nodes { body author { login } } } } }`);
   await must("git", ["fetch", "-q", "origin", "main"]);
   for (const { number, headRefOid, mergeCommit, author } of toThank(merged.nodes).filter((p) => !now.has(p.number))) {
     if (go) await thankFor(number, author.login, mergeCommit.oid, headRefOid); else console.log(`✓ would thank ${author.login} for #${number}`);
   }
 }
 
+/** The newest merge first. GitHub can't sort by it, but whatever merged lately was also updated lately. */
+export const byMerge = (pulls) => [...pulls].sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt));
 /** Whether people took back so many that a person has to look at the rules. */
 export async function broken() {
-  const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { labels(first: 20) { nodes { name } } } }`);
-  return stopped(merged.nodes.map((p) => names(p.labels))) && "Stopped: two of the last ten were taken back. A person has to look at the rules first.";
+  const { merged } = await ask(`merged: pullRequests(first: 100, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { mergedAt labels(first: 20) { nodes { name } } } }`);
+  return stopped(byMerge(merged.nodes).map((p) => names(p.labels))) && "Stopped: two of the last ten were taken back. A person has to look at the rules first.";
 }
 
 async function main(go, now) {
@@ -219,6 +223,6 @@ async function main(go, now) {
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const go = process.argv.includes("--go"), now = new Set();
-  if (process.argv.includes("--thanks")) { await labelRest(); await thankRest(true, now); }
+  if (process.argv.includes("--thanks")) { for (const { number } of await unlabeled(process.cwd())) await label(number); await noteRest(process.cwd()); await thankRest(true, now); }
   else try { await main(go, now); } finally { await thankRest(go, now); }
 }

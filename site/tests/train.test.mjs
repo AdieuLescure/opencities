@@ -185,12 +185,11 @@ test("a train joins a newer main only when that can't change the answer", () => 
   assert.equal(main(), merged.get(2));
   assert.match(said.at(-1), /still count/);
 }));
-test("a train is checked again when something that matters moved, but small files not forever", () => checked(async ({ main, onMain, said, go }) => {
+test("a train is checked again when something that matters moved, however often it passed", () => checked(async ({ main, onMain, said, go }) => {
   const code = onMain({ "package.json": "{}" });
-  assert.equal(await go({ passes: 1 }), null);
+  assert.equal(await go(), null);
   assert.equal(main(), code);
   assert.match(said.at(-1), /package\.json changed on main/);
-  assert.equal((await go({ passes: 2 })).size, 2);
 }));
 test("when main moves during the push, everything is asked again and nothing is forced", () => checked(async ({ here, main, onMain, go }) => {
   let asked = 0, moved;

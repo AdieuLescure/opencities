@@ -5,10 +5,10 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { SMALL, TRAIN, OWNER, ask, askAll, broken, label, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, label, readPull, smallOnes, still, thankFor, unlabeled } from "./auto-merge.mjs";
 import { REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
-import { confirm, git, historyOf, joinCars, keyOf, makeTrain, movedSince, nameOf, passesOf, readTrain, spoils } from "./train.mjs";
+import { confirm, git, historyOf, joinCars, keyOf, makeTrain, movedSince, nameOf, readTrain, spoils } from "./train.mjs";
 
 const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS === "land";
 /** Says it in the log and in the summary of the run. */
@@ -35,9 +35,17 @@ async function mainWorks() {
   return mainSays(ref.target.history.nodes);
 }
 
+/** Why no train may leave or land now. How many were taken back is counted by their labels, so every label has to be there first. */
+async function halted(cwd) {
+  const stop = await broken();
+  if (stop || !LAND) return stop;
+  const missing = await unlabeled(cwd);
+  return missing.length && `Stopped: ${missing.map((p) => `#${p.number}`).join(", ")} landed without a label, and the job "merge" has to add it first.`;
+}
+
 async function compose(cwd) {
   give({ cars: "" });
-  const halt = await broken();
+  const halt = await halted(cwd);
   if (halt) return say(halt);
   let ready = [];
   for (const number of await smallOnes()) {
@@ -54,14 +62,14 @@ async function compose(cwd) {
   for (const [number, why] of out) say(`- #${number} stays out of this train: ${why}`);
   if (!train) return say("Nothing is left, so no train leaves.");
   say(`A train of ${train.cars.length} leaves from ${train.base.slice(0, 12)} as ${train.tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}`);
-  give({ train: JSON.stringify(train), cars: nameOf(train.cars), passes: passesOf(train.cars, before) });
+  give({ train: JSON.stringify(train), cars: nameOf(train.cars) });
 }
 
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before the push. One that no longer holds stops all of it, because what is left was never checked without it: the next train leaves without that one.
- *  When main moved, the same pull requests join the newest one. What was checked still counts, unless something moved that could change the answer. After passing twice before, small files go in anyway: otherwise a busy main could keep them out forever, and until December 28, 2026 nobody checked them together at all.
+ *  When main moved, the same pull requests join the newest one. What was checked still counts, unless something moved that could change the answer. Then the next train checks it again. In December 2026 that happened to about half of them.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, passes = 0, why = still, tell = say } = {}) {
-  const files = await confirm(cwd, train), small = files.every((f) => SMALL.test(f));
+export async function land(cwd, train, { go = false, why = still, tell = say } = {}) {
+  const files = await confirm(cwd, train);
   let pushed = null;
   const isOn = async () => { const main = await newest(cwd); return { main, on: pushed && (await run("git", ["merge-base", "--is-ancestor", pushed, main], { cwd })).ok }; };
   const merges = async (base, tip) => { const list = (await git(cwd, "rev-list", "--first-parent", "--reverse", `${base}..${tip}`)).split("\n"); return new Map(train.cars.map((c, i) => [c.number, list[i]])); };
@@ -74,11 +82,11 @@ export async function land(cwd, train, { go = false, passes = 0, why = still, te
     let tip = train.tip;
     if (main !== train.base) {
       const matters = spoils(await movedSince(cwd, train.base, main), files);
-      if (matters && !(small && passes >= 2)) { tell(`Nothing landed: ${matters} changed on main during the checks, so the same train is checked again.`); return null; }
+      if (matters) { tell(`Nothing landed: ${matters} changed on main during the checks, so it has to be checked again.`); return null; }
       const again = await joinCars(cwd, { ...train, base: main });
       if (again.out.size) { tell(`Nothing landed: main moved, and ${[...again.out].map(([n, r]) => `#${n} stays out because ${r}`).join(", ")}. The next train leaves without it.`); return null; }
       tip = again.train.tip;
-      tell(`Main moved during the checks, so the train joined ${main.slice(0, 12)} as ${tip.slice(0, 12)}. ${matters ? "It passed twice before and brings only small files, so its checks still count" : "Nothing that moved could change the answer, so its checks still count"}.`);
+      tell(`Main moved during the checks, so the train joined ${main.slice(0, 12)} as ${tip.slice(0, 12)}. Nothing that moved could change the answer, so its checks still count.`);
     }
     const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c)]))).filter(([, r]) => r);
     if (reasons.length) { tell(`Nothing landed: ${reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", ")}. The next train leaves without it.`); return null; }
@@ -92,9 +100,9 @@ export async function land(cwd, train, { go = false, passes = 0, why = still, te
 }
 
 async function finish(cwd, go) {
-  const train = readTrain(process.env.TRAIN), halt = await broken();
+  const train = readTrain(process.env.TRAIN), halt = await halted(cwd);
   if (halt) return say(halt);
-  const merged = await land(cwd, train, { go, passes: Number(process.env.PASSES) || 0 });
+  const merged = await land(cwd, train, { go });
   if (!merged) return;
   say(`A train landed ${train.cars.map((c) => `#${c.number}`).join(", ")} on main with one push.`);
   const note = `${TRAIN} ${HERE}`.trim();
