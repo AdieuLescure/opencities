@@ -474,6 +474,7 @@
   "prompt.help": "Gerçek şehirlerin açık kaynaklı 3D haritası OpenCities'e katkıda bulunmama yardım et.",
   "prompt.clone": "{repo} deposunu fork'la ve klonla, sonra AGENTS.md dosyasını oku ve ona uy.",
   "prompt.building": "Bu binayı veya yeri geliştirmek istiyorum: {name} ({place}). Harita kimliği {id}, konumu {at}.",
+  "prompt.inside": "İçini de inşa edebilirim. Bunun için önce herkesin ziyaret edebildiğini doğrula, docs/interiors.md dosyasını oku ve başlamadan önce bir issue aç.",
   "prompt.unnamed": "adsız bir bina",
   "prompt.add": "Eklemek istediğim yer: {name}.",
   "prompt.ask": "Bana bunlardan hangisini yapmak istediğimi sor ve her biri için birkaç fikir öner:",

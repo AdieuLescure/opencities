@@ -474,6 +474,7 @@
   "prompt.help": "Help me contribute to OpenCities, an open-source 3D map of real cities.",
   "prompt.clone": "Fork and clone {repo}, then read AGENTS.md and follow it.",
   "prompt.building": "I want to improve {name} in {place}. Its map id is {id}, at {at}.",
+  "prompt.inside": "I can also build its inside. For that, first check that anyone may visit it, read docs/interiors.md, and open an issue before you start.",
   "prompt.unnamed": "an unnamed building",
   "prompt.add": "I want to add {name}.",
   "prompt.ask": "Ask me which one I want to do, and suggest a few ideas for each:",
