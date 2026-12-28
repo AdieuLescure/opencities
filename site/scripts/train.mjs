@@ -69,12 +69,14 @@ export async function everChanged(cwd, sha, main, changed) {
   for (const from of (await git(cwd, "merge-base", "--all", sha, main)).split("\n")) {
     const was = await git(cwd, "rev-parse", "--verify", `${from}^{tree}`), trees = new Set((await git(cwd, "log", "--ancestry-path", "--format=%T", `${from}..${main}`)).split("\n").filter(Boolean));
     if (trees.size === 0) continue;
-    const input = [...trees].map((t) => `${was} ${t}\n`).join("");
+    const pairs = [...trees].map((t) => `${was} ${t}\n`), input = pairs.join("");
     for (const lot of lots) {
-      // Git writes each pair, and then the files that differ, with a zero after each.
-      const said = await must("git", args(["--literal-pathspecs", "diff-tree", "--stdin", "-r", "-z", "--no-renames", "--name-only", "--", ...lot]), { cwd, env: PLAIN, input });
-      const [hit] = said.replace(/(^|\0)(?:[0-9a-f]{40} [0-9a-f]{40}(?:\n|$))+/g, "$1").split("\0").filter(Boolean);
-      if (hit !== undefined) return hit;
+      // Git repeats each pair, with the files that differ behind it. It leaves out a pair that it can't read and still ends well, so nothing has changed only when its answer is the pairs and no more.
+      const said = `${await must("git", args(["--literal-pathspecs", "diff-tree", "--stdin", "-r", "-z", "--no-renames", "--name-only", "--", ...lot]), { cwd, env: PLAIN, input })}\n`;
+      if (said === input) continue;
+      let at = 0; for (const p of pairs) { if (!said.startsWith(p, at)) break; at += p.length; }
+      const end = said.indexOf("\0", at); if (end < 0) throw new Error("Git didn't compare every version of main.");
+      return said.slice(at, end) || lot[0];
     }
   }
 }

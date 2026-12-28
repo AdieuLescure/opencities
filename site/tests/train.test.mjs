@@ -143,6 +143,15 @@ test("what counts is what main held, not how git would join it", () => repo(asyn
   git(make, "checkout", "-q", "--orphan", "apart"); git(make, "rm", "-rqf", "."); const apart = put("q", "1\n"); at(now); git(make, "merge", "-q", "--allow-unrelated-histories", "-m", "x", apart);
   assert.equal(await ever(now, git(make, "rev-parse", "HEAD")), undefined); await assert.rejects(ever(apart, now));
 }));
+test("a file named like git's own answer counts, and a version that git can't read is an error", () => repo(async ({ make, base }) => {
+  const put = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); }, pair = `${"a".repeat(40)} ${"b".repeat(40)}\n`;
+  const ever = (read, path) => everChanged(make, read, git(make, "rev-parse", "HEAD"), [{ path }]);
+  git(make, "checkout", "-q", "--detach", base);
+  for (const path of [pair, `${pair}tail`]) { const read = git(make, "rev-parse", "HEAD"); put(path, "1\n"); git(make, "rm", "-qf", "--", path); git(make, "commit", "-qm", "x"); assert.equal(await ever(read, path), path); }
+  const read = put("b", "1\n"), between = put("b", "2\n"); put("b", "1\n"); assert.equal(await ever(read, "b"), "b");
+  const tree = git(make, "rev-parse", `${between}^{tree}`); rmSync(join(make, ".git", "objects", tree.slice(0, 2), tree.slice(2)), { force: true });
+  await assert.rejects(ever(read, "b"), /every version/);
+}));
 test("a file with an odd name counts like any other, and thousands of files fit", () => repo(async ({ here, make, base }) => {
   const at = (sha) => git(make, "checkout", "-q", "--detach", sha), write = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
   for (const path of ["line\nbreak", "\n", "\x02", "a\x01b", " :100644", "\n:1", "東京"]) {
