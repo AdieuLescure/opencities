@@ -24,7 +24,7 @@ def build(extra=None, mode=stat.S_IFREG, bad_hash=False):
     archive = io.BytesIO()
     files = []
     with zipfile.ZipFile(archive, "w") as z:
-        for name in [VIEWER, *(f"site/public/places/{p}/place.json" for p in butter.PLACES)]:
+        for name in [VIEWER, "site/public/places/surfaces.webp", *(f"site/public/places/{p}/place.json" for p in butter.PLACES)]:
             info = zipfile.ZipInfo(name)
             info.external_attr = mode << 16
             z.writestr(info, b"{}")
