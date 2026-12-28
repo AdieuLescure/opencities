@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { touch } from "../scripts/check-neighbors.mjs";
-import { after, alike, apartOf, changed, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
+import { after, alike, apartOf, changed, full, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
 
 const pass = (sha, more) => ({ sha, passed: true, attempt: 1, at: 1, ...more }), fail = (sha, more) => ({ sha, failed: true, attempt: 2, again: ["tests: npm test"], at: 10, url: "u", ...more }), asked = (sha) => pass(sha, { asked: true, at: 20 });
 
@@ -115,9 +115,15 @@ test("only later work in other places' own folders, whose maps don't overlap, le
 });
 test("one at a time, two within a day, and never the same one twice", () => {
   assert.match(why({ mine: [{ of: 5, open: true, at: hours(30) }] }), /another/);
-  assert.match(why({ mine: [{ of: 5, at: hours(2) }, { of: 6, at: hours(23) }] }), /within a day/);
-  assert.equal(why({ mine: [{ of: 5, at: hours(2) }, { of: 6, at: hours(25) }] }), null);
+  assert.match(why({ mine: [{ of: 5, merged: hours(2) }, { of: 6, merged: hours(23) }] }), /within a day/);
+  assert.equal(why({ mine: [{ of: 5, merged: hours(2) }, { of: 6, merged: hours(25) }] }), null);
   assert.match(why({ mine: [{ of: 7, at: hours(90) }] }), /already/);
+  // They count from when they landed, not when they were opened, and one closed without landing doesn't count.
+  assert.match(why({ mine: [{ of: 5, at: hours(30), merged: hours(1) }, { of: 6, at: hours(40), merged: hours(3) }] }), /within a day/);
+  assert.equal(why({ mine: [{ of: 5, at: hours(1) }, { of: 6, at: hours(2), merged: hours(1) }] }), null);
+  // Right before one lands, those still open count as well, but not that one itself.
+  assert.match(full([{ number: 1, open: true }, { number: 2, merged: hours(5) }, { number: 3, open: true }], now, 3), /within a day/);
+  assert.equal(full([{ number: 2, merged: hours(5) }, { number: 3, open: true }], now, 3), null);
 });
 test("its own pull requests are known by their first line, and the comment is kind", () => {
   const [t, ...rest] = read([{ number: 9, state: "closed", created_at: "2026-12-28T10:00:00Z", pull_request: { merged_at: "2026-12-28T11:00:00Z" }, body: '<!-- take-back {"of":7,"sha":"s","why":"tests: npm test","url":"https://x"} -->\nText' }, { number: 10, state: "open", created_at: "2026-12-28T10:00:00Z", pull_request: {}, body: "Other" }]);

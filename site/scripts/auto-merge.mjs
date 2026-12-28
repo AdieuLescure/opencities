@@ -21,7 +21,7 @@ export const OWNER = REPO.split("/")[0], MOST = 40, EVERY = 60, BYTES = 2_000_00
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 
 /** Why a person has to look at this pull request first, or null when it can go in by itself. `files` have a path, change, mode and text. */
-export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, labels, touched, checks, review, files }) {
+export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, labels, touched, checks, review, files, back }) {
   if (state !== "OPEN") return "it isn't open";
   if (base !== "main") return "it isn't meant for main";
   if (draft) return "it is a draft";
@@ -31,9 +31,10 @@ export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, lab
   const other = files.find((f) => !SMALL.test(f.path));
   if (other) return `it changes ${other.path}`;
   if (new Set(files.map((f) => SMALL.exec(f.path)[1])).size > 1) return "it changes more than one place";
-  if (files.some((f) => !["ADDED", "MODIFIED"].includes(f.change) || f.mode !== "100644")) return "it deletes or renames a file, or adds a link or a program";
+  // Taking back a merge that added a file deletes it. Only a take-back may, and only one that was checked to be exactly that.
+  if (files.some((f) => !(["ADDED", "MODIFIED"].includes(f.change) && f.mode === "100644") && !(back && f.change === "DELETED" && !f.mode))) return "it deletes or renames a file, or adds a link or a program";
   if (files.reduce((n, f) => n + Buffer.byteLength(f.text), 0) > BYTES) return "its files are large";
-  for (const f of files) {
+  for (const f of files.filter((f) => f.change !== "DELETED")) {
     const link = closed(f.text)[0];
     if (link) return `it links to a closed map or site: ${link}`;
     if (HOME.test(f.text)) return `${f.path} may be about a private home`;
@@ -128,7 +129,7 @@ export async function readPull(number, { quick } = {}) {
   const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login), said = commit.statusCheckRollup?.contexts.nodes ?? [];
   const why = reasonFor({
     state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper && (helper.author?.login ?? "somebody"),
-    checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow.resourcePath}` })), files: await readFiles(pr),
+    back: found.back, checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow.resourcePath}` })), files: await readFiles(pr),
     // Only GitHub's own job may say so. See claude-review.mjs.
     review: said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
   });
@@ -181,10 +182,10 @@ export async function ownReview({ number, headRefOid: sha }, read = get) {
   return reading(start) && start.target_url === yes.target_url && !both ? null : "two reviews of it overlapped, so ask for a new one";
 }
 /** Asks again right before a push, because a review, a comment or a label can come in at any moment. No answer counts as a reason too. `changed` is what joining it really changes on main: only ordinary files that GitHub lists, because those are what the rules looked at. */
-export async function still({ number, sha }, changed = [], read = readPull) {
+export async function still({ number, sha }, changed = [], read = readPull, alone = false) {
   try {
     const now = await read(number);
-    return now.sha !== sha ? "it has just changed" : now.why ?? odd(changed, now.files);
+    return now.sha !== sha ? "it has just changed" : now.why ?? odd(changed, now.files, now.back && alone);
   } catch (e) { return `GitHub couldn't say whether it still may: ${e.message.split("\n").at(-1)}`; }
 }
 

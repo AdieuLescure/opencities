@@ -39,9 +39,9 @@ export async function changes(cwd, from, to) {
   return parts.flatMap((p, i) => (i % 2 ? [] : [{ mode: p.split(" ")[1], path: parts[i + 1] }]));
 }
 
-/** Why what a pull request really changes isn't what the rules looked at, or null: only ordinary files that GitHub lists for it. */
-export function odd(changed, files) {
-  const c = changed.find((x) => x.mode !== "100644" || !files.includes(x.path));
+/** Why what a pull request really changes isn't what the rules looked at, or null: only ordinary files that GitHub lists for it. Only a pull request that takes a change back may delete one, when `back` says so, because taking back a merge that added a file deletes it. */
+export function odd(changed, files, back = false) {
+  const c = changed.find((x) => !(x.mode === "100644" || (back && x.mode === "000000")) || !files.includes(x.path));
   return c ? `it would also change ${c.path}, which isn't among its files` : null;
 }
 /** The first of these files that also changed between two commits, if any. */
@@ -78,7 +78,7 @@ export async function joinCars(cwd, { base, cars, at }) {
     const [stray] = await strays(cwd, base, tip, tree, sha);
     if (stray) { out.set(number, `it would also change ${stray}, which isn't among its files`); continue; }
     // Landing would refuse it, so it mustn't hold up the others in every train.
-    const more = files && odd(now, files);
+    const more = files && odd(now, files, car.back && cars.length === 1);
     if (more) { out.set(number, more); continue; }
     const date = `${at} +0000`, env = { ...PLAIN, GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: EMAIL, GIT_AUTHOR_DATE: date, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: EMAIL, GIT_COMMITTER_DATE: date };
     tip = await must("git", args(["commit-tree", tree, "-p", tip, "-p", sha, "-m", `Merge pull request #${number} from ${from}`, "-m", title]), { cwd, env });

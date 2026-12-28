@@ -109,7 +109,14 @@ export function refuse({ parents, before, number, pull, words, files, later, apa
   if (builds) return builds;
   if (mine.some((t) => t.of === number)) return "it was taken back once already";
   if (mine.some((t) => t.open)) return "another one is being taken back";
-  return mine.filter((t) => now - t.at < DAY).length >= MOST ? `${MOST} were taken back within a day already` : null;
+  return full(mine, now);
+}
+/** Whether enough were taken back already: those that landed within a day, by when they landed, and those still open. `but` leaves one pull request out, the one that would land now. */
+export const full = (mine, now = Date.now(), but) => mine.filter((t) => !(but && t.number === but) && (t.open || (t.merged && now - t.merged < DAY))).length >= MOST ? `${MOST} were taken back within a day already` : null;
+/** The same, asked again right before pull request `number` of `login` lands. No answer counts as full. */
+export async function fullFor(login, number, now = Date.now()) {
+  const all = /^[a-z0-9-]+$/i.test(login ?? "") ? await pages((page) => api(`issues?state=all&creator=${encodeURIComponent(`${login}[bot]`)}&per_page=100&page=${page}`)).catch(() => null) : null;
+  try { return all ? full(read(all), now, number) : "GitHub couldn't say how many were taken back within a day"; } catch { return "GitHub couldn't say how many were taken back within a day"; }
 }
 
 const git = (cwd, ...a) => must("git", a, { cwd }), parentsOf = async (cwd, sha) => (await git(cwd, "rev-list", "--parents", "-n1", sha)).split(" ").slice(1);
@@ -170,17 +177,20 @@ export async function mends(cwd, pr, found, { app = process.env.TAKE_BACK_APP, a
     return again && await git(cwd, "rev-parse", `${again}^{tree}`) === await git(cwd, "rev-parse", `${head}^{tree}`) ? null : "it changes more than taking back that merge";
   } catch { return "git can't tell what it takes back"; }
 }
-/** The first failure after the newest pass on main, from one list `runs` of its checks, or null when that can't be told for sure. Main's first parents give the order, not the time. Every push since that pass must have a check in the list, and each of them must have failed: one that runs still, was stopped or is missing could pass and move the first failure. `pushes` are only for the tests. */
-export async function standing(cwd, runs, pushes = () => api("activity?ref=refs/heads/main&per_page=100")) {
+/** The first failure after the newest pass on main, from one list of its checks, or null when that can't be told for sure. Main's first parents give the order, not the time. Every push since that pass must have a check in the list, and each of them must have failed: one that runs still, was stopped or is missing could pass and move the first failure. Main and GitHub's list of pushes are read first, and what it gives judges the list of checks with git alone, so that list can be read last of all. `pushes` are only for the tests. */
+export async function standing(cwd, pushes = () => api("activity?ref=refs/heads/main&per_page=100")) {
   await git(cwd, "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main");
-  const tip = await git(cwd, "rev-parse", "refs/remotes/origin/main"), list = await ahead(cwd, runs.map(checkOf), null), { to, blocked } = decide(list);
-  const since = to ? list.slice(0, list.indexOf(to)) : [];
-  if (!to || !blocked || since[0]?.sha !== tip || !since.every((c) => c.failed)) return null;
-  const path = await pathOf(cwd, [to, ...since.reverse()].map((c) => c.sha)), all = await pushes();
-  // Each push since the pass, by GitHub's list of them, has to be one of those checked. The list has to reach back to the pass.
-  const mine = all.filter((p) => path?.slice(1).includes(p.after));
-  if (!path || !mine.some((p) => p.before === to.sha) || mine.some((p) => !since.some((c) => c.sha === p.after))) return null;
-  return blocked;
+  const tip = await git(cwd, "rev-parse", "refs/remotes/origin/main"), all = await pushes();
+  return async (runs) => {
+    const list = await ahead(cwd, runs.map(checkOf), null), { to, blocked } = decide(list);
+    const since = to ? list.slice(0, list.indexOf(to)) : [];
+    if (!to || !blocked || since[0]?.sha !== tip || !since.every((c) => c.failed)) return null;
+    const path = await pathOf(cwd, [to, ...since.reverse()].map((c) => c.sha));
+    // Each push since the pass, by GitHub's list of them, has to be one of those checked. The list has to reach back to the pass.
+    const mine = all.filter((p) => path?.slice(1).includes(p.after));
+    if (!path || !mine.some((p) => p.before === to.sha) || mine.some((p) => !since.some((c) => c.sha === p.after))) return null;
+    return blocked;
+  };
 }
 /** What the checks on main say now, from GitHub's records alone: the newest version `good` that passed, the first failure `blocked` after it, and the next `step`, as `next` gives it. `many` says that GitHub lists too many checks of single versions to read. Each round of this job asks it, and so does a train that would take a change back while main fails. */
 export async function blame(cwd) {

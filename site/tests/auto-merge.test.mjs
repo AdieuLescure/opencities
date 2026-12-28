@@ -20,6 +20,9 @@ test("links, programs, deleted and large files wait for a person", () => {
   assert.match(why({ files: [file("places/pl/krakow/buildings/w1.json", { text: JSON.stringify("x".repeat(2_000_001)) })] }), /large/);
   assert.match(why({ files: Array.from({ length: 41 }, (_, i) => file(`places/pl/krakow/buildings/w${i}.json`)) }), /41 files/);
   assert.match(why({ files: [] }), /0 files/);
+  // Taking back a merge that added a file deletes it, and nothing else may.
+  assert.equal(why({ back: true, files: [file("places/pl/krakow/buildings/w1.json", { change: "DELETED", mode: "", text: "" })] }), null);
+  for (const more of [{ change: "DELETED", mode: "100644" }, { change: "RENAMED" }, { mode: "120000" }]) assert.match(why({ back: true, files: [file("places/pl/krakow/buildings/w1.json", more)] }), /deletes or renames/);
 });
 test("closed maps and private details wait for a person", () => {
   const says = (data) => why({ files: [file("places/pl/krakow/buildings/w1.json", { text: JSON.stringify(data) })] });
@@ -57,6 +60,11 @@ test("everything is asked again right before the push", async () => {
   // What joining it changes has to be in the list that the rules looked at.
   for (const more of [{ path: "b.json", mode: "100644" }, { path: "a.json", mode: "000000" }, { path: "a.json", mode: "120000" }]) assert.match(await says({ sha: "a", why: null }, [{ path: "a.json", mode: "100644" }, more]), /isn't among its files/);
   assert.match(await still(pull, [], async () => { throw new Error("HTTP 502"); }), /502/);
+  // A take-back may delete a file only when it goes alone.
+  const gone = [{ path: "a.json", mode: "000000" }], back = async () => ({ files: ["a.json"], sha: "a", why: null, back: true });
+  assert.equal(await still(pull, gone, back, true), null);
+  assert.match(await still(pull, gone, back), /isn't among its files/);
+  assert.match(await still(pull, gone, async () => ({ ...(await back()), back: false }), true), /isn't among its files/);
 });
 test("two mistakes stop everything", () => {
   assert.equal(stopped([["taken-back"], [], ["merged-by-itself", "taken-back"]]), true);

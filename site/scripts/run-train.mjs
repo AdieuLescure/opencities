@@ -8,10 +8,12 @@ import { pathToFileURL } from "node:url";
 import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
-import { blame, mends, noteOf, standing } from "./take-back.mjs";
+import { blame, fullFor, mends, noteOf, standing } from "./take-back.mjs";
 import { alsoChanged, confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
 
 const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS?.toLowerCase() === "land";
+/** Whether the repository variable TAKE_BACK is on. Without it, no pull request that takes something back lands, even one opened before it was switched off. */
+const taking = () => process.env.TAKE_BACK?.toLowerCase() === "on", OFF = "taking changes back is switched off";
 const EVERY = /^\d{1,4}$/.test(process.env.TRAIN_MINUTES ?? "") ? Number(process.env.TRAIN_MINUTES) : 60;
 /** Says it in the log and in the summary of the run. */
 const say = (words) => { const line = words.replace(/\p{Cc}+/gu, " "); console.log(line); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`); };
@@ -40,8 +42,9 @@ async function history() {
 export const mainSays = (runs) => runs.filter((r) => r.head_branch === "main" && r.event === "push" && /^(success|failure)$/.test(r.conclusion)).sort((a, b) => b.run_number - a.run_number)[0]?.conclusion;
 const RED = "the checks on main itself fail", readBack = async (number) => (await ask(`pullRequest(number: ${number}) { body headRefName headRefOid author { __typename login } }`)).pullRequest;
 /** While the checks on main fail, a train may carry only the pull request that takes back the merge that broke them, and nothing with it, so main can work again. It lands only on the version of main that it was checked on, so `moved` stops it. Null when `cars` is just that, or why not. `read` and `found` are only for the tests. */
-export async function whileRed(cwd, cars, { moved = false, read = readBack, found = () => blame(cwd), ...who } = {}) {
+export async function whileRed(cwd, cars, { moved = false, read = readBack, found = () => blame(cwd), on = taking(), ...who } = {}) {
   if (cars.length !== 1) return RED;
+  if (!on) return `${RED}, and ${OFF}`;
   if (moved) return `${RED}, and main moved after #${cars[0].number} was checked on it, so the next train checks it again`;
   const pr = await read(cars[0].number), why = pr?.headRefOid !== cars[0].sha ? "it has just changed" : await mends(cwd, pr, await found().catch(() => null), who);
   return why && `${RED}, and #${cars[0].number} can't mend them: ${why}`;
@@ -52,22 +55,27 @@ const PASS = "the checks on main pass now, so nothing needs taking back", isBack
 export const byMain = async (cwd, cars, main, at = {}) => main === "success" ? (cars.some(isBack) && `${PASS}, and ${cars.filter(isBack).map((c) => `#${c.number}`).join(", ")} would take a change back`) || null : main ? await whileRed(cwd, cars, at) : "the checks on main gave no answer yet";
 const mainRuns = async () => JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/workflows/check.yml/runs?branch=main&event=push&per_page=100`])).workflow_runs;
 /** Asked last, right before the push, because each can change while the others are asked: the failed check that a take-back mends is still that very attempt, finished and failed, too many were not taken back meanwhile, and the newest clear answer of the checks on main still fails for a take-back and passes for anything else. From that same last list of the checks on main, the failed check that a take-back mends must still be the first failure after the newest pass, at that attempt, so a rerun started meanwhile, or a newer version that passed, stops it even when a later one fails too. Every car is read, so a branch with another name can't slip past. Null when all of it stands, or why not. The options are only for the tests. */
-export async function stands(cars, { read = readBack, runOf = async (id) => JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/runs/${id}`])), halt = () => broken(), runsOf = mainRuns, first = (runs) => standing(process.cwd(), runs) } = {}) {
+export async function stands(cars, { read = readBack, runOf = async (id) => JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/runs/${id}`])), halt = () => broken(), cap = (pr, c) => fullFor(pr.author?.login, c.number), runsOf = mainRuns, first = () => standing(process.cwd()), on = taking() } = {}) {
   const back = [], notes = [];
   for (const c of cars) {
     const pr = await read(c.number).catch(() => null), note = noteOf(pr?.body ?? "");
     if (!pr) return `GitHub couldn't say whether #${c.number} takes a change back`;
     if (!note && !isBack(c) && !pr.headRefName?.startsWith("take-back/")) continue;
     back.push(`#${c.number}`);
+    if (!on) return `${OFF}, and #${c.number} would take a change back`;
     if (note && (note.head !== c.sha || pr.headRefOid !== c.sha)) return `#${c.number} changed after it was checked`;
     notes.push([c, note]);
     const r = Number.isInteger(note?.run) ? await runOf(note.run).catch(() => null) : null;
     if (!r || r.id !== note.run || r.run_attempt !== note.attempt || r.status !== "completed" || r.conclusion !== "failure") return `the failed check that #${c.number} mends doesn't stand as it was any more`;
+    const most = await Promise.resolve().then(() => cap(pr, c)).catch(() => "GitHub couldn't say how many were taken back within a day");
+    if (most) return `#${c.number} has to wait: ${most}`;
   }
   const stop = await Promise.resolve().then(halt).catch(() => "GitHub couldn't say how many were taken back");
   if (stop) return stop.replace(/\.$/, "");
+  // Main and its pushes are read before the list of checks, which comes last, so nothing can change between that list and the answer.
+  const judge = notes.length ? await Promise.resolve().then(first).catch(() => null) : null;
   const runs = await runsOf().catch(() => null), now = Array.isArray(runs) ? mainSays(runs) : undefined;
-  const blocked = notes.length && Array.isArray(runs) ? await first(runs).catch(() => null) : null;
+  const blocked = judge && Array.isArray(runs) ? await judge(runs).catch(() => null) : null;
   for (const [c, note] of notes) if (blocked?.id !== note.run || blocked.attempt !== note.attempt) return `the failed check that #${c.number} mends doesn't stand as it was any more`;
   if (back.length) return now === "failure" ? null : `${now === "success" ? PASS : "GitHub couldn't say whether the checks on main still fail"}, and ${back.join(", ")} would take a change back`;
   return now === "success" ? null : now ? RED : "the checks on main gave no answer now";
@@ -129,7 +137,7 @@ export async function land(cwd, train, { go = false, why = still, warm = async (
     if (twice) return later(`main moved, and ${twice} changed there too`);
     const halt = await stops(cwd, train.cars, { moved: main !== train.base || joined.train.tip !== train.tip });
     if (halt) return later(halt);
-    const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c, joined.changed.get(c.number))]))).filter(([, r]) => r);
+    const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c, joined.changed.get(c.number), undefined, train.cars.length === 1)]))).filter(([, r]) => r);
     if (reasons.length) return later(reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", "));
     const gone = await last(train.cars);
     if (gone) return later(gone);
