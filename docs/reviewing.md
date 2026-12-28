@@ -222,7 +222,7 @@ Review several places from one contributor together, and put them live at once. 
 
 William decided this on December 27, 2026: single buildings, and small features that touch only one place, go in by themselves once GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub does it while the repository variable `AUTO_MERGE` is `on`.
 
-**They go in together, at most once an hour** (William, December 27, 2026). Every push to `main` builds the site, and builds cost money, so all that are ready share one push. The same goes by hand: collect approved pull requests that only add or change a single building, and push them together once an hour. The job looks every 20 minutes, whenever `main` changes and whenever checks or a review finish, but it does nothing until an hour has passed since its last batch. This limit ends once [merge trains](#merge-trains) land (Andy, December 28, 2026): then a batch leaves as soon as the last one is done.
+**They go in together, at most once an hour** (William, December 27, 2026). Every push to `main` builds the site, and builds cost money, so all that are ready share one push. The same goes by hand: collect approved pull requests that only add or change a single building, and push them together once an hour. The job looks every 20 minutes, whenever `main` changes and whenever checks or a review finish, but it does nothing until an hour has passed since its last batch. The same limit holds for [merge trains](#merge-trains), where a variable can change it.
 
 **It goes in by itself** when all of this is true:
 
@@ -242,7 +242,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 ## Merge trains
 
-A merge train joins every small change that is ready, checks them together, and puts them on `main` with one push. It leaves as soon as the last one is done, with whatever is ready, even a single one (Andy, December 28, 2026). `site/scripts/train.mjs` holds the rules, and `site/scripts/run-train.mjs` runs them in three jobs of `.github/workflows/auto-merge.yml`:
+A merge train joins every small change that is ready, checks them together, and puts them on `main` with one push. It leaves with whatever is ready, even a single one. `site/scripts/train.mjs` holds the rules, and `site/scripts/run-train.mjs` runs them in three jobs of `.github/workflows/auto-merge.yml`:
 
 1. **Compose** joins them on the newest `main`, one merge commit each. It waits while the checks on `main` itself fail
 2. **Check** builds the same train again and runs the same three checks as a pull request, except whose name is in `by`, because each pull request's own checks have said that. It is the only job that runs anything from a pull request, so it has no secrets
@@ -250,7 +250,9 @@ A merge train joins every small change that is ready, checks them together, and 
 
 **The repository variable `TRAINS` decides what they do.** `land` lets them update `main`, `off` stops them, and without it they only report in the summary of each run what they would have landed. `AUTO_MERGE` stops them too. To try one, start "Merge small changes" by hand on GitHub: until trains land, that never pushes anything.
 
-- **When `main` moves during the checks,** the train joins the new `main` and still lands, if only documents or other places' own files changed. Otherwise nothing lands, and the next train checks it again. In December 2026 that was about half of them. Nobody's pull request is blamed for it
+- **When `main` moves during the checks,** the same pull requests join the new `main` and still land, if they fit and every rule still holds (Andy, December 28, 2026). That exact mix is then checked on `main` afterwards, not before, just as when the job merged without trains. A bad mix could be live until somebody fixes it
+- **While the checks on `main` fail,** no train leaves or lands. The newest clear answer counts, because the newest commit is usually still being checked
+- **At most one train an hour lands,** which is the owner's limit from above. The repository variable `TRAIN_MINUTES` changes it, and `0` means no wait
 - **When a train fails,** the others go on together, and the failed one is tried again by halves. Only one that fails alone twice within a day stays out, until it has a new commit or that day is over. A check that stopped or gave no answer never counts against anyone
 - **One that conflicts** stays out of this train, and the others go on
 - **A train never changes `.github/`.** A person merges that
@@ -259,6 +261,14 @@ A merge train joins every small change that is ready, checks them together, and 
 ## Claude reads every pull request
 
 Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads all of them, to keep the cost low. It only gives a first direction on changes to the whole site, because those also get a full review on William's Mac or by Andy.
+
+| What the check shows | What it means |
+| --- | --- |
+| Green tick | Claude found nothing to stop it |
+| Red cross, "Claude found something to change" | The contributor changes it, or answers that Claude is wrong |
+| Yellow dot, "Claude isn't sure, so a person decides" | A person decides. Don't wait for the dot to change, because it stays until there is a new version |
+| Yellow dot, "Claude is reading it" | Wait a few minutes |
+| Red cross, "Claude couldn't …" | Claude couldn't read some files or gave no answer, so a person decides |
 
 - **Small changes to one place** go live by themselves only when it passes
 - **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this

@@ -74,6 +74,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TRAINS: ${{ vars.TRAINS }}
+          TRAIN_MINUTES: ${{ vars.TRAIN_MINUTES }}
   check: # The only job that runs anything from a pull request, so it must NEVER get a secret, save a cache or give an output
     name: ${{ matrix.part }} of ${{ needs.compose.outputs.cars }} # Later trains read the answer from this name
     needs: compose

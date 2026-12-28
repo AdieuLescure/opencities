@@ -5,25 +5,28 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { TRAIN, OWNER, ask, askAll, broken, label, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
-import { confirm, git, historyOf, joinCars, keyOf, makeTrain, movedSince, nameOf, readTrain, spoils } from "./train.mjs";
+import { confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
 
 const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS === "land";
+const EVERY = /^\d+$/.test(process.env.TRAIN_MINUTES ?? "") ? Number(process.env.TRAIN_MINUTES) : 60;
 /** Says it in the log and in the summary of the run. */
 const say = (words) => { const line = words.replace(/\p{Cc}+/gu, " "); console.log(line); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`); };
 const give = (values) => { for (const [k, v] of Object.entries(values)) if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`); };
 const newest = async (cwd) => { await git(cwd, "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"); return git(cwd, "rev-parse", "refs/remotes/origin/main"); };
 
+/** Whether main's own workflow ran it. A pull request that changes the workflow can start one of the same name. */
+export const ours = (r) => r.checkSuite?.branch?.name === "main" && ["push", "schedule", "workflow_run", "workflow_dispatch"].includes(r.checkSuite.workflowRun?.event);
 /** What the trains of the last day did, newest first. Only runs with a train have more than five jobs, so only those are read in full, because every answer counts toward GitHub's limit. */
 async function history() {
   const trains = [], runs = [], day = Date.now() - 86_400_000;
   for (let after = "null", left = 50; after && left; left--) {
-    const { resource } = await askAll(`resource(url: "https://github.com/${REPO}/actions/workflows/auto-merge.yml") { ... on Workflow { runs(first: 100, after: ${after}) { nodes { createdAt updatedAt checkSuite { id checkRuns { totalCount } } } pageInfo { hasNextPage endCursor } } } }`);
+    const { resource } = await askAll(`resource(url: "https://github.com/${REPO}/actions/workflows/auto-merge.yml") { ... on Workflow { runs(first: 100, after: ${after}) { nodes { createdAt updatedAt checkSuite { id branch { name } workflowRun { event } checkRuns { totalCount } } } pageInfo { hasNextPage endCursor } } } }`);
     if (!resource?.runs) throw new Error("GitHub didn't say what earlier trains did.");
     const recent = resource.runs.nodes.filter((r) => Date.parse(r.createdAt) > day);
-    trains.push(...recent.filter((r) => r.checkSuite?.checkRuns.totalCount > 5));
+    trains.push(...recent.filter((r) => ours(r) && r.checkSuite.checkRuns.totalCount > 5));
     after = recent.length === resource.runs.nodes.length && resource.runs.pageInfo.hasNextPage ? JSON.stringify(resource.runs.pageInfo.endCursor) : null;
   }
   for (let i = 0; i < trains.length; i += 50) {
@@ -32,7 +35,7 @@ async function history() {
   }
   return historyOf(runs);
 }
-/** The newest answer of the checks on main itself: "SUCCESS", "FAILURE" or undefined. `commits` is newest first. */
+/** The newest clear answer of the checks on main itself. The very newest commit is usually still being checked, so an older answer counts until then: "SUCCESS", "FAILURE" or undefined. `commits` is newest first. */
 export const mainSays = (commits) => commits.flatMap((c) => c.checkSuites.nodes.filter((s) => s.workflowRun?.workflow.name === "Check" && s.workflowRun.event === "push").map((s) => s.conclusion)).find((s) => s === "SUCCESS" || s === "FAILURE");
 async function mainWorks() {
   const { ref } = await ask(`ref(qualifiedName: "refs/heads/main") { target { ... on Commit { history(first: 60) { nodes { checkSuites(first: 15) { nodes { conclusion workflowRun { event workflow { name } } } } } } } } }`);
@@ -55,6 +58,9 @@ async function compose(cwd) {
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
+  // Every push to main builds the site, so trains keep the owner's limit too. Once the site follows the branch "release", TRAIN_MINUTES can be 0.
+  const wait = LAND ? await minutesLeft(cwd, Date.now(), EVERY) : 0;
+  if (wait) return say(`No train leaves for ${wait} more minutes, so that main isn't updated more often than every ${EVERY}.`);
   const stops = await mainStops();
   if (stops) return say(`No train leaves: ${stops}.`);
   const before = await history();
@@ -67,42 +73,37 @@ async function compose(cwd) {
   give({ train: JSON.stringify(train), cars: nameOf(train.cars) });
 }
 
-/** Puts a checked train on main, or only says that it would. Every rule is asked again right before the push. One that no longer holds stops all of it, because what is left was never checked without it: the next train leaves without that one.
- *  When main moved, the same pull requests join the newest one. What was checked still counts, unless something moved that could change the answer. Then the next train checks it again. In December 2026 that happened to about half of them.
+/** Puts a checked train on main, or only says that it would. Every rule is asked again right before each push. One that no longer holds stops all of it, because what is left was never checked without it.
+ *  When main moved, the same versions join the newest main and land if they still fit (Andy, December 28, 2026). That exact mix is checked on main afterwards, not before, and no train lands while those checks fail.
  *  Gives the merge of each number, or null when nothing went in. */
 export async function land(cwd, train, { go = false, why = still, stops = mainStops, tell = say } = {}) {
-  const files = await confirm(cwd, train);
-  let pushed = null;
-  const isOn = async () => { const main = await newest(cwd); return { main, on: pushed && (await run("git", ["merge-base", "--is-ancestor", pushed, main], { cwd })).ok }; };
-  const merges = async (base, tip) => { const list = (await git(cwd, "rev-list", "--first-parent", "--reverse", `${base}..${tip}`)).split("\n"); return new Map(train.cars.map((c, i) => [c.number, list[i]])); };
+  await confirm(cwd, train);
+  const list = train.cars.map((c) => `#${c.number}`).join(", "), later = (reason) => { tell(`Nothing landed: ${reason}. The next train tries again.`); return null; };
   // The files are read first, so that the questions right before the push take a moment.
   await Promise.all(train.cars.map((c) => why(c)));
-  let base = null;
+  let base = null, tip = null;
   for (let left = 3; ; left--) {
-    const { main, on } = await isOn();
+    const main = await newest(cwd);
     // A push can work even when its answer gets lost.
-    if (on) return merges(base, pushed);
-    if (!left) throw new Error("Main moved three times during the push, so the next train tries again.");
-    let tip = train.tip;
-    if (main !== train.base) {
-      const matters = spoils(await movedSince(cwd, train.base, main), files);
-      if (matters) { tell(`Nothing landed: ${matters} changed on main during the checks, so it has to be checked again.`); return null; }
-      const again = await joinCars(cwd, { ...train, base: main });
-      if (again.out.size) { tell(`Nothing landed: main moved, and ${[...again.out].map(([n, r]) => `#${n} stays out because ${r}`).join(", ")}. The next train leaves without it.`); return null; }
-      tip = again.train.tip;
-      tell(`Main moved during the checks, so the train joined ${main.slice(0, 12)} as ${tip.slice(0, 12)}. Nothing that moved could change the answer, so its checks still count.`);
-    }
+    if (tip && (await run("git", ["merge-base", "--is-ancestor", tip, main], { cwd })).ok) break;
+    if (main === base) throw new Error("The push didn't work, and main didn't move.");
+    if (!left) return later("main kept moving during the push");
+    const joined = main === train.base ? { train, out: new Map() } : await joinCars(cwd, { ...train, base: main });
+    if (joined.out.size) return later(`main moved, and ${[...joined.out].map(([n, r]) => `#${n} stays out because ${r}`).join(", ")}`);
     const halt = await stops();
-    if (halt) { tell(`Nothing landed: ${halt}.`); return null; }
+    if (halt) return later(halt);
     const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c)]))).filter(([, r]) => r);
-    if (reasons.length) { tell(`Nothing landed: ${reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", ")}. The next train leaves without it.`); return null; }
-    if (!go) { tell(`This train would land now as ${tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}. Trains only report for now, so nothing was pushed.`); return null; }
-    base = main; pushed = tip;
+    if (reasons.length) return later(reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", "));
+    const mix = main === train.base ? "exactly as it was checked" : `on ${main.slice(0, 12)}, because main moved. The checks on main will say whether that mix works`;
+    if (!go) { tell(`This train would land now as ${joined.train.tip.slice(0, 12)}: ${list}, ${mix}. Trains only report for now, so nothing was pushed.`); return null; }
+    base = main; tip = joined.train.tip;
     // Without force, GitHub refuses when main moved in the meantime.
     const r = await run("git", ["push", "-q", "origin", `${tip}:refs/heads/main`], { cwd });
-    if (r.ok) return merges(base, tip);
+    if (r.ok) { tell(`Pushed ${tip.slice(0, 12)} ${mix}.`); break; }
     console.log(`The push didn't work: ${r.out.split("\n")[0]}`);
   }
+  const merges = (await git(cwd, "rev-list", "--first-parent", "--reverse", `${base}..${tip}`)).split("\n");
+  return new Map(train.cars.map((c, i) => [c.number, merges[i]]));
 }
 
 async function finish(cwd, go) {

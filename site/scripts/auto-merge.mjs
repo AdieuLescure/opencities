@@ -151,10 +151,10 @@ export async function joinMain(cwd, pulls, why = still) {
   }
 }
 /** How many minutes the next batch still has to wait. The last one is the newest merge on main that this job made. */
-export async function minutesLeft(cwd, now = Date.now()) {
+export async function minutesLeft(cwd, now = Date.now(), every = EVERY) {
   await must("git", ["fetch", "-q", "origin", "main"], { cwd });
   const last = Number(await must("git", ["log", "-1", "--format=%ct", "--fixed-strings", "--author=github-actions[bot]", "--grep=Merge pull request #", "FETCH_HEAD"], { cwd }));
-  return Math.max(0, Math.ceil(EVERY - (now / 1000 - last) / 60));
+  return Math.max(0, Math.ceil(every - (now / 1000 - last) / 60));
 }
 
 /** Which merged ones nobody has thanked for yet, without those that were taken back and the owner's own. */

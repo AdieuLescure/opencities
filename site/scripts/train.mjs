@@ -2,7 +2,6 @@
 // This file holds only the rules. It starts nothing by itself, writes nothing on GitHub and never pushes.
 // It handles commits as data: `merge-tree` and `commit-tree` write no files, so nothing from a pull request runs here.
 // The ideas come from Andy's own Merge Marshal: a train is bound to exact versions, an unclear answer is never a pass, and a pull request stays out only after failing alone.
-import { SMALL } from "./auto-merge.mjs";
 import { must, run } from "./pull-request.mjs";
 
 /** The most pull requests in one train. Their numbers and versions have to fit in the name of a check. */
@@ -15,9 +14,9 @@ export const git = (cwd, ...a) => must("git", args(a), { cwd, env: PLAIN });
 
 /** Reads a train that another job wrote, and refuses anything unusual. */
 export function readTrain(text) {
-  const t = JSON.parse(text), whole = (n) => Number.isSafeInteger(n) && n > 0, line = (s) => typeof s === "string" && !/[\0\r\n]/.test(s);
-  const good = t && SHA.test(t.base) && SHA.test(t.tip) && whole(t.at) && Array.isArray(t.cars) && t.cars.length > 0 && t.cars.length <= MOST
-    && t.cars.every((c) => c && whole(c.number) && SHA.test(c.sha) && line(c.title) && line(c.from))
+  const t = JSON.parse(text), sha = (s) => typeof s === "string" && SHA.test(s), whole = (n) => Number.isSafeInteger(n) && n > 0, line = (s) => typeof s === "string" && !/[\0\r\n]/.test(s);
+  const good = t && sha(t.base) && sha(t.tip) && whole(t.at) && Array.isArray(t.cars) && t.cars.length > 0 && t.cars.length <= MOST
+    && t.cars.every((c) => c && whole(c.number) && sha(c.sha) && line(c.title) && line(c.from))
     && new Set(t.cars.map((c) => c.number)).size === t.cars.length && new Set(t.cars.map((c) => c.sha)).size === t.cars.length;
   if (!good) throw new Error("This isn't a train.");
   return t;
@@ -72,19 +71,6 @@ export async function confirm(cwd, train) {
   return files;
 }
 
-/** Which files changed on main since the train was made. */
-export async function movedSince(cwd, base, main) {
-  const r = await run("git", args(["merge-base", "--is-ancestor", base, main]), { cwd, env: PLAIN });
-  if (!r.ok) throw new Error("Main no longer has the commit that the train started from.");
-  return (await changes(cwd, base, main)).map((c) => c.path);
-}
-const placeOf = (path) => /^places\/([^/]+\/[^/]+)\//.exec(path)?.[1], words = (path) => /^(docs\/.+|[^/]+)\.md$/.test(path);
-/** The first file that changed on main and could change the answer for a train, or null when its checks still count. Words never do. Another place's files don't either, as long as the train itself brings only small files. */
-export function spoils(moved, files) {
-  const small = files.every((f) => SMALL.test(f)), mine = new Set(files.map(placeOf));
-  return moved.find((f) => !words(f) && !(small && placeOf(f) && !mine.has(placeOf(f)))) ?? null;
-}
-
 /** A pull request at one version, short enough for the name of a check. A new version has a new key, so what happened to the old one no longer counts. */
 export const keyOf = ({ number, sha }) => `#${number}@${sha.slice(0, 12)}`;
 export const PARTS = ["places", "tests", "build"], STEP = "Check the train";
@@ -102,7 +88,7 @@ export function historyOf(runs) {
 }
 
 /** Who goes next. `ready` is in the order they came, and `history` is newest first.
- *  Those that weren't in a failed train go together. In between, a failed train is tried again by halves, until one fails alone. Only that one stays out, and only after two tries, because main itself can be broken for a moment. One without a clear answer three times only rests for an hour. */
+ *  Those that weren't in a failed train go together, first come first served. In between, a failed train is tried again by halves, until one fails alone. Only that one stays out, and only after two tries, because main itself can be broken for a moment. One without a clear answer three times only rests for an hour. */
 export function nextTrain(ready, history, now = Date.now()) {
   const out = new Map(), alone = (key, result) => history.filter((t) => t.result === result && t.cars.length === 1 && t.cars[0] === key);
   const left = ready.filter((p) => {
@@ -117,18 +103,11 @@ export function nextTrain(ready, history, now = Date.now()) {
   // They take turns, so neither waits for the other forever. The last train was a second try when one in it had gone wrong before that.
   const again = history[0]?.cars.some((k) => { const before = history.slice(1).find((t) => t.cars.includes(k)); return before && before.result !== "passed"; });
   const turn = suspects.length && (!fresh.length || (!again && suspects.some((p) => !history[0]?.cars.includes(keyOf(p)))));
-  // A train that passed but couldn't land yet goes again just as it was, so newcomers never send it back to the start.
-  // After three times something else is wrong with it. Then whoever waited longest goes first, so everyone gets a turn.
-  const seen = (p) => history.indexOf(last.get(keyOf(p))), when = (p) => (seen(p) < 0 ? Infinity : seen(p));
-  const groups = [...new Set(fresh.map((p) => last.get(keyOf(p))).filter(Boolean))].map((t) => fresh.filter((p) => last.get(keyOf(p)) === t)), same = groups.find((g) => g.every((p) => passesOf([p], history) < 3));
-  if (!turn) return { cars: (same ?? [...fresh].sort((a, b) => (when(a) === when(b) ? 0 : when(b) - when(a)))).slice(0, MOST), out };
-  // The suspects that waited longest go first too.
-  const oldest = Math.max(...suspects.map(seen)), group = suspects.filter((p) => seen(p) === oldest);
+  if (!turn) return { cars: fresh.slice(0, MOST), out };
+  // The suspects that waited longest go first.
+  const seen = (p) => history.indexOf(last.get(keyOf(p))), oldest = Math.max(...suspects.map(seen)), group = suspects.filter((p) => seen(p) === oldest);
   return { cars: group.slice(0, Math.ceil(group.length / 2)), out };
 }
-/** How many trains each of these passed in without landing, at least. */
-export const passesOf = (cars, history) => Math.min(...cars.map((c) => history.filter((t) => t.result === "passed" && t.cars.includes(keyOf(c))).length));
-
 /** The next train on this main, or null. When none of a group fits, the others get their turn, so one that keeps conflicting never holds them up. */
 export async function makeTrain(cwd, { base, ready, history, at }) {
   const out = new Map();
