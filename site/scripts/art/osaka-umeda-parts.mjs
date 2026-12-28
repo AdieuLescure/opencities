@@ -1,4 +1,4 @@
-// Shared pieces for the Osaka landmarks: walls, glass fronts, curved walls, trusses, trees and people.
+// Shared pieces for the Osaka landmarks: walls, glass fronts, curved walls, trusses and trees.
 import { rect, round } from "./tools.mjs";
 export const { PI, cos, sin, hypot, floor, round: near, sign, abs, max, min, sqrt } = Math;
 
@@ -77,5 +77,3 @@ export function tree(s, x, z, y, h, [green, light, trunk], seed = x + z) {
   const r = h * (0.24 + 0.1 * chance(seed, 1)), n = 6; s.bar(trunk, [x, y, z], [x, y + h * 0.5, z], h * 0.04);
   for (const [m, dx, dz, a, b, k] of [[green, 0, 0, 0.32, 0.86, 1], [light, r * 0.4 * (chance(seed, 2) - 0.5) * 2, r * 0.5 * (chance(seed, 3) - 0.5) * 2, 0.6, 1, 0.66]]) { const g = (t, q) => round(r * k * q, y + h * (a + (b - a) * t), n, x + dx, z + dz); s.skin(m, [g(0, 0.45), g(0.35, 1), g(0.7, 0.85), g(1, 0.3)], { base: true }); }
 }
-/** A person, about 1.7 m. */
-export const person = (s, x, z, y, coat, dark) => { s.box(dark, x, z, 0.3, 0.26, y, y + 0.8); s.box(coat, x, z, 0.44, 0.3, y + 0.8, y + 1.42); s.box(dark, x, z, 0.22, 0.24, y + 1.46, y + 1.7); };
