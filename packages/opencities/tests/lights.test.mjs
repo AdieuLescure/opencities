@@ -141,3 +141,15 @@ test("a screen that stands still is drawn again when its signs arrive late", asy
   assert.equal(await draw(), 1, "the signs arrived"); assert.equal(await draw(), 0);
   films.dispose();
 });
+
+test("a lake's lights lie on ground that slopes, not over it", () => {
+  const ground = (x) => x / 40, made = neon({ ...lights, lakes: [{ outline: [[36.13, -115.163], [36.13, -115.16], [36.132, -115.16], [36.132, -115.163]], colors: ["#ffb066"] }] }, about.center, ground, { uNight: { value: 1 }, uFar: { value: 2000 }, uTime: { value: 0 }, uScale: { value: 1 } }, false);
+  let found = 0;
+  made.group.traverse((o) => {
+    if (!o.geometry?.attributes.aLit) return;
+    const p = o.geometry.attributes.position;
+    for (let i = 0; i < p.count; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { found++; assert.ok(Math.hypot(p.getX(i + a) - p.getX(i + b), p.getZ(i + a) - p.getZ(i + b)) <= 16.01); }
+    for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getY(i) - ground(p.getX(i)) - 0.4) < 0.01);
+  });
+  assert.ok(found > 100);
+});

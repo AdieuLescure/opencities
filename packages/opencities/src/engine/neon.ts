@@ -372,6 +372,17 @@ const rgb = (c: string) => new THREE.Color(c).toArray() as [number, number, numb
 /** The same number for the same spot every time. */
 const roll = (n: number) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
+/** Cuts triangles until no side is longer than `most` meters, so a wide sheet can follow the ground instead of hanging over it. */
+export function draped(tris: THREE.Vector2[][], most = 16) {
+  const todo = [...tris], done: THREE.Vector2[][] = [];
+  for (let tri = todo.pop(); tri; tri = todo.pop()) {
+    const long = tri.map((p, i) => p.distanceTo(tri![(i + 1) % 3])), i = long.indexOf(Math.max(...long)), a = tri[i], b = tri[(i + 1) % 3], c = tri[(i + 2) % 3];
+    if (long[i] <= most) { done.push(tri); continue; }
+    const middle = a.clone().lerp(b, 0.5); todo.push([a, middle, c], [middle, b, c]);
+  }
+  return done;
+}
+
 export function neon(lights: Lights, center: At, ground: Ground, shared: Record<"uNight" | "uFar" | "uTime" | "uScale", THREE.IUniform<number>>, small: boolean, /** Where the place's files are. */ base = "", /** The map's streets, for the glitter, and the daylight, for what stands there by day too. */ city: { roads?: number[][]; sun?: Record<"uSun" | "uBeam" | "uShade", THREE.IUniform<THREE.Vector3 | THREE.Color>> } = {}, /** Builds a little at a time, and shows each part once the graphics chip is ready for it, so the page never stops. */ slowly = false, /** Asks for a new picture. A map that stands still draws one only when something changed. */ again: () => void = () => {}) {
   const group = new THREE.Group(), always = new Set<THREE.Object3D>(), flat = flatten(center), to = (p: At) => { const [x, y] = flat(p); return new THREE.Vector2(x / 2, y / 2); };
   let near = false;
@@ -593,8 +604,8 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
 
   const lake = { position: [[], 3], aColor: [[], 3], aNext: [[], 3], aLit: [[], 1] } as Record<string, [number[], number]>;
   for (const l of lights.lakes ?? []) { yield;
-    const ring = l.outline.map(to), one = rgb(l.colors[0]), two = rgb(l.colors[1 % l.colors.length]), y = Math.max(...ring.map(under));
-    for (const tri of THREE.ShapeUtils.triangulateShape(ring, [])) for (const i of tri) { lake.position[0].push(ring[i].x, l.lit ? under(ring[i]) + 0.5 : y + 0.4, -ring[i].y); lake.aColor[0].push(...one); lake.aNext[0].push(...two); lake.aLit[0].push(l.lit ? 1 : 0); }
+    const ring = l.outline.map(to), one = rgb(l.colors[0]), two = rgb(l.colors[1 % l.colors.length]), tris = THREE.ShapeUtils.triangulateShape(ring, []).map((tri) => tri.map((i) => ring[i]));
+    for (const p of (l.lit ? tris : draped(tris)).flat()) { lake.position[0].push(p.x, under(p) + (l.lit ? 0.5 : 0.4), -p.y); lake.aColor[0].push(...one); lake.aNext[0].push(...two); lake.aLit[0].push(l.lit ? 1 : 0); }
   }
   if (lake.position[0].length) layer(lakeVertex, lakeFragment, lake, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }).renderOrder = 19;
   yield;
