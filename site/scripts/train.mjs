@@ -39,6 +39,17 @@ export async function changes(cwd, from, to) {
   return parts.flatMap((p, i) => (i % 2 ? [] : [{ mode: p.split(" ")[1], path: parts[i + 1] }]));
 }
 
+/** Why what a pull request really changes isn't what the rules looked at, or null: only ordinary files that GitHub lists for it. */
+export function odd(changed, files) {
+  const c = changed.find((x) => x.mode !== "100644" || !files.includes(x.path));
+  return c ? `it would also change ${c.path}, which isn't among its files` : null;
+}
+/** The first of these files that also changed between two commits, if any. */
+export async function alsoChanged(cwd, from, to, changed) {
+  const there = new Set((await changes(cwd, from, to)).map((c) => c.path));
+  return changed.find((c) => there.has(c.path))?.path;
+}
+
 /** What joining a pull request would change that isn't its own, or an empty list. `base` is main before anything was joined. A change that it made and took back shows in no list, and once another pull request brought that change along, it could undo the same change on main. */
 export async function strays(cwd, base, tip, tree, sha) {
   const own = new Set((await changes(cwd, await git(cwd, "merge-base", base, sha), sha)).map((c) => c.path));
@@ -118,16 +129,19 @@ export function nextTrain(ready, history, now = Date.now()) {
   const seen = (p) => history.indexOf(last.get(keyOf(p))), oldest = Math.max(...suspects.map(seen)), group = suspects.filter((p) => seen(p) === oldest);
   return { cars: group.slice(0, Math.ceil(group.length / 2)), out };
 }
-/** The next train on this main, or null. When none of a group fits, the others get their turn, so one that keeps conflicting never holds them up. */
+/** The next train on this main, or null. One with `files`, as GitHub lists them, may change only those. When none of a group fits, the others get their turn, so one that keeps conflicting never holds them up. */
 export async function makeTrain(cwd, { base, ready, history, at }) {
   const out = new Map();
   for (let left = ready; left.length;) {
     const next = nextTrain(left, history, at * 1000);
     for (const [number, why] of next.out) out.set(number, why);
     if (!next.cars.length) break;
-    const changed = await fetchCars(cwd, next.cars), made = await joinCars(cwd, { base, at, cars: next.cars.filter((c) => !changed.has(c.number)) });
+    const changed = await fetchCars(cwd, next.cars), made = await joinCars(cwd, { base, at, cars: next.cars.filter((c) => !changed.has(c.number)).map(({ number, sha, title, from }) => ({ number, sha, title, from })) });
     for (const [number, why] of [...changed, ...made.out]) out.set(number, why);
-    if (made.train) return { train: made.train, out };
+    // Landing would refuse these, so they mustn't hold up the others in every train.
+    const bad = [...made.changed].flatMap(([number, changed]) => { const files = left.find((p) => p.number === number).files, why = files && odd(changed, files); return why ? [[number, why]] : []; });
+    for (const [number, why] of bad) out.set(number, why);
+    if (made.train && !bad.length) return { train: made.train, out };
     left = left.filter((p) => !out.has(p.number));
   }
   return { train: null, out };

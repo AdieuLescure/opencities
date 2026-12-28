@@ -184,6 +184,32 @@ test("when main moved, the same ones join the newest main, and nothing is forced
   assert.deepEqual(train.cars.map((c) => git(here, "rev-parse", `${merged.get(c.number)}^2`)), train.cars.map((c) => c.sha));
   assert.match(said.at(-1), /checks on main will say/);
 }));
+/** Two edits of one file, far enough apart that git joins them. */
+const twice = (r) => {
+  const lines = (first, last) => `${first}\n${"x\n".repeat(12)}${last}\n`, start = r.onMain({ s: lines("1", "1") });
+  const from = (first, last, n) => { git(r.make, "checkout", "-q", "--detach", start); writeFileSync(join(r.make, "s"), lines(first, last)); git(r.make, "commit", "-qam", "x"); const sha = git(r.make, "rev-parse", "HEAD"); git(r.make, "push", "-qf", "origin", `${sha}:refs/pull/${n}/head`); return { number: n, sha, title: "x", from: "ann/b" }; };
+  return { start, one: from("2", "1", 1), two: from("1", "2", 2), other: () => r.onMain({ s: lines("1", "2") }) };
+};
+test("two edits of one file never land together unless they were checked together", () => repo(async (r) => {
+  const { start, one, two, other } = twice(r), main = () => git(r.here, "ls-remote", r.far, "refs/heads/main").split("\t")[0], said = [];
+  await fetchCars(r.here, [one, two]);
+  // Within one train they are checked together.
+  assert.equal((await joinCars(r.here, { base: start, cars: [one, two], at })).train.cars.length, 2);
+  const { train } = await joinCars(r.here, { base: start, cars: [one], at }), moved = other();
+  assert.equal(await land(r.here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l) }), null);
+  assert.match(said.at(-1), /s changed there too/);
+  assert.match((await joinMain(r.here, [one], () => null)).out.get(1), /changed on main too/);
+  assert.equal(main(), moved);
+}));
+test("today's batch takes only one of two edits of one file", () => repo(async (r) => {
+  const { one, two } = twice(r), { merged, out } = await joinMain(r.here, [one, two], () => null);
+  assert.deepEqual([[...merged.keys()], [...out.keys()]], [[1], [2]]);
+}));
+test("one that changes more than GitHub lists never holds the others up", () => repo(async ({ here, base, pull }) => {
+  const { train, out } = await makeTrain(here, { base, history: [], at, ready: [{ ...pull(1, { b: "2\n", c: "2\n" }), files: ["b"] }, { ...pull(2, { d: "2\n" }), files: ["d"] }] });
+  assert.deepEqual([train.cars.map((c) => c.number), "files" in train.cars[0]], [[2], false]);
+  assert.match(out.get(1), /also change c/);
+}));
 test("when one no longer fits the newest main, nothing lands", () => checked(async ({ main, onMain, said, go }) => {
   const moved = onMain({ "places/us/two/buildings/w2.json": "[]" });
   assert.equal(await go(), null);

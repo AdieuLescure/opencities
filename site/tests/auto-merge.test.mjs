@@ -112,8 +112,8 @@ test("a batch goes in with one push, never forces, and leaves out another commit
 });
 
 test("checks count only when they ran for this very pull request", async () => {
-  const pr = { createdAt: "2026-12-28T10:00:00Z", headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { totalCount: 4, filteredCount: 0 } }, r = { created_at: "2026-12-28T10:00:05Z", head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
-  const use = (more) => ({ updatedAt: "2026-12-28T10:00:00Z", baseRefName: "main", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { filteredCount: 0 }, ...more });
+  const pr = { number: 1, createdAt: "2026-12-28T10:00:00Z", headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { totalCount: 4, filteredCount: 0 } }, r = { created_at: "2026-12-28T10:00:05Z", head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
+  const use = (more) => ({ number: 1, headRefOid: "a", updatedAt: "2026-12-28T10:00:00Z", baseRefName: "main", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { filteredCount: 0 }, ...more });
   const says = (runs, total = runs.length, from = pr, uses = [use()], count = uses.length) => ownRuns(from, async () => ({ total_count: total, workflow_runs: runs }), async () => ({ totalCount: count, nodes: uses }));
   assert.equal(await says([r]), null);
   for (const runs of [[], [{ ...r, head_branch: "c" }], [{ ...r, head_repository: { full_name: "bob/opencities" } }], [{ ...r, head_repository: null }], [r, { ...r, status: "in_progress", conclusion: null }], [r, { ...r, conclusion: "failure" }]]) assert.match(await says(runs), /own checks/);
@@ -121,6 +121,9 @@ test("checks count only when they ran for this very pull request", async () => {
   assert.match(await says([r], 1, { ...pr, headRepository: null }), /own checks/);
   // Against another branch the checks compare it with other files.
   for (const other of [use({ baseRefName: "next" }), use({ timelineItems: { filteredCount: 1 } }), use({ timelineItems: undefined })]) assert.match(await says([r], 1, pr, [use(), other]), /also meant for another/);
+  // A closed one with the same version may have had its checks in the same second.
+  assert.match(await says([r], 1, pr, [use(), use({ number: 2 })]), /had this version too/);
+  assert.equal(await says([r], 1, pr, [use(), use({ number: 2, headRefOid: "z" })]), null);
   const old = { baseRefName: "next", updatedAt: "2026-12-28T09:59:59Z" };
   for (const other of [use(old), use({ baseRefName: "next", headRepository: { nameWithOwner: "bob/opencities" } })]) assert.equal(await says([r], 1, pr, [use(), other]), null);
   assert.equal(await says([r], 1, pr, [use(), use(old)], 300), null);
