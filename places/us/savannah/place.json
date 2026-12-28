@@ -161,7 +161,7 @@
     {"id":"w130209217","name":"Cathedral Basilica of St. John the Baptist","wikidata":"Q2942358","names":{"zh":"聖若翰洗者主教座堂","es":"Catedral de San Juan el Bautista de Savannah","fr":"Cathédrale Saint-Jean-Baptiste de Savannah","ja":"バプテスト聖ヨハネ大聖堂","de":"Kathedralbasilika St. Johannes der Täufer","pl":"Katedra św. Jana Chrzciciela w Savannah","id":"Katedral Savannah"}},
     {"id":"w334561390","name":"Forsyth Park Fountain","wikidata":"Q105037924","names":{"es":"Forsyth Park Fountain","fr":"Forsyth Park Fountain","de":"Forsyth Park Fountain","pt":"Forsyth Park Fountain","it":"Forsyth Park Fountain","pl":"Forsyth Park Fountain","fi":"Forsyth Park Fountain","id":"Forsyth Park Fountain","vi":"Forsyth Park Fountain"}},
     {"id":"w208324776","name":"Savannah City Hall","wikidata":"Q101058603","names":{}},
-    {"id":"w817934531","name":"Talmadge Memorial Bridge","wikidata":"Q3514553","names":{"zh":"塔尔梅奇纪念大桥","fr":"Talmadge Memorial Bridge","de":"Talmadge Memorial Bridge","ru":"Мемориальный мост Талмаджа","ar":"جسر تالمادج التذكاري"}},
+    {"id":"w817934531","facing":70,"name":"Talmadge Memorial Bridge","wikidata":"Q3514553","names":{"zh":"塔尔梅奇纪念大桥","fr":"Talmadge Memorial Bridge","de":"Talmadge Memorial Bridge","ru":"Мемориальный мост Талмаджа","ar":"جسر تالمادج التذكاري"}},
     {"id":"w572477377","name":"Old Fort Jackson","wikidata":"Q1438578","names":{"fr":"Fort James Jackson","de":"Fort James Jackson","pl":"Fort Jackson"}}
   ],
   "view": {
