@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { placer, squares, toMtm, whole } from "../src/builder/quebec.mjs";
+import { placer, squares, toMtm, whole, floored } from "../src/builder/quebec.mjs";
 import { METERS } from "../src/builder/geo.mjs";
 import { EMPTY } from "../src/builder/scotland.mjs";
 
@@ -36,4 +36,13 @@ test("a cliff stays a cliff beside a house at its foot", () => {
   const out = whole(ground, top, n);
   assert.equal(out[30 * n + 40], 60);
   assert.equal(out[30 * n + 29], 560);
+});
+
+test("a boardwalk that the survey leaves out of the ground becomes ground, and higher ground stays", () => {
+  const n = 40, half = 20, ground = new Int16Array(n * n).fill(400), center = [46.8, -71.2], kx = 111320 * Math.cos((46.8 * Math.PI) / 180), at = (x, y) => [46.8 + y / 111320, -71.2 + x / kx];
+  ground[20 * n + 20] = 600;
+  floored({ ground, n, half }, center, [{ height: 56.2, ring: [at(-5, -5), at(5, -5), at(5, 5), at(-5, 5)] }]);
+  assert.equal(ground[22 * n + 22], 562);
+  assert.equal(ground[20 * n + 20], 600);
+  assert.equal(ground[5 * n + 5], 400);
 });

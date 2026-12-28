@@ -7,4 +7,6 @@ These parts of the map are under other terms than the rest of the city data. See
 - **The same in Lévis:** [Overture Maps Foundation](https://docs.overturemaps.org/attribution/), from Microsoft Global ML Building Footprints, under the ODbL.
 - **Species of street and park trees in Quebec City:** Ville de Québec, [Arbres répertoriés](https://www.donneesquebec.ca/recherche/dataset/vque_26), under CC BY 4.0, matched to treetops in the laser survey. Lévis's trees aren't in it.
 
+- **Shapes of the landmarks:** the same laser survey, and openly licensed photos on Wikimedia Commons, linked in each file in `buildings/`. They were only looked at, and none is stored here.
+
 Read on December 28, 2026.

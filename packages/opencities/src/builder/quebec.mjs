@@ -6,7 +6,9 @@ import { join } from "node:path";
 import { Worker } from "node:worker_threads";
 import proj4 from "proj4";
 import { settled } from "./canada.mjs";
+import { decksIn } from "./england.mjs";
 import { METERS } from "./geo.mjs";
+import { cells } from "./measure.mjs";
 import { cacheDir } from "./net.mjs";
 import { EMPTY, treesIn } from "./scotland.mjs";
 
@@ -77,13 +79,20 @@ export async function heights(center, half, { survey, zone, moved = [0, 0] }, sa
   return { ground: filled, top: Int16Array.from(top), n, half };
 }
 
+/** Raises the ground to decks that people walk on and that the survey leaves out of it, such as a boardwalk along a cliff. Each has a `height` in meters above the sea and a `ring` of [latitude, longitude] corners. Higher ground stays. */
+export function floored(grid, center, floors) {
+  const { ground, half, n } = grid, kx = METERS * Math.cos((center[0] * Math.PI) / 180);
+  for (const { ring, height } of floors) cells(ring.map(([lat, lon]) => [((lon - center[1]) * kx) * 2, (lat - center[0]) * METERS * 2]), half, n, (k) => { if (ground[k] < height * 10) ground[k] = Math.round(height * 10); });
+  return grid;
+}
+
 /** The bare ground, what stands on it and the trees of one town, for its file in `cities/`. `moved` is how many meters east and north OpenStreetMap lies there from the scan. `area` is the center of the map and how far the grid goes from it. Every step asks for a slightly different box, and they all share that grid, because reading it again takes as long as the first time. */
-export function quebec({ area, ...options }) {
+export function quebec({ area, floors = [], ...options }) {
   const kept = new Map(), around = ([s, w, n, e]) => {
     const own = { center: [(s + n) / 2, (w + e) / 2], half: Math.ceil(((n - s) * METERS) / 2) + 40 }, off = Math.max(Math.abs(own.center[0] - area.center[0]) * METERS, Math.abs(own.center[1] - area.center[1]) * METERS * Math.cos((area.center[0] * Math.PI) / 180));
     return own.half - 40 + off <= area.half ? area : own;
   };
-  const once = (center, half, say) => { const key = `${center} ${half}`; if (!kept.has(key)) kept.set(key, heights(center, half, options, say)); return kept.get(key); };
+  const once = (center, half, say) => { const key = `${center} ${half}`; if (!kept.has(key)) kept.set(key, heights(center, half, options, say).then((grid) => floored(grid, center, floors))); return kept.get(key); };
   /** What stands above the ground, in decimeters. */
   const above = async (center, half, say) => {
     const { ground, top, n } = await once(center, half, say);
@@ -98,6 +107,19 @@ export function quebec({ area, ...options }) {
         const c = Math.floor((lon - center[1]) * kx + half), r = Math.floor(half - (lat - center[0]) * METERS), seen = [];
         for (let j = r - 2; j <= r + 2; j += 2) for (let i = c - 2; i <= c + 2; i += 2) if (i >= 0 && j >= 0 && i < n && j < n && ground[j * n + i] !== EMPTY) seen.push(ground[j * n + i]);
         return seen.length ? seen.sort((a, b) => a - b)[seen.length >> 1] / 10 : world < 20 ? null : undefined;
+      };
+    },
+    /** How high raised roads stand, for `bridges` in a city's file: it takes a spot and the height that was expected there, in meters above the sea. */
+    async decks(box, say = () => {}) {
+      const { center, half } = around(box), { ground, top, n } = await once(center, half, say), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = decksIn({ up: ground }, { up: top, n }, { half, low: 0 }), even = (v) => Math.round(v * 1e5) / 1e5;
+      return (lat, lon, expected) => {
+        const east = even((lon - center[1]) * kx), north = even((lat - center[0]) * METERS), up = at(east, north, expected);
+        if (up !== null) return up;
+        // The survey takes some short overpasses for ground. One shows by the road or river well below it, close by.
+        const c = Math.floor(east + half), r = Math.floor(half - north), v = top[r * n + c];
+        if (!(c >= 24 && r >= 24 && c < n - 24 && r < n - 24) || v === EMPTY || Math.abs(v - ground[r * n + c]) > 10) return null;
+        for (let j = r - 24; j <= r + 24; j += 3) for (let i = c - 24; i <= c + 24; i += 3) if (ground[j * n + i] !== EMPTY && v - ground[j * n + i] > 35) return v / 10;
+        return null;
       };
     },
     settled: async (pieces, box) => { const { center, half } = around(box); return settled(pieces, await above(center, half), center); },

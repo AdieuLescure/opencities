@@ -12,7 +12,9 @@ import { CONE, ROUND } from "../../engine/tree-shapes.mjs";
 // Quebec City, and Lévis across the river. The province flew the whole map in June 2025, and the national mosaic still has the survey of 2017. A cliff of about 50 m parts the upper town from the lower, so the ground heights are kept. One every 16 m follows the cliff to about 0.6 m, and one every 10 m nearly doubled the longest freeze on a first visit.
 // `moved` was measured on the walls of 1,742 buildings in five neighborhoods, from Lévis to Limoilou. They run from 0.17 to 0.5 m west and from 0 to 1.25 m north.
 const BOX = [46.72, -71.36, 46.9, -71.08], WEST = METERS * Math.cos((46.8135 * Math.PI) / 180);
-const scan = quebec({ survey: { folder: "2025_Capitalenationalechaudiereappalaches_Lidar_Den2p5_DonneesClassifiees/Mtm7/Laz", before: "25_", after: "_DC" }, zone: 7, moved: [-0.35, 1], area: { center: [46.8135, -71.2165], half: 4240 } });
+// Dufferin Terrace is a boardwalk on a frame along the cliff, so the survey leaves its deck out of the ground. The scan has it at 56.1 to 56.2 m above the sea.
+const TERRACE = { height: 56.2, ring: [[46.812763, -71.204293], [46.812377, -71.204227], [46.811973, -71.204188], [46.811703, -71.204175], [46.811479, -71.204135], [46.811299, -71.204083], [46.810895, -71.20407], [46.810625, -71.204109], [46.810356, -71.204096], [46.810104, -71.204057], [46.809952, -71.203925], [46.809682, -71.203899], [46.809413, -71.203873], [46.809116, -71.203899], [46.809116, -71.204109], [46.809413, -71.204109], [46.809682, -71.204188], [46.809817, -71.204214], [46.809952, -71.204293], [46.810131, -71.204398], [46.810356, -71.204437], [46.810625, -71.20449], [46.810895, -71.204516], [46.811299, -71.204542], [46.811569, -71.204582], [46.811703, -71.204595], [46.811973, -71.204542], [46.812108, -71.204555], [46.812242, -71.204647], [46.812377, -71.204687], [46.812763, -71.204687]] };
+const scan = quebec({ floors: [TERRACE], survey: { folder: "2025_Capitalenationalechaudiereappalaches_Lidar_Den2p5_DonneesClassifiees/Mtm7/Laz", before: "25_", after: "_DC" }, zone: 7, moved: [-0.35, 1], area: { center: [46.8135, -71.2165], half: 4240 } });
 const roll = (n) => { const x = Math.sin((n % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };
 
 const OPEN = "https://www.donneesquebec.ca/recherche/dataset";
@@ -63,7 +65,7 @@ async function roofs(buildings, box, { drawn = [], say = () => {} } = {}) {
 }
 
 export default {
-  box: BOX, mostTrees: 60000, ground: scan.ground, whole: true, step: 16, hilly: true, roofs,
+  box: BOX, mostTrees: 60000, ground: scan.ground, whole: true, step: 16, hilly: true, roofs, bridges: scan.decks,
   groundSource: { ...LIDARQC, used: "Bare ground, and heights and shapes of roofs, from the survey of June 2025" },
   source: { name: "Ville de Québec, Empreintes des bâtiments, and in Lévis Overture Maps Foundation, from Microsoft Global ML Building Footprints", license: "CC-BY-4.0 (Ville de Québec); ODbL-1.0 (Microsoft)", url: "https://www.donneesquebec.ca/recherche/dataset/empreintes-des-batiments", used: "Outlines of buildings that OpenStreetMap doesn't have" },
   // One in ten of the trees on the City's list is a conifer, so a treetop that nobody named gets a cone that often. Which ones is a guess.
