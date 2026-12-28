@@ -331,6 +331,7 @@ export function mountWorld(el: HTMLElement, { base = "/world", camera: start, on
     }
     if (shadeAt && now >= shadeAt) { shadeAt = 0; shade(true); } else if (shaded.value) shade(false);
     pictures.update(renderer, Math.min(.2, elapsed), lat0 - cam.z / M, reduced, wake);
+    light.breathe(pictures.uniforms, 0);
     renderer.render(scene, camera);
     // The water moves, but a map at rest needs only a few pictures a second.
     if (moving > 0.01 || jobs.length || shadeAt) wake(); else rest = setTimeout(wake, 120);

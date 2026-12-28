@@ -293,6 +293,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
         o.city.follow(shifted.position, new THREE.Vector3(x, look.y - o.y, look.z - o.z), distance);
         o.city.showTraffic(shifted, trafficUrl);
         renderer.clearStencil();
+        o.city.breathe(sky);
         o.city.before(renderer);
         renderer.render(o.city.scene, shifted);
       });
