@@ -5,8 +5,9 @@ import { overturePieces } from "../overture.mjs";
 import { unmapped } from "../rio.mjs";
 import { landFrom } from "../shapes.mjs";
 
-/** How steeply the ground may rise from the sea. Gentle enough for the long beaches, steep enough to keep the headland under Bekal Fort. */
-const SLOPE = 0.25, NEAR = 200;
+/** How steeply the ground may rise from the sea. Gentle enough for the long beaches, steep enough to keep the headland under Bekal Fort. The limit fades out between 100 and 200 m inland, so the hills keep their own heights. */
+const SLOPE = 0.25, NEAR = 200, FADE = 100;
+const smooth = (v) => { const t = Math.max(0, Math.min(1, v)); return t * t * (3 - 2 * t); };
 
 /** Bare ground that meets the sea along OpenStreetMap's shoreline. The world's heights come every 30 m, so without this a beach ends in a step. */
 async function shoreGround(box, say, ways) {
@@ -27,7 +28,8 @@ async function shoreGround(box, say, ways) {
       const t = Math.max(0, Math.min(1, ((p[0] - x) * dx + (p[1] - y) * dy) / (dx * dx + dy * dy || 1)));
       nearest = Math.min(nearest, Math.hypot(p[0] - x - t * dx, p[1] - y - t * dy));
     }
-    return Math.min(height, (nearest / 2) * SLOPE);
+    const shore = Math.min(height, (nearest / 2) * SLOPE);
+    return height + (shore - height) * smooth((NEAR - nearest / 2) / FADE);
   };
 }
 
@@ -58,10 +60,10 @@ export default {
     url: "https://docs.overturemaps.org/attribution/",
     used: "Houses that OpenStreetMap doesn't have",
   },
-  // December 13, 2025 was free of clouds over the whole map. The map ends just inside this tile.
+  // December 13, 2025 was free of clouds over the whole map. The land cover comes in two squares, which meet at 75° east.
   greenery: {
     day: "S2A_MSIL2A_20251213T052241_R062_T43PDP_20251213T083109",
-    cover: "ESA_WorldCover_10m_2021_v200_N12E072",
+    cover: ["ESA_WorldCover_10m_2021_v200_N12E072", "ESA_WorldCover_10m_2021_v200_N12E075"],
     // This wide coast has fifteen times the trees that can be drawn, so they stay full around the sights: Bekal Fort, Chandragiri Fort, Malik Deenar Mosque, Madhur Temple, the lighthouse and the station.
     groves: [[12.3925, 75.034, 800], [12.4699, 75.0033, 600], [12.4844, 74.9893, 500], [12.5534, 75.01, 600], [12.5054, 74.9731, 400], [12.4913, 74.9876, 400]],
     // Inside both forts the map keeps its own green, and photos show few trees. It is one outline, with a line there and back between them.

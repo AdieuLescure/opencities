@@ -10,3 +10,5 @@
 - **Copyright.** India's exception for buildings in public places names pictures, not 3D models. The two forts and Madhur Temple are old. The lighthouse is from 1984 and the mosque was remodeled in recent years, so both are simple shapes.
 - **Automatic outlines take a fort's walls for houses.** Microsoft and Google had five false houses on the walls and the gate of Bekal Fort. `FORT` in the city's file keeps their outlines out of the fort.
 - **Walk the way in with photos beside you.** Bekal Fort's arch is in its front, and behind it the way turns twice around great blocks of masonry. The map's footpath shows the same turns.
+- **Lower the ground only near the sea.** A limit on how steeply the shore may rise must fade out inland. Without that, every hill on this map ended at 50 m, and the real ones reach 128 m. Compare a few inland points with the source heights after each build.
+- **Land cover may need two squares.** ESA WorldCover is cut at 75° east, right through this map. With one square, the eastern half has no woods or farmland, so `cover` lists both.
