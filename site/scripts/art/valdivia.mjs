@@ -1,6 +1,6 @@
-// Landmarks of Valdivia, in code: the submarine O'Brien, Torreón Los Canelos, the roofs of the river market, the tower of Hotel Dreams, and the bridges Pedro de Valdivia and Calle-Calle.
+// Landmarks of Valdivia, in code: the submarine O'Brien, Torreón Los Canelos, the roofs of the river market, the tower of Hotel Dreams, the bridges Pedro de Valdivia and Calle-Calle, and the riverfront with its boats and sea lions.
 // node site/scripts/art/valdivia.mjs OUT_FOLDER [places/cl/valdivia]
-// With the place's folder it also puts the hotel and the bridges on the map. Then run: npm run roads -- places/cl/valdivia
+// With the place's folder it also puts the hotel, the bridges and the riverfront on the map. Then run npm run new again, as LESSONS.md says, so the ground and the roads follow the bridges.
 // Outlines are OpenStreetMap's. Shapes and colors come from openly licensed photos, listed in places/cl/valdivia/SOURCES.md. Heights are estimated.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
@@ -140,6 +140,75 @@ async function bridge(file, { ends, rise, piers, left, right, face, soffit, ston
 }
 const guess = "The spots of the piers, the depths, the colors and the road's height over the water are estimated from openly licensed photos.";
 const concrete = { face: "concrete #b7b1a2", soffit: "concrete #a39c8b", stone: "concrete #8f897b" };
-await bridge("pedro", { ends: [[-39.811238, -73.25046, 16.85], [-39.8117886, -73.2474653, 19.6]], rise: 2.6, piers: [42, 102, 172, 226], left: -6, right: 6, walks: [[-6, -4.4], [4.4, 6]], lamps: [-5.7, 5.7], water: 8, width: 12, ...concrete, building: "w434943015", name: "Puente Pedro de Valdivia", notes: `The ends and the 12 m width are OpenStreetMap's. ${guess}` });
-await bridge("calle-1", { ends: [[-39.8175496, -73.227932, 15.85], [-39.8188907, -73.229873, 17.95]], rise: 2.6, piers: [22, 78, 148, 202], left: -3.7, right: 4.9, walks: [[-3.7, -3.4], [3.3, 4.9]], lamps: [4.6], water: 7.2, width: 7.4, face: "concrete #d3d1c8", soffit: "concrete #b5b2a8", stone: "concrete #958f82", building: "w38063073", name: "Puente Calle-Calle 1", notes: `The bridge of 1945. Its ends are OpenStreetMap's. ${guess}` });
-await bridge("calle-2", { ends: [[-39.818972, -73.2298, 17.95], [-39.8175924, -73.2278634, 15.65]], rise: 2.7, piers: [23, 78, 148, 203], left: -3.7, right: 4.9, walks: [[-3.7, -3.4], [3.3, 4.9]], lamps: [4.6], water: 7.2, width: 7.4, face: "metal #7f97ae", soffit: "metal #c9ced0", stone: "concrete #958f82", building: "w103424341", name: "Puente Calle-Calle 2", notes: `The steel and concrete bridge of 1997, beside the older one. Its ends are OpenStreetMap's. ${guess}` });
+await bridge("pedro", { ends: [[-39.811238, -73.25046, 8], [-39.8117886, -73.2474653, 7.4]], rise: 3.8, piers: [42, 102, 172, 226], left: -6, right: 6, walks: [[-6, -4.4], [4.4, 6]], lamps: [-5.7, 5.7], water: 0, width: 12, ...concrete, building: "w434943015", name: "Puente Pedro de Valdivia", notes: `The ends and the 12 m width are OpenStreetMap's. ${guess}` });
+await bridge("calle-1", { ends: [[-39.8175496, -73.227932, 6], [-39.8188907, -73.229873, 7.5]], rise: 3.6, piers: [22, 78, 148, 202], left: -3.7, right: 4.9, walks: [[-3.7, -3.4], [3.3, 4.9]], lamps: [4.6], water: 0, width: 7.4, face: "concrete #d3d1c8", soffit: "concrete #b5b2a8", stone: "concrete #958f82", building: "w38063073", name: "Puente Calle-Calle 1", notes: `The bridge of 1945. Its ends are OpenStreetMap's. ${guess}` });
+await bridge("calle-2", { ends: [[-39.818972, -73.2298, 7.5], [-39.8175924, -73.2278634, 6]], rise: 3.6, piers: [23, 78, 148, 203], left: -3.7, right: 4.9, walks: [[-3.7, -3.4], [3.3, 4.9]], lamps: [4.6], water: 0, width: 7.4, face: "metal #7f97ae", soffit: "metal #c9ced0", stone: "concrete #958f82", building: "w103424341", name: "Puente Calle-Calle 2", notes: `The steel and concrete bridge of 1997, beside the older one. Its ends are OpenStreetMap's. ${guess}` });
+
+// The riverfront. Spots are meters east and north of the map's center. Height 0 is the river.
+{
+  const CENTER = [-39.8142, -73.2459], KY = 111320, KX = KY * cos(rad(CENTER[0])), six = (v) => Math.round(v * 1e6) / 1e6, place = ([x, y]) => [six(CENTER[0] + y / KY), six(CENTER[1] + x / KX)];
+  /** A frame at a spot, for something that faces a compass direction, counted from the model's own `home`. */
+  const frame = (home, [x, y], heading) => { const p = facing(heading); return (f, r, u) => { const [e, h, t] = p(f, r, u); return [e + x - home[0], h, t - (y - home[1])]; }; };
+  /** Rings of points joined into a closed solid. Every side is turned outward from the middle of its two rings. */
+  const solid = (s, m, rings) => {
+    const mid = (l) => l.reduce((t, q) => t.map((v, i) => v + q[i] / l.length), [0, 0, 0]);
+    const out = (c, a, b, d) => { const u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], q = mid([a, b, d]); s.tri(m, ...(n.reduce((t, v, i) => t + v * (q[i] - c[i]), 0) < 0 ? [a, d, b] : [a, b, d])); };
+    for (let i = 0; i + 1 < rings.length; i++) { const c = mid([...rings[i], ...rings[i + 1]]); rings[i].forEach((a, k) => { const n = (k + 1) % rings[i].length; out(c, a, rings[i][n], rings[i + 1][n]); out(c, a, rings[i + 1][n], rings[i + 1][k]); }); }
+    const c = mid(rings.flat()); for (const r of [rings[0], rings.at(-1)]) { const o = mid(r); r.forEach((a, k) => out(c, o, a, r[(k + 1) % r.length])); }
+  };
+  const block = (s, m, p, f0, f1, w, u0, u1) => solid(s, m, [u0, u1].map((u) => [p(f0, -w, u), p(f1, -w, u), p(f1, w, u), p(f0, w, u)]));
+  const white = "paint #ecebe5", red = "paint #a8402f", blue = "paint #2f5f86", glass = "glass #33454d", wood = "paint #8a6a48", steel = "metal #a9afb0", dark = "paint #3b3f40";
+  const hull = (s, m, p, long, wide, high) => solid(s, m, [[-0.5, 0.8, 0], [-0.3, 0.97, 0], [0.1, 1, 0], [0.3, 0.8, 0.12], [0.43, 0.42, 0.3], [0.5, 0.06, 0.45]].map(([f, w, up]) => { const h = (wide / 2) * w, t = high * (1 + up); return [p(f * long, -h, t), p(f * long, -h * 0.75, -0.6), p(f * long, h * 0.75, -0.6), p(f * long, h, t)]; }));
+  /** A cabin with a strip of windows and a roof. */
+  const cabin = (s, p, f0, f1, w, u0, u1, roof) => { block(s, white, p, f0, f1, w, u0, u1); block(s, glass, p, f0 + 0.4, f1 - 0.4, w + 0.04, mix(u0, u1, 0.42), mix(u0, u1, 0.82)); block(s, roof, p, f0 - 0.3, f1 + 0.5, w + 0.25, u1, u1 + 0.16); };
+  const boats = {
+    // A river cruiser with two decks.
+    ship(s, p) { hull(s, white, p, 27, 6.6, 1.5); cabin(s, p, -11.5, 7, 2.75, 1.5, 3.9, white); cabin(s, p, -8, 4.5, 2.4, 4.06, 6.2, red); for (const r of [-2.7, 2.7]) { s.bar(steel, p(-11.5, r, 5), p(-8, r, 5), 0.08); s.bar(steel, p(4.5, r, 5), p(7.2, r, 5), 0.08); } s.bar(steel, p(3, 0, 6.3), p(3, 0, 9.4), 0.14); },
+    // An open boat with a flat roof on posts.
+    launch(s, p, color = blue) { hull(s, white, p, 13, 3.6, 0.95); block(s, color, p, -5.4, 3.2, 1.65, 2.95, 3.1); for (const r of [-1.5, 1.5]) for (const f of [-5.2, -2.4, 0.4, 3]) s.bar(steel, p(f, r, 0.9), p(f, r, 2.95), 0.08); for (const f of [-4, -2.6, -1.2, 0.2]) s.bar(wood, p(f, -1.2, 1.25), p(f, 1.2, 1.25), 0.4, 0.1); },
+    small(s, p, color = red) { hull(s, white, p, 7.5, 2.5, 0.75); cabin(s, p, -1.4, 1.3, 0.85, 0.75, 2.3, color); },
+    // A wooden fishing boat, with its wheelhouse behind the middle.
+    fishing(s, p) { hull(s, blue, p, 14, 4.4, 1.5); cabin(s, p, -5, -0.6, 1.4, 1.5, 4.1, red); s.bar(wood, p(1.4, 0, 1.5), p(1.4, 0, 7.6), 0.18); s.bar(wood, p(1.4, 0, 3), p(5.2, 0, 5.8), 0.12); },
+  };
+  /** A sea lion, lying down or with its head up. */
+  const lion = (s, p, size, up, m) => solid(s, m, [[-1.15, 0.1, 0.05], [-0.85, 0.16, 0.17], [-0.3, 0.3, 0.32], [0.25, 0.32, 0.4], [0.6, 0.35, 0.36], [0.85, 0.45, 0.26], [1.05, 0.5, 0.19], [1.25, 0.47, 0.08]].map(([f, u, r], i) => { const lift = up && i > 3 ? [0.22, 0.52, 0.8, 0.86][i - 4] : 0, back = up && i > 4 ? 0.2 : 0; return Array.from({ length: 8 }, (_, k) => { const a = (k / 8) * 2 * PI; return p((f - back) * size, r * cos(a) * size, Math.max(0, u + lift + r * 0.85 * sin(a)) * size); }); }));
+  const FUR = ["paint #5d4838", "paint #6f5745", "paint #47372c", "paint #82684f"];
+  const raft = (s, p, f, w) => { block(s, wood, p, -f, f, w, 0.35, 0.6); for (const r of [-w * 0.65, w * 0.65]) block(s, dark, (a, b, u) => p(a, b + r, u), -f + 0.2, f - 0.2, 0.35, -0.4, 0.35); };
+  /** Sea lions at [along, across, turn, size, head up] on something at a height. */
+  const herd = (s, home, at, heading, up, list) => list.forEach(([f, r, turn, size, high], i) => { const [e, , t] = facing(heading)(f, r, 0), q = frame(home, [at[0] + e, at[1] - t], heading + turn); lion(s, (a, b, u) => q(a, b, u + up), size, high, FUR[i % 4]); });
+
+  // Their raft beside the bridge. OpenStreetMap has its outline.
+  {
+    const s = shape(), home = [-344.8, 291], p = frame(home, home, 18.4);
+    raft(s, p, 7.8, 1.9);
+    herd(s, home, home, 18.4, 0.6, [[-6.2, 0.2, 80, 1.25, true], [-4.3, -0.4, 95, 1, false], [-2.4, 0.3, 70, 0.9, false], [-0.4, -0.2, 100, 1.3, true], [1.9, 0.3, 85, 1, false], [3.7, -0.3, -80, 0.9, false], [5.6, 0.1, 60, 1.2, true]]);
+    await add("lobos", s, { id: "lobos-marinos", building: "w410346878", name: "Lobos Marinos", at: place(home), open: true, terrainFit: true, notes: "The raft's outline is OpenStreetMap's. The sea lions on it are an example, because they come and go." });
+  }
+
+  // Along the Costanera: the wall, railing and lamps, the boats at their usual moorings, and the ledges under the market where sea lions wait for fish.
+  {
+    const s = shape(), shore = [[-157, -263.5], [-153, -278], [-110, -273], [-48, -263], [79, -238], [116, -229], [272, -185]], edge = (y) => along(shore, y), home = [-262, 60];
+    const slope = (y) => (Math.atan2(edge(y + 2) - edge(y - 2), 4) * 180) / PI, by = (y, off) => { const a = rad(slope(y)); return [edge(y) - off * cos(a), y + off * sin(a)]; }, moor = (y, off, turn = 0) => frame(home, by(y, off), slope(y) + turn);
+    boats.fishing(s, moor(246, 3.6)); boats.ship(s, moor(216, 4.6)); boats.launch(s, moor(134, 14.5)); boats.launch(s, moor(98, 3.2, 180), red); boats.ship(s, moor(74, 4.6, 180)); boats.launch(s, moor(51, 3.2)); boats.small(s, moor(39, 2.8, 180), blue); boats.small(s, moor(28, 2.7)); boats.small(s, moor(6, 2.9), dark);
+    for (let i = 0; i < 6; i++) { const y = 124 + i * 11.6, at = by(y, 4.4); block(s, wood, frame(home, at, slope(y)), -2.6, 2.6, 0.9, 0.25, 0.45); if (i !== 2) herd(s, home, at, slope(y), 0.45, [[i % 2 ? 0.6 : -0.7, 0, i % 2 ? 10 : 170, 1.05 + (i % 3) * 0.12, i % 2 === 0]]); }
+    // The railing leaves the market out, which has its own edge.
+    const top = 2.3, rows = [[-108, 112], [196, 262]];
+    for (const [a, b] of rows) {
+      const n = Math.round((b - a) / 3), q = Array.from({ length: n + 1 }, (_, i) => mix(a, b, i / n)), spot = (y, off, u) => frame(home, by(y, off), 0)(0, 0, u);
+      for (let i = 0; i <= n; i++) { s.bar(steel, spot(q[i], -0.4, top - 0.4), spot(q[i], -0.4, top + 1.05), 0.08); if (i === n) break; for (const u of [0.4, 0.72, 1.05]) s.bar(steel, spot(q[i], -0.4, top + u), spot(q[i + 1], -0.4, top + u), 0.06); s.bar("concrete #a39f94", spot(q[i], -0.3, top - 1.55), spot(q[i + 1], -0.3, top - 1.55), 0.6, 3.1); }
+      for (let y = a + 8; y < b; y += 26) { s.bar(dark, spot(y, -1.3, top - 0.4), spot(y, -1.3, top + 4.2), 0.13); s.bar("lamp #ffe2ad", spot(y, -1.3, top + 4.2), spot(y, -1.3, top + 4.6), 0.4); }
+    }
+    // The dark wall under the market.
+    for (let i = 0; i < 28; i++) { const [a, b] = [i, i + 1].map((k) => frame(home, by(mix(112, 196, k / 28), -0.3), 0)(0, 0, 0.6)); s.bar("concrete #6f6a60", a, b, 0.6, 3.1); }
+    await add("costanera", s, { id: "costanera-boats", building: "w1160924878", name: "Costanera de Valdivia", at: place(home), open: true, terrainFit: true, notes: "The shoreline and the pier are OpenStreetMap's. The boats are typical ones in the places where openly licensed photos show them moored, without names. The railing, the lamps and the wall's height are estimated." });
+  }
+
+  // Puerto Solar: a floating pontoon with a solar boat beside it.
+  {
+    const s = shape(), home = [-285, -122], p = frame(home, [0, 0], 0), at = (x, y, u) => p(y, x, u), box = (m, x0, y0, x1, y1, u0, u1) => solid(s, m, [u0, u1].map((u) => [at(x0, y0, u), at(x1, y0, u), at(x1, y1, u), at(x0, y1, u)]));
+    box(wood, -293.5, -135.5, -290.5, -112.5, -0.3, 0.6); box(wood, -280.3, -136.5, -277, -114, -0.3, 0.6); box(wood, -293.5, -115.4, -277, -112.6, -0.3, 0.6);
+    for (const [x, y] of [[-293.8, -136], [-293.8, -112.3], [-276.7, -136.8], [-280.6, -136.8]]) s.bar(dark, at(x, y, -1), at(x, y, 3), 0.28);
+    const q = frame(home, [-287.2, -126.5], 0); for (const r of [-1.7, 1.7]) hull(s, white, (f, w, u) => q(f, w + r, u), 12, 1.1, 0.8); block(s, white, q, -5, 4, 2.2, 0.8, 1); block(s, glass, q, -4.4, 3, 1.9, 1.9, 2.6); block(s, "glass #1f2c44", q, -5, 3.8, 2.3, 2.9, 3.05); for (const r of [-1.95, 1.95]) for (const f of [-4.7, -0.6, 3.5]) s.bar(steel, q(f, r, 1), q(f, r, 2.9), 0.09);
+    await add("solar", s, { id: "puerto-solar", building: "w513092594", name: "Puerto Solar Valdivia", at: place(home), open: true, terrainFit: true, notes: "The pontoon follows OpenStreetMap's outline. No open photo was found, so the boat is a typical solar catamaran and the heights are estimated." });
+  }
+}

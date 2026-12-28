@@ -103,14 +103,14 @@
     "recorded": 11182,
     "floors": 1268,
     "guessed": 448,
-    "sections": 600,
-    "bridges": 24,
-    "trees": 75599,
+    "sections": 599,
+    "bridges": 22,
+    "trees": 75601,
     "mappedTrees": 24175,
     "joined": 49041,
-    "blocks": 25614
+    "blocks": 25595
   },
-  "relief": 258,
+  "relief": 247,
   "built": "2026-12-28",
   "added": "2026-12-28",
   "view": {
@@ -129,13 +129,51 @@
     ],
     "facing": 205
   },
-  "private": ["w776909190"],
   "landmarks": [
-    {"id":"w173580991","name":"Submarino O'Brien","wikidata":"Q3008681","names":{"es":"Submarino O'Brien","fr":"O'Brien","fi":"O’Brien"}},
-    {"id":"w310581430","name":"Valdivia Cathedral","wikidata":"Q16490513","names":{"zh":"玫瑰聖母教堂","es":"Catedral de Valdivia","id":"Katedral Valdivia"}},
-    {"id":"w123276955","name":"Mercado Fluvial"},
-    {"id":"w775787255","name":"Torreón Los Canelos","wikidata":"Q16500105","names":{"es":"Torreón Los Canelos"}},
-    {"id":"w478749492","name":"Casa Anwandter","wikidata":"Q6940480","names":{"es":"Museo Histórico y Antropológico de Valdivia Mauricio Van de Maele","pt":"Museu Histórico e Antropológico Maurice van de Maele"}}
+    {
+      "id": "w173580991",
+      "name": "Submarino O'Brien",
+      "wikidata": "Q3008681",
+      "names": {
+        "es": "Submarino O'Brien",
+        "fr": "O'Brien",
+        "fi": "O’Brien"
+      }
+    },
+    {
+      "id": "w310581430",
+      "name": "Valdivia Cathedral",
+      "wikidata": "Q16490513",
+      "names": {
+        "zh": "玫瑰聖母教堂",
+        "es": "Catedral de Valdivia",
+        "id": "Katedral Valdivia"
+      }
+    },
+    {
+      "id": "w123276955",
+      "name": "Mercado Fluvial"
+    },
+    {
+      "id": "w775787255",
+      "name": "Torreón Los Canelos",
+      "wikidata": "Q16500105",
+      "names": {
+        "es": "Torreón Los Canelos"
+      }
+    },
+    {
+      "id": "w478749492",
+      "name": "Casa Anwandter",
+      "wikidata": "Q6940480",
+      "names": {
+        "es": "Museo Histórico y Antropológico de Valdivia Mauricio Van de Maele",
+        "pt": "Museu Histórico e Antropológico Maurice van de Maele"
+      }
+    }
+  ],
+  "private": [
+    "w776909190"
   ],
   "sources": [
     {
@@ -148,6 +186,12 @@
       "name": "Terrain Tiles (Mapzen, hosted by AWS)",
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://zenodo.org/records/18887460",
       "used": "Ground heights"
     },
     {

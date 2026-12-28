@@ -11,3 +11,15 @@ Check movable bridges from the side and above. On Steel the high points span the
 Compare roof footprints in plan before placing operator rooms. Burnside and Morrison both have roofs near 31.8 m upstream. On Burnside the balconies face the opening. On Morrison the covered walks face the approaches. Thin lines of returns crossing the traffic lanes belong to signal supports. At Broadway the two rooms sit diagonally across the opening from one another. Follow the upper chord all the way across the closed leaves to capture the dip over the joint.
 
 Extend the survey past both ends of the landmark. The old west limits at Marquam and Ross Island missed the western bearings by about 21 and 28 m. Recheck the generic road supports after moving these limits. At Tilikum, count each cable once as it crosses a tower. Fit the two visible slopes separately because the grades on the river and land sides differ.
+
+# Union Station
+
+Use the tower as the origin. Its map position is 108 m east and 991 m north of Portland’s center. The long axis runs southeast at about 140° true. Slice the point cloud along individual ridges to distinguish the high shed across the tracks from the two low roofs along them. Keep the pole height separate from the roof height.
+
+An outline enclosing both canopies would make a solid obstacle across the platforms. Give the station only its enclosed rooms as building outlines and check the canopy edges against all three mapped intercity route lines after a rail update. Keep the original building ID so the same tour stop still opens the station.
+
+# Union Station Annex and forecourt
+
+Use the station axes for the annex, then shift the centerline toward the tracks. The round southeast end sits beside the tip of a mapped siding. Check the ends of the track segments as well as the long sides, including tracks with no passenger route. The phone mesh can move an eave by a few centimeters. Check the decoded phone and distant models after simplification.
+
+Use the mapped circular flower bed to register the forecourt with the plan. Split long triangles across the changing map grade before drawing curbs or paving joints. Keep the drive and garden paths outside the annex’s solid outline. Set `terrainFit` on the annex model so the distant drawing keeps the paving at those heights instead of lowering it into the terrain.
