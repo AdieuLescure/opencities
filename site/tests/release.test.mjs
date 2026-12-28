@@ -38,7 +38,10 @@ test("half a list is no answer", async () => {
 test("later pushes don't start the hour again, and a check that was started again isn't a pass", () => {
   const push = (before, hour) => ({ before, timestamp: `2026-12-28T0${hour}:00:00Z` }), pushes = [push("c", 4), push("b", 3), push("a", 2), push("z", 1)];
   assert.equal(behind(pushes, "a"), Date.parse("2026-12-28T02:00:00Z"));
-  assert.equal(behind(pushes, "gone"), Date.parse("2026-12-28T01:00:00Z"));
+  assert.equal(behind(pushes, "gone"), 0);
+  // Two hours without checks, and then a failure ten minutes ago
+  assert.equal(decide([r("b", "fail", 0.2)], 10 * HOUR, 8 * HOUR).stuck?.sha, "b");
+  assert.equal(decide([r("b", "fail", 0.2)], 10 * HOUR, 9.5 * HOUR).stuck, null);
   const run = { head_sha: "a", status: "completed", conclusion: "success" };
   assert.deepEqual([still(run, "a"), still(run, "b"), still({ ...run, status: "in_progress", conclusion: null }, "a"), still({ ...run, conclusion: "failure" }, "a")], [true, false, false, false]);
 });

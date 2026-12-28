@@ -10,10 +10,10 @@ const STUCK = 60, MARK = "<!-- release-stuck ", TIMING = "OpenCities / butter";
 const link = (sha) => `[${sha.slice(0, 9)}](https://github.com/${REPO}/commit/${sha})`;
 
 /** What to do. `runs` are the checks of versions of main that `release` doesn't have yet, newest first, each with a `sha`, `passed`, `failed`, `at` (when it landed) and `url`. A check that was stopped, or that hasn't finished, is neither.
- *  `to` is the version to move to. `blocked` is the oldest failure after it, and `stuck` says since when nothing moved, once that is more than an hour. */
-export function decide(runs, now = Date.now()) {
+ *  `to` is the version to move to. `blocked` is the oldest failure after it, and `stuck` is the oldest version it can't have, once `since` is more than an hour ago: when `release` fell behind. */
+export function decide(runs, now = Date.now(), since) {
   const i = runs.findIndex((r) => r.passed), left = i < 0 ? runs : runs.slice(0, i), oldest = left.at(-1);
-  return { to: runs[i] ?? null, blocked: left.findLast((r) => r.failed) ?? null, stuck: i < 0 && oldest && now - oldest.at > STUCK * 60_000 ? oldest : null };
+  return { to: runs[i] ?? null, blocked: left.findLast((r) => r.failed) ?? null, stuck: i < 0 && oldest && now - (since ?? oldest.at) > STUCK * 60_000 ? oldest : null };
 }
 /** What the benchmark machine said about a version. It is only advice for now, so this never holds anything back, but it says when it would have. */
 export function timing(statuses) {
@@ -58,8 +58,8 @@ const text = (from, { blocked, stuck }) => `${MARK}${from ?? "nothing"} -->\n\`r
 export const farEnough = (from) => (runs) => runs.some((r) => from ? r.head_sha === from : r.conclusion === "success");
 /** What to do with the one issue about it. `open` is that issue, and `now` where `release` is after this run. It closes only when `release` has moved since the issue was written, not when somebody deleted the branch. */
 export const issue = (open, now, found) => open ? (!now || open.body.startsWith(`${MARK}${now} -->`) ? null : { close: open.number }) : found.stuck && !found.to ? { create: text(now, found) } : null;
-/** When `release` fell behind: the first push to main after it, or the oldest one listed. Later pushes don't start the hour again. */
-export const behind = (pushes, from) => Date.parse((pushes.findLast((p) => p.before === from) ?? pushes.at(-1)).timestamp);
+/** When `release` fell behind: at the first push to main after it. Later pushes, or a later check, don't start the hour again. When that push is further back than GitHub's list, it is long ago. */
+export const behind = (pushes, from) => Date.parse(pushes.findLast((p) => p.before === from)?.timestamp ?? "1970-01-01T00:00:00Z");
 /** Whether a check still says yes. Somebody can have started it again since the list was read. */
 export const still = (run, sha) => run.head_sha === sha && run.status === "completed" && run.conclusion === "success";
 async function tell(found, now) {
@@ -88,8 +88,9 @@ async function main(go) {
   if (from && !farEnough(from)(runs)) say("GitHub doesn't list the checks back to where `release` is, so an older failure can be missing below.");
   const list = await ahead(cwd, runs.map((r) => ({ sha: r.head_sha, passed: r.status === "completed" && r.conclusion === "success", failed: r.status === "completed" && r.conclusion === "failure", at: Date.parse(r.created_at), url: r.html_url, id: r.id })), from);
   // Main moved, but no checks ever started for that.
-  if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: behind(await api("activity?ref=refs/heads/main&per_page=100"), from), url: null });
-  const found = decide(list), { to, blocked } = found;
+  if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: Date.parse(await must("git", ["log", "-1", "--format=%cI", tip], { cwd })), url: null });
+  const since = from && list.length && !list.some((r) => r.passed) ? behind(await api("activity?ref=refs/heads/main&per_page=100"), from) : undefined;
+  const found = decide(list, Date.now(), since), { to, blocked } = found;
   if (to) {
     say(`${go ? "Moves" : "Would move"} \`release\` from ${from ? link(from) : "nothing"} to ${link(to.sha)}. [Its checks](${to.url}) passed.`);
     if (go) {
