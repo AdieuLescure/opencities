@@ -41,15 +41,15 @@ export async function move(cwd, sha) {
   await must("git", ["push", "-q", "origin", `${sha}:refs/heads/release`], { cwd });
 }
 const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
-/** Every page of a list, until `enough` says stop. Null when there is more than can be read, because half an answer can hide the one that matters. */
-export async function pages(read, enough = () => false, most = 10) {
+/** Every page of a list, until `enough` says stop. When there is more than can be read it gives null, or what it has read with `part`. */
+export async function pages(read, enough = () => false, { most = 10, part = false } = {}) {
   const all = [];
   for (let page = 1; page <= most; page++) {
     const some = await read(page);
     all.push(...some);
     if (some.length < 100 || enough(some)) return all;
   }
-  return null;
+  return part ? all : null;
 }
 const text = (from, { blocked, stuck }) => `${MARK}${from ?? "nothing"} -->\n\`release\` hasn't moved for more than an hour. It stays at ${from ? link(from) : "nothing yet"}, the last version that passed.\n\n${blocked
   ? `The first version whose checks failed is ${link(blocked.sha)}, from ${new Date(blocked.at).toISOString()}: [its checks](${blocked.url}). Please fix or revert it on \`main\`.`
@@ -58,6 +58,10 @@ const text = (from, { blocked, stuck }) => `${MARK}${from ?? "nothing"} -->\n\`r
 export const farEnough = (from) => (runs) => runs.some((r) => from ? r.head_sha === from : r.conclusion === "success");
 /** What to do with the one issue about it. `open` is that issue, and `now` where `release` is after this run. It closes only when `release` has moved since the issue was written, not when somebody deleted the branch. */
 export const issue = (open, now, found) => open ? (!now || open.body.startsWith(`${MARK}${now} -->`) ? null : { close: open.number }) : found.stuck && !found.to ? { create: text(now, found) } : null;
+/** When `release` fell behind: the first push to main after it, or the oldest one listed. Later pushes don't start the hour again. */
+export const behind = (pushes, from) => Date.parse((pushes.findLast((p) => p.before === from) ?? pushes.at(-1)).timestamp);
+/** Whether a check still says yes. Somebody can have started it again since the list was read. */
+export const still = (run, sha) => run.head_sha === sha && run.status === "completed" && run.conclusion === "success";
 async function tell(found, now) {
   const open = await pages((page) => api(`issues?state=open&creator=${encodeURIComponent("github-actions[bot]")}&per_page=100&page=${page}`));
   if (!open) throw new Error("There are too many open issues to find the one about this");
@@ -79,11 +83,12 @@ async function main(go) {
   if (!has.ok && has.out.trim()) throw new Error(has.out.split("\n")[0]);
   const from = has.ok ? has.said.trim() : null, tip = await must("git", ["rev-parse", "refs/remotes/origin/main"], { cwd });
   // The newest pass is all it needs, but a failure before that is worth telling, so it reads back to where `release` is. The first time there is no such place.
-  const runs = await pages(async (page) => (await api(`actions/workflows/check.yml/runs?branch=main&event=push&per_page=100&page=${page}`)).workflow_runs, farEnough(from));
-  if (!runs || (from && !farEnough(from)(runs))) throw new Error("GitHub doesn't list the checks back to where `release` is, so nothing moves. Look at main by hand");
-  const list = await ahead(cwd, runs.map((r) => ({ sha: r.head_sha, passed: r.status === "completed" && r.conclusion === "success", failed: r.status === "completed" && r.conclusion === "failure", at: Date.parse(r.created_at), url: r.html_url })), from);
+  const runs = await pages(async (page) => (await api(`actions/workflows/check.yml/runs?branch=main&event=push&per_page=100&page=${page}`)).workflow_runs, farEnough(from), { part: true });
+  // Its own pass is all that a version needs. Without the older checks, the first failure can be missing here.
+  if (from && !farEnough(from)(runs)) say("GitHub doesn't list the checks back to where `release` is, so an older failure can be missing below.");
+  const list = await ahead(cwd, runs.map((r) => ({ sha: r.head_sha, passed: r.status === "completed" && r.conclusion === "success", failed: r.status === "completed" && r.conclusion === "failure", at: Date.parse(r.created_at), url: r.html_url, id: r.id })), from);
   // Main moved, but no checks ever started for that.
-  if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: Date.parse((await api("activity?ref=refs/heads/main&per_page=1"))[0].timestamp), url: null });
+  if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: behind(await api("activity?ref=refs/heads/main&per_page=100"), from), url: null });
   const found = decide(list), { to, blocked } = found;
   if (to) {
     say(`${go ? "Moves" : "Would move"} \`release\` from ${from ? link(from) : "nothing"} to ${link(to.sha)}. [Its checks](${to.url}) passed.`);
@@ -91,6 +96,7 @@ async function main(go) {
       // Main can have been taken back since the list was read.
       await must("git", ["fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"], { cwd });
       await must("git", ["merge-base", "--is-ancestor", to.sha, "refs/remotes/origin/main"], { cwd });
+      if (!still(await api(`actions/runs/${to.id}`), to.sha)) throw new Error("Somebody started its checks again, so it waits for them");
       await move(cwd, to.sha);
     }
     say(await advice(() => api(`commits/${to.sha}/statuses?per_page=100`)));
