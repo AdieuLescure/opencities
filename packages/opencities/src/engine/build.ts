@@ -460,7 +460,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     // These stand alone, so their detailed version can take their place.
     for (const group of heavy) { const simple = p.filter((r) => r[8] === group); step(() => partGeometry(simple, known, ground, look.glass), { PAINT: 1 }, group); }
     if (deckShapes && (spot.d || spot.o)) step(() => deckShapes(spot.d ?? [], spot.o ?? []), { PAINT: 1 });
-    for (const [index, model] of m) step(() => modelGeometry([model], known, [index]), { PAINT: 1, MODEL: 1 }, index);
+    // What is only there after dark has no plain shape, so nothing of it shows by day.
+    for (const [index, model] of m) if (!model.night) step(() => modelGeometry([model], known, [index]), { PAINT: 1, MODEL: 1 }, index);
     return steps;
   };
 

@@ -718,7 +718,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       if (!m.near || !m.name) continue;
       const box = new THREE.Box3(), sum = [0, 0, 0];
       for (let i = 0; i < m.corners.length; i += 3) { for (const j of [0, 1, 2]) sum[j] += m.corners[i + j]; box.expandByPoint(new THREE.Vector3(sum[0] / 10, sum[1] / 10, -sum[2] / 10)); }
-      sights.push({ index, name: m.name, at: new THREE.Vector3(m.near[0] / 10, m.foot / 10, -m.near[1] / 10), box });
+      sights.push({ index, name: m.name, at: new THREE.Vector3(m.near[0] / 10, m.foot / 10, -m.near[1] / 10), box, ...(m.night && { night: true }) });
     }
     for (const [group, name, triangles] of rows?.x ?? []) {
       const plain = rows!.p.filter((p) => p[8] === group), box = new THREE.Box3();
