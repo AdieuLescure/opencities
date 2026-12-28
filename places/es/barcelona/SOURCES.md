@@ -16,8 +16,20 @@ The [street generator](../../../site/scripts/art/salva.mjs) uses the original Ba
 
 The [OpenStreetMap extract](https://api.openstreetmap.org/api/0.6/map?bbox=2.1641,41.3705,2.1672,41.3752) was checked on 2026-12-28. From Avinguda del Paral·lel to Passeig de l'Exposició the route follows [the plaza](https://www.openstreetmap.org/way/753508661), [the lower street](https://www.openstreetmap.org/way/895304295), [the Blai crossing](https://www.openstreetmap.org/way/753508662), [the bend at Elkano](https://www.openstreetmap.org/way/241873466), [the upper street](https://www.openstreetmap.org/way/886633774) and [the steps](https://www.openstreetmap.org/way/753439997). OpenStreetMap contributors, ODbL.
 
-The map supplies the footprints and building heights, including floor-based estimates. Facade materials, window spacing, railings, shutters and openings are interpretations of the local street type shown in the Poeta Cabanyes reference above. The upper flight and handrail are mapped. Step count, width, finish and rail geometry are estimates from the terrain. Original model code by enmarc4, MIT.
+The map supplies the footprints and building heights, including floor-based estimates. The upper flight and handrail are mapped. Step count, width, finish and rail geometry are estimates from the terrain. Original model code by enmarc4, MIT.
 
 The [street survey](../../../site/scripts/art/salva.json) derives from the same OSM extract. Each address records its number, node ID and coordinates in the local half-meter grid. The missing outlines have their OSM IDs, floor counts and simplified rings in that grid. They include [number 13](https://www.openstreetmap.org/relation/17519377), tagged as ruins but with a four-level outline. The model estimates its volume from that outline following a local report of a building in the gap near [17](https://www.openstreetmap.org/node/11850651876) and [19](https://www.openstreetmap.org/node/11850651708). Its current condition is unverified. Five more outlines restore gaps uphill.
 
-Address points are projected onto the nearest frontage. Shop IDs select existing OpenStreetMap entries from street.json for ground-floor treatments. Locations of individual doors, shop bays, colors, glazing and awnings are approximate. Businesses may have changed.
+### Street-level references
+
+Street elevations were reviewed on 2026-12-28 using the Dirección General del Catastro public facade photos. The frontages table in the survey records each cadastral reference, estimated plaster color, ground-floor opening types and arrangement of balconies and windows, in order from the pavement. For each record append its first field to `https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=`. The model uses original geometry. It contains no photographs, logos or copied textures.
+
+The three main photographs are dated 2015-07-20.
+
+- [17, 0407309DF3800G](https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=0407309DF3800G) has a tall metal grille, a shutter to the left, a barred window to the right, and outer balconies.
+- [19, 0407310DF3800G](https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=0407310DF3800G) has a round arch with the number in the fanlight, horizontal stone courses, and two shallow arches over the adjoining bays.
+- [20, 0308828DF3800G](https://ovc.catastro.meh.es/OVCServWeb/OVCWcfLibres/OVCFotoFachada.svc/RecuperarFotoFachadaGet?ReferenciaCatastral=0308828DF3800G) has a parking opening on the left, a recessed entrance with steps on the right, white rails and a stack of wider balconies above the entrance.
+
+Approximate openings were fitted to the map footprints and heights. The images are oblique, sometimes obscured by scaffolding, and may predate renovations. In particular 13 uses the earlier industrial frontage with the mapped volume. Number 23 is associated with the lower facade between 21 and 25 by photo comparison. The previously modeled corner at 1 is unchanged. For 56, 85, 91, 93 and 95 no individual photograph was identified. These and unnumbered sections retain neighborhood estimates. Shared entrances use the lower number as the photo key.
+
+Shop IDs select existing OpenStreetMap entries from street.json. The bay for each shop is estimated. The current occupancy, signs and opening arrangements cannot be established from historical photographs.
