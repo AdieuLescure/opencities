@@ -178,5 +178,5 @@ jobs:
       - run: node site/scripts/run-train.mjs land --go
         env:
           GH_TOKEN: ${{ github.token }}
-          TRAINS: land
+          TRAINS: ${{ vars.TRAINS }} # Read again by the script, because GitHub doesn't tell LAND from land
           TRAIN: ${{ needs.compose.outputs.train }}

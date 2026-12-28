@@ -60,7 +60,7 @@ export async function thank({ number, user, commit, head, cwd, own, me, soon, no
   me ??= await must("gh", ["api", "user", "--jq", ".login"], { cwd });
   if (me === user && !own) return "✓ your own pull request, so nobody to thank";
   const words = own ?? [await wordsFor(user, number, commit, cwd, head, soon), ...(note ? [note] : [])].join("\n\n"), { comments } = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
-  if (own ? comments.some((c) => c.author?.login === me && c.body.trim() === own) : thanked(comments, user, number, words)) return "✓ already thanked";
+  if (own ? comments.some((c) => c.author?.login === me && c.body.trim().startsWith(own)) : thanked(comments, user, number, words)) return "✓ already thanked";
   return `✓ thanked: ${await must("gh", ["pr", "comment", number, "-R", REPO, "--body", words], { cwd })}`;
 }
 

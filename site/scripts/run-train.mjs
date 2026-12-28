@@ -5,7 +5,7 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { TRAIN, OWNER, ask, askAll, broken, label, readPull, smallOnes, still, thankFor, unlabeled } from "./auto-merge.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, label, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { confirm, git, historyOf, joinCars, keyOf, makeTrain, movedSince, nameOf, readTrain, spoils } from "./train.mjs";
@@ -16,15 +16,19 @@ const say = (words) => { const line = words.replace(/\p{Cc}+/gu, " "); console.l
 const give = (values) => { for (const [k, v] of Object.entries(values)) if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`); };
 const newest = async (cwd) => { await git(cwd, "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"); return git(cwd, "rev-parse", "refs/remotes/origin/main"); };
 
-/** What the trains of the last day did, newest first. */
+/** What the trains of the last day did, newest first. Only runs with a train have more than five jobs, so only those are read in full, because every answer counts toward GitHub's limit. */
 async function history() {
-  const runs = [], day = Date.now() - 86_400_000;
-  for (let after = "null", left = 10; after && left; left--) {
-    const { resource } = await askAll(`resource(url: "https://github.com/${REPO}/actions/workflows/auto-merge.yml") { ... on Workflow { runs(first: 100, after: ${after}) { nodes { createdAt updatedAt checkSuite { checkRuns(first: 10) { nodes { name conclusion steps(first: 12) { nodes { name conclusion } } } } } } pageInfo { hasNextPage endCursor } } } }`);
+  const trains = [], runs = [], day = Date.now() - 86_400_000;
+  for (let after = "null", left = 50; after && left; left--) {
+    const { resource } = await askAll(`resource(url: "https://github.com/${REPO}/actions/workflows/auto-merge.yml") { ... on Workflow { runs(first: 100, after: ${after}) { nodes { createdAt updatedAt checkSuite { id checkRuns { totalCount } } } pageInfo { hasNextPage endCursor } } } }`);
     if (!resource?.runs) throw new Error("GitHub didn't say what earlier trains did.");
     const recent = resource.runs.nodes.filter((r) => Date.parse(r.createdAt) > day);
-    runs.push(...recent.map((r) => ({ at: Date.parse(r.updatedAt), checks: (r.checkSuite?.checkRuns.nodes ?? []).map((c) => ({ ...c, steps: c.steps?.nodes })) })));
+    trains.push(...recent.filter((r) => r.checkSuite?.checkRuns.totalCount > 5));
     after = recent.length === resource.runs.nodes.length && resource.runs.pageInfo.hasNextPage ? JSON.stringify(resource.runs.pageInfo.endCursor) : null;
+  }
+  for (let i = 0; i < trains.length; i += 50) {
+    const some = trains.slice(i, i + 50), { nodes } = await askAll(`nodes(ids: ${JSON.stringify(some.map((r) => r.checkSuite.id))}) { ... on CheckSuite { checkRuns(first: 20) { nodes { name conclusion steps(first: 12) { nodes { name conclusion } } } } } }`);
+    runs.push(...some.map((r, n) => ({ at: Date.parse(r.updatedAt), checks: (nodes[n]?.checkRuns.nodes ?? []).map((c) => ({ ...c, steps: c.steps?.nodes })) })));
   }
   return historyOf(runs);
 }
@@ -35,17 +39,15 @@ async function mainWorks() {
   return mainSays(ref.target.history.nodes);
 }
 
-/** Why no train may leave or land now. How many were taken back is counted by their labels, so every label has to be there first. */
-async function halted(cwd) {
-  const stop = await broken();
-  if (stop || !LAND) return stop;
-  const missing = await unlabeled(cwd);
-  return missing.length && `Stopped: ${missing.map((p) => `#${p.number}`).join(", ")} landed without a label, and the job "merge" has to add it first.`;
+/** Why no train may leave or land now, or null. */
+async function mainStops() {
+  const main = await mainWorks();
+  return main === "SUCCESS" ? null : main ? "the checks on main itself fail" : "the checks on main gave no answer yet";
 }
 
 async function compose(cwd) {
   give({ cars: "" });
-  const halt = await halted(cwd);
+  const halt = await broken(cwd);
   if (halt) return say(halt);
   let ready = [];
   for (const number of await smallOnes()) {
@@ -53,8 +55,8 @@ async function compose(cwd) {
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
-  const main = await mainWorks();
-  if (main !== "SUCCESS") return say(`No train leaves: ${main ? "the checks on main itself fail" : "the checks on main gave no answer yet"}.`);
+  const stops = await mainStops();
+  if (stops) return say(`No train leaves: ${stops}.`);
   const before = await history();
   // A train that only reports lands nothing, so the same ones would be checked again and again.
   if (!LAND) ready = ready.filter((p) => { const seen = before.find((t) => t.cars.includes(keyOf(p)))?.result === "passed"; if (seen) say(`- #${p.number} passed in its last train, and trains only report for now`); return !seen; });
@@ -68,11 +70,13 @@ async function compose(cwd) {
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before the push. One that no longer holds stops all of it, because what is left was never checked without it: the next train leaves without that one.
  *  When main moved, the same pull requests join the newest one. What was checked still counts, unless something moved that could change the answer. Then the next train checks it again. In December 2026 that happened to about half of them.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, why = still, tell = say } = {}) {
+export async function land(cwd, train, { go = false, why = still, stops = mainStops, tell = say } = {}) {
   const files = await confirm(cwd, train);
   let pushed = null;
   const isOn = async () => { const main = await newest(cwd); return { main, on: pushed && (await run("git", ["merge-base", "--is-ancestor", pushed, main], { cwd })).ok }; };
   const merges = async (base, tip) => { const list = (await git(cwd, "rev-list", "--first-parent", "--reverse", `${base}..${tip}`)).split("\n"); return new Map(train.cars.map((c, i) => [c.number, list[i]])); };
+  // The files are read first, so that the questions right before the push take a moment.
+  await Promise.all(train.cars.map((c) => why(c)));
   let base = null;
   for (let left = 3; ; left--) {
     const { main, on } = await isOn();
@@ -88,6 +92,8 @@ export async function land(cwd, train, { go = false, why = still, tell = say } =
       tip = again.train.tip;
       tell(`Main moved during the checks, so the train joined ${main.slice(0, 12)} as ${tip.slice(0, 12)}. Nothing that moved could change the answer, so its checks still count.`);
     }
+    const halt = await stops();
+    if (halt) { tell(`Nothing landed: ${halt}.`); return null; }
     const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c)]))).filter(([, r]) => r);
     if (reasons.length) { tell(`Nothing landed: ${reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", ")}. The next train leaves without it.`); return null; }
     if (!go) { tell(`This train would land now as ${tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}. Trains only report for now, so nothing was pushed.`); return null; }
@@ -100,7 +106,7 @@ export async function land(cwd, train, { go = false, why = still, tell = say } =
 }
 
 async function finish(cwd, go) {
-  const train = readTrain(process.env.TRAIN), halt = await halted(cwd);
+  const train = readTrain(process.env.TRAIN), halt = await broken(cwd);
   if (halt) return say(halt);
   const merged = await land(cwd, train, { go });
   if (!merged) return;

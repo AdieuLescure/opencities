@@ -158,7 +158,7 @@ const checked = (work) => repo(async (r) => {
   const cars = [r.pull(1, { "places/us/one/buildings/w1.json": "{}" }), r.pull(2, { "places/us/two/buildings/w2.json": "{}" })];
   await fetchCars(r.here, cars);
   const { train } = await joinCars(r.here, { base: r.base, cars, at }), said = [], main = () => git(r.here, "ls-remote", r.far, "refs/heads/main").split("\t")[0];
-  await work({ ...r, train, main, said, go: (more) => land(r.here, train, { go: true, why: () => null, tell: (l) => said.push(l), ...more }) });
+  await work({ ...r, train, main, said, go: (more) => land(r.here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l), ...more }) });
 });
 test("a train that only reports pushes nothing", () => checked(async ({ base, main, said, go }) => {
   assert.equal(await go({ go: false }), null);
@@ -174,9 +174,11 @@ test("a train lands with one push, exactly as it was checked", () => checked(asy
   assert.equal(main(), train.tip);
 }));
 test("nothing lands when one of them has to wait, or when the train isn't the same", () => checked(async ({ here, base, train, main, said, go }) => {
+  assert.equal(await go({ stops: () => "the checks on main itself fail" }), null);
+  assert.match(said.at(-1), /main itself fail/);
   assert.equal(await go({ why: (c) => c.number === 2 ? "it has the label hold" : null }), null);
   assert.match(said.at(-1), /#2 has to wait because it has the label hold/);
-  await assert.rejects(land(here, { ...train, tip: base }, { go: true, why: () => null }));
+  await assert.rejects(land(here, { ...train, tip: base }, { go: true, why: () => null, stops: () => null }));
   assert.equal(main(), base);
 }));
 test("a train joins a newer main only when that can't change the answer", () => checked(async ({ here, main, onMain, said, go }) => {
@@ -193,8 +195,8 @@ test("a train is checked again when something that matters moved, however often 
 }));
 test("when main moves during the push, everything is asked again and nothing is forced", () => checked(async ({ here, main, onMain, go }) => {
   let asked = 0, moved;
-  const merged = await go({ why: () => { if (++asked === 1) moved = onMain({ "places/us/three/buildings/w3.json": "{}" }); return null; } });
-  assert.equal(asked, 4);
+  const merged = await go({ why: () => { if (++asked === 3) moved = onMain({ "places/us/three/buildings/w3.json": "{}" }); return null; } });
+  assert.equal(asked, 6);
   assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), moved);
   assert.equal(main(), merged.get(2));
 }));

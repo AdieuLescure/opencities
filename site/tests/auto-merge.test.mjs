@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, reasonFor, byMerge, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { joinMain, minutesLeft, reasonFor, broken, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -53,7 +53,6 @@ test("everything is asked again right before the push", async () => {
   assert.match(await says({ sha: "b", why: null }), /changed/);
   assert.match(await still(pull, async () => { throw new Error("HTTP 502"); }), /502/);
 });
-test("the last ten are the last that merged, not the last that were opened", () => assert.deepEqual(byMerge([{ n: 1, mergedAt: "2026-12-01T00:00:00Z" }, { n: 2, mergedAt: "2026-12-03T00:00:00Z" }, { n: 3, mergedAt: "2026-12-02T00:00:00Z" }]).map((p) => p.n), [2, 3, 1]));
 test("two mistakes stop everything", () => {
   assert.equal(stopped([["taken-back"], [], ["merged-by-itself", "taken-back"]]), true);
   assert.equal(stopped([["taken-back"], ...Array(9).fill([]), ["taken-back"]]), false);
@@ -88,7 +87,11 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     assert.equal(git(far, "log", "-1", "--format=%P|%s", merged.get(1)), `${newer} ${pull}|Merge pull request #1: Add b`);
     assert.equal(["a", "b", "c"].map((f) => git(far, "show", `main:${f}`)).join(""), "425");
     assert.equal(readFileSync(join(far, "pushes"), "utf8"), "push\n");
-    const soon = await minutesLeft(here);
+    const soon = await minutesLeft(here), say = (labels) => (list) => list.map((n) => ({ number: n, labels: { nodes: (labels[n] ?? []).map((name) => ({ name })) } }));
+    // Main itself says which were the last, so nobody needs the label "merged-by-itself" to be counted.
+    assert.equal(await broken(here, say({ 1: ["taken-back"] })), false);
+    assert.match(await broken(here, say({ 1: ["taken-back"], 3: ["taken-back"] })), /^Stopped/);
+    await assert.rejects(broken(here, () => [null, null]), /didn't say/);
     assert.ok(soon >= 59 && soon <= 60);
     assert.equal(await minutesLeft(here, Date.now() + 61 * 60_000), 0);
   } finally { rmSync(at, { recursive: true, force: true }); }

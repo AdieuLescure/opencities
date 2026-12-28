@@ -67,7 +67,14 @@ export async function askAll(question) {
 }
 
 /** Reads them in a folder of its own. A short download into the repository would leave its history cut off there. */
+const known = new Map();
+/** One version never changes, so its files are read once. Asking again is then quick, and nothing can change while they load. */
 async function readFiles(pr) {
+  const key = `${pr.number}@${pr.headRefOid}`, files = known.get(key) ?? await loadFiles(pr);
+  if (files.length) known.set(key, files);
+  return files;
+}
+async function loadFiles(pr) {
   const cwd = mkdtempSync(join(tmpdir(), "auto-merge-"));
   try {
     await must("git", ["init", "-q"], { cwd });
@@ -169,19 +176,19 @@ export async function label(number) {
     await new Promise((done) => setTimeout(done, 5000));
   }
 }
-/** The pull requests that this job put on main within a day, newest first, from main itself. With `trains`, only those that came by train, which name their branch. */
-export async function landed(cwd, now = Date.now(), trains = false) {
+/** The last 100 pull requests that this job put on main, newest first, from main itself. With `trains`, only those that came by train, which name their branch. */
+export async function landed(cwd, trains = false) {
   await must("git", ["fetch", "-q", "origin", "main"], { cwd });
-  const said = await must("git", ["log", "--first-parent", `--since=${Math.floor(now / 1000) - 86_400}`, "--format=%an %s", "FETCH_HEAD"], { cwd });
-  return [...new Set(said.split("\n").flatMap((l) => (/^github-actions\[bot\] Merge pull request #(\d+)\b( from )?/.exec(l)?.[trains ? 2 : 1] && Number(/#(\d+)/.exec(l)[1])) || []))];
+  const said = await must("git", ["log", "--first-parent", "-n", "100", "--fixed-strings", "--author=github-actions[bot]", "--grep=Merge pull request #", "--format=%s", "FETCH_HEAD"], { cwd });
+  return [...new Set(said.split("\n").flatMap((l) => { const m = /^Merge pull request #(\d+)\b( from )?/.exec(l); return m && (m[2] || !trains) ? [Number(m[1])] : []; }))];
 }
 /** What GitHub says about these numbers. */
 const about = async (numbers, what) => (numbers.length ? Object.values(await ask(numbers.map((n) => `p${n}: pullRequest(number: ${n}) { number state ${what} }`).join(" "))) : []);
-/** A job can stop between the push and the label. Without it nobody is thanked, and what is taken back isn't counted. */
-export const unlabeled = async (cwd) => (await about(await landed(cwd), "labels(first: 20) { nodes { name } }")).filter((p) => !names(p.labels).includes("merged-by-itself"));
+/** A job can stop between the push and the label. Without it nobody is thanked. */
+const unlabeled = async (cwd) => (await about(await landed(cwd), "labels(first: 100) { nodes { name } }")).filter((p) => !names(p.labels).includes("merged-by-itself"));
 /** The owner gets no thank-you, only the line that says how it landed. */
 async function noteRest(cwd) {
-  for (const p of await about(await landed(cwd, Date.now(), true), "author { login } comments(last: 50) { nodes { body } }")) if (p?.state === "MERGED" && p.author?.login === OWNER && !p.comments.nodes.some((c) => c.body.includes(TRAIN))) console.log(`#${p.number} ${await thank({ number: String(p.number), user: OWNER, own: TRAIN, me: "github-actions", cwd })}`);
+  for (const p of await about(await landed(cwd, true), "author { login } comments(last: 50) { nodes { body } }")) if (p?.state === "MERGED" && p.author?.login === OWNER && !p.comments.nodes.some((c) => c.body.includes(TRAIN))) console.log(`#${p.number} ${await thank({ number: String(p.number), user: OWNER, own: TRAIN, me: "github-actions", cwd })}`);
 }
 /** Everybody whom an earlier round didn't thank. `now` are the ones that this round has just merged and thanked, because GitHub may not show those comments yet. */
 async function thankRest(go, now) {
@@ -192,12 +199,11 @@ async function thankRest(go, now) {
   }
 }
 
-/** The newest merge first. GitHub can't sort by it, but whatever merged lately was also updated lately. */
-export const byMerge = (pulls) => [...pulls].sort((a, b) => Date.parse(b.mergedAt) - Date.parse(a.mergedAt));
-/** Whether people took back so many that a person has to look at the rules. */
-export async function broken() {
-  const { merged } = await ask(`merged: pullRequests(first: 100, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { mergedAt labels(first: 20) { nodes { name } } } }`);
-  return stopped(byMerge(merged.nodes).map((p) => names(p.labels))) && "Stopped: two of the last ten were taken back. A person has to look at the rules first.";
+/** Whether people took back so many of the last ten that a person has to look at the rules. Main itself says which ten, so a missing label or an old pull request that somebody just changed can't hide one. */
+export async function broken(cwd = process.cwd(), read = about) {
+  const last = (await landed(cwd)).slice(0, 10), found = await read(last, "labels(first: 100) { nodes { name } }");
+  if (found.length !== last.length || found.some((p) => !p)) throw new Error("GitHub didn't say whether the last ten were taken back.");
+  return stopped(found.map((p) => names(p.labels))) && "Stopped: two of the last ten were taken back. A person has to look at the rules first.";
 }
 
 async function main(go, now) {
