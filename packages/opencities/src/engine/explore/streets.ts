@@ -213,8 +213,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
             for (let k = 0; k <= across; k++) { const u = widths?widths[k]/half:(k / across) * 2 - 1, x = p.x + side.x * half * u, z = -(p.y + side.y * half * u); const curbRise=curb&&(k<=2||k>=5)?.16*Math.min(1,Math.max(0,(free-4)/2)):0;into.position.push(x, ground(x, z) + 0.03+curbRise, z);
               into.lie.push(east, south, sunken);
               into.way.push(side.y / turn, side.x / turn, long);
-              if(layer===1)into.road.push(at,u*half,w/2,free)
-              else if(layer===2)into.road.push(at)
+              if(layer<=2)into.road.push(at,u*half,w/2,free)
               else into.road.push(at,u*half,w/2)
              }
             // A street isn't draped down the walls of a pit, whose own floor is drawn.
@@ -240,7 +239,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         const triangles = THREE.ShapeUtils.triangulateShape(ring, []), before = fill.position.length / 3;
         for (const { x, y } of ring) {
           fill.position.push(x, ground(x, -y) + 0.03, -y);
-          fill.road.push(y);
+          fill.road.push(y,x,0,0);
           fill.lie.push(...lieOf(ground, x, -y));
           fill.way.push(0, 0, 0);
         }
@@ -262,7 +261,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       else{m.position.set(0,0,0);m.scale.set(1,1,1)}
       const xyz=fits?new THREE.BufferAttribute(packed,3):new THREE.Float32BufferAttribute(values,3)
       // Keep along at full precision for pavers and continuous lane markings.
-      const data=sets[i].road, stride=[4,4,1,3,3][i], n=data.length/stride
+      const data=sets[i].road, stride=[4,4,4,3,3][i], n=data.length/stride
       const along=new Float32Array(n), details=new Int16Array(n*(stride-1))
       let ok=true
       for(let j=0;j<n;j++){
@@ -281,7 +280,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       }
       const axis=new THREE.BufferAttribute(along,1)
       m.geometry=new THREE.BufferGeometry().setAttribute("position",xyz).setAttribute("aAlong",axis)
-        .setAttribute("aRoad",stride===1?axis:new THREE.BufferAttribute(valuesOf,stride-1))
+        .setAttribute("aRoad",new THREE.BufferAttribute(valuesOf,stride-1))
         .setAttribute("aLie", new THREE.Float32BufferAttribute(sets[i].lie, 3))
         .setAttribute("aWay", new THREE.Float32BufferAttribute(sets[i].way, 3)).setIndex(sets[i].index);
     });

@@ -55,3 +55,26 @@ test("tree beds follow sloped paving and stay off grass, curbs and lowered cross
     assert.equal(crossing.treeBed(0, 7, 1, 0, .8), null);
   } finally { street.dispose(); park.dispose(); crossing.dispose(); }
 });
+
+test("wet footpaths and plazas retain across, clearance and width separately from along", () => {
+  const scene = new THREE.Scene();
+  const streets = streetsOf(scene, [], [], () => 0, { defines: {}, uniforms: {} });
+  try {
+    streets.paths({ walk:[[4,-40,0,40,0]], plazas:[[140,0,144,0,144,4,140,4]], cycles:[[3,-40,8,40,8]], blue:[[2,-40,16,40,16]] });
+    streets.follow(0, 0, []);
+    const { aRoad: r, aAlong: a } = scene.children[2].geometry.attributes;
+    for (const [layer, half] of [[3, 1.5], [4, 1]]) {
+      const bike = scene.children[layer].geometry.attributes.aRoad;
+      assert.equal(bike.getX(0) / 512, -half);
+      assert.equal(bike.getY(0) / 512, half);
+    }
+    assert.equal(r.itemSize, 3);
+    assert.equal(r.getX(0)/512, -2);
+    assert.equal(r.getY(0)/512, 2);
+    assert.equal(r.getZ(0)/128, 99);
+    assert.equal(a.getX(0), 0);
+    assert.equal(r.getX(r.count-4)/512, 70);
+    assert.equal(r.getY(r.count-4), 0);
+    assert.equal(r.getZ(r.count-4), 0);
+  } finally { streets.dispose(); }
+});
