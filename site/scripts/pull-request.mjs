@@ -8,9 +8,13 @@ import { join } from "node:path";
 export const REPO = "william-wei-zhu/opencities";
 const json = (f) => JSON.parse(readFileSync(f, "utf8")), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** Runs a program without a shell. `out` is everything it printed, and `said` only its answer, without hints and warnings. After `timeout` milliseconds it is stopped. */
-export const run = (command, args, { cwd, env, timeout } = {}) => new Promise((done) => {
-  const p = spawn(command, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"], timeout });
+/** Names of settings that can hold a key, a password or a way to log in somewhere. */
+const SECRET = /TOKEN|SECRET|PASS|CREDENTIAL|KEY|AUTH|COOKIE|SESSION|IPC_HANDLE|^GIT_CONFIG|^(GH|GITHUB|NPM_CONFIG|AWS|AZURE|GCP|GOOGLE|OPENAI|ANTHROPIC|EXA|CLOUDFLARE|CF|VERCEL|POSTHOG|SENTRY|DOCKER|HF)_/i;
+/** The settings of this computer without those, for code from a pull request. What git and gh keep in files, such as gh's own login, that code can still read. */
+export const bare = (env = process.env) => Object.fromEntries(Object.entries(env).filter(([k]) => !SECRET.test(k)));
+/** Runs a program without a shell. `out` is everything it printed, and `said` only its answer, without hints and warnings. After `timeout` milliseconds it is stopped. With `bare` it gets none of the keys and logins in the settings, for code from a pull request. */
+export const run = (command, args, { cwd, env, timeout, bare: strip } = {}) => new Promise((done) => {
+  const p = spawn(command, args, { cwd, env: { ...(strip ? bare() : process.env), ...env }, stdio: ["ignore", "pipe", "pipe"], timeout });
   let out = "", said = "";
   p.stdout.on("data", (d) => { said += d; });
   for (const s of [p.stdout, p.stderr]) s.on("data", (d) => { out += d; });
@@ -46,7 +50,7 @@ export async function onlyHere(cwd, tips, kept) {
   return own;
 }
 /** Ignored files that installing, building and checking make again by themselves. Git would remove every other ignored file with the folder, without asking, and those can be someone's own work. */
-const MADE = [/(^|\/)node_modules\//, /(^|\/)dist\//, /\.tsbuildinfo$/, /(^|\/)\.DS_Store$/, /^site\/\.next\//, /^site\/next-env\.d\.ts$/, /^site\/public\/(places|world|avatars|viewer)\//, /^site\/public\/opencities\.js$/];
+const MADE = [/(^|\/)node_modules\//, /^packages\/opencities\/dist\//, /\.tsbuildinfo$/, /(^|\/)\.DS_Store$/, /^site\/\.next\//, /^site\/next-env\.d\.ts$/, /^site\/public\/(places|world|avatars|viewer)\//, /^site\/public\/opencities\.js$/];
 /** Removes the folder and the branch of a review, but only when all of it is safely in `kept`: main, and what GitHub merged. A train lands the pull request's own commits, so a merge of main that the review made never gets there, and it isn't missed. Gives what would be lost instead, also ignored files that nothing makes again. Never forces: git keeps a folder with other changes. */
 export async function cleanUp(root, tree, branch, kept) {
   const own = await onlyHere(root, [`refs/heads/${branch}`, await must("git", ["rev-parse", "HEAD"], { cwd: tree })], kept);
@@ -118,7 +122,7 @@ export async function pool(list, job, most = roomFor(memoryFor(totalmem(), proce
 /** Checks don't depend on each other, so several run at the same time. Not all of them, because a review of 26 places once started 54 and filled the memory. */
 export async function checks(cwd, places, env) {
   const list = [...places.map((p) => [`check ${p}`, ["run", "-s", "check", "--", `places/${p}`]]), ...places.map((p) => [`neighbors ${p}`, ["run", "-s", "neighbors", "--", p]]), ["tests", ["test"]], ["typecheck", ["run", "-s", "typecheck", "-w", "site"]]];
-  return pool(list, async ([name, args]) => { const r = await run("npm", args, { cwd, env }); console.log(`${r.ok ? "✓" : "✗"} ${name}`); return { name, ...r }; });
+  return pool(list, async ([name, args]) => { const r = await run("npm", args, { cwd, env, bare: true }); console.log(`${r.ok ? "✓" : "✗"} ${name}`); return { name, ...r }; });
 }
 
 const free = () => new Promise((done, fail) => { const s = createServer().on("error", fail).listen(0, "127.0.0.1", () => { const { port } = s.address(); s.close(() => done(port)); }); });
@@ -127,10 +131,10 @@ const has = async (site, place) => { try { const r = await fetch(`${site}/places
 export async function withSite(cwd, place, use, { reuse } = {}) {
   if (reuse && (await has(reuse, place))) { console.log(`Using the site that is already running at ${reuse}. If you changed the place since, start it again first.`); return use(reuse); }
   console.log("Starting the site...");
-  await must("npm", ["run", "prepare-data", "-w", "site"], { cwd });
+  await must("npm", ["run", "prepare-data", "-w", "site"], { cwd, bare: true });
   const port = await free(), site = `http://localhost:${port}`;
   // Its own process group, so everything it starts also stops.
-  const p = spawn("npx", ["next", "dev", "-p", String(port)], { cwd: join(cwd, "site"), stdio: "ignore", detached: true });
+  const p = spawn("npx", ["next", "dev", "-p", String(port)], { cwd: join(cwd, "site"), env: bare(), stdio: "ignore", detached: true });
   const stop = () => { try { process.kill(-p.pid); } catch { /* already stopped */ } }, quit = () => { stop(); process.exit(130); };
   process.once("SIGINT", quit); process.once("SIGTERM", quit);
   try {

@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { cleanUp, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, REPO, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
+import { bare, cleanUp, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, REPO, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
 import { thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
@@ -58,6 +59,22 @@ test("a small computer runs fewer checks at once", () => {
 test("a container's own limit counts, not the memory of the computer around it", () => {
   // Node writes no limit as 0, as nothing, or as a number far above any memory.
   assert.deepEqual([undefined, 0, 2 ** 64, 8, 4].map((limit) => memoryFor(64, limit)), [64, 64, 64, 8, 4]);
+});
+test("code from a pull request runs without the keys and logins in the settings", async () => {
+  const env = { PATH: "/bin", HOME: "/h", LANG: "C", NODE_ENV: "test", GH_TOKEN: "x", GITHUB_TOKEN: "x", GH_ENTERPRISE_TOKEN: "x", EXA_API_KEY: "x", AWS_SECRET_ACCESS_KEY: "x", AWS_PROFILE: "x", NPM_CONFIG__AUTH: "x", NPM_TOKEN: "x", SSH_AUTH_SOCK: "x", DATABASE_PASSWORD: "x", GOOGLE_APPLICATION_CREDENTIALS: "x", GIT_CONFIG_PARAMETERS: "x", POSTHOG_READ_KEY: "x" };
+  assert.deepEqual(bare(env), { PATH: "/bin", HOME: "/h", LANG: "C", NODE_ENV: "test" });
+  process.env.GH_TOKEN = "secret";
+  try {
+    const show = ["-e", "console.log(process.env.GH_TOKEN ?? 'none', process.env.BASE)"];
+    assert.equal(await must(process.execPath, show, { env: { BASE: "b" }, bare: true }), "none b");
+    assert.equal(await must(process.execPath, show, { env: { BASE: "b" } }), "secret b");
+  } finally { delete process.env.GH_TOKEN; }
+});
+test("a train is cleared only for the whole commit that was named", () => {
+  for (const args of [["--train"], ["--train", "--at", "3f2a"], ["--train", "--at", "G".repeat(40)], ["--at", "a".repeat(40)]]) {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, "../scripts/finish.mjs"), "31", ...args], { encoding: "utf8" });
+    assert.equal(r.status, 1); assert.match(r.stderr, /all 40 characters/);
+  }
 });
 test("the merge on main is found, also when main moved after the review", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "merge-of-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };
@@ -119,11 +136,11 @@ test("cleaning up keeps a fix that isn't on main, and changes without a commit",
 }));
 test("cleaning up keeps ignored files that nothing makes again, and removes only what installing and building made", () => reviewed(async ({ root, tree, head, main, clean, gone }) => {
   await main("merge", "-q", "--no-ff", "-m", "the train", head);
-  writeFileSync(join(root, ".git/info/exclude"), "node_modules/\n.next/\n.cache/\n");
-  for (const dir of ["node_modules/x", "site/node_modules/y", "site/.next", ".cache"]) mkdirSync(join(tree, dir), { recursive: true });
-  for (const f of ["node_modules/x/a.js", "site/node_modules/y/b.js", "site/.next/c", ".cache/my-notes.md"]) writeFileSync(join(tree, f), "x\n");
-  assert.match((await clean()).join(), /\.cache\/.*ignored/); assert.ok(!(await gone()));
-  rmSync(join(tree, ".cache"), { recursive: true });
+  writeFileSync(join(root, ".git/info/exclude"), "node_modules/\n.next/\n.cache/\ndist/\n");
+  for (const dir of ["node_modules/x", "site/node_modules/y", "site/.next", ".cache", "packages/opencities/dist", "places/x/dist"]) mkdirSync(join(tree, dir), { recursive: true });
+  for (const f of ["node_modules/x/a.js", "site/node_modules/y/b.js", "site/.next/c", ".cache/my-notes.md", "packages/opencities/dist/index.js", "places/x/dist/mine.json"]) writeFileSync(join(tree, f), "x\n");
+  const kept = (await clean()).join(); assert.match(kept, /\.cache\/.*ignored/); assert.match(kept, /places\/x\/dist\//); assert.doesNotMatch(kept, /packages/); assert.ok(!(await gone()));
+  for (const d of [".cache", "places"]) rmSync(join(tree, d), { recursive: true });
   assert.deepEqual(await clean(), []); assert.ok(await gone());
 }));
 test("a squashed pull request is cleaned up, because GitHub keeps its commits", () => reviewed(async ({ root, head, save, clean, gone }) => {

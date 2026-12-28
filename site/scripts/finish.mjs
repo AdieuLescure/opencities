@@ -2,7 +2,7 @@
 //   npm run finish -- 67
 //   npm run finish -- 67 --thanks thanks.md       posts this comment instead of the usual thank-you, once the live pages work
 //   npm run finish -- 67 --trailer "Key: value"   a line for the end of the merge's message, as often as needed
-//   npm run finish -- 67 --train                  pushes nothing: it checks the same, then clears this exact commit, and the next merge train lands it
+//   npm run finish -- 67 --train --at COMMIT      pushes nothing: it checks the same, then clears this exact commit, all 40 characters, and the next merge train lands it
 //   npm run finish -- 67 --not                    takes that back
 // Only the people in "Who can merge" in docs/reviewing.md can push to main. Run it again if it stops halfway: it goes on from where it was.
 import { existsSync, readFileSync, rmSync } from "node:fs";
@@ -16,9 +16,10 @@ import { thank } from "./thank.mjs";
 import { changes } from "./train.mjs";
 
 const SITE = "https://opencities.dev", HOUR = 3600_000, stop = (m) => { console.error(m); process.exit(1); }, wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
-const { values, positionals: [number, ...more] } = parseArgs({ allowPositionals: true, options: { thanks: { type: "string" }, trailer: { type: "string", multiple: true }, train: { type: "boolean" }, not: { type: "boolean" } } });
+const { values, positionals: [number, ...more] } = parseArgs({ allowPositionals: true, options: { thanks: { type: "string" }, trailer: { type: "string", multiple: true }, train: { type: "boolean" }, at: { type: "string" }, not: { type: "boolean" } } });
 if (!/^\d+$/.test(number ?? "") || more.length) stop("Name one pull request that you reviewed, such as: npm run finish -- 31");
 if ((values.train || values.not) && (values.thanks || values.trailer || values.train === values.not)) stop("Use --train or --not alone. A train writes the merge's message itself, and your own thank-you goes with the last run, after the merge.");
+if (!values.train !== (values.at === undefined) || (values.train && !/^[0-9a-f]{40}$/.test(values.at))) stop(`--train needs the whole commit that the maintainer said yes to, all 40 characters: npm run finish -- ${number} --train --at COMMIT`);
 const thanks = values.thanks && readFileSync(values.thanks, "utf8").trim();
 if (values.thanks && !thanks) stop(`${values.thanks} is empty.`);
 const root = dirname(await must("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: import.meta.dirname })), tree = resolve(root, `../opencities-pr-${number}`), cache = join(root, ".cache/review", number), at = { cwd: tree }, top = { cwd: root };
@@ -44,6 +45,7 @@ if (pr.state === "OPEN") {
   const passed = JSON.parse(readFileSync(note, "utf8"));
   if (!passed.ok) stop(`Something failed in the review. Fix it in ${tree}, then run: npm run review -- ${number}`);
   if (passed.sha !== pr.headRefOid) stop(`The pull request has newer commits than the review. Review it again: npm run review -- ${number}`);
+  if (values.train && values.at !== pr.headRefOid) stop(`#${number} is at ${pr.headRefOid} now, not at ${values.at}, so nothing was cleared. Check the new commit and ask the maintainer again.`);
   if (await must("git", ["status", "--porcelain"], at)) stop(`${tree} has changes that aren't in a commit. Commit them first.`);
   if (!(await run("git", ["merge-base", "--is-ancestor", "HEAD", branch], at)).ok) stop(`${tree} has commits that aren't on its branch ${branch}. Put them there first: git -C ${tree} checkout -B ${branch}`);
   await must("git", ["checkout", "-q", branch], at);
@@ -60,14 +62,14 @@ if (pr.state === "OPEN") {
   if (head !== passed.head || Date.now() - passed.at > HOUR) {
     console.log("Something changed since the review, so the checks run again.");
     const changed = changesOf(await must("git", ["diff", "--no-renames", "--name-status", "-z", main, "HEAD"], at), ""), places = [...new Set(changed.map((c) => /^places\/([^/]+\/[^/]+)\//.exec(c.file)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];
-    await must("npm", ["ci", "--no-audit", "--no-fund"], at);
+    await must("npm", ["ci", "--no-audit", "--no-fund"], { ...at, bare: true });
     const bad = (await checks(tree, places, { BASE: main, AUTHOR: user })).filter((r) => !r.ok);
     if (bad.length) stop(bad.map((r) => `\n${r.name}\n${r.out.split("\n").slice(-30).join("\n")}`).join("\n"));
   }
   if (values.train) {
     // The checks took a while, so the pull request is read again. The mark goes on the commit that was reviewed and on no other.
     pr = await read();
-    if (pr.state !== "OPEN" || pr.headRefOid !== passed.sha) stop(`#${number} changed meanwhile, so nothing was cleared. Look at it, then review it again: npm run review -- ${number}`);
+    if (pr.state !== "OPEN" || pr.headRefOid !== passed.sha || pr.headRefOid !== values.at) stop(`#${number} changed meanwhile, so nothing was cleared. Look at it, then review it again: npm run review -- ${number}`);
     const me = await must("gh", ["api", "user", "-q", ".login"], top), people = await mergers(base, root);
     // What joining it changes on main, from git, so that a renamed file counts where it came from as well as where it goes. Trains ask the same.
     const joined = await changes(tree, main, head);

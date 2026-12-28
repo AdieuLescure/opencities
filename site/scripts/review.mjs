@@ -60,14 +60,14 @@ console.log(code.length ? "Code lane: you have read its code." : "Data lane: it 
 const found = places.flatMap((p) => ["facts.json", "street.json", "about.json"].filter((f) => changed.includes(`places/${p}/${f}`) && existsSync(join(tree, "places", p, f))).flatMap((f) => privateIn(JSON.parse(readFileSync(join(tree, "places", p, f), "utf8"))).map(([where, what]) => `${p}/${f}, ${where}: ${what}`)));
 for (const f of found) console.log(`! Maybe a private detail: ${f}`);
 console.log("Installing...");
-await must("npm", ["ci", "--no-audit", "--no-fund"], at);
+await must("npm", ["ci", "--no-audit", "--no-fund"], { ...at, bare: true });
 const results = await checks(tree, places, { BASE: main, AUTHOR: pr.author.login }), rows = [], shots = {}, speeds = {}, tours = {};
 rmSync(out, { recursive: true, force: true });
 if (places.length) try {
   await withSite(tree, places[0], async (site) => {
     // One place at a time, and never while something else is measured.
     for (const p of places) {
-      speeds[p] = await run("node", ["site/scripts/speed.mjs", p], { cwd: tree, env: { SITE: site } });
+      speeds[p] = await run("node", ["site/scripts/speed.mjs", p], { cwd: tree, env: { SITE: site }, bare: true });
       console.log(`${speeds[p].ok ? "✓" : "✗"} speed ${p}`);
       const stops = placeAt(tree, p).landmarks ?? [], folder = join(out, p.replace("/", "-"));
       shots[p] = await pictures(site, p, stops, folder);

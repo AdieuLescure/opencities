@@ -97,6 +97,7 @@ The order matters: when two of them pull against each other, the higher one wins
 | **Andy** (`andyszy`) | Everything, without asking William: their own pull requests, everybody else's, and changes to how the whole app looks. Andy decides everything that William does, and his yes counts the same, also where this page says to ask William (William, December 27, 2026). He reviews the app-level pull requests about how the map itself looks and feels, such as light, water, trees, facades and ground. Those with new buttons or features go to William's sessions. The checks and every speed limit stay |
 | **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him or Andy, and so do close calls that the six principles don't settle. Only he and Andy decide about licenses, privacy, secrets, costs and who may merge |
 
+- **The scripts know people only by their username.** Trains and `npm run finish` read the usernames in this table, not GitHub's number for each account. If someone renames their account, or a deleted name is taken by somebody else, the table would count the wrong person. Change the table on the day somebody renames their account or leaves.
 - **Ben, Boxuan, Rafael, AnushkCoder and szewong take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
 - **Never merge your own.** Ask one of the others. Only Andy and William may.
@@ -198,7 +199,7 @@ The report starts with what needs a person:
 
 ## Finish with one command
 
-**Tell your agent `/land 31`.** It checks that you may merge this one and that everything on this page passed for its newest commit. Then it clears it for the next [merge train](#clear-one-for-a-train) with `npm run finish -- 31 --train`, or merges it with the command below while trains don't land yet, and does the steps after the merge.
+**Tell your agent `/land 31`.** It checks that you may merge this one and that everything on this page passed for its newest commit. Then it clears it for the next [merge train](#clear-one-for-a-train) with `npm run finish -- 31 --train --at COMMIT`, or merges it with the command below while trains don't land yet, and does the steps after the merge.
 
 **Code that an agent wrote needs a critical review by a model from another family first,** such as GPT for code that Claude wrote. An agent never clears or merges it without one.
 
@@ -217,11 +218,13 @@ It works for one full review at a time. Groups of places, and several pull reque
 
 Review several places from one contributor together, and put them live at once. Take only as many as you can check carefully in one go. A change to a function that other places use goes alone.
 
+Commands by hand on this page use `upstream` for the main repository, `https://github.com/william-wei-zhu/opencities`, because `origin` can be your fork. `git remote -v` shows its name. If it has none, add it once: `git remote add upstream https://github.com/william-wei-zhu/opencities.git`.
+
 1. **Read every one first:** its description, comments, code, licenses, and anything private. If one has a problem, leave it out, ask the contributor, and go on with the rest
 2. **Make one worktree from the newest `main`.** Merge the newest commit of each pull request into it, one merge each, as in the fast lane below: `git merge --no-ff COMMIT -m "Merge pull request #56 from USERNAME/BRANCH" -m "TITLE"`
 3. **Check them all at once:** `npm ci`, `npm run check -- places/us/portland` for each place, then `npm run neighbors`, `npm test` and `npm run typecheck -w site` once. Look for phone numbers and email addresses, because only `npm run review` finds them by itself. Start the site, look at each place's landmarks, and fly its tour
 4. **If one fails,** make the group again without it
-5. **Push them together,** so the site deploys once: `git fetch origin main`, merge it in if it moved and repeat the checks it touches, then `git push origin HEAD:main`, never with force
+5. **Push them together,** so the site deploys once: `git fetch upstream main`, merge `upstream/main` in if it moved and repeat the checks it touches, then `git push upstream HEAD:main`, never with force
 6. **Afterwards,** see that the checks on `main` pass and that each place opens on the live site. Then thank everyone with `npm run thank -- 56 59 63`, and remove the worktree
 
 ## Small changes merge by themselves
@@ -268,7 +271,7 @@ A merge train joins every small change that is ready and everything that a maint
 
 ### Clear one for a train
 
-`npm run finish -- 31 --train` does all the checks of `npm run finish`, but pushes nothing. It marks the exact commit that you reviewed with the status `train`, which names #31 and its address, and the next train takes it, also when it is a city or code. `npm run finish -- 31 --not` takes that back until the train lands it.
+`npm run finish -- 31 --train --at COMMIT` does all the checks of `npm run finish`, but pushes nothing. `COMMIT` is the whole commit, all 40 characters, that you said yes to, and it refuses if the pull request is at another one. It marks that exact commit with the status `train`, which names #31 and its address, and the next train takes it, also when it is a city or code. `npm run finish -- 31 --not` takes that back until the train lands it.
 
 - **Only people in "Who can merge" count,** and only those whose row starts with "Everything" for their own. Those whose row starts with "Cities and parks" clear only pull requests that change nothing outside `places/`. Docs, scripts, the engine, workflows and anything else need somebody with "Everything". A row that starts with other words clears nothing. Every train reads the table again on the exact `main` that it pushes onto, so keep its form: the name in bold, then the username in code, and those first words
 - **A mark counts only for the pull request that it names,** and only on a commit that no other open pull request has as its newest. `npm run finish` refuses to clear such a commit
@@ -326,12 +329,12 @@ What is left for you:
 - [ ] Merge the good ones, one `--no-ff` merge for each pull request, and push them together, so the site deploys once:
 
 ```sh
-cd ../opencities-review && git fetch origin main && git checkout --detach origin/main
+cd ../opencities-review && git fetch upstream main && git checkout --detach upstream/main
 git merge --no-ff COMMIT -m "Merge pull request #56 from USERNAME/BRANCH" -m "TITLE"
-git push origin HEAD:main
+git push upstream HEAD:main
 ```
 
-Use the commit that the report names, and run the review again if the pull request has a newer one. These don't go through `npm run finish -- 31 --train`, because the fast lane keeps no record of each review that it needs. If `main` moved, check again only when the command that the review printed lists a file. Then thank everyone at once with `npm run thank -- 56 59 63`. It waits until each certificate works, and never thanks anyone twice. Keep the folder for next time.
+Use the commit that the report names, and run the review again if the pull request has a newer one. These don't go through `npm run finish -- 31 --train --at COMMIT`, because the fast lane keeps no record of each review that it needs. If `main` moved, check again only when the command that the review printed lists a file. Then thank everyone at once with `npm run thank -- 56 59 63`. It waits until each certificate works, and never thanks anyone twice. Keep the folder for next time.
 
 **One landmark's 3D model counts as a building** when the pull request changes only that landmark: its files in `models/` and `near/`, its own lines in `scene.json`, `facts.json` and `place.json`, and its license notice in `SOURCES.md`. `npm run review -- buildings` doesn't take these yet, so do the same by hand: merge the newest `main` in a worktree, run `npm run check -- places/sg/singapore` and `npm test`, compare `scene.json` with `main` to see that only that landmark's blocks left, and take the two pictures. Lau Pa Sat (#86) was the first.
 
@@ -388,7 +391,7 @@ GitHub answers about 5,000 requests an hour for each account, and fewer when man
 The checks themselves are under "Our six principles".
 
 1. **Pick one.** First-time contributors first, then the oldest open pull request: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
-2. **Read before you run.** Read the description, and every change outside `places/`. See what changed in the rules since the branch started: `git diff $(git merge-base origin/main <branch>) origin/main -- AGENTS.md BUILDING.md`
+2. **Read before you run.** Read the description, and every change outside `places/`. See what changed in the rules since the branch started: `git fetch upstream main && git diff $(git merge-base upstream/main <branch>) upstream/main -- AGENTS.md BUILDING.md`
 3. **Merge `main` into it, in a separate worktree.** Fix conflicts by keeping both sides' intent. Run `npm ci` in the worktree, because a link to another folder's `node_modules` tests that folder's code instead
 4. **Run the checks and look at the pictures.** Bring it up to today's rules where `npm run check` fails. Its warnings and ideas can wait
    - If the pull request improves a place that is already live, look only at what it changed

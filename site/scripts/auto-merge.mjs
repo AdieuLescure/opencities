@@ -219,11 +219,13 @@ export async function ownRuns({ createdAt, headRefOid: sha, headRefName: branch,
 }
 /** The pull requests from branches of this name, in any copy of the repository, the last changed first. */
 const sameBranch = async (branch) => (await ask(`pullRequests(first: 100, headRefName: ${JSON.stringify(branch)}, orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { updatedAt baseRefName headRepository { nameWithOwner } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount } } }`)).pullRequests;
+/** GitHub's own number for the account that runs its workflows, which stays when names change. */
+const ACTIONS = 41898282;
 /** Whether Claude's yes is about this very pull request, and is the only answer of that review. When two reviews of a version overlap, a yes can hide the other one's no for a moment. */
 /** With `unsure`, an answer where Claude read everything and wasn't sure counts too, because a person cleared it. */
 export async function ownReview({ number, headRefOid: sha }, read = get, unsure = false) {
   const [yes, start, before] = (await read(`commits/${sha}/statuses?per_page=100`)).filter((s) => s.context === "claude-review"), reading = (s) => s?.state === "pending" && s.description === READING;
-  if (!(yes?.state === "success" || (unsure && yes?.state === "pending" && yes.description === UNSURE)) || yes.creator?.login !== "github-actions[bot]") return "Claude hasn't passed it";
+  if (!(yes?.state === "success" || (unsure && yes?.state === "pending" && yes.description === UNSURE)) || yes.creator?.login !== "github-actions[bot]" || yes.creator.id !== ACTIONS) return "Claude hasn't passed it";
   // Each review has a link of its own, so a late yes can't pass for the answer of a newer review.
   if (!yes.target_url?.startsWith(`https://github.com/${REPO}/pull/${number}#review-`)) return "Claude's answer doesn't say that it is about this pull request, so ask for a new review";
   // A review ends within half an hour, so one that began longer before this has stopped.
