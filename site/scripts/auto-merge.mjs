@@ -176,19 +176,25 @@ export async function label(number) {
     await new Promise((done) => setTimeout(done, 5000));
   }
 }
-/** The last 100 pull requests that this job put on main, newest first, from main itself. With `trains`, only those that came by train, which name their branch. */
-export async function landed(cwd, trains = false) {
-  await must("git", ["fetch", "-q", "origin", "main"], { cwd });
-  const said = await must("git", ["log", "--first-parent", "-n", "100", "--fixed-strings", "--author=github-actions[bot]", "--grep=Merge pull request #", "--format=%s", "FETCH_HEAD"], { cwd });
-  return [...new Set(said.split("\n").flatMap((l) => { const m = /^Merge pull request #(\d+)\b( from )?/.exec(l); return m && (m[2] || !trains) ? [Number(m[1])] : []; }))];
-}
 /** What GitHub says about these numbers. */
 const about = async (numbers, what) => (numbers.length ? Object.values(await ask(numbers.map((n) => `p${n}: pullRequest(number: ${n}) { number state ${what} }`).join(" "))) : []);
+/** The last pull requests that this job put on main, newest first, with what GitHub says about them. With `trains`, only those that came by train, which name their branch.
+ *  It reads all of main's history, not only first parents, because a maintainer who merges main into a branch and pushes that swaps them. A commit inside a pull request could look the same, so each counts only when GitHub names it as that pull request's merge. */
+export async function landed(cwd, what, { trains = false, read = about } = {}) {
+  await must("git", ["fetch", "-q", "origin", "main"], { cwd });
+  const lines = (await must("git", ["log", "-n", "100", "--fixed-strings", "--author=github-actions[bot]", "--grep=Merge pull request #", "--format=%H %s", "FETCH_HEAD"], { cwd })).split("\n").filter(Boolean);
+  const all = lines.flatMap((l) => { const m = /^(\w+) Merge pull request #(\d+)\b( from )?/.exec(l); return m && (m[3] || !trains) ? [{ sha: m[1], number: Number(m[2]) }] : []; });
+  const numbers = [...new Set(all.map((m) => m.number))], found = await read(numbers, `mergeCommit { oid } ${what}`);
+  if (found.length !== numbers.length || found.some((p) => !p)) throw new Error("GitHub didn't say what landed by itself.");
+  const real = all.flatMap((m) => found.filter((p) => p.number === m.number && p.state === "MERGED" && p.mergeCommit?.oid === m.sha));
+  if (lines.length === 100 && !trains && real.length < 10) throw new Error("Too many commits on main only look like merges of this job.");
+  return real;
+}
 /** A job can stop between the push and the label. Without it nobody is thanked. */
-const unlabeled = async (cwd) => (await about(await landed(cwd), "labels(first: 100) { nodes { name } }")).filter((p) => !names(p.labels).includes("merged-by-itself"));
+const unlabeled = async (cwd) => (await landed(cwd, "labels(first: 100) { nodes { name } }")).filter((p) => !names(p.labels).includes("merged-by-itself"));
 /** The owner gets no thank-you, only the line that says how it landed. */
 async function noteRest(cwd) {
-  for (const p of await about(await landed(cwd, true), "author { login } comments(last: 50) { nodes { body } }")) if (p?.state === "MERGED" && p.author?.login === OWNER && !p.comments.nodes.some((c) => c.body.includes(TRAIN))) console.log(`#${p.number} ${await thank({ number: String(p.number), user: OWNER, own: TRAIN, me: "github-actions", cwd })}`);
+  for (const p of await landed(cwd, "author { login } comments(last: 50) { nodes { body } }", { trains: true })) if (p.author?.login === OWNER && !p.comments.nodes.some((c) => c.body.includes(TRAIN))) console.log(`#${p.number} ${await thank({ number: String(p.number), user: OWNER, own: TRAIN, me: "github-actions", cwd })}`);
 }
 /** Everybody whom an earlier round didn't thank. `now` are the ones that this round has just merged and thanked, because GitHub may not show those comments yet. */
 async function thankRest(go, now) {
@@ -199,11 +205,10 @@ async function thankRest(go, now) {
   }
 }
 
-/** Whether people took back so many of the last ten that a person has to look at the rules. Main itself says which ten, so a missing label or an old pull request that somebody just changed can't hide one. */
+/** Whether people took back so many of the last ten that a person has to look at the rules. Main and GitHub together say which ten, so a missing label or an old pull request that somebody just changed can't hide one. */
 export async function broken(cwd = process.cwd(), read = about) {
-  const last = (await landed(cwd)).slice(0, 10), found = await read(last, "labels(first: 100) { nodes { name } }");
-  if (found.length !== last.length || found.some((p) => !p)) throw new Error("GitHub didn't say whether the last ten were taken back.");
-  return stopped(found.map((p) => names(p.labels))) && "Stopped: two of the last ten were taken back. A person has to look at the rules first.";
+  const last = (await landed(cwd, "labels(first: 100) { nodes { name } }", { read })).slice(0, 10);
+  return stopped(last.map((p) => names(p.labels))) && "Stopped: two of the last ten were taken back. A person has to look at the rules first.";
 }
 
 async function main(go, now) {

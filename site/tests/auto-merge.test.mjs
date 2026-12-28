@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, reasonFor, broken, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { joinMain, minutesLeft, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -87,11 +87,17 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     assert.equal(git(far, "log", "-1", "--format=%P|%s", merged.get(1)), `${newer} ${pull}|Merge pull request #1: Add b`);
     assert.equal(["a", "b", "c"].map((f) => git(far, "show", `main:${f}`)).join(""), "425");
     assert.equal(readFileSync(join(far, "pushes"), "utf8"), "push\n");
-    const soon = await minutesLeft(here), say = (labels) => (list) => list.map((n) => ({ number: n, labels: { nodes: (labels[n] ?? []).map((name) => ({ name })) } }));
+    const soon = await minutesLeft(here), say = (labels) => (list) => list.map((n) => ({ number: n, state: "MERGED", mergeCommit: { oid: merged.get(n) }, labels: { nodes: (labels[n] ?? []).map((name) => ({ name })) } }));
     // Main itself says which were the last, so nobody needs the label "merged-by-itself" to be counted.
     assert.equal(await broken(here, say({ 1: ["taken-back"] })), false);
     assert.match(await broken(here, say({ 1: ["taken-back"], 3: ["taken-back"] })), /^Stopped/);
     await assert.rejects(broken(here, () => [null, null]), /didn't say/);
+    // Someone who merges main into a branch and pushes that swaps the parents, and a commit that only looks like a landing doesn't count.
+    const both = say({ 1: ["taken-back"], 3: ["taken-back"] });
+    git(here, "checkout", "-q", "-B", "main", third); git(here, "merge", "-q", "--no-edit", merged.get(3));
+    git(here, "-c", "user.name=github-actions[bot]", "commit", "-q", "--allow-empty", "-m", "Merge pull request #1: again"); git(here, "push", "-q", "origin", "main");
+    assert.deepEqual((await landed(here, "", { read: both })).map((p) => p.number), [3, 1]);
+    assert.match(await broken(here, both), /^Stopped/);
     assert.ok(soon >= 59 && soon <= 60);
     assert.equal(await minutesLeft(here, Date.now() + 61 * 60_000), 0);
   } finally { rmSync(at, { recursive: true, force: true }); }
