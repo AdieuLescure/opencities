@@ -474,6 +474,7 @@
   "prompt.help": "Aide-moi à contribuer à Villes Ouvertes (OpenCities), une carte 3D open source de villes réelles.",
   "prompt.clone": "Fais un fork et clone {repo}, puis lis AGENTS.md et suis-le.",
   "prompt.building": "Je veux améliorer {name} à {place}. Son identifiant sur la carte est {id}, à {at}.",
+  "prompt.inside": "Je peux aussi construire son intérieur. Pour cela, vérifie d'abord que tout le monde peut le visiter, lis docs/interiors.md et ouvre une issue avant de commencer.",
   "prompt.unnamed": "un bâtiment sans nom",
   "prompt.add": "Je veux ajouter {name}.",
   "prompt.ask": "Demande-moi laquelle je veux faire, et propose quelques idées pour chacune :",
