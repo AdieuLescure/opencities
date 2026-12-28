@@ -97,12 +97,12 @@
   ],
   "view": {
     "at": [
-      29.5217,
-      35.00155
+      29.52165,
+      35.00115
     ],
-    "facing": 24,
-    "distance": 505,
-    "rise": 0.32
+    "facing": 155,
+    "distance": 530,
+    "rise": 0.29
   },
   "walk": {
     "at": [
@@ -112,70 +112,10 @@
     "facing": 180
   },
   "landmarks": [
-    {
-      "id": "w106995824",
-      "name": "Aqaba Castle",
-      "facing": 165,
-      "wikidata": "Q4782454",
-      "names": {
-        "zh": "亞喀巴城堡",
-        "es": "Castillo de Áqaba",
-        "fr": "Forteresse d'Aqaba",
-        "de": "Burg Aila",
-        "hi": "अकाबा महल",
-        "he": "מצודת עקבה",
-        "ar": "قلعة العقبة",
-        "tr": "Akabe Kalesi"
-      }
-    },
-    {
-      "id": "n1507836211",
-      "name": "Aqaba Flagpole",
-      "facing": 55,
-      "wikidata": "Q3126572",
-      "names": {
-        "zh": "亚喀巴大旗杆",
-        "es": "Mástil de bandera en Aqaba",
-        "fr": "Hampe de drapeau d'Aqaba",
-        "ru": "Флагшток Акабы",
-        "he": "תורן הדגל בעקבה",
-        "ar": "سارية العقبة"
-      }
-    },
-    {
-      "id": "w93325184",
-      "name": "Sharif Hussein bin Ali Mosque",
-      "facing": 120,
-      "names": {
-        "ar": "مسجد الشريف الحسين بن علي"
-      }
-    },
-    {
-      "id": "w107234118",
-      "name": "Ayla",
-      "facing": 50,
-      "wikidata": "Q407451",
-      "names": {
-        "es": "Ayla",
-        "fr": "Ayla",
-        "de": "Ayla",
-        "hi": "आयला",
-        "he": "איילה",
-        "ar": "آيلة"
-      }
-    },
-    {
-      "id": "w486154423",
-      "name": "Aqaba Church",
-      "facing": 75,
-      "wikidata": "Q2845916",
-      "names": {
-        "es": "Iglesia de Áqaba",
-        "fr": "Ancienne église d'Aqaba",
-        "it": "Chiesa di Aqaba",
-        "hi": "अकाबा चर्च",
-        "ar": "كنيسة العقبة"
-      }
-    }
+    {"id":"w106995824","name":"Aqaba Castle","facing":165,"wikidata":"Q4782454","names":{"zh":"亞喀巴城堡","es":"Castillo de Áqaba","fr":"Forteresse d'Aqaba","de":"Burg Aila","hi":"अकाबा महल","he":"מצודת עקבה","ar":"قلعة العقبة","tr":"Akabe Kalesi"}},
+    {"id":"n1507836211","name":"Aqaba Flagpole","wikidata":"Q3126572","names":{"zh":"亚喀巴大旗杆","es":"Mástil de bandera en Aqaba","fr":"Hampe de drapeau d'Aqaba","ru":"Флагшток Акабы","he":"תורן הדגל בעקבה","ar":"سارية العقبة"}},
+    {"id":"w93325184","name":"Sharif Hussein bin Ali Mosque","facing":120,"names":{"ar":"مسجد الشريف الحسين بن علي"}},
+    {"id":"w107234118","name":"Ayla","facing":50,"wikidata":"Q407451","names":{"es":"Ayla","fr":"Ayla","de":"Ayla","hi":"आयला","he":"איילה","ar":"آيلة"}},
+    {"id":"w486154423","name":"Aqaba Church","facing":75,"wikidata":"Q2845916","names":{"es":"Iglesia de Áqaba","fr":"Ancienne église d'Aqaba","it":"Chiesa di Aqaba","hi":"अकाबा चर्च","ar":"كنيسة العقبة"}}
   ]
 }

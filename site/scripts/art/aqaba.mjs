@@ -58,8 +58,35 @@ function castle() {
   return s.turn(-2);
 }
 
-function pole() {
+// Stagger the crowns along the two curved sides of the plaza.
+function palms(s, at) {
+  const [east, north] = spot(at);
+  for (const side of [-1, 1]) {
+    for (let i = -4; i <= 4; i++) {
+      const x = i * 8, z = side * (32 - i * i * 0.65);
+      const base = ground([east + 2 * x, north - 2 * z]) - ground([east, north]);
+      const top = base + 11 + 2.5 * sin(4 * i + side);
+      drum(s, "stone #85603e", x, z, [[0.55, base - 2], [0.32, top - 1], [0.7, top]], 8);
+      for (let j = 0; j < 13; j++) {
+        const angle = j * 2.4 + i, lift = j % 3;
+        const point = (r, y, w) => [
+          x + r * cos(angle) - w * sin(angle),
+          top + y,
+          z + r * sin(angle) + w * cos(angle),
+        ];
+        const root = point(0, 0, 0), tip = point(5 - lift, 2 * lift - 2, 0);
+        const left = point(2.2, lift + 0.5, -0.8), right = point(2.2, lift + 0.5, 0.8);
+        const leaf = ["paint #465833", "paint #607644", "paint #839354"][lift];
+        s.quad(leaf, root, right, tip, left);
+        s.quad(leaf, root, left, tip, right);
+      }
+    }
+  }
+}
+
+function pole(at) {
   const s = shape();
+  palms(s, at);
   for (let i = 0; i < 4; i++) {
     const radius = 18 - 2 * i;
     drum(s, i % 2 ? sand : stone, 0, 0, [[radius,-6],[radius,0.6 + i * 0.32]], 48);
@@ -144,7 +171,7 @@ const models = [
   ["aqaba-castle","w106995824",[29.521385,35.00204],castle,
     "Mapped curtain walls and three corner towers. Estimated gate and interior. Floor raised 4.2 m over center ground for the eastern slope."],
   ["aqaba-flagpole","n1507836211",[29.521472,35.000824],pole,
-    "130 m tapered mast above a simplified stepped plaza. Diameter from the published technical data. Base steps estimated."],
+    "130 m tapered mast above a simplified stepped plaza. Diameter from the published technical data. Steps and palm positions estimated."],
   ["hussein-mosque","w93325184",[29.527669,35.002355],mosque,
     "Plain volumes on the mapped outline. Dome, minaret and roof heights estimated."],
   ["ayla","w107234118",[29.53059,34.99993],ayla,
@@ -152,9 +179,9 @@ const models = [
   ["aqaba-church","w486154423",[29.533787,34.999025],church,
     "26 by 16 m east-west basilica with rectangular apse. Estimated surviving heights follow the ground."],
 ];
-for (const [id, building, at, draw, notes, title] of models) {
+for (const [id, building, at, draw, notes] of models) {
   if (wanted && !process.argv.slice(3).includes(id)) continue;
-  const name = title ?? place.landmarks.find((l) => l.id === building).name;
+  const name = place.landmarks.find((l) => l.id === building).name;
   const out = mkdtempSync(join(tmpdir(), "aqaba-")), file = join(out, "model.glb");
   try {
     writeFileSync(file, glb(draw(at)));
@@ -162,7 +189,6 @@ for (const [id, building, at, draw, notes, title] of models) {
       id, name, building, by, at, notes,
       terrainFit: ["ayla", "aqaba-church"].includes(id),
       open: ["ayla", "aqaba-church"].includes(id),
-      hollow: Boolean(title),
       source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/aqaba.mjs",
       license: "ODbL-1.0", credit: "OpenCities, Aqaba landmarks drawn in code",
     }, console.log);
