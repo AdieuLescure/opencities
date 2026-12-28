@@ -147,27 +147,11 @@
     "rise": -0.08
   },
   "landmarks": [
-    {
-      "id": "w248614888",
-      "name": "Mesa Arizona Temple"
-    },
-    {
-      "id": "w134185633",
-      "name": "Mesa Arts Center"
-    },
-    {
-      "id": "w664419027",
-      "name": "Sloan Park",
-      "wikidata": "Q7010105"
-    },
-    {
-      "id": "w134180156",
-      "name": "Arizona Museum of Natural History"
-    },
-    {
-      "id": "w1253201596",
-      "name": "Mesa Grande Cultural Park"
-    }
+    {"id":"w248614888","name":"Mesa Arizona Temple","names":{"zh":"亞利桑那梅薩聖殿","es":"Templo de Mesa","fr":"Temple mormon de Mesa","de":"Mesa-Arizona-Tempel","pt":"Templo de Mesa"}},
+    {"id":"w134185633","name":"Mesa Arts Center","names":{"es":"Centro de Artes de Mesa"}},
+    {"id":"w664419027","name":"Sloan Park","wikidata":"Q7010105","names":{"fr":"Cubs Park","ja":"スローン・パーク","de":"Cubs Park","ko":"슬로언 파크"}},
+    {"id":"w134180156","name":"Arizona Museum of Natural History","names":{"zh":"亞利桑納自然史博物館","es":"Museo de Historia Natural de Arizona","ru":"Аризонский музей естественной истории"}},
+    {"id":"w1253201596","name":"Mesa Grande Cultural Park","names":{}}
   ],
   "sources": [
     {
