@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { airfieldGeometry } from "../src/engine/airfield.ts";
 import { groundOf } from "../src/engine/hills.ts";
+import { isAirfield } from "../src/check.mjs";
 
 test("pavement patches keep drawing order and restart their coordinates for each color", () => {
   const layers = [
@@ -37,4 +38,10 @@ test("Campo de Marte paving and markings stay just above the terrain between cor
     const mean = (k) => (position.getComponent(a, k) + position.getComponent(b, k) + position.getComponent(c, k)) / 3;
     assert.ok(Math.abs(mean(1) - ground(mean(0), mean(2)) - 0.035) < 0.002);
   }
+});
+
+test("the check refuses pavement that the viewer could not draw", () => {
+  const good = [0x123456, 3, 0, 0, 100, 0, 0, 100];
+  assert.ok(isAirfield([good, [0, 4, 0, 0, 100, 0, 0, 100, -100, 0]]));
+  for (const bad of [[0], [0, 2, 0, 0, 1, 1], [0, 3, 0, 0, 100, 0], [0, 3, 0, 0, "100", 0, 0, 100], [0x1000000, ...good.slice(1)], [...good, 3, 0], {}]) assert.equal(isAirfield([bad]), false, JSON.stringify(bad));
 });
