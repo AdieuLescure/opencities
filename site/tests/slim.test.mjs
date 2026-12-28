@@ -83,6 +83,11 @@ test("an address on R2 is used only for the same place, while its files are ther
     assert.equal(await keeper.sentTo("aa/one", "another"), null);
     assert.equal(await keeper.sentTo("aa/none", "any"), null);
     assert.equal(await keeperOf({ ...env, FRESH: "1" }).sentTo("aa/one", "finger of aa/one"), null);
+    for (const wrong of [`aa/two/${at.split("/")[2]}`, "aa/one/../two/0123456789abcdef", "aa/one/", `${at}/x`, 7, undefined]) {
+      await keeper.noteSent("aa/one", "finger of aa/one", wrong);
+      assert.equal(await keeper.sentTo("aa/one", "finger of aa/one"), null, String(wrong));
+    }
+    await keeper.noteSent("aa/one", "finger of aa/one", at);
     // The next version has only the small files of the place that didn't change.
     make("aa/one", { "place.json": "{}" }); make("aa/two", { "place.json": "{}", "scene.json": "[2, 2]" });
     const told = []; await sendMaps(to, ["aa/one", "aa/two"], env, (s) => said.push(s), { known: new Map([["aa/one", at]]), tell: async (id) => { told.push(id); } });

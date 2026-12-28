@@ -68,7 +68,9 @@ export function keeperOf(env = process.env) {
       if (env.FRESH === "1") return null;
       const ask = (path, init) => (bucket ? bucket.ask(`/${path}`, init) : fetch(`${url}/${path}`, { ...init, signal: AbortSignal.timeout(30_000) }));
       const r = await ask(`sent/${id}`), found = r.ok ? await r.json() : null;
-      return found?.fingerprint === fingerprint && (await ask(`${found.at}/done`, { method: "HEAD" })).ok ? found.at : null;
+      // Only a folder of this place, named after what is in it, so a wrong note never leads anywhere else.
+      if (found?.fingerprint !== fingerprint || !String(found.at).startsWith(`${id}/`) || !/^[0-9a-f]{16}$/.test(found.at.slice(id.length + 1))) return null;
+      return (await ask(`${found.at}/done`, { method: "HEAD" })).ok ? found.at : null;
     },
     async noteSent(id, fingerprint, at) { await bucket.put(`sent/${id}`, JSON.stringify({ fingerprint, at }), "application/json", "no-store"); },
   };
