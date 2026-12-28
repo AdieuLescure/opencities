@@ -1,6 +1,6 @@
-// Kofu Castle's Inari Yagura, the main hall of Kai Zenko-ji, the worship hall of Takeda Shrine, and the stone base of the Takeda Shingen statue with a plain seated figure.
+// Kofu Castle's Inari Yagura, the main hall of Kai Zenko-ji, the worship hall of Takeda Shrine, and the granite base of the Takeda Shingen statue.
 // Outlines come from OpenStreetMap, and heights and the turret's roofs from PLATEAU. Posts, windows, curves and colors are estimated from openly licensed photos.
-// The statue is from 1969 and its sculptor's rights still apply, so its figure is a few blocks without a face, helmet or armor. Please don't add detail to it.
+// The statue is from 1969 and still protected, so only its base is here. Please don't add the figure.
 //   node site/scripts/art/kofu.mjs FOLDER
 // Then put each on the map with npm run landmark. LESSONS.md in places/jp/kofu has the commands.
 import { writeFileSync } from "node:fs";
@@ -117,13 +117,9 @@ const every = (from, to, n) => Array.from({ length: n }, (_, i) => from + ((to -
   save(s, "takeda-shrine", -17.4);
 }
 
-// The statue's granite base in its real height, and a seated figure in a few plain blocks.
+// The statue's granite base in its real height, without the figure on it.
 {
-  const s = shape(), granite = "ashlar #b5b1a8", bronze = "metal #4b4a40";
+  const s = shape(), granite = "ashlar #b5b1a8";
   s.skin(granite, [[2.1, 1.9, 0], [2.1, 1.9, 0.35], [1.55, 1.35, 0.35], [1.4, 1.2, 3.1]].map(([w, d, y]) => [[-w, y, d], [w, y, d], [w, y, -d], [-w, y, -d]]));
-  s.box(bronze, 0, -0.35, 1.5, 0.9, 3.1, 4.2);
-  s.skin(bronze, [[0.75, 0.5, 4.1], [0.85, 0.5, 5], [0.55, 0.4, 5.55]].map(([w, d, y]) => [[-w, y, d - 0.3], [w, y, d - 0.3], [w, y, -d - 0.3], [-w, y, -d - 0.3]]));
-  s.box(bronze, 0, -0.25, 0.5, 0.5, 5.5, 6.2);
-  for (const x of [-0.55, 0.55]) { s.bar(bronze, [x, 4.2, -0.2], [x, 4.2, 0.75], 0.45); s.bar(bronze, [x, 4.3, 0.7], [x, 3.1, 0.7], 0.42); s.bar(bronze, [x * 1.6, 5.3, -0.3], [x * 1.1, 4.45, 0.45], 0.3); }
   save(s, "takeda-shingen-statue", 180 - 158);
 }
