@@ -1,5 +1,5 @@
 // What `npm run ready` and `npm run review` share: running checks side by side, a site to look at, and pictures of the landmarks.
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { totalmem } from "node:os";
@@ -40,49 +40,90 @@ export const run = (command, args, { cwd, env, timeout, bare: strip, input } = {
 /** How long the speed test of one place may take. It usually takes under a minute, and a few minutes without a graphics card. */
 export const SPEED = 10 * 60_000;
 /** Measures the speed of one place with `npm run speed`, in a program of its own. A browser that freezes never says so, so after `limit` milliseconds the program is stopped,
- *  and after `grace` more it is killed. Nothing it says after that counts. `problem` says what froze.
+ *  and after `grace` more it is killed, with what it started. Nothing it says after that counts. `problem` says what froze. `ps` gets `look` milliseconds each time.
  *  @param {string} cwd
  *  @param {string} place
  *  @param {string} site
- *  @param {{ bare?: boolean, limit?: number, grace?: number, script?: string }} [options]
+ *  @param {{ bare?: boolean, limit?: number, grace?: number, script?: string, look?: number, list?: () => string | Promise<string>, signal?: (pid: number, signal: NodeJS.Signals) => unknown }} [options]
  *  @returns {Promise<{ ok: boolean, code?: number | null, out: string, problem?: string }>} */
-export const speedOf = (cwd, place, site, { bare: strip, limit = SPEED, grace = 10_000, script = "site/scripts/speed.mjs" } = {}) => new Promise((done) => {
+export const speedOf = (cwd, place, site, { bare: strip, limit = SPEED, grace = 10_000, script = "site/scripts/speed.mjs", look = 3000, list = ps, signal = process.kill } = {}) => new Promise((done) => {
   const p = spawn("node", [script, place], { cwd, env: { ...(strip ? bare() : process.env), SITE: site }, stdio: ["ignore", "pipe", "pipe"] });
   /** @type {NodeJS.Timeout[]} */
   const timers = [];
-  /** @type {number[]} */
-  let below = [];
-  let out = "", froze = "", code = /** @type {number | null} */ (null), over = false;
+  let out = "", froze = "", code = /** @type {number | null} */ (null), over = false, cleaned = false;
+  /** @type {Promise<Proc[] | null>} */
+  let first = Promise.resolve(null);
   /** @param {{ ok: boolean, code?: number | null, out: string, problem?: string }} r */
   const end = (r) => { if (over) return; over = true; timers.forEach(clearTimeout); p.stdout.destroy(); p.stderr.destroy(); done(r); };
   const finish = () => end(froze ? { ok: false, code, out: `${out.trim()}\n✗ ${froze}`.trim(), problem: froze } : { ok: code === 0, code, out: out.trim() });
-  // Playwright starts its browser in a process group of its own, which a signal to this program never reaches.
-  const hard = () => { for (const id of [...below, ...descendants(p.pid)]) for (const to of [-id, id]) { try { process.kill(to, "SIGKILL"); } catch { /* gone */ } } try { p.kill("SIGKILL"); } catch { /* gone */ } };
+  /** The processes now, or null when `ps` fails, says nothing it can read, or takes longer than `look`. */
+  const listing = () => Promise.race([Promise.resolve().then(list).catch(() => ""), new Promise((ok) => setTimeout(ok, look, "").unref())]).then(processes);
+  // Playwright starts its browser in a process group of its own, which a signal to this program never reaches. So what the program started is found with `ps`.
+  const clean = async () => {
+    if (cleaned) return;
+    cleaned = true;
+    const ids = strays(p.pid, await first, await listing());
+    if (!ids) froze += "\nA browser it started may still be running. Find it with: ps -A | grep -i chrom";
+    for (const id of ids ?? []) try { signal(id, "SIGKILL"); } catch { /* gone */ }
+    try { p.kill("SIGKILL"); } catch { /* gone */ }
+    finish();
+  };
   for (const s of [p.stdout, p.stderr]) { s.setEncoding("utf8"); s.on("data", (d) => { if (!froze) out += d; }); }
   timers.push(setTimeout(() => {
     froze = `The speed test of ${place} froze: the browser didn't answer in ${Math.round(limit / 60_000)} minutes. Close other programs and run it again: npm run speed -- ${place}`;
-    below = descendants(p.pid);
     p.kill("SIGTERM");
-    timers.push(setTimeout(() => { hard(); finish(); }, grace));
+    first = listing();
+    timers.push(setTimeout(clean, grace));
   }, limit));
   p.on("error", (e) => end({ ok: false, out: e.message }));
   // A browser it started may still hold its output open, so the program is over once it ends, and what it says a moment later still counts.
   p.on("exit", (c) => {
     code = c;
-    if (froze) { hard(); finish(); } else { clearTimeout(timers[0]); timers.push(setTimeout(finish, 2000)); }
+    if (froze) clean(); else { clearTimeout(timers[0]); timers.push(setTimeout(finish, 2000)); }
   });
-  p.on("close", finish);
+  p.on("close", () => { if (!froze) finish(); });
 });
-/** Every process started by `pid`, and by those, on macOS and Linux. Windows has no `ps`, so there it finds none.
- *  @param {number | undefined} pid */
-function descendants(pid) {
-  if (!pid || process.platform === "win32") return [];
-  try {
-    const rows = execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" }).trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
-    const found = [pid];
-    for (let i = 0; i < found.length; i++) for (const [child, parent] of rows) if (parent === found[i] && !found.includes(child)) found.push(child);
-    return found.slice(1);
-  } catch { return []; }
+/** @typedef {{ pid: number, ppid: number, pgid: number, start: string }} Proc */
+/** Every process, with when it started, on macOS and Linux. Windows has no `ps`, so there it finds none.
+ *  @returns {Promise<string>} */
+const ps = () => new Promise((ok) => {
+  if (process.platform === "win32") return ok("");
+  execFile("ps", ["-A", "-o", "pid=,ppid=,pgid=,lstart="], { encoding: "utf8", timeout: 3000, killSignal: "SIGKILL", maxBuffer: 8 << 20, env: { ...process.env, LC_ALL: "C" } }, (e, said) => ok(e ? "" : said));
+});
+/** The lines of `ps` that read fully, or null when none does.
+ *  @param {unknown} said
+ *  @returns {Proc[] | null} */
+export function processes(said) {
+  const found = [];
+  for (const line of String(said ?? "").split("\n")) {
+    const m = /^\s*(\d+)\s+(\d+)\s+(\d+)\s+([A-Z][a-z]{2}\s+[A-Z][a-z]{2}\s+\d{1,2}\s+\d\d:\d\d:\d\d\s+\d{4})\s*$/.exec(line);
+    if (m) found.push({ pid: Number(m[1]), ppid: Number(m[2]), pgid: Number(m[3]), start: m[4].replace(/\s+/g, " ") });
+  }
+  return found.length ? found : null;
+}
+/** What may be stopped of what `root` started: a process that `now` shows under it, or one that `before` showed under it and that has the same start time now, so a number
+ *  that another program got since is left alone. A group only when its first process is one of those. Null when `now` can't be read.
+ *  @param {number | undefined} root
+ *  @param {Proc[] | null} before
+ *  @param {Proc[] | null} now
+ *  @returns {number[] | null} */
+export function strays(root, before, now, self = process.pid) {
+  if (!now) return null;
+  /** @param {Proc[]} rows */
+  const under = (rows) => {
+    const found = new Set([root]);
+    for (let more = true; more;) { more = false; for (const r of rows) if (found.has(r.ppid) && !found.has(r.pid)) { found.add(r.pid); more = true; } }
+    found.delete(root);
+    return found;
+  };
+  /** @param {Proc} r */
+  const key = (r) => `${r.pid} ${r.start}`;
+  const was = new Set(before ? before.filter((r) => under(before).has(r.pid)).map(key) : []), fresh = under(now), mine = now.find((r) => r.pid === self)?.pgid;
+  /** @param {number} id */
+  const safe = (id) => Number.isInteger(id) && id > 1 && id !== self && id !== root && id !== mine;
+  const pids = new Set(now.filter((r) => safe(r.pid) && (fresh.has(r.pid) || was.has(key(r)))).map((r) => r.pid));
+  const groups = new Set(now.filter((r) => pids.has(r.pid) && pids.has(r.pgid)).map((r) => r.pgid));
+  return [...pids, ...[...groups].map((g) => -g)];
 }
 /** The same, for a command that has to work.
  *  @param {Parameters<typeof run>} a */

@@ -4,7 +4,7 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { join } from "node:path";
 import test from "node:test";
 import sharp from "sharp";
-import { isBlank, isStill, missing, pictures, speedOf, tooSlow, tour, within } from "../scripts/pull-request.mjs";
+import { isBlank, isStill, missing, pictures, processes, speedOf, strays, tooSlow, tour, within } from "../scripts/pull-request.mjs";
 
 test("a picture is taken only once the view stands still", () => {
   const look = (v) => new Uint8Array(100).fill(v), one = (v) => look(90).with(0, v);
@@ -166,19 +166,24 @@ test("only a view that still changes or loads speaks for a slow computer", async
   assert.doesNotMatch(tooSlow(card.slice(0, 1)), /without a graphics card here/);
 });
 
-/** A stand-in for `npm run speed`. It says it started, then does what its place says, and writes `late.txt` after 1.5 seconds unless it was stopped before. */
+/** A stand-in for `npm run speed`. It says it started, then does what its place says, and writes `late.txt` after 1.5 seconds unless it was stopped before.
+ *  It and what it starts end by themselves after 10 seconds, so a test that fails leaves nothing running and the test needn't stop anything by its number. */
 const speedTest = (out) => {
   writeFileSync(join(out, "speed.mjs"), `import { spawn } from "node:child_process";
 import { writeFileSync } from "node:fs";
-const place = process.argv[2], forever = [process.execPath, ["-e", "setInterval(() => {}, 1000)"]];
+const place = process.argv[2], forever = [process.execPath, ["-e", "setTimeout(() => {}, 10000)"]];
 writeFileSync("pid.txt", String(process.pid));
-if (place === "deaf") process.on("SIGTERM", () => {});
+setTimeout(() => process.exit(0), 10000).unref();
+let browser = 0;
+// Like speed.mjs, where Playwright closes its browser on the way out. One that is deaf ignores it.
+process.on("SIGTERM", () => { if (place === "deaf") return; if (browser > 1) try { process.kill(browser, "SIGKILL"); } catch {} process.exit(1); });
 console.log("started " + place);
 if (place === "slow") setTimeout(() => console.log("✓ slow is within every limit"), 600);
 else if (place === "leaky") { writeFileSync("browser.txt", String(spawn(...forever, { stdio: ["ignore", "inherit", "inherit"] }).pid)); setTimeout(() => console.log("✓ leaky is within every limit"), 100); setTimeout(() => process.exit(0), 150); }
 else {
   // Like Playwright's browser, in a process group of its own.
-  writeFileSync("browser.txt", String(spawn(...forever, { detached: true, stdio: "ignore" }).pid));
+  browser = spawn(...forever, { detached: true, stdio: "ignore" }).pid;
+  writeFileSync("browser.txt", String(browser));
   setTimeout(() => console.log("said late " + place), 550);
   setTimeout(() => { writeFileSync("late.txt", "late"); console.log("measured " + place); }, 1500);
   setInterval(() => {}, 1000);
@@ -186,13 +191,10 @@ else {
   return join(out, "speed.mjs");
 };
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
-/** A folder for a fake speed test. Whatever it started is gone after the test, also when the test fails. */
+/** A folder for a fake speed test, gone after the test. */
 const speedFolder = (t) => {
   const out = mkdtempSync(join(import.meta.dirname, ".pictures-"));
-  t.after(() => {
-    for (const f of ["pid.txt", "browser.txt"]) { const pid = existsSync(join(out, f)) && Number(readFileSync(join(out, f), "utf8")); if (pid) for (const to of [-pid, pid]) try { process.kill(to, "SIGKILL"); } catch { /* gone */ } }
-    rmSync(out, { recursive: true, force: true });
-  });
+  t.after(() => rmSync(out, { recursive: true, force: true }));
   return out;
 };
 /** Fails the test, rather than hanging it, when `step` doesn't end in `ms`. */
@@ -225,6 +227,41 @@ test("a speed test that ends in time counts, even when something it started hold
   const r = await ends(speedOf(out, "leaky", "http://site", { script: speedTest(out), limit: 1000 }), 6000);
   assert.ok(Date.now() - began < 2800, `took ${Date.now() - began} ms`);
   assert.deepEqual([r.ok, r.problem, r.out], [true, undefined, "started leaky\n✓ leaky is within every limit"]);
+});
+
+const at = (pid, ppid, pgid, start = "Mon Dec 28 21:00:00 2026") => `${pid} ${ppid} ${pgid} ${start}`;
+
+test("only what the speed test started is stopped, never a number that another program got since", () => {
+  const before = processes([at(1, 0, 1), at(90, 1, 90), at(100, 90, 90), at(200, 100, 200), at(201, 200, 200), at(300, 100, 300), at(400, 1, 400)].join("\n"));
+  // 200 is the browser, which left when its parent ended. 300 ended, and another program got its number. 400 was never under it.
+  const now = processes([at(1, 0, 1), at(90, 1, 90), at(100, 90, 90), at(200, 1, 200), at(201, 200, 200), at(300, 1, 300, "Mon Dec 28 21:00:09 2026"), at(301, 300, 300), at(400, 1, 400), at(500, 100, 300)].join("\n"));
+  assert.deepEqual(strays(100, before, now, 90), [200, 201, 500, -200]);
+  // Nothing from a line it can't read, nor the first process, nor this one or its group.
+  assert.equal(processes("ps: not allowed\n12 x 3 now"), null);
+  assert.deepEqual(processes(`${at(7, 1, 7)}\nbroken 1 2\n8 7`), [{ pid: 7, ppid: 1, pgid: 7, start: "Mon Dec 28 21:00:00 2026" }]);
+  assert.deepEqual(strays(100, null, processes([at(1, 100, 1), at(90, 100, 90), at(50, 100, 90), at(60, 100, 1)].join("\n")), 90), [50, 60]);
+  assert.equal(strays(100, before, null, 90), null);
+});
+
+test("a speed test that freezes ends in time whatever ps does, and stops only itself when ps can't help", async (t) => {
+  for (const [name, list] of [["a ps that never answers", () => never], ["a ps it can't read", () => "ps: unknown option\n"], ["a ps that fails", () => { throw new Error("no ps"); }]]) {
+    const out = speedFolder(t), began = Date.now(), sent = [];
+    const r = await ends(speedOf(out, "deaf", "http://site", { script: speedTest(out), limit: 400, grace: 300, look: 300, list, signal: (...a) => sent.push(a) }), 3000);
+    assert.ok(Date.now() - began < 1500, `${name} took ${Date.now() - began} ms`);
+    assert.equal(r.ok, false);
+    assert.match(r.problem, /^The speed test of deaf froze: .*\nA browser it started may still be running\. Find it with: ps -A \| grep -i chrom$/);
+    assert.deepEqual(sent, [], name);
+    await pause(100);
+    assert.equal(alive(Number(readFileSync(join(out, "pid.txt"), "utf8"))), false, name);
+  }
+  // A process whose number is the same but whose start time isn't is left alone.
+  const out = speedFolder(t), sent = [];
+  let calls = 0;
+  const list = () => { const child = Number(readFileSync(join(out, "pid.txt"), "utf8")); return ++calls === 1 ? at(child, 1, 1) + "\n" + at(4242, child, 4242) : at(child, 1, 1) + "\n" + at(4242, 1, 4242, "Mon Dec 28 21:05:00 2026"); };
+  const r = await ends(speedOf(out, "deaf", "http://site", { script: speedTest(out), limit: 400, grace: 300, list, signal: (...a) => sent.push(a) }), 3000);
+  assert.equal(r.ok, false);
+  assert.doesNotMatch(r.problem, /may still be running/);
+  assert.deepEqual(sent, []);
 });
 
 /** A stand-in for the browser of the tour, whose start takes `wait` milliseconds, or never ends. */
