@@ -57,7 +57,7 @@ test("posts one comment last, from one results revision, without statuses or lea
   for (const c of calls) assert.equal(Boolean(c.headers), c.url.startsWith("https://api.github.com/"));
 });
 
-test("another result advancing main does not repin an unchanged comment", async () => {
+test("keep an unchanged report pinned but link every new attempt at the current revision", async () => {
   const id = { run: 19, attempt: 2, pr: 42, head, base };
   const views = ["opening", "above"].map(name => ({ name, raw: 0, masked: 0, controlRaw: 0, controlMasked: 0,
     max: 0, mask: 0, pixels: 900000 }));
@@ -66,10 +66,23 @@ test("another result advancing main does not repin an unchanged comment", async 
   const report = { ...id, picture: true, cores: "4-7", governors: ["performance", "performance"],
     result: Object.fromEntries(places.map(p => [p, { proof, counts: true, lowState: false, timings }])) };
   const old = format(report, id, { source, revision: "d".repeat(40) });
-  const { errors, writes } = await run({ comments: [bot(old.body)], summarize: format,
+  const update = text => run({ comments: [bot(text)], summarize: format,
     override: url => url.endsWith(".json") ? Response.json(report) : undefined });
+  const { errors, writes } = await update(old.body);
   assert.equal(errors, 0);
   assert.deepEqual(writes, []);
+  for (const prior of [{ run: 18, attempt: 2 }, { run: 19, attempt: 1 }]) {
+    const before = format({ ...report, ...prior }, { ...id, ...prior }, { source, revision: "d".repeat(40) });
+    const changed = await update(before.body);
+    assert.equal(changed.errors, 0);
+    assert.deepEqual(changed.writes.map(c => c.method), ["PATCH"]);
+    const posted = JSON.parse(changed.writes[0].body).body;
+    for (const url of [`https://github.com/${repo}/actions/runs/19/attempts/2`,
+      `https://github.com/${source}/blob/${revision}/19-2.json`, `https://raw.githubusercontent.com/${source}/${revision}/19-2.webp`]) {
+      assert.ok(posted.includes(url));
+    }
+    assert.ok(!posted.includes("d".repeat(40)));
+  }
 });
 
 test("updates its earlier comment and leaves an unchanged one alone", async () => {

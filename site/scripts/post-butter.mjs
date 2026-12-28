@@ -72,12 +72,11 @@ export async function post({ source, token, fetch = globalThis.fetch, describe: 
         previous = list.find((c) => c.user.login === "github-actions[bot]" && c.body.startsWith(marker));
         if (list.length < 100) break;
       }
-      // The only write for a pull request, after everything has been read and checked.
-      // A different PR can advance the results branch without changing this immutable report.
-      const previousRevision = previous?.body.match(/\/blob\/([a-f0-9]{40})\//)?.[1];
-      const pinned = previousRevision ? body.replaceAll(`/${revision}/`, `/${previousRevision}/`) : body;
+      // Ignore branch movement only when comparing the same report. Never change the outgoing links.
+      const old = previous?.body.match(/\/blob\/([a-f0-9]{40})\/(\d+-\d+)\.json\)/);
+      const comparable = old?.[2] === name ? previous.body.replaceAll(`/${old[1]}/`, `/${revision}/`) : previous?.body;
       if (!previous) await api(comments, "POST", { body });
-      else if (previous.body !== pinned) await api(`issues/comments/${previous.id}`, "PATCH", { body });
+      else if (comparable !== body) await api(`issues/comments/${previous.id}`, "PATCH", { body });
     } catch (error) {
       console.error(`Could not post run ${run.id}: ${error.name}`);
       errors++;
