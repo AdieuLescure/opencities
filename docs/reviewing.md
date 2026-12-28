@@ -228,7 +228,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 - It changes only files in `buildings/`, `bridges/` and `businesses/`, `postboxes.json`, `SOURCES.md` or `LESSONS.md`, at most 40, in one place that is already live
 - All three checks and Claude's review passed on its newest version, and it joins `main` cleanly. Another run of the same check that failed or isn't finished holds it back, and checks that ran for another pull request don't count. Neither do checks from before it was opened, checks from when it or another pull request of the same branch was meant for another branch than `main`, or a yes from Claude while two reviews of it overlapped. Ask for [a new review](#claude-reads-every-pull-request) then
-- `main` hasn't moved or renamed a file that it changes
+- `main` hasn't changed, moved or renamed a file that it changes since it last took in `main`, not even for a while. Taking in the newest `main` clears this
 - Joining it to `main` changes only files that GitHub lists for it, and deletes none
 - It isn't a draft. Somebody's first contribution goes in like everyone else's (William, December 27, 2026)
 - Nothing in it links to a closed map or site, has a phone number or an email address, or says that it is a private home

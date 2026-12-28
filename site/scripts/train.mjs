@@ -49,6 +49,10 @@ export async function alsoChanged(cwd, from, to, changed) {
   const there = new Set((await changes(cwd, from, to)).map((c) => c.path));
   return changed.find((c) => there.has(c.path))?.path;
 }
+/** The first of these files that anything on main ever changed and this version doesn't have, if any, even when it was taken back since. Its checks could have run in between. */
+export async function everChanged(cwd, sha, main, changed) {
+  for (const { path } of changed) if (await git(cwd, "--literal-pathspecs", "rev-list", "--full-history", "-n", "1", `${sha}..${main}`, "--", path)) return path;
+}
 
 /** What joining a pull request would change that isn't its own, or an empty list. `base` is main before anything was joined. A change that it made and took back shows in no list, and once another pull request brought that change along, it could undo the same change on main. */
 export async function strays(cwd, base, tip, tree, sha) {
@@ -56,12 +60,12 @@ export async function strays(cwd, base, tip, tree, sha) {
   return (await changes(cwd, tip, tree)).map((c) => c.path).filter((p) => !own.has(p));
 }
 
-/** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. */
+/** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. One with `files`, as GitHub lists them, may change only those. */
 export async function joinCars(cwd, { base, cars, at }) {
   const joined = [], out = new Map(), changed = new Map();
   let tip = base;
   for (const car of cars) {
-    const { number, sha, title, from } = car;
+    const { number, sha, title, from, files } = car;
     const r = await run("git", args(["merge-tree", "--write-tree", tip, sha]), { cwd, env: PLAIN });
     const tree = r.said.split("\n")[0];
     // Git also ends with 1 when a commit is missing. Only a real conflict comes with a tree.
@@ -73,9 +77,12 @@ export async function joinCars(cwd, { base, cars, at }) {
     if (now.some((c) => c.mode === "160000")) { out.set(number, "it adds another repository"); continue; }
     const [stray] = await strays(cwd, base, tip, tree, sha);
     if (stray) { out.set(number, `it would also change ${stray}, which isn't among its files`); continue; }
+    // Landing would refuse it, so it mustn't hold up the others in every train.
+    const more = files && odd(now, files);
+    if (more) { out.set(number, more); continue; }
     const date = `${at} +0000`, env = { ...PLAIN, GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: EMAIL, GIT_AUTHOR_DATE: date, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: EMAIL, GIT_COMMITTER_DATE: date };
     tip = await must("git", args(["commit-tree", tree, "-p", tip, "-p", sha, "-m", `Merge pull request #${number} from ${from}`, "-m", title]), { cwd, env });
-    joined.push(car);
+    joined.push({ number, sha, title, from });
     changed.set(number, now);
   }
   return { train: joined.length ? { base, tip, at, cars: joined } : null, out, changed };
@@ -129,19 +136,16 @@ export function nextTrain(ready, history, now = Date.now()) {
   const seen = (p) => history.indexOf(last.get(keyOf(p))), oldest = Math.max(...suspects.map(seen)), group = suspects.filter((p) => seen(p) === oldest);
   return { cars: group.slice(0, Math.ceil(group.length / 2)), out };
 }
-/** The next train on this main, or null. One with `files`, as GitHub lists them, may change only those. When none of a group fits, the others get their turn, so one that keeps conflicting never holds them up. */
+/** The next train on this main, or null. When none of a group fits, the others get their turn, so one that keeps conflicting never holds them up. */
 export async function makeTrain(cwd, { base, ready, history, at }) {
   const out = new Map();
   for (let left = ready; left.length;) {
     const next = nextTrain(left, history, at * 1000);
     for (const [number, why] of next.out) out.set(number, why);
     if (!next.cars.length) break;
-    const changed = await fetchCars(cwd, next.cars), made = await joinCars(cwd, { base, at, cars: next.cars.filter((c) => !changed.has(c.number)).map(({ number, sha, title, from }) => ({ number, sha, title, from })) });
+    const changed = await fetchCars(cwd, next.cars), made = await joinCars(cwd, { base, at, cars: next.cars.filter((c) => !changed.has(c.number)) });
     for (const [number, why] of [...changed, ...made.out]) out.set(number, why);
-    // Landing would refuse these, so they mustn't hold up the others in every train.
-    const bad = [...made.changed].flatMap(([number, changed]) => { const files = left.find((p) => p.number === number).files, why = files && odd(changed, files); return why ? [[number, why]] : []; });
-    for (const [number, why] of bad) out.set(number, why);
-    if (made.train && !bad.length) return { train: made.train, out };
+    if (made.train) return { train: made.train, out };
     left = left.filter((p) => !out.has(p.number));
   }
   return { train: null, out };

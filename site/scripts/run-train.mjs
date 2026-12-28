@@ -87,7 +87,7 @@ export async function land(cwd, train, { go = false, why = still, warm = async (
     if (!left) return later("main kept moving during the push");
     const joined = main === train.base ? { train, out: new Map(), changed: first } : await joinCars(cwd, { ...train, base: main });
     if (joined.out.size) return later(`main moved, and ${[...joined.out].map(([n, r]) => `#${n} stays out because ${r}`).join(", ")}`);
-    const twice = main !== train.base && await alsoChanged(cwd, train.base, main, [...first.values()].flat());
+    const twice = main !== train.base && await alsoChanged(cwd, train.base, main, [...first.values(), ...joined.changed.values()].flat());
     if (twice) return later(`main moved, and ${twice} changed there too`);
     const halt = await stops(cwd);
     if (halt) return later(halt);

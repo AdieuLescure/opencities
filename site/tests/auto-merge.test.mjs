@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, ownReview, ownRuns, readOne, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { joinMain, minutesLeft, ownReview, ownRuns, readOne, reasonFor, broken, landed, onlyMissing, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -103,6 +103,9 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     git(here, "-c", "user.name=github-actions[bot]", "commit", "-q", "--allow-empty", "-m", "Merge pull request #1: again"); git(here, "push", "-q", "origin", "main");
     assert.deepEqual((await landed(here, "", { read: both })).map((p) => p.number), [3, 1]);
     assert.match(await broken(here, both), /^Stopped/);
+    // A number that no pull request has never stops it.
+    git(here, "-c", "user.name=github-actions[bot]", "commit", "-q", "--allow-empty", "-m", "Merge pull request #99999999 from a/b"); git(here, "push", "-q", "origin", "main");
+    assert.deepEqual((await landed(here, "", { read: (list) => list.map((n) => (n === 99999999 ? { number: n, state: "MISSING" } : both([n])[0])) })).map((p) => p.number), [3, 1]);
     // GitHub's time of the merge counts, and one it hasn't recorded yet stops everything.
     const left = (now, every = 60) => minutesLeft(here, now, every, say({})), soon = await left();
     assert.ok(soon >= 59 && soon <= 60); assert.equal(await left(undefined, 0), 0);
@@ -143,3 +146,8 @@ test("Claude's yes counts only for this pull request, and when no other review o
   for (const list of [[], [start, yes], [{ ...yes, creator: { login: "ann" } }, start]]) assert.match(await says(...list), /hasn't passed/);
 });
 test("no answer about one pull request doesn't stop the others", async () => assert.deepEqual(await readOne(7, async () => { throw new Error("busy"); }), { number: 7, why: "GitHub couldn't say enough about it: busy" }));
+test("only a number that doesn't exist is left out of an answer, never an error", () => {
+  const gone = { type: "NOT_FOUND", path: ["repository", "p9"] }, say = (errors, repository = { p1: { number: 1 }, p9: null }) => onlyMissing(JSON.stringify({ data: { repository }, errors }));
+  assert.deepEqual(say([gone]), { repository: { p1: { number: 1 }, p9: null } });
+  assert.deepEqual([say([]), say(undefined), say([gone, { type: "RATE_LIMITED" }]), say([{ ...gone, path: ["repository"] }]), say([gone], null), say([gone], { p9: { number: 9 } }), onlyMissing("<html>")], Array(7).fill(null));
+});

@@ -210,6 +210,29 @@ test("one that changes more than GitHub lists never holds the others up", () => 
   assert.deepEqual([train.cars.map((c) => c.number), "files" in train.cars[0]], [[2], false]);
   assert.match(out.get(1), /also change c/);
 }));
+test("one that changes more than it lists doesn't keep out one that shares that file", () => repo(async ({ here, base, pull }) => {
+  const { train, out } = await makeTrain(here, { base, history: [], at, ready: [{ ...pull(1, { b: "2\n", c: "2\n" }), files: ["b"] }, { ...pull(2, { c: "3\n" }), files: ["c"] }] });
+  assert.deepEqual([train.cars.map((c) => c.number), [...out.keys()]], [[2], [1]]);
+}));
+test("a file that main had and took back is compared too when main moved", () => repo(async ({ here, far, make, base, onMain }) => {
+  // The first check had `a` from main already, so its train didn't change it.
+  const save = (files) => { for (const [f, text] of Object.entries(files)) writeFileSync(join(make, f), text); git(make, "add", "."); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
+  const checkedOn = onMain({ a: "2\n" });
+  git(make, "checkout", "-q", "--detach", base); const sha = save({ a: "2\n", b: "x" }); git(make, "push", "-q", "origin", `${sha}:refs/pull/1/head`);
+  const car = { number: 1, sha, title: "x", from: "ann/b" }; await fetchCars(here, [car]);
+  const { train, changed } = await joinCars(here, { base: checkedOn, cars: [car], at }), said = [];
+  assert.deepEqual(changed.get(1).map((c) => c.path), ["b"]);
+  const moved = onMain({ a: "1\n" });
+  assert.equal(await land(here, train, { go: true, why: () => null, stops: () => null, tell: (l) => said.push(l) }), null);
+  assert.match(said.at(-1), /a changed there too/);
+  assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], moved);
+}));
+test("today's batch leaves out a file that main changed and took back", () => repo(async (r) => {
+  // Its checks could have run on the version in between.
+  const { one, other, start } = twice(r); other(); const back = r.onMain({ s: git(r.here, "show", `${start}:s`) + "\n" });
+  assert.equal(git(r.here, "diff", "--name-only", start, back), "");
+  assert.match((await joinMain(r.here, [one], () => null)).out.get(1), /s changed on main too/);
+}));
 test("when one no longer fits the newest main, nothing lands", () => checked(async ({ main, onMain, said, go }) => {
   const moved = onMain({ "places/us/two/buildings/w2.json": "[]" });
   assert.equal(await go(), null);
