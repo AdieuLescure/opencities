@@ -1,4 +1,4 @@
-import { GEDTM, townGround } from "../gedtm.mjs";
+import { bareGround, GEDTM } from "../gedtm.mjs";
 import { insideOf, METERS, project } from "../geo.mjs";
 import { overpass } from "../net.mjs";
 import { overturePieces } from "../overture.mjs";
@@ -18,6 +18,8 @@ const COURT = { at: [8.73202, 76.70999], reach: [44, 46, 28, 46], fade: 14 };
 
 /** How steeply sand rises from the sea, and how high it gets at the foot of the cliff. */
 const SAND = 0.06, FOOT = 4;
+/** The 30 m heights blur the shore, so the ground climbs from the sea by this much at most. The limit ends between these two distances from the water, in meters, and the hills inland keep their heights. */
+const SHORE = 0.25, INLAND = [60, 120];
 
 /** The pieces of some lines, as [x, y, dx, dy, length, meters from the line's start, meters of the whole line, which line], in meters from the center. */
 const piecesOf = (lines) => lines.flatMap((line, k) => {
@@ -56,8 +58,10 @@ function topsOf(pieces, heightAt) {
 }
 
 /** Bare ground with the sea cliffs put back. A height every 30 m spreads a cliff of 25 to 40 m over 100 m, so the beach became a hillside. OpenStreetMap has the line of each cliff, and it runs through the middle of that slope, so the ground goes from sand to the clifftop just behind it. */
-async function cliffGround(box, say, ways) {
-  const ground = await townGround(box, say, ways), [s, w, n, e] = box, { to, back } = metersFrom([(s + n) / 2, (w + e) / 2]);
+async function cliffGround(box, say) {
+  say("Reading bare ground from GEDTM30...");
+  // Not `townGround`: it lowers the ground until no road is steep, and here it cut up to 23 m off real hillsides. Varkala has no tall buildings that could leave false hills.
+  const bare = await bareGround(box), ground = (lat, lon) => { const z = bare(lat, lon); return z === null ? null : Math.max(0, z); }, [s, w, n, e] = box, { to, back } = metersFrom([(s + n) / 2, (w + e) / 2]);
   const bounds = [s - 0.003, w - 0.003, n + 0.003, e + 0.003].map((v) => v.toFixed(5));
   const lines = await overpass(`[out:json][timeout:30];way["natural"~"^(coastline|cliff)$"](${bounds.join(",")});out tags geom;`);
   const of = (kind) => lines.filter((way) => way.tags?.natural === kind).map((way) => (way.geometry ?? []).filter(Boolean));
@@ -76,7 +80,7 @@ async function cliffGround(box, say, ways) {
     const height = ground(lat, lon);
     if (height === null) return null;
     const [x, y] = to({ lat, lon }), shore = nearestOn(coast, x, y, 200)?.distance ?? 200;
-    const open = Math.min(height, 0.25 * shore), cliff = nearestOn(cliffs, x, y, BLUR);
+    const near = smooth((INLAND[1] - shore) / (INLAND[1] - INLAND[0])), open = height + (Math.min(height, SHORE * shore) - height) * near, cliff = nearestOn(cliffs, x, y, BLUR);
     if (!cliff) return open;
     const list = tops[cliff.line], k = Math.min(list.length - 1, cliff.along / 10), i = Math.floor(k), top = list[i] + ((list[i + 1] ?? list[i]) - list[i]) * (k - i);
     const sand = Math.min(height, FOOT, SAND * shore);
@@ -105,6 +109,8 @@ export default {
   ground: cliffGround,
   groundSource: { ...GEDTM, used: "Bare ground, with the sea cliffs drawn along their lines on OpenStreetMap" },
   mountains: true, step: 10, calm: true,
+  // The world's heights have pits of up to 3.5 m in the sea here, and the lowest spot counts as zero, so they lifted all the land. No land on this map lies below the sea.
+  fromSea: true, settle: (up) => up.map((v) => Math.max(v, 0)),
   outlines: outsideTemple, houses: unmapped, joins: true, square: true,
   // Coconut palms stand in most gardens. The share of the typical trees is a guess, because no open survey counts them here.
   palms: () => 0.5,
