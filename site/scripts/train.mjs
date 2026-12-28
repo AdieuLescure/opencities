@@ -89,32 +89,34 @@ export function spoils(moved, files) {
 export const keyOf = ({ number, sha }) => `#${number}@${sha.slice(0, 12)}`;
 export const PARTS = ["places", "tests", "build"], STEP = "Check the train";
 export const nameOf = (cars) => cars.map(keyOf).join(" ");
-/** What earlier trains did, newest first, from the names and answers of their checks on GitHub. Only a finished check that said no counts as failed. Everything else that isn't a full pass is unclear. */
+/** What earlier trains did, newest first, from the names and answers of their checks on GitHub. Each run has its `checks` and the time it ended, `at`. Only a finished check that said no counts as failed, and only three that ran and said yes as passed. Everything else is unclear. */
 export function historyOf(runs) {
-  return runs.flatMap((checks) => {
+  return runs.flatMap(({ checks, at }) => {
     const parts = checks.flatMap((c) => { const m = /^(\w+) of ((?:#\d+@[0-9a-f]{12} ?)+)$/.exec(c.name); return m && PARTS.includes(m[1]) ? [{ part: m[1], cars: m[2].trim(), c }] : []; });
     if (!parts.length || parts.some((p) => p.cars !== parts[0].cars)) return [];
-    const failed = parts.some(({ c }) => c.conclusion === "FAILURE" && c.steps?.some((s) => s.name === STEP && s.conclusion === "FAILURE"));
-    const passed = PARTS.every((name) => { const all = parts.filter((p) => p.part === name); return all.length === 1 && all[0].c.conclusion === "SUCCESS"; });
-    return [{ cars: parts[0].cars.split(" "), result: failed ? "failed" : passed ? "passed" : "unclear" }];
+    const says = (c, answer) => c.conclusion === answer && c.steps?.some((s) => s.name === STEP && s.conclusion === answer);
+    const failed = parts.some(({ c }) => says(c, "FAILURE"));
+    const passed = PARTS.every((name) => { const all = parts.filter((p) => p.part === name); return all.length === 1 && says(all[0].c, "SUCCESS"); });
+    return [{ cars: parts[0].cars.split(" "), result: failed ? "failed" : passed ? "passed" : "unclear", at }];
   });
 }
 
 /** Who goes next. `ready` is in the order they came, and `history` is newest first.
- *  Those that weren't in a failed train go together. In between, a failed train is tried again by halves, until one fails alone. Only that one stays out, and only after two tries, because main itself can be broken for a moment. */
-export function nextTrain(ready, history) {
-  const out = new Map(), alone = (key, result) => history.filter((t) => t.result === result && t.cars.length === 1 && t.cars[0] === key).length;
+ *  Those that weren't in a failed train go together. In between, a failed train is tried again by halves, until one fails alone. Only that one stays out, and only after two tries, because main itself can be broken for a moment. One without a clear answer three times only rests for an hour. */
+export function nextTrain(ready, history, now = Date.now()) {
+  const out = new Map(), alone = (key, result) => history.filter((t) => t.result === result && t.cars.length === 1 && t.cars[0] === key);
   const left = ready.filter((p) => {
-    const why = alone(keyOf(p), "failed") >= 2 ? "its checks failed twice when it was alone" : alone(keyOf(p), "unclear") >= 3 ? "its checks gave no clear answer three times" : null;
+    const unclear = alone(keyOf(p), "unclear"), why = alone(keyOf(p), "failed").length >= 2 ? "its checks failed twice when it was alone" : unclear.length >= 3 && !(now - unclear[0].at > 3600_000) ? "its checks gave no clear answer three times, so it rests for an hour" : null;
     if (why) out.set(p.number, why);
     return !why;
   });
   // The last train that each was in. A pass clears it.
   const last = new Map(left.map((p) => [keyOf(p), history.find((t) => t.cars.includes(keyOf(p)))]));
   const suspect = (p) => { const t = last.get(keyOf(p)); return Boolean(t && t.result !== "passed"); };
-  const fresh = left.filter((p) => !suspect(p)), suspects = left.filter(suspect), keys = new Set(suspects.map(keyOf));
-  // They take turns, so neither waits for the other forever.
-  const turn = suspects.length && (!fresh.length || (history[0] && !history[0].cars.some((k) => keys.has(k))));
+  const fresh = left.filter((p) => !suspect(p)), suspects = left.filter(suspect);
+  // They take turns, so neither waits for the other forever. The last train was a second try when one in it had gone wrong before that.
+  const again = history[0]?.cars.some((k) => { const before = history.slice(1).find((t) => t.cars.includes(k)); return before && before.result !== "passed"; });
+  const turn = suspects.length && (!fresh.length || (!again && suspects.some((p) => !history[0]?.cars.includes(keyOf(p)))));
   if (!turn) return { cars: fresh.slice(0, MOST), out };
   const group = suspects.filter((p) => last.get(keyOf(p)) === last.get(keyOf(suspects[0])));
   return { cars: group.slice(0, Math.ceil(group.length / 2)), out };

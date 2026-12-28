@@ -84,7 +84,7 @@ test("what moved on main counts unless it can't matter", () => repo(async ({ her
   for (const f of ["places/us/boston/scene.json", "site/src/a.ts", "package-lock.json", "site/scripts/art/x.mjs", "docs/x.json", ".github/claude-review.md"]) assert.equal(spoils(["docs/a.md", f], small), f);
 }));
 
-const cars = Array.from({ length: 12 }, (_, i) => ({ number: i + 1, sha: String(i + 1).padStart(12, "0").padEnd(40, "0") })), was = (result, ...n) => ({ cars: n.map((i) => keyOf(cars[i - 1])), result });
+const cars = Array.from({ length: 12 }, (_, i) => ({ number: i + 1, sha: String(i + 1).padStart(12, "0").padEnd(40, "0") })), was = (result, ...n) => ({ cars: n.map((i) => keyOf(cars[i - 1])), result, at: 0 });
 const next = (ready, ...history) => nextTrain(ready.map((n) => cars[n - 1]), history).cars.map((c) => c.number);
 test("whatever is ready goes together, up to a limit", () => {
   assert.deepEqual(next([]), []);
@@ -108,13 +108,19 @@ test("after a failure the others go first, then the suspects by halves until one
 test("no clear answer is no pass, and never a failure", () => {
   assert.deepEqual(next([1, 2], was("unclear", 1, 2)), [1]);
   assert.deepEqual(next([1], was("unclear", 1), was("unclear", 1)), [1]);
-  assert.match(nextTrain([cars[0]], [was("unclear", 1), was("unclear", 1), was("unclear", 1)]).out.get(1), /no clear answer/);
+  const three = [was("unclear", 1), was("unclear", 1), was("unclear", 1)];
+  assert.match(nextTrain([cars[0]], three, 3_000_000).out.get(1), /rests for an hour/);
+  assert.equal(nextTrain([cars[0]], three, 4_000_000).cars.length, 1);
+});
+test("new ones that fail never keep the suspects waiting", () => {
+  assert.deepEqual(next([1, 2, 3, 4, 5, 6], was("failed", 3, 4), was("failed", 1, 2)), [1]);
+  assert.deepEqual(next([1, 2, 5, 6], was("failed", 1), was("failed", 1, 2)), [5, 6]);
 });
 test("what earlier trains did is read from their checks", () => {
   const run = (...answers) => PARTS.map((part, i) => { const [conclusion, step] = answers[i] ?? answers[0]; return { name: `${part} of ${nameOf(cars.slice(0, 2))}`, conclusion, steps: [{ name: "Set up", conclusion: "SUCCESS" }, { name: STEP, conclusion: step }] }; });
-  const ok = ["SUCCESS", "SUCCESS"], no = ["FAILURE", "FAILURE"], result = (r) => historyOf([r])[0]?.result;
-  assert.deepEqual(historyOf([run(ok)]), [was("passed", 1, 2)]);
+  const ok = ["SUCCESS", "SUCCESS"], no = ["FAILURE", "FAILURE"], result = (r) => historyOf([{ checks: r, at: 0 }])[0]?.result;
+  assert.deepEqual(historyOf([{ checks: run(ok), at: 0 }]), [was("passed", 1, 2)]);
   assert.equal(result(run(ok, no, ok)), "failed");
-  for (const r of [run(ok, ["CANCELLED", "CANCELLED"], ok), run(ok, ["TIMED_OUT", "FAILURE"], ok), run(ok, ["FAILURE", "SKIPPED"], ok), run(ok, ok, [null, null]), run(ok).slice(1), [...run(ok), run(ok)[0]]]) assert.equal(result(r), "unclear");
-  assert.deepEqual(historyOf([[{ name: "merge", conclusion: "SUCCESS", steps: [] }], []]), []);
+  for (const r of [run(ok, ["CANCELLED", "CANCELLED"], ok), run(ok, ["TIMED_OUT", "FAILURE"], ok), run(ok, ["FAILURE", "SKIPPED"], ok), run(ok, ok, [null, null]), run(ok, ["SUCCESS", "SKIPPED"], ok), run(ok).map((c) => ({ ...c, steps: [] })), run(ok).slice(1), [...run(ok), run(ok)[0]]]) assert.equal(result(r), "unclear");
+  assert.deepEqual(historyOf([{ checks: [{ name: "merge", conclusion: "SUCCESS", steps: [] }] }, { checks: [] }]), []);
 });
