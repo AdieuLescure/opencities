@@ -87,12 +87,13 @@ export async function keptOrMade(places, make, use, { keeper = keeperOf(), sampl
   // Some that didn't change are made first, before anything saved is used.
   if (keeper.writes) {
     const order = places.map((p) => [pick(), p]).sort((a, b) => a[0] - b[0]).map(([, p]) => p);
+    await before(order.slice(0, sample).map((p) => p.id));
     // When the code changed, none is found, so it gives up after a few.
     for (let checked = 0, tried = 0; checked < sample && tried < Math.min(order.length, sample * 4); tried++) {
       const p = order[tried], old = await fetched(p);
       if (!old) continue;
       checked++;
-      await before([p.id]);
+      if (tried >= sample) await before([p.id]);
       if (!bundle(p.fingerprint, await make(p.id)).equals(old.data)) { trusted = false; say(`! ${p.id} came out differently than its saved result, so every place is made again.`); break; }
     }
   }
