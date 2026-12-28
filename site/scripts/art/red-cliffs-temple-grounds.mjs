@@ -2,7 +2,7 @@
 // Roads and parking aisles follow OpenStreetMap. The court, planters, pools, walks and walls were measured in photos from the air and lie where a public aerial photo of 2021 has the temple. The look follows openly licensed photos on Wikimedia Commons.
 // The laser scan is from before the temple, so the terraces are kept low over the map's own land. Typical, not recorded: which plants grow where, benches, and which parking spaces are taken.
 //   node site/scripts/art/red-cliffs-temple-grounds.mjs OUT.glb   It reads the land from places/us/st-george.
-import { text } from "./letters.mjs";
+import { text } from "./temple-letters.mjs";
 import { gon, inside, rect, roll, smooth } from "./temple-kit.mjs";
 import { AT, box4, back, F, L, land, mix, NORTH, P, R, S, SIDE, smoothly, SOUTH, TURN } from "./red-cliffs.mjs";
 import { grounds } from "./wasatch-grounds.mjs";

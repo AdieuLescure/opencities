@@ -1,7 +1,7 @@
 // The gardens of the St. George Utah Temple: the east plaza with its fountain, rose beds and name sign, the plaza before the new north entrance, walks with brick edges, rows of clipped trees, lawns, and the bronze fence with arched tops.
 // Where the plazas, walks and buildings lie follows the public aerial photo of 2021. The fountain, sign, urns, fence, beds and clipped trees follow openly licensed photos of 2023 on Wikimedia Commons. The land is the map's own.
 //   node site/scripts/art/st-george-temple-grounds.mjs OUT.glb
-import { text } from "./letters.mjs";
+import { text } from "./temple-letters.mjs";
 import { TEMPLE } from "./st-george.mjs";
 import { gon, inside, rect, roll } from "./temple-kit.mjs";
 import { grounds } from "./wasatch-grounds.mjs";

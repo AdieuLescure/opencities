@@ -2,7 +2,7 @@
 // It is newer than the laser scan of 2016. Its place and stepped plan follow a public aerial photo of 2021 and OpenStreetMap's outline. The heights of the corners, the spire and the angel are the published 18.9, 66.1 and 70.1 m.
 // All other edges were measured in photos from six sides, by working out where each camera stood. Openly licensed photos on Wikimedia Commons show the panels, windows, carving and angel.
 //   node site/scripts/art/red-cliffs-temple.mjs OUT.glb
-import { text } from "./letters.mjs";
+import { text } from "./temple-letters.mjs";
 import { kit, rect, roll } from "./temple-kit.mjs";
 
 const [out] = process.argv.slice(2), { PI, cos, sin, hypot, max, min, round, sqrt, floor } = Math;

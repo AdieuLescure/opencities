@@ -2,7 +2,7 @@
 // Its plan and the height of every ledge come from the public 2017 laser scan. Windows, doors, stairs, the railing, the dome of 2021 and the wing at the west end follow openly licensed photos on Wikimedia Commons.
 //   node site/scripts/art/st-george-temple.mjs OUT.glb
 import { existsSync } from "node:fs";
-import { text } from "./letters.mjs";
+import { text } from "./temple-letters.mjs";
 import { gon, kit, rect } from "./temple-kit.mjs";
 import { lift } from "./st-george.mjs";
 
