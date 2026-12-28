@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { resultOf } from "../scripts/claude-review.mjs";
-import { clearWords, joinMain, openHeads, mayClear, onlyMissing, mergers, mergersOf, ownReview, ownRuns, pullUrl, readOne, twinsNow, twinsOf, minutesLeft, readPull, reasonFor, broken, landed, smallOnes, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { clearWords, joinMain, openHeads, mayClear, onlyMissing, mergers, mergersOf, ownReview, ownRuns, pullUrl, readOne, twinsFor, twinsNow, twinsOf, minutesLeft, readPull, reasonFor, broken, landed, smallOnes, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -130,6 +130,19 @@ test("a mark counts only for the pull request that it names, and never on a comm
   const [after, paged] = two({ totalCount: 2, nodes: [{ number: 9, headRefOid: "a" }], pageInfo: {} });
   assert.deepEqual(await openHeads(paged), { totalCount: 2, nodes: [{ number: 7, headRefOid: "a" }, { number: 9, headRefOid: "a" }] }); assert.deepEqual(after, ["null", '"x"']);
   assert.match(twinsOf(await openHeads(two({ totalCount: 3, nodes: [{ number: 9, headRefOid: "b" }], pageInfo: {} })[1]), 7, "a"), /didn't list/);
+  // The list must name each pull request once, and this one at exactly the commit that lands.
+  const heads = (...nodes) => ({ totalCount: nodes.length, nodes: nodes.map(([number, headRefOid]) => ({ number, headRefOid })) });
+  assert.equal(twinsOf(heads([7, "a"], [9, "b"]), 7, "a"), null);
+  assert.match(twinsOf(heads([7, "a"], [7, "a"]), 7, "a"), /didn't list/);
+  assert.match(twinsOf(heads([7, "a"], [9, "b"], [9, "b"]), 7, "a"), /didn't list/);
+  assert.match(twinsOf(heads([7, "c"], [9, "b"]), 7, "a"), /just changed/);
+  assert.match(twinsOf(heads([9, "b"]), 7, "a"), /didn't list/);
+  assert.match(twinsOf({ ...heads([7, "a"]), totalCount: 2 }, 7, "a"), /didn't list/);
+  // An incomplete list is read once more, and only once.
+  let reads = 0; const flaky = (...lists) => async () => lists[Math.min(reads++, lists.length - 1)];
+  assert.equal(await twinsFor(7, "a", null, flaky(heads([9, "b"]), heads([7, "a"]))), null); assert.equal(reads, 2);
+  reads = 0; assert.match(await twinsFor(7, "a", null, flaky(heads([9, "b"]))), /didn't list/); assert.equal(reads, 2);
+  reads = 0; assert.match(await twinsFor(7, "a", null, flaky(heads([7, "a"], [9, "a"]))), /#9/); assert.equal(reads, 1);
 });
 test("who may clear comes from the exact main that is named, never from what is checked out", async () => {
   const at = mkdtempSync(join(tmpdir(), "mergers-")), git = (...a) => execFileSync("git", a, { cwd: at, encoding: "utf8" }).trim();

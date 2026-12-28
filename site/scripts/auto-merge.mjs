@@ -56,11 +56,18 @@ export async function openHeads(asks = ask) {
   }
   return { totalCount: totals.size === 1 ? [...totals][0] : -1, nodes };
 }
-/** Why a mark can't count when another open pull request has the same newest commit, or null. `open` is that list. One that is incomplete, or changed while it was read, counts as no answer. */
+const UNLISTED = "GitHub didn't list every open pull request";
+/** Why a mark can't count when another open pull request has the same newest commit, or null. `open` is that list. One that is incomplete, lists a pull request twice, or changed while it was read, counts as no answer. So does one where this pull request isn't at `sha`. */
 export function twinsOf(open, number, sha) {
-  if (!open?.nodes || open.nodes.length !== open.totalCount || !open.nodes.some((p) => p.number === number)) return "GitHub didn't list every open pull request";
-  const other = open.nodes.find((p) => p.number !== number && p.headRefOid === sha);
-  return other ? `#${other.number} has the same commit` : null;
+  const nodes = open?.nodes;
+  if (!nodes || nodes.length !== open.totalCount || new Set(nodes.map((p) => p.number)).size !== nodes.length) return UNLISTED;
+  const own = nodes.find((p) => p.number === number), other = nodes.find((p) => p.number !== number && p.headRefOid === sha);
+  return !own ? UNLISTED : own.headRefOid !== sha ? "it has just changed" : other ? `#${other.number} has the same commit` : null;
+}
+/** `twinsOf` with the list read again once when it was incomplete, because pull requests open and close while it is read. */
+export async function twinsFor(number, sha, asks = ask, heads = openHeads) {
+  const why = twinsOf(await heads(asks), number, sha);
+  return why === UNLISTED ? twinsOf(await heads(asks), number, sha) : why;
 }
 /** Who spoke up or changed their words after it was cleared, or asked for changes that still stand. Whoever cleared it can overrule only their own. */
 export function objection({ author, comments, reviews }, cleared) {
@@ -185,7 +192,7 @@ export async function readPull(number, { quick = false, trains = false, table = 
   if ([pr.labels, pr.comments, pr.reviews, commit.statusCheckRollup?.contexts].some((l) => l && l.nodes.length !== l.totalCount) || !pr.labels) return { ...found, why: "it has too many labels, comments, reviews or checks to read" };
   const said = commit.statusCheckRollup?.contexts.nodes ?? [], claude = said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions"), mark = trains ? commit.status?.context : null;
   if (mark && mark.state !== "SUCCESS") return { ...found, why: `${mark.creator?.login ?? "somebody"} took it off the train` };
-  const twins = mark && twinsOf(await heads(asks), pr.number, pr.headRefOid);
+  const twins = mark && await twinsFor(pr.number, pr.headRefOid, asks, heads);
   if (twins) return { ...found, why: `${twins}, so the mark can't count` };
   const paths = changed ? changed.map((c) => c.path) : list.length === pr.files?.totalCount ? found.files : null;
   const cleared = mark && clearedBy(mark, { number: pr.number, author: login, files: paths }, await table());
@@ -252,7 +259,7 @@ export async function still({ number, sha }, changed = [], read = (n) => readPul
 /** The same question as `twinsOf` about the newest commit of pull request `number`, which has to be `sha`, asked of GitHub now. */
 export async function twinsNow(number, sha, asks = ask) {
   const commit = (await asks(`pullRequest(number: ${number}) { commits(last: 1) { nodes { commit { oid } } } }`)).pullRequest?.commits.nodes[0]?.commit;
-  return commit?.oid !== sha ? "it has just changed" : twinsOf(await openHeads(asks), Number(number), sha);
+  return commit?.oid !== sha ? "it has just changed" : twinsFor(Number(number), sha, asks);
 }
 /** The same for a train, which also takes what a maintainer cleared. `table` reads "Who can merge" from the main that the train goes onto, and `changed` is what joining it changes there. */
 export const forTrain = (number, table, changed = null) => readPull(number, { trains: true, table, changed });

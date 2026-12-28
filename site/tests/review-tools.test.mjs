@@ -6,7 +6,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
 import { bare, cleanUp, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, REPO, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
-import { thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
+import { mergeOnMain, thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
 test("only what other cities can feel is shared", () => {
@@ -87,6 +87,19 @@ test("the merge on main is found, also when main moved after the review", async 
     await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", "the merge", "review"); const merge = await git("rev-parse", "HEAD");
     await save("later");
     assert.equal(await mergeOf(head, "main", cwd), merge);
+  } finally { rmSync(cwd, { recursive: true, force: true }); }
+});
+test("thanks find the merge on the main repository's main, also in a fork's copy", async () => {
+  const cwd = mkdtempSync(join(tmpdir(), "thank-main-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };
+  try {
+    await git("init", "-q", "-b", "main"); await save("start");
+    await git("checkout", "-q", "-b", "work"); const head = await save("their work");
+    await git("checkout", "-q", "main"); await git("merge", "-q", "--no-ff", "-m", "the merge", "work"); const merge = await git("rev-parse", "HEAD");
+    await git("reset", "-q", "--hard", "HEAD~1");
+    await git("remote", "add", "origin", "https://github.com/ann/opencities.git"); await git("remote", "add", "upstream", `https://github.com/${REPO}.git`);
+    const asked = [], fetch = async (a) => { asked.push(a); await git("update-ref", "refs/remotes/upstream/main", merge); };
+    assert.equal(await mergeOnMain(31, head, cwd, fetch), merge);
+    assert.deepEqual(asked, [["fetch", "-q", "--no-tags", "upstream", "+refs/heads/main:refs/remotes/upstream/main", "pull/31/head"]]);
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 });
 test("the main repository is found by its address, also beside a fork", async () => {
