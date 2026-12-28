@@ -49,14 +49,15 @@ export function bucketOf(env = process.env) {
   };
 }
 
-/** Sends what is new. A place that can't be sent keeps its files on the site, so R2 being down never stops a new version. */
-export async function sendMaps(to, ids, env = process.env, say = console.log) {
+/** Sends what is new. `known` are the places whose address on R2 is sure already, and whose large files aren't here. `tell` hears the address of every other place that uses R2. A place that can't be sent keeps its files on the site, so R2 being down never stops a new version. */
+export async function sendMaps(to, ids, env = process.env, say = console.log, { known = new Map(), tell = async (_id, _at) => {} } = {}) {
   if (!env.MAPS_URL) return;
   const url = env.MAPS_URL.replace(/\/$/, ""), bucket = bucketOf(env), used = [], left = [];
   let sent = 0;
   // Asking R2 takes far longer than reading the files, so many places are looked up at once. What is new is then sent one place at a time.
   const found = new Map();
   await each(ids, async (id) => {
+    if (known.has(id)) { found.set(id, { names: [], at: known.get(id), there: true }); return; }
     const { names, made } = largeFiles(join(to, id)), at = `${id}/${made}`;
     try {
       // `done` is written last, so a folder that was only half sent is never used.
@@ -75,6 +76,7 @@ export async function sendMaps(to, ids, env = process.env, say = console.log) {
         await bucket.put(`${at}/done`, "", "text/plain");
         sent++;
       }
+      if (bucket && !known.has(id)) await tell(id, at);
     } catch (error) { left.push(id); say(`! ${id} keeps its large files on the site: ${error.message}`); continue; }
     used.push(at);
     const file = join(folder, "place.json");
