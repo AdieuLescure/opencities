@@ -87,9 +87,9 @@
     -64.1834
   ],
   "reach": 12000,
-  "population": 1655481,
-  "populationSource": "https://www.openstreetmap.org/relation/5167559",
-  "qualifies": "Córdoba has about 1,655,481 people.",
+  "population": 1505250,
+  "populationSource": "https://www.argentina.gob.ar/pais/poblacion/centros",
+  "qualifies": "Córdoba has about 1,505,250 people.",
   "osm": "relation/5167559",
   "wikidata": "Q44210",
   "style": "cordoba",

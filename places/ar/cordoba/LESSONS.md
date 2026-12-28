@@ -14,3 +14,4 @@ To rebuild, download [the map of the whole country](https://download.geofabrik.d
 - **Football is a sensitive subject here, so every ground gets the same.** `site/scripts/art/football-grounds.mjs` draws the nine grounds that the map calls a stadium in one plain gray way, without club colors or badges, and none is on the tour. To add detail to one, add it to all.
 - **Faro del Bicentenario opened in 2011,** and its designer's rights last. It stays a plain round column with a mast. Please don't add its turning shape.
 - **Look for homes with a person's name after every build.** Four buildings are in `private` in `place.json`, one of them for a joke.
+- **The population is corrected by hand in `place.json`.** OpenStreetMap says 1,655,481. The [2022 census](https://www.argentina.gob.ar/pais/poblacion/centros) counted 1,505,250. Check it again after a build.
