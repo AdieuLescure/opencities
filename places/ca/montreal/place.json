@@ -104,7 +104,7 @@
     "recorded": 44113,
     "floors": 28,
     "guessed": 59,
-    "sections": 12872,
+    "sections": 12868,
     "bridges": 357,
     "trees": 42979,
     "mappedTrees": 42979,
@@ -120,8 +120,8 @@
       -73.5561
     ],
     "facing": 305,
-    "distance": 1500,
-    "rise": 0.3
+    "distance": 850,
+    "rise": 0.36
   },
   "landmarks": [
     {
@@ -142,6 +142,32 @@
         "ar": "كنيسة نوتردام",
         "id": "Basilika Notre-Dame de Montréal",
         "tr": "Notre-Dame de Montréal Bazilikası"
+      }
+    },
+    {
+      "id": "w108505523",
+      "name": "Olympic Stadium",
+      "also": [
+        "w20213158"
+      ],
+      "names": {
+        "zh": "蒙特娄奥林匹克体育场",
+        "es": "Estadio Olímpico de Montreal",
+        "fr": "Stade olympique de Montréal",
+        "ja": "オリンピック・スタジアム",
+        "de": "Olympiastadion Montreal",
+        "pt": "Estádio Olímpico de Montreal",
+        "it": "Stadio Olimpico di Montréal",
+        "ko": "몬트리올 올림픽 스타디움",
+        "pl": "Stadion Olimpijski w Montrealu",
+        "ru": "Олимпийский стадион",
+        "he": "האצטדיון האולימפי",
+        "fi": "Montrealin olympiastadion",
+        "ar": "ملعب مونتريال الأولمبي",
+        "id": "Stadion Olimpiade Montreal",
+        "tr": "Montreal Olimpiyat Stadyumu",
+        "vi": "Sân vận động Olympic",
+        "th": "สนามกีฬาโอลิมปิก"
       }
     },
     {
@@ -194,19 +220,6 @@
         "tr": "Habitat 67",
         "vi": "Habitat 67"
       }
-    },
-    {
-      "id": "w87389029",
-      "name": "Bonsecours Market",
-      "names": {
-        "zh": "孟斯庫爾市場",
-        "es": "Mercado Bonsecours",
-        "fr": "Marché Bonsecours",
-        "de": "Marché Bonsecours",
-        "pt": "Marché Bonsecours",
-        "ru": "Бонсекур",
-        "tr": "Marché Bonsecours"
-      }
     }
   ],
   "sources": [
@@ -235,6 +248,18 @@
       "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
       "notice": "Contains information licensed under the Open Government Licence – Canada",
       "used": "Positions and heights of trees"
+    },
+    {
+      "name": "gdilla",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/108505523",
+      "used": "Shape of Olympic Stadium"
+    },
+    {
+      "name": "gdilla",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/20213158",
+      "used": "Shape of Montreal Tower"
     },
     {
       "name": "Ville de Montréal, Arbres publics",
