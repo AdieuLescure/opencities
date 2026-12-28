@@ -203,7 +203,7 @@ The report starts with what needs a person:
 
 **Code that an agent wrote needs a critical review by a model from another family first,** such as GPT for code that Claude wrote. An agent never clears or merges it without one.
 
-When it is good, `npm run finish -- 31` does the rest. It merges the newest `main` in, checks again if anything changed since the review, merges with `--no-ff` and pushes. Then it waits until the live site has the merge, which the site says at `/api/version`, checks the live page and the certificate, waits for the checks on `main`, and removes the worktree, the branch and the report. If the merge isn't live within 8 minutes, it stops, and you run it again later.
+When it is good, `npm run finish -- 31` does the rest. It merges the newest `main` in, checks again if anything changed since the review, merges with `--no-ff` and pushes. Then it waits until the live site has the merge, which the site says at `/api/version`, checks the live page and the certificate, waits for the checks on `main`, and removes the worktree, the branch and the report. If the site names a commit without the merge for 8 minutes, it stops, and you run it again later. If the site names no commit at all, it goes by the deploy and the live pages instead.
 
 - Put your fixes in commits in the worktree first. They go in with the merge
 - It thanks the contributor by itself once the live pages work, with links to their work and their certificate. `--thanks FILE` posts your own words instead, which is nicer when you changed something or have an idea for what they could do next

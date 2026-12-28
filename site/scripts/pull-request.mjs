@@ -49,8 +49,8 @@ export async function gently(cwd, what, ...a) {
 }
 /** A word for a shell that keeps `s` exactly as it is, also a name that a stranger chose. */
 export const quote = (s) => (/[\0-\x1f\x7f]/.test(s) ? `$'${[...s].map((c) => (/[\0-\x1f\x7f'\\]/.test(c) ? `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}` : c)).join("")}'` : `'${s.replaceAll("'", `'\\''`)}'`);
-/** The command that shows exactly `files` as joining `head` to `main` changes them. */
-export const diffCommand = (tree, main, files) => `git -C ${quote(tree)} --literal-pathspecs diff --no-renames ${main} HEAD -- ${files.map(quote).join(" ")}`;
+/** The command that shows exactly `files` as joining `head` to `main` changes them. The pull request can call its own file binary in `.gitattributes`, which would hide the text, so this shows every file as text. */
+export const diffCommand = (tree, main, files) => `git -C ${quote(tree)} --literal-pathspecs diff --text --no-ext-diff --no-textconv --no-renames ${main} HEAD -- ${files.map(quote).join(" ")}`;
 /** Files that can run: everything but data in a place's folder and words. */
 export const isCode = (f) => !/^places\/[^/]+\/[^/]+\/.*\.(json|webp|jpg|bin)$/.test(f) && !/^(docs\/)?[^/]+\.md$/.test(f) && !/^docs\/contributing\/[^/]+\.md$/.test(f);
 /** A file that can run, or a symbolic link, that joining HEAD to `main` changes, and that is different from `reviewed`, the join someone reviewed. Null when there is none. */
