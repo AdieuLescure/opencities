@@ -56,35 +56,26 @@ export async function alsoChanged(cwd, from, to, changed) {
   const there = new Set((await changes(cwd, from, to)).map((c) => c.path));
   return changed.find((c) => there.has(c.path))?.path;
 }
-/** The first of these files that anything on main ever changed and this version doesn't have, if any, even when it was taken back since. Its checks could have run in between.
- *  Every ordinary commit that main got since counts, also one that makes the same edit again: that asks for one reading too many, never one too few. A merge counts only where it holds something else
- *  than git makes by joining its two parents, such as a side thrown away, or where git couldn't join them by itself. So a branch that took in the newest main and then landed doesn't count for what it
- *  took in. Which parent comes first says nothing, because main's own line often jumps to such a branch. Git can't join more than two parents again, so a merge of three counts when it differs from one
- *  of them. `--sparse` shows every merge, because git otherwise leaves out those that it finds redundant. A merge that holds what both its parents hold can't hide anything, so only the others are
- *  joined again, which spares a job most downloads. */
+/** The first of these files that main ever held in another way since this version left it, if any, even when it was taken back since. Its checks could have run in between.
+ *  Main only ever moves forward, so everything it held since then comes after the point where the two parted. Each version after that point is compared with it, whatever way it was made. So a branch
+ *  that took in the newest main and then landed doesn't count for what it took in, and neither parents, conflicts nor git's own reading of the history can hide anything. A step on a branch that never
+ *  was main by itself counts too when it came after that point: that asks for one reading too many, never one too few. */
 export async function everChanged(cwd, sha, main, changed) {
-  const all = new Set(changed.map((c) => c.path)), lots = [], merges = new Map();
-  if ([...all].some((f) => f.includes("\ufffd"))) throw new Error("A file has a name that isn't text.");
+  const all = [...new Set(changed.map((c) => c.path))], lots = [];
+  if (all.some((f) => f.includes("\ufffd"))) throw new Error("A file has a name that isn't text.");
   // A person may clear a pull request with thousands of files, more than one command can take.
   let room = 0;
   for (const f of all) { const size = Buffer.byteLength(f) + 16; if (size > room) { lots.push([]); room = 100_000; } lots.at(-1).push(f); room -= size; }
-  for (const lot of lots) {
-    // A name can hold any sign but a zero, so each is known by its place: right after a line with its modes.
-    const log = async (...how) => {
-      const parts = (await git(cwd, "--literal-pathspecs", "log", "--no-renames", "--raw", "-z", "--format=%H %P", "--full-history", ...how, `${sha}..${main}`, "--", ...lot)).split("\0"), out = [];
-      for (let i = 0; i < parts.length; i++) if (/^\n?:\d/.test(parts[i])) out.at(-1).names.push(parts[++i]); else if (parts[i]) out.push({ who: parts[i].trim().split(" "), names: [] });
-      return out.filter((c) => c.names.length);
-    };
-    const [plain] = await log("--no-merges");
-    if (plain) return plain.names[0];
-    for (const m of await log("--sparse", "--min-parents=2", "--diff-merges=separate")) { if (m.who.length > 3) return m.names[0]; merges.set(m.who[0], m.who.slice(1)); }
-  }
-  for (const [merge, parents] of merges) {
-    const r = await run("git", args(["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", ...parents]), { cwd, env: PLAIN }), [tree, ...stuck] = r.said.split("\0");
-    if (![0, 1].includes(r.code) || !/^[0-9a-f]{40}$/.test(tree)) throw new Error(`Git couldn't join ${merge} again: ${r.out.slice(0, 200)}`);
-    // Git moves a file aside, to a name such as `b~HEAD`, when the other side has a folder there.
-    const odd = [...stuck, ...(await changes(cwd, tree, merge)).map((c) => c.path)], hit = [...all].find((f) => odd.some((o) => o === f || o.startsWith(`${f}~`)));
-    if (hit !== undefined) return hit;
+  for (const from of (await git(cwd, "merge-base", "--all", sha, main)).split("\n")) {
+    const was = await git(cwd, "rev-parse", "--verify", `${from}^{tree}`), trees = new Set((await git(cwd, "log", "--ancestry-path", "--format=%T", `${from}..${main}`)).split("\n").filter(Boolean));
+    if (trees.size === 0) continue;
+    const input = [...trees].map((t) => `${was} ${t}\n`).join("");
+    for (const lot of lots) {
+      // Git writes each pair, and then the files that differ, with a zero after each.
+      const said = await must("git", args(["--literal-pathspecs", "diff-tree", "--stdin", "-r", "-z", "--no-renames", "--name-only", "--", ...lot]), { cwd, env: PLAIN, input });
+      const [hit] = said.replace(/(^|\0)(?:[0-9a-f]{40} [0-9a-f]{40}(?:\n|$))+/g, "$1").split("\0").filter(Boolean);
+      if (hit !== undefined) return hit;
+    }
   }
 }
 

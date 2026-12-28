@@ -115,7 +115,7 @@ test("a merge counts by what it holds, not by which parent comes first", () => r
   // Three parents at once.
   assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")])), undefined); assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")], { b: "5\n" })), "b");
 }));
-test("a merge that git couldn't make alone counts, also when a person kept what git had left there", () => repo(async ({ here, make, base }) => {
+test("a merge that git couldn't make alone hides nothing, also when a person kept what git had left there", () => repo(async ({ here, make, base }) => {
   const at = (sha) => git(make, "checkout", "-q", "--detach", sha), head = () => git(make, "rev-parse", "HEAD"), done = () => { git(make, "add", "-A"); git(make, "commit", "-q", "--allow-empty", "-m", "x"); return head(); };
   const tries = {
     "two versions that aren't text": (v) => writeFileSync(join(make, "b"), Buffer.from([0, 1, 0, v === "A" ? 65 : 66])),
@@ -127,6 +127,21 @@ test("a merge that git couldn't make alone counts, also when a person kept what 
     const read = merge(of[keep], of[drop], keep), side = merge(of[drop], of[keep], drop), changed = merge(side, read, drop), kept = merge(read, side, keep), tip = merge(kept, changed, keep);
     git(here, "fetch", "-q", make, tip); assert.equal(git(make, "diff", "--name-only", read, tip), ""); assert.equal(await everChanged(here, read, tip, [{ path: "b" }]), "b", `${name}, ${keep}`);
   }
+}));
+test("what counts is what main held, not how git would join it", () => repo(async ({ here, make, base }) => {
+  const at = (sha) => git(make, "checkout", "-q", "--detach", sha), put = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
+  const ever = (read, main) => { git(here, "fetch", "-q", make, main); return everChanged(here, read, main, [{ path: "b" }]); }, fork = (from, path, text) => { at(from); return put(path, text); };
+  // Git joins each of these by itself, and main still goes from one text to another and back.
+  at(base); put(".gitattributes", "b merge=union\n"); const root = put("b", "root\n"), [A, B, C] = ["A\n", "B\n", "C\n"].map((t) => fork(root, "b", t));
+  const M = (x, y) => git(make, "commit-tree", "-m", "x", "-p", x, "-p", y, git(make, "merge-tree", "--write-tree", x, y)), text = (x) => git(make, "show", `${x}:b`);
+  const AB = M(A, B), AC = M(A, C), read = M(AB, C), changed = M(read, M(AB, M(AC, B))), tip = M(changed, M(M(AB, M(B, A)), AC));
+  assert.notEqual(text(changed), text(read)); assert.equal(text(tip), text(read)); assert.equal(await ever(read, tip), "b");
+  // A file with a similar name is another file.
+  const old = fork(base, "d", "1\n"), now = fork(base, "b", "9\n"); git(make, "merge", "-q", "--no-ff", "--no-commit", old); const beside = put("b~notes", "x\n");
+  assert.equal(await ever(now, beside), undefined);
+  // Main takes in a history that shares nothing with it.
+  git(make, "checkout", "-q", "--orphan", "apart"); git(make, "rm", "-rqf", "."); const apart = put("q", "1\n"); at(now); git(make, "merge", "-q", "--allow-unrelated-histories", "-m", "x", apart);
+  assert.equal(await ever(now, git(make, "rev-parse", "HEAD")), undefined); await assert.rejects(ever(apart, now));
 }));
 test("a file with an odd name counts like any other, and thousands of files fit", () => repo(async ({ here, make, base }) => {
   const at = (sha) => git(make, "checkout", "-q", "--detach", sha), write = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
