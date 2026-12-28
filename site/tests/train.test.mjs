@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, movedSince, nameOf, nextTrain, readTrain, spoils } from "../scripts/train.mjs";
+import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, movedSince, nameOf, nextTrain, passesOf, readTrain, spoils } from "../scripts/train.mjs";
 
 const at = 1_798_000_000, git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "protocol.file.allow=always", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 /** Two repositories: `far` is GitHub's, and `here` is the job's. `pull` makes a pull request from the first commit. */
@@ -88,7 +88,7 @@ const cars = Array.from({ length: 12 }, (_, i) => ({ number: i + 1, sha: String(
 const next = (ready, ...history) => nextTrain(ready.map((n) => cars[n - 1]), history).cars.map((c) => c.number);
 test("whatever is ready goes together, up to a limit", () => {
   assert.deepEqual(next([]), []);
-  assert.deepEqual(next([1, 2, 3], was("passed", 1, 2)), [1, 2, 3]);
+  assert.deepEqual(next([1, 2, 3], was("failed", 4)), [1, 2, 3]);
   assert.equal(next(cars.map((c) => c.number)).length, MOST);
 });
 test("after a failure the others go first, then the suspects by halves until one fails alone twice", () => {
@@ -116,6 +116,20 @@ test("new ones that fail never keep the suspects waiting", () => {
   assert.deepEqual(next([1, 2, 3, 4, 5, 6], was("failed", 3, 4), was("failed", 1, 2)), [1]);
   assert.deepEqual(next([1, 2, 5, 6], was("failed", 1), was("failed", 1, 2)), [5, 6]);
 });
+test("a train that passed goes again just as it was", () => {
+  assert.deepEqual(next([1, 2, 3, 4], was("passed", 2, 3)), [2, 3]);
+  assert.equal(passesOf([cars[1]], [was("passed", 2, 3), was("failed", 2), was("passed", 2)]), 2);
+  assert.equal(passesOf([cars[1], cars[2]], [was("passed", 2, 3), was("passed", 2)]), 1);
+});
+test("one that keeps conflicting never holds the others up", () => repo(async ({ here, pull, onMain }) => {
+  const ready = [pull(1, { a: "2\n" }), pull(2, { b: "2\n" }), pull(3, { c: "2\n" })], base = onMain({ a: "9\n" });
+  const history = [{ cars: ready.slice(0, 2).map(keyOf), result: "failed", at: 0 }], make = (list) => makeTrain(here, { base, ready: list, history, at });
+  assert.deepEqual((await make(ready.slice(0, 2))).train.cars.map((c) => c.number), [2]);
+  const alone = await make(ready.slice(0, 1));
+  assert.deepEqual([alone.train, [...alone.out.keys()]], [null, [1]]);
+  pull(3, { c: "3\n" });
+  assert.match((await make([ready[2]])).out.get(3), /just changed/);
+}));
 test("what earlier trains did is read from their checks", () => {
   const run = (...answers) => PARTS.map((part, i) => { const [conclusion, step] = answers[i] ?? answers[0]; return { name: `${part} of ${nameOf(cars.slice(0, 2))}`, conclusion, steps: [{ name: "Set up", conclusion: "SUCCESS" }, { name: STEP, conclusion: step }] }; });
   const ok = ["SUCCESS", "SUCCESS"], no = ["FAILURE", "FAILURE"], result = (r) => historyOf([{ checks: r, at: 0 }])[0]?.result;

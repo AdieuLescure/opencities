@@ -117,7 +117,26 @@ export function nextTrain(ready, history, now = Date.now()) {
   // They take turns, so neither waits for the other forever. The last train was a second try when one in it had gone wrong before that.
   const again = history[0]?.cars.some((k) => { const before = history.slice(1).find((t) => t.cars.includes(k)); return before && before.result !== "passed"; });
   const turn = suspects.length && (!fresh.length || (!again && suspects.some((p) => !history[0]?.cars.includes(keyOf(p)))));
-  if (!turn) return { cars: fresh.slice(0, MOST), out };
+  // A train that passed but couldn't land yet goes again just as it was, so newcomers never send it back to the start.
+  const passed = fresh.map((p) => last.get(keyOf(p))).find(Boolean);
+  if (!turn) return { cars: fresh.filter((p) => !passed || last.get(keyOf(p)) === passed).slice(0, MOST), out };
   const group = suspects.filter((p) => last.get(keyOf(p)) === last.get(keyOf(suspects[0])));
   return { cars: group.slice(0, Math.ceil(group.length / 2)), out };
+}
+/** How many trains these passed in together without landing. */
+export const passesOf = (cars, history) => history.filter((t) => t.result === "passed" && cars.every((c) => t.cars.includes(keyOf(c)))).length;
+
+/** The next train on this main, or null. When none of a group fits, the others get their turn, so one that keeps conflicting never holds them up. */
+export async function makeTrain(cwd, { base, ready, history, at }) {
+  const out = new Map();
+  for (let left = ready; left.length;) {
+    const next = nextTrain(left, history, at * 1000);
+    for (const [number, why] of next.out) out.set(number, why);
+    if (!next.cars.length) break;
+    const changed = await fetchCars(cwd, next.cars), made = await joinCars(cwd, { base, at, cars: next.cars.filter((c) => !changed.has(c.number)) });
+    for (const [number, why] of [...changed, ...made.out]) out.set(number, why);
+    if (made.train) return { train: made.train, files: made.files, out };
+    left = left.filter((p) => !out.has(p.number));
+  }
+  return { train: null, files: [], out };
 }
