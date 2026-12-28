@@ -132,103 +132,11 @@
     "rise": 0.32
   },
   "landmarks": [
-    {
-      "id": "w4320792",
-      "name": "Notre-Dame Basilica",
-      "names": {
-        "zh": "圣母圣殿",
-        "es": "Basílica Notre-Dame de Montreal",
-        "fr": "Basilique Notre-Dame de Montréal",
-        "ja": "モントリオール・ノートルダム聖堂",
-        "de": "Notre-Dame de Montréal",
-        "pt": "Basílica de Notre-Dame",
-        "it": "Basilica di Notre-Dame di Montréal",
-        "pl": "Bazylika Notre-Dame w Montrealu",
-        "ru": "Собор Монреальской Богоматери",
-        "he": "בזיליקת נוטרדם",
-        "fi": "Notre-Dame de Montréal",
-        "ar": "كنيسة نوتردام",
-        "id": "Basilika Notre-Dame de Montréal",
-        "tr": "Notre-Dame de Montréal Bazilikası"
-      }
-    },
-    {
-      "id": "w108505523",
-      "name": "Olympic Stadium",
-      "also": [
-        "w20213158"
-      ],
-      "names": {
-        "zh": "蒙特娄奥林匹克体育场",
-        "es": "Estadio Olímpico de Montreal",
-        "fr": "Stade olympique de Montréal",
-        "ja": "オリンピック・スタジアム",
-        "de": "Olympiastadion Montreal",
-        "pt": "Estádio Olímpico de Montreal",
-        "it": "Stadio Olimpico di Montréal",
-        "ko": "몬트리올 올림픽 스타디움",
-        "pl": "Stadion Olimpijski w Montrealu",
-        "ru": "Олимпийский стадион",
-        "he": "האצטדיון האולימפי",
-        "fi": "Montrealin olympiastadion",
-        "ar": "ملعب مونتريال الأولمبي",
-        "id": "Stadion Olimpiade Montreal",
-        "tr": "Montreal Olimpiyat Stadyumu",
-        "vi": "Sân vận động Olympic",
-        "th": "สนามกีฬาโอลิมปิก"
-      }
-    },
-    {
-      "id": "r6275154",
-      "name": "Saint Joseph's Oratory",
-      "names": {
-        "zh": "圣若瑟圣堂",
-        "es": "Oratorio de San José",
-        "fr": "Oratoire Saint-Joseph du Mont-Royal",
-        "ja": "サン・ジョゼフ礼拝堂",
-        "de": "St.-Josephs-Oratorium",
-        "pt": "Oratório de São José",
-        "pl": "Oratorium św. Józefa",
-        "ru": "Ораторий Святого Иосифа",
-        "id": "Oratorium Santo Yosef, Montreal",
-        "tr": "Saint-Joseph du Mont-Royal Müzesi"
-      }
-    },
-    {
-      "id": "w26288030",
-      "name": "Biosphere",
-      "names": {
-        "zh": "蒙特利尔生物圈",
-        "es": "Biosphère de Montreal",
-        "fr": "Biosphère",
-        "de": "Biosphère",
-        "pt": "Biosfera de Montreal",
-        "ru": "Биосфера",
-        "he": "הביוספירה של מונטריאול",
-        "ar": "بايوسفير",
-        "tr": "Biosphère"
-      }
-    },
-    {
-      "id": "w440195613",
-      "name": "Habitat 67",
-      "names": {
-        "zh": "栖息地67",
-        "es": "Habitat 67",
-        "fr": "Habitat 67",
-        "ja": "アビタ67団地",
-        "de": "Habitat 67",
-        "pt": "Habitat 67",
-        "it": "Habitat 67",
-        "pl": "Habitat 67",
-        "ru": "Хабитат 67",
-        "he": "הביטאט 67'",
-        "ar": "الموطن 67",
-        "id": "Habitat 67",
-        "tr": "Habitat 67",
-        "vi": "Habitat 67"
-      }
-    }
+    {"id":"w4320792","name":"Notre-Dame Basilica","names":{"zh":"圣母圣殿","es":"Basílica Notre-Dame de Montreal","fr":"Basilique Notre-Dame de Montréal","ja":"モントリオール・ノートルダム聖堂","de":"Notre-Dame de Montréal","pt":"Basílica de Notre-Dame","it":"Basilica di Notre-Dame di Montréal","pl":"Bazylika Notre-Dame w Montrealu","ru":"Собор Монреальской Богоматери","he":"בזיליקת נוטרדם","fi":"Notre-Dame de Montréal","ar":"كنيسة نوتردام","id":"Basilika Notre-Dame de Montréal","tr":"Notre-Dame de Montréal Bazilikası"}},
+    {"id":"w108505523","name":"Olympic Stadium","also":["w20213158"],"names":{"zh":"蒙特娄奥林匹克体育场","es":"Estadio Olímpico de Montreal","fr":"Stade olympique de Montréal","ja":"オリンピック・スタジアム","de":"Olympiastadion Montreal","pt":"Estádio Olímpico de Montreal","it":"Stadio Olimpico di Montréal","ko":"몬트리올 올림픽 스타디움","pl":"Stadion Olimpijski w Montrealu","ru":"Олимпийский стадион","he":"האצטדיון האולימפי","fi":"Montrealin olympiastadion","ar":"ملعب مونتريال الأولمبي","id":"Stadion Olimpiade Montreal","tr":"Montreal Olimpiyat Stadyumu","vi":"Sân vận động Olympic","th":"สนามกีฬาโอลิมปิก"}},
+    {"id":"r6275154","name":"Saint Joseph's Oratory","names":{"zh":"圣若瑟圣堂","es":"Oratorio de San José","fr":"Oratoire Saint-Joseph du Mont-Royal","ja":"サン・ジョゼフ礼拝堂","de":"St.-Josephs-Oratorium","pt":"Oratório de São José","pl":"Oratorium św. Józefa","ru":"Ораторий Святого Иосифа","id":"Oratorium Santo Yosef, Montreal","tr":"Saint-Joseph du Mont-Royal Müzesi"}},
+    {"id":"w26288030","name":"Biosphere","names":{"zh":"蒙特利尔生物圈","es":"Biosphère de Montreal","fr":"Biosphère","de":"Biosphère","pt":"Biosfera de Montreal","ru":"Биосфера","he":"הביוספירה של מונטריאול","ar":"بايوسفير","tr":"Biosphère"}},
+    {"id":"w440195613","name":"Habitat 67","names":{"zh":"栖息地67","es":"Habitat 67","fr":"Habitat 67","ja":"アビタ67団地","de":"Habitat 67","pt":"Habitat 67","it":"Habitat 67","pl":"Habitat 67","ru":"Хабитат 67","he":"הביטאט 67'","ar":"الموطن 67","id":"Habitat 67","tr":"Habitat 67","vi":"Habitat 67"}}
   ],
   "sources": [
     {
