@@ -27,7 +27,7 @@ import { type BoxFile, postboxesOf } from "./postboxes.ts";
 import { postsOf } from "./posts.ts";
 import { FLYING, heldFor, ON_FOOT, rushOf, gearOf } from "./rush.ts";
 import { roadsOf } from "./roads.ts";
-import { type ShopFile, shopsOf } from "./shops.ts";
+import { type ShopFile, shopsOf, shopStreets } from "./shops.ts";
 import type { Look } from "../shaders.ts";
 import { thingsOf } from "./things.ts";
 import { streetNear } from "./street-near.ts";
@@ -306,7 +306,8 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       if (style.post) posts.named(plates.posts);
     }
     if (!f) return;
-    shops = shopsOf(city.scene, walls, net, f, spot, surface, city.closeUp.small, plates?.around);
+    // Walking streets that a place draws are no streets for cars, and shops face them all the same.
+    shops = shopsOf(city.scene, walls, f.paths ? shopStreets(streetsNow, f.paths) : net, f, spot, surface, city.closeUp.small, plates?.around);
     if (f.paths) {
       streets.paths(f.paths);
       const net = roadsOf([...f.paths.walk, ...f.paths.cycles, ...f.paths.blue]);

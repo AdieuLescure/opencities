@@ -4,6 +4,10 @@ import * as THREE from "three";
 import { streetPaths } from "../src/builder/copenhagen-streets.mjs";
 import { betweenWalls, isPaved, leavesStreets, outsideOf, pavedPaths, pavingOf, withHoles } from "../src/builder/paved.mjs";
 import { pavedWalks, pavesWalks } from "../src/builder/records.mjs";
+import { solidsOf } from "../src/engine/pick.ts";
+import { worldOf } from "../src/engine/explore/collide.ts";
+import { roadsOf } from "../src/engine/explore/roads.ts";
+import { hang, shopStreets } from "../src/engine/explore/shops.ts";
 
 const CHICAGO = [41.8789, -87.6359];
 const way = (id, tags, geometry = [[0, 0], [40, 0]]) => ({ type: "way", id, tags, geometry: geometry.map(([lon, lat]) => ({ lat, lon })) });
@@ -88,4 +92,19 @@ test("between houses the paving runs from wall to wall, and an open side stays a
   assert.deepEqual(betweenWalls([street], [[0, 30, 100, 30, 100, 40, 0, 40]]), [street]);
   assert.deepEqual(betweenWalls([street], [[0, 9.4, 30, 9.4, 30, 40, 0, 40]]), [street]);
   assert.deepEqual(betweenWalls([street], []), [street]);
+});
+
+test("a shop keeps its sign on a walking street or a paved square, though cars drive past another wall", () => {
+  // A block of 20 m, in half meters. Cars drive along its east wall, and people walk along its south wall. The shop is just inside the south wall.
+  const ground = () => 0, world = worldOf(solidsOf({ buildings: [["w1", 20, 0, 0, 40, 0, 40, 40, 0, 40]] }, ground, true), ground, []);
+  const cars = [[6, 52, -200, 52, 200]], shop = { id: "n1", kind: "cafe", name: "Cafe", at: [0, 0] }, none = { walk: [], plazas: [], cycles: [], blue: [] };
+  const faces = (roads) => { const s = hang(world, roads, shop, [4, -1], new Map()); return [Math.round(s.nx) + 0, Math.round(s.nz) + 0]; };
+  // With the streets for cars alone, it would turn to them.
+  assert.deepEqual(faces(roadsOf(cars)), [1, 0]);
+  // A walking street 8 m wide from wall to wall, and then a square whose edge runs half a meter from the wall.
+  const street = shopStreets(cars, { ...none, walk: [[8, -40, -8, 80, -8]] });
+  assert.deepEqual(faces(street), [0, 1]);
+  assert.deepEqual(faces(shopStreets(cars, { ...none, plazas: [[-40, -60, 80, -60, 80, -1, -40, -1]] })), [0, 1]);
+  // The street has no width for them, so an awning 1.1 m deep still fits over it.
+  assert.ok(street.edge(4, 1.1) > 0.35);
 });
