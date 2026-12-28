@@ -100,51 +100,19 @@
   "counts": {
     "mapped": 12898,
     "drawn": 12898,
-    "recorded": 10883,
+    "recorded": 11182,
     "floors": 1268,
-    "guessed": 747,
-    "sections": 599,
+    "guessed": 448,
+    "sections": 600,
     "bridges": 24,
-    "trees": 75600,
+    "trees": 75599,
     "mappedTrees": 24175,
-    "joined": 50685,
-    "blocks": 24811
+    "joined": 49041,
+    "blocks": 25614
   },
   "relief": 258,
   "built": "2026-12-28",
   "added": "2026-12-28",
-  "sources": [
-    {
-      "name": "OpenStreetMap contributors",
-      "license": "ODbL-1.0",
-      "url": "https://www.openstreetmap.org/copyright",
-      "used": "Buildings, streets, water, parks"
-    },
-    {
-      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
-      "license": "Various open licenses",
-      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
-      "used": "Ground heights"
-    },
-    {
-      "name": "Google Research, Open Buildings 2.5D Temporal",
-      "license": "CC BY 4.0, also offered under ODbL-1.0",
-      "url": "https://sites.research.google/gr/open-buildings/temporal/",
-      "used": "Estimated heights of buildings that OpenStreetMap has no height or floors for"
-    },
-    {
-      "name": "luisns",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia.mjs",
-      "used": "Shape of Submarino O'Brien"
-    },
-    {
-      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
-      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
-      "url": "https://docs.overturemaps.org/attribution/",
-      "used": "Houses that OpenStreetMap doesn't have"
-    }
-  ],
   "view": {
     "at": [
       -39.8141,
@@ -202,6 +170,32 @@
         "es": "Museo Histórico y Antropológico de Valdivia Mauricio Van de Maele",
         "pt": "Museu Histórico e Antropológico Maurice van de Maele"
       }
+    }
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings, with heights from Google Open Buildings 2.5D Temporal (2023)",
+      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have, and heights that nobody recorded"
+    },
+    {
+      "name": "luisns",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia.mjs",
+      "used": "Shape of Submarino O'Brien"
     }
   ]
 }
