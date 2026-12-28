@@ -106,10 +106,10 @@ export function paintFlat(renderer: THREE.WebGLRenderer, paint: Paint, [west, no
 }
 
 /** The hills, wearing the map's own colors until the photos arrive. `paint` holds the flat layers in the order they are painted. */
-export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string) {
+export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }) {
   const { half, across } = hills, grid = terrainGrid(hills, heightsOf(hills), hills.fine && finerFor(hills));
-  const map = { value: null as THREE.Texture | null };
-  const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1 }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, uPaint: map, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(rock && { uRock: { value: new THREE.Color(rock) } }) }, side: THREE.DoubleSide });
+  const map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
+  const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(cliffs && { CLIFFS: 1 }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, uPaint: map, uPaintClose: middle, uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(rock && { uRock: { value: new THREE.Color(rock) } }) }, side: THREE.DoubleSide });
   if (hills.tunnels) portals(material, hills.tunnels);
   const below = hills.pits?.length ? pitsOf(hills, hills.pits, material) : null;
   const patches = stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, grid, groundOf(hills), material) : null;
@@ -119,7 +119,7 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
     mesh.frustumCulled = false;
   }
   if (below) mesh.add(below);
-  let target: THREE.WebGLRenderTarget | null = null;
+  let target: THREE.WebGLRenderTarget | null = null, sharper: THREE.WebGLRenderTarget | null = null;
   let closed = false;
   return {
     mesh,
@@ -134,6 +134,10 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
       target?.dispose();
       target = paintFlat(renderer, paint, [-half, -half, half, half], size);
       map.value = target.texture;
+      if (!close) return;
+      sharper?.dispose();
+      sharper = paintFlat(renderer, close.paint, [-close.half, -close.half, close.half, close.half], size / 2);
+      middle.value = sharper.texture;
     },
     dispose() {
       if (closed) return;
@@ -142,8 +146,9 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
       below?.geometry.dispose();
       below?.material.dispose();
       target?.dispose();
-      target = null;
-      map.value = null;
+      sharper?.dispose();
+      target = sharper = null;
+      map.value = middle.value = null;
     },
   };
 }
@@ -186,7 +191,7 @@ export function buildBeyond(beyond: Beyond, hills: Hills, ground: Ground, wild: 
 }
 
 /** By deck index. Only the striped road also carries cars. */
-export type DeckPaths = Partial<Record<number, "walk" | "cycle" | "orange" | "shared" | "circle" | "lanes">>;
+export type DeckPaths = Partial<Record<number, "walk" | "cycle" | "orange" | "shared" | "circle" | "model" | "lanes">>;
 type Raised = { paths?: DeckPaths; ground?: (x: number, z: number) => number; /** Which decks are earth ramps. */ banks?: number[]; /** Supports, each as [east, north, height of the road, direction, width of the road]. */ posts?: number[][]; /** Paved ground that a landmark's own model draws. A road beside it has no wall there. */ floors?: Deck[] };
 
 /** Bridges and raised roads: a road on top, a side you can see, and a soffit. Ramps reach the ground, and edges have a low wall except where another road or a paved floor joins. */
@@ -216,8 +221,8 @@ export function decksOf(decks: Deck[], road: string, colors?: string[], { ground
   for (const index of which) {
     const line = lines[index];
     const width = decks[index][0], kind = paths?.[index], half = width / 2 + (kind ? 0 : 0.8);
-    // The five round platforms supply their own visible deck and railings.
-    if (kind === "circle") continue;
+    // The five round platforms of the Circle Bridge supply their own visible deck and railings, and so do the models of small bridges.
+    if (kind === "circle" || kind === "model") continue;
     // The Golden Gate Bridge is orange. Everything else here is concrete or steel.
     const side = colors ? (colors[index] ? new THREE.Color(colors[index]).toArray() : concrete) : line.some((p) => p.x < -4400 && p.z < -1300 && p.z > -2700) ? new THREE.Color("#b5452f").toArray() : concrete;
     const cable = width < 2;

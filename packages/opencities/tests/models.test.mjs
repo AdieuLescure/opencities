@@ -21,6 +21,14 @@ const model = { id: "old-hall", name: "Old Hall", building: "w1", by: "someone",
 const map = () => ({ buildings: [block(1, 0, 0, 20), block(2, 30, 0, 10), block(3, 60, 0, 20)], parts: [], ground: [] });
 const build = (models) => buildScene({ center, reach: 1000, kind: "city", map: map(), models });
 
+test("a model fitted to a slope keeps downhill ledges above local ground", () => {
+  const slope = ([x]) => x / 2;
+  const ledge = { ...model, corners: [-100, -40, 0, 0, -80, 0] };
+  const heights = (m) => cornersOf(placeModel(m, center, slope)).map((c) => c[1]);
+  assert.deepEqual(heights({ ...ledge, terrainFit: true }), [60, -20]);
+  assert.deepEqual(heights(ledge), [-3, -20]);
+});
+
 test("contributed models are checked", () => {
   const about = { center, reach: 1000, outlines: new Map([["w1", []], ["n7", []]]) }, check = (change) => checkModel({ ...model, ...change }, "old-hall.json", about).join("; ");
   assert.equal(check({}), "");
@@ -250,6 +258,35 @@ test("a footbridge that a city's file lists has the line, the width and the heig
   const { h, lines } = levels([gulch], { to: (q) => p.to(q).map((v) => v / 2), ground: () => 10, told: heightsAlong(pathsAlong(town), p) }), up = lines[0].path.map((v) => h[v]);
   assert.ok(Math.abs(up[up.length >> 1] - 18.5) < 0.6 && Math.abs(up[0] - 17.6) < 0.1, `${up}`);
   assert.deepEqual(pathsAlong([0, 0]), []);
+});
+
+test("a footbridge whose deck was measured by hand gets its line, width and heights from the city's file", async () => {
+  const { measuredPaths, roadSurveyIn } = await import("../src/builder/records.mjs"), bristol = [51.4527, -2.6005], p = project(bristol), way = { type: "way", id: 126353353, nodes: [1, 2], tags: { highway: "pedestrian", bridge: "yes", loose: true }, geometry: [{ lat: 51.445805, lon: -2.585544 }, { lat: 51.445531, lon: -2.585184 }] };
+  const street = { ...way, id: 1, tags: { ...way.tags } };
+  measuredPaths(bristol, [way, street]);
+  assert.ok(way.geometry.length > 2 && way.tags.across === 3 && !way.nodes);
+  assert.equal(street.geometry.length, 2);
+  const { V, h, lines } = levels([way], { to: (q) => p.to(q).map((v) => v / 2), ground: () => 13, surveyed: roadSurveyIn(bristol, p, -5) }), top = Math.max(...lines[0].path.map((v) => h[v]));
+  assert.ok(V.length > 2 && Math.abs(top - 16.3) < 0.3, `${top}`);
+  assert.equal(roadSurveyIn(bristol, p, -5)(1, 0, 0), undefined);
+});
+
+test("a path over a small arched bridge follows the curve of its model, and not a flat plank under the arch", () => {
+  const arch = (x) => 0.1 + 3 * (1 - (x / 15) ** 2), along = Array.from({ length: 11 }, (_, i) => [...at(i * 3 - 15, 0), arch(i * 3 - 15)]), models = [{ road: { width: 4, ends: [at(-15, 0), at(15, 0)], along } }], told = heightsAlong(models, p);
+  const way = (points, tags = {}) => ({ type: "way", tags: { highway: "footway", ...tags }, nodes: points.map(String), geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
+  const ways = [way([[-200, 0], [-13, 0]]), way([[-13, 0], [13, 0]], { bridge: "yes", layer: "1" }), way([[13, 0], [200, 0]])], to = (q) => p.to(q).map((v) => v / 2);
+  const { V, h, lines } = levels(ways, { to, told }), over = lines.find((l) => l.bridge).path;
+  assert.ok(over.length > 7);
+  for (const v of over) assert.ok(Math.abs(h[v] - arch(V[v].x)) < 0.2, `${V[v].x}: ${h[v]}`);
+  // The model draws the path, so the map's own is only there to walk on.
+  const made = layOut(levels(ways, { to, told }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true });
+  assert.deepEqual(Object.entries(made.deckPaths).map(([i, kind]) => [made.decks[i].length > 10, kind]), [[true, "model"]]);
+  assert.equal(layOut(levels(ways, { to }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).deckPaths, undefined);
+  // When the map calls only the part over the water a bridge, the path still starts on the ground, where people can step onto it.
+  for (const middle of [[[-8, 0], [8, 0]], [[8, 0], [-8, 0]]]) {
+    const [[, ...deck]] = layOut(levels(overModels([way(middle, { bridge: "yes", layer: "1", loose: true })], models, p), { to, told }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).decks;
+    for (const i of [0, deck.length - 3]) assert.ok(Math.abs(Math.abs(deck[i]) - 30) <= 1 && deck[i + 2] / 2 < 0.4, `${deck}`);
+  }
 });
 
 test("trees that fill a park evenly stay off a model's low terrace", () => {
