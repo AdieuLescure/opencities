@@ -8,7 +8,7 @@
   "https://www.mittvisby.se/byggnader/gotlands-museum/",
   "https://commons.wikimedia.org/wiki/File:Strandgatan_12_Visby_Gotlands_Fornsal.jpg"
  ],
- "notes": "Models the 1776 Kronobränneri building (Brännerihuset in the north, two storeys, and Pumphuset in the south, three storeys) on Strandgatan, which is the part of Gotlands museum that the OSM way covers. No page gives a height, so all heights are estimated from the storey counts in the Gotland inventory and from one photo. The 10 m length of the southern body follows the step in the OSM outline. The ridge direction of the southern roof, the colours and the dormers (left out) are estimated from photos. The rest of the museum complex, the medieval warehouse to the south and the courtyard buildings, is other OSM ways and is not covered.",
+ "notes": "Models the 1776 Kronobränneri building on Strandgatan (Brännerihuset to the north, two storeys; Pumphuset to the south, three storeys), the part of Gotlands museum this OpenStreetMap way covers. No page gives a height, so heights are estimated from the storey counts in the Gotland inventory and from one photo. The southern body's 10 m length follows the step in the outline. The southern roof's ridge direction and the colours are estimated from photos; dormers are left out. The rest of the museum is other ways and is not covered.",
  "sections": [
   {
    "outline": [
