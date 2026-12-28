@@ -115,6 +115,19 @@ test("a merge counts by what it holds, not by which parent comes first", () => r
   // Three parents at once.
   assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")])), undefined); assert.equal(await ever(read, merge(read, [side(read, "i"), side(read, "j")], { b: "5\n" })), "b");
 }));
+test("a merge that git couldn't make alone counts, also when a person kept what git had left there", () => repo(async ({ here, make, base }) => {
+  const at = (sha) => git(make, "checkout", "-q", "--detach", sha), head = () => git(make, "rev-parse", "HEAD"), done = () => { git(make, "add", "-A"); git(make, "commit", "-q", "--allow-empty", "-m", "x"); return head(); };
+  const tries = {
+    "two versions that aren't text": (v) => writeFileSync(join(make, "b"), Buffer.from([0, 1, 0, v === "A" ? 65 : 66])),
+    "changed on one side and gone on the other": (v) => (v === "A" ? writeFileSync(join(make, "b"), "A\n") : rmSync(join(make, "b"), { force: true })),
+  };
+  for (const [name, put] of Object.entries(tries)) for (const [keep, drop] of [["A", "B"], ["B", "A"]]) {
+    const merge = (one, two, v) => { at(one); git(make, "merge", "-q", "--no-ff", "-s", "ours", "-m", "x", two); put(v); git(make, "add", "-A"); git(make, "commit", "-q", "--amend", "--allow-empty", "-m", "x"); return head(); };
+    at(base); put("A"); const a = done(); at(base); put("B"); const b = done(), of = { A: a, B: b };
+    const read = merge(of[keep], of[drop], keep), side = merge(of[drop], of[keep], drop), changed = merge(side, read, drop), kept = merge(read, side, keep), tip = merge(kept, changed, keep);
+    git(here, "fetch", "-q", make, tip); assert.equal(git(make, "diff", "--name-only", read, tip), ""); assert.equal(await everChanged(here, read, tip, [{ path: "b" }]), "b", `${name}, ${keep}`);
+  }
+}));
 test("a file with an odd name counts like any other, and thousands of files fit", () => repo(async ({ here, make, base }) => {
   const at = (sha) => git(make, "checkout", "-q", "--detach", sha), write = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
   for (const path of ["line\nbreak", "\n", "\x02", "a\x01b", " :100644", "\n:1", "東京"]) {
@@ -131,6 +144,7 @@ test("a file with an odd name counts like any other, and thousands of files fit"
     const many = Array.from({ length: 20000 }, (_, i) => ({ path: `places/zz/a-long-name-for-a-place/buildings/w${i}-${"x".repeat(60)}.json` }));
     if (path === "東京") { assert.equal(await everChanged(here, read, gone, many), undefined); assert.equal(await everChanged(here, read, gone, [...many, { path }]), path); }
   }
+  const long = Array.from({ length: 500 }, (_, i) => ({ path: `${`${"x".repeat(200)}/`.repeat(18)}${i}` })); assert.equal(await everChanged(here, base, base, long), undefined);
   await assert.rejects(everChanged(here, base, base, [{ path: "\ufffd" }]));
 }));
 test("what a person acknowledged is the head and the main they were shown, and main changing their files asks again", () => repo(async ({ here, base, pull, onMain }) => {
