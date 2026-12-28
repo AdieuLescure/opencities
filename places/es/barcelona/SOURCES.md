@@ -6,7 +6,9 @@ Original models by enmarc4, MIT. Run [poble-sec.mjs](../../../site/scripts/art/p
 
 ## El Molino
 
-The [building outline and eight levels](https://www.openstreetmap.org/way/1276469501) give an estimated overall height of 27.5 m. The [Catalan architectural inventory](https://invarquit.cultura.gencat.cat/card/42518) describes the 6 m setback and the addition of the mill in 1929. The [city heritage catalogue](https://ajuntament.barcelona.cat/informaciourbanistica/cerca/ca/fitxa/1852/--/--/cp/) lists the theatre at level B. The architects’ association documents the [old front](https://www.arquitecturacatalana.cat/ca/obres/el-molino) and the [2006–2010 renovation](https://www.arquitecturacatalana.cat/ca/obres/reforma-del-molino). The model uses two plain volumes and four bars. The 11.9 m lower roof, colors and sail dimensions are estimates.
+The [building outline and eight levels](https://www.openstreetmap.org/way/1276469501) give an estimated overall height of 27.5 m. The [city heritage catalogue](https://ajuntament.barcelona.cat/informaciourbanistica/cerca/ca/fitxa/1852/--/--/cp/) lists the theatre at level B. The [architects’ association](https://www.arquitecturacatalana.cat/ca/obres/el-molino) credits Manuel Joaquim Raspall with the 1910 theatre and Josep Alemany i Juvé with the mill added in 1929. The [2006–2010 renovation](https://www.arquitecturacatalana.cat/ca/obres/reforma-del-molino) is represented by a plain upper block.
+
+The [Catalan architectural inventory](https://invarquit.cultura.gencat.cat/card/42518) gives the 6 m setback and describes three doors between four dark columns. Simple rectangles mark the entrances on the lower block. Four bars on a hub represent the sails. The 11.9 m lower roof, colors and proportions are estimates. [Enric’s view from the square](https://commons.wikimedia.org/wiki/File:755_El_Molino,_c._Vila_i_Vil%C3%A0_99_-_pl._Bella_Dorita_(Barcelona).jpg) (CC BY-SA 4.0) helped check the orientation of the sails. No photograph is included.
 
 ## Plaça de la Bella Dorita
 

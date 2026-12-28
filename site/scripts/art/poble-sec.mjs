@@ -45,22 +45,58 @@ async function molino() {
     [7.52, y, -18.3],
     [-6.12, y, -19.35],
   ];
-  s.skin("paint #ebddc6", [ring(0, 0), ring(11.9, 0)]);
-  s.skin("paint #93a2ab", [ring(11.9, 6), ring(27.5, 6)]);
+  const plaster = "paint #f0dfc5",
+    stone = "stone #cbb79c",
+    bronze = "metal #a07748",
+    glass = "glass #435562";
+  s.skin(plaster, [ring(0, 0), ring(11.9, 0)]);
+  s.skin("metal #728590", [ring(11.9, 6), ring(27.5, 6)]);
 
-  // The four sails date from 1929. Leave the renovated facade plain.
-  s.box(dark, 0, 0.23, 0.95, 0.8, 11.43, 12.85);
-  for (let i = 0; i < 4; i++) {
-    const a = PI / 7 + (i * PI) / 2;
-    s.bar("paint #b52e35", [0, 12.4, 0.64], [5.1 * cos(a), 12.4 + 5.1 * sin(a), 0.64], 0.25, 0.78);
+  // The inventory describes three entrances between four dark columns.
+  // Suggest them with plain bays and piers, without signs or ornament.
+  s.box(stone, 0, 0, 15, 0.18, 0, 1.05);
+  s.box(dark, 0, 0.12, 7.72, 0.18, 0, 6.2);
+  for (const x of [-2.4, 0, 2.4]) {
+    s.box(glass, x, 0.23, 2.1, 0.12, 0.15, 6.05);
+    s.box(bronze, x, 0.33, 2.08, 0.12, 2.9, 3.14);
+    s.box(bronze, x, 0.33, 0.1, 0.12, 0.15, 6.05);
   }
+  for (const x of [-3.6, -1.2, 1.2, 3.6]) {
+    s.box(stone, x, 0.43, 0.66, 0.74, 0, 0.86);
+    s.box(dark, x, 0.43, 0.46, 0.56, 0.86, 5.86);
+    s.box(stone, x, 0.43, 0.66, 0.74, 5.86, 6.2);
+  }
+  s.box(plaster, 0, 0.4, 8, 0.85, 6.2, 7.55);
+  s.box(stone, 0, 0.45, 8.46, 1.16, 7.55, 7.84);
+
+  // A low tapered support and four plain bars stand for the 1929 mill.
+  const tower = (y, w) => [
+    [-w, y, 0.58],
+    [w, y, 0.58],
+    [w, y, -1.5],
+    [-w, y, -1.5],
+  ];
+  s.skin("stone #dbc4a4", [tower(7.84, 3.12), tower(14.55, 1.36)]);
+  s.box(glass, 0, 0.61, 1.62, 0.12, 7.85, 9.92);
+  s.box(stone, 0, 0.7, 0.12, 0.08, 7.85, 9.92);
+  const hub = [0, 13.45, 1.1];
+  for (let i = 0; i < 4; i++) {
+    const a = PI / 15 + (i * PI) / 2;
+    s.bar("paint #a62728", hub, [5.36 * cos(a), hub[1] + 5.36 * sin(a), hub[2]], 0.29, 0.68);
+  }
+  const disc = (z) =>
+    Array.from({ length: 12 }, (_, i) => {
+      const a = (i * PI) / 6;
+      return [0.64 * cos(a), hub[1] + 0.64 * sin(a), z];
+    });
+  s.skin(dark, [disc(0.52), disc(1.43)]);
   await save(
     s.turn(158.35),
     "el-molino",
     "w1276469501",
     "El Molino",
     [-474.1, -2769.35],
-    "OpenStreetMap footprint and eight levels. Setback from the Catalan architectural inventory. Heights, colors and sail dimensions estimated.",
+    "OpenStreetMap footprint and eight levels. The Catalan architectural inventory describes the setback, three doors and four columns. Heights, colors and proportions are estimates.",
   );
 }
 await molino();
@@ -156,11 +192,7 @@ async function stairs() {
     length = hypot(dx, dy);
   const rise = ground(end) - ground(origin),
     count = Math.round(rise / 0.16);
-  const p = (n, side, up) => [
-    (n * dx) / count - (side * dy) / length,
-    up,
-    -(n * dy) / count - (side * dx) / length,
-  ];
+  const p = (n, side, up) => [(n * dx) / count - (side * dy) / length, up, -(n * dy) / count - (side * dx) / length];
   for (let i = 0; i < count; i++) {
     const h = (rise * (i + 1)) / count + 0.08;
     s.quad(stone, p(i, -1.7, h), p(i + 1, -1.7, h), p(i + 1, 1.7, h), p(i, 1.7, h));
