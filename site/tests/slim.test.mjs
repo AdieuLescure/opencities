@@ -46,7 +46,7 @@ test("the slim copy holds everything else, says what is missing, and never downl
   assert.equal(slimOf(root), null);
 }));
 
-test("missing files come back as they were, and an error is never hidden", () => around(async ({ root, thin, copy, first, url, checkout }) => {
+test("missing files come back as they were, and an error is never hidden", () => around(async ({ thin, copy, first, url, checkout }) => {
   checkout(slim(thin, first, null));
   assert.equal(await bring(copy, first, ["places/aa/one/scene.json", "places/aa/one/far-small.webp", "places/aa/one/place.json"], url), 2);
   assert.equal(readFileSync(join(copy, "places/aa/one/scene.json"), "utf8"), "[1]");
@@ -55,7 +55,9 @@ test("missing files come back as they were, and an error is never hidden", () =>
   await assert.rejects(bring(copy, first, ["places/aa/two/other.json"], url));
   await assert.rejects(bring(copy, "0".repeat(40), ["places/aa/two/scene.json"], url));
   await assert.rejects(bring(copy, first, ["places/aa/two/scene.json"], "file:///nowhere"));
-  assert.ok(root);
+  // Many files come with the whole version, and only those that were asked for are put in place.
+  assert.equal(await bring(copy, first, ["places/aa/two/scene.json"], url, 1), 1);
+  assert.equal(readFileSync(join(copy, "places/aa/two/scene.json"), "utf8"), "[2]");
 }));
 
 test("a place has the same fingerprint with and without its large files", () => around(async ({ root, thin, copy, first, checkout }) => {
