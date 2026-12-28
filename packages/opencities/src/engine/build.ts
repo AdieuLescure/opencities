@@ -1,4 +1,3 @@
-import {STYLES} from "./styles.ts";
 import * as THREE from "three";
 import { flowers } from "./season.ts";
 import { type Car, copyTraffic, fitBuses, joined, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
@@ -250,7 +249,7 @@ function lights(count: number, scale: THREE.IUniform<number>, level: THREE.IUnif
 }
 
 /** The ground, the sky, the streets and the traffic. Buildings, landmarks and raised roads come after, a square at a time. `rest` lets the page answer between the longer steps. */
-export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean; country?: string }, rest: () => Promise<void>) {
+export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean; country?: string; style?: string }, rest: () => Promise<void>) {
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
@@ -303,7 +302,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
-  const district=look===STYLES.paris?2:look===STYLES.london?3:look===STYLES.washington?1:look===STYLES["new-york"]?0:-1
+  // A place may supply its own palette without changing the architectural style.
+  const district = ["new-york", "washington", "paris", "london"].indexOf(extras.style ?? "");
   const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uDistrict:{value:district}, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
   type Defines = { PAINT?: number; MODEL?: number };
   // Streamed standalone models keep their own program across unloads and detail swaps.
