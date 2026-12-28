@@ -1,4 +1,4 @@
-// The Alberta Legislature, the Hotel Macdonald and the High Level Bridge in some detail, the Muttart Conservatory as four pyramids, and Rogers Place and the Art Gallery of Alberta as plain masses without any detail, on purpose, because their architects are living or died less than 70 years ago.
+// The Alberta Legislature, the Hotel Macdonald and the High Level Bridge in some detail, and the Muttart Conservatory, Rogers Place and the Art Gallery of Alberta as plain masses without any detail on purpose, because their architects are living or died less than 70 years ago.
 // Every size was read from the City of Edmonton's laser scan of June 2025, 20 cm to a step. Windows, columns and colors are estimated from openly licensed photos.
 //   node site/scripts/art/edmonton.mjs FOLDER
 // Then put each on the map with npm run landmark. LESSONS.md in places/ca/edmonton has the commands.
@@ -119,19 +119,12 @@ const SAND = "ashlar #c8b288", BASE = "ashlar #b9b3a6", LEDGE = "stone #d3c19c",
   writeFileSync(`${folder}/art-gallery.glb`, glb(s));
 }
 
-// --- The Muttart Conservatory: four glass pyramids around a low hall, with a small one in its middle. The middle is 53.5353, -113.478, and heights are over the street.
+// --- The Muttart Conservatory, as plain pyramids on purpose: four large ones around a low hall, with a small one in its middle. The middle is 53.5353, -113.478, and heights are over the street.
 {
-  const s = shape(), PANE = "glass #9db4bd", FRAME = "metal #c4c9ca", WALL = "concrete #aaa395", diamond = (x, n, d) => [[x - d, n], [x, n - d], [x + d, n], [x, n + d]];
-  const pyramid = (x, n, d, low, top, bars) => {
-    const foot = flat(diamond(x, n, d), low), tip = [x, top, -n];
-    foot.forEach((a, i) => {
-      const b = foot[(i + 1) % 4], on = (p, q, t) => p.map((v, k) => mix(v, q[k], t));
-      s.tri(PANE, a, b, tip); s.bar(FRAME, a, tip, 0.35);
-      for (let k = 1; k < bars; k++) { const t = k / bars; s.bar(FRAME, on(a, tip, t), on(b, tip, t), 0.14); s.bar(FRAME, on(a, b, t), t < 0.5 ? on(a, tip, t * 2) : on(tip, b, t * 2 - 1), 0.14); }
-    });
-  };
-  for (const [x, n, d, top] of [[47.3, 25.5, 18.3, 20.7], [47.1, -44.7, 18.3, 20.8], [15, -9.4, 14.2, 16.8], [79.4, -9.7, 14.2, 16.5]]) { block(s, WALL, diamond(x, n, d), -2, 3.3); pyramid(x, n, d - 0.2, 3.3, top, d > 15 ? 10 : 8); }
-  block(s, WALL, diamond(47.2, -9.6, 18.2), -2, 2.8); pyramid(47.2, -9.7, 4.2, 2.8, 6.9, 3);
+  const s = shape(), PANE = "glass #9db4bd", WALL = "concrete #aaa395", diamond = (x, n, d) => [[x - d, n], [x, n - d], [x + d, n], [x, n + d]];
+  const pyramid = (x, n, d, low, top) => flat(diamond(x, n, d), low).forEach((a, i, foot) => s.tri(PANE, a, foot[(i + 1) % 4], [x, top, -n]));
+  for (const [x, n, d, top] of [[47.3, 25.5, 18.3, 20.7], [47.1, -44.7, 18.3, 20.8], [15, -9.4, 14.2, 16.8], [79.4, -9.7, 14.2, 16.5]]) { block(s, WALL, diamond(x, n, d), -2, 3.3); pyramid(x, n, d - 0.2, 3.3, top); }
+  block(s, WALL, diamond(47.2, -9.6, 18.2), -2, 2.8); pyramid(47.2, -9.7, 4.2, 2.8, 6.9);
   writeFileSync(`${folder}/muttart.glb`, glb(s));
 }
 

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { EMPTY } from "../src/builder/scotland.mjs";
 import { filesIn, meters, onGround, overruled, toCity } from "../src/builder/cities/ca-edmonton.mjs";
 
 test("Edmonton's own grid is found from latitude and longitude", () => {
@@ -36,6 +37,9 @@ test("the scan overrules a planned tower's height, and leaves a true one alone",
 test("a road that the map calls a bridge, but lies on solid ground, keeps the ground's height", () => {
   const n = 20, ground = { n, up: new Int16Array(n * n).fill(6300) }, top = { n, up: new Int16Array(n * n).fill(6301) };
   assert.equal(onGround(ground, top, 0, 0), 630);
+  // A hole in the scan at the spot itself, with ground all around it.
+  const hole = Int16Array.from(ground.up); hole[(n / 2) * n + n / 2] = EMPTY;
+  assert.equal(onGround({ n, up: hole }, top, 0, 0), null);
   top.up.fill(6360);
   assert.equal(onGround(ground, top, 0, 0), null);
 });

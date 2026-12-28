@@ -171,7 +171,7 @@ export function onGround(ground, top, x, y) {
   if (!(c > 2 && r > 2 && c < n - 3 && r < n - 3)) return null;
   let flat = 0;
   for (let j = r - 2; j <= r + 2; j++) for (let i = c - 2; i <= c + 2; i++) { const k = j * n + i; if (top.up[k] !== EMPTY && ground.up[k] !== EMPTY && top.up[k] - ground.up[k] < 5) flat++; }
-  return flat > 15 ? ground.up[r * n + c] / 10 : null;
+  return flat > 15 && ground.up[r * n + c] !== EMPTY ? ground.up[r * n + c] / 10 : null;
 }
 
 const roll = (n) => { const x = Math.sin((n % 100003) * 12.9898) * 43758.5453; return x - Math.floor(x); };
