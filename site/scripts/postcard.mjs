@@ -81,8 +81,9 @@ async function take(browser, plan, to) {
   let camera = null;
   if (plan.kind === "place") camera = plan.camera;
   if (plan.kind === "building") {
-    if (plan.around?.length && plan.frame !== "select") {
-      // From the south-east, near enough that the building fills the middle, and with its middle in the middle: the camera never goes lower than 25 m over the ground, so on a slope a camera aimed at the ground looks over the building.
+    // The site's own framing, as when someone opens its page, shows it best. NUMBER:around tries a camera from its outline instead,
+    // which missed the Bishop Museum: the map's camera stays 25 m over the ground, so on a slope it looks past a low building.
+    if (plan.around?.length && plan.frame === "around") {
       const lat = plan.around.reduce((s, p) => s + p[0], 0) / plan.around.length, lon = plan.around.reduce((s, p) => s + p[1], 0) / plan.around.length;
       const wide = Math.max(...plan.around.map((p) => Math.hypot((p[0] - lat) * 111320, (p[1] - lon) * 111320 * Math.cos((lat * Math.PI) / 180))));
       camera = { at: [lat, lon], facing: 325, distance: Math.max(110, wide * 3, plan.top * 3), rise: 0.45 };
@@ -121,7 +122,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const [{ chromium }, still] = await Promise.all([import("playwright-core"), import("./pull-request.mjs")]);
   ({ isStill, isBlank } = still);
   const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-  // NUMBER:select frames a building as its page does, for comparison.
+  // NUMBER:around frames a building from its outline instead of as its page does, for comparison.
   for (const arg of numbers) {
     const [n, frame] = arg.split(":"), name = frame ? `${n}-${frame}` : n;
     const files = await filesOf(n), plan = { ...(await planFor(files)), frame }, started = Date.now();
