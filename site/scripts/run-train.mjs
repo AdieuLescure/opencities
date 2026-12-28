@@ -5,10 +5,10 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, forTrain, label, mergers, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
-import { alsoChanged, confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
+import { alsoChanged, confirm, git, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
 
 const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS?.toLowerCase() === "land";
 const EVERY = /^\d{1,4}$/.test(process.env.TRAIN_MINUTES ?? "") ? Number(process.env.TRAIN_MINUTES) : 60;
@@ -51,9 +51,12 @@ async function mainStops(cwd) {
 
 async function compose(cwd) {
   give({ cars: "" });
+  // Who may clear comes from the main that this train starts from, and again from the one it lands on.
   let ready = [];
-  for (const number of await smallOnes()) {
-    const p = await readOne(number);
+  const base = await newest(cwd), table = () => mergers(base, cwd);
+  for (const number of await smallOnes({ trains: true })) {
+    // Who cleared it may clear exactly what joining it changes, from git, as landing asks. GitHub lists at most 60 files, and never where a renamed one was.
+    const p = await readOne(number, async (n) => { const { sha, changed } = await joinsAs(cwd, base, n), r = await forTrain(n, table, changed, { main: base, cwd }); return r.sha === sha ? r : { ...r, why: "it has just changed" }; });
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
@@ -62,7 +65,8 @@ async function compose(cwd) {
   const before = await history();
   // A train that only reports lands nothing, so the same ones would be checked again and again.
   if (!LAND) ready = ready.filter((p) => { const seen = before.find((t) => t.cars.includes(keyOf(p)))?.result === "passed"; if (seen) say(`- #${p.number} passed in its last train, and trains only report for now`); return !seen; });
-  const { train, out } = await makeTrain(cwd, { base: await newest(cwd), ready, history: before, at: Math.floor(Date.now() / 1000) });
+  // What a person cleared is held to the files that git, not GitHub, lists for it, and those may only become ordinary files or programs, or go.
+  const { train, out } = await makeTrain(cwd, { base, ready: ready.map(({ number, sha, title, from, files, cleared }) => ({ number, sha, title, from, ...(cleared ? { cleared } : { files }) })), history: before, at: Math.floor(Date.now() / 1000) });
   for (const [number, why] of out) say(`- #${number} stays out of this train: ${why}`);
   if (!train) return say("Nothing is left, so no train leaves.");
   say(`A train of ${train.cars.length} leaves from ${train.base.slice(0, 12)} as ${train.tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}`);
@@ -72,8 +76,9 @@ async function compose(cwd) {
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before each push. One that no longer holds stops all of it, because what is left was never checked without it.
  *  When main moved, the same versions join the newest main and land if they still fit (Andy, December 28, 2026). That exact mix is checked on main afterwards, not before, and no train lands while those checks fail.
  *  But when the same file changed on main too, nobody has checked those two edits together, so the next train checks it.
+ *  `why` asks about one car, with what joining it changes on main and "Who can merge" as it is on the main that the push goes onto, and `before`, the train up to that car, so a car that a person read waits once an earlier one changed its files.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, why = still, warm = async () => {}, stops = mainStops, tell = say } = {}) {
+export async function land(cwd, train, { go = false, why = (c, changed, main, before) => still(c, changed, (n, files) => forTrain(n, () => mergers(main, cwd), files, { main: before, cwd })), warm = async () => {}, stops = mainStops, tell = say } = {}) {
   const first = await confirm(cwd, train);
   const list = train.cars.map((c) => `#${c.number}`).join(", "), later = (reason) => { tell(`Nothing landed: ${reason}. The next train tries again.`); return null; };
   // The files are read first, so that the questions right before the push take a moment.
@@ -92,7 +97,8 @@ export async function land(cwd, train, { go = false, why = still, warm = async (
     if (twice) return later(`main moved, and ${twice} changed there too`);
     const halt = await stops(cwd);
     if (halt) return later(halt);
-    const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c, joined.changed.get(c.number))]))).filter(([, r]) => r);
+    const steps = [main, ...(await git(cwd, "rev-list", "--first-parent", "--reverse", `${main}..${joined.train.tip}`)).split("\n")];
+    const reasons = (await Promise.all(train.cars.map(async (c, i) => [c.number, await why(c, joined.changed.get(c.number), main, steps[i])]))).filter(([, r]) => r);
     if (reasons.length) return later(reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", "));
     const mix = main === train.base ? "exactly as it was checked" : `on ${main.slice(0, 12)}, because main moved. The checks on main will say whether that mix works`;
     if (!go) { tell(`This train would land now as ${joined.train.tip.slice(0, 12)}: ${list}, ${mix}. Trains only report for now, so nothing was pushed.`); return null; }

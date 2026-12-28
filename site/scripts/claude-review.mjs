@@ -86,12 +86,13 @@ const SCHEMA = {
   },
 };
 /** A pending check is either still being read, which this says, or waits for a person. */
-export const READING = "Claude is reading it";
+export const READING = "Claude is reading it", UNSURE = "Claude isn't sure, so a person decides";
 /** What GitHub shows. Only a clear pass counts as one: a doubt, or a file that Claude couldn't read, goes to a person. A doubt shows as waiting, because nothing has failed. */
 export function resultOf(answer, unread) {
   if (answer.verdict === "stop") return { state: "failure", says: "Claude found something to change" };
-  if (answer.verdict !== "pass") return { state: "pending", says: "Claude isn't sure, so a person decides" };
+  // Before a doubt: a person may overrule a doubt, but only about what Claude read.
   if (unread.length) return { state: "error", says: `Claude couldn't read ${unread.length} large files, so a person decides` };
+  if (answer.verdict !== "pass") return { state: "pending", says: UNSURE };
   return { state: "success", says: "Claude found nothing to stop it" };
 }
 
