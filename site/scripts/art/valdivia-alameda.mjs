@@ -1,11 +1,12 @@
 // The avenue of poplars at the entrance of the Universidad Austral de Chile in Valdivia, on Avenida Rector Eduardo Morales Miranda.
 // node site/scripts/art/valdivia-alameda.mjs places/cl/valdivia
 // OpenStreetMap has every tree but calls them only Populus nigra, which the map draws round. Photos show narrow Lombardy poplars, the kind that is planted in rows.
+// It also clears the trees that the builder made up beside the avenue, because photos show open lawn there and OpenStreetMap has each real tree.
 // Run it again after `npm run new` or anything else that makes trees.bin again. Running it twice changes nothing.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { project } from "../../../packages/opencities/src/builder/geo.mjs";
-import { COLUMN, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
+import { COLUMN, shapeIn, USUAL, withShape } from "../../../packages/opencities/src/engine/tree-shapes.mjs";
 
 const folder = process.argv[2];
 if (!folder) throw new Error("Usage: node site/scripts/art/valdivia-alameda.mjs places/cl/valdivia");
@@ -28,6 +29,14 @@ const TREES = [
   [-39.807878, -73.251083], [-39.807838, -73.251068], [-39.807792, -73.251049], [-39.807747, -73.251031], [-39.807697, -73.251011],
 ];
 
+/** Trees near the avenue that OpenStreetMap has without a kind. They look like the made-up ones, so they are named here to stay. */
+const MAPPED = [
+  [-39.807236, -73.250764], [-39.806958, -73.250515], [-39.806624, -73.250294], [-39.806106, -73.249378], [-39.809592, -73.251924], [-39.809681, -73.252192],
+  [-39.808734, -73.251426], [-39.808566, -73.251466], [-39.809129, -73.251724], [-39.806082, -73.249331],
+];
+/** How far from the avenue the made-up trees are cleared, in half meters: 30 m. */
+const OPEN = 60;
+
 const json = (name) => JSON.parse(readFileSync(join(folder, name), "utf8"));
 const file = join(folder, "trees.bin"), bytes = readFileSync(file), rows = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
 const p = project(json("place.json").center), { roads } = json("scene.json"), { names, roads: { name } } = json("road-facts.json");
@@ -37,9 +46,9 @@ const STREETS = ["Avenida Rector Eduardo Morales Miranda", "Avenida Presidente C
 const lines = roads.filter((_, i) => STREETS.includes(names[name[i]]));
 if (!lines.length) throw new Error("The avenue isn't on the map. Run `npm run roads -- places/cl/valdivia` first.");
 /** The closest spot on those streets, and how far away it is. */
-function closest(x, y) {
+function closest(x, y, among = lines) {
   let best = { away: Infinity, x: 0, y: 0 };
-  for (const l of lines) for (let i = 1; i + 3 < l.length; i += 2) {
+  for (const l of among) for (let i = 1; i + 3 < l.length; i += 2) {
     const [ax, ay, bx, by] = l.slice(i, i + 4), dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)));
     const q = { x: ax + dx * t, y: ay + dy * t }, away = Math.hypot(q.x - x, q.y - y);
     if (away < best.away) best = { away, ...q };
@@ -67,7 +76,15 @@ for (const [lat, lon] of TREES) {
   rows.set([...curbed(x, y), withShape(TALL * 10, COLUMN)], at);
 }
 for (let i = 0; i < rows.length; i += 3) if (closest(rows[i], rows[i + 1]).away < CURB) rows.set(curbed(rows[i], rows[i + 1]), i);
-writeFileSync(file, Buffer.from(rows.buffer));
+const avenue = roads.filter((_, i) => names[name[i]] === STREETS[0]), mapped = MAPPED.map(([lat, lon]) => p.to({ lat, lon })), kept = [];
 let changed = 0, others = 0;
-for (let i = 0; i < rows.length; i += 3) if (rows[i] !== before[i] || rows[i + 1] !== before[i + 1] || rows[i + 2] !== before[i + 2]) poplars.has(i) ? changed++ : others++;
-console.log(`${changed} of ${TREES.length} poplars changed, and ${others} other trees moved off the campus streets.`);
+for (let i = 0; i < rows.length; i += 3) {
+  const [x, y, kind] = rows.subarray(i, i + 3);
+  if (shapeIn(kind) === USUAL && closest(x, y, avenue).away < OPEN && !mapped.some(([a, b]) => Math.hypot(a - x, b - y) < 8)) continue;
+  kept.push(x, y, kind);
+  if (x !== before[i] || y !== before[i + 1] || kind !== before[i + 2]) poplars.has(i) ? changed++ : others++;
+}
+writeFileSync(file, Buffer.from(Int16Array.from(kept).buffer));
+const about = join(folder, "place.json"), text = readFileSync(about, "utf8");
+writeFileSync(about, text.replace(/("trees": )\d+/, `$1${kept.length / 3}`));
+console.log(`${changed} of ${TREES.length} poplars changed, ${others} other trees moved off the campus streets, and ${(rows.length - kept.length) / 3} made-up trees cleared beside the avenue.`);
