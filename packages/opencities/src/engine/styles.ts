@@ -42,6 +42,8 @@ export const STYLES: Record<string, Look> = {
   dublin: { walls: ["#8f5745", "#a06a52", "#b39b78", "#a9a69d", "#cfc8b8", "#7e5648", "#c4b69c"], roofs: ["#83868a", "#979692", "#6a6f75"], ground: "#9e9b93", road: "#606165", green: "#5b7d45", tiles: ["#575c63", "#646a70", "#4d535a", "#73675f"], glass: 0.45 },
   // Dark red brick in long terraces, with cream render, sandstone and Portland stone in the center, under slate.
   belfast: { walls: ["#8a4a3a", "#9c5743", "#a66a54", "#d9d1c3", "#7f4a3d", "#b8a68b", "#c6bfb0", "#94523f"], roofs: ["#7c7e81", "#94938f", "#63676c"], ground: "#9b988f", road: "#5f6063", green: "#5a7f42", tiles: ["#53585f", "#5f646a", "#494e54", "#6b6562"], wild: "#6d7448", rock: "#77736c", glass: 0.45, photo: 0.4, clear: 30_000 },
+  // Red and pale yellow brick, cream render and golden limestone, under slate and brown tiles, between water meadows. The old buildings get their stone from the builder.
+  oxford: { walls: ["#a06a56", "#cbb489", "#d8cdb6", "#ab7863", "#d0bb94", "#946553", "#e0d8c8", "#c2a27e"], roofs: ["#83868a", "#979489", "#6b7076"], ground: "#a29c8e", road: "#606165", green: "#5c7d43", tiles: ["#5b6167", "#666a6d", "#8a604f", "#765a4c"], wild: "#6f8150", glass: 0.4 },
   // Red and brown brick under dark Staffordshire tiles.
   potteries: { walls: ["#8b5642", "#9c6149", "#7a4c3d", "#b7a48b", "#a56e55", "#c9bfae"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#9f9b92", road: "#5f6064", green: "#5f7d47", tiles: ["#565b60", "#5d5855", "#6f5548", "#4d5257"], glass: 0.4 },
   // Pale tile, mortar and concrete, with gray roof decks, and dark or blue-gray tiles on small houses.
