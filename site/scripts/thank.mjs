@@ -64,7 +64,8 @@ export const notLiveYet = async (commit, cwd, live = isLive) => (await live(comm
 export async function thank({ number, user, commit, head, cwd, own, me, soon }, { gh = must, live = isLive, write = wordsFor } = {}) {
   me ??= await gh("gh", ["api", "user", "--jq", ".login"], { cwd });
   if (me === user && !own) return "✓ your own pull request, so nobody to thank";
-  const words = own ?? (await write(user, number, commit, cwd, head, soon ?? (await notLiveYet(commit, cwd, live)))), { comments } = JSON.parse(await gh("gh", ["pr", "view", number, "-R", REPO, "--json", "comments"], { cwd }));
+  const words = own ?? (await write(user, number, commit, cwd, head, soon ?? (await notLiveYet(commit, cwd, live)))), { comments, labels = [] } = JSON.parse(await gh("gh", ["pr", "view", number, "-R", REPO, "--json", "comments,labels"], { cwd }));
+  if (labels.some((l) => l.name === "taken-back")) return "! It was taken back, so nobody was thanked";
   if (own ? comments.some((c) => c.author?.login === me && c.body.trim() === own) : thanked(comments, user, number, words)) return "✓ already thanked";
   return `✓ thanked: ${await gh("gh", ["pr", "comment", number, "-R", REPO, "--body", words], { cwd })}`;
 }

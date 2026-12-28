@@ -100,13 +100,14 @@ test("the site names the commit it was built from, or nothing", async () => {
   } finally { if (was === undefined) delete process.env.LIVE_COMMIT; else process.env.LIVE_COMMIT = was; }
 });
 test("a thank-you says soon until the site has the merge", async () => {
-  const posted = async (state, soon) => {
+  const posted = async (state, soon, labels = []) => {
     let body;
-    const gh = async (_, args) => (args[1] === "comment" ? ((body = args.at(-1)), "url") : JSON.stringify({ comments: [] }));
+    const gh = async (_, args) => (args[1] === "comment" ? ((body = args.at(-1)), "url") : JSON.stringify({ comments: [], labels }));
     await thank({ number: "7", user: "ann", commit: "c", me: "will", soon }, { gh, live: async () => state, write: async (user, number, ...rest) => thanksOf({ user, number, places: [{ slug: "austin", name: "Austin", full: "Austin, Texas", added: true, landmarks: ["UT Tower"], works: [] }], soon: rest.at(-1) }) });
     return body;
   };
   assert.match(await posted("live"), /Austin, Texas is live now/);
+  assert.equal(await posted("live", false, [{ name: "taken-back" }]), undefined);
   for (const words of [await posted("not yet"), await posted("unknown"), await posted("live", true)]) { assert.match(words, /is on its way to the map:[\s\S]*Soon anyone can[\s\S]*as soon as your change is live/); assert.doesNotMatch(words, /is live now|can now/); }
   assert.match(thanksOf({ user: "ann", number: "7", places: [], soon: true }), /on its way to the live site/);
 });
