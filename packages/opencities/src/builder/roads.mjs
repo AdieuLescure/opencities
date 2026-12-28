@@ -83,7 +83,7 @@ function crossingsOf(segs) {
 
 /**
  * Heights for a map's roads. `ways` are OpenStreetMap ways with their `nodes`, `to` turns a position into meters east and north, `ground` and `wet` answer for such a point,
- * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, also of a bridge closed to cars that crosses no road, null where there is none, or undefined outside the map, and is told what was expected. Where it is `sure`, every bridge is measured, also one that seemed to lie on the ground. With `doubt`, it comes from a scan that can also see a gap or the road above, so a height goes when no road could be that steep.
+ * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, also of a bridge closed to cars that crosses no road, null where there is none, or undefined outside the map, and is told what was expected. Where it is `sure`, every bridge is measured, also one that seemed to lie on the ground. With `doubt`, it comes from a scan that can also see a gap or the road above, so a height goes when no road could be that steep. With `every`, a bridge that crosses no road is measured too, such as a street over a railway in a cutting, which would dip into it with the ground.
  * `surveyed` gives a height on a specific way without replacing the estimated approaches outside its survey.
  * `told` gives the height of a deck that a contributed model measured. It counts even where a bridge between low banks was worked out to lie on the ground.
  */
@@ -234,7 +234,7 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
         continue;
       }
       if (!seen && !told) continue;
-      const model = l.path.map((v) => told?.(V[v].x, V[v].y)), all = l.path.map((v, i) => model[i] ?? (seen?.sure || l.loose || h[v] > V[v].g + 0.3 ? seen?.(V[v].x, V[v].y, expect(v)) : null));
+      const model = l.path.map((v) => told?.(V[v].x, V[v].y)), all = l.path.map((v, i) => model[i] ?? (seen?.sure || seen?.every || l.loose || h[v] > V[v].g + 0.3 ? seen?.(V[v].x, V[v].y, expect(v)) : null));
       const found = seen?.sure ? possible(all, l.path.map((v) => V[v])).map((v, i) => model[i] ?? v) : all, known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length, dry = !l.path.some((v) => wet([V[v].x, V[v].y]));
       // On a viaduct that is mostly a solid bank, a scan shows a bridge only where it crosses something. Old railways have long pieces without any crossing.
       const over = doubt ? l.path.flatMap((v, i) => (real.has(v) ? [i] : [])) : [], solid = doubt && (over.length > 0 || (l.kind === "rail" && dry)) && over.every((i) => found.slice(Math.max(0, i - 1), i + 2).some((v) => v != null));

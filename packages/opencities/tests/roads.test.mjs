@@ -203,3 +203,10 @@ test("a short bridge between quay walls keeps the height of its model", () => {
   const r = solve([way("tertiary", [[-300, 0], [-26, 0], [-22, 0]]), bridge("tertiary", [[-22, 0], [0, 0], [22, 0]]), way("tertiary", [[22, 0], [26, 0], [300, 0]])], { ground, wet, known: [{ height: 9, near: () => true }] });
   const high = r.V.map((v, i) => [v.x, r.h[i]]).filter(([x]) => Math.abs(x) < 23).map(([, h]) => h); assert.ok(high.length && Math.min(...high) > 7.5, high.join(" "));
 });
+
+test("a street over a railway in a cutting stays level where a scan is asked about every bridge", () => {
+  const cutting = ([x]) => (Math.abs(x) < 20 ? 0 : 6), ways = [way("primary", [[-300, 0], [-30, 0]]), bridge("primary", [[-30, 0], [30, 0]]), way("primary", [[30, 0], [300, 0]])];
+  const middle = (every) => heightNear(solve(ways, { ground: cutting, seen: Object.assign((x) => (Math.abs(x) < 30 ? 6 : null), { doubt: true, every }) }), 0, 0);
+  assert.ok(Math.abs(middle(true) - 6) < 0.3, `${middle(true)}`);
+  assert.ok(middle(false) < 5, `${middle(false)}`);
+});
