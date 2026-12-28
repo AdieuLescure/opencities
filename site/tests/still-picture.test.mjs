@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -191,7 +192,17 @@ else {
 }`);
   return join(out, "speed.mjs");
 };
-const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+/** Whether a process still runs. One that ended but that nobody collected yet, as in a container whose first process collects nothing, has ended. When its state can't be read, it counts as running. */
+const alive = (pid) => {
+  try { process.kill(pid, 0); } catch { return false; }
+  try {
+    const state = process.platform === "linux" ? readFileSync(`/proc/${pid}/stat`, "utf8").replace(/^.*\)\s*/s, "") : execFileSync("ps", ["-o", "stat=", "-p", String(pid)], { encoding: "utf8", timeout: 3000 });
+    return !/^\s*Z/.test(state);
+  } catch {
+    // Gone in the meantime, or its state can't be read.
+    try { process.kill(pid, 0); return true; } catch { return false; }
+  }
+};
 /** A folder for a fake speed test, gone after the test. */
 const speedFolder = (t) => {
   const out = mkdtempSync(join(tmpdir(), "opencities-pictures-"));
