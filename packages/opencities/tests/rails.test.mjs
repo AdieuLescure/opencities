@@ -151,6 +151,7 @@ test("the change in height fades out over the next track, so no two tracks meet 
   const { lay } = aloft(), laid = lay([[1, 0, 0, 0, 6300, 0, 0], [0, 6300, 0, 0, 2000, 0, 0], [3, 6300, -500, 200, 0, 1000, 0]]), lines = laid.tracks.map((t) => ({ kind: t[0], line: lineOf(t, 1) }));
   const [on, ramp, next, above] = lines; assert.deepEqual(lines.map((l) => l.kind), [6, 1, 0, 3]);
   assert.deepEqual(on.line.at(-1), ramp.line[0]); assert.deepEqual(ramp.line.at(-1), next.line[0]); assert.ok(next.line[0].y > 3 && next.line[0].y < 6);
+  const beside = lay([[1, 0, 0, 0, 6300, 0, 0], [0, 6300, 0, 0, 2000, 0, 0]], { platforms: [[6350, 17, 8, 50, 0, 0, 0, 40, 0, -50, 0, 0]] }), rail = lineOf(beside.tracks[2], 1)[0].y; near(lineOf(beside.platforms[0])[0].y, rail * (45 / 50) + 0.8, 0.1);
   near(next.line.at(-1).y, 0); assert.ok(above.line.every((p) => p.y === 20));
 });
 test("a railway under a viaduct keeps its masts, and the viaduct's own tracks lose theirs", () => {
