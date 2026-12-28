@@ -122,9 +122,10 @@ permissions → Contents → Read and write**. Keep only the automatic metadata 
 besides that. Generate it and store it only in the publisher's root-owned file. Rotate before
 expiry. After transfer use the new owner, issue a new token and update both settings.
 
-For artifact downloads use a **different** credential: ask the upstream owner for a fine-grained
-token scoped only to `william-wei-zhu/opencities`, with Actions, Pull requests and Contents
-**read only**. Set an expiry and rotate before it. Do not use an hour-long installation token
+For artifact downloads use a **different** fine-grained token. Select your own account as
+resource owner, **Public repositories (read-only)** and no additional permissions. This works
+for public upstream artifacts even when you don't own the repository. Verify the download
+below. Set an expiry and rotate before it. Do not use an hour-long installation token
 in a static file. Set upstream Settings → Secrets and variables → Actions → Variables →
 `BUTTER_RESULTS` to `andyszy/opencities-timings` only after validation. No upstream credential goes to the publisher. Use
 `sudoedit /etc/oc-read.env /etc/oc-publish.env` after creating the files below. Put `GH_TOKEN=...`
