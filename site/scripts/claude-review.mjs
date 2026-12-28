@@ -150,14 +150,15 @@ async function main(number, look) {
   const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
   const pull = await api(`pulls/${number}`), sha = pull.head.sha;
   if (pull.state !== "open" || pull.draft) return console.log(`#${number} is ${pull.draft ? "a draft" : pull.state}, so there is nothing to review`);
+  const status = (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${CONTEXT}`, "-f", `description=${description.slice(0, 140)}`);
+  // An older answer stops counting before anything else, so nothing merges on it while Claude reads this version again.
+  const mine = look ? null : (await status("pending", READING)).id;
   const { files, all } = await filesOf(pull, api);
   // As data only: the text is never run. A file that was deleted has nothing to read.
   for (const f of files) if (f.patch === undefined && f.changes && f.status !== "removed" && !MADE.test(f.filename)) { const got = await run("gh", ["api", `repos/${REPO}/git/blobs/${f.sha}`, "-H", "Accept: application/vnd.github.raw+json"]); if (got.ok) f.whole = got.said; }
   const kind = kindOf(files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))), rules = rulesFor(kind, readFileSync(join(fileURLToPath(import.meta.url), "../../../.github/claude-review.md"), "utf8")), { text, unread } = textOf({ title: pull.title, body: pull.body, files });
   if (!all) unread.push("more files than GitHub lists");
   if (look) return console.log(JSON.stringify({ number: pull.number, kind, model: MODELS[kind].model, files: files.length, characters: rules.length + text.length, unread }));
-  const status = (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${CONTEXT}`, "-f", `description=${description.slice(0, 140)}`);
-  await status("pending", READING);
   let answer;
   try { answer = await askClaude(kind, rules, text); } catch (e) {
     await status("error", "Claude couldn't review it, so a person decides");
@@ -165,6 +166,8 @@ async function main(number, look) {
   }
   // Somebody pushed meanwhile: that version gets a review of its own.
   if ((await api(`pulls/${number}`)).head.sha !== sha) { await status("error", "There is a newer version"); return console.log("There is a newer version, so this answer doesn't count"); }
+  // A review of the same version that started later has the last word.
+  if ((await api(`commits/${sha}/statuses?per_page=100`)).find((s) => s.context === CONTEXT)?.id !== mine) return console.log("Another review of this version started later, so this answer doesn't count");
   const { state, says } = resultOf(answer, unread);
   const findings = answer.findings.slice(0, 5).map((f) => `- **${plain(f.file)}:** ${plain(f.problem)} ${plain(f.change)}`);
   const body = [MARK, `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._"].filter(Boolean).join("\n\n");

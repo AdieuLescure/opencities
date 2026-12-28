@@ -5,13 +5,13 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
-import { REPO, run } from "./pull-request.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
 
-const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS === "land";
-const EVERY = /^\d+$/.test(process.env.TRAIN_MINUTES ?? "") ? Number(process.env.TRAIN_MINUTES) : 60;
+const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS?.toLowerCase() === "land";
+const EVERY = /^\d{1,4}$/.test(process.env.TRAIN_MINUTES ?? "") ? Number(process.env.TRAIN_MINUTES) : 60;
 /** Says it in the log and in the summary of the run. */
 const say = (words) => { const line = words.replace(/\p{Cc}+/gu, " "); console.log(line); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`); };
 const give = (values) => { for (const [k, v] of Object.entries(values)) if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`); };
@@ -35,12 +35,9 @@ async function history() {
   }
   return historyOf(runs);
 }
-/** The newest clear answer of the checks on main itself. The very newest commit is usually still being checked, so an older answer counts until then: "SUCCESS", "FAILURE" or undefined. `commits` is newest first. */
-export const mainSays = (commits) => commits.flatMap((c) => c.checkSuites.nodes.filter((s) => s.workflowRun?.workflow.name === "Check" && s.workflowRun.event === "push").map((s) => s.conclusion)).find((s) => s === "SUCCESS" || s === "FAILURE");
-async function mainWorks() {
-  const { ref } = await ask(`ref(qualifiedName: "refs/heads/main") { target { ... on Commit { history(first: 60) { nodes { checkSuites(first: 15) { nodes { conclusion workflowRun { event workflow { name } } } } } } } } }`);
-  return mainSays(ref.target.history.nodes);
-}
+/** The newest clear answer of the checks on main itself, from the runs that only a push to main starts. The very newest commit is usually still being checked, so an older answer counts until then: "success", "failure" or undefined. */
+export const mainSays = (runs) => runs.filter((r) => r.head_branch === "main" && r.event === "push" && /^(success|failure)$/.test(r.conclusion)).sort((a, b) => b.run_number - a.run_number)[0]?.conclusion;
+const mainWorks = async () => mainSays(JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/workflows/check.yml/runs?branch=main&event=push&per_page=100`])).workflow_runs);
 
 /** Why no train may leave or land now, or null. Every push to main builds the site, so trains keep the owner's limit too. Once the site follows the branch "release", TRAIN_MINUTES can be 0. */
 async function mainStops(cwd) {
@@ -49,7 +46,7 @@ async function mainStops(cwd) {
   const wait = LAND ? await minutesLeft(cwd, Date.now(), EVERY) : 0;
   if (wait) return `main was updated less than ${EVERY} minutes ago, and it has to wait ${wait} more`;
   const main = await mainWorks();
-  return main === "SUCCESS" ? null : main ? "the checks on main itself fail" : "the checks on main gave no answer yet";
+  return main === "success" ? null : main ? "the checks on main itself fail" : "the checks on main gave no answer yet";
 }
 
 async function compose(cwd) {
@@ -96,8 +93,7 @@ export async function land(cwd, train, { go = false, why = still, stops = mainSt
     const mix = main === train.base ? "exactly as it was checked" : `on ${main.slice(0, 12)}, because main moved. The checks on main will say whether that mix works`;
     if (!go) { tell(`This train would land now as ${joined.train.tip.slice(0, 12)}: ${list}, ${mix}. Trains only report for now, so nothing was pushed.`); return null; }
     base = main; tip = joined.train.tip;
-    // Without force, GitHub refuses when main moved in the meantime.
-    const r = await run("git", ["push", "-q", "origin", `${tip}:refs/heads/main`], { cwd });
+    const r = await push(cwd, main, tip);
     if (r.ok) { tell(`Pushed ${tip.slice(0, 12)} ${mix}.`); break; }
     console.log(`The push didn't work: ${r.out.split("\n")[0]}`);
   }

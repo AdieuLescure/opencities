@@ -7,7 +7,7 @@ import test from "node:test";
 import { joinMain, minutesLeft, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
-const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
+const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
 const why = (more) => reasonFor({ ...good, ...more });
 
 test("a small change to one place goes in by itself", () => assert.equal(why({}), null));
@@ -34,6 +34,9 @@ test("every check has to pass, and only GitHub's own count", () => {
   assert.match(why({ checks: [] }), /hasn't passed/);
   assert.match(why({ checks: good.checks.map((c) => (c.name === "tests" ? { ...c, result: "FAILURE" } : c)) }), /"tests"/);
   assert.match(why({ checks: good.checks.map((c) => ({ ...c, app: "somebody-else" })) }), /hasn't passed/);
+  assert.match(why({ checks: good.checks.map((c) => ({ ...c, from: "push /william-wei-zhu/opencities/actions/workflows/check.yml" })) }), /hasn't passed/);
+  // Another pull request can have the same version, and its pass says nothing about this one.
+  for (const result of [null, "FAILURE"]) assert.match(why({ checks: [...good.checks, { ...good.checks[1], result }] }), /"tests"/);
 });
 test("Claude has to pass it too", () => {
   assert.match(why({ review: "FAILURE" }), /found something/);

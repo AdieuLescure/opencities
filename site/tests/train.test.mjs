@@ -194,12 +194,22 @@ test("a push that lost its answer still counts, and one that GitHub refuses is a
   assert.deepEqual([...(await go()).keys()], [1, 2]);
   assert.equal(main(), train.tip);
 }));
+test("when main moves to something inside the train, the push stops", () => checked(async ({ here, far, main, train, said, go }) => {
+  const inside = git(here, "rev-parse", `${train.tip}^1`);
+  let asked = 0;
+  // Git alone would push here, because this version of main is already part of the train.
+  const merged = await go({ why: () => { if (++asked === 3) git(here, "push", "-q", far, `${inside}:refs/heads/main`); return null; } });
+  assert.equal(merged, null);
+  assert.equal(main(), inside);
+  assert.match(said.at(-1), /main moved, and #1 stays out/);
+}));
 test("no answer about main is never a pass", () => {
-  const suite = (conclusion, event = "push", name = "Check") => ({ checkSuites: { nodes: [{ conclusion, workflowRun: { event, workflow: { name } } }] } });
-  assert.equal(mainSays([suite(null), suite("CANCELLED"), suite("FAILURE"), suite("SUCCESS")]), "FAILURE");
-  assert.equal(mainSays([suite("SUCCESS", "pull_request"), suite("SUCCESS", "push", "Other")]), undefined);
+  let n = 9;
+  const of = (conclusion, event = "push", head_branch = "main") => ({ conclusion, event, head_branch, run_number: n-- });
+  assert.equal(mainSays([of(null), of("cancelled"), of("failure"), of("success")].reverse()), "failure");
+  assert.equal(mainSays([of(null), of("success"), of("failure")]), "success");
+  assert.equal(mainSays([of("success", "pull_request"), of("success", "push", "other"), of("skipped")]), undefined);
 });
-
 test("ten that passed but keep missing their landing let the others go first", () => {
   const many = Array.from({ length: 11 }, (_, i) => ({ number: i + 1, sha: String(i).padStart(40, "a") })), before = [{ cars: many.slice(0, 10).map(keyOf), result: "passed", at: 0 }];
   assert.equal(nextTrain(many, before).cars[0].number, 11);

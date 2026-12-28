@@ -134,6 +134,7 @@ jobs:
       issues: read
       checks: read
       statuses: read
+      actions: read # Whether main itself works
     steps:
       - uses: actions/checkout@v4
         with:
@@ -161,6 +162,7 @@ jobs:
       contents: read
       checks: read
       statuses: read
+      actions: read # Whether main itself works
       pull-requests: write # The labels and the thank-you
       issues: write # The labels
     steps:
@@ -179,5 +181,6 @@ jobs:
       - run: node site/scripts/run-train.mjs land --go
         env:
           GH_TOKEN: ${{ github.token }}
-          TRAINS: ${{ vars.TRAINS }} # Read again by the script, because GitHub doesn't tell LAND from land
+          TRAINS: ${{ vars.TRAINS }}
+          TRAIN_MINUTES: ${{ vars.TRAIN_MINUTES }}
           TRAIN: ${{ needs.compose.outputs.train }}

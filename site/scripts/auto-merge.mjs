@@ -3,7 +3,7 @@
 //   node site/scripts/auto-merge.mjs --go     does it. Only the job in .github/workflows/auto-merge.yml runs this
 //   node site/scripts/auto-merge.mjs --thanks only adds labels and thank-yous that are missing. The job runs this once trains land everything. See run-train.mjs
 // It only reads the files of a pull request and never runs any of them.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -40,7 +40,8 @@ export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, lab
     if (privateIn(data).length) return `${f.path} may have a phone number or an email address`;
   }
   if (conflicts) return "it doesn't join main cleanly";
-  const missing = CHECKS.find((name) => !checks.some((c) => c.name === name && c.app === "github-actions" && c.result === "SUCCESS"));
+  // Two pull requests can have the same version. GitHub then shows the checks of both, so each one has to pass.
+  const missing = CHECKS.find((name) => { const all = checks.filter((c) => c.name === name && c.app === "github-actions" && c.from === FROM); return !all.length || all.some((c) => c.result !== "SUCCESS"); });
   if (missing) return `the check "${missing}" hasn't passed`;
   return review === "SUCCESS" ? null : review === "FAILURE" ? "Claude found something to change" : "Claude hasn't passed it";
 }
@@ -48,10 +49,12 @@ export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, lab
 export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes("taken-back")).length >= 2;
 
 const names = (list) => (list?.nodes ?? []).map((l) => l.name);
-const FIELDS = `number title state isDraft mergeable baseRefName headRefName headRefOid headRepositoryOwner { login } author { login } labels(first: 20) { nodes { name } }
-  comments(last: 50) { nodes { author { login } authorAssociation } } reviews(last: 20) { nodes { author { login } } }
+/** Where the checks of a pull request come from. Another workflow could have jobs of the same names. */
+const FROM = `pull_request /${REPO}/actions/workflows/check.yml`;
+const FIELDS = `number title state isDraft mergeable baseRefName headRefName headRefOid headRepositoryOwner { login } author { login } labels(first: 100) { totalCount nodes { name } }
+  comments(last: 100) { totalCount nodes { author { login } authorAssociation } } reviews(last: 100) { totalCount nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } }
-  commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes { ... on CheckRun { name conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } } } } } } }`;
+  commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state creator { login } } } } } } } }`;
 /** Asks GitHub, up to three times, because a big question sometimes fails for a moment. */
 export async function ask(inside) {
   const [owner, name] = REPO.split("/");
@@ -60,7 +63,7 @@ export async function ask(inside) {
 export async function askAll(question) {
   for (let left = 2; ; left--) {
     const r = await run("gh", ["api", "graphql", "-f", `query={ ${question} }`]);
-    if (r.ok) return JSON.parse(r.said).data;
+    if (r.ok) { const { data, errors } = JSON.parse(r.said); if (data && !errors) return data; }
     if (!left) throw new Error(`GitHub didn't answer: ${r.out.split("\n").at(-1)}`);
     await new Promise((done) => setTimeout(done, 10_000));
   }
@@ -106,13 +109,15 @@ export async function readPull(number) {
   const plain = (s) => s.replace(/\p{Cc}+/gu, " ").trim(), found = { number: pr.number, sha: pr.headRefOid, title: plain(pr.title), login, from: plain(`${pr.headRepositoryOwner?.login ?? login}/${pr.headRefName}`) };
   if (!login) return { ...found, why: "its author is gone" };
   if (commit?.oid !== pr.headRefOid) return { ...found, why: "it has just changed" };
+  // What isn't shown could be the label hold, or a person who said no.
+  if ([pr.labels, pr.comments, pr.reviews, commit.statusCheckRollup?.contexts].some((l) => l && l.nodes.length !== l.totalCount) || !pr.labels) return { ...found, why: "it has too many labels, comments, reviews or checks to read" };
   const other = list.find((f) => !SMALL.test(f.path));
   if (!list.length || list.length !== pr.files.totalCount || other) return { ...found, why: `it changes ${other?.path ?? `${pr.files?.totalCount ?? 0} files`}` };
   if (!(await run("git", ["cat-file", "-e", `HEAD:places/${SMALL.exec(list[0].path)[1]}/place.json`])).ok) return { ...found, why: "its place isn't on the map yet" };
   const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login), said = commit.statusCheckRollup?.contexts.nodes ?? [];
   return { ...found, why: reasonFor({
     state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper && (helper.author?.login ?? "somebody"),
-    checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug })), files: await readFiles(pr),
+    checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow.resourcePath}` })), files: await readFiles(pr),
     // Only GitHub's own job may say so. See claude-review.mjs.
     review: said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
   }) };
@@ -120,6 +125,15 @@ export async function readPull(number) {
 /** Asks again right before a push, because a review, a comment or a label can come in at any moment. No answer counts as a reason too. */
 export async function still({ number, sha }, read = readPull) {
   try { const now = await read(number); return now.sha === sha ? now.why : "it has just changed"; } catch (e) { return `GitHub couldn't say whether it still may: ${e.message.split("\n").at(-1)}`; }
+}
+
+/** Pushes only if main is still at `base`. Git alone would also go on when main moved to a version that is already inside what goes up, and then nobody would have asked about that main. It never forces: a hook compares what GitHub says main is, and GitHub refuses when it moves after that. */
+export async function push(cwd, base, tip) {
+  const hooks = mkdtempSync(join(tmpdir(), "train-push-"));
+  try {
+    writeFileSync(join(hooks, "pre-push"), `#!/bin/sh\nread -r _ _ _ now && [ "$now" = ${base} ] || { echo "main isn't at ${base.slice(0, 12)} now"; exit 1; }\n`, { mode: 0o755 });
+    return await run("git", ["-c", `core.hooksPath=${hooks}`, "push", "-q", "origin", `${tip}:refs/heads/main`], { cwd });
+  } finally { rmSync(hooks, { recursive: true, force: true }); }
 }
 
 /** Merges exactly the commits that were read, and pushes them all at once, so that they make one build. GitHub then closes the pull requests as merged by itself. Never forces: when main moved meanwhile, it joins them again. Gives the merge of each number, and the reason for each that stayed out. */
@@ -145,7 +159,7 @@ export async function joinMain(cwd, pulls, why = still) {
       tip = await git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", joined.said.split("\n")[0], "-p", tip, "-p", sha, "-m", `Merge pull request #${number}: ${title}`);
       merged.set(number, tip);
     }
-    const pushed = merged.size ? await run("git", ["push", "-q", "origin", `${tip}:refs/heads/main`], { cwd }) : { ok: true };
+    const pushed = merged.size ? await push(cwd, main, tip) : { ok: true };
     if (pushed.ok) return { merged, out: new Map([...out, ...clash]) };
     if (!left) throw new Error(pushed.out.split("\n")[0]);
   }
