@@ -1,6 +1,6 @@
 // A wheelchair in Brigham City, life size.
 //   node site/scripts/art/brigham-city-wheelchair.mjs .cache/wheelchair.glb
-//   npm run landmark -- places/us/brigham-city .cache/wheelchair.glb --scale 0.1 --partly --building w1383326990 --name "Wheelchair" --at "41.515209, -112.024237" --by ... --source ... --license MIT
+//   npm run landmark -- places/us/brigham-city .cache/wheelchair.glb --scale 0.1 --partly --building w226267687 --name "Wheelchair" --at "41.505496, -112.016188" --by ... --source ... --license MIT
 //   node site/scripts/art/brigham-city-wheelchair.mjs .cache/wheelchair.glb places/us/brigham-city
 // The second command also names the building in facts.json. Take that line out again afterward.
 // The map stores details to 8 mm, so it is drawn 10 times larger, and the last command stores the close-up files in steps 10 times smaller.
@@ -14,8 +14,8 @@ import { kit } from "./temple-kit.mjs";
 const [out, place] = process.argv.slice(2), { cos, hypot, PI, sin } = Math;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/brigham-city-wheelchair.mjs OUT.glb");
 const k = kit(), BLACK = "paint #1b1c1e", RUBBER = "paint #121314", CLOTH = "paint #242629", STEEL = "metal #a4a8ac", LARGER = 10;
-/** A spot is [to its left, forward, up], in meters at life size. It faces south. */
-const at = ([x, y, z]) => [x * LARGER, -y * LARGER, z * LARGER];
+/** A spot is [to its left, forward, up], in meters at life size. It faces south, and stands on the temple plaza, which is 0.11 m over the land. */
+const at = ([x, y, z]) => [x * LARGER, -y * LARGER, (z + 0.11) * LARGER];
 /** Joins rings of spots into a skin, closed at both ends or around to the start again. */
 function skin(m, rings, round = false) {
   const last = round ? rings.length : rings.length - 1;
