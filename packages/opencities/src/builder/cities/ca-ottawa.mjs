@@ -29,9 +29,9 @@ async function cityList([south, west, north, east] = DRAWN) {
 
 /**
  * Towers finished after the scan, by map id, with their heights in meters. The map gives most of them only floors, and 3.4 m for each came out about 10% too tall.
- * They are from https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Ottawa%E2%80%93Gatineau, read on December 28, 2026. Heights that the list marks as measured in Google Earth are left out on purpose.
+ * The place's SOURCES.md says where each is from: the City's planning files and the press where they give one, and otherwise https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Ottawa%E2%80%93Gatineau. Heights that the list marks as measured in Google Earth are left out on purpose.
  */
-const NEWER = new Map([[1232068661, 102.1], [1055115991, 98.6], [1298616535, 96], [1334848838, 96], [1228470399, 95.5], [1454824477, 84.7], [1228470395, 84.6], [747946883, 84.3], [1011572423, 84.2], [1455598142, 83], [1144573698, 82.5], [1144573699, 82.5], [1161110547, 80.2]]);
+const NEWER = new Map([[1232068661, 102.1], [1055115991, 98.6], [1298616535, 96.5], [1334848838, 95.5], [1228470399, 95.5], [1454824477, 84.7], [1228470395, 84.6], [747946883, 84.3], [1011572423, 84.2], [1455598142, 83], [1144573698, 82.5], [1144573699, 82.5], [1161110547, 80.2]]);
 const cornersOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean);
 /** Gives those towers and their sections the listed height. A lower section keeps its share of the floors. */
 export function newer(buildings, drawn, heights = NEWER, fitted = []) {

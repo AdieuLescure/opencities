@@ -9,7 +9,13 @@ These parts of the map are under other terms than the rest of the city data. See
 
 - **Peace Tower:** 92.2 m, on [the Government of Canada's page](https://www.canada.ca/en/public-services-procurement/services/infrastructure-buildings/parliamentary-precinct/discover/peace-tower.html).
 - **National Gallery of Canada:** 42.7 m, the 140 feet of its Great Hall on [its architect's page](https://www.safdiearchitects.com/projects/national-gallery-of-canada).
-- **Thirteen towers newer than the survey:** [Wikipedia's list of the tallest buildings](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Ottawa%E2%80%93Gatineau). They are in `NEWER` in `builder/cities/ca-ottawa.mjs`. Heights that the list marks as measured in Google Earth were left out.
+- **Thirteen towers newer than the survey,** in `NEWER` in `builder/cities/ca-ottawa.mjs`:
+  - **159 Parkdale Avenue:** 96.5 m, in [the planning rationale](<https://webcast.ottawa.ca/plan/All_Image%20Referencing_Site%20Plan%20Application_Image%20Reference_2020-07-27%20-%20Planning%20Rationale%20-%20D07-12-12-0133.PDF>) in the City of Ottawa's files.
+  - **Claridge Moon:** 84.6 m, from the ground floor to the top of the machine room in [the approved drawing](<https://webcast.ottawa.ca/plan/All_Image%20Referencing_Site%20Plan%20Application_Image%20Reference_Approved%20&%20Signed%20North%20Elevation%20Tower%20C%20-%20D07-12-18-0129.PDF>) of its tower C in the City's files.
+  - **SoHo Italia:** 95.5 m, the most that was asked for its 30 floors, in [the Ottawa Business Journal](https://obj.ca/developer-asks-to-double-height-allowance-on-richmond-road/).
+  - **Both towers of Claridge Loop:** 82.5 m, on [Wikipedia's list](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Ottawa%E2%80%93Gatineau). The City allowed them [83 m](<https://webcast.ottawa.ca/plan/All_Image%20Referencing_Zoning%20Bylaw%20Amendment%20Application_Image%20Reference_2019-08-01%20-%20Planning%20Rationale%20-%20D02-02-19-0067.PDF>).
+  - **Story of Rideau & Chapel:** 84.2 m, on the same list. [The planning rationale](<https://webcast.ottawa.ca/plan/All_Image%20Referencing_Site%20Plan%20Application_Image%20Reference_2018-04-25-Planning%20Rationale-D07-12-19-0064.PDF>) says about 76 m, and doesn't say whether that includes the machine room on the roof.
+  - **The other seven** are only on Wikipedia's list: 314 Lett Street, Claridge Hintonburg, Relevé, Muze, Rhythm, Claridge Royale and Viù II. The Skyscraper Center, the developers and the City's files gave no height that could be read. Heights that the list marks as measured in Google Earth were left out.
 
 Read on December 28, 2026.
 
