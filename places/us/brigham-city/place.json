@@ -176,6 +176,7 @@
     "facing": 315,
     "rise": -0.12
   },
+  "private": ["w826794934"],
   "landmarks": [
     {"id":"w226267687","name":"Brigham City Utah Temple","names":{"zh":"猶他布里格姆城聖殿","es":"Templo de Brigham City","fr":"Temple mormon de Brigham City"}},
     {"id":"w37194127","name":"Box Elder Tabernacle"},

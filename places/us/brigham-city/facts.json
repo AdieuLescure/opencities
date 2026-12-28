@@ -143,7 +143,7 @@
 "w775367108":{"name":"America First Credit Union","use":"bank"},
 "w808911228":{"name":"Big O Tires"},
 "w817064400":{"name":"NAPA Auto Parts"},
-"w826794934":{"name":"Casa Leona","height":7.4,"use":"house"},
+"w826794934":{"height":7.4,"use":"house"},
 "w837702814":{"name":"Brigham City Power Plant","year":"1921-01"},
 "w844840710":{"name":"Jefferson and Washington Halls","height":7.4,"use":"school"},
 "w844840734":{"name":"Student Commons","use":"school"},
