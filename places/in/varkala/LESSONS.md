@@ -1,0 +1,15 @@
+# Lessons from Varkala
+
+- **The cliff is on the map twice, and both halves are needed.** GEDTM30 has the right heights, 24 to 40 m above the beach, but spreads the climb over 100 m, so the beach became a hillside. OpenStreetMap has the line of the cliff without a height, and it runs through the middle of that slope. `cliffGround` in `builder/cities/in-varkala.mjs` puts sand below the line and the height from 50 to 100 m inland above it. Compare the two before you use this elsewhere: if the line doesn't follow the slope, one of them is wrong.
+- **Ground alone is a green bank, not a cliff.** The map has a height every 10 m, and a city without photos from above paints no rock. So `site/scripts/art/varkala-cliffs.mjs` draws the cliffs as four models with `drawRock` from `crags.mjs`, fed with a made-up profile instead of a laser scan. Set the model's spot on the beach and count its heights from the ground there, or the whole cliff floats and hides the cafés at the rim.
+- **Build the town without the cliff models.** `npm run new` takes over eight minutes with them and two without. So delete `models/varkala-*cliff*.json` first, build, and then run the script once.
+- **Two halves of one cliff need two map ids.** With the same id, the second model silently replaces the first.
+- **In a bend, ask the piece of line that faces the spot more squarely.** Two pieces are equally near there, and the wrong one takes the beach for the clifftop.
+- **Even out the clifftop along the line.** Taking the top's height straight inland of each spot left ribs across the ground wherever the line bends. A mean over 90 m of the line removed them.
+- **The gap is real.** Between North Cliff and South Cliff the ground falls to the beach at Papanasam, where the road comes down. Keep the lines apart there.
+- **A walled court is level.** GEDTM30 slopes by 6 m across the temple's court, which buried its west side, so `COURT` makes it flat.
+- **One long word can push the panel's buttons out of view.** "Janardanaswamy" did, so the landmark has its shorter usual name, Janardhana Temple.
+- **Start the walk where there is room.** The path on the cliff's rim has houses on one side and the edge on the other. The walk starts on the beach, with 375 m of sand ahead.
+- **Let photos say where things stand.** In our first version, the shrine with the painted tower was 8 m off and the two-tiered gate on the wrong side. Corners that both the map and a photo have give the camera's place, and three photos together then agree on the rest to about 1 m.
+- **A temple can be a hole in its own outline.** Janardanaswamy Temple's building is a relation (`r20105357`) around an open court, and its name is on the walled grounds (`w31651151`).
+- **Copyright.** Section 52(1)(s) of India's Copyright Act of 1957 lists painting, drawing, engraving and photography of buildings rather than 3D models. The temple is centuries old, so it has a detailed model. The hall over the resting place at Sivagiri is modern, so it is made of simple sections. This is our careful reading, not legal advice.
