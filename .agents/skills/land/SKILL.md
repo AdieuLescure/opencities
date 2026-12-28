@@ -80,7 +80,13 @@ Look once more: if the newest commit isn't the one that you checked, go back to 
 
 Everybody can read it, so leave out private words, paths on this computer, links that only you can open, and the address of the contributor's certificate, even without a link, because the automatic thank-you would then think that it was already sent.
 
-Post it before you clear, never after: a maintainer's comment after the mark, or in the same second, takes the mark back. If the pull request already has a mark, leave it alone and add nothing. Then look at the pull request once more, right before you clear it: new or changed comments and reviews, the `hold` label, and a `train` status that somebody took back. If anybody stepped in, stop and ask the maintainer, because the standing yes doesn't cover that. If the command below refuses, solve that first. The comment stays good for the same commit while everything in it is still true, so don't post it twice.
+In this order:
+
+1. **Look at the newest `train` status of this commit.** If it is a success and the pull request is still waiting for its train, leave it alone and add no comment, because a new one would take it back. If the train says that it no longer counts, because `main` changed or somebody wrote something, read again what that names and carry on here. If somebody took it back, stop and ask the maintainer.
+2. **Post the comment, and wait 10 seconds.** A maintainer's comment takes a mark back when it was written or edited after the mark, or in the same second. A comment for this same commit still counts while everything in it is true, so don't post or edit it then.
+3. **Look at the pull request once more:** new or changed comments and reviews, the `hold` label, and the `train` status. If anybody stepped in, stop and ask the maintainer, because the standing yes doesn't cover that.
+4. **Clear it** with the command below. If it refuses, solve that first, and start again at 1.
+5. **Look once more right after it.** These are separate steps, so the command doesn't notice what somebody wrote or took back since step 3. If anybody did, take the mark back with `npm run finish -- 31 --not`, and ask the maintainer.
 
 From the worktree of step 0, run it with that same commit:
 
