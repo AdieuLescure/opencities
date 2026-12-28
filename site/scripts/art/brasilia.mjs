@@ -71,7 +71,7 @@ const pitch = from([-15.783513, -47.899374]), ring = (r) => circle(pitch, r, 48)
 save({
   id: "r3749555", name: "Mané Garrincha Stadium", by: BY, shapeSources: ["https://www.openstreetmap.org/relation/3749555"],
   notes: "A plain gray ring with the sizes and the height of 50 m on OpenStreetMap, without the columns around it, club colors or signs.",
-  sections: [{ outline: bowl(135, 60), top: 34, wall: "#b9b6ae", roofColor: "#a8a69f", windows: "none" }, { outline: bowl(154, 50), base: 44, top: 50, wall: "#d8d6cf", roofColor: "#e2e0da", windows: "none" }],
+  sections: [{ outline: bowl(135, 60), top: 44, wall: "#b9b6ae", roofColor: "#a8a69f", windows: "none" }, { outline: bowl(154, 50), base: 44, top: 50, wall: "#d8d6cf", roofColor: "#e2e0da", windows: "none" }],
 });
 
 // The bridge: the map has its road. Three plain arches cross over it from side to side, without cables.
