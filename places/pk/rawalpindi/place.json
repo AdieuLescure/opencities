@@ -71,14 +71,16 @@
   "counts": {
     "mapped": 3661,
     "drawn": 3661,
-    "recorded": 8,
+    "recorded": 3137,
     "floors": 284,
-    "guessed": 3369,
+    "guessed": 240,
     "sections": 93,
     "bridges": 275,
     "trees": 60001,
     "mappedTrees": 1,
-    "canopy": 405776
+    "joined": 220848,
+    "blocks": 80659,
+    "canopy": 381921
   },
   "relief": 78,
   "built": "2026-12-28",
@@ -155,7 +157,9 @@
     "w1220337073",
     "w1270685928",
     "w646453765",
-    "w967549820"
+    "w967549820",
+    "w1268467411",
+    "w735200240"
   ],
   "sources": [
     {
@@ -171,46 +175,16 @@
       "used": "Ground heights"
     },
     {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings, with heights from Google Open Buildings 2.5D Temporal (2023)",
+      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have, and heights that nobody recorded"
+    },
+    {
       "name": "Contains modified Copernicus Sentinel data 2026; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
       "license": "CC BY 4.0",
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Where the ground is green and trees stand, and where there is farmland"
-    },
-    {
-      "name": "MoNav26",
-      "license": "MIT",
-      "url": "https://en.wikipedia.org/wiki/Rawalpindi_railway_station",
-      "used": "Shape of Rawalpindi Railway Station"
-    },
-    {
-      "name": "MoNav26",
-      "license": "MIT",
-      "url": "https://en.wikipedia.org/wiki/Christ_Church,_Rawalpindi",
-      "used": "Shape of Christ Church"
-    },
-    {
-      "name": "MoNav26",
-      "license": "MIT",
-      "url": "https://en.wikipedia.org/wiki/Haveli_Sujan_Singh",
-      "used": "Shape of Sujan Singh Haveli"
-    },
-    {
-      "name": "MoNav26",
-      "license": "MIT",
-      "url": "https://www.openstreetmap.org/way/23637309",
-      "used": "Shape of Rawalpindi GPO"
-    },
-    {
-      "name": "MoNav26",
-      "license": "MIT",
-      "url": "https://commons.wikimedia.org/wiki/File:Markazi_Jamia_Masjid,_Rawalpindi.jpg",
-      "used": "Shape of Markazi Jamia Masjid"
-    },
-    {
-      "name": "MoNav26",
-      "license": "MIT",
-      "url": "https://www.openstreetmap.org/way/128511709",
-      "used": "Shape of Saint Paul's Church"
     }
   ]
 }
