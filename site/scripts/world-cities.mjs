@@ -5,6 +5,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { LANGUAGES } from "../../packages/opencities/src/builder/languages.mjs";
 import { getJson } from "../../packages/opencities/src/builder/net.mjs";
 import { plain } from "../src/lib/brand.ts";
+import { isTown } from "./town-kinds.mjs";
 
 const FROM = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places.geojson", to = new URL("../assets/cities/", import.meta.url);
 /** Cities with more than 500,000 people and capitals that Natural Earth doesn't have, by their number at Wikidata. */
@@ -13,14 +14,14 @@ const MORE = readFileSync(new URL("more-cities.txt", import.meta.url), "utf8").t
 const TOWNS = readFileSync(new URL("more-towns.txt", import.meta.url), "utf8").trim().split(/\s+/), NEW = [...MORE, ...TOWNS];
 /** Cities that have a village's, a state's or an old name in Natural Earth, such as "Pochinki" for Cuttack. Their names come from Wikidata. */
 const WRONG = new Set("Q71323 Q200805 Q273014 Q223587 Q207324 Q1023116 Q193802 Q675568 Q580649 Q40194 Q366010 Q2162128 Q1520 Q61089".split(" "));
-/** A second entry for Mazatlán, with the number of a village. */
-const TWICE = "Q3311957";
+/** A second entry for Mazatlán with the number of a village, and two places that everybody has left: Chuquicamata and Matochkin Shar. */
+const OUT = new Set(["Q3311957", "Q55342984", "Q3851905"]);
 /** Letters that people without them on their keyboard type as others: Tromsø, Łódź. */
 const typedAs = (n) => n.replace(/[øØłŁđĐıİßæÆ]/g, (x) => ({ ø: "o", Ø: "O", ł: "l", Ł: "L", đ: "d", Đ: "D", ı: "i", İ: "I", ß: "ss", æ: "ae", Æ: "Ae" })[x]);
 /** From this size on, a city is found by its other names too. */
 const LARGE = 500_000;
 
-const all = (await getJson(FROM)).features.map((f) => f.properties).filter((p) => /^Q\d+$/.test(p.WIKIDATAID ?? "") && p.WIKIDATAID !== TWICE && !/station|historic/i.test(p.FEATURECLA)).sort((a, b) => b.POP_MAX - a.POP_MAX), seen = new Set();
+const all = (await getJson(FROM)).features.map((f) => f.properties).filter((p) => /^Q\d+$/.test(p.WIKIDATAID ?? "") && !OUT.has(p.WIKIDATAID) && !/station|historic/i.test(p.FEATURECLA)).sort((a, b) => b.POP_MAX - a.POP_MAX), seen = new Set();
 const cities = all.filter((p) => !seen.has(p.WIKIDATAID) && seen.add(p.WIKIDATAID)).map((p) => ({
   id: p.WIKIDATAID, name: p.NAME_EN || p.NAME, region: p.ADM1NAME ?? "", country: /^[A-Z]{2}$/.test(p.ISO_A2) ? p.ISO_A2 : "", at: [p.LATITUDE, p.LONGITUDE], people: p.POP_MAX, large: p.POP_MAX >= LARGE || /^Admin-0 capital/.test(p.FEATURECLA),
   names: Object.fromEntries(LANGUAGES.map((l) => [l, p[`NAME_${l.toUpperCase()}`]]).filter(([, n]) => n)), also: [p.NAME, ...(p.NAMEALT ?? "").split("|")],
@@ -38,7 +39,12 @@ const value = (e, key) => { const c = (e.claims?.[key] ?? []).filter((x) => x.ra
 
 const listed = new Set(cities.map((c) => c.id)), twice = NEW.filter((id, i) => listed.has(id) || NEW.indexOf(id) !== i);
 if (twice.length) throw new Error(`Natural Earth has these already: ${twice.join(" ")}`);
-const added = await ask(NEW, "labels|aliases|claims"), around = await ask([...new Set(Object.values(added).flatMap((e) => [value(e, "P131")?.id, value(e, "P17")?.id]).filter(Boolean))], "labels|claims");
+const added = await ask(NEW, "labels|aliases|claims");
+// A list from Wikidata can bring in a camp, a ruin or a whole region, so everything new must be a town by its kind.
+const kindsOf = (e) => (e.claims?.P31 ?? []).filter((c) => c.rank !== "deprecated" && c.mainsnak.datavalue && !c.qualifiers?.P582).map((c) => c.mainsnak.datavalue.value.id), kinds = await ask([...new Set(NEW.flatMap((id) => kindsOf(added[id])))], "labels");
+const wrong = NEW.filter((id) => !isTown(kindsOf(added[id]).map((k) => english(kinds[k]) ?? "")));
+if (wrong.length) throw new Error(`Not towns, so take them out: ${wrong.map((id) => `${id} (${english(added[id])})`).join(", ")}`);
+const around = await ask([...new Set(Object.values(added).flatMap((e) => [value(e, "P131")?.id, value(e, "P17")?.id]).filter(Boolean))], "labels|claims");
 for (const id of NEW) {
   const e = added[id], at = value(e, "P625"), name = english(e)?.replace(/ Municipality$/, ""), town = !MORE.includes(id);
   if (!name || !at) throw new Error(`Wikidata has no name or no place for ${id}`);
