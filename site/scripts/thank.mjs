@@ -5,7 +5,7 @@
 import { dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { isLive, mergeOf, must, REPO, run } from "./pull-request.mjs";
+import { isLive, mainRemote, mergeOf, must, REPO, run } from "./pull-request.mjs";
 
 const SITE = "https://opencities.dev";
 export const certificateOf = (user, number) => `contributors/${user}/${number}`;
@@ -80,6 +80,13 @@ async function certified(user, number) {
   }
 }
 
+/** The merge of pull request `number` on the main repository's main, read from there also in a fork's copy, or null. */
+export async function mergeOnMain(number, head, cwd, fetch = (a) => must("git", a, { cwd })) {
+  const remote = await mainRemote(cwd), main = `refs/remotes/${remote}/main`;
+  await fetch(["fetch", "-q", "--no-tags", remote, `+refs/heads/main:${main}`, `pull/${number}/head`]);
+  return mergeOf(head, main, cwd);
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { show: { type: "boolean" } } });
   if (!positionals.length || positionals.some((n) => !/^\d+$/.test(n))) { console.error("Name the merged pull requests, such as: npm run thank -- 56 59"); process.exit(1); }
@@ -88,8 +95,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   for (const number of new Set(positionals)) try {
     const pr = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "author,state,headRefOid,mergeCommit"], { cwd })), user = pr.author.login;
     if (pr.state !== "MERGED") throw new Error("it isn't merged");
-    await must("git", ["fetch", "-q", "origin", "main", `pull/${number}/head`], { cwd });
-    const commit = (await mergeOf(pr.headRefOid, "origin/main", cwd)) ?? pr.mergeCommit?.oid;
+    const commit = (await mergeOnMain(number, pr.headRefOid, cwd)) ?? pr.mergeCommit?.oid;
     if (!commit) throw new Error("GitHub doesn't name the merge yet");
     if (values.show) { console.log(`#${number}\n${await wordsFor(user, number, commit, cwd, pr.headRefOid, await notLiveYet(commit, cwd))}\n`); continue; }
     if (!(await certified(user, number))) throw new Error(`the certificate doesn't work yet: ${SITE}/${certificateOf(user, number)}`);
