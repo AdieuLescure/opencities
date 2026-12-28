@@ -1,4 +1,4 @@
-// Wooden halls, gates, pagodas and torii with tiled roofs, for landmarks in Kyoto and Osaka. Sizes are in meters.
+// Wooden halls, gates, pagodas and torii with tiled roofs, for landmarks in Japanese cities. Sizes are in meters.
 import { mix, plus, rect, round, shape } from "./tools.mjs";
 
 const { PI, cos, sin, max, abs } = Math;
