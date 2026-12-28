@@ -77,57 +77,11 @@
     "facing": 262
   },
   "landmarks": [
-    {
-      "id": "w1372919704",
-      "name": "Wat Bang Kung",
-      "wikidata": "Q13020714",
-      "names": {
-        "ja": "ワット·クン",
-        "de": "Wat Bang Kung",
-        "fr": "Wat Bang Kung",
-        "es": "Wat Bang Kung",
-        "it": "Wat Bang Kung",
-        "th": "วัดบางกุ้ง"
-      }
-    },
-    {
-      "id": "n1571940335",
-      "name": "Wat Amphawan Chetiyaram",
-      "wikidata": "Q18121520",
-      "names": {
-        "de": "Wat Amphawan Chetiyaram",
-        "th": "วัดอัมพวันเจติยาราม"
-      }
-    },
-    {
-      "id": "w470584978",
-      "name": "Maeklong Railway Station",
-      "wikidata": "Q6633481",
-      "names": {
-        "ja": "メークローン駅",
-        "fr": "Maeklong",
-        "hi": "मेक्लॉन्ग रेलवे स्टेशन",
-        "th": "สถานีรถไฟแม่กลอง"
-      }
-    },
-    {
-      "id": "w538394327",
-      "name": "Wat Bang Khae Yai",
-      "wikidata": "Q16913316",
-      "names": {
-        "de": "Wat Bang Khae Yai",
-        "th": "วัดบางแคใหญ่"
-      }
-    },
-    {
-      "id": "n1591714998",
-      "name": "Wat Bang Kaphom",
-      "wikidata": "Q18121549",
-      "names": {
-        "de": "Wat Bang Kaphom",
-        "th": "วัดบางกะพ้อม"
-      }
-    }
+    {"id":"w1372919704","name":"Wat Bang Kung","wikidata":"Q13020714","names":{"es":"Wat Bang Kung","fr":"Wat Bang Kung","ja":"ワット·クン","de":"Wat Bang Kung","it":"Wat Bang Kung","th":"วัดบางกุ้ง"}},
+    {"id":"n1571940335","name":"Wat Amphawan Chetiyaram","wikidata":"Q18121520","names":{"de":"Wat Amphawan Chetiyaram","th":"วัดอัมพวันเจติยาราม"}},
+    {"id":"w470584978","name":"Maeklong Railway Station","wikidata":"Q6633481","names":{"fr":"Maeklong","ja":"メークローン駅","hi":"मेक्लॉन्ग रेलवे स्टेशन","th":"สถานีรถไฟแม่กลอง"}},
+    {"id":"w538394327","name":"Wat Bang Khae Yai","wikidata":"Q16913316","names":{"de":"Wat Bang Khae Yai","th":"วัดบางแคใหญ่"}},
+    {"id":"n1591714998","name":"Wat Bang Kaphom","wikidata":"Q18121549","names":{"de":"Wat Bang Kaphom","th":"วัดบางกะพ้อม"}}
   ],
   "sources": [
     {
