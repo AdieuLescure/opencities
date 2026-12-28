@@ -1,8 +1,11 @@
 import { rollOf } from "./facades.ts";
 
 /** The usual local colors, optionally with a second palette for ceramic
- * house roofs. Both travel intact in a prepared map or a local reader. */
+ * house roofs. */
 export type TilePalette = string[] | { colors: string[]; clay: string[] };
+/** `clay` stands beside `tiles` in a style, because apps made with an older
+ * version of the package read `tiles` as a list. */
+export const tilesOf = ({ tiles, clay }: { tiles?: string[]; clay?: string[] }): TilePalette | undefined => tiles && clay ? { colors: tiles, clay } : tiles;
 
 /** Proportions adapted from the low houses of sampa.world. The outline,
  * wall height and eligibility for a roof still come from the same survey.

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { partGeometry, pitched, ROOF } from "../src/engine/parts.ts";
+import { tilesOf } from "../src/engine/house-roofs.ts";
 import { cut } from "../src/engine/squares.ts";
 
-const look = JSON.parse(readFileSync(new URL("../../../places/br/sao-paulo/style.json", import.meta.url), "utf8")), usual = { ...look, tiles: look.tiles.colors };
+const look = JSON.parse(readFileSync(new URL("../../../places/br/sao-paulo/style.json", import.meta.url), "utf8")), usual = { ...look, clay: undefined }, tiles = tilesOf(look);
 const houses = Array.from({ length: 256 }, (_, i) => {
   const x = i % 16 * 38, y = (i >> 4) * 37, width = i % 3 ? 12 : 22;
   return ["w" + (73415 + i), 8, x, y, x + 27, y, x + 27, y + width, x, y + width];
@@ -15,11 +16,11 @@ const least = (list, k) => Math.min(...list.map((c) => c[k])), most = (list, k) 
 
 test("only small low houses get the clay shapes, on the same outline and walls, and never higher than the usual roof", () => {
   const bigger = houses.map(([id, , ...ring]) => [id, 18, ...ring]);
-  assert.deepEqual(pitched(bigger, look.tiles), pitched(bigger, usual.tiles));
+  assert.deepEqual(pitched(bigger, tiles), pitched(bigger, usual.tiles));
   // Narrow houses, where a clay pitch would round up past the usual roof.
   const narrow = houses.map(([id, , x, y], i) => { const w = 10 + (i % 5); return [id, 16, x, y, x + 27, y, x + 27, y + w, x, y + w]; });
   for (const rows of [houses, narrow]) {
-    const basic = pitched(rows, usual.tiles), actual = pitched(rows, look.tiles);
+    const basic = pitched(rows, usual.tiles), actual = pitched(rows, tiles);
     assert.deepEqual([actual.flat, actual.numbers], [basic.flat, basic.numbers]);
     actual.tiled.forEach((p, i) => {
       const before = basic.tiled[i];
@@ -28,9 +29,9 @@ test("only small low houses get the clay shapes, on the same outline and walls, 
       assert.ok(p[3] >= 1 && p[0] <= before[0]);
     });
   }
-  const { tiled } = pitched(houses, look.tiles);
+  const { tiled } = pitched(houses, tiles);
   assert.deepEqual(new Set(tiled.map((p) => p[2])), new Set([ROOF.point, ROOF.gable, ROOF.slope]));
-  assert.deepEqual(new Set(tiled.map((p) => p[7])), new Set(look.tiles.clay));
+  assert.deepEqual(new Set(tiled.map((p) => p[7])), new Set(look.clay));
 });
 
 test("a style with a plain list of colors keeps the usual peaked roof", () => {
@@ -41,7 +42,7 @@ test("a style with a plain list of colors keeps the usual peaked roof", () => {
 });
 
 test("each clay shape has eaves, rows of tiles down its slope and walls that meet it", () => {
-  const { tiled } = pitched(houses, look.tiles);
+  const { tiled } = pitched(houses, tiles);
   for (const kind of [ROOF.point, ROOF.gable, ROOF.slope]) {
     const part = tiled.find((p) => p[2] === kind && p[3] >= 2), all = corners([part]), roofs = all.filter((c) => c.v < 0), walls = all.filter((c) => c.v >= 0);
     const xs = part.slice(10).filter((_, i) => !(i % 2)).map((v) => v / 2), ys = part.slice(10).filter((_, i) => i % 2).map((v) => v / 2), top = part[0] / 2, eaves = (part[0] - part[3]) / 2;
@@ -58,6 +59,6 @@ test("each clay shape has eaves, rows of tiles down its slope and walls that mee
 
 test("local and streamed houses get the same roofs", () => {
   const data = { buildings: houses, reach: 2000 }, center = [-23.906, -46.705];
-  const parts = (style, stream) => [...cut(data, center, style.tiles, () => 0, stream).rows.values()].flatMap((q) => q.t).sort((a, b) => a[8] - b[8]);
+  const parts = (style, stream) => [...cut(data, center, tilesOf(style), () => 0, stream).rows.values()].flatMap((q) => q.t).sort((a, b) => a[8] - b[8]);
   assert.deepEqual(parts(look, false), parts(JSON.parse(JSON.stringify(look)), true));
 });

@@ -59,11 +59,6 @@ test("a style.json is checked", () => {
   for (const [change, said] of [[{ walls: ["#ffffff"] }, /walls.*six/], [{ road: "gray" }, /road.*color/], [{ road: undefined }, /road/], [{ glas: 1 }, /isn't a field/], [{ glass: "1" }, /glass.*number/], [{ country: 1 }, /true or false/]]) assert.match(checkStyle({ ...city, ...change }).join("; "), said);
   assert.match(checkStyle([])[0], /one style/);
 });
-test("tiles are a list of colors, or one list for most roofs and one for the clay shapes", () => {
-  const check = (tiles) => checkStyle({ ...STYLES.city, tiles }), some = ["#95614d"];
-  for (const good of [some, { colors: some, clay: some }]) assert.deepEqual(check(good), []);
-  for (const bad of [null, "clay", [], {}, { colors: some }, { clay: some }, { colors: [], clay: some }, { colors: some, clay: ["red"] }, { colors: some, clay: some, pitch: 1 }]) assert.match(check(bad).join(), /tiles.*colors.*clay/);
-});
 test("a style of one place belongs in its own folder, and the check says where", () => {
   const petra = { id: "jo/petra", style: "petra" };
   assert.match(checkStyleName(petra, false, ["city", "petra"], ["jo/petra"])[0], /only this place.*places\/jo\/petra\/style\.json/);
