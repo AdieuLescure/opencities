@@ -114,7 +114,7 @@ function Site({ picked: { facts, edit, id, at }, place }: { picked: Extract<Pick
 }
 
 /** Kinds of building that anyone may usually walk into, so the prompt may offer to build their inside. Never homes, hotels, offices or schools. */
-const PUBLIC = /^(museum|gallery|library|church|cathedral|chapel|mosque|temple|synagogue|shrine|place_of_worship|train_station|townhall|theatre|arts_centre)$/;
+const PUBLIC = /^(museum|gallery|library|church|cathedral|basilica|chapel|mosque|temple|synagogue|shrine|place_of_worship|train_station|townhall|theatre|arts_centre)$/;
 
 /** What Exa finds, the key facts, what is inside and where to go next. What isn't known is left out. */
 function Building({ picked: { facts: f, edit, id, at }, place }: { picked: Extract<Picked, { type: "building" }>; place: Listed }) {
