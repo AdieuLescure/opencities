@@ -5,11 +5,12 @@ import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
 import { buildLight, type Time } from "./light.ts";
 import { skyPictures } from "./sky.ts";
-import { BAY, facadeOf, pairs, rollOf } from "./facades.ts";
+import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
 import { bounds, compact, cornersOf, letGo } from "./corners.ts";
 import { CONTRIBUTED, flatten } from "./data.ts";
 import { type Part, partGeometry } from "./parts.ts";
 import { buildDetail, type Extras } from "./detail.ts";
+import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { type Model, modelGeometry } from "./models.ts";
@@ -99,7 +100,7 @@ const UNITS_WITHIN = 1600;
 
 export type Known = (id: string | 0) => number;
 
-export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" | "gone" | "joinedFrom">, ground: Ground, known: Known, glass?: number, numbers = numbersOf(data.buildings.length, data.gone), localRoofs = false) {
+export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" | "gone" | "joinedFrom">, ground: Ground, known: Known, look?: Look, numbers = numbersOf(data.buildings.length, data.gone), localRoofs = false) {
   let foot = 0;
   const all = cornersOf({ position: 3, normal: 3, aWall: 2, aBuild: 4 });
   type About = readonly [seed: number, kind: number, facade: number, height: number];
@@ -132,14 +133,15 @@ export function buildingGeometry(data: Pick<SceneData, "buildings" | "stadiums" 
     foot = under.foot;
     const k = known(id);
     const s = (index * 7.31) % 97;
-    const facade = facadeOf(height / 2, rollOf(index, 1), glass), about = [s, k, facade, h] as const;
+    const facade = facadeOf(height / 2, rollOf(index, 1), look?.glass), about = [s, k, facade, h] as const;
+    const bay = bayOf(facade, k, height / 2, s, look?.front);
     // Each long wall holds a whole number of windows. Short pieces of a curve share them.
     let bays = 0;
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length];
       const len = a.distanceTo(b);
-      const whole = len > BAY[facade] * 1.5, from = whole ? Math.ceil(bays) : bays;
-      const to = from + (whole ? Math.round(len / BAY[facade]) : len / BAY[facade]);
+      const whole = len > bay * 1.5, from = whole ? Math.ceil(bays) : bays;
+      const to = from + (whole ? Math.round(len / bay) : len / bay);
       wall(a.x, -a.y, b.x, -b.y, 0, h, (b.y - a.y) / len, (b.x - a.x) / len, from, to, 0, h, about);
       bays = to;
     });
@@ -351,13 +353,26 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   if (data.falls?.length) scene.add(buildFalls(data.falls, ground, sun, time, scale));
 
   const colors = (list: string[]) => ({ value: list.map((c) => new THREE.Color(c)) });
-  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
-  type Defines = { PAINT?: number; MODEL?: number };
+  const hoursHere = { value: 0 }, lit = { ...light.uniforms, uHours: hoursHere, uFar, uSnow: snow, uStorm: storm, uTone: tones, uHelp: helping, uFront: frontOf(look), uWalls: colors(look.walls), uRoofs: colors(look.roofs) };
+  const surfaces = buildingSurfaces();
+  type Defines = { PAINT?: number; MODEL?: number; SURFACES?: number };
+  // Decks and landmarks share the building programs but not the surface texture.
+  const plain = { uSurfaces: { value: null }, uSurfacesReady: { value: false } };
   // Buildings that stand and buildings that fade in share one program. three.js would make a second one for NormalBlending, and here NoBlending looks the same.
-  const paintOf = (defines: Defines, show = { value: 1 }) => new THREE.ShaderMaterial({ defines: { ...defines, ...extra.defines }, vertexShader: buildingVertex, fragmentShader: buildingFragment, uniforms: { ...lit, ...extra.uniforms, uShow: show }, side: THREE.DoubleSide, transparent: show.value < 1, blending: show.value < 1 ? THREE.NormalBlending : THREE.NoBlending });
+  const paintOf = ({ PAINT, MODEL, SURFACES }: Defines, show = { value: 1 }) => {
+    const material = new THREE.ShaderMaterial({
+      defines: { PAINT: 1, ...(MODEL ? { MODEL: 1 } : { SURFACES: 1 }), ...extra.defines },
+      vertexShader: buildingVertex, fragmentShader: buildingFragment,
+      uniforms: { ...lit, ...extra.uniforms, ...(SURFACES ? surfaces.uniforms : plain), uPainted: { value: Boolean(PAINT) }, uShow: show },
+      side: THREE.DoubleSide, transparent: show.value < 1, blending: show.value < 1 ? THREE.NormalBlending : THREE.NoBlending,
+    });
+    // Plain blocks have no paint buffer. Zero alpha means no recorded color.
+    if (!PAINT) Object.assign(material.defaultAttributeValues, { aPaint: [0, 0, 0, 0] });
+    return material;
+  };
   const skins = new Map<string, THREE.ShaderMaterial>(), paintFor = (defines: Defines) => { const key = Object.keys(defines).join(), p = skins.get(key) ?? paintOf(defines); skins.set(key, p); return p; };
   // What buildings are drawn with, on a shape that shows nothing. The graphics chip can prepare it before the first building stands.
-  const nothing = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), kinds: Defines[] = [{}, { PAINT: 1 }, { PAINT: 1, MODEL: 1 }];
+  const nothing = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(new Float32Array(3), 3)), kinds: Defines[] = [{}, { PAINT: 1, MODEL: 1 }];
   const early = new THREE.Group();
   for (const defines of kinds) early.add(new THREE.Mesh(nothing, paintFor(defines)));
   if (!hills) early.add(makeShadow(shadowVertex, nothing));
@@ -458,10 +473,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const known = (id: string | 0) => k[id] ?? 0;
     const steps: (() => void)[] = [], step = (make: Standing["make"], defines: Defines, model?: number) => steps.push(() => put(make, defines, model));
     const own = { ...data, stadiums: [], buildings: b.map(([, ...rest]) => rest as SceneData["buildings"][number]) }, numbers = b.map(([n]) => n), heavy = new Set(x.map(([group]) => group)), sections = [...p.filter((r) => !heavy.has(r[8])), ...t];
-    if (b.length) step(() => buildingGeometry(own, ground, known, look.glass, numbers, extras.stream), {});
-    for (const some of inTurn(sections)) step(() => partGeometry(some, known, ground, look.glass), { PAINT: 1 });
+    if (b.length) step(() => buildingGeometry(own, ground, known, look, numbers, extras.stream), { SURFACES: 1 });
+    for (const some of inTurn(sections)) step(() => partGeometry(some, known, ground, look), { PAINT: 1, SURFACES: 1 });
     // These stand alone, so their detailed version can take their place.
-    for (const group of heavy) { const simple = p.filter((r) => r[8] === group); step(() => partGeometry(simple, known, ground, look.glass), { PAINT: 1 }, group); }
+    for (const group of heavy) { const simple = p.filter((r) => r[8] === group); step(() => partGeometry(simple, known, ground, look), { PAINT: 1 }, group); }
     if (deckShapes && (spot.d || spot.o)) step(() => deckShapes(spot.d ?? [], spot.o ?? []), { PAINT: 1 });
     for (const [index, model] of m) step(() => modelGeometry([model], known, [index]), { PAINT: 1, MODEL: 1 }, index);
     return steps;
@@ -672,7 +687,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     ballpark,
     far: uFar,
     light: light.uniforms,
-    pictures, sky,
+    pictures, sky, surfaces,
     /** How buildings and trees are drawn, to prepare before the first ones stand. */
     early,
     breathe(from: typeof pictures.uniforms) { light.breathe(from, storm.value); },
@@ -754,7 +769,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       swap(index: number, detailed: boolean) { if (closed) return; if (detailed) hidden.add(index); else hidden.delete(index); const m = landmarks.get(index); if (m) m.visible = !detailed; },
       /** Puts up all sections of a building in place of its simple version. */
       sections(index: number, parts: Part[], known: number) {
-        const own = stand(() => partGeometry(parts, () => known, ground, look.glass), { PAINT: 1 }), plain = [...standing].filter((s) => s.model === index);
+        const own = stand(() => partGeometry(parts, () => known, ground, look), { PAINT: 1 }), plain = [...standing].filter((s) => s.model === index);
         if (castTo.y) spread(own);
         this.swap(index, true);
         for (const s of plain) if (s.shadow) s.shadow.visible = false;
@@ -763,7 +778,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       },
     },
     spots,
-    country: Boolean(look.country),
+    look, country: Boolean(look.country),
     /** How far the air is clear, where the style says so. */
     clear: look.clear,
     /** The main streets in one piece each, as traffic follows them, and then all other streets. */
@@ -802,7 +817,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Steps that build what doesn't belong to a square: open stadiums, and towers measured in a laser scan. */
     first(): (() => void)[] {
       return [
-        ...(data.stadiums.some(isBowl) ? [() => void stand(() => buildingGeometry({ stadiums: data.stadiums, buildings: [] }, ground, () => 0, look.glass), {})] : []),
+        ...(data.stadiums.some(isBowl) ? [() => void stand(() => buildingGeometry({ stadiums: data.stadiums, buildings: [] }, ground, () => 0, look), {})] : []),
         ...(data.tapers || data.beams ? [() => void stand(() => landmarkGeometry(data.tapers ?? [], data.beams ?? [], ground), { PAINT: 1 })] : []),
       ];
     },
@@ -815,7 +830,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Steps that add a square's small pieces to what `square` built. */
     small(rows: Rows, small: Rows, fresh: boolean) {
-      return inTurn(small.p).map((some) => { const own = new Set(some.map((p) => p[8])), beside = rows.p.filter((p) => own.has(p[8])); return () => { const added = stand(() => partGeometry(some, (id) => rows.k?.[id] ?? 0, ground, look.glass, beside), { PAINT: 1 }, fresh); if (castTo.y) spread(added); }; });
+      return inTurn(small.p).map((some) => { const own = new Set(some.map((p) => p[8])), beside = rows.p.filter((p) => own.has(p[8])); return () => { const added = stand(() => partGeometry(some, (id) => rows.k?.[id] ?? 0, ground, look, beside), { PAINT: 1, SURFACES: 1 }, fresh); if (castTo.y) spread(added); }; });
     },
     /** Mounts all of one square together and lets the caller release it again. */
     mountSquare(spot: Spot, rows: Rows, fresh: boolean) {
@@ -919,6 +934,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       if (closed) return;
       closed = true;
       leave();
+      surfaces.dispose();
       rails?.dispose();
       for (const unload of mounted) unload();
       for (const own of standing) takeDown(own);
