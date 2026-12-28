@@ -39,9 +39,16 @@ export async function changes(cwd, from, to) {
   return parts.flatMap((p, i) => (i % 2 ? [] : [{ mode: p.split(" ")[1], path: parts[i + 1] }]));
 }
 
-/** Why what a pull request really changes isn't what the rules looked at, or null: only ordinary files that GitHub lists for it. Only a pull request that takes a change back may delete one, when `back` says so, because taking back a merge that added a file deletes it. */
-export function odd(changed, files, back = false) {
-  const c = changed.find((x) => !(x.mode === "100644" || (back && x.mode === "000000")) || !files.includes(x.path));
+/** The newest commit of pull request `number`, and what joining only it to `base` would change, from git without renames. `changed` is null when it doesn't join cleanly. */
+export async function joinsAs(cwd, base, number) {
+  await git(cwd, "fetch", "-q", "--no-tags", "--no-recurse-submodules", "origin", `refs/pull/${number}/head`);
+  const sha = await git(cwd, "rev-parse", "FETCH_HEAD"), r = await run("git", args(["merge-tree", "--write-tree", base, sha]), { cwd, env: PLAIN }), tree = r.said.split("\n")[0];
+  return { sha, changed: r.ok && SHA.test(tree) ? await changes(cwd, base, tree) : null };
+}
+
+/** Why what a pull request really changes isn't what the rules looked at, or null: only ordinary files that GitHub lists for it. One that a person `cleared` may also delete files, or make them programs, because they looked. A pull request that takes a change `back` may only delete one, because taking back a merge that added a file deletes it. */
+export function odd(changed, files, how = false) {
+  const plain = how === "cleared" ? /^(100644|100755|000000)$/ : how === "back" ? /^(100644|000000)$/ : /^100644$/, c = changed.find((x) => !plain.test(x.mode) || !files.includes(x.path));
   return c ? `it would also change ${c.path}, which isn't among its files` : null;
 }
 /** The first of these files that also changed between two commits, if any. */
@@ -54,18 +61,37 @@ export async function everChanged(cwd, sha, main, changed) {
   for (const { path } of changed) if (await git(cwd, "--literal-pathspecs", "rev-list", "--full-history", "-n", "1", `${sha}..${main}`, "--", path)) return path;
 }
 
+/** Why a pull request that a person read on main `read`, as its mark names it, can't go on `main`, or null. `read` must name exactly one commit that `main` holds. Main mustn't have changed a file
+ *  that pull request `sha` changes since then, by history, also not when that change was taken back. Those are `changed`, what joining it changes now, and what its own commits change. */
+export async function sinceRead(cwd, read, main, sha, changed = []) {
+  try {
+    const at = /^[0-9a-f]{12,40}$/.test(read ?? "") && main ? await run("git", args(["rev-parse", "-q", "--verify", `${read}^{commit}`]), { cwd, env: PLAIN }) : null;
+    if (!at?.ok || !SHA.test(at.said) || !at.said.startsWith(read) || !(await run("git", args(["merge-base", "--is-ancestor", at.said, main]), { cwd, env: PLAIN })).ok) return "the main that someone read isn't on main";
+    const own = await changes(cwd, await git(cwd, "merge-base", at.said, sha), sha), path = await everChanged(cwd, at.said, main, [...changed, ...own]);
+    return path ? `main has changed ${path} since someone read it` : null;
+  } catch { return "git couldn't compare it with the main that someone read"; }
+}
+/** What a person says they read, `--read HEAD:MAIN` as the review printed it: pull request commit `sha` joined with main `MAIN`. Gives null while that still holds on `main`, also after main
+ *  moved without changing one of its files, or why it is shown again. `changed` is what joining it changes now, where git can carry an edit to a file that main renamed. */
+export async function readAs(cwd, given, sha, main, changed = []) {
+  const [, head, shown] = /^([0-9a-f]{12,40}):([0-9a-f]{12,40})$/.exec(given ?? "") ?? [];
+  if (!head || !sha.startsWith(head)) return "nobody read this commit yet";
+  return main.startsWith(shown) ? null : await sinceRead(cwd, shown, main, sha, changed);
+}
+/** The words to pass after reading `sha` joined with `main`. */
+export const readWord = (sha, main) => `${sha.slice(0, 12)}:${main.slice(0, 12)}`;
 /** What joining a pull request would change that isn't its own, or an empty list. `base` is main before anything was joined. A change that it made and took back shows in no list, and once another pull request brought that change along, it could undo the same change on main. */
 export async function strays(cwd, base, tip, tree, sha) {
   const own = new Set((await changes(cwd, await git(cwd, "merge-base", base, sha), sha)).map((c) => c.path));
   return (await changes(cwd, tip, tree)).map((c) => c.path).filter((p) => !own.has(p));
 }
 
-/** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. One with `files`, as GitHub lists them, may change only those. */
+/** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. One with `files`, as GitHub lists them, may change only those. One that a person `cleared` may change any file, but only into an ordinary file or a program, or delete it, and none that an earlier one changes. */
 export async function joinCars(cwd, { base, cars, at }) {
   const joined = [], out = new Map(), changed = new Map();
   let tip = base;
   for (const car of cars) {
-    const { number, sha, title, from, files } = car;
+    const { number, sha, title, from, files, cleared } = car;
     const r = await run("git", args(["merge-tree", "--write-tree", tip, sha]), { cwd, env: PLAIN });
     const tree = r.said.split("\n")[0];
     // Git also ends with 1 when a commit is missing. Only a real conflict comes with a tree.
@@ -78,8 +104,12 @@ export async function joinCars(cwd, { base, cars, at }) {
     const [stray] = await strays(cwd, base, tip, tree, sha);
     if (stray) { out.set(number, `it would also change ${stray}, which isn't among its files`); continue; }
     // Landing would refuse it, so it mustn't hold up the others in every train.
-    const more = files && odd(now, files, car.back && cars.length === 1);
+    const more = files ? odd(now, files, car.back && cars.length === 1 && "back") : cleared && odd(now, now.map((c) => c.path), "cleared");
     if (more) { out.set(number, more); continue; }
+    // A person read it without what an earlier one in this train does to the same file, and landing it after that one would end what they read.
+    // By history, as landing asks: its own changes count, and an earlier one that changed a file and took it back counts too.
+    const both = cleared && tip !== base && await everChanged(cwd, base, tip, [...now, ...await changes(cwd, await must("git", args(["merge-base", base, sha]), { cwd, env: PLAIN }), sha)]);
+    if (both) { const [n] = (await Promise.all(joined.map(async (c) => [c.number, await git(cwd, "--literal-pathspecs", "rev-list", "--full-history", "-n", "1", c.sha, `^${base}`, "--", both)]))).find(([, r]) => r) ?? []; out.set(number, `${n ? `#${n}` : "an earlier one"} in this train also changes ${both}, which someone read without it`); continue; }
     const date = `${at} +0000`, env = { ...PLAIN, GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: EMAIL, GIT_AUTHOR_DATE: date, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: EMAIL, GIT_COMMITTER_DATE: date };
     tip = await must("git", args(["commit-tree", tree, "-p", tip, "-p", sha, "-m", `Merge pull request #${number} from ${from}`, "-m", title]), { cwd, env });
     joined.push({ number, sha, title, from });
