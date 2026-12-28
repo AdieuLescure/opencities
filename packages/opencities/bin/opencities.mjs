@@ -181,6 +181,7 @@ async function create(query) {
       ...(survey ? [{ name: "US Geological Survey 3DEP", license: "Public domain", url: "https://www.usgs.gov/3d-elevation-program", used: "Ground heights" }] : []),
       ...(surveyor ? [surveyor] : []),
       ...(records ? [records.source] : []),
+      ...(records?.also ?? []),
       ...(forest ? [forest.source] : []),
       ...(own ? [own.source] : []),
       ...(rivers ? [rivers.source] : []),

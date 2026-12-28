@@ -159,6 +159,8 @@ export const STYLES: Record<string, Look> = {
   baghdad: { walls: ["#d4c09e", "#c4ab85", "#dfd3be", "#b89b78", "#cbb694", "#e5ddd0"], roofs: ["#c8bfae", "#b3aa9a", "#d6cfc2"], ground: "#b5a68c", road: "#6b6865", green: "#5c7544", glass: 0.2 },
   // Warm Karbala buff brick, sandstone and cream plaster with flat desert roofs and date-palm oasis greens.
   karbala: { walls: ["#d7c4a3", "#c7af88", "#e2d6c1", "#bca07c", "#ceb997", "#e8e0d2"], roofs: ["#cbc2b1", "#b7ae9e", "#d8d1c4"], ground: "#b8a98e", road: "#6c6966", green: "#597542", glass: 0.15 },
+  // Red brick and tiles that look like it, cream and white plaster over timber frames, yellow brick and flint, under Kent's orange and brown clay tiles with some Welsh slate.
+  canterbury: { walls: ["#955f4a", "#e6dfce", "#8a5745", "#d8c9a6", "#a66d54", "#b39a70", "#ece8de", "#a39a88"], roofs: ["#8c8984", "#9c9790", "#6f7274"], ground: "#a09b90", road: "#606165", green: "#5f8046", tiles: ["#95583f", "#85523f", "#5d6368", "#9f644b", "#76564a", "#666a6d"], glass: 0.35 },
   // Gray and cream plaster, timber and metal siding, dark and blue tile roofs, and deep green forest on black and rust-colored cinders.
   fuji: { walls: ["#d5cdbf", "#b9b1a3", "#c8b194", "#e2dcd0", "#8f7a66", "#a9a59b"], roofs: ["#7c8084", "#9a9a95", "#5f666d"], ground: "#8b8878", road: "#6a6b6c", green: "#51683f", tiles: ["#4d535a", "#5a6673", "#6e6a66", "#7b5548", "#4a5c70"], wild: "#50633f", conifers: true, country: true, clear: 30_000, fades: true },
   // White and cream plaster, face brick and concrete, with gray iron and clay tile roofs, on dry summer ground under gray sandstone.
