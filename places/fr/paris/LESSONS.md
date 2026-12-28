@@ -17,3 +17,8 @@
 - **The scan can show a building site.** A cover stood over the northeast wing, up to 6 m above its real roof. The aerial photo shows the roof itself, so compare the two.
 - **The scan misses thin spires.** It sees nothing of the dome above 94 m, but the cross is at 107 m.
 - **Look for a building's parts under other map ids.** The dome, the soldiers' church and the Hôtel are three buildings on the map, so each has its own model and page.
+
+## The Panthéon
+
+- **Its height is to the top of the cross.** The laser scan shows it at 91.3 m above the square. The 83 m that Wikidata gives is about where the lantern's roof begins.
+- **Close the back of a balustrade.** `block` in `masonry.mjs` has no back, because it stands against a wall. On a roof edge people look through it, so `solid` in `site/scripts/art/pantheon-paris.mjs` adds one.
