@@ -164,6 +164,24 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/kansas-city-temple-grounds.mjs",
       "used": "Shape of Kansas City Missouri Temple grounds"
+    },
+    {
+      "name": "Valerie Anderson, Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kansas_City_Missouri_Temple_12.jpg",
+      "used": "Reference for the colors and grounds of Kansas City Missouri Temple"
+    },
+    {
+      "name": "Fullrabb, Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kansas_City_Temple_Exterior.jpg",
+      "used": "Reference for the colors and grounds of Kansas City Missouri Temple"
+    },
+    {
+      "name": "Fullrabb, Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kansas_City_Temple.jpg",
+      "used": "Reference for the colors and grounds of Kansas City Missouri Temple"
     }
   ],
   "measured": "2026-12-27",
