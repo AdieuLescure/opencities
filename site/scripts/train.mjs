@@ -56,9 +56,11 @@ export async function alsoChanged(cwd, from, to, changed) {
   const there = new Set((await changes(cwd, from, to)).map((c) => c.path));
   return changed.find((c) => there.has(c.path))?.path;
 }
-/** The first of these files that anything on main ever changed and this version doesn't have, if any, even when it was taken back since. Its checks could have run in between. */
+/** The first of these files that anything on main ever changed and this version doesn't have, if any, even when it was taken back since. Its checks could have run in between.
+ *  A branch that took in the newest main and then landed holds merges that differ from its own older files. Those change nothing on main, so a merge counts only by what it changed on main's own
+ *  line, its first parents. Every ordinary commit counts wherever it is, because main can also come in as the second parent, when someone joins it into their copy and pushes that. */
 export async function everChanged(cwd, sha, main, changed) {
-  for (const { path } of changed) if (await git(cwd, "--literal-pathspecs", "rev-list", "--full-history", "-n", "1", `${sha}..${main}`, "--", path)) return path;
+  for (const { path } of changed) for (const how of [["--full-history", "--no-merges"], ["--first-parent"]]) if (await git(cwd, "--literal-pathspecs", "rev-list", ...how, "-n", "1", `${sha}..${main}`, "--", path)) return path;
 }
 
 /** Why a pull request that a person read on main `read`, as its mark names it, can't go on `main`, or null. `read` must name exactly one commit that `main` holds. Main mustn't have changed a file
@@ -67,7 +69,7 @@ export async function sinceRead(cwd, read, main, sha, changed = []) {
   try {
     const at = /^[0-9a-f]{12,40}$/.test(read ?? "") && main ? await run("git", args(["rev-parse", "-q", "--verify", `${read}^{commit}`]), { cwd, env: PLAIN }) : null;
     if (!at?.ok || !SHA.test(at.said) || !at.said.startsWith(read) || !(await run("git", args(["merge-base", "--is-ancestor", at.said, main]), { cwd, env: PLAIN })).ok) return "the main that someone read isn't on main";
-    const own = await changes(cwd, await git(cwd, "merge-base", at.said, sha), sha), path = await everChanged(cwd, at.said, main, [...changed, ...own]);
+    const own = await changes(cwd, await git(cwd, "merge-base", at.said, sha), sha), files = [...changed, ...own], path = await alsoChanged(cwd, at.said, main, files) ?? await everChanged(cwd, at.said, main, files);
     return path ? `main has changed ${path} since someone read it` : null;
   } catch { return "git couldn't compare it with the main that someone read"; }
 }

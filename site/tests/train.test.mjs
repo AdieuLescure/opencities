@@ -56,6 +56,37 @@ test("what a person read on main stops counting once main changes one of its fil
   assert.equal(await since(read, main), "main has changed b since someone read it");
   assert.equal(await since(main.slice(0, 12), main), null);
 }));
+test("a branch that took in main before it landed changes only its own files, and a real change still counts wherever it came in", () => repo(async ({ here, make, base, pull, onMain }) => {
+  const car = pull(1, { b: "2\n" }); await fetchCars(here, [car]);
+  const commit = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", path); }, head = () => git(make, "rev-parse", "HEAD");
+  const merge = (ours, theirs, ...how) => { git(make, "checkout", "-q", "--detach", ours); git(make, "merge", "-q", "--no-ff", ...how, "-m", "merge", theirs); return head(); };
+  const push = (sha) => { git(make, "push", "-q", "origin", `${sha}:refs/heads/main`); git(here, "fetch", "-q", "origin", "main"); return sha; }, since = (read, main) => sinceRead(here, read.slice(0, 12), main, car.sha);
+  // Main changed b before someone read it. An older branch then takes that in, and lands.
+  git(make, "checkout", "-q", "--detach", base); commit("d", "1\n"); const old = head();
+  const read = onMain({ b: "9\n" }), landed = push(merge(read, merge(old, read)));
+  assert.equal(await since(read, landed), null);
+  assert.equal(await since(base, landed), "main has changed b since someone read it");
+  // Main comes in as the second parent, with a change of b, and then with one that was taken back.
+  const joined = (from, ...texts) => {
+    git(make, "checkout", "-q", "--detach", from); commit("d", `${from}\n`); const side = head();
+    git(make, "checkout", "-q", "--detach", from); for (const t of texts) commit("b", t);
+    return push(merge(side, head()));
+  };
+  const real = joined(landed, "7\n"), back = joined(real, "5\n", "7\n");
+  assert.equal(await since(landed, real), "main has changed b since someone read it");
+  assert.equal(git(make, "diff", "--name-only", real, back), "d"); assert.equal(await since(real, back), "main has changed b since someone read it");
+}));
+test("a merge that throws away what main held counts as a change of it", () => repo(async ({ here, make, base, pull }) => {
+  const car = pull(1, { b: "2\n" }); await fetchCars(here, [car]);
+  const commit = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", path); return git(make, "rev-parse", "HEAD"); };
+  git(make, "checkout", "-q", "--detach", base); const start = commit("b", "1\n"), old = commit("d", "1\n");
+  git(make, "checkout", "-q", "--detach", start); const read = commit("b", "9\n");
+  for (const [ours, theirs] of [[old, read], [read, old]]) {
+    git(make, "checkout", "-q", "--detach", ours); git(make, "merge", "-q", "--no-ff", "--no-commit", theirs); git(make, "checkout", old, "--", "b"); git(make, "commit", "-qm", "x");
+    const main = git(make, "rev-parse", "HEAD"); git(make, "push", "-qf", "origin", `${main}:refs/heads/main`); git(here, "fetch", "-q", "origin", "main");
+    assert.equal(await sinceRead(here, read.slice(0, 12), main, car.sha), "main has changed b since someone read it");
+  }
+}));
 test("what a person acknowledged is the head and the main they were shown, and main changing their files asks again", () => repo(async ({ here, base, pull, onMain }) => {
   const car = pull(1, { b: "2\n" }), shown = readWord(car.sha, base), as = (given, main) => readAs(here, given, car.sha, main);
   await fetchCars(here, [car]);
