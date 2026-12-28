@@ -63,7 +63,7 @@
   "qualifies": "Rawalpindi has about 2,098,231 people.",
   "osm": "node/58744442",
   "wikidata": "Q93230",
-  "style": "chengdu",
+  "style": "rawalpindi",
   "maintainers": [
     "MoNav26"
   ],
@@ -108,7 +108,9 @@
     "w1081155632",
     "w1131102448",
     "w1220337073",
-    "w1270685928"
+    "w1270685928",
+    "w646453765",
+    "w967549820"
   ],
   "view": {
     "at": [
@@ -128,7 +130,7 @@
     "rise": -0.02
   },
   "landmarks": [
-    {"id":"w810454622","name":"Rawalpindi Railway Station","wikidata":"Q7296934","names":{"zh":"拉瓦尔品第站","es":"Estación de Rawalpindi","fr":"Rawalpindi","ja":"ラーワルピンディー駅","de":"Bahnhof Rawalpindi","hi":"रावलपिंडी रेलवे स्टेशन"}},
+    {"id":"w810454622","name":"Rawalpindi Railway Station","wikidata":"Q7296934","names":{"zh":"拉瓦尔品第站","es":"Estación de Rawalpindi","fr":"Gare de Rawalpindi","ja":"ラーワルピンディー駅","de":"Bahnhof Rawalpindi","hi":"रावलपिंडी रेलवे स्टेशन"}},
     {"id":"w836968848","name":"Lal Haveli","wikidata":"Q6480055","names":{"es":"Lal Haveli"}},
     {"id":"w782097539","name":"Sujan Singh Haveli","wikidata":"Q19891698","names":{}},
     {"id":"w23598090","name":"Pearl Continental Hotel"},
