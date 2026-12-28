@@ -12,9 +12,9 @@ type Kind = "added" | "buildings" | "bridges" | "businesses";
 type Credit = { user: string; places: Record<string, Partial<Record<Kind, number>> & { /** The building they shaped in the most detail. */ best?: { name: string } }> };
 /** What someone did for one place. */
 export type Did = Partial<Record<Kind, number>>;
-export type Contributor = { user: string; founder: boolean; places: { place: Listed; did: Did }[]; pulls: { number: number; title: string }[]; certificates: Certificate[] };
+export type Contributor = { user: string; founder: boolean; places: { place: Listed; did: Did }[]; pulls: { number: number; title: string; merged: string }[]; certificates: Certificate[] };
 /** One for each merged pull request, at an address such as `gdilla/3`. Work that came without one, and the founder, have a general one. */
-export type Certificate = { user: string; /** Its address after /contributors/ and /certificates/. */ path: string; name: string; title: string; /** What they made, in one short line. */ made: string; /** The same thing said for posts. */ told: string; /** The place it leads to. */ link: string; /** That place, if there is one. */ place: Listed | null; /** The place whose 3D picture it shows. */ picture: string | null };
+export type Certificate = { user: string; /** Its address after /contributors/ and /certificates/. */ path: string; name: string; title: string; /** What they made, in one short line. */ made: string; /** The same thing said for posts. */ told: string; /** The place it leads to. */ link: string; /** That place, if there is one. */ place: Listed | null; /** The place whose 3D picture it shows. */ picture: string | null; /** The day it was earned, if that is known. */ day?: string };
 
 const FOUNDER = REPO.split("/")[3], USER = /^[a-z\d][a-z\d-]{0,38}$/i;
 
@@ -51,7 +51,7 @@ export async function contributors(known?: Pull[]): Promise<Contributor[]> {
   const [credits, places, pulls] = await Promise.all([published("credits.json") as Promise<Credit[]>, allPlaces(), known ?? merged()]);
   const people = new Map<string, Contributor>();
   const person = (user: string) => { const k = user.toLowerCase(); if (!people.has(k)) people.set(k, { user, founder: k === FOUNDER, places: [], pulls: [], certificates: [] }); return people.get(k)!; };
-  for (const p of pulls) person(p.user.login).pulls.push({ number: p.number, title: withoutCountry(plain(p.title)) });
+  for (const p of pulls) person(p.user.login).pulls.push({ number: p.number, title: withoutCountry(plain(p.title)), merged: p.merged_at });
   for (const c of credits) if (USER.test(c.user)) for (const p of places) {
     const did = c.places[p.id];
     if (!did) continue;
@@ -69,7 +69,7 @@ export async function contributors(known?: Pull[]): Promise<Contributor[]> {
       return {
         // The first place keeps the short address, so links already shared never change.
         user: c.user, path: i && main ? `${c.user}${pathOf(main.id)}` : c.user, name: main?.name ?? "OpenCities",
-        link: main ? pathOf(main.id) : "/", place: main ?? null, picture: main?.picture ? main.id : null,
+        link: main ? pathOf(main.id) : "/", place: main ?? null, picture: main?.picture ? main.id : null, day: c.founder ? undefined : (put && main?.added) || c.pulls[0]?.merged.slice(0, 10),
         title: `${c.user} ${c.founder ? "started OpenCities" : !main ? "helped build OpenCities" : put ? `put ${main.name} on the map` : `improved ${main.name}`}`,
         made: best ? `${best.name}${rest > 0 ? ` and ${rest} more ${rest === 1 ? "building" : "buildings"}` : ""}, in 3D` : other ? `${other}, in 3D` : "The open-source 3D map",
         told: `${c.user} ${c.founder ? "started" : !main ? "helped build" : put ? `put ${main.name} on` : `improved ${main.name} on`} OpenCities, the open-source 3D map.`,
@@ -100,7 +100,7 @@ async function certificateIn(people: Contributor[], path: string): Promise<Certi
     const pull = person.pulls.find((p) => String(p.number) === place[0]);
     if (!pull) return undefined;
     const [files, works, places] = await Promise.all([changed(pull.number), published("works.json") as Promise<Works>, allPlaces()]), { place: id, ...words } = tell(person.user, pull.title, ownOf(person.user, files, people), works, places), main = places.find((p) => p.id === id) ?? null;
-    return { user: person.user, path: `${person.user}/${pull.number}`, name: main?.name ?? "OpenCities", ...words, link: main ? pathOf(main.id) : "/", place: main, picture: main?.picture ? main.id : null };
+    return { user: person.user, path: `${person.user}/${pull.number}`, name: main?.name ?? "OpenCities", ...words, link: main ? pathOf(main.id) : "/", place: main, picture: main?.picture ? main.id : null, day: pull.merged.slice(0, 10) };
   }
   return place.length ? all?.find((w) => w.link === `/${place.join("/")}`) : all?.[0];
 }
