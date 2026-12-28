@@ -153,5 +153,7 @@ test("a lake's lights lie on ground that slopes, not over it", () => {
   });
   assert.ok(found > 100);
   const [a, b, c, d] = [[0, 0], [8000, 0], [8000, 8000], [0, 8000]].map((p) => new THREE.Vector2(...p));
-  assert.ok(draped([[a, b, c], [a, c, d]]).length < 10_000);
+  assert.ok(draped([[a, b, c], [a, c, d]]).length <= 8001);
+  const thin = Array.from({ length: 100 }, (_, i) => [[0, i * 5], [8000, i * 5], [0, i * 5 + 5]].map((p) => new THREE.Vector2(...p)));
+  assert.ok(draped(thin).length <= 8001);
 });
