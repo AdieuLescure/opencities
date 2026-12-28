@@ -39,6 +39,12 @@ async function changes(cwd, from, to) {
   return parts.flatMap((p, i) => (i % 2 ? [] : [{ mode: p.split(" ")[1], path: parts[i + 1] }]));
 }
 
+/** What joining a pull request would change that isn't its own, or an empty list. `base` is main before anything was joined. A change that it made and took back shows in no list, and once another pull request brought that change along, it could undo the same change on main. */
+export async function strays(cwd, base, tip, tree, sha) {
+  const own = new Set((await changes(cwd, await git(cwd, "merge-base", base, sha), sha)).map((c) => c.path));
+  return (await changes(cwd, tip, tree)).map((c) => c.path).filter((p) => !own.has(p));
+}
+
 /** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. */
 export async function joinCars(cwd, { base, cars, at }) {
   const joined = [], out = new Map(), files = new Set();
@@ -54,6 +60,8 @@ export async function joinCars(cwd, { base, cars, at }) {
     if (!changed.length) { out.set(number, "it changes nothing on main"); continue; }
     if (changed.some((c) => c.path.startsWith(".github/"))) { out.set(number, "it changes .github, so a person has to merge it"); continue; }
     if (changed.some((c) => c.mode === "160000")) { out.set(number, "it adds another repository"); continue; }
+    const [stray] = await strays(cwd, base, tip, tree, sha);
+    if (stray) { out.set(number, `it would also change ${stray}, which isn't among its files`); continue; }
     const date = `${at} +0000`, env = { ...PLAIN, GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: EMAIL, GIT_AUTHOR_DATE: date, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: EMAIL, GIT_COMMITTER_DATE: date };
     tip = await must("git", args(["commit-tree", tree, "-p", tip, "-p", sha, "-m", `Merge pull request #${number} from ${from}`, "-m", title]), { cwd, env });
     joined.push(car);

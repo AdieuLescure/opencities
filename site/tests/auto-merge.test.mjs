@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, ownRuns, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { joinMain, minutesLeft, ownReview, ownRuns, readOne, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -110,10 +110,25 @@ test("a batch goes in with one push, never forces, and leaves out another commit
 });
 
 test("checks count only when they ran for this very pull request", async () => {
-  const pr = { headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" } }, r = { head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
-  const says = (runs, total = runs.length, from = pr) => ownRuns(from, async () => ({ total_count: total, workflow_runs: runs }));
+  const pr = { headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { totalCount: 0 } }, r = { head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
+  const says = (runs, total = runs.length, from = pr, uses = ["main"]) => ownRuns(from, async (path) => (path.startsWith("pulls?") ? uses.map((ref) => ({ base: { ref } })) : { total_count: total, workflow_runs: runs }));
   assert.equal(await says([r]), null);
   for (const runs of [[], [{ ...r, head_branch: "c" }], [{ ...r, head_repository: { full_name: "bob/opencities" } }], [{ ...r, head_repository: null }], [r, { ...r, status: "in_progress", conclusion: null }], [r, { ...r, conclusion: "failure" }]]) assert.match(await says(runs), /own checks/);
   assert.match(await says([r], 101), /too many/);
   assert.match(await says([r], 1, { ...pr, headRepository: null }), /own checks/);
+  // Against another branch the checks compare it with other files.
+  assert.match(await says([r], 1, pr, ["main", "next"]), /also meant for another/);
+  assert.match(await says([r], 1, pr, []), /doesn't say/);
+  for (const timelineItems of [{ totalCount: 1 }, undefined]) assert.match(await says([r], 1, { ...pr, timelineItems }), /another branch before/);
 });
+test("Claude's yes counts only for this pull request, and when no other review overlapped", async () => {
+  const s = (state, minute, more) => ({ context: "claude-review", state, description: state === "pending" ? "Claude is reading it" : "x", creator: { login: "github-actions[bot]" }, target_url: "https://github.com/william-wei-zhu/opencities/pull/7", created_at: new Date(minute * 60_000).toISOString(), ...more });
+  const says = (...list) => ownReview({ number: 7, headRefOid: "a" }, async () => list), yes = s("success", 60), start = s("pending", 58);
+  assert.equal(await says(yes, start), null);
+  assert.equal(await says({ ...yes, context: "Vercel", state: "failure" }, yes, start, s("failure", 40), s("pending", 38)), null);
+  assert.equal(await says(yes, start, s("pending", 20)), null, "one that stopped long ago");
+  for (const list of [[yes, start, s("pending", 57)], [yes, s("failure", 59), start], [yes]]) assert.match(await says(...list), /overlapped/);
+  for (const target_url of [null, "https://github.com/william-wei-zhu/opencities/pull/8"]) assert.match(await says({ ...yes, target_url }, start), /about this pull request/);
+  for (const list of [[], [start, yes], [{ ...yes, creator: { login: "ann" } }, start]]) assert.match(await says(...list), /hasn't passed/);
+});
+test("no answer about one pull request doesn't stop the others", async () => assert.deepEqual(await readOne(7, async () => { throw new Error("busy"); }), { number: 7, why: "GitHub couldn't say enough about it: busy" }));

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, nameOf, nextTrain, readTrain } from "../scripts/train.mjs";
+import { joinMain } from "../scripts/auto-merge.mjs";
 import { land, mainSays, ours } from "../scripts/run-train.mjs";
 
 const at = 1_798_000_000, git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "protocol.file.allow=always", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -41,6 +42,20 @@ test("a change never follows a file that main has moved", () => repo(async ({ he
   await fetchCars(here, [car]);
   const { train, out } = await joinCars(here, { base: git(make, "rev-parse", "HEAD"), cars: [car], at });
   assert.deepEqual([train, [...out.keys()]], [null, [1]]);
+  assert.match((await joinMain(here, [car], () => null)).out.get(1), /cleanly/);
+}));
+test("a pull request never undoes something on main that it doesn't list", () => repo(async ({ here, make, base, onMain }) => {
+  // Two of them share a change that each took back, and main made the same change for good.
+  const save = (files) => { for (const [f, text] of Object.entries(files)) writeFileSync(join(make, f), text); git(make, "add", "."); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
+  git(make, "checkout", "-q", "--detach", base); const shared = save({ a: "2\n" });
+  const cars = [[1, "b"], [2, "c"]].map(([number, f]) => { git(make, "checkout", "-q", "--detach", shared); const sha = save({ a: "1\n", [f]: "x" }); git(make, "push", "-q", "origin", `${sha}:refs/pull/${number}/head`); return { number, sha, title: "x", from: "ann/b" }; });
+  const main = onMain({ a: "2\n", z: "" }); await fetchCars(here, cars);
+  const { train, out } = await joinCars(here, { base: main, cars, at });
+  assert.deepEqual(train.cars.map((c) => c.number), [1]); assert.match(out.get(2), /also change a,/);
+  assert.equal(git(here, "show", `${train.tip}:a`), "2");
+  const batch = await joinMain(here, cars, () => null);
+  assert.deepEqual([[...batch.merged.keys()], [...batch.out.keys()]], [[1], [2]]);
+  assert.equal(git(make, "ls-remote", "origin", "refs/heads/main").split("\t")[0], batch.merged.get(1));
 }));
 test("only the very same train counts", () => repo(async ({ here, base, pull }) => {
   const cars = [pull(1, { b: "2\n" }), pull(2, { c: "3\n" })];

@@ -8,9 +8,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { closed } from "./buildings-lane.mjs";
+import { READING } from "./claude-review.mjs";
 import { privateIn } from "./findings.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank, thanked } from "./thank.mjs";
+import { strays } from "./train.mjs";
 
 /** Files with plain data that only one place uses. A place's map, facts and detailed models aren't here: those need a person. */
 export const SMALL = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(?:(?:buildings|bridges|businesses)\/[a-z0-9-]+\.json|postboxes\.json|SOURCES\.md|LESSONS\.md)$/;
@@ -53,7 +55,7 @@ const names = (list) => (list?.nodes ?? []).map((l) => l.name);
 const FROM = `pull_request /${REPO}/actions/workflows/check.yml`;
 const FIELDS = `number title state isDraft mergeable baseRefName headRefName headRefOid headRepository { nameWithOwner } headRepositoryOwner { login } author { login } labels(first: 100) { totalCount nodes { name } }
   comments(last: 100) { totalCount nodes { author { login } authorAssociation } } reviews(last: 100) { totalCount nodes { author { login } } }
-  files(first: 60) { totalCount nodes { path changeType } }
+  files(first: 60) { totalCount nodes { path changeType } } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { totalCount }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state creator { login } } } } } } } }`;
 /** Asks GitHub, up to three times, because a big question sometimes fails for a moment. */
 export async function ask(inside) {
@@ -73,7 +75,7 @@ export async function askAll(question) {
 const known = new Map();
 /** One version never changes, so its files are read once. Asking again is then quick, and nothing can change while they load. */
 async function readFiles(pr) {
-  const key = `${pr.number}@${pr.headRefOid}`, files = known.get(key) ?? await loadFiles(pr);
+  const key = `${pr.number}@${pr.headRefOid} ${pr.files.nodes.map((f) => `${f.changeType} ${f.path}`)}`, files = known.get(key) ?? await loadFiles(pr);
   if (files.length) known.set(key, files);
   return files;
 }
@@ -121,14 +123,32 @@ export async function readPull(number) {
     // Only GitHub's own job may say so. See claude-review.mjs.
     review: said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
   });
-  return { ...found, why: why ?? await ownRuns(pr) };
+  return { ...found, why: why ?? await ownRuns(pr) ?? await ownReview(pr) };
 }
-/** Whether the checks ran for this very pull request, and all of them passed. Another one can have the same version, and its checks would show here too, but they looked at another author. */
-export async function ownRuns({ headRefOid: sha, headRefName: branch, headRepository: from }, read = async (path) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`]))) {
+const get = async (path) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`]));
+/** The same, but no answer about one is only a reason for that one, so the others can go on. */
+export async function readOne(number, read = readPull) {
+  try { return await read(number); } catch (e) { return { number, why: `GitHub couldn't say enough about it: ${e.message.split("\n").at(-1)}` }; }
+}
+/** Whether the checks ran for this very pull request, and all of them passed. Another one can have the same version, and its checks would show here too, but they looked at another author. Those for another branch than main compared it with other files. */
+export async function ownRuns({ headRefOid: sha, headRefName: branch, headRepository: from, timelineItems: moved }, read = get) {
+  if (moved?.totalCount !== 0) return "it was meant for another branch before";
   const { total_count: total, workflow_runs: runs } = await read(`actions/workflows/check.yml/runs?event=pull_request&head_sha=${sha}&per_page=100`);
   if (total !== runs.length) return "it has too many checks to read";
   const own = runs.filter((r) => r.head_sha === sha && r.head_branch === branch && from && r.head_repository?.full_name === from.nameWithOwner);
-  return own.length && own.every((r) => r.status === "completed" && r.conclusion === "success") ? null : "its own checks haven't passed";
+  if (!own.length || !own.every((r) => r.status === "completed" && r.conclusion === "success")) return "its own checks haven't passed";
+  const all = await read(`pulls?state=all&per_page=100&head=${encodeURIComponent(`${from.nameWithOwner.split("/")[0]}:${branch}`)}`);
+  if (!all.length || all.length === 100) return "GitHub doesn't say what else its branch was used for";
+  return all.every((p) => p.base.ref === "main") ? null : "its branch is also meant for another branch, so its checks could be about that";
+}
+/** Whether Claude's yes is about this very pull request, and is the only answer of that review. When two reviews of a version overlap, a yes can hide the other one's no for a moment. */
+export async function ownReview({ number, headRefOid: sha }, read = get) {
+  const [yes, start, before] = (await read(`commits/${sha}/statuses?per_page=100`)).filter((s) => s.context === "claude-review"), reading = (s) => s?.state === "pending" && s.description === READING;
+  if (yes?.state !== "success" || yes.creator?.login !== "github-actions[bot]") return "Claude hasn't passed it";
+  if (yes.target_url !== `https://github.com/${REPO}/pull/${number}`) return "Claude's answer doesn't say that it is about this pull request, so ask for a new review";
+  // A review ends within half an hour, so one that began longer before this has stopped.
+  const both = reading(before) && Date.parse(start?.created_at) - Date.parse(before.created_at) < 30 * 60_000;
+  return reading(start) && !both ? null : "two reviews of it overlapped, so ask for a new one";
 }
 /** Asks again right before a push, because a review, a comment or a label can come in at any moment. No answer counts as a reason too. */
 export async function still({ number, sha }, read = readPull) {
@@ -165,7 +185,9 @@ export async function joinMain(cwd, pulls, why = still) {
     for (const { number, sha, title } of good) {
       const joined = await run("git", ["-c", "merge.renames=false", "-c", "merge.directoryRenames=false", "merge-tree", "--write-tree", tip, sha], { cwd });
       if (!joined.ok) { clash.set(number, /CONFLICT/.test(joined.out) ? "it doesn't join main cleanly" : joined.out.split("\n").at(-1)); continue; }
-      tip = await git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", joined.said.split("\n")[0], "-p", tip, "-p", sha, "-m", `Merge pull request #${number}: ${title}`);
+      const tree = joined.said.split("\n")[0], [stray] = await strays(cwd, main, tip, tree, sha);
+      if (stray) { clash.set(number, `it would also change ${stray}, which isn't among its files`); continue; }
+      tip = await git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", tree, "-p", tip, "-p", sha, "-m", `Merge pull request #${number}: ${title}`);
       merged.set(number, tip);
     }
     const pushed = merged.size ? await push(cwd, main, tip) : { ok: true };
@@ -219,7 +241,10 @@ export async function landed(cwd, what, { trains = false, read = about } = {}) {
 const unlabeled = async (cwd) => (await landed(cwd, "labels(first: 100) { nodes { name } }")).filter((p) => !names(p.labels).includes("merged-by-itself"));
 /** The owner gets no thank-you, only the line that says how it landed. */
 async function noteRest(cwd) {
-  for (const p of await landed(cwd, "author { login } comments(last: 50) { nodes { body } }", { trains: true })) if (p.author?.login === OWNER && !p.comments.nodes.some((c) => c.body.includes(TRAIN))) console.log(`#${p.number} ${await thank({ number: String(p.number), user: OWNER, own: TRAIN, me: "github-actions", cwd })}`);
+  for (const p of await landed(cwd, "author { login } comments(last: 50) { nodes { body } }", { trains: true })) if (p.author?.login === OWNER && !p.comments.nodes.some((c) => c.body.includes(TRAIN))) {
+    // One comment that GitHub refuses must not hold up what is ready.
+    try { console.log(`#${p.number} ${await thank({ number: String(p.number), user: OWNER, own: TRAIN, me: "github-actions", cwd })}`); } catch (e) { console.log(`✗ #${p.number} has no note yet: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
+  }
 }
 /** Everybody whom an earlier round didn't thank. `now` are the ones that this round has just merged and thanked, because GitHub may not show those comments yet. */
 async function thankRest(go, now) {
@@ -243,7 +268,7 @@ async function main(go, now) {
   if (wait && go) return console.log(`The next batch goes in ${wait} minutes from now at the earliest.`);
   const ready = [];
   for (const number of await smallOnes()) {
-    const p = await readPull(number);
+    const p = await readOne(number);
     if (p.why) console.log(`- #${number} waits for a person: ${p.why}`); else if (go) ready.push(p); else console.log(`✓ #${number} would go in by itself`);
   }
   if (!ready.length) return;

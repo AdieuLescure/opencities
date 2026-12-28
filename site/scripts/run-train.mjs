@@ -5,7 +5,7 @@
 // Everything here runs the code on main. The files of a pull request are only read, and never run.
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
+import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readOne, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
@@ -53,7 +53,7 @@ async function compose(cwd) {
   give({ cars: "" });
   let ready = [];
   for (const number of await smallOnes()) {
-    const p = await readPull(number);
+    const p = await readOne(number);
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");

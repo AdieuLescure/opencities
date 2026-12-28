@@ -85,7 +85,7 @@ const SCHEMA = {
   },
 };
 /** A pending check is either still being read, which this says, or waits for a person. */
-const READING = "Claude is reading it";
+export const READING = "Claude is reading it";
 /** What GitHub shows. Only a clear pass counts as one: a doubt, or a file that Claude couldn't read, goes to a person. A doubt shows as waiting, because nothing has failed. */
 export function resultOf(answer, unread) {
   if (answer.verdict === "stop") return { state: "failure", says: "Claude found something to change" };
@@ -159,7 +159,7 @@ async function main(number, look) {
   const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
   const pull = await api(`pulls/${number}`), sha = pull.head.sha;
   if (pull.state !== "open" || pull.draft) return console.log(`#${number} is ${pull.draft ? "a draft" : pull.state}, so there is nothing to review`);
-  const status = (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${CONTEXT}`, "-f", `description=${description.slice(0, 140)}`);
+  const status = (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${CONTEXT}`, "-f", `description=${description.slice(0, 140)}`, "-f", `target_url=https://github.com/${REPO}/pull/${number}`);
   // An older answer stops counting before anything else, so nothing merges on it while Claude reads this version again.
   const mine = look ? null : (await status("pending", READING)).id;
   /** Whether any other review of this version has said something since this one's `id`. */
