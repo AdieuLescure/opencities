@@ -123,6 +123,7 @@
     "distance": 720,
     "rise": 0.17
   },
+  "private": ["w565120713", "w721292484", "w925369504", "w1040065990", "w1340685943", "w597541611", "w599937755"],
   "landmarks": [
     {"id":"w25719793","name":"Calgary Tower","names":{"zh":"卡加利塔","es":"Calgary Tower","fr":"Calgary Tower","ja":"カルガリータワー","de":"Calgary Tower","pt":"Calgary Tower","it":"Calgary Tower","ko":"캘거리 타워","ru":"Калгари-тауэр","th":"แคลกะรีทาวเวอร์"}},
     {"id":"w4397328","name":"Scotiabank Saddledome","names":{"zh":"丰业银行马鞍体育馆","es":"Scotiabank Saddledome","fr":"Scotiabank Saddledome","ja":"スコシアバンク・サドルドーム","de":"Scotiabank Saddledome","pt":"Scotiabank Saddledome","it":"Scotiabank Saddledome","ko":"스코셔뱅크 새들돔","hi":"स्कॉटियाबैंक सैडलडोम","pl":"Scotiabank Saddledome","ru":"Скоушабэнк-Сэдлдоум","fi":"Scotiabank Saddledome","ar":"سكوتيابنك سادلدوم","id":"Scotiabank Saddledome","tr":"Scotiabank Saddledome"}},
