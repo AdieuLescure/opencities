@@ -4,7 +4,7 @@
  "by": "PhoceoCavallo",
  "facts": {
   "height": {
-   "value": 2.9,
+   "value": 4.4,
    "source": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
    "checked": "2026-12-28"
   }
@@ -13,7 +13,7 @@
   "https://www.data.gouv.fr/datasets/mns-lidar-hd",
   "https://www.openstreetmap.org/way/67717791"
  ],
- "notes": "A low wall or shed on the harbor's breakwater or quays. The map's height of 24 m would stand it up like an apartment block. The height is what the laser scan shows over its outline.",
+ "notes": "A low wall or shed on the harbor's breakwater or quays. The map's height of 24 m would stand it up like an apartment block. The height is what the laser scan shows. It is the middle of the surface model minus the bare ground of IGN's laser scan over its outline.",
  "sections": [
   {
    "outline": [
@@ -38,7 +38,7 @@
      5.359794
     ]
    ],
-   "top": 2.9,
+   "top": 4.4,
    "wall": "#c9bfae",
    "roofColor": "#bdb4a5",
    "windows": "none"
