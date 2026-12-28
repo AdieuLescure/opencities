@@ -102,9 +102,9 @@
   },
   "landmarks": [
     {"id":"n26862530","name":"Barre des Écrins","wikidata":"Q30480","names":{"zh":"巴尔德塞克兰峰","es":"Barre des Écrins","fr":"Barre des Écrins","ja":"バール・デゼクラン山","de":"Barre des Écrins","pt":"Barre des Écrins","it":"Barre des Écrins","ko":"바르데제크랭산","pl":"Barre des Écrins","ru":"Барр-дез-Экрен","tr":"Barre des Écrins"}},
-    {"id":"n26863479","name":"La Meije","wikidata":"Q1135944","names":{"zh":"欧洲菟丝子","es":"Cuscuta europaea","fr":"Cuscute d'Europe","de":"Nessel-Seide","pt":"Cuscuta europaea","it":"Cuscuta europaea","pl":"Kanianka pospolita","ru":"Повилика европейская","fi":"Euroopanvieras","ar":"حامول أوروبي","vi":"Cuscuta europaea"}},
-    {"id":"n345609932","name":"Mont Pelvoux","wikidata":"Q1751136","names":{"zh":"巴克里亞","es":"Vaquería","fr":"Vaquería","de":"Vaquería","pt":"Vaquería","it":"Vaquería"}},
-    {"id":"n582066938","name":"Aiguille Dibona","wikidata":"Q2827077","names":{}},
+    {"id":"n26863479","name":"La Meije","wikidata":"Q1605356","names":{"zh":"梅日峰","es":"Meije","fr":"La Meije","ja":"ラ・メイジュ","de":"La Meije","it":"Meije","pl":"La Meije"}},
+    {"id":"n345609932","name":"Mont Pelvoux","wikidata":"Q1440833","names":{"zh":"佩爾武峰","es":"Monte Pelvoux","fr":"Mont Pelvoux","de":"Mont Pelvoux","it":"Monte Pelvoux","pl":"Mont Pelvoux"}},
+    {"id":"n582066938","name":"Aiguille Dibona","wikidata":"Q1617977","names":{"zh":"迪博納峰","fr":"Aiguille Dibona","de":"Aiguille Dibona","it":"Aiguille Dibona","pl":"Aiguille Dibona"}},
     {"id":"w33058358","name":"Refuge du Glacier Blanc","wikidata":"Q3423242","names":{"fr":"Refuge du Glacier-Blanc","de":"Refuge du Glacier Blanc","pt":"Refúgio do Glaciar Branco","it":"Refuge du Glacier Blanc","pl":"Refuge du Glacier Blanc"}}
   ],
   "photos": [
