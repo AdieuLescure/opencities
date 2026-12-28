@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import sharp from "sharp";
@@ -94,7 +95,7 @@ function browsers({ started = () => {}, slowly = 0, by = "a test" } = {}) {
     return { newContext: async () => ({ newPage: async () => page, addInitScript: async () => {} }), close: async () => {} };
   };
 }
-const folder = (t) => { const out = mkdtempSync(join(import.meta.dirname, ".pictures-")); t.after(() => rmSync(out, { recursive: true, force: true })); return out; };
+const folder = (t) => { const out = mkdtempSync(join(tmpdir(), "opencities-pictures-")); t.after(() => rmSync(out, { recursive: true, force: true })); return out; };
 const stopsOf = (...ids) => ids.map((id) => ({ id, name: id }));
 
 test("a failed, blank or hanging map says so, and the next picture starts afresh", async (t) => {
@@ -193,7 +194,7 @@ else {
 const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
 /** A folder for a fake speed test, gone after the test. */
 const speedFolder = (t) => {
-  const out = mkdtempSync(join(import.meta.dirname, ".pictures-"));
+  const out = mkdtempSync(join(tmpdir(), "opencities-pictures-"));
   t.after(() => rmSync(out, { recursive: true, force: true }));
   return out;
 };
@@ -239,8 +240,19 @@ test("only what the speed test started is stopped, never a number that another p
   // Nothing from a line it can't read, nor the first process, nor this one or its group.
   assert.equal(processes("ps: not allowed\n12 x 3 now"), null);
   assert.deepEqual(processes(`${at(7, 1, 7)}\nbroken 1 2\n8 7`), [{ pid: 7, ppid: 1, pgid: 7, start: "Mon Dec 28 21:00:00 2026" }]);
-  assert.deepEqual(strays(100, null, processes([at(1, 100, 1), at(90, 100, 90), at(50, 100, 90), at(60, 100, 1)].join("\n")), 90), [50, 60]);
+  const own = processes([at(100, 90, 90), at(1, 100, 1), at(90, 100, 90), at(50, 100, 90), at(60, 100, 1)].join("\n"));
+  assert.deepEqual(strays(100, own, own, 90), [50, 60]);
   assert.equal(strays(100, before, null, 90), null);
+  // Once the speed test is gone and another program got its number, nothing under that program is chosen.
+  const reused = processes([at(1, 0, 1), at(90, 1, 90), at(100, 1, 100, "Mon Dec 28 21:00:07 2026"), at(110, 100, 110), at(200, 1, 200)].join("\n"));
+  assert.deepEqual(strays(100, before, reused, 90), [200, -200]);
+  assert.deepEqual(strays(100, null, reused, 90), []);
+  // Many processes take a moment, not seconds.
+  const many = [at(1, 0, 1), at(90, 1, 90), at(100, 90, 90)];
+  for (let i = 2; i < 50_000; i++) if (i !== 90 && i !== 100) many.push(at(i, i < 120 ? (i === 101 ? 100 : i - 1) : 1, i));
+  const big = processes(many.join("\n")), began = performance.now();
+  assert.equal(strays(100, big, big, 90).length, 19 * 2);
+  assert.ok(performance.now() - began < 300, `took ${Math.round(performance.now() - began)} ms`);
 });
 
 test("a speed test that freezes ends in time whatever ps does, and stops only itself when ps can't help", async (t) => {

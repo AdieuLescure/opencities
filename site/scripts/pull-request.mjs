@@ -62,8 +62,8 @@ export const speedOf = (cwd, place, site, { bare: strip, limit = SPEED, grace = 
   const clean = async () => {
     if (cleaned) return;
     cleaned = true;
-    const ids = strays(p.pid, await first, await listing());
-    if (!ids) froze += "\nA browser it started may still be running. Find it with: ps -A | grep -i chrom";
+    const was = await first, ids = strays(p.pid, was, await listing());
+    if (!was || !ids) froze += "\nA browser it started may still be running. Find it with: ps -A | grep -i chrom";
     for (const id of ids ?? []) try { signal(id, "SIGKILL"); } catch { /* gone */ }
     try { p.kill("SIGKILL"); } catch { /* gone */ }
     finish();
@@ -101,24 +101,30 @@ export function processes(said) {
   }
   return found.length ? found : null;
 }
-/** What may be stopped of what `root` started: a process that `now` shows under it, or one that `before` showed under it and that has the same start time now, so a number
- *  that another program got since is left alone. A group only when its first process is one of those. Null when `now` can't be read.
+/** What may be stopped of what `root` started: a process that `before` showed under it and that has the same start time now, or one that `now` shows under it, if
+ *  `root` itself still has the start time it had then. So a number that another program got since is left alone. A group only when its first process is one of those.
+ *  Null when `now` can't be read.
  *  @param {number | undefined} root
  *  @param {Proc[] | null} before
  *  @param {Proc[] | null} now
  *  @returns {number[] | null} */
 export function strays(root, before, now, self = process.pid) {
   if (!now) return null;
-  /** @param {Proc[]} rows */
-  const under = (rows) => {
-    const found = new Set([root]);
-    for (let more = true; more;) { more = false; for (const r of rows) if (found.has(r.ppid) && !found.has(r.pid)) { found.add(r.pid); more = true; } }
-    found.delete(root);
-    return found;
-  };
   /** @param {Proc} r */
   const key = (r) => `${r.pid} ${r.start}`;
-  const was = new Set(before ? before.filter((r) => under(before).has(r.pid)).map(key) : []), fresh = under(now), mine = now.find((r) => r.pid === self)?.pgid;
+  /** @param {Proc[]} rows */
+  const under = (rows) => {
+    /** @type {Map<number, Proc[]>} */
+    const kids = new Map();
+    for (const r of rows) { const k = kids.get(r.ppid); if (k) k.push(r); else kids.set(r.ppid, [r]); }
+    /** @type {Proc[]} */
+    const found = [];
+    const seen = new Set([root]);
+    for (const todo = [root]; todo.length;) for (const r of kids.get(/** @type {number} */ (todo.pop())) ?? []) if (!seen.has(r.pid)) { seen.add(r.pid); found.push(r); todo.push(r.pid); }
+    return found;
+  };
+  const top = before?.find((r) => r.pid === root), still = top && now.some((r) => r.pid === root && r.start === top.start);
+  const was = new Set(before && top ? under(before).map(key) : []), fresh = new Set(still ? under(now).map((r) => r.pid) : []), mine = now.find((r) => r.pid === self)?.pgid;
   /** @param {number} id */
   const safe = (id) => Number.isInteger(id) && id > 1 && id !== self && id !== root && id !== mine;
   const pids = new Set(now.filter((r) => safe(r.pid) && (fresh.has(r.pid) || was.has(key(r)))).map((r) => r.pid));
