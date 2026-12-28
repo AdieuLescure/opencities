@@ -155,10 +155,13 @@ test("only a view that still changes or loads speaks for a slow computer", async
   const skipped = { name: "last", problem: "Skipped", skipped: true };
   assert.match(tooSlow([...soft.slice(0, 3), skipped]), /not about your place[^]*without a graphics card here \(ANGLE[^]*chrome:\/\/gpu[^]*maintainer's review/);
   // One that is empty or broken, and it isn't only the computer.
-  for (const s of soft.slice(3)) assert.equal(tooSlow([soft[0], s]), "");
+  for (const s of [...soft.slice(3, 9), crawl[1]]) assert.equal(tooSlow([soft[0], s]), "");
+  // One that never came to a look says nothing by itself, and doesn't speak against the others.
+  for (const s of soft.slice(9)) { assert.equal(tooSlow([s]), ""); assert.notEqual(tooSlow([soft[0], s]), ""); }
   for (const none of [[], [skipped]]) assert.equal(tooSlow(none), "");
   // With a graphics card, a file that never comes isn't the computer's fault.
-  const card = await took(["moving", "loading"], "ANGLE (Apple, ANGLE Metal Renderer: Apple M4)");
-  assert.deepEqual(card.map((s) => s.slow), [true, false]);
+  const card = await took(["moving", "loading", "hangs"], "ANGLE (Apple, ANGLE Metal Renderer: Apple M4)");
+  assert.deepEqual(card.map((s) => s.slow), [true, false, false]);
+  for (const s of card.slice(1)) assert.equal(tooSlow([card[0], s]), "");
   assert.doesNotMatch(tooSlow(card.slice(0, 1)), /without a graphics card here/);
 });

@@ -247,9 +247,9 @@ export function missing(shots, landmarks, opening = true, folder) {
 }
 /** Whether a computer draws 3D without a graphics card, by the name its browser gives. */
 export const isSoftware = (by) => /swiftshader|llvmpipe|softpipe|software|basic render/i.test(by ?? "");
-/** What to do about pictures that this computer was too slow for, or nothing if something else may be wrong with one of them. One that was skipped says nothing either way. */
+/** What to do about pictures that this computer was too slow for, or nothing if something else may be wrong with one of them. One that was skipped, or never seen without a graphics card, says nothing either way. */
 export function tooSlow(lacks) {
-  const tried = lacks.filter((s) => !s.skipped);
+  const tried = lacks.filter((s) => !s.skipped && !s.unseen);
   if (!tried.length || !tried.every((s) => s.slow)) return "";
   const by = lacks.find((s) => s.by)?.by;
   return `This is probably about this computer, not about your place. The view didn't load or stand still in time.
@@ -297,9 +297,9 @@ function follow(page) {
   // three.js only writes it down when a surface can't be drawn.
   page.on("console", (m) => { if (m.type() === "error" && /^THREE\./.test(m.text())) broke.push(m.text().split("\n")[0]); });
   return {
-    /** What the last looks showed: a map that stayed blank, one that kept changing, or a drawn one with too few looks since its last file to check it. */
-    blank: false, moved: false, few: false,
-    fresh() { open.clear(); bad.clear(); broke.length = 0; last = Date.now(); came = 0; this.blank = this.moved = this.few = false; },
+    /** What the last looks showed: a map that stayed blank, one that kept changing, or a drawn one with too few looks since its last file to check it. `looked` is whether there was a look at all. */
+    blank: false, moved: false, few: false, looked: false,
+    fresh() { open.clear(); bad.clear(); broke.length = 0; last = Date.now(); came = 0; this.blank = this.moved = this.few = this.looked = false; },
     /** Something is still on its way, or came less than a second ago and may not be drawn yet. */
     busy(programs) { if (programs) last = came = Date.now(); return open.size > 0 || Date.now() - last < 1000; },
     /** Files or drawing programs were still coming in until just now. */
@@ -330,6 +330,7 @@ async function keep(page, seen, to, seconds, end) {
       box = await page.getByLabel(MAP).boundingBox();
       const whole = await page.screenshot({ timeout: 0 }), now = await small(whole, box);
       looks.push(now);
+      seen.looked = true;
       recent = [...recent, now].slice(-4);
       seen.moved = !isStill(recent, recent.length);
       // A map that changes isn't an empty one any more.
@@ -415,7 +416,8 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
         const problem = e.message.split("\n")[0], wrong = e.slow && seen?.wrong(), said = e.slow && !wrong && page && (await within(3000, says(page), "").catch(() => ""));
         // Only a view that still changed, or still loaded without a graphics card, speaks for a slow computer. An empty map or a message doesn't.
         const slow = !!e.slow && !wrong && !said && !!seen && !seen.blank && (seen.moved || (isSoftware(by) && (seen.few || seen.arriving())));
-        made.push({ name: l.name, problem: wrong || (said ? `${problem}. The page says: ${said}` : problem), slow, by });
+        const unseen = !!e.slow && !slow && !wrong && !said && !!seen && !seen.looked && isSoftware(by);
+        made.push({ name: l.name, problem: wrong || (said ? `${problem}. The page says: ${said}` : problem), slow, unseen, by });
         // It may hang, so the next picture gets a new one. Closing it also ends whatever this one still waits for.
         await close();
         clear(out, new RegExp(`^${i}(-\\w+)?\\.jpg$`));
