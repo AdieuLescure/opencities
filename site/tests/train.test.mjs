@@ -310,21 +310,36 @@ test("while main fails, only the pull request that takes back what broke it land
   // What take-back.mjs pushes: one commit that undoes the merge, on a branch of its own.
   const head = (tip) => undo(r.here, { sha: culprit, before: r.base, number: 9 }, tip), back = await head(later), push = (sha, n) => git(r.here, "push", "-qf", "origin", `${sha}:refs/heads/take-back/9`, `${sha}:refs/pull/${n}/head`);
   push(back, 10);
-  const runs = [{ id: 51, run_number: 1, head_sha: r.base, conclusion: "success" }, { id: 55, run_number: 2, head_sha: culprit, conclusion: "failure" }, { id: 56, run_number: 3, head_sha: later, conclusion: "failure" }].map((x) => ({ head_branch: "main", event: "push", ...x }));
-  const note = { of: 9, sha: culprit, head: back, first: culprit, run: 55, why: "tests: npm test", url: "u" }, pr = (more = {}) => ({ body: bodyOf(note), headRefName: "take-back/9", headRefOid: back, author: { __typename: "Bot", login: "app" }, ...more });
-  const car = { number: 10, sha: back, title: "Take back #9", from: "william/take-back/9" }, red = (cars, p = pr(), list = runs) => whileRed(r.here, cars, list, async () => p);
+  // What the checks on main blame now, from GitHub's own records. The pull request only says what to compare with it.
+  const found = { blocked: { id: 55, attempt: 2, sha: culprit, failed: true }, step: { culprit: { sha: culprit }, before: r.base } }, apps = { 5: "taker", 6: "other" };
+  const note = { of: 9, sha: culprit, head: back, first: culprit, run: 55, attempt: 2, why: "tests: npm test", url: "u" }, pr = (more = {}) => ({ body: bodyOf(note), headRefName: "take-back/9", headRefOid: back, author: { __typename: "Bot", login: "taker" }, ...more });
+  const appOf = async (slug) => { const id = Object.keys(apps).find((k) => apps[k] === slug); if (!id) throw new Error("Not Found"); return { id: Number(id), slug }; };
+  const car = { number: 10, sha: back, title: "Take back #9", from: "william/take-back/9" }, red = (cars, p = pr(), f = found, more = {}) => whileRed(r.here, cars, { read: async () => p, found: async () => f, app: "5", appOf, ...more });
   assert.equal(await red([car]), null);
+  assert.equal(await red([car], pr({ author: { __typename: "Bot", login: "taker[bot]" } })), null);
   for (const [why, ...a] of [
     [/itself fail$/, [car, r.pull(1, { b: "2\n" })]],
-    [/a pull request as this job makes them/, [car], pr({ author: { __typename: "User", login: "ann" } })],
+    [/main moved after #10 was checked/, [car], pr(), found, { moved: true }],
+    [/app that takes changes back/, [car], pr({ author: { __typename: "User", login: "taker" } })],
+    [/app that takes changes back/, [car], pr({ author: { __typename: "Bot", login: "other" } })],
+    [/app that takes changes back/, [car], pr({ author: { __typename: "Bot", login: "nobody" } })],
+    [/app that takes changes back/, [car], pr(), found, { app: undefined }],
+    [/app that takes changes back/, [car], pr(), found, { app: "" }],
+    [/app that takes changes back/, [car], pr(), found, { appOf: async (slug) => ({ id: 5, slug: `${slug}-x` }) }],
     [/a pull request as this job makes them/, [car], pr({ body: "Take back #9" })],
+    [/a pull request as this job makes them/, [car], pr({ body: bodyOf({ ...note, attempt: undefined }) })],
     [/just changed/, [car], pr({ headRefOid: later })],
-    [/another failure/, [car], pr({ body: bodyOf({ ...note, run: 56, first: later }) })],
-    [/another failure/, [car], pr({ body: bodyOf({ ...note, run: 56 }) })],
-    [/last version of main that passed/, [car], pr(), runs.slice(1)],
-    [/another failure/, [car], pr(), [...runs, { id: 57, run_number: 4, head_sha: back, conclusion: "success", head_branch: "main", event: "push" }]],
-    [/isn't between/, [car], pr({ body: bodyOf({ ...note, sha: later, first: culprit }) })],
+    [/another attempt/, [car], pr(), { ...found, blocked: { ...found.blocked, attempt: 3 } }],
+    [/another attempt/, [car], pr(), { ...found, blocked: { ...found.blocked, failed: false } }],
+    [/another attempt/, [car], pr(), { ...found, blocked: { ...found.blocked, id: 56 } }],
+    [/another attempt/, [car], pr(), { ...found, blocked: { ...found.blocked, sha: later } }],
+    [/another attempt/, [car], pr(), {}],
+    [/another attempt/, [car], pr(), null],
+    [/don't blame/, [car], pr(), { ...found, step: { culprit: { sha: later }, before: culprit } }],
+    [/don't blame/, [car], pr(), { ...found, step: { wait: "Checks are still running." } }],
   ]) assert.match(await red(...a), why);
+  // When GitHub can't be read, nothing is blamed.
+  assert.match(await whileRed(r.here, [car], { read: async () => pr(), found: async () => { throw new Error("no"); }, app: "5", appOf }), /another attempt/);
   // A look-alike made by hand that also changes something else.
   git(r.here, "checkout", "-q", "--detach", back); writeFileSync(join(r.here, "x"), "1\n"); git(r.here, "add", "."); git(r.here, "commit", "-qm", "x"); const more = git(r.here, "rev-parse", "HEAD");
   git(r.here, "checkout", "-q", "--detach", later); git(r.here, "commit", "-q", "--allow-empty", "-m", "y"); const two = git(r.here, "rev-parse", "HEAD");
@@ -332,10 +347,16 @@ test("while main fails, only the pull request that takes back what broke it land
   for (const [sha, why] of [[more, /changes more/], [joined, /it changed after/]]) { push(sha, 10); assert.match(await red([{ ...car, sha }], pr({ headRefOid: sha, body: bodyOf({ ...note, head: sha }) })), why); }
   push(back, 10);
   // It still lands only as a train that was checked, and is asked again right before the push.
-  const ordinary = r.pull(1, { "places/us/three/buildings/w3.json": "{}" }), said = [], go = async (cars, p) => { await fetchCars(r.here, cars); const { train } = await joinCars(r.here, { base: later, cars, at }); return land(r.here, train, { go: true, why: () => null, stops: (cwd, c) => red(c, p), tell: (l) => said.push(l) }); };
+  const ordinary = r.pull(1, { "places/us/three/buildings/w3.json": "{}" }), said = [], go = async (cars, p) => { await fetchCars(r.here, cars); const { train } = await joinCars(r.here, { base: later, cars, at }); return land(r.here, train, { go: true, why: () => null, stops: (cwd, c, at) => red(c, p, found, at), tell: (l) => said.push(l) }); };
   assert.equal(await go([ordinary], pr({ author: { __typename: "User", login: "ann" }, headRefOid: ordinary.sha })), null);
   assert.equal(main(), later);
   assert.match(said.at(-1), /itself fail.*#1 can't mend them/);
+  // A second failure lands on main after the train was checked: nothing lands, and the next train checks again.
+  const train = await (async () => { await fetchCars(r.here, [car]); return (await joinCars(r.here, { base: later, cars: [car], at })).train; })(), worse = r.onMain({ "places/us/four/buildings/w4.json": "{}" });
+  assert.equal(await land(r.here, train, { go: true, why: () => null, stops: (cwd, c, at) => red(c, pr(), found, at), tell: (l) => said.push(l) }), null);
+  assert.equal(main(), worse);
+  assert.match(said.at(-1), /main moved after #10 was checked/);
+  git(r.make, "reset", "-q", "--hard", later); git(r.make, "push", "-qf", "origin", "main"); git(r.here, "fetch", "-q", "origin", "+main:refs/remotes/origin/main");
   assert.deepEqual([...(await go([car])).keys()], [10]);
   assert.equal(git(r.here, "ls-tree", "--name-only", "-r", main()).includes("places/us/one/buildings/w1.json"), false);
 }));

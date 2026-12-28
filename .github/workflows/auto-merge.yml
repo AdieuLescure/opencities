@@ -76,6 +76,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TRAINS: ${{ vars.TRAINS }}
           TRAIN_MINUTES: ${{ vars.TRAIN_MINUTES }}
+          TAKE_BACK_APP: ${{ vars.TAKE_BACK_APP }} # While main fails, only this app's pull request may mend it
   check: # The only job that runs anything from a pull request, so it must NEVER get a secret, save a cache or give an output
     name: ${{ matrix.part }} of ${{ needs.compose.outputs.cars }} # Later trains read the answer from this name
     needs: compose
@@ -153,6 +154,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TRAIN: ${{ needs.compose.outputs.train }}
+          TAKE_BACK_APP: ${{ vars.TAKE_BACK_APP }}
   land: # Puts it on main with one push
     needs: [compose, check]
     if: "!cancelled() && needs.check.result == 'success' && github.ref == 'refs/heads/main' && vars.AUTO_MERGE == 'on' && vars.TRAINS == 'land'"
@@ -185,3 +187,4 @@ jobs:
           TRAINS: ${{ vars.TRAINS }}
           TRAIN_MINUTES: ${{ vars.TRAIN_MINUTES }}
           TRAIN: ${{ needs.compose.outputs.train }}
+          TAKE_BACK_APP: ${{ vars.TAKE_BACK_APP }}

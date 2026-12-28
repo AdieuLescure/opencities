@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
-import { mends } from "./take-back.mjs";
+import { blame, mends } from "./take-back.mjs";
 import { alsoChanged, confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
 
 const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS?.toLowerCase() === "land";
@@ -39,21 +39,22 @@ async function history() {
 /** The newest clear answer of the checks on main itself, from the runs that only a push to main starts. The very newest commit is usually still being checked, so an older answer counts until then: "success", "failure" or undefined. */
 export const mainSays = (runs) => runs.filter((r) => r.head_branch === "main" && r.event === "push" && /^(success|failure)$/.test(r.conclusion)).sort((a, b) => b.run_number - a.run_number)[0]?.conclusion;
 const RED = "the checks on main itself fail", readBack = async (number) => (await ask(`pullRequest(number: ${number}) { body headRefName headRefOid author { __typename login } }`)).pullRequest;
-/** While the checks on main fail, a train may carry only the pull request that takes back the merge that broke them, and nothing with it, so main can work again. Null when `cars` is just that, or why not. */
-export async function whileRed(cwd, cars, runs, read = readBack) {
+/** While the checks on main fail, a train may carry only the pull request that takes back the merge that broke them, and nothing with it, so main can work again. It lands only on the version of main that it was checked on, so `moved` stops it. Null when `cars` is just that, or why not. `read` and `found` are only for the tests. */
+export async function whileRed(cwd, cars, { moved = false, read = readBack, found = () => blame(cwd), ...who } = {}) {
   if (cars.length !== 1) return RED;
-  const pr = await read(cars[0].number), why = pr?.headRefOid !== cars[0].sha ? "it has just changed" : await mends(cwd, pr, runs);
+  if (moved) return `${RED}, and main moved after #${cars[0].number} was checked on it, so the next train checks it again`;
+  const pr = await read(cars[0].number), why = pr?.headRefOid !== cars[0].sha ? "it has just changed" : await mends(cwd, pr, await found().catch(() => null), who);
   return why && `${RED}, and #${cars[0].number} can't mend them: ${why}`;
 }
 
 /** Why no train with these cars may leave or land now, or null. Every push to main builds the site, so trains keep the owner's limit too. Once the site follows the branch "release", TRAIN_MINUTES can be 0. */
-async function mainStops(cwd, cars) {
+async function mainStops(cwd, cars, at) {
   const halt = await broken(cwd);
   if (halt) return halt.replace(/\.$/, "");
   const wait = LAND ? await minutesLeft(cwd, Date.now(), EVERY) : 0;
   if (wait) return `main was updated less than ${EVERY} minutes ago, and it has to wait ${wait} more`;
   const runs = JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/workflows/check.yml/runs?branch=main&event=push&per_page=100`])).workflow_runs, main = mainSays(runs);
-  return main === "success" ? null : main ? await whileRed(cwd, cars, runs) : "the checks on main gave no answer yet";
+  return main === "success" ? null : main ? await whileRed(cwd, cars, at) : "the checks on main gave no answer yet";
 }
 
 async function compose(cwd) {
@@ -99,7 +100,7 @@ export async function land(cwd, train, { go = false, why = still, warm = async (
     // Every file has to be the same as when it was checked. Main can hold it unchanged and still give git another starting point, so the results are compared too.
     const files = [...first.values(), ...joined.changed.values()].flat(), twice = main !== train.base && (await alsoChanged(cwd, train.base, main, files) ?? await alsoChanged(cwd, train.tip, joined.train.tip, files));
     if (twice) return later(`main moved, and ${twice} changed there too`);
-    const halt = await stops(cwd, train.cars);
+    const halt = await stops(cwd, train.cars, { moved: main !== train.base || joined.train.tip !== train.tip });
     if (halt) return later(halt);
     const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c, joined.changed.get(c.number))]))).filter(([, r]) => r);
     if (reasons.length) return later(reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", "));

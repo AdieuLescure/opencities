@@ -143,22 +143,41 @@ export async function undo(cwd, { sha, before, number }, tip) {
   return git(cwd, "-c", `user.name=${ME}`, "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", tree, "-p", tip, "-m", `Take back #${number}`, "-m", `This reverts commit ${sha}, reversing\nchanges made to ${before}.`);
 }
 
-/** Why pull request `pr` may not land while the checks of main fail, or null when it takes back exactly the merge that this script blamed for the failure that main has now. `runs` are the checks of pushes to main as GitHub lists them, and must reach back to the last one that passed. An app has to have opened it, with its note, and it has to be one commit that undoes that merge and nothing else. */
-export async function mends(cwd, pr, runs) {
-  const note = noteOf(pr.body), hex = (s) => /^[0-9a-f]{40}$/.test(s ?? "");
-  if (pr.author?.__typename !== "Bot" || !note || note.head !== pr.headRefOid || pr.headRefName !== `take-back/${note.of}` || ![note.sha, note.first, note.head].every(hex) || !Number.isInteger(note.run)) return "it isn't a pull request as this job makes them";
-  const push = runs.filter((r) => r.head_branch === "main" && r.event === "push").sort((a, b) => b.run_number - a.run_number), green = push.find((r) => r.conclusion === "success");
-  if (!green) return "GitHub doesn't list the last version of main that passed";
-  const red = push.filter((r) => r.run_number > green.run_number && r.conclusion === "failure").at(-1);
-  if (push.find((r) => /^(success|failure)$/.test(r.conclusion)) === green || red?.id !== note.run || red.head_sha !== note.first) return "it was made for another failure than the one that main has now";
+/** Why pull request `pr` may not land while the checks of main fail, or null when it takes back exactly the merge that the checks on main blame now. `found` is what `blame` finds now, from GitHub's checks alone, so the pull request only says what to compare. The app in the repository variable TAKE_BACK_APP has to have opened it, with its note, for the same attempt of the same failed check, and it has to be one commit that undoes that merge and nothing else. */
+export async function mends(cwd, pr, found, { app = process.env.TAKE_BACK_APP, appOf = async (slug) => JSON.parse(await must("gh", ["api", `apps/${slug}`])) } = {}) {
+  const note = noteOf(pr.body), hex = (s) => /^[0-9a-f]{40}$/.test(s ?? ""), slug = pr.author?.__typename === "Bot" ? /^[a-z0-9][a-z0-9-]*$/i.exec(pr.author.login?.replace(/\[bot\]$/, "") ?? "")?.[0] : null;
+  // Only that app's own account has the name of its slug and "[bot]", and nobody else can take it.
+  if (!/^\d+$/.test(app ?? "") || !slug || String(await appOf(slug).then((a) => a?.slug === slug && a.id, () => null)) !== app) return "the app that takes changes back didn't open it";
+  if (!note || note.head !== pr.headRefOid || pr.headRefName !== `take-back/${note.of}` || ![note.sha, note.first, note.head].every(hex) || ![note.run, note.attempt].every(Number.isInteger)) return "it isn't a pull request as this job makes them";
+  const { blocked, step } = found ?? {};
+  if (!blocked?.failed || blocked.id !== note.run || blocked.attempt !== note.attempt || blocked.sha !== note.first) return "it was made for another failure, or another attempt of its checks, than the one that main has now";
+  if (step?.culprit?.sha !== note.sha) return "the checks on main don't blame the merge that it takes back now";
   try {
-    await git(cwd, "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main", `+refs/heads/${pr.headRefName}:refs/take-back/head`);
-    const is = async (a, b) => (await run("git", ["merge-base", "--is-ancestor", a, b], { cwd })).ok, head = await git(cwd, "rev-parse", "refs/take-back/head"), up = await parentsOf(cwd, head), before = (await parentsOf(cwd, note.sha))[0];
+    await git(cwd, "fetch", "-q", "--no-tags", "origin", `+refs/heads/${pr.headRefName}:refs/take-back/head`);
+    const head = await git(cwd, "rev-parse", "refs/take-back/head"), up = await parentsOf(cwd, head);
     if (head !== pr.headRefOid || up.length !== 1) return "it changed after the job made it";
-    if (!(await is(note.sha, note.first)) || await is(note.sha, green.head_sha) || !(await is(note.first, "refs/remotes/origin/main"))) return "the merge that it takes back isn't between the last version that passed and the first that failed";
-    const again = before && await undo(cwd, { sha: note.sha, before, number: note.of }, up[0]);
+    const again = await undo(cwd, { sha: note.sha, before: step.before, number: note.of }, up[0]);
     return again && await git(cwd, "rev-parse", `${again}^{tree}`) === await git(cwd, "rev-parse", `${head}^{tree}`) ? null : "it changes more than taking back that merge";
   } catch { return "git can't tell what it takes back"; }
+}
+/** What the checks on main say now, from GitHub's records alone: the newest version `good` that passed, the first failure `blocked` after it, and the next `step`, as `next` gives it. `many` says that GitHub lists too many checks of single versions to read. Each round of this job asks it, and so does a train that would take a change back while main fails. */
+export async function blame(cwd) {
+  const { from, tip, list, whole } = await look(cwd);
+  if (!whole) throw new Error("GitHub doesn't list the checks back to where `release` is, so nothing here can name the first failure. Look at main by hand");
+  const { to, blocked } = decide(list), good = to?.sha ?? from;
+  if (!good || !blocked) return { tip, good, blocked };
+  const part = list.slice(list.indexOf(blocked), to ? list.indexOf(to) : undefined), path = await pathOf(cwd, [good, ...part.map((c) => c.sha).reverse()]);
+  // Only runs back to the first failure matter. When GitHub lists too many to read, asking again could start the same check over and over.
+  const runs = await pages(async (page) => (await api(`actions/workflows/probe.yml/runs?event=workflow_dispatch&branch=main&per_page=100&page=${page}`)).workflow_runs, (some) => some.some((r) => Date.parse(r.created_at) <= blocked.at));
+  if (!runs) return { tip, good, blocked, many: true };
+  const checks = [...part, ...probes(runs, blocked).filter((c) => path?.includes(c.sha))], jobs = async (c, n) => (await api(`actions/runs/${c.id}/attempts/${n}/jobs?per_page=100`)).jobs;
+  for (const c of checks) {
+    if (!c.failed || c.attempt < 2) continue;
+    const [one, two] = [await jobs(c, 1), await jobs(c, c.attempt)], logs = {};
+    for (const j of [...one, ...two]) if (j.conclusion === "failure") logs[j.id] = await must("gh", ["api", `repos/${REPO}/actions/jobs/${j.id}/logs`]);
+    c.again = alike(one, two, logs);
+  }
+  return { tip, good, blocked, step: next(path, checks) };
 }
 
 /** What the first line of a pull request that this script opened says, or null. */
@@ -186,7 +205,6 @@ async function main(go) {
     const open = await pages((page) => api(`issues?state=open&creator=${encodeURIComponent(ME)}&per_page=100&page=${page}`)), stuck = open?.find((i) => !i.pull_request && i.body?.startsWith(STUCK));
     if (stuck && !(await comments(stuck.number)).some((c) => c.trim() === t.trim())) await post(`issues/${stuck.number}/comments`, null, `body=${t}`);
   };
-  const { from, tip, list, whole } = await look(cwd);
   const all = bot ? await pages((page) => api(`issues?state=all&creator=${encodeURIComponent(bot)}&per_page=100&page=${page}`)) : [];
   if (!all) throw new Error("There are too many pull requests to find the ones that take something back");
   const mine = read(all);
@@ -201,27 +219,16 @@ async function main(go) {
     await post(`issues/${t.of}/comments`, null, `body=${kind(t, (await api(`pulls/${t.of}`)).user?.login, commit)}`);
   }
 
-  if (!whole) throw new Error("GitHub doesn't list the checks back to where `release` is, so nothing here can name the first failure. Look at main by hand");
-  const { to, blocked } = decide(list), good = to?.sha ?? from, open = mine.find((t) => t.open);
+  const { tip, good, blocked, step = {}, many } = await blame(cwd), open = mine.find((t) => t.open);
   if (open) {
-    if (!good || !(await run("git", ["merge-base", "--is-ancestor", open.sha, good], { cwd })).ok) return say(`#${open.number} is taking back #${open.of}. One at a time.`);
+    if (!good || !(await run("git", ["merge-base", "--is-ancestor", open.sha, good], { cwd })).ok) return blocked && (open.run !== blocked.id || open.attempt !== blocked.attempt) ? flag(`#${open.number} was made for another attempt of the checks of ${link(open.first)}, and they ran again since. So it doesn't land by itself, and a person has to look at \`main\`.`) : say(`#${open.number} is taking back #${open.of}. One at a time.`);
     say(`\`main\` passes with #${open.of} in it, so #${open.number} isn't needed.`);
     if (go) await must("gh", ["pr", "close", String(open.number), "-R", REPO, "--comment", `The checks of \`main\` pass again with #${open.of} in it: ${link(good)}. So nothing has to be taken back.`]);
     return;
   }
   if (!good || !blocked) return say(good ? "Nothing has to be taken back." : "No version has passed yet, so nobody can tell which one broke it.");
-  const part = list.slice(list.indexOf(blocked), to ? list.indexOf(to) : undefined), path = await pathOf(cwd, [good, ...part.map((c) => c.sha).reverse()]);
-  // Only runs back to the first failure matter. When GitHub lists too many to read, asking again could start the same check over and over.
-  const runs = await pages(async (page) => (await api(`actions/workflows/probe.yml/runs?event=workflow_dispatch&branch=main&per_page=100&page=${page}`)).workflow_runs, (some) => some.some((r) => Date.parse(r.created_at) <= blocked.at));
-  if (!runs) return flag(`GitHub lists too many checks of single versions to read them all. So nothing is taken back by itself, and a person has to look at \`main\`. The first version whose checks failed is ${link(blocked.sha)}.`);
-  const checks = [...part, ...probes(runs, blocked).filter((c) => path?.includes(c.sha))], jobs = async (c, n) => (await api(`actions/runs/${c.id}/attempts/${n}/jobs?per_page=100`)).jobs;
-  for (const c of checks) {
-    if (!c.failed || c.attempt < 2) continue;
-    const [one, two] = [await jobs(c, 1), await jobs(c, c.attempt)], logs = {};
-    for (const j of [...one, ...two]) if (j.conclusion === "failure") logs[j.id] = await must("gh", ["api", `repos/${REPO}/actions/jobs/${j.id}/logs`]);
-    c.again = alike(one, two, logs);
-  }
-  const step = next(path, checks), { culprit, before } = step;
+  if (many) return flag(`GitHub lists too many checks of single versions to read them all. So nothing is taken back by itself, and a person has to look at \`main\`. The first version whose checks failed is ${link(blocked.sha)}.`);
+  const { culprit, before } = step;
   if (step.wait) return say(step.wait);
   if (step.unclear) return flag(`${step.unclear} So nothing is taken back by itself, and a person has to look at \`main\`. The first version whose checks failed is ${link(blocked.sha)}.`);
   if (step.rerun) {
@@ -248,7 +255,7 @@ async function main(go) {
   if (await git(cwd, "rev-parse", "refs/remotes/origin/main") !== tip) return say(`${what} \`main\` has moved since this round began, so the next round looks again.`);
   const branch = `take-back/${number}`;
   await git(cwd, "push", "-q", "origin", `${commit}:refs/heads/${branch}`);
-  try { say(`${what} Takes it back: ${JSON.parse(await post("pulls", key, `title=Take back #${number}`, `head=${branch}`, "base=main", `body=${bodyOf({ of: number, sha, head: commit, first: blocked.sha, run: blocked.id, why: again.join(", "), url })}`)).html_url}`); }
+  try { say(`${what} Takes it back: ${JSON.parse(await post("pulls", key, `title=Take back #${number}`, `head=${branch}`, "base=main", `body=${bodyOf({ of: number, sha, head: commit, first: blocked.sha, run: blocked.id, attempt: blocked.attempt, why: again.join(", "), url })}`)).html_url}`); }
   catch (e) { await git(cwd, "push", "-q", "origin", `:refs/heads/${branch}`); throw e; }
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.includes("--go"));
