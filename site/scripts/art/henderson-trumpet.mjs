@@ -3,6 +3,7 @@
 //   node site/scripts/art/henderson-trumpet.mjs .cache/trumpet.glb
 //   npm run landmark -- places/us/henderson .cache/trumpet.glb --scale 0.05 --partly --building w549661145 --name "Trumpet on the field" --at "36.059131, -115.057394" --by ... --source ... --license MIT
 //   node site/scripts/art/henderson-trumpet.mjs .cache/trumpet.glb places/us/henderson
+// The second command also gives the school the trumpet's name in facts.json. Put "Green Valley High School" and its height of 7.4 back afterward.
 // The map stores details to 8 mm, and a real trumpet's tubes are 12 mm thick. So it is drawn 20 times larger, and the last command stores the close-up files in steps 20 times smaller, 0.4 mm.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
