@@ -3,7 +3,7 @@ import { SHOWS, type ShowName, showsShader } from "./shows.ts";
 
 type Program = { shows: ShowName[]; wide: number; high: number; hold: number; words?: readonly number[] };
 
-/** Plays the moving pictures of big screens. Each picture is drawn once into a small texture, and the screen, the floor that mirrors it and the people under it all read from that. */
+/** Plays the moving pictures of big screens. Each picture is drawn once into a small texture, and the screen and the floor that mirrors it both read from that. */
 export function player(board: THREE.Texture, time: THREE.IUniform<number>) {
   const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))), scene = new THREE.Scene(), eye = new THREE.Camera();
   quad.frustumCulled = false; scene.add(quad);

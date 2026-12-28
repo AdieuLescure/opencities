@@ -8,6 +8,7 @@ import { EARTH, inside } from "./geo.mjs";
 import { DUBLIN_SCAN } from "./dublin.mjs";
 import { cacheDir, getJson } from "./net.mjs";
 import { TURKU_SCAN } from "./turku.mjs";
+import { filesOf, newerThan, scansAt } from "./usgs.mjs";
 
 export const EMPTY = -32768;
 const KINDS = ["ground", "roof", "plant", "bridge", "other"], STORE = "https://s3-us-west-2.amazonaws.com/usgs-lidar-public/";
@@ -17,8 +18,8 @@ const yearOf = (name) => Math.max(0, ...(name.match(/(?:19|20)\d\d/g) ?? []).map
 const OWN = [TURKU_SCAN, DUBLIN_SCAN];
 const US = { name: "US Geological Survey 3DEP", license: "Public domain", url: "https://www.usgs.gov/3d-elevation-program" };
 
-/** Scans that mark everything high above the street as noise (18), tall towers included. Dallas's stops at about 45 m and Minneapolis's at about 77 m, so their skylines are only in those points. */
-const LOFTY = new Set(["TX_Pecos_Dallas_B3_2018", "MN_CentralMissRiver_4_B22"]);
+/** Scans that mark everything high above the street as noise (18), tall towers included. Dallas's stops at about 45 m, Southwest Florida's at about 50 m, and Minneapolis's at about 77 m, so their skylines are only in those points. */
+export const LOFTY = new Set(["TX_Pecos_Dallas_B3_2018", "MN_CentralMissRiver_4_B22", "USGS_LPC_FL_Southwest_A_2018_LAS_2019", "USGS_LPC_FL_Southwest_B_2018_LAS_2019"]);
 
 /** Adds the high points of a scan like that to its other points. A roof has points at its own height all around it, and a bird or a speck of dust doesn't. */
 export function withHigh(other, high, n) {
@@ -35,12 +36,18 @@ export function withHigh(other, high, n) {
 /** How much older than the newest scan another may be and still fill its gaps, in years. */
 const RECENT = 10;
 
-/** The public scans that a square map needs, the newest first. Another one is added only where the newer ones stop inside the map, as at a county line. */
-export async function scansFor([lat, lon], half) {
-  const own = OWN.find(({ box: [s, w, n, e] }) => lat > s && lat < n && lon > w && lon < e);
+/** The public scans that a square map needs, the newest first. Another one is added only where the newer ones stop inside the map, as at a county line. A newer one that is only shared as plain files comes alone, with the `files` that a map this size needs. */
+export async function scansFor(center, half, say = () => {}) {
+  const [lat, lon] = center, own = OWN.find(({ box: [s, w, n, e] }) => lat > s && lat < n && lon > w && lon < e);
   if (own) return [{ name: own.name, year: own.year, source: own.source, unsorted: own.unsorted }];
   const all = await getJson("https://raw.githubusercontent.com/hobuinc/usgs-lidar/master/boundaries/resources.geojson");
-  return pickScans(all.features, [lat, lon], half).map((s) => ({ ...s, source: US }));
+  const store = pickScans(all.features, center, half).map((s) => ({ ...s, source: US }));
+  try {
+    const newer = newerThan(store, await scansAt(center)), files = newer && (await filesOf(newer, center, half, say));
+    if (files) return [{ name: newer.name, year: newer.year, source: US, files }];
+    if (newer && store.length) say(`So the older ${store[0].name} is used.`);
+  } catch (e) { if (!store.length) throw e; say(`Couldn't look for a newer laser scan (${e.message}), so the ${store[0].year} one is used. Run this again later to try once more.`); }
+  return store;
 }
 
 /** Goes through the scans from new to old, and keeps each one that covers some spot no newer one does. Exported for its test. */
@@ -62,7 +69,7 @@ export function pickScans(features, [lat, lon], half) {
 }
 
 /** Fills the parts of a scan where it saw nothing at all, in squares of 32 m, from the next one. Returns how many it filled. */
-export function fillScan(scan, next, SIZE = 32) {
+export function fillScan(scan, next, SIZE = 32, blocks = null) {
   const { n } = scan, kinds = KINDS.filter((k) => scan[k] && next[k]);
   let filled = 0;
   for (let r0 = 0; r0 < n; r0 += SIZE) for (let c0 = 0; c0 < n; c0 += SIZE) {
@@ -72,7 +79,7 @@ export function fillScan(scan, next, SIZE = 32) {
     if (seen) continue;
     let some = false;
     for (const kind of kinds) for (let r = r0; r < r1; r++) { const row = next[kind].subarray(r * n + c0, r * n + c1); some ||= row.some((v) => v !== EMPTY); scan[kind].set(row, r * n + c0); }
-    if (some) filled++;
+    if (some) { filled++; blocks?.push([r0, r1, c0, c1]); }
   }
   return filled;
 }
@@ -96,29 +103,37 @@ async function piecesOf(root, center, half, depth) {
 }
 
 /** Heights in decimeters above the sea for every square meter, row by row from the northwest. `depth` is worked out from the scan unless it is given. */
-export async function readScan(name, center, half, { depth, fills = false, say = () => {} } = {}) {
-  depth ??= OWN.some((o) => o.name === name) ? 10 : depthOf(await getJson(`${STORE}${name}/ept.json`), fills);
+export async function readScan({ name, files }, center, half, { depth, fills = false, say = () => {} } = {}) {
+  depth ??= files || OWN.some((o) => o.name === name) ? 10 : depthOf(await getJson(`${STORE}${name}/ept.json`), fills);
   const n = half * 2, key = createHash("sha256").update(JSON.stringify([name, center, half, depth, LOFTY.has(name) ? "high" : 1])).digest("hex").slice(0, 20), file = (k) => join(cacheDir, `scan-${key}-${k}.bin`);
   if (KINDS.every((k) => existsSync(file(k)))) return { n, half, ...Object.fromEntries(KINDS.map((k) => { const b = readFileSync(file(k)); return [k, new Int16Array(b.buffer, b.byteOffset, n * n)]; })) };
-  const own = OWN.find((o) => o.name === name), root = `${STORE}${name}/`, tiles = own ? new Set(own.tiles(center, half)) : await piecesOf(root, center, half, depth);
+  const own = OWN.find((o) => o.name === name), root = `${STORE}${name}/`, tiles = files ?? (own ? new Set(own.tiles(center, half)) : await piecesOf(root, center, half, depth)), whole = Boolean(own || files);
   const grids = Object.fromEntries([...KINDS, ...(LOFTY.has(name) ? ["high"] : [])].map((k) => [k, new Int16Array(new SharedArrayBuffer(n * n * 2)).fill(EMPTY)]));
-  const queue = [...tiles], total = queue.length, crew = Math.max(2, Math.min(8, availableParallelism() - (own ? 1 : 3)));
-  say(`Reading ${total} tiles of the laser scan ${name}...`);
+  const queue = [...tiles], total = queue.length, crew = Math.min(total, files ? 4 : Math.max(2, Math.min(8, availableParallelism() - (whole ? 1 : 3))));
+  say(`Reading ${total} ${files ? `files (${(files.reduce((t, f) => t + f.size, 0) / 1e9).toFixed(1)} GB)` : "tiles"} of the laser scan ${name}...`);
   let done = 0, told = 0;
-  await Promise.all(Array.from({ length: crew }, () => new Promise((finish, fail) => {
-    const worker = new Worker(new URL("./scan-worker.mjs", import.meta.url), { workerData: { root, center, half, n, grids, own: own?.name } });
-    let out = 0;
-    const next = () => { const key = queue.pop(); if (key) { out++; worker.postMessage(key); } else if (!out) worker.terminate().then(() => finish()); };
-    worker.on("error", fail);
-    worker.on("message", (m) => {
-      if (m.failed) { queue.length = 0; worker.terminate(); return fail(new Error(m.failed)); }
-      out--; done++;
-      if (done / total >= told + 0.2) { told = Math.floor((done / total) * 5) / 5; say(`  ${Math.round(told * 100)}%`); }
-      next();
-    });
-    // Several downloads wait at once while one tile is being read. A city's own files are a hundred times larger.
-    for (let i = 0; i < (own ? 2 : 6); i++) next();
-  })));
+  const workers = [];
+  try {
+    await Promise.all(Array.from({ length: crew }, () => new Promise((finish, fail) => {
+      const worker = new Worker(new URL("./scan-worker.mjs", import.meta.url), { workerData: { root, center, half, n, grids, own: own?.name } });
+      workers.push(worker);
+      let out = 0;
+      const next = () => { const key = queue.pop(); if (key) { out++; worker.postMessage(key); } else if (!out) worker.terminate().then(() => finish()); };
+      worker.on("error", fail);
+      worker.on("message", (m) => {
+        if (m.failed) return fail(new Error(m.failed));
+        out--; done++;
+        if (done / total >= told + 0.2) { told = Math.floor((done / total) * 5) / 5; say(`  ${Math.round(told * 100)}%`); }
+        next();
+      });
+      // Several downloads wait at once while one tile is being read. Whole files are a hundred times larger.
+      for (let i = 0; i < (files ? 1 : whole ? 2 : 6); i++) next();
+    })));
+  } catch (error) {
+    queue.length = 0;
+    await Promise.allSettled(workers.map((w) => w.terminate()));
+    throw error;
+  }
   if (grids.high) withHigh(grids.other, grids.high, n);
   own?.sort?.(grids, n);
   mkdirSync(cacheDir, { recursive: true });

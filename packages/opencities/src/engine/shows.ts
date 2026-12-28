@@ -1,5 +1,5 @@
 /** The moving pictures that a big screen can show, by name. Each is drawn in code, so none is anybody's film, and they need no download. */
-export const SHOWS = ["flag", "chevrons", "nebula", "sky", "bubbles", "petals", "suits", "ribbons", "words", "stands", "shards", "glow"] as const;
+export const SHOWS = ["chevrons", "nebula", "sky", "bubbles", "petals", "suits", "ribbons", "words", "stands", "shards", "glow"] as const;
 export type ShowName = (typeof SHOWS)[number];
 
 /** `show(m, size, t)`: `m` is a spot in meters from the screen's middle, along it and across it. `SHOW` picks which one, so the graphics chip only ever gets one at a time. */
@@ -22,26 +22,19 @@ export const showsShader = /* glsl */ `
   vec3 show(vec2 m, vec2 size, float t) {
     vec2 s = m / size;
     #if SHOW == 0
-      // The flag, waving, over and over along the street.
-      float wave = sin(m.x * 0.075 - t * 1.7) * 0.9 + sin(m.x * 0.031 + m.y * 0.08 - t * 1.1) * 1.3, x = mod(m.x + size.x * 0.5 - t * 5.0, 118.0), y = (m.y + wave) / size.y + 0.5, shade = 0.80 + 0.26 * cos(m.x * 0.075 - t * 1.7 + 0.8);
-      vec3 c = mix(vec3(0.95, 0.04, 0.10), vec3(1.0, 0.97, 0.96), step(0.5, fract(y * 6.5)));
-      if (x < 46.0 && y > 0.46) { vec2 g = vec2(x / 46.0 * 6.0, (y - 0.46) / 0.54 * 5.0), i = floor(g), f = (fract(g) - 0.5) * vec2(46.0 / 6.0, 0.54 * size.y / 5.0); c = mix(vec3(0.03, 0.06, 0.42), vec3(1.0), 1.0 - smoothstep(-0.15, 0.15, star5(f.yx, 0.55))); }
-      return c * shade;
-    #endif
-    #if SHOW == 1
       // Arrows of light that rush down the street.
       float v = m.x * 0.30 + abs(m.y) * 0.62 - t * 5.2, band = floor(v / 6.2832), line = smoothstep(0.72, 0.93, sin(v)), fine = smoothstep(0.90, 0.99, sin(v * 3.0 + 1.0)), side = smoothstep(0.24, 0.5, abs(s.y));
       vec3 base = mix(vec3(0.92, 0.02, 0.24), vec3(0.62, 0.05, 0.78), 0.5 + 0.5 * sin(m.x * 0.03 - t * 0.4)); base = mix(base, vec3(0.05, 0.45, 1.0), side * 0.75);
       return base * (0.72 + 0.28 * h21(vec2(band, 3.0))) + line * vec3(1.0, 0.94, 0.96) + fine * 0.35 * vec3(0.3, 0.95, 1.0);
     #endif
-    #if SHOW == 2
+    #if SHOW == 1
       // A walk through deep space.
       vec2 p = vec2(m.x - t * 6.0, m.y) * 0.055; float a = clouds(p + vec2(t * 0.05, 0.0)), b = clouds(p * 1.4 + a * 2.4 + vec2(4.0, -t * 0.06)), c = clouds(p * 0.7 - b * 1.6 + 9.0);
       vec3 q = mix(vec3(0.01, 0.01, 0.09), vec3(0.42, 0.05, 0.62), smoothstep(0.35, 0.75, a)); q = mix(q, vec3(0.05, 0.34, 1.0), smoothstep(0.45, 0.85, b) * 0.85); q += vec3(1.0, 0.36, 0.10) * pow(smoothstep(0.42, 0.88, c), 2.2) * 1.5; q += vec3(1.0, 0.75, 0.55) * pow(smoothstep(0.62, 0.9, b * a * 1.8), 3.0);
       for (float k = 1.0; k < 3.5; k++) { vec2 g = vec2(m.x - t * 6.0 * k, m.y) * (0.75 / k), i = floor(g); float r = h21(i + k * 7.0); q += (0.7 + 0.3 * sin(t * 4.0 + r * 40.0)) * smoothstep(0.17, 0.02, length(fract(g) - 0.5 - 0.3 * (vec2(r, h21(i + 5.0)) - 0.5))) * step(0.86, r) * vec3(0.9, 0.95, 1.0); }
       return q;
     #endif
-    #if SHOW == 3
+    #if SHOW == 2
       // Open sky between two rows of balloons.
       float edge = 0.17 + 0.05 * sin(m.x * 0.055 - t * 0.5), cloud = smoothstep(0.46, 0.72, clouds(vec2(m.x - t * 3.0, m.y * 1.3) * 0.075));
       vec3 sky = mix(mix(vec3(0.05, 0.22, 0.86), vec3(0.20, 0.52, 1.0), s.y + 0.5), vec3(1.0), cloud);
@@ -49,7 +42,7 @@ export const showsShader = /* glsl */ `
       vec3 skin = (m.y > 0.0 ? vec3(0.42, 0.95, 0.10) : vec3(0.42, 0.12, 1.0)) * (0.25 + 0.95 * puff) + pow(puff, 14.0) * 0.5;
       return mix(sky, skin, smoothstep(edge - 0.012, edge + 0.012, abs(s.y)));
     #endif
-    #if SHOW == 4
+    #if SHOW == 3
       // Glass balls that drift by, some near and some far.
       vec3 c = mix(vec3(0.01, 0.02, 0.16), vec3(0.03, 0.10, 0.42), s.y + 0.5);
       for (float k = 0.0; k < 4.0; k++) {
@@ -58,7 +51,7 @@ export const showsShader = /* glsl */ `
       }
       return c;
     #endif
-    #if SHOW == 5
+    #if SHOW == 4
       // Leaves of fire on the wind.
       vec3 c = mix(vec3(0.42, 0.07, 0.01), vec3(1.0, 0.42, 0.05), clouds(vec2(m.x - t * 2.0, m.y) * 0.09));
       for (float k = 0.0; k < 5.0; k++) {
@@ -67,39 +60,39 @@ export const showsShader = /* glsl */ `
       }
       return c;
     #endif
-    #if SHOW == 6
+    #if SHOW == 5
       // Hearts, diamonds, spades and clubs in neon.
       float w = 11.0; vec2 g = vec2(m.x - t * 6.5, m.y) / w + 0.5, i = floor(g), f = (fract(g) - 0.5) * 2.15; float k = mod(i.x + i.y * 2.0, 4.0), d = suit(f.yx * vec2(1.0, -1.0), k), beat = 0.65 + 0.35 * sin(t * 3.0 - i.x * 0.9);
       vec3 tone = k < 0.5 ? vec3(1.0, 0.08, 0.30) : k < 1.5 ? vec3(1.0, 0.60, 0.05) : k < 2.5 ? vec3(0.15, 0.65, 1.0) : vec3(0.35, 1.0, 0.35), c = vec3(0.03, 0.0, 0.07) + vec3(0.30, 0.0, 0.42) * (smoothstep(0.46, 0.5, abs(fract(g.x) - 0.5)) + smoothstep(0.46, 0.5, abs(fract(g.y) - 0.5))) * 0.8;
       return c + tone * beat * (exp(-abs(d) * 9.0) * 0.9 + smoothstep(0.07, 0.03, abs(d)) * 0.9) + tone * 0.22 * step(d, 0.0) + vec3(1.0) * smoothstep(0.03, 0.0, abs(d)) * 0.7 * beat;
     #endif
-    #if SHOW == 7
+    #if SHOW == 6
       // Silk ribbons on black.
       vec3 c = vec3(0.01, 0.0, 0.05);
       for (float k = 0.0; k < 7.0; k++) { float y = (sin(m.x * (0.028 + k * 0.006) - t * (0.7 + k * 0.13) + k * 1.9) * 0.33 + sin(m.x * 0.071 + t * 0.4 + k * 4.0) * 0.10) * size.y, wide = 1.1 + 1.5 * (0.5 + 0.5 * sin(m.x * 0.05 + k * 2.3 + t)), d = abs(m.y - y); c += rainbow(k * 0.11 + m.x * 0.0022 - t * 0.05 + 0.78) * (exp(-d * d / (wide * wide)) * 0.8 + 0.20 * exp(-d * 0.35)); }
       return c;
     #endif
-    #if SHOW == 8
+    #if SHOW == 7
       // The town's name flies by over a sunburst.
       float every = 92.0, x = m.x - t * 9.0, r = length(vec2(mod(x, every) - every * 0.5, m.y)), a = atan(m.y, mod(x, every) - every * 0.5), ray = step(0.5, fract(a * 16.0 / 6.2832 + t * 0.12)); vec3 c = mix(vec3(0.42, 0.02, 0.42), vec3(0.95, 0.18, 0.10), ray) * (0.45 + 0.55 * smoothstep(40.0, 4.0, r));
       // It reads for people who look down the street, so each line runs across it.
       vec2 whole = vec2(textureSize(uBoard, 0)); float shape = uWords.z * whole.x / max(uWords.w * whole.y, 0.001); vec2 f = vec2(m.y / (size.y * 0.90) + 0.5, 0.5 - (mod(x, every) - every * 0.5) / (size.y * 0.90) * shape); if (uWords.z > 0.0 && f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0) { vec4 w = TAP(vec2(uWords.x + f.x * uWords.z, 1.0 - (uWords.y + (1.0 - f.y) * uWords.w))); c = mix(c, w.rgb / max(w.a, 0.02), smoothstep(0.2, 0.6, w.a)); }
       return c;
     #endif
-    #if SHOW == 9
+    #if SHOW == 8
       // Through the stadium's tall doors: the field, the stands, and a torch.
       float y = s.y + 0.5; vec3 c = mix(vec3(0.02, 0.03, 0.05), vec3(0.10, 0.13, 0.19), y);
       float row = m.y * 1.1 - abs(m.x) * 0.05; c += step(0.62, h21(floor(vec2(m.x * 1.4, row)))) * mix(vec3(0.62, 0.66, 0.74), vec3(0.2, 0.22, 0.28), h21(floor(vec2(m.x * 1.4, row)) + 4.0)) * smoothstep(0.24, 0.30, y) * (1.0 - smoothstep(0.62, 0.80, y)) * (0.35 + 0.65 * step(0.996, h21(floor(vec2(m.x * 1.4, row)) + floor(t * 7.0))) * 3.0);
       c = mix(c, mix(vec3(0.05, 0.42, 0.13), vec3(0.09, 0.62, 0.20), step(0.5, fract(m.x / 9.0))) + step(0.94, fract(m.x / 4.5)) * 0.4, 1.0 - smoothstep(0.17, 0.20, y)); c += vec3(0.75, 0.88, 1.0) * exp(-abs(y - 0.86) * 26.0) * (0.55 + 0.45 * step(0.4, fract(m.x / 3.2)));
       float flame = exp(-pow(m.x / (2.2 + 0.7 * sin(t * 7.0 + m.y)), 2.0)) * smoothstep(0.55, 0.62, y) * (1.0 - smoothstep(0.66, 0.88, y + 0.04 * sin(t * 9.0))); c = mix(c, vec3(0.16, 0.17, 0.20), step(abs(m.x), 2.6 - 1.4 * y) * step(y, 0.58)); return c + vec3(1.0, 0.55, 0.16) * flame * 1.6;
     #endif
-    #if SHOW == 10
+    #if SHOW == 9
       // Silver blades that turn in a black wind, with the city's name.
       vec2 p = m * 0.055; float a = clouds(p * vec2(0.6, 1.0) + vec2(-t * 0.18, 0.0)), k = p.x * 1.3 + p.y * 2.2 - t * 0.35 + a * 1.2, blade = abs(fract(k) - 0.5) * 2.0; vec3 c = mix(vec3(0.015, 0.018, 0.03), vec3(0.72, 0.78, 0.90), pow(blade, 5.0)) + vec3(0.25, 0.32, 0.55) * pow(max(0.0, sin(m.x * 0.06 - t * 1.3)), 8.0) * 0.7;
       vec2 whole = vec2(textureSize(uBoard, 0)); float shape = uWords.z * whole.x / max(uWords.w * whole.y, 0.001); vec2 f = vec2(m.x / (size.x * 0.66) + 0.5, m.y / (size.x * 0.66) * shape + 0.5); if (uWords.z > 0.0 && f.x > 0.0 && f.x < 1.0 && f.y > 0.0 && f.y < 1.0) { vec4 w = TAP(vec2(uWords.x + f.x * uWords.z, 1.0 - (uWords.y + (1.0 - f.y) * uWords.w))); c = mix(c * (1.0 - 0.6 * smoothstep(0.02, 0.4, w.a)), vec3(1.05), smoothstep(0.2, 0.6, w.a)); }
       return c;
     #endif
-    #if SHOW == 11
+    #if SHOW == 10
     // A clear roof with the lights on under it.
     float r = length(s) * 2.0, net = smoothstep(0.42, 0.5, abs(fract(m.x / 8.0) - 0.5)) + smoothstep(0.42, 0.5, abs(fract(m.y / 8.0) - 0.5));
     return mix(vec3(0.62, 0.74, 1.0), vec3(0.42, 0.36, 0.95), 0.5 + 0.5 * sin(t * 0.25 + r * 2.0)) * (0.50 - 0.30 * r * r) * (1.0 - 0.35 * min(net, 1.0)) * (0.88 + 0.12 * soft2(m * 0.12 + t * 0.1));

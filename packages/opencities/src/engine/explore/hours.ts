@@ -1,3 +1,5 @@
+import type { Shop, ShopCard } from "./shops.ts";
+
 /** Reads the common ways OpenStreetMap writes opening hours. Anything else gives null, so nothing is claimed that isn't certain. By zhou-boxuan. */
 export type Span = [open: number, close: number];
 /** Minutes after midnight for each day, Monday first. Closing after midnight goes past 1440. */
@@ -9,12 +11,14 @@ const DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"], DAY = 1440;
 const D = "(?:Mo|Tu|We|Th|Fr|Sa|Su)", LIST = `${D}(?:\\s*-\\s*${D})?(?:\\s*,\\s*${D}(?:\\s*-\\s*${D})?)*`, T = "\\d{1,2}:\\d{2}", TIMES = `${T}\\s*-\\s*${T}(?:\\s*,\\s*${T}\\s*-\\s*${T})*`;
 const RULE = new RegExp(`^(${LIST})?\\s*:?\\s*(${TIMES}|off|closed|24/7)$`, "i");
 
+/** A comma can also start a new rule, as in "Mo-Fr 08:00-17:00, Sa 09:00-12:00". */
+const NEXT = new RegExp(`(${T})\\s*,\\s*(?=${D})`, "g");
+
 const minutes = (t: string) => { const [h, m] = t.split(":").map(Number); return h <= 28 && m < 60 ? h * 60 + m : NaN; };
 export function readHours(text?: string): Week | null {
   if (!text) return null;
   const week: Week = DAYS.map(() => []);
-  // A comma can also start a new rule, as in "Mo-Fr 08:00-17:00, Sa 09:00-12:00".
-  for (const raw of text.replace(/[–—]/g, "-").replace(new RegExp(`(${T})\\s*,\\s*(?=${D})`, "g"), "$1;").split(";")) {
+  for (const raw of text.replace(/[–—]/g, "-").replace(NEXT, "$1;").split(";")) {
     const rule = raw.trim();
     // Holidays are left out, because this can't know which days they are.
     if (!rule || /^(PH|SH)(,\s*(PH|SH))?\s+\S+$/i.test(rule)) continue;
@@ -57,4 +61,9 @@ export function openNow(week: Week, [day, minute]: [number, number]): State {
     until = Math.max(until, b);
   }
   return { open: until > minute };
+}
+/** What someone reads about a shop, with whether it is open there now. */
+export function cardOf(shop: Shop, zone: string, week = readHours(shop.hours)): ShopCard {
+  const now = nowIn(zone);
+  return { ...shop, week, now: week && openNow(week, now), day: now[0] };
 }

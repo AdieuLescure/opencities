@@ -95,7 +95,7 @@ save("w699020452", "The Cosmopolitan podium", 28.5, USGS, measured("w699020452")
   // A sphere fitted to 9,391 points of the scan: its middle is 33.2 m up and its radius is 78.64 m.
   const spot = from([36.121226, -115.162081]), R = 78.64, MID = 111.6 - R, X = 4.6, Y = 3.2, SIDES = 64, RINGS = 9, DARK = "#3b3d42";
   const rings = Array.from({ length: RINGS }, (_, i) => { const a = (i / RINGS) * MID, b = ((i + 1) / RINGS) * MID, r = sqrt(R * R - (MID - (a + b) / 2) ** 2); return { outline: ring(spot, r, SIDES, X, Y), ...(i && { base: n(a) }), top: n(b), wall: DARK, roofColor: DARK, windows: "none" }; });
-  save("w976405284", "Sphere", 111.6, "sphere/46769", [...rings, { outline: ring(spot, R, SIDES, X, Y), base: n(MID), top: 111.6, roof: "dome", roofHeight: n(R) - 0.01, wall: DARK, roofColor: DARK, windows: "none" }], "A plain dark ball in the map's own shape. The faces on its screen are drawn with the lights, and they are made up for this map. Its middle and its radius of 78.64 m are fitted to the 2022 laser scan, which reads 111.9 m at the top. The color is the screen when it is off, estimated from photos.");
+  save("w976405284", "Sphere", 111.6, "sphere/46769", [...rings, { outline: ring(spot, R, SIDES, X, Y), base: n(MID), top: 111.6, roof: "dome", roofHeight: n(R) - 0.01, wall: DARK, roofColor: DARK, windows: "none" }], "A plain dark ball in the map's own shape. Its middle and its radius of 78.64 m are fitted to the 2022 laser scan, which reads 111.9 m at the top. The color is the screen when it is off, estimated from photos.");
 }
 
 // ---- The Stratosphere ----

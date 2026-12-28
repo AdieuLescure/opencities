@@ -165,8 +165,8 @@
     {
       "name": "tbrecheisen",
       "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/las-vegas.mjs",
-      "used": "Shape of High Roller"
+      "url": "https://github.com/william-wei-zhu/opencities/tree/main/site/scripts/art",
+      "used": "Shapes of High Roller, Allegiant Stadium and the landmarks around Fremont Street"
     },
     {
       "name": "OpenCities' own Eiffel Tower in Paris",

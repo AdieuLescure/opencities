@@ -4,21 +4,25 @@
 
 Cara termudah adalah membiarkan AI-mu menangani persiapannya. Salin prompt dari [opencities.dev](https://opencities.dev/id), atau minta agen coding-mu membaca [AGENTS.md](../../AGENTS.md).
 
-## Lima prinsip kami
+## Enam prinsip kami
 
 1. **Keterbukaan.** Jangan tambahkan apa pun yang ilegal atau bersifat pribadi. Tambahkan hanya yang boleh dipakai semua orang: karyamu sendiri, atau sumber berlisensi terbuka dengan kreditnya. Jangan pernah menyalin dari Google, Apple, atau peta tertutup lainnya. Kalau kamu ragu soal haknya, jangan dimasukkan.
-2. **Kecepatan.** Setiap tempat tetap dalam [batas kecepatan](../../README.md#keep-every-place-fast) kami, juga di ponsel. Tidak harus secepat mungkin.
-3. **Setia pada tempat aslinya.** Jangan tampilkan hal yang jelas salah, dan jangan sengaja menyesatkan. Kesalahan kecil tidak apa-apa, karena bisa diperbaiki nanti.
-4. **Kesederhanaan.** Menambah hal baru boleh saja, asalkan tidak memenuhi layar dengan tombol, label, atau panel dan tidak membuat orang kewalahan.
-5. **Kegembiraan.** Setelah empat prinsip pertama terpenuhi, buat semenyenangkan yang dimungkinkan sumber yang ada: untuk pengembang, dan untuk pemain yang hanya ingin menikmati tempatnya, terutama saat menjelajah sebagai avatar.
+   - **[Jangan pernah menampilkan negara](../../AGENTS.md#name-places-without-a-country)** di situs: baik nama, kode, bendera, maupun batasnya, cukup kota dan negara bagian atau provinsinya.
+2. **Berfungsi dan tidak merusak apa pun.** Semua pemeriksaan lolos, turnya berjalan, dan tempat lain tetap seperti semula.
+3. **Kecepatan.** Setiap tempat tetap dalam [batas kecepatan](../../README.md#keep-every-place-fast) kami, juga di ponsel. Tidak harus secepat mungkin.
+4. **Setia pada tempat aslinya.** Jangan tampilkan hal yang jelas salah, dan jangan sengaja menyesatkan. Kesalahan kecil tidak apa-apa, karena bisa diperbaiki nanti.
+5. **Kesederhanaan.** Perubahannya tidak membuat layar terlalu penuh.
+6. **Kegembiraan.** Setelah lima prinsip pertama terpenuhi, buat semenyenangkan yang dimungkinkan sumber yang ada: untuk pengembang, dan untuk pemain yang hanya ingin menikmati tempatnya, terutama saat menjelajah sebagai avatar.
+
+**Tolong jangan tambahkan musik.** Situs ini punya musiknya sendiri.
 
 ## Apa yang terjadi pada pull request-mu
 
 1. **Pemeriksaan otomatis** meninjau format, posisi, ukuran, dan sumber.
-2. **Seseorang** melihat hasilnya dalam 3D.
+2. **Seseorang** melihat hasilnya dalam 3D. Perubahan kecil pada satu tempat, seperti sebuah bangunan, digabungkan otomatis setelah lolos pemeriksaan.
 3. Setelah digabungkan, perubahanmu tayang di opencities.dev, dan nama pengguna GitHub-mu ditambahkan ke halaman kontributor.
 
-**Kami meninjau paling banyak 5 pull request per orang per hari,** supaya semua mendapat giliran. Kamu boleh membuka lebih banyak, dan sisanya menunggu hari berikutnya.
+**Kamu boleh membuka pull request kota dan bangunan sebanyak yang kamu mau.** Untuk seluruh aplikasi, kami meninjau paling banyak 2 per orang per hari, dan sisanya menunggu hari berikutnya. Yang termasuk seluruh aplikasi adalah perubahan pada penampil, situs, atau kode lain yang dipakai semua kota, juga bila datang bersama sebuah kota.
 
 ## Kontribusi pertama yang bagus
 

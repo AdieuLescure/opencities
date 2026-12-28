@@ -75,17 +75,14 @@ test("marquees, balloons, water and glitter are checked, and stay up by day", ()
   made.dispose();
 });
 
-test("a covered street has its screen, floor and people, and the check knows every show", () => {
+test("a covered street has its screen and floor, and the check knows every show", () => {
   const at = (x, y, up) => [36.13 + y / 111320, -115.163 + x / 89914, up], screen = { points: [...[0, 40, 80].map((x) => at(x, 10, 20)), ...[0, 40, 80].map((x) => at(x, -10, 20))], cols: 3, wide: 80, high: 20, shows: [...SHOWS] };
-  const mall = { from: at(0, 0).slice(0, 2), to: at(80, 0).slice(0, 2), half: 10, high: 20, panel: 0, left: ["#ff0000"], right: ["#00ff00"], people: 30, riders: 2 }, street = { ...lights, panels: [screen], mall, strings: [{ line: [at(0, 5, 4), at(80, 5, 4)], step: 0.5, size: 0.15, colors: ["#ffd98a"] }] };
+  const mall = { from: at(0, 0).slice(0, 2), to: at(80, 0).slice(0, 2), half: 10, high: 20, panel: 0, left: ["#ff0000"], right: ["#00ff00"] }, street = { ...lights, panels: [screen], mall, strings: [{ line: [at(0, 5, 4), at(80, 5, 4)], step: 0.5, size: 0.15, colors: ["#ffd98a"] }] };
   assert.deepEqual(checkLights(street, about), []);
   assert.match(checkLights({ ...street, panels: [{ ...screen, shows: ["a film"] }] }, about).join(" "), /panels 1/);
   assert.match(checkLights({ ...street, mall: { ...mall, panel: 3 } }, about).join(" "), /mall/);
-  const value = (v) => ({ value: v }), made = neon(street, about.center, () => 0, { uNight: value(1), uFar: value(6000), uTime: value(0), uScale: value(1) }, false), people = made.group.children.find((o) => o.geometry.isInstancedBufferGeometry);
-  assert.equal(people.geometry.instanceCount, 32);
-  // From across the city nobody is drawn, and they are back when someone comes near.
-  people.onBeforeRender(null, null, { position: new THREE.Vector3(5000, 0, 0) }); assert.equal(people.geometry.instanceCount, 0);
-  people.onBeforeRender(null, null, { position: new THREE.Vector3(0, 2, 0) }); assert.equal(people.geometry.instanceCount, 32);
+  const value = (v) => ({ value: v }), made = neon(street, about.center, () => 0, { uNight: value(1), uFar: value(6000), uTime: value(0), uScale: value(1) }, false);
+  assert.ok(!made.group.children.some((o) => o.geometry.isInstancedBufferGeometry), "nobody is made up on the street");
   made.dispose();
 });
 

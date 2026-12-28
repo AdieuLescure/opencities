@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { bloom } from "./bloom.ts";
 import { flatten } from "./data.ts";
-import { crowd } from "./crowd.ts";
 import { picture } from "./detail.ts";
 import { FACES, type Face, facesShader } from "./faces.ts";
 import { footing, type Ground } from "./hills.ts";
@@ -37,8 +36,8 @@ export type Lights = {
   panels?: { points: [lat: number, lon: number, up: number][]; cols: number; wide: number; high: number; shows: ShowName[]; hold?: number; power?: number; add?: boolean; foot?: At; words?: [x: number, y: number, w: number, h: number] }[];
   /** Strings of small bulbs that chase each other. */
   strings?: { line: [lat: number, lon: number, up: number][]; step: number; size: number; colors: string[] }[];
-  /** A street under a screen: a polished floor that mirrors it, the people on it, and the riders who fly under it. `half` is how far the floor reaches to each side, `high` the screen's height over it, `panel` the number of the screen in `panels`, and the sides are the colors of the buildings along it. */
-  mall?: { from: At; to: At; half: number; high: number; panel: number; left: string[]; right: string[]; people: number; riders?: number };
+  /** A street under a screen: a polished floor that mirrors it. `half` is how far the floor reaches to each side, `high` the screen's height over it, `panel` the number of the screen in `panels`, and the sides are the colors of the buildings along it. */
+  mall?: { from: At; to: At; half: number; high: number; panel: number; left: string[]; right: string[]; };
   /** Fountains, lit from below. */
   jets?: { at: At; high: number }[];
 };
@@ -459,8 +458,6 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
     for (let i = 0; i < LONG; i++) for (let j = 0; j < WIDE; j++) for (const [k, l] of [[0, 0], [1, 0], [1, 1], [0, 0], [1, 1], [0, 1]]) { const u = ((i + k) / LONG) * long, v = (((j + l) / WIDE) * 2 - 1) * m.half, x = a.x + d.x * u + d.y * v, y = a.y + d.y * u - d.x * v; g.position[0].push(x, ground(x, -y) + 0.12, -y); g.aAt[0].push(u - long / 2, v); }
     const fill = (l: string[]) => ({ value: Array.from({ length: 12 }, (_, i) => new THREE.Vector3(...rgb(l[Math.min(l.length - 1, Math.floor((i / 12) * l.length))]))) }), screenOf = { uPicture: { value: shownOn[m.panel].texture }, uSize: { value: new THREE.Vector2(p.wide, p.high) } };
     layer(mallVertex, mallFragment, g, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { ...screenOf, uLeft: fill(m.left), uRight: fill(m.right), uAlong: { value: new THREE.Vector3(d.x, 0, -d.y) }, uHigh: { value: m.high }, uHalf: { value: m.half }, uLong: { value: long } } }).renderOrder = 19;
-    const people = crowd({ a, d, long, half: m.half, high: m.high, people: small ? Math.round(m.people / 3) : m.people, riders: m.riders ?? 0, ground, shared, sun: daylight, screen: screenOf });
-    own.push(...people.own); for (const o of people.made) { add(o); always.add(o); }
   }
   }
   /** Everything else, which waits until someone wants to see the night. */
@@ -658,9 +655,9 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
   const seen = (o: THREE.Object3D) => !waiting.has(o) && (always.has(o) || lit) && !(near && o.name === "traffic");
   return {
     group,
-    /** Finishes a picture that was just drawn, the way a camera would see it, and gets the next part ready. */
-    finish(renderer: THREE.WebGLRenderer) {
-      if (lights.glitter && shared.uNight.value > 0.02 && lens.ready(renderer)) lens.over(renderer, shared.uNight.value);
+    /** Finishes a picture that was just drawn, the way a camera would see it, and gets the next part ready. `glow` is false when the Christmas lights already did the first. */
+    finish(renderer: THREE.WebGLRenderer, glow = true) {
+      if (glow && lights.glitter && shared.uNight.value > 0.02 && lens.ready(renderer)) lens.over(renderer, shared.uNight.value);
       screenings.play(renderer);
       // A few at once, because the graphics chip works on them side by side.
       for (const next of waiting) {
