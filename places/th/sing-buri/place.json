@@ -75,44 +75,11 @@
     "rise": -0.03
   },
   "landmarks": [
-    {
-      "id": "n11212240102",
-      "name": "Old Sing Buri Provincial Hall",
-      "names": {
-        "th": "ศาลากลางจังหวัดสิงห์บุรี (หลังเก่า)"
-      }
-    },
-    {
-      "id": "n7518778785",
-      "name": "Sing Buri City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองสิงห์บุรี"
-      }
-    },
-    {
-      "id": "w201274199",
-      "name": "Wat Phrom Sakhon",
-      "wikidata": "Q116858824",
-      "names": {
-        "th": "วัดพรหมสาคร"
-      }
-    },
-    {
-      "id": "n7505198639",
-      "name": "Wat Sawang Arom",
-      "wikidata": "Q109520346",
-      "names": {
-        "de": "Wat Sawang Arom",
-        "th": "วัดสว่างอารมณ์"
-      }
-    },
-    {
-      "id": "w756425314",
-      "name": "Wat Pho Kaeo Nopphakhun",
-      "names": {
-        "th": "วัดโพธิ์แก้วนพคุณ"
-      }
-    }
+    {"id":"n11212240102","name":"Old Sing Buri Provincial Hall","names":{"th":"ศาลากลางจังหวัดสิงห์บุรี (หลังเก่า)"}},
+    {"id":"n7518778785","name":"Sing Buri City Pillar Shrine","names":{"th":"ศาลหลักเมืองสิงห์บุรี"}},
+    {"id":"w201274199","name":"Wat Phrom Sakhon","wikidata":"Q116858824","names":{"th":"วัดพรหมสาคร"}},
+    {"id":"n7505198639","name":"Wat Sawang Arom","wikidata":"Q109520346","names":{"de":"Wat Sawang Arom","th":"วัดสว่างอารมณ์"}},
+    {"id":"w756425314","name":"Wat Pho Kaeo Nopphakhun","names":{"th":"วัดโพธิ์แก้วนพคุณ"}}
   ],
   "sources": [
     {
