@@ -7,9 +7,9 @@ import { kit, read } from "./stockholm-kit.mjs";
 import { shore } from "./stockholm-shore.mjs";
 import { LAKE, SEA } from "./stockholm-slussen-plan.mjs";
 
-const { hypot, max, min, round, sin, cos, PI } = Math, only = process.argv[2], scene = read("scene.json"), { center } = read("place.json"), { to } = project(center), ground = groundFrom(scene.hills), wetAt = shore(scene);
+const { abs, hypot, max, min, round, sin, cos, PI } = Math, only = process.argv[2], scene = read("scene.json"), { center } = read("place.json"), { to } = project(center), ground = groundFrom(scene.hills), wetAt = shore(scene);
 const SELF = "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm.mjs", CREDIT = "Landmark drawings for OpenCities, by jgerell";
-const C = { white: "paint #eceae4", black: "paint #24282c", blue: "paint #2f5f93", red: "paint #9c2f28", buff: "paint #cfae62", deck: "wood #a58a66", roof: "paint #b9bcb8", glass: "glass #38424a", wood: "wood #8a5228", pale: "wood #b57a3c", steel: "metal #8b9296", rig: "paint #55524c", orange: "paint #d5672c", green: "paint #3f6b4c", keel: "paint #6d3a32" };
+const C = { white: "paint #eceae4", black: "paint #24282c", blue: "paint #2f5f93", red: "paint #9c2f28", buff: "paint #cfae62", deck: "wood #a58a66", roof: "paint #b9bcb8", glass: "glass #38424a", wood: "wood #8a5228", pale: "wood #b57a3c", steel: "metal #8b9296", rig: "paint #55524c", orange: "paint #d5672c", green: "paint #3f6b4c", plank: "wood #9a8a74", board: "wood #8c7d69", pile: "wood #5f5142", keel: "paint #6d3a32" };
 /** A number that is always the same for the same spot. */
 const chance = (x, y) => Math.abs(sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1, pick = (l, r) => l[Math.floor(r * l.length) % l.length];
 const at = (list, t) => { const i = list.findIndex(([a]) => a >= t); if (i <= 0) return (i ? list.at(-1) : list[0])[1]; const [[a, p], [b, q]] = [list[i - 1], list[i]]; return p + ((q - p) * (t - a)) / (b - a); };
@@ -94,15 +94,30 @@ function small(c, [x, y], turn, long, kind, r, lift, wooden) {
   else if (r < 0.62) box(cover, -long * 0.42, long * 0.2, w * 0.82, h - 0.05, h + 0.75, w * 0.4);
   else { box(wooden ? C.pale : C.white, -long * 0.12, long * 0.26, w * 0.68, h - 0.05, h + 0.85); box(C.glass, -long * 0.1, long * 0.22, w * 0.7, h + 0.3, h + 0.66, w * 0.66); }
 }
-/** Boats side by side along a pier or a quay, wherever there is water for them. `taken` holds the ones that are there already. */
-function moor(c, line, taken, { water = LAKE, sails = 0.5, wooden = false, full = 0.86 } = {}) {
+const along = (line, step, draw) => { for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]], long = hypot(b[0] - a[0], b[1] - a[1]); if (long < 0.3) continue; const u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], n = max(1, round(long / step)); for (let k = 0; k < n; k++) draw([a[0] + (u[0] * long * k) / n, a[1] + (u[1] * long * k) / n], [a[0] + (u[0] * long * (k + 1)) / n, a[1] + (u[1] * long * (k + 1)) / n], u, k); } };
+const DECK = 0.55, HALF = 1;
+/** A wooden pier on piles, along its line on the map. Where it comes ashore, it lies on the ground. Piers that meet, and planks at a bend, differ by a few centimeters, so they don't flicker. */
+function pier(c, line, which, water = LAKE) {
+  const lift = water + 5 - ground([c.o[0] * 2, c.o[1] * 2]), P = (p, z) => c.P(p[0] - c.o[0], p[1] - c.o[1], z + lift), S = c.s, high = (p) => max(DECK, ground([p[0] * 2, p[1] * 2]) - 5 - water + 0.12);
+  along(line, 4, (a, b, u, k) => {
+    const side = (p, e, z) => P([p[0] - u[1] * HALF * e, p[1] + u[0] * HALF * e], z), up = (k % 2) * 0.015 + (which % 5) * 0.03, [y, z] = [high(a) + up, high(b) + up], ring = (d) => [side(a, -1, y - d), side(b, -1, z - d), side(b, 1, z - d), side(a, 1, y - d)];
+    S.skin(k % 2 ? C.plank : C.board, [ring(0.28), ring(0)], { base: true }); if (k % 2 === 0) for (const e of [-1, 1]) S.bar(C.pile, side(a, e * 0.86, -1.6), side(a, e * 0.86, y + 0.16), 0.22);
+  });
+}
+/** How far a spot is from the closest pier. */
+const toPier = (p, lines) => { let best = Infinity; for (const l of lines) for (let i = 0; i + 1 < l.length; i++) { const [a, b] = [l[i], l[i + 1]], d = [b[0] - a[0], b[1] - a[1]], t = max(0, min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1))); best = min(best, hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t)); } return best; };
+/** Boats side by side along a pier, wherever there is water for them, each with a mooring pole behind it. `taken` holds the ones that are there already, and `piers` all the lines that a boat must not lie across. */
+function moor(c, line, taken, piers, { water = LAKE, sails = 0.5, wooden = false, full = 0.86 } = {}) {
   const lift = water + 5 - ground([c.o[0] * 2, c.o[1] * 2]); let n = 0;
   for (let i = 0; i + 1 < line.length; i++) {
     const [a, b] = [line[i], line[i + 1]], long = hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
-    for (const e of [-1, 1]) for (let s = 2; s < long - 1;) {
-      const p = [a[0] + u[0] * s, a[1] + u[1] * s], r = chance(...p), l = 6.2 + 3.6 * chance(p[1], p[0]), v = [-u[1] * e, u[0] * e], spot = (d) => [p[0] + v[0] * d, p[1] + v[1] * d], mid = spot(l / 2 + 1.7), ok = r < full && [1.6, 3.5, l * 0.6, l + 2.5].every((d) => [-1.6, 1.6].every((t) => { const q = spot(d); return wetAt([(q[0] + u[0] * t) * 2, (q[1] + u[1] * t) * 2]); })) && !taken.some((q) => hypot(q[0] - mid[0], q[1] - mid[1]) < min(q[2], l) * 0.5);
-      s += l * 0.33 + 1 + 0.5 * r; if (!ok) continue; taken.push([...mid, l]); n++;
-      small(c, mid, Math.atan2(-v[1], -v[0]) + (chance(s, r) < 0.3 ? PI : 0) + (r - 0.4) * 0.08, l, chance(r, s) < sails ? "sail" : "motor", (r / full) % 1, lift, wooden);
+    for (const e of [-1, 1]) for (let s = 1.6; s < long - 1.2;) {
+      const p = [a[0] + u[0] * s, a[1] + u[1] * s], r = chance(...p), l = 6.2 + 3.6 * chance(p[1], p[0]), v = [-u[1] * e, u[0] * e], spot = (d) => [p[0] + v[0] * d, p[1] + v[1] * d], mid = spot(l / 2 + HALF + 0.5);
+      // Water under the whole boat, and a little around it, since the shore on the map is soft
+      const ok = r < full && [1.2, 3.5, l * 0.6, l + 2, l + 4].every((d) => [-2.4, 0, 2.4].every((t) => { const q = spot(d); return wetAt([(q[0] + u[0] * t) * 2, (q[1] + u[1] * t) * 2]); })) && [0.15, 0.4, 0.7, 1].every((k) => toPier(spot(HALF + 0.5 + l * k), piers) > HALF + 0.45) && !taken.some((q) => hypot(q[0] - mid[0], q[1] - mid[1]) < (q[2] + l) * 0.5 * (abs(q[3][0] * v[0] + q[3][1] * v[1]) > 0.9 && abs((q[0] - mid[0]) * v[0] + (q[1] - mid[1]) * v[1]) < 3 ? 0.36 : 1));
+      s += ok ? l * 0.33 + 1 + 0.5 * r : 1.5; if (!ok) continue; taken.push([...mid, l, v]); n++;
+      small(c, mid, Math.atan2(-v[1], -v[0]) + (chance(s, r) < 0.3 ? PI : 0), l, chance(r, s) < sails ? "sail" : "motor", (r / full) % 1, lift, wooden);
+      const q = spot(l + HALF + 1.4), w = l * 0.165 + 0.3, at = (z) => c.P(q[0] + u[0] * w - c.o[0], q[1] + u[1] * w - c.o[1], z + lift); c.s.bar(C.pile, at(-1), at(1.5), 0.2);
     }
   }
   return n;
@@ -142,14 +157,19 @@ await alone("af-chapman", "Af Chapman", "w27742012", SEA, 220, rigged);
 await alone("sankt-erik", "SS Sankt Erik", "w33100800", SEA, 160, icebreaker);
 await alone("finngrundet", "Finngrundet", "w33101360", SEA, 90, lightship);
 
-/** Piers of the boat clubs, by their numbers on OpenStreetMap. The wooden boats lie in Pålsundet, where low bridges keep masts out. */
+/** The piers along the shores, by their numbers on OpenStreetMap: first those in a marina on the map, where boats lie, and then the others, which are drawn without boats. The wooden boats lie in Pålsundet, where low bridges keep masts out. */
 const CLUBS = [
-  ["palsundet-boats", "Boats in Pålsundet", "w760003445", [-2130, -690], { wooden: true, sails: 0 }, [761818800, 761818806, 761818808, 495527163, 761818817, 761818812, 761818793, 95169681, 79306091, 84015091, 1173378290]],
-  ["reimersholme-boats", "Boats at Reimersholme", "w752657585", [-2780, -800], { sails: 0.45 }, [88029080, 95095172, 95095173, 95095179, 125585501, 88029083, 88029086, 95095174, 95095171, 95095175, 95095177, 95095181, 43347690, 95095170, 88289154, 220736290]],
-  ["liljeholmsviken-boats", "Boats in Liljeholmsviken", "w1208155273", [-2090, -1420], { sails: 0.35 }, [31736284, 100198432, 31736287, 31736288, 100198425, 1208155272, 44177562, 44177567, 732955178, 100198415, 306823185, 1414055513, 306823184]],
-  ["arstaviken-boats", "Boats in Årstaviken", "w376872578", [-920, -2080], { sails: 0.4 }, [38327627, 38327636, 38327635, 38327638, 118826072, 118826073, 118826074, 118826075, 118826076]],
+  ["palsundet-boats", "Boats in Pålsundet", "w760003445", [-2130, -640], { wooden: true, sails: 0 }, [761818800, 761818806, 761818808, 495527163, 761818817, 761818812, 761818793, 761818799, 761818813, 95095176], [95169681, 79306091, 84015091, 1173378290, 820125752]],
+  ["reimersholme-boats", "Boats at Reimersholme", "w752657585", [-2780, -800], { sails: 0.45 }, [88029080, 95095172, 95095173, 95095179, 125585501, 125585499, 88029083, 88029086, 95095174, 95095171, 95095175, 95095181, 95095170, 88289154, 220736290], [43347690, 95095177, 220735571, 221257365]],
+  ["liljeholmsviken-boats", "Boats in Liljeholmsviken", "w1208155273", [-2090, -1430], { sails: 0.35 }, [31736284, 31736287, 31736288, 100198425, 100198434, 1208155272, 732955178, 100198415], [44177562, 44177567, 306823185, 1414055513, 1414055514, 306823184]],
+  ["arsta-boats", "Boats at Årsta", "w375767534", [-1690, -1790], { sails: 0.2 }, [31736291, 31736292], [436203954]],
+  ["arstaviken-boats", "Boats in Årstaviken", "w376872578", [-920, -2080], { sails: 0.4 }, [38327627, 38327636, 38327635, 38327638, 118826072, 118826073, 118826075, 118826076], [118826074]],
 ];
 if (!only || only.endsWith("-boats")) {
-  const piers = new Map((await overpass(`[out:json][timeout:60];way(id:${CLUBS.flatMap((l) => l[5]).join()});out geom;`)).map((e) => [e.id, e.geometry.map((p) => to({ lat: p.lat, lon: p.lon }).map((v) => v / 2))]));
-  for (const [id, name, building, o, how, list] of CLUBS) { if (only && only !== id) continue; const c = base(o), taken = []; let n = 0; for (const p of list) if (piers.has(p)) n += moor(c, piers.get(p), taken, how); console.log(`${name}: ${n} boats.`); await c.save({ far: 40, id, name, building, notes: "The piers are on OpenStreetMap. The boats at them are examples, since boats come and go: their number, sizes and colors are like those in photos.", ...saved }); }
+  const lines = new Map((await overpass(`[out:json][timeout:60];way(id:${CLUBS.flatMap((l) => [...l[5], ...l[6]]).join()});out geom;`)).map((e) => [e.id, e.geometry.map((p) => to({ lat: p.lat, lon: p.lon }).map((v) => v / 2))])), of = (ids) => ids.map((id) => lines.get(id)).filter(Boolean);
+  for (const [id, name, building, o, how, moored, bare] of CLUBS) {
+    if (only && only !== id) continue; const c = base(o), taken = [], own = [...of(moored), ...of(bare)]; let n = 0;
+    own.forEach((l, i) => pier(c, l, i)); for (const l of of(moored)) n += moor(c, l, taken, own, how); console.log(`${name}: ${n} boats at ${of(moored).length} piers, and ${of(bare).length} piers without.`);
+    await c.save({ far: 40, id, name, building, notes: "The piers and marinas are on OpenStreetMap. The boats are examples, since boats come and go: their number, sizes and colors are like those in photos.", ...saved });
+  }
 }

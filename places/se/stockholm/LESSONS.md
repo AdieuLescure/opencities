@@ -24,3 +24,4 @@
 - **A house with sections needs its own number.** Two houses that share one also share a height, and a cottage in an allotment garden became a tower. Scripts that add sections to a finished map count on from the highest number.
 - **Allotments aren't asked for.** Outside Czechia the builder leaves `landuse=allotments` out, so their cottages stood on bare ground. `stockholm-allotments.mjs` adds the green.
 - **A tunnel shouldn't climb with the hill above it.** The tracks into Södermalm followed the ground over them, so trains rose through the square at Slussen. A tunnel now goes on at the height of its mouth.
+- **A pier that is a line on the map isn't drawn.** The builder keeps only piers with an outline, so moored boats seemed to float freely. `stockholm-ships.mjs` draws the lines as wooden piers, and puts boats only at those in a mapped marina.
