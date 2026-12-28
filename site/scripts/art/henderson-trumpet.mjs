@@ -1,4 +1,4 @@
-// A trumpet on a stand in the middle of the football field at Green Valley High School in Henderson. It is made up, life size, and has no maker's name.
+// A trumpet on a stand in the middle of the football field at Green Valley High School in Henderson, life size.
 // The field was measured in the public-domain NAIP aerial photo.
 //   node site/scripts/art/henderson-trumpet.mjs .cache/trumpet.glb
 //   npm run landmark -- places/us/henderson .cache/trumpet.glb --scale 0.05 --partly --building w549661145 --name "Trumpet on the field" --at "36.059131, -115.057394" --by ... --source ... --license MIT
