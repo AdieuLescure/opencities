@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { roofColor } from "../src/builder/netherlands.mjs";
-import haarlem, { CAST, groundAt, tidy } from "../src/builder/cities/nl-haarlem.mjs";
+import haarlem, { CAST, groundAt, tidy, underSheds } from "../src/builder/cities/nl-haarlem.mjs";
 
 test("Haarlem's greenish photo is evened out before clay and slate are told apart", () => {
   // Means in the photo of 2025: clay roofs in the old town, and the sunny slate of the Grote Kerk.
@@ -27,4 +27,10 @@ test("Haarlem's old town is level, and its dunes are hills", () => {
   assert.equal(groundAt(up, n, 30, 30), 1.1, "no ground measured, as on water");
   assert.equal(groundAt(up.fill(17), n, 30, 30), 1.1, "the Grote Markt lies 1.7 m above the sea");
   assert.equal(groundAt(up.fill(241), n, 0, 59), 24.1, "a dune, also at the edge of the scan");
+});
+
+test("the bank under the station's sheds stays clear of the square in front", () => {
+  assert.equal(underSheds(0, 0), true);
+  assert.equal(underSheds(0, -45), false, "the square");
+  assert.equal(underSheds(-200, 40), false, "the open tracks, which the scan sees");
 });

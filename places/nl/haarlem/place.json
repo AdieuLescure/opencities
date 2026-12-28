@@ -109,15 +109,14 @@
     "floors": 7,
     "guessed": 429,
     "sections": 33747,
-    "bridges": 142,
-    "trees": 105311,
-    "mappedTrees": 45311,
+    "bridges": 143,
+    "trees": 89030,
+    "mappedTrees": 89030,
     "joined": 36838,
-    "blocks": 16311,
-    "canopy": 157980
+    "blocks": 16311
   },
   "relief": 21,
-  "built": "2026-12-27",
+  "built": "2026-12-28",
   "added": "2026-12-27",
   "view": {
     "at": [
@@ -130,10 +129,10 @@
   },
   "walk": {
     "at": [
-      52.38128,
-      4.63578
+      52.38152,
+      4.63622
     ],
-    "facing": 103,
+    "facing": 125,
     "rise": -0.1
   },
   "landmarks": [
@@ -202,6 +201,7 @@
       }
     }
   ],
+  "private": ["w52910736"],
   "sources": [
     {
       "name": "OpenStreetMap contributors",
