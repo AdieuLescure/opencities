@@ -108,7 +108,7 @@
     "guessed": 11230,
     "sections": 10322,
     "bridges": 1287,
-    "trees": 70541,
+    "trees": 174926,
     "mappedTrees": 6533
   },
   "relief": 54,
@@ -261,7 +261,7 @@
       "short": "Meta & WRI CHMv2, imagery © 2016 Vantor",
       "license": "CC BY 4.0",
       "url": "https://registry.opendata.aws/dataforgood-fb-forestsv2/",
-      "used": "Trees on Södermalm, Långholmen and Reimersholme"
+      "used": "Tree positions and heights"
     }
   ]
 }
