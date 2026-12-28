@@ -89,10 +89,10 @@
       "used": "Ground heights"
     },
     {
-      "name": "OpenCities, Aqaba landmarks drawn in code",
+      "name": "Aqaba landmarks by balwahidi",
       "license": "ODbL-1.0",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/aqaba.mjs",
-      "used": "Shape of Aqaba Castle"
+      "url": "https://github.com/balwahidi/opencities/blob/6dec44948467b5a7b7759da4fb0280d60f6feaab/site/scripts/art/aqaba.mjs",
+      "used": "Shapes of all five tour landmarks"
     }
   ],
   "view": {
