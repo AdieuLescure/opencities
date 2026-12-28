@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { kindOf, MODELS, plain, resultOf, rulesFor, shorter, textOf, waiting } from "../scripts/claude-review.mjs";
+import { filesOf, kindOf, MODELS, plain, resultOf, rulesFor, shorter, textOf, waiting } from "../scripts/claude-review.mjs";
 
 const read = (f) => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
 test("each kind gets its own rules", () => {
@@ -26,6 +26,16 @@ test("a large file is read whole when GitHub leaves out its changes, without its
   const { text, unread } = textOf({ title: "T", files: [large("places/a/b/buildings/w1.json", file), large("c.mjs", "run()"), large("places/a/b/buildings/w2.json", "{ broken"), large("d.mjs")] });
   assert.match(text, /whole new file\)\nrun\(\)[\s\S]*Call Eva/);
   assert.deepEqual(unread, ["d.mjs", "places/a/b/buildings/w2.json"]);
+});
+test("it reads what differs from the newest main, and GitHub's own list only for a large pull request", async () => {
+  const pull = { number: 7, changed_files: 101, base: { ref: "main" }, head: { sha: "abc" } }, files = (n) => Array.from({ length: n }, (_, i) => ({ filename: `f${i}` }));
+  const read = async (compared, listed = 101) => { const asked = [], got = await filesOf(pull, async (path) => { asked.push(path.split("?")[0]); if (!path.startsWith("compare/")) return [files(100), files(listed - 100)]; if (!compared) throw new Error("404"); return { files: files(compared) }; }); return [asked, got.files.length, got.all]; };
+  const now = "compare/main...abc", list = "pulls/7/files";
+  assert.deepEqual(await read(60), [[now], 60, true]);
+  assert.deepEqual(await read(299), [[now], 299, true]);
+  assert.deepEqual(await read(300), [[now, list], 101, true]);
+  assert.deepEqual(await read(0), [[now, list], 101, true]);
+  assert.deepEqual(await read(300, 100), [[now, list], 100, false]);
 });
 test("only a clear pass counts", () => {
   assert.equal(resultOf({ verdict: "pass" }, []).state, "success");
