@@ -62,6 +62,9 @@ export function surfacePassages(center, ways) {
   }
 }
 
+/** The sizes of a sharper photo of the middle of this city, for computers and phones, in pixels. */
+export const closerPhotoIn = (center) => cityAt(center)?.closerPhoto ?? null;
+
 /** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide. */
 export function measuredPaths(center, ways) {
   const lines = cityAt(center)?.footbridges;
@@ -139,10 +142,10 @@ export const roadSurveyIn = (center, projection, low) => cityAt(center)?.roadSur
 
 /** The bare ground's height, where a city publishes it. Satellite heights include the tops of tall buildings, which look like hills. */
 export async function cityGround(center, box, say, ways) { return (await cityAt(center)?.ground?.(box, say, ways)) ?? null; }
-/** Measured heights of the roads on a city's bridges, as an answer for a point in meters east and north, in meters above the map's zero. Undefined where nobody measured them. `low` is how high that zero is above the sea. */
+/** Measured heights of the roads on a city's bridges, as an answer for a point in meters east and north, in meters above the map's zero. Undefined where nobody measured them. `low` is how high that zero is above the sea. The answer is told what height was expected there, which helps where a scan also shows roofs. */
 export async function cityBridges(center, box, p, low, say) {
   const at = await cityAt(center)?.bridges?.(box, say);
-  return at && Object.assign((x, y) => { const { lat, lon } = p.from([x * 2, y * 2]), up = at(lat, lon); return up === null ? null : up - low; }, { sure: true });
+  return at && Object.assign((x, y, expected) => { const { lat, lon } = p.from([x * 2, y * 2]), up = at(lat, lon, expected + low); return up === null ? null : up - low; }, { sure: true });
 }
 
 /** Whom to credit for the bare ground, where that isn't already the source of the building heights. */
@@ -159,6 +162,8 @@ export const drawsPaths = (center) => Boolean(cityAt(center)?.paths);
 export const isFlat = (center) => Boolean(cityAt(center)?.flat);
 /** Whether tall buildings must be taken out of the world's ground heights here. A number is how tall they must be, in meters, for a city with ordinary houses on a real slope. */
 export const needsBare = (center) => cityAt(center)?.bare ?? false;
+/** Whether lakes must be levelled here, all but their islands, because steep shores in the world's ground heights reach into the water. */
+export const levelsLakes = (center) => Boolean(cityAt(center)?.levelLakes);
 
 const lineOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((q) => [q.lon, q.lat]);
 
