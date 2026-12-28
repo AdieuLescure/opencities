@@ -75,80 +75,11 @@
     "rise": -0.03
   },
   "landmarks": [
-    {
-      "id": "n6884909393",
-      "name": "Sa Kaeo City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองสระแก้ว"
-      }
-    },
-    {
-      "id": "n6800770987",
-      "name": "Kasorn Kasivit Buffalo School",
-      "names": {
-        "th": "โรงเรียนกาสรกสิวิทย์"
-      },
-      "shape": [
-        {
-          "ends": [
-            [
-              13.85973,
-              102.02019
-            ],
-            [
-              13.86036,
-              102.02015
-            ]
-          ],
-          "width": 26,
-          "low": 0,
-          "high": 9
-        }
-      ]
-    },
-    {
-      "id": "w675373156",
-      "name": "Sa Kaeo Sa Khwan Park",
-      "names": {
-        "th": "สวนสาธารณะสระแก้วสระขวัญ"
-      },
-      "shape": [
-        {
-          "ends": [
-            [
-              13.81975,
-              102.05643
-            ],
-            [
-              13.82105,
-              102.05643
-            ]
-          ],
-          "width": 90,
-          "low": 0,
-          "high": 3
-        }
-      ]
-    },
-    {
-      "id": "n6799801357",
-      "name": "Wat Sa Kaeo",
-      "wikidata": "Q57315956",
-      "names": {
-        "th": "วัดสระแก้ว"
-      }
-    },
-    {
-      "id": "w954347020",
-      "name": "Sa Kaeo Railway Station",
-      "wikidata": "Q11304564",
-      "names": {
-        "fr": "Sa Kaeo",
-        "ja": "サケーオ駅",
-        "hi": "सा केओ",
-        "th": "สถานีรถไฟสระแก้ว"
-      }
-    }
+    {"id":"n6884909393","name":"Sa Kaeo City Pillar Shrine","names":{"th":"ศาลหลักเมืองสระแก้ว"}},
+    {"id":"n6800770987","name":"Kasorn Kasivit Buffalo School","names":{"th":"โรงเรียนกาสรกสิวิทย์"},"shape":[{"ends":[[13.85973,102.02019],[13.86036,102.02015]],"width":26,"low":0,"high":9}]},
+    {"id":"w675373156","name":"Sa Kaeo Sa Khwan Park","names":{"th":"สวนสาธารณะสระแก้วสระขวัญ"},"shape":[{"ends":[[13.81975,102.05643],[13.82105,102.05643]],"width":90,"low":0,"high":3}]},
+    {"id":"n6799801357","name":"Wat Sa Kaeo","wikidata":"Q57315956","names":{"th":"วัดสระแก้ว"}},
+    {"id":"w954347020","name":"Sa Kaeo Railway Station","wikidata":"Q11304564","names":{"fr":"Sa Kaeo","ja":"サケーオ駅","hi":"सा केओ","th":"สถานีรถไฟสระแก้ว"}}
   ],
   "sources": [
     {
