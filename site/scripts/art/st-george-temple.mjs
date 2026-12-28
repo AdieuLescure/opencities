@@ -5,11 +5,12 @@
 import { existsSync } from "node:fs";
 import { text } from "./temple-letters.mjs";
 import { gon, kit, rect } from "./temple-kit.mjs";
+import { blocks } from "./plain-blocks.mjs";
 import { lift } from "./st-george.mjs";
 
 const [out] = process.argv.slice(2), { PI, abs, cos, sin, hypot, max, min, round, sqrt } = Math, TAU = 2 * PI;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/st-george-temple.mjs OUT.glb");
-const k = kit(), WALL = "paint #f3f2ee", TRIM = "paint #f7f6f2", SHADE = "paint #e6e4de", ROOF = "paint #d9d7d1", FRAME = "paint #f5f4ef", GLASS = "glass #6f877a", DARK = "metal #3b4044", STEP = "stone #8d6252", LETTER = "paint #4b4d4f", PORT = "dull #2c3134", LOW = -4;
+const k = kit(), WALL = "paint #f3f2ee", TRIM = "paint #f7f6f2", SHADE = "paint #e6e4de", ROOF = "paint #d9d7d1", FRAME = "paint #f5f4ef", GLASS = "glass #6f877a", DARK = "metal #3b4044", STEP = "stone #8d6252", LETTER = "paint #4b4d4f", PORT = "dull #2c3134", LOW = -4, PLAIN = "paint #f3f2ec";
 /** The land at the walls, and the middle line of the building, in the scan's numbers. */
 const G = 0.55, CY = -0.75;
 /** Heights of the ledges: the base, the band between the two rows, the cornice, and the battlements. */
@@ -140,10 +141,8 @@ const body = [[W0, S], [T, S], [T + 1.8, S - 1.8], [E - 1.8, S - 1.8], [E, S], [
 
 // ---- The new wing at the west end ----
 
-/** A plain block with a flat roof: [west, south, east, north] and its height. */
-const plain = ([x0, y0, x1, y1], high) => { const r = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]; for (let i = 0; i < 4; i++) k.quad(WALL, [...r[i], LOW], [...r[(i + 1) % 4], LOW], [...r[(i + 1) % 4], high], [...r[i], high]); k.quad(ROOF, ...r.map((p) => [...p, high])); };
 // It is newer than the scan. The aerial photo of 2024 shows its length, and that its roof lies about a meter lower than the battlements.
-plain([-28.8, S + 1.35, W0 + 0.2, N - 1.35], 23.6);
+blocks(k, { wall: PLAIN, roof: ROOF, low: LOW, cuts: [[W0 - 1], []], open: (x) => x < W0 - 0.01 }, [[-28.8, S + 1.35, W0, N - 1.35, 23.6]]);
 
 // ---- The tower ----
 
@@ -210,7 +209,7 @@ const sides = (a, low, high, f, m = WALL) => { const r = oct(a); for (let i = 0;
 // ---- The annex to the north, finished in 2023 ----
 
 // Plain walls and roofs, because the design is from after 1990. The outlines follow the public aerial photo of June 2024, and the heights the length of the shadows in those of 2021 and 2024.
-for (const [ring, high] of [[[-38, 20, -16.8, 66], 6.45], [[-46.2, 48.2, -37.6, 59.4], 5.2], [[-4.2, 24, 15.2, 66], 6.45], [[-16.8, 12, 6.6, 24.2], 6.4], [[-28.4, 65.4, -17, 69.4], 6.95], [[-4.4, 65.4, 6.8, 69.4], 6.95], [[-17.2, 16.4, -3.8, 70], 9.3], [[-19.6, 69, -1.8, 73.2], 7.6], [[-14.7, 68, -6.7, 74.6], 11.2]]) plain(ring, high);
+blocks(k, { wall: PLAIN, roof: ROOF, low: LOW }, [[-38, 20, -16.8, 66, 6.45], [-46.2, 48.2, -37.6, 59.4, 5.2], [-4.2, 24, 15.2, 66, 6.45], [-16.8, 12.5, 6.6, 24.2, 6.4], [-28.4, 65.4, -17, 69.4, 6.95], [-4.4, 65.4, 6.8, 69.4, 6.95], [-17.2, 16.4, -3.8, 70, 9.3], [-19.6, 69, -1.8, 73.2, 7.6], [-14.7, 68, -6.7, 74.6, 11.2]]);
 
 // ---- The two flights of stairs to the east doors ----
 

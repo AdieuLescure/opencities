@@ -8,4 +8,5 @@
 - **Both grounds cover their whole blocks,** because the map's photo shows bare soil there.
 - **The website that lists temples gives 175 feet for the St. George temple.** The laser scan and a photo of 2023 both put the tip of the weather vane at about 48 m, so the model keeps that and no height is given as a fact.
 - **Soft shade is kept only at corners, and flat pieces of one color are joined first.** On a large plain wall that leaves gray patches. `st-george-temple.mjs` lays its walls in small squares of two whites that nobody can tell apart, and the patches are gone.
+- **Plain blocks need care too.** A corner hidden inside a neighboring block gets no light, so walls and roofs go dark around it. `site/scripts/art/plain-blocks.mjs` joins touching blocks into one shape without hidden corners. On very large walls `metal` stays even, where `paint` and `stone` get clouds and streaks.
 - **Order after `npm run new` or `measure`:** the three landmarks, both grounds, then `node site/scripts/art/red-cliffs-floors.mjs`.
