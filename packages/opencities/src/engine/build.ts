@@ -245,7 +245,7 @@ function lights(count: number, scale: THREE.IUniform<number>, level: THREE.IUnif
 }
 
 /** The ground, the sky, the streets and the traffic. Buildings, landmarks and raised roads come after, a square at a time. `rest` lets the page answer between the longer steps. */
-export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean; country?: string }, rest: () => Promise<void>) {
+export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean; country?: string; /** Asks for a new picture, for a map that stands still. */ again?: () => void }, rest: () => Promise<void>) {
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
   const light = buildLight();
@@ -520,15 +520,17 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   await rest();
 
   // Famous lights, such as those of the Las Vegas Strip. They come once the city itself is up, because names and round screens show by day too.
-  let famous: ReturnType<typeof import("./neon.ts").neon> | null = null, called = 0;
+  let famous: ReturnType<typeof import("./neon.ts").neon> | null = null, called = 0, since = 0;
+  const again = () => { if (!closed) extras.again?.(); };
   const lightStreet = async () => {
     const [{ neon }, r] = await Promise.all([import("./neon.ts"), fetch(`${extras.base}/lights.json`)]);
     if (!r.ok) throw new Error(`Lights: ${r.status}`);
     const lights = await r.json();
     if (closed) return;
-    famous = neon(lights, extras.lights!, ground, { uNight: light.uniforms.uNight, uFar, uTime: time, uScale: scale }, detail.small, extras.base, { roads: data.roads, sun: { uSun: light.uniforms.uSun, uBeam: light.uniforms.uBeam, uShade: light.uniforms.uShade } }, true);
+    famous = neon(lights, extras.lights!, ground, { uNight: light.uniforms.uNight, uFar, uTime: time, uScale: scale }, detail.small, extras.base, { roads: data.roads, sun: { uSun: light.uniforms.uSun, uBeam: light.uniforms.uBeam, uShade: light.uniforms.uShade } }, true, again);
     famous.close(real);
     scene.add(famous.group);
+    again();
   };
 
   // Christmas lights. Nobody downloads them before the first night with snow.
@@ -903,8 +905,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       glow.value = night * 0.85;
       lamps.visible = night > 0.05;
       if (famous) famous.night(night > 0.02);
-      // Names and round screens show by day too, once the city itself is up.
-      else if (extras.lights && (night > 0.02 || time.value > 1.5) && !called) { called = 1; lightStreet().catch(() => setTimeout(() => { called = 0; }, 10_000)); }
+      // Names and round screens show by day too, once the city itself is up. This goes by the clock, because the map's own time stands still for people who prefer less motion.
+      else if (extras.lights && !called) {
+        if (!since) { since = performance.now(); setTimeout(again, 1550); }
+        if (night > 0.02 || performance.now() - since >= 1500) { called = 1; lightStreet().catch(() => setTimeout(() => { called = 0; again(); }, 10_000)); }
+      }
       if (extras.christmas) {
         merry.value = Math.max(0, night * 1.6 - 0.6) * Math.max(0, snow.value * 1.6 - 0.6);
         if (garlands) garlands.glow(merry.value);

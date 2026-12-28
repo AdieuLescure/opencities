@@ -82,7 +82,7 @@ export const showsShader = /* glsl */ `
     #if SHOW == 8
       // Through the stadium's tall doors: the field, the stands, and a torch.
       float y = s.y + 0.5; vec3 c = mix(vec3(0.02, 0.03, 0.05), vec3(0.10, 0.13, 0.19), y);
-      float row = m.y * 1.1 - abs(m.x) * 0.05; c += step(0.62, h21(floor(vec2(m.x * 1.4, row)))) * mix(vec3(0.62, 0.66, 0.74), vec3(0.2, 0.22, 0.28), h21(floor(vec2(m.x * 1.4, row)) + 4.0)) * smoothstep(0.24, 0.30, y) * (1.0 - smoothstep(0.62, 0.80, y)) * (0.35 + 0.65 * step(0.996, h21(floor(vec2(m.x * 1.4, row)) + floor(t * 7.0))) * 3.0);
+      float row = m.y * 1.1 - abs(m.x) * 0.05; c += step(0.62, h21(floor(vec2(m.x * 1.4, row)))) * mix(vec3(0.62, 0.66, 0.74), vec3(0.2, 0.22, 0.28), h21(floor(vec2(m.x * 1.4, row)) + 4.0)) * smoothstep(0.24, 0.30, y) * (1.0 - smoothstep(0.62, 0.80, y)) * (0.35 + 0.65 * step(0.996, h21(floor(vec2(m.x * 1.4, row)) + floor(t * 2.5))) * 3.0);
       c = mix(c, mix(vec3(0.05, 0.42, 0.13), vec3(0.09, 0.62, 0.20), step(0.5, fract(m.x / 9.0))) + step(0.94, fract(m.x / 4.5)) * 0.4, 1.0 - smoothstep(0.17, 0.20, y)); c += vec3(0.75, 0.88, 1.0) * exp(-abs(y - 0.86) * 26.0) * (0.55 + 0.45 * step(0.4, fract(m.x / 3.2)));
       float flame = exp(-pow(m.x / (2.2 + 0.7 * sin(t * 7.0 + m.y)), 2.0)) * smoothstep(0.55, 0.62, y) * (1.0 - smoothstep(0.66, 0.88, y + 0.04 * sin(t * 9.0))); c = mix(c, vec3(0.16, 0.17, 0.20), step(abs(m.x), 2.6 - 1.4 * y) * step(y, 0.58)); return c + vec3(1.0, 0.55, 0.16) * flame * 1.6;
     #endif

@@ -372,7 +372,7 @@ const rgb = (c: string) => new THREE.Color(c).toArray() as [number, number, numb
 /** The same number for the same spot every time. */
 const roll = (n: number) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
-export function neon(lights: Lights, center: At, ground: Ground, shared: Record<"uNight" | "uFar" | "uTime" | "uScale", THREE.IUniform<number>>, small: boolean, /** Where the place's files are. */ base = "", /** The map's streets, for the glitter, and the daylight, for what stands there by day too. */ city: { roads?: number[][]; sun?: Record<"uSun" | "uBeam" | "uShade", THREE.IUniform<THREE.Vector3 | THREE.Color>> } = {}, /** Builds a little at a time, and shows each part once the graphics chip is ready for it, so the page never stops. */ slowly = false) {
+export function neon(lights: Lights, center: At, ground: Ground, shared: Record<"uNight" | "uFar" | "uTime" | "uScale", THREE.IUniform<number>>, small: boolean, /** Where the place's files are. */ base = "", /** The map's streets, for the glitter, and the daylight, for what stands there by day too. */ city: { roads?: number[][]; sun?: Record<"uSun" | "uBeam" | "uShade", THREE.IUniform<THREE.Vector3 | THREE.Color>> } = {}, /** Builds a little at a time, and shows each part once the graphics chip is ready for it, so the page never stops. */ slowly = false, /** Asks for a new picture. A map that stands still draws one only when something changed. */ again: () => void = () => {}) {
   const group = new THREE.Group(), always = new Set<THREE.Object3D>(), flat = flatten(center), to = (p: At) => { const [x, y] = flat(p); return new THREE.Vector2(x / 2, y / 2); };
   let near = false;
   const own: { dispose(): void }[] = [], level = { value: 1 }, halo = { value: 0.16 }, additive = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor } as const;
@@ -392,7 +392,7 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
   const under = (p: THREE.Vector2) => ground(p.x, -p.y);
 
   /** One of the place's own pictures. It stays black until it arrives. */
-  const pictureOf = (file: string) => { const t = new THREE.Texture(); t.anisotropy = 4; own.push(t); picture(`${base}/${file}`).then((p) => { t.image = p.image; t.flipY = p.flipY; t.needsUpdate = true; }).catch(() => {}); return t; };
+  const pictureOf = (file: string) => { const t = new THREE.Texture(); t.anisotropy = 4; own.push(t); picture(`${base}/${file}`).then((p) => { t.image = p.image; t.flipY = p.flipY; t.needsUpdate = true; again(); }).catch(() => {}); return t; };
 
   // Bulbs, and a soft glow around each screen.
   const bulb = { position: [[], 3], aColor: [[], 3], aNext: [[], 3], aSize: [[], 2] } as Record<string, [number[], number]>, glow = structuredClone(bulb);
@@ -401,7 +401,7 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
   const daylight = city.sun ?? { uSun: { value: new THREE.Vector3(0, 1, 0) }, uBeam: { value: new THREE.Vector3(1, 1, 1) }, uShade: { value: new THREE.Vector3(1, 1, 1) } };
   const board = lights.board ? pictureOf(small ? lights.board.replace(".webp", "-small.webp") : lights.board) : new THREE.Texture();
 
-  const screenings = player(board, shared.uTime), shownOn: ReturnType<typeof screenings.add>[] = [];
+  const screenings = player(board, shared.uTime, again), shownOn: ReturnType<typeof screenings.add>[] = [];
   own.push(screenings);
   /** What shows by day too: the names, the round screens, the marquees and a covered street. */
   function* day() {
@@ -647,7 +647,7 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
   if (all.length) layer(jetVertex, jetFragment, jet, { side: THREE.DoubleSide });
   }
 
-  const lens = bloom();
+  const lens = bloom(false, again);
   own.push(lens);
   const jobs = [day(), dark()], eye = new THREE.PerspectiveCamera();
   let lit = shared.uNight.value > 0.02, gone = false;
@@ -664,9 +664,10 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
         if (asked.size >= 4) break;
         if (asked.has(next)) continue;
         asked.add(next);
-        renderer.compileAsync(next, eye, group.parent as THREE.Scene).catch(() => {}).then(() => { if (gone) return; asked.delete(next); waiting.delete(next); next.visible = seen(next); });
+        renderer.compileAsync(next, eye, group.parent as THREE.Scene).catch(() => {}).then(() => { if (gone) return; asked.delete(next); waiting.delete(next); next.visible = seen(next); again(); });
         break;
       }
+      if (asked.size < Math.min(4, waiting.size)) again();
     },
     /** By day only the names and the big round screens show. Call it for every picture: it also builds what is still missing, a few milliseconds at a time. */
     night(on: boolean) {
@@ -674,6 +675,7 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
       for (const o of group.children) o.visible = seen(o);
       const until = performance.now() + 5;
       while (jobs.length && (jobs.length > 1 || on) && performance.now() < until) if (jobs[0].next().done) jobs.shift();
+      if (jobs.length && (jobs.length > 1 || on)) again();
     },
     /** From the street, real cars drive by, and a glow the size of a house would fill the view. */
     close(on: boolean) { near = on; halo.value = on ? 0.08 : 0.16; for (const o of group.children) o.visible = seen(o); },

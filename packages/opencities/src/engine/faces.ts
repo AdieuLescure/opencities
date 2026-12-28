@@ -2,7 +2,7 @@
 export const FACES = ["smile", "love", "cool", "wink", "boom", "party", "sleep", "jackpot", "cowboy", "alien", "rocker", "melt"] as const;
 export type Face = (typeof FACES)[number];
 
-/** `face(which, p, t)` colors a spot of the ball: `p` goes from -1 to 1, right and up, and `t` is seconds since the face came on. The ground hides everything below about -0.42. */
+/** `face(which, p, t)` colors a spot of the ball: `p` goes from -1 to 1, right and up, and `t` is seconds since the face came on. The ground hides everything below about -0.42. Nothing may repeat three times a second or more, because fast flashing can be dangerous for people with photosensitive epilepsy. */
 export const facesShader = /* glsl */ `
   const vec3 INK = vec3(0.23, 0.12, 0.04);
   float edge(float d) { float w = max(fwidth(d), 0.0005); return 1.0 - smoothstep(-w, w, d); }
@@ -38,7 +38,7 @@ export const facesShader = /* glsl */ `
     return mix(c, INK, d);
   }
   vec3 loveFace(vec2 p, float t) {
-    float s = fract(t * 1.1), beat = exp(-pow((s - 0.15) * 11.0, 2.0)) + 0.7 * exp(-pow((s - 0.38) * 11.0, 2.0)); vec3 c = blush(yellow(p), p, 0.6);
+    float s = fract(t * 0.9), beat = exp(-pow((s - 0.15) * 11.0, 2.0)) + 0.7 * exp(-pow((s - 0.38) * 11.0, 2.0)); vec3 c = blush(yellow(p), p, 0.6);
     for (int i = 0; i < 9; i++) { float n = float(i), k = fract(t * 0.16 + rand(n)); vec2 at = vec2(rand(n + 3.0) * 1.8 - 0.9 + 0.07 * sin(t * 2.0 + n), -0.5 + 1.6 * k); c = mix(c, vec3(1.0, 0.25, 0.42), 0.55 * heartAt(p, at, 0.07 + 0.07 * rand(n + 9.0)) * sin(k * 3.1416)); }
     c = laugh(c, p, 0.12, 0.46, 0.44);
     for (int i = 0; i < 2; i++) { vec2 at = vec2(i == 0 ? -0.33 : 0.33, 0.45); float size = 0.40 * (1.0 + 0.16 * beat); c = mix(c, vec3(0.70, 0.02, 0.10), heartAt(p, at, size * 1.13)); c = mix(c, vec3(1.0, 0.12, 0.24), heartAt(p, at, size)); c = mix(c, vec3(1.0, 0.72, 0.76), 0.85 * ovalAt(spin(p - at, 0.6), vec2(-0.085, 0.085) * (1.0 + 0.16 * beat), vec2(0.055, 0.028))); }
@@ -64,13 +64,13 @@ export const facesShader = /* glsl */ `
     return mix(c, INK, max(open2, shut2));
   }
   vec3 boomFace(vec2 p, float t) {
-    float shake = 0.014 * sin(t * 47.0); vec2 q = p + vec2(shake, 0.0); vec3 c = yellow(q);
+    float shake = 0.014 * sin(t * 15.0); vec2 q = p + vec2(shake, 0.0); vec3 c = yellow(q);
     float lid = 0.60 + 0.035 * sin(q.x * 21.0) + 0.02 * sin(q.x * 47.0);
     vec3 sky = mix(vec3(0.10, 0.04, 0.22), vec3(0.45, 0.10, 0.28), smoothstep(1.0, 0.5, p.y));
     c = mix(c, sky, edge(lid - q.y)); c = mix(c, vec3(1.0, 0.45, 0.08), edge(abs(q.y - lid) - 0.022));
     // The cloud: puffs that swell and turn from white-hot to pink.
     for (int i = 0; i < 16; i++) { float n = float(i), k = fract(t * 0.42 + rand(n)), up = 0.56 + 0.44 * k; vec2 at = vec2((rand(n + 5.0) - 0.5) * (0.42 + 1.25 * k * k), up); float r = 0.07 + 0.16 * sin(k * 2.8); vec3 puff = mix(vec3(1.0, 0.97, 0.72), mix(vec3(1.0, 0.62, 0.16), vec3(0.96, 0.42, 0.50), k), smoothstep(0.0, 0.7, k)); c = mix(c, puff * (0.86 + 0.24 * smoothstep(-r, r, p.y - at.y)), ovalAt(p, at, vec2(r)) * step(lid - 0.05, p.y) * (1.0 - k * k)); }
-    for (int i = 0; i < 2; i++) { vec2 e = vec2(i == 0 ? -0.29 : 0.29, 0.30); c = mix(c, INK, ovalAt(q, e, vec2(0.172, 0.182))); c = mix(c, vec3(1.0), ovalAt(q, e, vec2(0.15, 0.16))); c = mix(c, INK, ovalAt(q, e + 0.014 * vec2(sin(t * 31.0), cos(t * 37.0)), vec2(0.05))); }
+    for (int i = 0; i < 2; i++) { vec2 e = vec2(i == 0 ? -0.29 : 0.29, 0.30); c = mix(c, INK, ovalAt(q, e, vec2(0.172, 0.182))); c = mix(c, vec3(1.0), ovalAt(q, e, vec2(0.15, 0.16))); c = mix(c, INK, ovalAt(q, e + 0.014 * vec2(sin(t * 11.0), cos(t * 13.0)), vec2(0.05))); }
     return mix(c, vec3(0.36, 0.06, 0.05), ovalAt(q, vec2(0.0, -0.10), vec2(0.13, 0.15 + 0.03 * sin(t * 9.0))));
   }
   vec3 partyFace(vec2 p, float t) {
@@ -95,19 +95,19 @@ export const facesShader = /* glsl */ `
   }
   float seven(vec2 p) { return max(lineAt(p, vec2(-0.10, 0.14), vec2(0.10, 0.14), 0.030), lineAt(p, vec2(0.10, 0.14), vec2(-0.03, -0.15), 0.030)); }
   vec3 reel(vec2 p, float at) {
-    // Sevens, cherries and bars go by.
+    // Sevens, cherries and bars go by, at most 2.5 a second.
     float y = p.y + at, n = floor(y / 0.44 + 0.5); vec2 q = vec2(p.x, y - n * 0.44); float which = mod(n, 3.0); vec3 c = vec3(1.0, 0.98, 0.92) * (1.0 - 0.45 * smoothstep(0.08, 0.24, abs(p.y)));
     if (which < 0.5) return mix(c, vec3(0.90, 0.05, 0.10), seven(q));
     if (which < 1.5) { c = mix(c, vec3(0.10, 0.50, 0.15), max(lineAt(q, vec2(-0.06, -0.03), vec2(0.03, 0.15), 0.012), lineAt(q, vec2(0.07, -0.05), vec2(0.03, 0.15), 0.012))); return mix(c, vec3(0.88, 0.04, 0.12), max(ovalAt(q, vec2(-0.065, -0.07), vec2(0.07)), ovalAt(q, vec2(0.075, -0.09), vec2(0.07)))); }
     return mix(c, vec3(0.12, 0.12, 0.55), max(max(boxAt(q, vec2(0.0, 0.10), vec2(0.14, 0.032), 0.01), boxAt(q, vec2(0.0, 0.0), vec2(0.14, 0.032), 0.01)), boxAt(q, vec2(0.0, -0.10), vec2(0.14, 0.032), 0.01)));
   }
   vec3 jackpotFace(vec2 p, float t) {
-    float won = smoothstep(3.0, 3.2, t); vec2 q = p + vec2(0.012 * sin(t * 40.0), 0.0) * won * step(t, 6.0); vec3 c = yellow(q);
+    float won = smoothstep(3.0, 3.2, t); vec2 q = p + vec2(0.012 * sin(t * 15.0), 0.0) * won * step(t, 6.0); vec3 c = yellow(q);
     c = mix(c, vec3(1.0, 0.95, 0.5), won * 0.35 * step(0.5, fract(atan(q.y - 0.2, q.x) * 3.82 + t * 0.5)));
     for (int i = 0; i < 2; i++) {
-      vec2 e = vec2(i == 0 ? -0.31 : 0.31, 0.42); float stop2 = i == 0 ? 2.2 : 3.0, go = 1.32 * 3.0 * (t < stop2 ? (stop2 - t) * 1.6 + 0.35 * (stop2 - t) * (stop2 - t) : 0.0);
+      vec2 e = vec2(i == 0 ? -0.31 : 0.31, 0.42); float stop2 = i == 0 ? 2.2 : 3.0, go = 0.44 * (t < stop2 ? (stop2 - t) * 1.2 + 0.22 * (stop2 - t) * (stop2 - t) : 0.0);
       c = mix(c, vec3(0.62, 0.36, 0.02), boxAt(q, e, vec2(0.27, 0.27), 0.08)); c = mix(c, vec3(1.0, 0.80, 0.25), boxAt(q, e, vec2(0.25, 0.25), 0.07)); c = mix(c, reel(q - e, go), boxAt(q, e, vec2(0.20, 0.215), 0.04));
-      for (int j = 0; j < 8; j++) { float a = float(j) * 0.7854 + 0.39; vec2 b = e + 0.27 * clamp(vec2(cos(a), sin(a)) * 1.35, -0.93, 0.93); c = mix(c, mix(vec3(1.0, 0.35, 0.2), vec3(1.0, 1.0, 0.75), step(0.5, fract(t * 3.0 + float(j) * 0.5))), ovalAt(q, b, vec2(0.02))); }
+      for (int j = 0; j < 8; j++) { float a = float(j) * 0.7854 + 0.39; vec2 b = e + 0.27 * clamp(vec2(cos(a), sin(a)) * 1.35, -0.93, 0.93); c = mix(c, mix(vec3(1.0, 0.35, 0.2), vec3(1.0, 1.0, 0.75), step(0.5, fract(t * 2.0 + float(j) * 0.5))), ovalAt(q, b, vec2(0.02))); }
     }
     c = laugh(c, q, 0.05, 0.44, 0.22 + 0.16 * won);
     for (int i = 0; i < 14; i++) { float n = float(i), k = fract(t * 0.55 + rand(n)); vec2 at = vec2((rand(n + 2.0) - 0.5) * 2.3 * k, -0.02 + 1.1 * k - 1.55 * k * k); float turn = abs(cos(t * 7.0 + n)); c = mix(c, vec3(0.72, 0.44, 0.02), won * ovalAt(p, at, vec2(0.075 * max(turn, 0.15), 0.075))); c = mix(c, vec3(1.0, 0.86, 0.32), won * ovalAt(p, at, vec2(0.058 * max(turn, 0.12), 0.058))); }

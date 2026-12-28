@@ -1,8 +1,8 @@
 import * as THREE from "three";
 
 /** What a camera does with a bright street at night: light spills over around the brightest things, shadows go deep, and colors get rich. It works on the finished picture, so it can follow anything that draws one. */
-/** `soft` is for snow: it adds the spilled light and leaves everything else as it was. */
-export function bloom(soft = false) {
+/** `soft` is for snow: it adds the spilled light and leaves everything else as it was. `again` asks for a new picture once the graphics chip is ready. */
+export function bloom(soft = false, again: () => void = () => {}) {
   const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3))), scene = new THREE.Scene(), eye = new THREE.Camera(), size = new THREE.Vector2();
   quad.frustumCulled = false; scene.add(quad);
   const vertexShader = `varying vec2 vAt; void main() { vAt = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`, plain = { vertexShader, depthTest: false, depthWrite: false };
@@ -36,7 +36,7 @@ ${soft ? `      vec3 was = texture2D(uFrom, vAt).rgb, c = was + texture2D(uLight
       if (warm) return warm > 1;
       warm = 1;
       const was = renderer.getRenderTarget(), small = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false }), of = (m: THREE.Material, to: THREE.WebGLRenderTarget | null) => { const one = new THREE.Mesh(quad.geometry, m); renderer.setRenderTarget(to); return renderer.compileAsync(one, eye, scene); };
-      Promise.all([of(down, small), of(up, small), of(last, null)]).catch(() => {}).then(() => { warm = 2; small.dispose(); });
+      Promise.all([of(down, small), of(up, small), of(last, null)]).catch(() => {}).then(() => { warm = 2; small.dispose(); again(); });
       renderer.setRenderTarget(was);
       return false;
     },

@@ -4,9 +4,9 @@ import { test } from "node:test";
 import * as THREE from "three";
 import { solidsOf } from "../src/engine/pick.ts";
 import { checkLights } from "../src/check.mjs";
-import { FACES } from "../src/engine/faces.ts";
+import { FACES, facesShader } from "../src/engine/faces.ts";
 import { neon } from "../src/engine/neon.ts";
-import { SHOWS } from "../src/engine/shows.ts";
+import { SHOWS, showsShader } from "../src/engine/shows.ts";
 
 const about = { center: [36.13, -115.163], reach: 5000 };
 const lights = {
@@ -89,4 +89,35 @@ test("a covered street has its screen and floor, and the check knows every show"
 test("people walk under a model that is open, and not through one that isn't", () => {
   const model = (open) => ({ name: "roof", id: "w1", ...(open && { open: true }), foot: 0, corners: [0, 200, 0, 100, 0, 0, 0, 0, 100], faces: [["#ffffff", "plain", 0, 1, 2]] }), walls = (open) => solidsOf({ buildings: [], models: [model(open)] }, () => 0, true);
   assert.equal(walls(false).length, 1); assert.equal(walls(true).length, 0);
+});
+
+test("nothing on a screen flashes three times a second or more", () => {
+  for (const [name, shader] of Object.entries({ facesShader, showsShader })) {
+    let found = 0;
+    for (const [all, how, speed] of shader.matchAll(/(abs\((?:sin|cos)|sin|cos|floor|fract)\((?:[^()]*[+-] ?)?t \* (\d+\.\d+)/g)) {
+      // A wave turns once in 2π, and twice as often when only its size counts.
+      const often = how.startsWith("abs") ? speed / Math.PI : /sin|cos/.test(how) ? speed / (2 * Math.PI) : Number(speed);
+      assert.ok(often < 3, `${name}: ${all} repeats ${often.toFixed(1)} times a second`); found += 1;
+    }
+    assert.ok(found > 5, `${name} has moving parts to look at`);
+  }
+  // The reels: how many pictures go by in a second when they start.
+  const [, first, more] = facesShader.match(/\(stop2 - t\) \* (\d\.\d+) \+ (\d\.\d+) \* \(stop2 - t\) \* \(stop2 - t\)/).map(Number);
+  assert.ok(first + 2 * more * 3 < 3);
+});
+
+test("a map that stands still gets a new picture for every part of the lights", async () => {
+  const value = (v) => ({ value: v }), seen = (o) => o.group.children.filter((c) => c.visible).length;
+  const renderer = { compileAsync: async () => {}, getRenderTarget: () => null, setRenderTarget() {}, render() {}, autoClear: true };
+  let asked = 0, pictures = 0;
+  const made = neon(lights, about.center, () => 0, { uNight: value(0), uFar: value(6000), uTime: value(0), uScale: value(1) }, false, "", {}, true, () => { asked += 1; });
+  new THREE.Scene().add(made.group);
+  // One picture, and then another only when the lights ask for it.
+  const draw = async (night) => { do { asked = 0; pictures += 1; made.night(night); made.finish(renderer); await new Promise((r) => setTimeout(r, 1)); } while (asked && pictures < 500); };
+  await draw(false);
+  assert.equal(seen(made), 1, "the round screen, by day");
+  await draw(true);
+  assert.equal(seen(made), made.group.children.length, "everything at night");
+  assert.ok(seen(made) > 5 && pictures < 500);
+  made.dispose();
 });
