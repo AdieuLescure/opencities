@@ -126,77 +126,11 @@
     "rise": -0.15
   },
   "landmarks": [
-    {
-      "id": "w99457921",
-      "name": "Kobe Port Tower",
-      "names": {
-        "zh": "神户港塔",
-        "es": "Torre del puerto de Kōbe",
-        "fr": "Tour du port de Kobe",
-        "ja": "神戸ポートタワー",
-        "de": "Kōbe Port Tower",
-        "it": "Kobe Port Tower",
-        "ko": "고베 포트 타워",
-        "ru": "Башня порта Кобе",
-        "he": "מגדל נמל קובה",
-        "ar": "برج ميناء كوبه",
-        "tr": "Kobe Liman Kulesi",
-        "vi": "Tháp cảng Kobe"
-      }
-    },
-    {
-      "id": "w302852228",
-      "name": "Weathercock House",
-      "names": {
-        "zh": "風見雞館",
-        "ja": "神戸市風見鶏の館",
-        "ko": "풍향계의 집"
-      }
-    },
-    {
-      "id": "w319062062",
-      "name": "Ikuta Shrine",
-      "wikidata": "Q710086",
-      "names": {
-        "zh": "生田神社",
-        "es": "Santuario Ikuta",
-        "fr": "Ikuta-jinja",
-        "ja": "生田神社",
-        "de": "Ikuta-Schrein",
-        "it": "Santuario di Ikuta",
-        "ko": "이쿠타 신사",
-        "id": "Kuil Ikuta",
-        "th": "ศาลเจ้าอิกุตะ"
-      }
-    },
-    {
-      "id": "w713003572",
-      "name": "Nunobiki Herb Gardens",
-      "wikidata": "Q7069905",
-      "names": {
-        "zh": "布引香草園",
-        "es": "Jardín de Hierbas Nunobiki",
-        "fr": "Jardin d'herbes de Nunobiki",
-        "ja": "布引ハーブ園",
-        "de": "Nunobiki Herb Garden",
-        "ko": "누노비키 허브원",
-        "ru": "Сад трав Нунобики"
-      }
-    },
-    {
-      "id": "w182492589",
-      "name": "Hyogo Prefectural Museum of Art",
-      "names": {
-        "zh": "兵庫縣立美術館",
-        "fr": "Musée préfectoral d'art de Hyōgo",
-        "ja": "兵庫県立美術館",
-        "de": "Hyōgo Prefectural Museum of Art",
-        "it": "Museo prefetturale d'arte di Hyōgo",
-        "ko": "효고 현립 미술관",
-        "id": "Museum Seni Prefektur Hyōgo",
-        "tr": "Hyōgo Valiliği Sanat Müzesi"
-      }
-    }
+    {"id":"w99457921","name":"Kobe Port Tower","names":{"zh":"神户港塔","es":"Torre del puerto de Kōbe","fr":"Tour du port de Kobe","ja":"神戸ポートタワー","de":"Kōbe Port Tower","it":"Kobe Port Tower","ko":"고베 포트 타워","ru":"Башня порта Кобе","he":"מגדל נמל קובה","ar":"برج ميناء كوبه","tr":"Kobe Liman Kulesi","vi":"Tháp cảng Kobe"}},
+    {"id":"w302852228","name":"Weathercock House","names":{"zh":"風見雞館","ja":"神戸市風見鶏の館","ko":"풍향계의 집"}},
+    {"id":"w319062062","name":"Ikuta Shrine","wikidata":"Q710086","names":{"zh":"生田神社","es":"Santuario Ikuta","fr":"Ikuta-jinja","ja":"生田神社","de":"Ikuta-Schrein","it":"Santuario di Ikuta","ko":"이쿠타 신사","id":"Kuil Ikuta","th":"ศาลเจ้าอิกุตะ"}},
+    {"id":"w713003572","name":"Nunobiki Herb Gardens","wikidata":"Q7069905","names":{"zh":"布引香草園","es":"Jardín de Hierbas Nunobiki","fr":"Jardin d'herbes de Nunobiki","ja":"布引ハーブ園","de":"Nunobiki Herb Garden","ko":"누노비키 허브원","ru":"Сад трав Нунобики"}},
+    {"id":"w182492589","name":"Hyogo Prefectural Museum of Art","names":{"zh":"兵庫縣立美術館","fr":"Musée préfectoral d'art de Hyōgo","ja":"兵庫県立美術館","de":"Hyōgo Prefectural Museum of Art","it":"Museo prefetturale d'arte di Hyōgo","ko":"효고 현립 미술관","id":"Museum Seni Prefektur Hyōgo","tr":"Hyōgo Valiliği Sanat Müzesi"}}
   ],
   "sources": [
     {
