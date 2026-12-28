@@ -291,6 +291,16 @@ const STREET = {
   way: (v) => [1, -1, 0, "varies"].includes(v), lanes: (v) => whole(v, 1, 99) || (Array.isArray(v) && (v.length === 2 || v.length === 3) && v.every((n) => whole(n, 0, 99)) && v.some(Boolean)),
   mph: (v, kind) => whole(v, 1, 160) && kind.kmh === undefined, kmh: (v) => whole(v, 1, 160), sidewalk: sides, bikeLane: sides, drives: (v) => v === "left" || v === "right",
 };
+/** An empty object enables the recorded sides alone. Quays use exact street names. */
+export function checkMappedSidewalks(options) {
+  if (!options || typeof options !== "object" || Array.isArray(options)) return ['"mappedSidewalks" must be an object'];
+  const bad = Object.keys(options).filter((k) => k !== "quays").map((k) => `"mappedSidewalks" has no field "${k}"`);
+  const { quays } = options;
+  if (quays !== undefined && (!Array.isArray(quays) || !quays.length || !quays.every((name) => text(name, 300) && name === name.trim()) || new Set(quays).size !== quays.length)) {
+    bad.push('"mappedSidewalks.quays" must list distinct street names of up to 300 characters without surrounding spaces');
+  }
+  return bad;
+}
 /** `road-facts.json` is made by a command for one list of streets. With any other list, every fact would be about the wrong street. */
 export function checkRoadFacts({ source, license, read, drives, fits, names, kinds, roads, decks }, scene) {
   if (!/OpenStreetMap/.test(source ?? "") || license !== "ODbL" || !DAY.test(read ?? "") || !STREET.drives(drives) || !Array.isArray(names) || !Array.isArray(kinds)) return ["must be made with npm run road-facts"];
@@ -680,6 +690,7 @@ export function checkPlace(folder) {
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
   if (place.blossoms) for (const m of checkBlossoms(place.blossoms)) say("place.json", m);
   if (place.named) for (const m of checkNamed(place.named)) say("place.json", m);
+  if (place.mappedSidewalks !== undefined) for (const m of checkMappedSidewalks(place.mappedSidewalks)) say("place.json", m);
   if (!spot(place.center)) say("place.json", "\"center\" must be [latitude, longitude]");
   if (place.kind === "city" && !(place.population >= MIN_PEOPLE) && !/college town|^Approved in /.test(place.qualifies ?? "")) say("place.json", `needs ${MIN_PEOPLE.toLocaleString("en-US")} people or more, a college, or a maintainer's approval`);
   if (!place.sources?.some((s) => /OpenStreetMap/.test(s.name))) say("place.json", "must credit OpenStreetMap in \"sources\"");

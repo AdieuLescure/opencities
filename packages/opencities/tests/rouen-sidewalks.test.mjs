@@ -3,11 +3,12 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import * as THREE from "three";
 import { streetNear } from "../src/engine/explore/street-near.ts";
-import { rouenSidewalk, streetsOf } from "../src/engine/explore/streets.ts";
+import { mappedSidewalk, streetsOf } from "../src/engine/explore/streets.ts";
 import { groundOf } from "../src/engine/hills.ts";
 import { roadFactsOf } from "../src/engine/road-facts.ts";
 
 const skin = { defines: {}, uniforms: {} };
+const quays = new Set(JSON.parse(readFileSync(new URL("../../../places/fr/rouen/place.json", import.meta.url))).mappedSidewalks.quays);
 
 test("walking arrivals prefer a mapped side nearby, and leave drivers in their lane", () => {
   const roads = [[10, -100, 0, 100, 0], [8, -100, 18, 100, 18]];
@@ -67,7 +68,7 @@ test("in Rouen the lower lanes stay clear of raised sidewalks", () => {
   const streets = streetsOf(world, scene.roads, scene.green, ground, skin, false, scene.hills.pits);
   let samples = 0;
   try {
-    streets.sidewalks(i => rouenSidewalk(!!scene.hills.fine, facts.road(i)));
+    streets.sidewalks(i => mappedSidewalk(scene.hills.fine ? quays : undefined, facts.road(i)));
     for (const [i, [, ...p]] of scene.roads.entries()) {
       const { name, sidewalk } = facts.road(i);
       if (name !== "Voie sur Berge Rive Droite" || sidewalk?.left !== false || sidewalk.right !== false) continue;
@@ -92,8 +93,8 @@ test("in Rouen the lower lanes stay clear of raised sidewalks", () => {
 
 test("on the old Rouen terrain a quay keeps its mapped sides without cutting a hole in the slope", () => {
   const road = { name: "Quai de Paris", sidewalk: { left: true, right: false } };
-  assert.deepEqual(rouenSidewalk(false, road), road.sidewalk);
-  assert.deepEqual(rouenSidewalk(true, road), { ...road.sidewalk, quay: true });
+  assert.deepEqual(mappedSidewalk(undefined, road), road.sidewalk);
+  assert.deepEqual(mappedSidewalk(quays, road), { ...road.sidewalk, quay: true });
 });
 
 test("an edge behind a retaining wall cannot pull asphalt up across the lower lane", () => {
@@ -103,7 +104,7 @@ test("an edge behind a retaining wall cannot pull asphalt up across the lower la
     const world = new THREE.Scene();
     const streets = streetsOf(world, [[12, -120, 0, 120, 0]], [], ground, skin);
     try {
-      streets.sidewalks(() => rouenSidewalk(true, { name, sidewalk: { left: false, right: true } }));
+      streets.sidewalks(() => mappedSidewalk(quays, { name, sidewalk: { left: false, right: true } }));
       streets.follow(0, 0, []);
       world.updateMatrixWorld(true);
       const height = z => new THREE.Raycaster(new THREE.Vector3(0, 10, z), new THREE.Vector3(0, -1, 0))
@@ -122,7 +123,7 @@ test("a quay sidewalk cannot descend the retaining wall onto the street below", 
   const world = new THREE.Scene();
   const streets = streetsOf(world, [[12, -120, 0, 120, 0]], [], ground, skin);
   try {
-    streets.sidewalks(() => rouenSidewalk(true, { name: "Quai de Paris", sidewalk: { left: true, right: true } }));
+    streets.sidewalks(() => mappedSidewalk(quays, { name: "Quai de Paris", sidewalk: { left: true, right: true } }));
     streets.follow(0, 0, []);
     world.updateMatrixWorld(true);
     const hits = z => new THREE.Raycaster(new THREE.Vector3(0, 10, z), new THREE.Vector3(0, -1, 0))

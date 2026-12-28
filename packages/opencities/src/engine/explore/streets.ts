@@ -5,6 +5,7 @@ import { inPit, type Pit } from "../pit.ts";
 import type { Solid } from "../pick.ts";
 import type { RoadFacts, Sides } from "../road-facts.ts";
 import { type Piece, roadsOf } from "./roads.ts";
+import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
 import { lieOf, mirrorOf } from "./puddles.ts";
 import { streetFragment, streetVertex } from "../shaders.ts";
 
@@ -13,15 +14,12 @@ export type Paths = { walk: Road[]; plazas: number[][]; cycles: Road[]; blue: Ro
 export type Skin = { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> };
 /** How far streets are drawn in detail, how far someone walks before they are drawn again, and how long each piece is. */
 const REACH = 280, AGAIN = 70, STEP = 3;
-const sidewalkWidth = (width: number) => width >= 9 ? 7 : 4;
 
-/** Rouen’s upper quays and riverside roads follow the Seine at different heights. */
-const quay = /^(Quai (du Havre|de la Bourse|Pierre Corneille|de Paris|Cavelier de la Salle|Jean Moulin)|Voie sur Berge Rive Droite|Tunnel de Boieldieu)$/;
 type Sidewalk = Sides & { quay?: boolean };
 // The older, coarse grid blends both levels into one slope. Clipping the
 // pavement there would expose a strip of bare ground across the road.
-export function rouenSidewalk(fineGround: boolean, road?: Pick<RoadFacts, "name" | "sidewalk">): Sidewalk | undefined {
-  return fineGround && road?.name && quay.test(road.name) ? { ...road.sidewalk, quay: true } : road?.sidewalk;
+export function mappedSidewalk(quays: ReadonlySet<string> | undefined, road?: Pick<RoadFacts, "name" | "sidewalk">): Sidewalk | undefined {
+  return road?.name && quays?.has(road.name) ? { ...road.sidewalk, quay: true } : road?.sidewalk;
 }
 
 /** Real streets around a person: asphalt, sidewalks, lines and crossings. The map alone has only a picture of the ground. The widths come from the map, and the markings are typical. */
@@ -77,15 +75,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     const normal=(d:V)=>vec(-d.y,d.x)
     const center=vec(cx,-cz)
     // A single broad pass keeps each original road object for junction keys.
-    const close=(line:Road)=>{
-      const left=(cx-REACH)*2,right=(cx+REACH)*2,bottom=(-cz-REACH)*2,top=(-cz+REACH)*2
-      for(let i=1;i+3<line.length;i+=2){
-        const a=line[i],b=line[i+2],c=line[i+1],d=line[i+3]
-        if((a<left&&b<left)||(a>right&&b>right)||(c<bottom&&d<bottom)||(c>top&&d>top))continue
-        return true
-      }
-      return false
-    }
+    const close = (line: Road) => nearRoad(line, cx, cz, REACH);
     const local=roads.filter(close)
     // On the quays, long stretches of the two carriageways run side by side
     // at different heights. Stop the paving at the next roadway on each side.
@@ -93,7 +83,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     const nearby = sidewalks && roadsOf(local);
     const widest = nearby && local.reduce((max, r) => Math.max(max, r[0] / 2), 0);
     let around: V | undefined, candidates: Set<Piece>;
-    function fit(id: Road, p: V, side: V, turn: number, half: number, widths: number[]) {
+    const read = (road: number) => sidewalks?.get(local[road]);
+    function fit(road: number, p: V, side: V, widths: number[]) {
       if (!nearby || !widest) return;
       // Reuse a search for several sections, allowing for bends up to twice
       // the ordinary width and for the half-width of the next roadway.
@@ -101,27 +92,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         around = p;
         candidates = nearby.near(p.x, -p.y, 16 + 2 * (widest + 2 * sidewalkWidth(2 * widest)) + widest);
       }
-      const curb = id[0] / 2;
-      let left = half, right = half;
-      for (const q of candidates) {
-        if (local[q.road] === id) continue;
-        const dot = side.x * q.dz + side.y * q.dx;
-        // Cross streets have their own openings and corners.
-        if (Math.abs(dot) < 0.85 * turn) continue;
-        const x = p.x - q.ax, z = -p.y - q.az;
-        // Where this cross section meets the other centre line and its nearer edge.
-        const center = (z * q.dx - x * q.dz) / dot;
-        const edge = Math.abs(center) - q.width / (2 * Math.abs(dot));
-        if (edge >= half + sidewalkWidth(q.width) || Math.abs(center) < 0.01) continue;
-        const at = x * q.dx + z * q.dz + center * (side.x * q.dx - side.y * q.dz);
-        if (at < 0 || at > q.long) continue;
-        // Two opposing sidewalks share the space between the curbs.
-        const facing = sidewalks?.get(local[q.road])?.[center * dot > 0 ? "right" : "left"];
-        const shared = Math.min(sidewalkWidth(q.width), (edge - curb) / 2);
-        const end = Math.max(curb, facing === false ? edge : edge - shared);
-        if (center < 0) right = Math.min(right, end);
-        else left = Math.min(left, end);
-      }
+      const width = local[road][0], curb = width / 2;
+      const { left, right } = sidewalkEnds(road, width, p.x, -p.y, side.x, -side.y, candidates, read);
       widths[0] = -right;
       widths[1] = -(right + curb) / 2;
       widths[6] = (left + curb) / 2;
@@ -248,7 +220,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       for(const {cuts} of plain)for(const {e,side,lo,hi} of cuts)addGap(e,side,lo,hi)
     }
     const draw = (lines: Road[], layer: number) => {
-      for (const id of lines) { if(layer!==1&&!close(id))continue; const [w,...flat]=id; const holes=layer===1?gaps.get(id):undefined;
+      for (const [road, id] of lines.entries()) { if(layer!==1&&!close(id))continue; const [w,...flat]=id; const holes=layer===1?gaps.get(id):undefined;
         // Reject distant paths before allocating vectors for their bends.
         let near = false;
         for (let i = 0; i + 3 < flat.length; i += 2) {
@@ -303,7 +275,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
             if (Math.hypot(p.x - cx, -p.y - cz) > REACH + 20) { before = -1; continue; }
             const free = meets.reduce((m, [j, h]) => Math.min(m, Math.abs(at - j) - h), 99), start = into.position.length / 3;
             const [east, south, sunken] = (point.lie ??= lieOf(ground, p.x, -p.y)), turn = Math.hypot(side.x, side.y) || 1;
-            if (nearby && widths) fit(id, p, side, turn, half, widths);
+            if (nearby && widths) fit(road, p, side, widths);
             // A strip that falls a storey would run down the retaining wall.
             const level = mapped?.quay && w >= 9 ? ground(p.x, -p.y) : undefined;
             if (widths && level !== undefined) {
