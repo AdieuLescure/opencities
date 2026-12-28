@@ -141,6 +141,12 @@
       "license": "Licence Ouverte 2.0",
       "url": "https://geoservices.ign.fr/bdortho",
       "used": "Aerial photos, and where trees stand in parks"
+    },
+    {
+      "name": "IGN, LiDAR HD surface model",
+      "license": "ODbL-1.0",
+      "url": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "used": "Shape of Notre-Dame de la Garde"
     }
   ],
   "view": {
@@ -149,8 +155,8 @@
       5.3713
     ],
     "facing": 190,
-    "distance": 750,
-    "rise": 0.2
+    "distance": 330,
+    "rise": 0.16
   },
   "landmarks": [
     {
