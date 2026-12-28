@@ -28,6 +28,12 @@ test("a pedestrian fits on the only mapped sidewalk between parallel roads", () 
   assert.equal(arrival(roads, i => ({ left: false, right: i === 0 })).z, 5.5);
 });
 
+test("diagonal streets share the gap perpendicular to the road", () => {
+  const roads = [[9, -72, -96, 72, 96], [9, 88, 84, -56, -108]];
+  const spot = arrival(roads, () => ({ left: false, right: true }));
+  assert.ok(Math.abs(spot.x - 3.8) < 0.001 && Math.abs(spot.z - 2.85) < 0.001);
+});
+
 test("reversing a road swaps the side that shares the gap", () => {
   const west = [10, 120, 0, -120, 0];
   const roads = [[8, 2000, 0, 2200, 0], west, south];

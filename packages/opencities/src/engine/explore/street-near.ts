@@ -5,6 +5,7 @@ import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
 
 type Arrival = { x: number; z: number; y?: number; along: number; far: number };
 type Sidewalk = (i: number) => Sides | undefined;
+const INSET = 1.6;
 
 // Only index streets within reach of the chosen arrival. A narrow sidewalk
 // gets a spot halfway across, leaving room on either side of the person.
@@ -13,14 +14,15 @@ function walkingOffset(roads: number[][], road: number, x: number, z: number, nx
   const local: [number, ...number[]][] = [], indices: number[] = [];
   for (let i = 0; i < roads.length; i++) {
     const line = roads[i];
+    // Allow for the opposite sidewalk and a road that crosses at a slight angle.
     if (!nearRoad(line, x, z, half + sidewalkWidth(line[0]) + line[0])) continue;
     local.push(line);
     indices.push(i);
   }
   const ends = sidewalkEnds(indices.indexOf(road), width, x, z, nx, nz, roadsOf(local).pieces, i => read(indices[i]));
   const sides = read(road), left = ends.left - curb, right = ends.right - curb;
-  const useLeft = sides?.left !== false && (sides?.right === false || (right < 1.6 && left > right));
-  return useLeft ? -(curb + Math.min(1.6, left / 2)) : curb + Math.min(1.6, right / 2);
+  const useLeft = sides?.left !== false && (sides?.right === false || (right < INSET && left > right));
+  return useLeft ? -(curb + Math.min(INSET, left / 2)) : curb + Math.min(INSET, right / 2);
 }
 
 /** The spot beside the closest street, or for a car, in the lane for the way it faces. On a bridge it is on the road itself, with its height. */
@@ -41,7 +43,7 @@ export function streetNear(roads: number[][], decks: Deck[], px: number, pz: num
         // The other lane, for someone who faces the other way or drives on the left.
         const other = lane && Math.cos(along - lane.facing) < 0 !== lane.left ? -1 : 1;
         const offset = pedestrian ? 0 : lane ? other * width / 4 : step === 3 ? Math.max(0, width / 2 - 0.8)
-          : sidewalk ? walkingOffset(roads, road, x, z, dz / length, -dx / length, sidewalk) : width / 2 + 1.6;
+          : sidewalk ? walkingOffset(roads, road, x, z, dz / length, -dx / length, sidewalk) : width / 2 + INSET;
         const k = offset / length;
         return { x: x - dz * k, z: z + dx * k, y: step === 3 ? (l[i + 2] + (l[i + 5] - l[i + 2]) * t) / 2 : undefined, along, far: d };
       };
