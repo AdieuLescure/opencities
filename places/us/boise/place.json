@@ -198,25 +198,10 @@
     "rise": 0.12
   },
   "landmarks": [
-    {
-      "id": "w903939183",
-      "name": "Boise Idaho Temple"
-    },
-    {
-      "id": "w32113664",
-      "name": "Idaho State Capitol"
-    },
-    {
-      "id": "r9450532",
-      "name": "Albertsons Stadium"
-    },
-    {
-      "id": "w661654288",
-      "name": "Boise Union Depot"
-    },
-    {
-      "id": "w232379791",
-      "name": "Boise Airport"
-    }
+    {"id":"w903939183","name":"Boise Idaho Temple","names":{"zh":"愛達荷博伊西聖殿","es":"Templo de Boise","fr":"Temple mormon de Boise","de":"Boise-Idaho-Tempel","pt":"Templo de Boise"}},
+    {"id":"w32113664","name":"Idaho State Capitol","names":{"zh":"愛達荷州議會大廈","es":"Capitolio del Estado de Idaho","fr":"Capitole de l'État d'Idaho","ja":"アイダホ州会議事堂","de":"Idaho State Capitol","pt":"Capitólio Estadual de Idaho","it":"Campidoglio","ru":"Капитолий штата Айдахо","he":"קפיטול מדינת איידהו"}},
+    {"id":"r9450532","name":"Albertsons Stadium","names":{"zh":"艾博森體育場","fr":"Bronco Stadium","de":"Albertsons Stadium","pt":"Albertsons Stadium","it":"Bronco Stadium"}},
+    {"id":"w661654288","name":"Boise Union Depot"},
+    {"id":"w232379791","name":"Boise Airport"}
   ]
 }
