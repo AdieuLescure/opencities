@@ -5657,7 +5657,7 @@
 "w1015349144":{"name":"Nike Factory Store","height":9.2,"use":"retail"},
 "w1015349192":{"name":"The Gym","height":9.2},
 "w1015352130":{"name":"Bhandal Law","height":6.3,"use":"lawyer"},
-"w1016167746":{"name":"Tiv Final Boss","height":8.4,"use":"residential"},
+"w1016167746":{"height":8.4,"use":"residential"},
 "w1016615964":{"name":"Sam's Launderette","use":"retail"},
 "w1016615965":{"name":"G.A. Lockhart","use":"retail"},
 "w1016615966":{"name":"Luke Antony","use":"retail","website":"https://www.lukeantony.co.uk/"},
