@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { mergeOf, must, pool, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
+import { memoryFor, mergeOf, must, pool, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
 import { thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
@@ -54,6 +54,10 @@ test("checks run a few at a time, and their answers keep the order", async () =>
 });
 test("a small computer runs fewer checks at once", () => {
   assert.deepEqual([2, 7.7, 15.6, 24, 128].map((gb) => roomFor(gb * 2 ** 30)), [1, 2, 4, 4, 4]);
+});
+test("a container's own limit counts, not the memory of the computer around it", () => {
+  // Node writes no limit as 0, as nothing, or as a number far above any memory.
+  assert.deepEqual([undefined, 0, 2 ** 64, 8, 4].map((limit) => memoryFor(64, limit)), [64, 64, 64, 8, 4]);
 });
 test("the merge on main is found, also when main moved after the review", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "merge-of-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };

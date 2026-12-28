@@ -60,8 +60,10 @@ export function watch(ask, { minutes = 8, sleep = wait, now = Date.now, say = co
 
 /** How many checks a computer has room for: one for every 4 GB of memory, and never more than four. */
 export const roomFor = (memory) => Math.max(1, Math.min(4, Math.round(memory / 2 ** 30 / 4)));
+/** The memory this program may use. In a container that can be less than the computer has, and 0 or nothing means that there is no limit. */
+export const memoryFor = (total, limit) => (limit > 0 ? Math.min(total, limit) : total);
 /** Does `job` for everything in `list`, a few at a time. The answers keep the order of the list. */
-export async function pool(list, job, most = roomFor(totalmem())) {
+export async function pool(list, job, most = roomFor(memoryFor(totalmem(), process.constrainedMemory?.()))) {
   const answers = [];
   let next = 0;
   await Promise.all(Array.from({ length: Math.min(most, list.length) }, async () => { while (next < list.length) { const i = next++; answers[i] = await job(list[i]); } }));
