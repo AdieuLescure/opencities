@@ -5,7 +5,7 @@ import { groundFrom } from "./bridges.mjs";
 import { platforms } from "./copenhagen-streets.mjs";
 import { readExtract } from "./extract.mjs";
 import { boxOf, inside, project, simplify } from "./geo.mjs";
-import { heightsAlong, heldBy, isOpen, overModels, toMiddle } from "./models.mjs";
+import { heightsAlong, heldBy, isOpen, overModels, replacedBy, toMiddle } from "./models.mjs";
 import { overpass, RECENT } from "./net.mjs";
 import { writeRoadFacts } from "./road-facts.mjs";
 import { layOut, levels, RAILS, railsIn } from "./roads.mjs";
@@ -38,7 +38,8 @@ export async function refreshRoads(folder, say = () => {}, read) {
   const { p, known, models, ask, found } = await readStreets(folder, place, read), ways = overModels(found.filter((w) => isOpen(w, known, p) && w.tags.area !== "yes"), models, p);
   // Read here, because the list of cities itself needs this file.
   const { cityBridges, drawsPaths, pathsAlong, raisesRails, roadSurveyIn } = await import("./records.mjs"), paths = drawsPaths(place.center);
-  if (raisesRails(place.center)) ways.push(...railsIn(await ask(RAILS)));
+  // A model of a viaduct can bring its own tracks. It names the ones it stands in for.
+  if (raisesRails(place.center)) { const own = replacedBy(models); ways.push(...railsIn(await ask(RAILS)).filter((w) => !own.has(`w${w.id}`))); }
   // Heights from a scan are better than worked out ones, and those read again better than those that the map already has.
   const old = scene.decks ?? [], seen = (await cityBridges(place.center, boxAround(p, scene.reach * 1.05), p, scene.hills?.low ?? 0, say)) ?? (/scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined);
   const surveyed = roadSurveyIn(place.center, p, scene.hills?.low ?? 0);
