@@ -122,7 +122,7 @@ export async function taken(login, now = Date.now(), get = api, within = DAY) {
   const list = [];
   for (const i of all.filter((i) => i.pull_request && (i.state === "open" || now - Date.parse(i.pull_request.merged_at) < within))) {
     const p = await get(`pulls/${i.number}`);
-    if (p.user?.login === `${bot}[bot]` && /^take-back\/\d+$/.test(p.head?.ref ?? "") && p.head?.repo?.full_name === REPO) list.push({ number: p.number, open: p.state === "open", merged: p.merged_at ? Date.parse(p.merged_at) : null });
+    if (p.user?.login === `${bot}[bot]` && /^take-back\/\d+$/.test(p.head?.ref ?? "") && p.head?.repo?.full_name === REPO) list.push({ number: p.number, of: Number(p.head.ref.slice(10)), open: p.state === "open", merged: p.merged_at ? Date.parse(p.merged_at) : null });
   }
   return list;
 }
@@ -233,16 +233,27 @@ export const read = (list) => list.filter((p) => p.pull_request && noteOf(p.body
   return { ...note, number: p.number, open: p.state === "open", merged: p.pull_request.merged_at ? Date.parse(p.pull_request.merged_at) : null, at: Date.parse(p.created_at) };
 });
 export const bodyOf = (note) => `${MARK}${JSON.stringify(note)} -->\nThis takes back #${note.of}, because the checks of \`main\` fail since it went in: [${note.why}](${note.url}). They failed twice on ${link(note.sha)}, and the version before it passes.\n\nIt goes through the same checks as every pull request. To keep #${note.of} instead, close this one and fix \`main\`. Nobody has to tell the contributor: that happens by itself once this is in, as long as this stays the one commit that the job made.`;
-/** Which of `taken` landed within a week, so their contributors hear of it: `tell` with their first line, and `lost` those whose first line somebody edited away. Nobody guesses what those took back. */
+/** Whether a first line has everything that this script wrote into it, and takes back what its branch says. */
+const sound = (m, t) => m.of === t.of && Number.isInteger(m.of) && [m.sha, m.head, m.first].every((s) => /^[0-9a-f]{40}$/.test(s ?? "")) && [m.run, m.attempt].every(Number.isInteger) && typeof m.why === "string" && /^https:\/\//.test(m.url ?? "");
+/** Which of `taken` landed within a week, so their contributors hear of it: `tell` with their first line, and `lost` those whose first line somebody edited away or changed. Nobody guesses what those took back. */
 export const follow = (taken, mine, now = Date.now()) => {
-  const landed = taken.filter((t) => t.merged && now - t.merged < 7 * DAY), note = (t) => mine.find((m) => m.number === t.number);
+  const landed = taken.filter((t) => t.merged && now - t.merged < 7 * DAY), note = (t) => mine.find((m) => m.number === t.number && sound(m, t));
   return { tell: landed.filter(note).map(note), lost: landed.filter((t) => !note(t)).map((t) => t.number) };
 };
 /** What the contributor hears once their change is out again. */
 export const kind = (t, login, commit) => `${MARK}#${t.number} -->\nHi ${login ? `@${login}` : "there"}, thank you for your work on this. After it went in, a check on \`main\` failed: [${t.why}](${t.url}). So that everybody else can go on, #${t.number} has taken it back for now. Nothing is lost, and we would like to have it.\n\nTo bring it back:\n\n1. Start a new branch from the newest \`main\`\n2. Run \`git revert ${commit}\`, which puts your change back\n3. Fix what the check says, and see that it passes on your computer\n4. Open a new pull request\n\nIf you aren't sure what went wrong, ask here and somebody will help.`;
 
 const post = (path, token, ...fields) => must("gh", ["api", "-X", "POST", `repos/${REPO}/${path}`, ...fields.flatMap((f) => ["-f", f])], token ? { env: { GH_TOKEN: token } } : {});
-const comments = async (number) => (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat().filter((c) => c.user?.login === ME).map((c) => c.body ?? "");
+const notes = async (number) => (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat();
+const comments = async (number) => (await notes(number)).filter((c) => c.user?.login === ME).map((c) => c.body ?? "");
+/** Asks a person, once, on each landed take-back in `lost` itself, to tell its contributor by hand. Only a comment of this job's own counts as asked. */
+export async function lose(lost, go, read = notes, write = post, say = console.log) {
+  for (const n of lost) {
+    const t = `${MARK}lost -->\nThis took something back, but somebody changed its first line, so the job can't tell what. So nothing is labeled or told by itself, and nothing more is taken back while it is so. @${REPO.split("/")[0]}, please tell the contributor by hand, and put the line back or close this.`;
+    say(`#${n} took something back, but its first line can't be read any more.`);
+    if (go && !(await read(n)).some((c) => c.user?.login === ME && c.body?.startsWith(`${MARK}lost `))) await write(`issues/${n}/comments`, null, `body=${t}`);
+  }
+}
 
 async function main(go) {
   const cwd = process.cwd(), { TAKE_BACK_TOKEN: key, TAKE_BACK_BOT: bot } = process.env;
@@ -259,7 +270,7 @@ async function main(go) {
   const mine = read(all), counted = bot ? await taken(bot, Date.now(), api, 7 * DAY) : [], { tell, lost } = follow(counted ?? [], mine);
   if (!counted) throw new Error("GitHub couldn't say how many were taken back within a day");
   // The comment comes last, so a round that broke off in between does the rest later and never writes twice.
-  for (const n of lost) await flag(`#${n} took something back, but somebody changed its first line, so this job can't tell what. So nothing is labeled or told by itself, and nothing more is taken back while it is so: please tell the contributor by hand, and put the line back or close this.`);
+  await lose(lost, go, notes, post, say);
   for (const t of tell) {
     if ((await comments(t.of)).some((c) => c.startsWith(`${MARK}#${t.number} `))) continue;
     const commit = await landed(cwd, t, await api(`pulls/${t.number}`));

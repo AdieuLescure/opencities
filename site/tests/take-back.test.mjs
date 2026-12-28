@@ -7,7 +7,7 @@ import { join } from "node:path";
 import test from "node:test";
 import { REPO } from "../scripts/pull-request.mjs";
 import { touch } from "../scripts/check-neighbors.mjs";
-import { after, alike, apartOf, changed, follow, full, fullFor, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
+import { after, alike, apartOf, changed, follow, full, fullFor, kind, lose, taken, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
 
 const pass = (sha, more) => ({ sha, passed: true, attempt: 1, at: 1, ...more }), fail = (sha, more) => ({ sha, failed: true, attempt: 2, again: ["tests: npm test"], at: 10, url: "u", ...more }), asked = (sha) => pass(sha, { asked: true, at: 20 });
 
@@ -135,6 +135,7 @@ test("those taken back are counted by who opened them and from which branch, nev
   assert.match(await fullFor("taker", 13, now, get), /2 were taken back within a day/);
   assert.equal(asked[0].includes("creator=taker%5Bbot%5D"), true);
   assert.equal(asked.includes("pulls/16"), false);
+  assert.deepEqual((await taken("taker", now, get)).map((t) => [t.number, t.of]), [[11, 1], [12, 2], [13, 3]]);
   pulls[12] = pull(12, at(5), { user: { login: "ann" } });
   assert.equal(await fullFor("taker[bot]", 13, now, get), null);
   for (const login of [undefined, "", "a b"]) assert.match(await fullFor(login, 13, now, get), /couldn't say/);
@@ -143,11 +144,22 @@ test("those taken back are counted by who opened them and from which branch, nev
   assert.match(why({ mine: [], taken: [{ number: 11, merged: hours(2) }, { number: 12, merged: hours(5) }] }), /within a day/);
   assert.match(why({ mine: [], taken: [{ number: 13, open: true }] }), /another/);
 });
-test("a landed take-back whose first line was edited away is told to a person, and nothing more goes back meanwhile", () => {
-  const mine = read([{ number: 11, state: "closed", created_at: "2026-12-28T01:00:00Z", pull_request: { merged_at: "2026-12-28T02:00:00Z" }, body: '<!-- take-back {"of":7} -->' }, { number: 12, state: "closed", created_at: "2026-12-28T01:00:00Z", pull_request: { merged_at: "2026-12-28T02:00:00Z" }, body: '<!-- take-back {"of":8 -->' }]);
-  const { tell, lost } = follow([{ number: 11, merged: hours(10) }, { number: 12, merged: hours(10) }, { number: 13, merged: hours(30) }, { number: 14, open: true }, { number: 15, merged: hours(200) }], mine, now);
-  assert.deepEqual([tell.map((t) => t.of), lost], [[7], [12, 13]]);
+test("a landed take-back whose first line was edited away or changed is told to a person, and nothing more goes back meanwhile", () => {
+  const h = "a".repeat(40), note = { of: 7, sha: h, head: h, first: h, run: 5, attempt: 1, why: "tests", url: "https://x" }, pr = (number, n) => ({ number, state: "closed", created_at: "2026-12-28T01:00:00Z", pull_request: { merged_at: "2026-12-28T02:00:00Z" }, body: `<!-- take-back ${JSON.stringify(n)} -->` });
+  const mine = read([pr(11, note), { ...pr(12, note), body: '<!-- take-back {"of":8 -->' }, pr(16, { ...note, of: 9 }), pr(17, { of: 7, head: h }), pr(18, { ...note, run: "5" })]);
+  const at = (number) => ({ number, of: 7, merged: hours(10) });
+  const { tell, lost } = follow([at(11), at(12), { ...at(13), merged: hours(30) }, { number: 14, of: 7, open: true }, { ...at(15), merged: hours(200) }, at(16), at(17), at(18)], mine, now);
+  assert.deepEqual([tell.map((t) => t.number), lost], [[11], [12, 13, 16, 17, 18]]);
   assert.match(why({ lost }), /#12 took something back, and its first line can't be read/);
+});
+test("a person is asked once on the take-back itself, and only the job's own comment counts as asked", async () => {
+  const said = [], wrote = [], on = { 12: [{ user: { login: "ann" }, body: "<!-- take-back lost -->" }], 13: [{ user: { login: "github-actions[bot]" }, body: "<!-- take-back lost -->\nThis" }] };
+  await lose([12, 13], true, async (n) => on[n], async (path, token, body) => wrote.push([path, token, body]), (t) => said.push(t));
+  assert.deepEqual(wrote.map(([path, token]) => [path, token]), [["issues/12/comments", null]]);
+  assert.match(wrote[0][2], /^body=<!-- take-back lost -->\n.*by hand/s);
+  assert.equal(said.length, 2);
+  await lose([12], false, async () => [], async () => wrote.push("no"), () => {});
+  assert.equal(wrote.length, 1);
 });
 test("its own pull requests are known by their first line, and the comment is kind", () => {
   const [t, ...rest] = read([{ number: 9, state: "closed", created_at: "2026-12-28T10:00:00Z", pull_request: { merged_at: "2026-12-28T11:00:00Z" }, body: '<!-- take-back {"of":7,"sha":"s","why":"tests: npm test","url":"https://x"} -->\nText' }, { number: 10, state: "open", created_at: "2026-12-28T10:00:00Z", pull_request: {}, body: "Other" }]);
