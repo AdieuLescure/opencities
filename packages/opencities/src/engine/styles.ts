@@ -145,6 +145,8 @@ export const STYLES: Record<string, Look> = {
   // Jerusalem stone, a pale limestone from cream to honey that the city requires on its walls, under flat pale roofs, with clay tiles on some houses, among pines and olives on dry hills.
   jerusalem: { walls: ["#ddceb0", "#d3c19f", "#e4d8bf", "#cbb692", "#d9c9a9", "#e0d2b6"], roofs: ["#cbc4b5", "#b8b0a1", "#d8d2c5"], ground: "#b7a98c", road: "#66635f", green: "#687a4a", tiles: ["#a8674a", "#b0755a", "#98604a", "#b58a6c"], wild: "#8f8a62", glass: 0.15 },
   // White and cream limestone with pale flat concrete roofs on dry hills, and blue-gray glass in the newest towers.
+  // Rendered concrete in cream, ochre and gray with some brick and gray trachyte, blue glass on the towers, and sheets of tin on the roofs, from new silver to brown rust.
+  "addis-ababa": { walls: ["#d8ccb4", "#c4b496", "#b7b1a6", "#cdb48c", "#a87860", "#e0d8c8"], roofs: ["#a9a7a2", "#94908a", "#8f7566", "#bcb9b2"], ground: "#a3957e", road: "#646466", green: "#5f7c43", tiles: ["#8f6a58", "#9a9894", "#7d5a4b", "#a7a5a0"], wild: "#75804e", glass: 0.3 },
   amman: { walls: ["#e3d8c3", "#d8c9ab", "#ece4d3", "#cbb894", "#dfd2b8", "#d3c4a9"], roofs: ["#d2cdbc", "#bdb6a8", "#e0dbcf"], ground: "#b8aa8d", road: "#67645f", green: "#687a49", wild: "#918b64", glass: 0.2 },
   // Pale and yellow plaster, painted wood, gray concrete and some red brick, under gray, brown and black metal roofs. The roof colors were measured in the city's own photo.
   turku: { walls: ["#d8d0bf", "#c9b98d", "#bdb8ae", "#e4e0d6", "#97604e", "#b9a994"], roofs: ["#878683", "#95938f", "#a9a29a", "#787873"], ground: "#a09e95", road: "#646569", green: "#627a48", tiles: ["#888979", "#686d5d", "#555d51", "#7d5a4c", "#9c9889"], wild: "#5d6e4c", glass: 0.4 },
