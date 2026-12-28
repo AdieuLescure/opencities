@@ -140,6 +140,9 @@ test("undoing a merge restores changed and removed files, drops added ones, and 
     // Another line of the same file: newer git would merge it, the git the checks run wouldn't always, so a person decides.
     writeFileSync(join(dir, "a"), "0\n2\n3\n4\n6\n"); git("add", "."); git("commit", "-q", "-m", "a again");
     assert.equal(await undo(dir, { sha: b, before: a, number: 7 }, git("rev-parse", "HEAD")), null);
+    // A file that it added and later work moved would live on under its new name.
+    git("reset", "-q", "--hard", c); git("mv", "y", "w"); git("commit", "-q", "-m", "move");
+    assert.equal(await undo(dir, { sha: b, before: a, number: 7 }, git("rev-parse", "HEAD")), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

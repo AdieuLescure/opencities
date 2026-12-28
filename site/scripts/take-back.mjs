@@ -138,8 +138,11 @@ export async function landed(cwd, t, pull, main = "refs/remotes/origin/main") {
   return squash && await on(squash) && (await parentsOf(cwd, squash)).length === 1 ? squash : null;
 }
 /** The same as `git revert -m 1` on top of `tip`, without touching any files here. Gives the new commit, or null when it doesn't apply cleanly or changes nothing.
- *  Only whole files are merged, never lines inside one, so every version of git gives the same answer: the checks run git 2.39, which has no `merge-tree --merge-base`. */
+ *  Only whole files are merged, never lines inside one, so every version of git gives the same answer: the checks run git 2.39, which has no `merge-tree --merge-base`.
+ *  When later work moved or changed any file that the merge changed, part of it could live on elsewhere, so it gives null too. */
 export async function undo(cwd, { sha, before, number }, tip) {
+  const mine = new Set(await changed(cwd, before, sha));
+  if (!mine.size || (await changed(cwd, sha, tip)).some((f) => mine.has(f))) return null;
   const dir = mkdtempSync(join(tmpdir(), "take-back-")), env = { GIT_INDEX_FILE: join(dir, "index") };
   let tree;
   try {
