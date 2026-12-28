@@ -26,6 +26,7 @@ import { VIENNA_PHOTO } from "./austria.mjs";
 import { HESSEN_PHOTO } from "./hessen.mjs";
 import { HOLSTEIN_PHOTO } from "./schleswigholstein.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
+import { YOKOHAMA, YOKOHAMA_PHOTO, yokohamaPhoto } from "./yokohama.mjs";
 
 /** The US survey's elevation service. It answers with the best it has, which is a 1 meter laser scan in many parks. */
 const SURVEY = "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage";
@@ -197,6 +198,8 @@ export const PHOTOS = {
   kyoto: { country: "jp", area: KYOTO, fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
   // Osaka lies in the same satellite picture, and its aerial photos have the same kind of seams. They run just past the map's south and east edges.
   osaka: { country: "jp", area: [34.58, 135.36, 34.78, 135.6], fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
+  // Only around Yokohama.
+  yokohama: { country: "jp", area: YOKOHAMA, fine: true, read: yokohamaPhoto, source: YOKOHAMA_PHOTO },
   // Only around Hachijō.
   hachijo: { country: "jp", area: HACHIJO, fine: true, read: hachijoPhoto, source: HACHIJO_PHOTO },
   saintMartin: { country: "mf", area: SAINT_MARTIN, fine: true, read: saintMartinPhoto, source: SAINT_MARTIN_PHOTO },
