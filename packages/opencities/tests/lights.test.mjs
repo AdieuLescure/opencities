@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { solidsOf } from "../src/engine/pick.ts";
 import { checkLights } from "../src/check.mjs";
 import { FACES, facesShader } from "../src/engine/faces.ts";
-import { neon } from "../src/engine/neon.ts";
+import { draped, neon } from "../src/engine/neon.ts";
 import { player } from "../src/engine/player.ts";
 import { SHOWS, showsShader } from "../src/engine/shows.ts";
 
@@ -152,4 +152,6 @@ test("a lake's lights lie on ground that slopes, not over it", () => {
     for (let i = 0; i < p.count; i++) assert.ok(Math.abs(p.getY(i) - ground(p.getX(i)) - 0.4) < 0.01);
   });
   assert.ok(found > 100);
+  const [a, b, c, d] = [[0, 0], [8000, 0], [8000, 8000], [0, 8000]].map((p) => new THREE.Vector2(...p));
+  assert.ok(draped([[a, b, c], [a, c, d]]).length < 10_000);
 });

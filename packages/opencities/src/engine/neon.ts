@@ -372,8 +372,9 @@ const rgb = (c: string) => new THREE.Color(c).toArray() as [number, number, numb
 /** The same number for the same spot every time. */
 const roll = (n: number) => { const s = Math.sin(n * 91.7) * 43758.5453; return s - Math.floor(s); };
 
-/** Cuts triangles until no side is longer than `most` meters, so a wide sheet can follow the ground instead of hanging over it. */
-export function draped(tris: THREE.Vector2[][], most = 16) {
+/** Cuts triangles until no side is longer than 16 meters, so a wide sheet can follow the ground instead of hanging over it. A very large one gets larger pieces, so it stays a few thousand. */
+export function draped(tris: THREE.Vector2[][]) {
+  const most = Math.max(16, Math.sqrt(tris.reduce((sum, t) => sum + Math.abs(THREE.ShapeUtils.area(t)), 0) / 1000));
   const todo = [...tris], done: THREE.Vector2[][] = [];
   for (let tri = todo.pop(); tri; tri = todo.pop()) {
     const long = tri.map((p, i) => p.distanceTo(tri![(i + 1) % 3])), i = long.indexOf(Math.max(...long)), a = tri[i], b = tri[(i + 1) % 3], c = tri[(i + 2) % 3];
