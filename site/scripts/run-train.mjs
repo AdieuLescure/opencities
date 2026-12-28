@@ -66,12 +66,13 @@ export async function stands(cars, { grant = null, base = null, read = readBack,
   for (const c of cars) {
     const pr = await read(c.number).catch(() => null);
     if (!pr) return `GitHub couldn't say whether #${c.number} takes a change back`;
+    if (!c.sha || pr.headRefOid !== c.sha) return `#${c.number} changed after it was checked`;
     if (pr.state !== "OPEN" || pr.isDraft !== false || pr.baseRefName !== "main" || !Array.isArray(pr.labels?.nodes) || pr.labels.nodes.some((l) => l.name === "hold")) return `#${c.number} was closed or put on hold after it was checked`;
     if (!grant && !noteOf(pr.body ?? "") && !isBack(c) && !pr.headRefName?.startsWith("take-back/")) continue;
     back.push(`#${c.number}`);
     if (!on) return `${OFF}, and #${c.number} would take a change back`;
     if (!grant) continue;
-    if (pr.headRefOid !== c.sha || pr.lastEditedAt !== null || pr.headRefName !== grant.branch || pr.body !== grant.body) return `#${c.number} changed after it was checked`;
+    if (pr.lastEditedAt !== null || pr.headRefName !== grant.branch || pr.body !== grant.body) return `#${c.number} changed after it was checked`;
     const r = await runOf(grant.run).catch(() => null);
     if (!r || r.id !== grant.run || r.run_attempt !== grant.attempt || r.status !== "completed" || r.conclusion !== "failure") return `the failed check that #${c.number} mends doesn't stand as it was any more`;
     const most = await Promise.resolve().then(() => cap(pr, c)).catch(() => "GitHub couldn't say how many were taken back within a day");
