@@ -200,6 +200,19 @@ test("balconies require an opted-in facade, enough floors and a clear street ahe
   }
 });
 
+test("a balcony never reaches past its wall, even where one wide bay fills it", () => {
+  const narrow = mansard();
+  narrow.splice(10, 8, 0, 0, 20, 0, 20, 24, 0, 24);
+  const boulevard = roadsOf([[13, -200, -70, 200, -70]]);
+  for (const [bay, some] of [[3.2, true], [4.6, true], [10, false]]) {
+    const { mesh, trim } = street(roofWalls([narrow]), false, { ...paris, front: { ...paris.front, bay } }, boulevard);
+    const pieces = balconies(mesh);
+    assert.equal(pieces.length > 0, some);
+    assert.ok(pieces.every((b) => b.min.x >= 0 && b.max.x <= 10));
+    trim.dispose();
+  }
+});
+
 test("a nearly full batch never cuts a balcony off after the slab or midway through the rails", () => {
   for (const small of [true, false]) {
     const one = street([house()], small, bordeaux), size = balconies(one.mesh).length;

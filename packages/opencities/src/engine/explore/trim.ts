@@ -66,6 +66,8 @@ export function trimOf(scene: THREE.Scene, world: World, roads: Roads, look: Loo
     if (!look.front?.balconies || tall < 14 || tall > 30 || length < 9 || length > 32 || Math.hypot(x - px, z - pz) > FADE + STEP) return;
     // Match whole wall bays, not the unrounded spacing on a sloping roof.
     const count = Math.round(length / bay), width = (2 + count % 2) * length / count - 0.6;
+    // Two bays is the narrowest balcony, so a wall with one window has none.
+    if (count < 2) return;
     const span = tall - 5.8, floor = span / Math.round(span / 3.5);
     const rows = Math.floor((ceiling - foot - 4.6 - 0.35) / floor + 0.18);
     if (rows < 2) return;
