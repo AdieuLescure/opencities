@@ -1,9 +1,9 @@
 name: Take back
 # When the checks of main fail, finds the one change that broke them and takes it back with a pull request of its own. The rules are in docs/reviewing.md, "When a change breaks main".
-# It runs only the code on main. The workflow Check tests the versions, without any key. The repository variable TAKE_BACK turns it on: with anything but "on" it only says what it would do.
+# It runs only the code on main. The workflow "Check one version" tests older versions, without any key or cache. The repository variable TAKE_BACK turns it on: with anything but "on" it only says what it would do.
 on:
   workflow_run:
-    workflows: [Check]
+    workflows: [Check, Check one version]
     types: [completed]
     branches: [main]
   schedule: # When GitHub loses one of those, and to tell people once a change is out again

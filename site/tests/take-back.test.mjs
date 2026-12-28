@@ -1,11 +1,11 @@
 // Finds the change that broke main, and takes it back only when nothing speaks against it.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { changed, kind, next, pathOf, read, refuse, same, undo } from "../scripts/take-back.mjs";
+import { after, alike, changed, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
 
 const pass = (sha, more) => ({ sha, passed: true, attempt: 1, at: 1, ...more }), fail = (sha, more) => ({ sha, failed: true, attempt: 2, again: ["tests: npm test"], at: 10, url: "u", ...more }), asked = (sha) => pass(sha, { asked: true, at: 20 });
 
@@ -36,6 +36,31 @@ test("only a real failure of our own steps counts, and it has to be the same one
   for (const step of ["Run npm ci", "Run actions/checkout@v4"]) assert.deepEqual(same([job("tests", step)], [job("tests", step)]), []);
   for (const how of ["cancelled", "timed_out", "skipped"]) assert.deepEqual(same([job("tests", "Run npm test")], [job("tests", "Run npm test", how)]), []);
 });
+test("only the same failures in both logs blame a version", () => {
+  const log = (...l) => l.map((x) => `2026-12-28T08:00:00.1234567Z ${x}`).join("\n"), job = (id, name = "tests", step = "Run npm test") => ({ id, name, conclusion: "failure", steps: [{ name: step, conclusion: "failure" }] });
+  assert.deepEqual(marks(log("ok 1 - fine", "not ok 2 - adds up # 3ms", "    not ok 1 - inner", "##[error]places/us/boston: too tall", "##[error]Process completed with exit code 1.", "x.ts(1,2): error TS2322: no")), ["adds up", "inner", "places/us/boston: too tall", "x.ts(1,2): error TS2322: no"]);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: log("not ok 4 - adds up"), 2: log("not ok 5 - adds up") }), ["tests: npm test"]);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: log("not ok 4 - adds up"), 2: log("not ok 4 - other") }), []);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: log("npm error network"), 2: log("npm error network") }), []);
+  assert.deepEqual(alike([job(1, "build", "Run npm run build")], [job(2, "build", "Run npm run build")], { 1: log("Build failed"), 2: log("Build failed") }), []);
+  assert.deepEqual(alike([job(1), job(3, "build", "Run npm run build")], [job(2), job(4, "build", "Run npm run build")], { 1: log("not ok 1 - a"), 2: log("not ok 1 - a"), 3: "", 4: "" }), []);
+});
+test("only checks that this script asked for in this search count", () => {
+  const A = "a".repeat(40), F = "f".repeat(40), me = { login: "github-actions[bot]" }, first = { sha: F, at: Date.parse("2026-12-28T10:00:00Z") };
+  const run = (more) => ({ id: 1, path: ".github/workflows/probe.yml", event: "workflow_dispatch", head_branch: "main", actor: me, triggering_actor: me, status: "completed", conclusion: "success", run_attempt: 1, created_at: "2026-12-28T11:00:00Z", display_title: `Check one version ${A} after ${F}`, ...more });
+  assert.deepEqual(probes([run()], first).map((c) => [c.sha, c.passed, c.asked]), [[A, true, true]]);
+  for (const more of [{ path: ".github/workflows/check.yml" }, { head_branch: "other" }, { event: "push" }, { actor: { login: "ann" } }, { triggering_actor: { login: "ann" } }, { created_at: "2026-12-28T09:00:00Z" }, { display_title: `Check one version ${A} after ${A}` }, { display_title: `Check ${A}` }]) assert.deepEqual(probes([run(more)], first), [], JSON.stringify(more));
+  // An old failed check of one version must not make an older pass of the version before count.
+  assert.deepEqual(next(["a", "b", "c"], [fail("c"), fail("b", { asked: true, at: 1 }), pass("a", { asked: true, at: 5 })]), { check: "a" });
+});
+test("the checks of one version run apart from the checks that let pull requests in", () => {
+  const read = (f) => readFileSync(new URL(`../../.github/workflows/${f}`, import.meta.url), "utf8"), check = read("check.yml"), probe = read("probe.yml"), jobs = (y) => [...y.matchAll(/^  ([\w-]+):$/gm)].map((m) => m[1]), runs = (y) => [...y.matchAll(/^\s+- run: (.+)$/gm)].map((m) => m[1]);
+  assert.doesNotMatch(check, /workflow_dispatch|inputs/);
+  assert.equal(jobs(probe).filter((j) => jobs(check).includes(j)).length, 0);
+  assert.doesNotMatch(probe, /secrets\.|cache:|: write/);
+  assert.match(probe, /^permissions:\n  contents: read\n/m);
+  assert.deepEqual(runs(probe), runs(check));
+});
 test("a stopped check says nothing, and one still running is waited for", () => {
   assert.deepEqual(next(["a", "b"], [{ sha: "b", attempt: 1 }]), {});
   assert.ok(next(["a", "b"], [fail("b"), { sha: "a", running: true }]).wait);
@@ -51,7 +76,7 @@ test("a later pass ends it, and answers that contradict each other blame nobody"
 test("a history that can't be read takes nothing back", () => { assert.match(next(null, [fail("b")]).unclear, /history/); });
 
 const now = Date.parse("2026-12-28T12:00:00Z"), hours = (n) => now - n * 3_600_000;
-const why = (more = {}) => refuse({ parents: ["p", "h"], before: "p", number: 7, pull: { title: "Add a tower", merged_at: "2026-12-28", head: { sha: "h" } }, words: "A tower", files: ["places/us/boston/buildings/w1.json"], later: ["site/a.ts"], mine: [], ...more }, now);
+const why = (more = {}) => refuse({ parents: ["p", "h"], before: "p", number: 7, pull: { title: "Add a tower", merged_at: "2026-12-28", head: { sha: "h" } }, words: "A tower", files: ["places/us/boston/buildings/w1.json"], later: [], mine: [], ...more }, now);
 test("an ordinary merge can be taken back, and anything else waits for a person", () => {
   assert.equal(why(), null);
   for (const more of [{ parents: ["h", "p"] }, { parents: ["p"] }, { number: null, pull: null }, { before: "x" }, { pull: { title: "x", merged_at: null, head: { sha: "h" } } }, { pull: { title: "x", merged_at: "2026", head: { sha: "other" } } }]) assert.match(why(more), /plain merge/);
@@ -62,7 +87,14 @@ test("something that takes a change back is never taken back", () => {
   for (const title of ["Take back #5", 'Revert "Add a tower"']) assert.match(why({ pull: { title, merged_at: "2026", head: { sha: "h" } } }), /itself/);
   assert.match(why({ words: "Fix\n\nThis reverts commit abc." }), /itself/);
 });
-test("a later change of the same file stops it", () => { assert.match(why({ later: ["places/us/boston/buildings/w1.json"] }), /later version/); });
+test("only later work in other places' own folders lets it go back by itself", () => {
+  assert.equal(why({ later: [["places/fr/paris/scene.json"], []] }), null);
+  for (const f of ["places/us/boston/buildings/w2.json", "site/a.ts", "places/index.json"]) assert.match(why({ later: [["places/fr/paris/scene.json"], [f]] }), /later version/);
+  for (const files of [["places/us/boston/a.json", "site/b.ts"], ["places/us/boston/a.json", "places/fr/paris/b.json"]]) {
+    assert.equal(why({ files }), null);
+    assert.match(why({ files, later: [["places/gb/london/a.json"]] }), /may build on it/);
+  }
+});
 test("one at a time, two within a day, and never the same one twice", () => {
   assert.match(why({ mine: [{ of: 5, open: true, at: hours(30) }] }), /another/);
   assert.match(why({ mine: [{ of: 5, at: hours(2) }, { of: 6, at: hours(23) }] }), /within a day/);
@@ -73,6 +105,7 @@ test("its own pull requests are known by their first line, and the comment is ki
   const [t, ...rest] = read([{ number: 9, state: "closed", created_at: "2026-12-28T10:00:00Z", pull_request: { merged_at: "2026-12-28T11:00:00Z" }, body: '<!-- take-back {"of":7,"sha":"s","why":"tests: npm test","url":"https://x"} -->\nText' }, { number: 10, state: "open", created_at: "2026-12-28T10:00:00Z", pull_request: {}, body: "Other" }]);
   assert.deepEqual([t.of, t.number, t.open, t.merged, rest.length], [7, 9, false, hours(1), 0]);
   const said = kind(t, "ann", "abc");
+  assert.equal(read([{ number: 9, state: "closed", created_at: "2026-12-28T10:00:00Z", pull_request: {}, body: '<!-- take-back {"of":7,"head":"h"} -->' }])[0].head, "h");
   for (const part of [/^<!-- take-back #9 -->/, /@ann, thank you/, /\[tests: npm test\]\(https:\/\/x\)/, /git revert abc/]) assert.match(said, part);
 });
 
@@ -97,5 +130,17 @@ test("git finds the way between two versions, and undoes a whole merge without t
     git("checkout", "-q", "-b", "theirs", c); save("f", "1\n"); const e = join2("main"); git("branch", "-f", "main", e); git("checkout", "-q", "main"); const f = save("g", "1\n");
     assert.deepEqual(await pathOf(dir, [d, e, f]), [d, e, f]);
     assert.equal(await pathOf(dir, [d, f]), null);
+    assert.deepEqual(await after(dir, d, f), [["g"], ["e"], ["f"]]);
+    // The pull request that took it back counts only while it is the one commit that was made.
+    const t = { head: back }, pull = (more) => ({ head: { sha: back }, commits: 1, merge_commit_sha: null, ...more });
+    git("branch", "-f", "landed", back); git("checkout", "-q", "-b", "with", f); join2("landed");
+    assert.equal(await landed(dir, t, pull(), "with"), back);
+    assert.equal(await landed(dir, t, pull({ head: { sha: f } }), "with"), null);
+    assert.equal(await landed(dir, t, pull({ commits: 2 }), "with"), null);
+    assert.equal(await landed(dir, {}, pull(), "with"), null);
+    // Squashed, its commit on main is another one, with the same change.
+    git("checkout", "-q", "-b", "squashed", d); git("cherry-pick", "--allow-empty", back); const s = git("rev-parse", "HEAD");
+    assert.equal(await landed(dir, t, pull({ merge_commit_sha: s }), "squashed"), s);
+    assert.equal(await landed(dir, t, pull({ merge_commit_sha: e }), "squashed"), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

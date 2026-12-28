@@ -255,18 +255,20 @@ When the checks of `main` fail, a job looks for the merge that broke it and take
 
 **How it finds the merge:**
 
-1. **It starts the failed checks once more.** Only the same check failing twice on the same version counts. A check that was stopped, or a download that broke, blames nobody
-2. **If several merges landed between two checks,** it asks for the checks of the one in the middle, until one is left
-3. **It asks for the checks of the version before once more.** If that fails now too, something outside the change broke
+1. **It starts the failed checks once more.** Only the same tests or the same errors of `npm run check` failing twice on the same version count. It reads them in the logs. A check that was stopped, a download that broke, or a failure without a clear error blames nobody, and a person looks
+2. **If several merges landed between two checks,** it tests the one in the middle with the workflow "Check one version", until one is left. That workflow has other check names, no keys and no cache, so it can't let a pull request in or change what `main` uses. Only the runs that this job asked for, for this search, count
+3. **It tests the version before once more.** If that fails now too, something outside the change broke
 4. **If a newer version passes in the meantime,** nothing is taken back
 
-**Then it opens a pull request that undoes the whole merge.** That gets the same checks as any other and lands like any other: by itself if it is a small change to one place, and otherwise when a person merges it. The job never pushes to `main`. Once it has landed, the job adds the label `taken-back` to the original and tells the contributor kindly what failed and how to bring it back.
+**Then it opens a pull request that undoes the whole merge.** That gets the same checks as any other and lands like any other: by itself if it is a small change to one place, and otherwise when a person merges it. The job never pushes to `main`, and it looks at `main` once more just before it opens the pull request. Once it has landed, the job adds the label `taken-back` to the original and tells the contributor kindly what failed and how to bring it back, naming the commit that took it back. If someone changed the pull request, it does neither and asks a person.
 
 **It leaves these to a person,** and says why in the issue "The release branch is stuck":
 
 - A push that isn't a plain merge of one pull request, such as a direct commit or a branch that was brought up to date and pushed as `main`
 - A change to `.github`, and anything that takes something back itself
-- A merge whose files a later version changed too, or one that git can't undo cleanly
+- Any later version of `main`, unless the merge changed only one place's own folder and the later ones only other places' folders. Later work may build on it
+- A merge that git can't undo cleanly
+- A list of runs that it couldn't read in full
 - A third one within a day, or a second one while the first is still open
 - A confirmed slowdown, once the timing can show one: it will be reported, and a person decides
 
