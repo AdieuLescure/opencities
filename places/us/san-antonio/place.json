@@ -172,16 +172,6 @@
       }
     },
     {
-      "id": "w1330456593",
-      "name": "San Antonio Texas Temple",
-      "names": {
-        "zh": "德克薩斯聖安東尼奧聖殿",
-        "es": "Templo de San Antonio",
-        "fr": "Temple mormon de San Antonio",
-        "pt": "Templo de San Antonio"
-      }
-    },
-    {
       "id": "w78485919",
       "name": "Tower of the Americas",
       "names": {
@@ -231,6 +221,16 @@
         "he": "Frost Bank Center",
         "ar": "فروست بنك سنتر",
         "tr": "AT&T Center"
+      }
+    },
+    {
+      "id": "w1330456593",
+      "name": "San Antonio Texas Temple",
+      "names": {
+        "zh": "德克薩斯聖安東尼奧聖殿",
+        "es": "Templo de San Antonio",
+        "fr": "Temple mormon de San Antonio",
+        "pt": "Templo de San Antonio"
       }
     }
   ],
