@@ -11,7 +11,7 @@ const [out] = process.argv.slice(2), { PI, abs, cos, max, min, round, sin } = Ma
 if (!out) throw new Error("Say where to save it: node site/scripts/art/mesa-temple.mjs OUT.glb");
 const k = kit(), bar = k.bar, UP = lift(), Z = (v) => v + UP, LOW = Z(-3), [CX, CY] = MID;
 k.bar = (m, a, b, w, h = w) => bar(m, a, b, -w, h);
-const TILE = "ashlar #eadfcd", TRIM = "paint #efe6d6", CARVED = "paint #eadfcc", SHADE = "paint #d9ccb7", FIELD = "paint #dccfba", ROOF = "concrete #ded8cb", GLASS = "glass #3b4a57", LIT = "lamp #3b4a57", IRON = "metal #26292c", DOOR = "metal #8a5a34", GLOW = "lamp #ffdca6", INK = "paint #7c6a52";
+const TILE = "flood #eadfcd", TRIM = "flood #efe6d6", CARVED = "paint #eadfcc", SHADE = "paint #d9ccb7", FIELD = "flood #dccfba", ROOF = "concrete #ded8cb", GLASS = "glass #3b4a57", LIT = "lamp #3b4a57", IRON = "metal #26292c", DOOR = "metal #8a5a34", GLOW = "lamp #ffdca6", INK = "paint #7c6a52";
 const box = (m, x0, x1, y0, y1, z0, z1) => k.box(m, (x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0, z0, z1);
 const ring = (x0, x1, y0, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 /** The top of a hall: an inner face, a coping and a roof that lies lower. */
