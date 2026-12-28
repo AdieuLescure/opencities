@@ -201,7 +201,7 @@ The report starts with what needs a person:
 
 **Tell your agent `/land 31`.** It checks that you may merge this one and that everything on this page passed for its newest commit. Then it clears it for the next [merge train](#clear-one-for-a-train) with `npm run finish -- 31 --train --at COMMIT`, or merges it with the command below while trains don't land yet, and does the steps after the merge.
 
-**Code that an agent wrote needs a critical review by a model from another family first,** such as GPT for code that Claude wrote. An agent never clears or merges it without one.
+**A second review by a model from another family is optional** (William, December 28, 2026), such as GPT for code that Claude wrote. It can help with a large or risky change, but nobody needs one to clear or merge. If there is one, read it and answer what it found.
 
 When it is good, `npm run finish -- 31` does the rest. It merges the newest `main` in, checks again if anything changed since the review, merges with `--no-ff` and pushes. Then it waits until the live site has the merge, which the site says at `/api/version`, checks the live page and the certificate, waits for the checks on `main`, and removes the worktree, the branch and the report. If the site names a commit without the merge for 8 minutes, it stops, and you run it again later. If the site names no commit at all, it goes by the deploy and the live pages instead.
 
