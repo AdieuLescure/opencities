@@ -27,12 +27,14 @@ import { postsOf } from "./posts.ts";
 import { FLYING, heldFor, ON_FOOT, rushOf, gearOf } from "./rush.ts";
 import { roadsOf } from "./roads.ts";
 import { type ShopFile, shopsOf } from "./shops.ts";
+import type { Look } from "../shaders.ts";
 import { thingsOf } from "./things.ts";
 import { streetNear } from "./street-near.ts";
 import type { Furniture, streetFurniture } from "./street-furniture.ts";
 import type { SignFile, streetSigns } from "./street-signs.ts";
 import { leavesOf } from "./leaves.ts";
 import { streetsOf } from "./streets.ts";
+import { takesTrim, trimOf } from "./trim.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
 import { backOf, EYES, pulled, type Spin, spinFrom, tilted, turned, type View } from "./views.ts";
 
@@ -272,12 +274,13 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
   const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
-  const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets);
+  const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets, city.look);
   paving = streets;
   const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
   city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
+  const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
   const plated = PLATED[id];
@@ -770,6 +773,7 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
       const coupe = driving && !car!.seat;
       lamp.step(coupe);
       if (roam) {
+        trim.follow(at, contact);
         avatar.group.visible = false;
         others?.step(dt, at, camera, 1);
         bubble.sprite.visible = label.sprite.visible = false;
@@ -788,6 +792,7 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
         camera.updateProjectionMatrix();
         camera.lookAt(eye.x - bx, eye.y - by, eye.z - bz);
         camera.updateMatrixWorld();
+        trim.follow(camera, contact);
         others?.step(dt, at, camera, driving && !car!.seat ? 1.7 : 1, { x: at.x, y: at.y, z: at.z, turn, air, speed: swift, seats: driving ? car!.seats : undefined, sit: driving ? car!.along ?? car!.sit : undefined }, aboard && { body: avatar, on: aboard.id, seat: aboard.seat });
         // After the others, which place this body on another's ride. Nobody sees themselves.
         avatar.group.visible = false;
@@ -842,13 +847,14 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
       camera.updateProjectionMatrix();
       camera.lookAt(hit.copy(aim));
       camera.updateMatrixWorld();
+      trim.follow(camera, contact);
       others?.step(dt, at, camera, coupe ? 1.7 : 1, mine, guest);
       head.set(at.x, at.y + Math.max(aboveHead(now), skis?.ball ? skis.ball.radius * 2 + 0.4 : 0), at.z);
       head.y += label.step(head, eye, away > 1.5, fits(camera));
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
   };
 }
 
@@ -866,7 +872,7 @@ function distanceTo(ray: THREE.Ray, s: Solid) {
 }
 
 // Local study. One batch of street details, created only by the walking viewer.
-function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district:number, night:{value:number},things:ReturnType<typeof thingsOf>,net:ReturnType<typeof roadsOf>, streets:ReturnType<typeof streetsOf>){
+function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district:number, night:{value:number},things:ReturnType<typeof thingsOf>,net:ReturnType<typeof roadsOf>, streets:ReturnType<typeof streetsOf>, style:Look){
  if(district<0)return {follow(..._args:unknown[]){},dispose(){}}
  const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})
  // Keep the brightest trim above 1.0 when storing normalized colors.
@@ -1186,6 +1192,8 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
   for(const s of nearby){
    const ring=s.ring
    if(s.site||s.contributed||s.rough||s.open||s.gates||ring.length<3)continue
+   // trim.ts already draws the cornice, door and balcony of these.
+   if(takesTrim(s,style))continue
    const turn=Math.sign(ring.reduce((sum,a,i)=>{const b=ring[(i+1)%ring.length];return sum+a.x*b.y-b.x*a.y},0))
    for(let i=0;i<ring.length;i++){
     const a=ring[i],b=ring[(i+1)%ring.length],len=a.distanceTo(b)

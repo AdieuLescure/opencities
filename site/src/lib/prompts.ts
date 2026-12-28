@@ -1,5 +1,5 @@
-import { REPO } from "./brand";
-import type { Text } from "./language";
+import { REPO } from "./brand.ts";
+import type { Text } from "./language.ts";
 
 type About = { /** A missing place someone searched for, such as "Boston". */ missing?: string; /** What an agent says its person wants to do, in English, such as "add Boston". */ subject?: string; place?: { name: string; english?: string }; building?: { id: string; name?: string; at: [number, number] }; /** It is public and has no inside yet, so they may build one. */ inside?: boolean };
 /** Asks the agent to talk in the visitor's language. In English it goes without saying. */
