@@ -26,3 +26,26 @@ The map's own sources are listed in `place.json`. These are for the landmark dra
 - **Simplified or left out:** the statue and the angels are rough shapes. The stair turret behind the tower, the fort's large doors and the stairs up to the porch are not drawn.
 - **Left plain, because we found no photo:** the north and east sides of the low choir, the side of the corner building that faces the church, and the second low building behind the apse.
 - **Not certain:** a web image search for the first version returned three pictures, and we can't tell where they came from or whether they were looked at. Their titles were "'Notre-Dame de la Garde' basilica | Marseille Tourism", "Basilique Notre-Dame de la Garde - GuideVoyageur.fr" and "Basilica Notre-Dame de la Garde of Marseille - Architecture and Urban ...". Details drawn from memory in that version were checked against the photos above on 2026-12-28, and corrected or removed.
+
+## Palais Longchamp
+
+- **Measured:** the gallery's curve, width and roof, the arch's place and heights, and the terraces. IGN, LiDAR HD surface model, Licence Ouverte 2.0, <https://www.data.gouv.fr/datasets/mns-lidar-hd>. Checked 2026-12-28.
+- **Estimated by eye:** the number and size of the columns, openings, ledges, sculptures and colors, from these photos on Wikimedia Commons. No photo is part of the model:
+  - [Marseille - Palais Longchamp (15825582603)](https://commons.wikimedia.org/wiki/File:Marseille_-_Palais_Longchamp_(15825582603).jpg), Fred Romero, CC BY 2.0: arch, fountain, balconies
+  - [Marseille - Palais Longchamp (16258099360)](https://commons.wikimedia.org/wiki/File:Marseille_-_Palais_Longchamp_(16258099360).jpg), Fred Romero, CC BY 2.0: the whole front
+  - [Marseille Palais Longchamp 08 20061231](https://commons.wikimedia.org/wiki/File:Marseille_Palais_Longchamp_08_20061231.jpg), Georges Seguin (Okki), CC BY-SA 3.0: gallery and the wall under it
+  - [Marseille Palais Longchamp 12 20061231](https://commons.wikimedia.org/wiki/File:Marseille_Palais_Longchamp_12_20061231.jpg), Georges Seguin (Okki), CC BY-SA 3.0: columns and rails
+  - [Marseille Palais Longchamp Colonnades](https://commons.wikimedia.org/wiki/File:Marseille_Palais_Longchamp_Colonnades.jpg), Zairon, CC BY-SA 4.0: the two rows of columns
+  - [Palais Longshamp](https://commons.wikimedia.org/wiki/File:Palais_Longshamp.jpg), Vlad Mandyev, CC BY-SA 4.0: gallery, side bay
+- **Simplified:** all sculptures and the fountain are rough shapes.
+- **Not drawn:** the two museums, which stay the map's own blocks, the curved stairs, the pool and the water steps.
+- **Less certain:** the back of the arch and the wall behind it, because we found no photo of them to compare with.
+
+## Château d'If
+
+- **Measured:** the plan and the heights of the walls, the three towers, the yard and the two small stair heads. IGN, LiDAR HD surface model, Licence Ouverte 2.0, <https://www.data.gouv.fr/datasets/mns-lidar-hd>. Checked 2026-12-28.
+- **Estimated by eye:** openings, gaps in the parapets, the door and colors, from these photos on Wikimedia Commons. No photo is part of the model:
+  - [Château d'If (Marseille)](https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_d%27If_(Marseille).JPG), Philippe Alès, CC BY-SA 3.0: east side with the door
+  - [Marseille.Château d'If (3)](https://commons.wikimedia.org/wiki/File:Marseille.Ch%C3%A2teau_d%27If_(3).jpg), Charliemoon, CC BY-SA 3.0: north-west side, parapets
+  - [Château d'If @ Baie de Marseille 01](https://commons.wikimedia.org/wiki/File:Ch%C3%A2teau_d%27If_%40_Baie_de_Marseille_01.jpg), Rémih, CC BY-SA 4.0: south-west side, openings
+- **Left plain:** the north and south walls of the keep, and the inside of the yard. The outer walls of the island, the lighthouse and the stairs to the door are not drawn.
