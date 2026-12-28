@@ -13,6 +13,7 @@ import { changesOf } from "./findings.mjs";
 import { askGitHub, checks, mergeOf, must, REPO, run, watch } from "./pull-request.mjs";
 import { cleanUp, mainRemote, onlyHere } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
+import { changes } from "./train.mjs";
 
 const SITE = "https://opencities.dev", HOUR = 3600_000, stop = (m) => { console.error(m); process.exit(1); }, wait = (s) => new Promise((r) => setTimeout(r, s * 1000));
 const { values, positionals: [number, ...more] } = parseArgs({ allowPositionals: true, options: { thanks: { type: "string" }, trailer: { type: "string", multiple: true }, train: { type: "boolean" }, not: { type: "boolean" } } });
@@ -68,13 +69,14 @@ if (pr.state === "OPEN") {
     pr = await read();
     if (pr.state !== "OPEN" || pr.headRefOid !== passed.sha) stop(`#${number} changed meanwhile, so nothing was cleared. Look at it, then review it again: npm run review -- ${number}`);
     const me = await must("gh", ["api", "user", "-q", ".login"], top), people = await mergers(base, root);
-    const changed = (await must("git", ["diff", "--no-renames", "--name-only", "-z", `${base}...${passed.sha}`], at)).split("\0").filter(Boolean);
-    if (!mayClear(people, me, user, changed)) stop(`${me} can't clear #${number}, so trains wouldn't count it. "Who can merge" in docs/reviewing.md says who can: only those who merge everything clear their own, or anything outside places/.`);
+    // What joining it changes on main, from git, so that a renamed file counts where it came from as well as where it goes. Trains ask the same.
+    const joined = await changes(tree, main, head);
+    if (!mayClear(people, me, user, joined.map((c) => c.path))) stop(`${me} can't clear #${number}, so trains wouldn't count it. "Who can merge" in docs/reviewing.md says who can: only those who merge everything clear their own, or anything outside places/.`);
     const twins = await twinsNow(number, passed.sha);
     if (twins) stop(`Nothing was cleared: ${twins}. A mark is on a commit, so trains take only a pull request whose newest commit is its own.`);
     await mark("success", clearWords(number, me));
     console.log(`✓ #${number} is cleared at ${passed.sha.slice(0, 12)}. It isn't merged yet. A new commit, or a comment from a maintainer, means that it has to be cleared again.`);
-    const why = await still({ number, sha: passed.sha }, (n) => forTrain(n, async () => people)), { ok, said } = await run("gh", ["api", `repos/${REPO}/actions/variables/TRAINS`, "-q", ".value"], top);
+    const why = await still({ number, sha: passed.sha }, joined, (n, files) => forTrain(n, async () => people, files)), { ok, said } = await run("gh", ["api", `repos/${REPO}/actions/variables/TRAINS`, "-q", ".value"], top);
     if (why) console.log(`! It still waits: ${why}.`);
     if (!ok || said.toLowerCase() !== "land") console.log(`! ${ok ? "Trains only report for now" : "GitHub didn't say whether trains land"}. Until TRAINS is "land", merge it yourself with: npm run finish -- ${number}`);
     console.log(`Once it is merged, run: npm run finish -- ${number}`);
