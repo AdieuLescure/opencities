@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { groundsOf, withGrounds } from "../../../site/scripts/art/football-grounds.mjs";
-import { plotsFrom } from "../src/builder/greenery.mjs";
+import { fieldsFrom, plotsFrom } from "../src/builder/greenery.mjs";
 import { lighter } from "../src/builder/blocks.mjs";
 import cordoba from "../src/builder/cities/ar-cordoba.mjs";
 import { area } from "../src/builder/geo.mjs";
@@ -42,4 +42,10 @@ test("no stadium of the map's own stands inside a ground, also where its stands 
   const left = scene.stadiums.filter(([, ...flat]) => grounds.some((g) => g.under(flat)));
   assert.equal(left.length, 0);
   assert.deepEqual(withGrounds(scene, place("facts.json"), center, grounds).scene.stadiums, scene.stadiums);
+});
+
+test("larger squares of green ground cover the same land with far fewer outlines", () => {
+  const green = (x, y) => (Math.hypot(x, y) < 1500 ? 0.8 : 0.1), total = (rings) => rings.reduce((s, r) => s + area(r), 0), usual = fieldsFrom(green, 1200), large = fieldsFrom(green, 1200, cordoba.greenery.tile);
+  assert.ok(large.length * 3 < usual.length);
+  assert.ok(Math.abs(total(large) / total(usual) - 1) < 0.02);
 });
