@@ -99,7 +99,7 @@ async function add(file, s, o, plain) {
 
 // Hotel Dreams: a slab whose river side leans back like two sails. White ribs run up it and stand free above the roof.
 {
-  const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", dark = "glass #3a4a4c", roof = 57, tip = 75.5, ribs = 5;
+  const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", roof = 57, tip = 75.5, ribs = 5;
   // How far a rib has moved in and back at a height, from its foot to its tip.
   const lean = (u) => (u / tip) ** 2, front = (u) => 13 - 7 * lean(u), side = (k, f, u) => k * (1.7 + (f - 1.7) * (1 - 0.26 * lean(u)));
   const levels = [0, 7, 13, 16.6, 20.2, 23.8, 27.4, 31, 34.6, 38.2, 41.8, 45.4, 49, roof];
@@ -112,9 +112,6 @@ async function add(file, s, o, plain) {
       s.quad(white, p(L(a), back, a), p(L(a), f(a), a), p(L(b), f(b), b), p(L(b), back, b));
       s.quad(white, p(R(a), f(a), a), p(R(a), back, a), p(R(b), back, b), p(R(b), f(b), b));
       s.quad(white, p(R(a), back, a), p(L(a), back, a), p(L(b), back, b), p(R(b), back, b));
-      if (!near) continue;
-      // Windows on the side toward the city, in strips.
-      s.quad(dark, p(R(b) - 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, b - 0.5), p(R(b) - 1.5, back - 0.08, b - 0.5));
     }
     // Plain bands stand for the floors.
     for (const u of [13, 20.2, 27.4, 34.6, 41.8, 49]) s.bar(white, p(L(u), front(u) - 0.9, u), p(R(u), front(u) - 0.9, u), 1.4, 0.6);
@@ -128,7 +125,7 @@ async function add(file, s, o, plain) {
     }
     return s;
   };
-  await add("dreams", draw(true), { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A plain massing with its ribs and no sign, because the building is recent. Estimated from openly licensed photos. Its 75.5 m to the tips of the ribs is OpenStreetMap's height, and the roof at 57 m is their share in the photos. Google's Open Buildings 2.5D Temporal reads a roof of 48 m, so the real tips may be lower. The side toward the city isn't in the photos and is made up." }, draw(false));
+  await add("dreams", draw(true), { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A plain massing with its ribs and no sign, because the building is recent. Estimated from openly licensed photos. Its 75.5 m to the tips of the ribs is OpenStreetMap's height, and the roof at 57 m is their share in the photos. Google's Open Buildings 2.5D Temporal reads a roof of 48 m, so the real tips may be lower. The side toward the city isn't in the photos, so it is left plain." }, draw(false));
 }
 
 // The bridges. Each is a girder that is deep over its two river piers and thin in the middle of its spans, between two thick piers near the banks.
