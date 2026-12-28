@@ -45,6 +45,8 @@ test("only towns come into the list: no camps, ruins, ghost towns or whole regio
 });
 test("names have no broken letters and no crude words", () => {
   for (const f of readdirSync(new URL("../assets/cities/", import.meta.url))) for (const [id, ...names] of JSON.parse(readFileSync(new URL(`../assets/cities/${f}`, import.meta.url)))) for (const n of names) if (typeof n === "string") assert.ok(!/[?\uFFFD<>]|putetes/.test(n), `${f} ${id} ${n}`);
+  // An ending like that is often a country. Only English names have some that belong to them, such as Halle (Saale).
+  for (const f of readdirSync(new URL("../assets/cities/", import.meta.url))) if (f !== "en.json") for (const [id, ...names] of JSON.parse(readFileSync(new URL(`../assets/cities/${f}`, import.meta.url)))) for (const n of names) assert.ok(!/[,،、，(（]/.test(n), `${f} ${id} ${n}`);
 });
 test("a city is on the map by its number, or by its name when it is close", () => {
   const here = hereOf(world, [{ id: "pt/lisbon", name: "Lisbon", center: [38.7, -9.1], wikidata: "Q2", walk: { at: [1, 2] } }, { id: "us/springfield", name: "Springfield", center: [39.8, -89.65] }]);

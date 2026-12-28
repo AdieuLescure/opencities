@@ -49,7 +49,7 @@ for (const id of NEW) {
   const e = added[id], at = value(e, "P625"), name = english(e)?.replace(/ Municipality$/, ""), town = !MORE.includes(id);
   if (!name || !at) throw new Error(`Wikidata has no name or no place for ${id}`);
   const region = around[value(e, "P131")?.id], land = around[value(e, "P17")?.id];
-  cities.push({ id, name, region: (region && english(region)) ?? "", country: (land && value(land, "P297")) ?? (/^(Q55|Q29999)$/.test(value(e, "P17")?.id) ? "NL" : ""), at: [at.latitude, at.longitude], people: Number(value(e, "P1082")?.amount ?? 0), large: !town, town, names: {}, also: [] });
+  cities.push({ id, name, region: (region !== land && region && english(region)) || "", country: (land && value(land, "P297")) ?? (/^(Q55|Q29999)$/.test(value(e, "P17")?.id) ? "NL" : ""), at: [at.latitude, at.longitude], people: Number(value(e, "P1082")?.amount ?? 0), large: !town, town, names: {}, also: [] });
 }
 cities.sort((a, b) => b.people - a.people);
 
@@ -64,6 +64,8 @@ for (const c of large) {
 }
 
 mkdirSync(to, { recursive: true });
+// Names in other languages often end with a country or a province, such as "Nokia, Phần Lan". We never show a country, so only the town stays.
+for (const c of cities) for (const l of LANGUAGES) if (c.names[l] && c.names[l] !== c.name) c.names[l] = c.names[l].replace(/\s*[,،、，(（].*$|(?<=\S)- .*$|-भूटान$/u, "").trim() || undefined;
 // Somebody added a crude word to this name at Wikidata.
 const rude = cities.find((c) => c.id === "Q2584195"); if (rude) rude.names.es = "Villa Constitución";
 // One city on each line: its number at Wikidata, name, region, country and where it is. The largest come first.
