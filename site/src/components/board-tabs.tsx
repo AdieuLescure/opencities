@@ -1,31 +1,34 @@
 "use client";
-import { useState } from "react";
-import { type Listed, REPO } from "@/lib/brand";
-import type { Part } from "@/lib/cities";
+import { useMemo, useState } from "react";
+import { type Listed, plain, REPO } from "@/lib/brand";
+import { builderOf, type Part } from "@/lib/cities";
 import type { Open } from "@/lib/columns";
 import { localeOf } from "@/lib/language";
 import { contributePrompt, ideaPrompt } from "@/lib/prompts";
+import { useClaims } from "./claims";
 import { Copy } from "./copy";
 import { useText } from "./text";
 
 const BUTTON = "flex min-h-11 items-center justify-center rounded-lg border border-line px-4 text-base font-semibold hover:bg-surface";
 const FIELD = "h-12 w-full min-w-0 rounded-lg border border-line bg-page px-3 text-base placeholder:text-muted";
-const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 /** How many cities show at first. */
 const SOME = 12;
 
-type StillOpenProps = { open: (Open & { part: number })[]; parts: Part[]; /** The part of the world shown, if not all of them. */ part: number | null; onPart: (k: number | null) => void; chosen: number | null; onChoose: (i: number | null) => void };
+type StillOpenProps = { places: Listed[]; open: (Open & { part: number })[]; parts: Part[]; /** The part of the world shown, if not all of them. */ part: number | null; onPart: (k: number | null) => void; chosen: number | null; onChoose: (i: number | null) => void };
 /** The large cities that nobody has built yet, each with a way to claim it and a prompt to build it. */
-export function StillOpen({ open, parts, part, onPart, chosen, onChoose }: StillOpenProps) {
+export function StillOpen({ places, open, parts, part, onPart, chosen, onChoose }: StillOpenProps) {
   const text = useText(), { t, language } = text, locale = localeOf(language), [asked, setAsked] = useState(""), [all, setAll] = useState(false), q = plain(asked.trim());
   const found = open.map((c, i) => ({ ...c, i })).filter((c) => (q ? plain(`${c.name} ${c.region}`).includes(q) : part === null || c.part === part)), few = found.slice(0, all ? undefined : SOME);
   const shown = chosen !== null && !few.some((c) => c.i === chosen) ? [{ ...open[chosen], i: chosen }, ...few] : few;
+  const claims = useClaims(places), builders = useMemo(() => open.map((c) => builderOf(c, claims)), [open, claims]);
+  /** One of the cities that nobody is building. */
+  const pick = () => { const nobody = open.flatMap((_, i) => (builders[i] ? [] : [i])); setAsked(""); onChoose(nobody[Math.floor(Math.random() * nobody.length)] ?? null); };
   const people = new Intl.NumberFormat(locale, { notation: "compact", maximumFractionDigits: 1 });
   return (
     <div className="grid gap-4 pt-5">
       <div className="flex flex-wrap gap-2">
         <input type="search" value={asked} onChange={(e) => { setAsked(e.target.value); onChoose(null); }} placeholder={t("open.find")} aria-label={t("open.find")} autoComplete="off" className={`${FIELD} ph-no-capture flex-1 basis-52`} />
-        <button onClick={() => { setAsked(""); onChoose(Math.floor(Math.random() * open.length)); }} className="flex min-h-12 items-center rounded-lg bg-[#f3c56b] px-4 text-base font-semibold text-black hover:brightness-105 max-sm:flex-1 max-sm:justify-center">{t("open.pick")}</button>
+        <button onClick={pick} className="flex min-h-12 items-center rounded-lg bg-[#f3c56b] px-4 text-base font-semibold text-black hover:brightness-105 max-sm:flex-1 max-sm:justify-center">{t("open.pick")}</button>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {parts.map((p, k) => (
@@ -38,21 +41,20 @@ export function StillOpen({ open, parts, part, onPart, chosen, onChoose }: Still
       </div>
       <ol className="grid gap-1">
         {shown.map((c) => {
-          const on = c.i === chosen, full = [c.name, c.region].filter(Boolean).join(", "), size = Math.round(12 + 6 * Math.sqrt(c.people));
+          const on = c.i === chosen, by = builders[c.i], full = [c.name, c.region].filter(Boolean).join(", "), size = Math.round(12 + 6 * Math.sqrt(c.people));
           return (
             <li key={c.i} className={`scroll-mt-[46svh] rounded-lg min-[900px]:scroll-mt-20 ${on ? "bg-surface outline-2 outline-[#f3c56b]" : "hover:bg-surface"}`}>
               <button aria-expanded={on} onClick={() => onChoose(on ? null : c.i)} className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-start">
-                <span aria-hidden className="grid w-12 shrink-0 place-items-center"><span className="rounded-full border-2 border-[#4c8fd6] bg-[#4c8fd6]/15" style={{ width: size, height: size }} /></span>
-                <span className="min-w-0 flex-1"><span className="block font-semibold break-words">{c.name}</span>{c.region && <span className="block text-base text-muted">{c.region}</span>}</span>
+                <span aria-hidden className="grid w-12 shrink-0 place-items-center"><span className={`rounded-full border-2 ${by ? "border-[#e0a93b] bg-[#f3c56b]/60" : "border-[#4c8fd6] bg-[#4c8fd6]/15"}`} style={{ width: size, height: size }} /></span>
+                <span className="min-w-0 flex-1"><span className="block font-semibold break-words">{c.name}</span>{(by || c.region) && <span className="block text-base break-words text-muted">{by ? t("claims.by", { user: by.user }) : c.region}</span>}</span>
                 <span className="font-semibold tabular-nums">{people.format(c.people * 1e6)}</span>
               </button>
               {on && <div className="grid gap-3 px-3 pb-4 text-base">
-                <p>{t("open.free", { name: c.name })}</p>
-                <div className="flex flex-wrap gap-2">
-                  <a href={`${REPO}/issues/new?template=place.yml&title=${encodeURIComponent(full)}&name=${encodeURIComponent(full)}`} target="_blank" rel="noopener noreferrer" className={`${BUTTON} bg-page`}>{t("open.claim", { name: c.name })}</a>
-                  <a href={`${REPO}/issues?q=${encodeURIComponent(`is:open ${c.name}`)}`} target="_blank" rel="noopener noreferrer" className={`${BUTTON} bg-page`}>{t("open.check")}</a>
-                </div>
-                <p className="text-muted">{t("open.claims")}</p>
+                {by ? <a href={by.url} target="_blank" rel="noopener noreferrer" className={`${BUTTON} justify-self-start bg-page`}>{by.name} · {t("claims.by", { user: by.user })}</a> : <>
+                  <p>{t("open.free", { name: c.name })}</p>
+                  <a href={`${REPO}/issues/new?template=place.yml&title=${encodeURIComponent(full)}&name=${encodeURIComponent(full)}`} target="_blank" rel="noopener noreferrer" className={`${BUTTON} justify-self-start bg-page`}>{t("open.claim", { name: c.name })}</a>
+                  <p className="text-muted">{t("open.claims")}</p>
+                </>}
                 <h3 className="pt-1 text-lg font-semibold">{t("with.ai")}</h3>
                 <Copy text={contributePrompt(text, { missing: full })} label={t("copy.prompt")} color="bg-[#0059d1] text-white hover:brightness-110" />
               </div>}

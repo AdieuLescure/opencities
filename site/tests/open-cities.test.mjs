@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PARTS, stillOpen } from "../src/lib/cities.ts";
+import { builderOf, PARTS, stillOpen } from "../src/lib/cities.ts";
 
 const cities = [["Small", "", 10, 10, 1.2, 0], ["Delhi", "", 28.67, 77.23, 15.9, 1], ["Tokyo", "", 35.69, 139.75, 35.7, 1], ["Suva", "", -18, 179.98, 1, 4]];
 
@@ -17,4 +17,10 @@ test("the list has only cities of a million people or more, each in a part of th
   // Roughly where each part of the world lies: south, north, west, east.
   const around = { africa: [-36, 38, -20, 52], asia: [-12, 60, 26, 180], europe: [34, 70, -25, 60], north: [7, 72, -170, -52], oceania: [-50, 0, 110, 180], south: [-56, 13, -82, -34] };
   assert.deepEqual(list.filter(([, , lat, lon, , part]) => { const [s, n, w, e] = around[PARTS[part]]; return lat < s || lat > n || lon < w || lon > e; }), []);
+});
+
+test("a claim belongs to the city with its name, and not to its namesake in another region", () => {
+  const claims = [["Brasilia", "ana"], ["Manchester, New Hampshire", "bo"], ["Columbus", "cy"], ["Kobe, Hyogo", "di"]].map(([name, user]) => ({ name, user, url: "", full: name }));
+  const who = (name, region = "") => builderOf({ name, region }, claims)?.user;
+  assert.deepEqual([who("Brasília"), who("Manchester", "Greater Manchester"), who("Columbus", "Ohio"), who("Kōbe"), who("Delhi")], ["ana", undefined, "cy", "di", undefined]);
 });

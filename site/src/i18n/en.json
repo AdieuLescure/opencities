@@ -506,7 +506,6 @@
   "open.free": "{name} isn’t on the map yet. Build it, and it carries your name.",
   "open.claim": "Claim {name}",
   "open.claims": "Claim opens a form on GitHub, so others know you’re building it. Nothing is sent until you submit it there.",
-  "open.check": "See if someone is building it",
   "open.more": "Show more",
   "part.africa": "Africa",
   "part.asia": "Asia",

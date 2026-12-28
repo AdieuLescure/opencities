@@ -1,3 +1,5 @@
+import { plain } from "./brand.ts";
+import type { Claim } from "./claims.ts";
 import type { Open } from "./columns";
 
 /** Name, region, latitude, longitude, millions of people and part of the world (an index in `PARTS`). */
@@ -20,3 +22,7 @@ export function stillOpen(cities: City[], places: Spot[]): { open: (Open & { par
     parts: PARTS.map((code, k) => { const of = cities.flatMap((c, i) => (c[5] === k ? [lit[i]] : [])), [lat, lon, far] = SEEN[k]; return { code, lit: of.filter(Boolean).length, all: of.length, at: [lat, lon], far }; }),
   };
 }
+
+/** Who is building a city now. A claim says "Manchester, New Hampshire", so when both name a region, it has to be the same one. */
+export const builderOf = ({ name, region }: { name: string; region: string }, claims: Claim[]) =>
+  claims.find((c) => { const [city, ...where] = c.name.split(",").map((s) => plain(s.trim())); return city === plain(name) && (!region || !where.length || where.includes(plain(region))); });

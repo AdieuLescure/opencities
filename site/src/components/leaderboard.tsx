@@ -123,7 +123,7 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
   );
   return (
     <People tab={tab} onTab={turn} stage={stage}>
-      {choosing ? <StillOpen open={free} parts={parts} part={part} onPart={setPart} chosen={dream} onChoose={setDream} /> : !board ? <BuildWith places={byId} onIdea={(id) => { setInside(null); globe.current?.look([id]); }} /> :
+      {choosing ? <StillOpen places={places} open={free} parts={parts} part={part} onPart={setPart} chosen={dream} onChoose={setDream} /> : !board ? <BuildWith places={byId} onIdea={(id) => { setInside(null); globe.current?.look([id]); }} /> :
       <div ref={top} className="grid min-w-0 grid-cols-[minmax(0,1fr)] scroll-mt-[46svh] gap-4 pt-5 min-[900px]:scroll-mt-20">
         <Landed news={news} places={byId} onPlace={(p) => { setTouring(false); setInside(p); }} onNews={(id) => { if (id && !inside && !chosen && !touring && day === null) globe.current?.ping(id); else globe.current?.hint(null); }} />
         <button aria-pressed={touring} onClick={tour} className={`flex min-h-12 items-center justify-center gap-2.5 rounded-lg border px-4 text-base font-semibold ${touring ? "border-[#f3c56b] bg-[#f3c56b] text-black" : "border-line hover:bg-surface"}`}>

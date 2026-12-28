@@ -506,7 +506,6 @@
   "open.free": "{name} n’est pas encore sur la carte. Construisez-la, et elle portera votre nom.",
   "open.claim": "Réserver {name}",
   "open.claims": "Un formulaire s’ouvre sur GitHub, pour que les autres sachent que vous la construisez. Rien n’est envoyé avant votre validation là-bas.",
-  "open.check": "Voir si quelqu’un la construit",
   "open.more": "Afficher plus",
   "part.africa": "Afrique",
   "part.asia": "Asie",
