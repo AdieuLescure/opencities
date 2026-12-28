@@ -234,6 +234,11 @@ test("a merge is live only when the commit the site names contains it", async ()
   assert.equal(await of(site(sha), git(null, null)), "not yet");
   for (const ask of [site(null), site("--all"), site(sha, false), async () => { throw new Error("timed out"); }, async () => ({ ok: true, json: async () => JSON.parse("<html>") })]) { const none = git(); assert.equal(await of(ask, none), "unknown"); assert.deepEqual(none.calls, []); }
 });
+test("a thank-you can still be stopped right before it posts", async () => {
+  const asked = [], gh = async (_, args) => { asked.push(args[1]); return JSON.stringify({ comments: [], labels: [] }); };
+  await assert.rejects(thank({ number: "7", user: "ann", commit: "c", me: "will" }, { gh, live: async () => "live", write: async () => "Thanks", before: async () => { assert.deepEqual(asked, ["view"]); throw new Error("the site went back"); } }), /went back/);
+  assert.deepEqual(asked, ["view"]);
+});
 test("the site names the commit it was built from, or nothing", async () => {
   const { GET } = await import("../src/app/api/version/route.ts"), was = process.env.LIVE_COMMIT;
   try {

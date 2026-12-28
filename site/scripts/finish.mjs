@@ -120,8 +120,10 @@ const files = (await must("git", ["diff", "--name-only", "-z", `${commit}^1`, co
 const until = async (minutes, ask) => { for (const end = Date.now() + minutes * 60_000; ;) { const a = await ask(); if (a || Date.now() > end) return a; await wait(6); } };
 // GitHub repeats the checks on main while the site deploys. The live site can be built from a later commit than the merge, so the site itself says when the merge is there.
 let state, known = false;
+/** Every question about the live site goes through this, so one answer that names a commit is never forgotten. */
+const askLive = async () => { const now = await isLive(commit, root); known ||= now !== "unknown"; return now; };
 const github = watch(async () => { const a = await askGitHub(commit, root); return a && state === "live" ? { ...a, deploy: a.deploy ?? "live" } : a; });
-await until(8, async () => { state = await isLive(commit, root); known ||= state !== "unknown"; return state === "live"; });
+await until(8, async () => { state = await askLive(); return state === "live"; });
 if (known && state !== "live") stop("It is merged, but not live yet, so nothing was posted or cleaned up. The live site only moves on when the checks on main pass. Run this again later.");
 // A site that never said anything, as before its first deploy with this address, is judged by the merge's own deploy and its pages.
 const deploy = state === "live" || (await github.deploy);
@@ -134,12 +136,14 @@ for (const path of live) { const ok = await until(2, async () => { const r = awa
 console.log((await get("contributors")).text.includes(`${user}/${number}`) ? "✓ on the contributors page" : "! Not on the contributors page yet. It updates itself, usually within an hour.");
 if (!good) stop("A live page doesn't work, so nothing was posted or cleaned up. Look at it, then run this again.");
 
-console.log(await thank({ number, user, commit, head: pr.headRefOid, cwd: root, own: thanks }));
+/** Asks the site once more right before something that can't be undone, because it can go back to an older version while this runs. Only a site that never named a commit gets past without one. */
+const stillLive = async (what) => { const now = await askLive(); if (known && now !== "live") stop(`The live site doesn't say anymore that it has this, so nothing was ${what}. Look at it, then run this again.`); };
+console.log(await thank({ number, user, commit, head: pr.headRefOid, cwd: root, own: thanks }, { live: askLive, before: () => stillLive("posted or cleaned up") }));
 
 const main = await github.checks, red = main?.filter((c) => !/^(success|skipped|neutral)$/.test(c.result));
 if (!main || red.length) stop(main ? `✗ A check on main failed: ${red.map((c) => `${c.name} (${c.result || "no result"})`).join(", ")}. Nothing was cleaned up.` : "The checks on main haven't finished. Run this again later to clean up.");
 console.log("✓ checks on main");
-if (state === "live" && (await isLive(commit, root)) !== "live") stop("The live site doesn't say anymore that it has this, so nothing was cleaned up. Look at it, then run this again.");
+await stillLive("cleaned up");
 if (existsSync(tree)) {
   await must("git", fetchMain, top);
   // GitHub keeps the commits of a pull request that it squashed, and what they changed is on main.
