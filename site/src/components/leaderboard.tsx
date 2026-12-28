@@ -43,12 +43,15 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
   // The tabs change in the page, so the globe stays, and the back button works.
   useEffect(() => { const back = () => { const at = TABS.find(([, href]) => location.pathname.endsWith(href))?.[1]; if (at) { setTab(at); setInside(null); } }; addEventListener("popstate", back); return () => removeEventListener("popstate", back); }, []);
   const turn = (to: Tab) => { if (to === tab) return; setTouring(false); setGrowing(false); setDay(null); setInside(null); setOpen(null); setDream(null); setPart(null); setBy(RANKINGS[0]); setPage(0); setTab(to); history.pushState(null, "", to); };
+  const [sought, setSought] = useState<string | null>(null);
   /** Shows somebody in the ranking, or among all contributors when they aren't in it. */
   const visit = (user: string) => {
     const at = ranked(leaders, board ? by : RANKINGS[0]).findIndex((l) => l.user === user);
     if (at < 0) { location.href = `/contributors#${user}`; return; }
-    turn(TABS[0][1]); setInside(null); setPage(Math.floor(at / EACH)); setOpen(user);
+    turn(TABS[0][1]); setInside(null); setPage(Math.floor(at / EACH)); setOpen(user); setSought(user);
   };
+  // Their row can be far below on a phone.
+  useEffect(() => { if (!sought || tab !== TABS[0][1]) return; rows.current?.querySelector(`[data-user="${CSS.escape(sought)}"]`)?.scrollIntoView(); setSought(null); }, [sought, tab]);
   // The list shows first, and the globe follows. Without WebGL 2 there is none, and the list still works.
   useEffect(() => {
     let here = true;
@@ -143,7 +146,7 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
           {list.slice(page * EACH, (page + 1) * EACH).map((l) => {
             const on = l.user === open;
             return (
-              <li key={l.user} data-user={l.user} className={`rounded-lg ${on ? "bg-surface outline-2 outline-[#f3c56b]" : "hover:bg-surface"}`}>
+              <li key={l.user} data-user={l.user} className={`scroll-mt-[46svh] rounded-lg min-[900px]:scroll-mt-20 ${on ? "bg-surface outline-2 outline-[#f3c56b]" : "hover:bg-surface"}`}>
                 <button aria-expanded={on} onClick={() => { setTouring(false); setInside(null); setOpen(on ? null : l.user); }} className="flex w-full items-center gap-3 rounded-lg px-2 py-2.5 text-start sm:px-3">
                   <span className={`grid size-9 shrink-0 place-items-center rounded-full font-semibold tabular-nums ${l.rank === 1 ? "bg-[#f3c56b] text-black" : ""}`}>{number.format(l.rank)}</span>
                   <Image src={`https://github.com/${l.user}.png`} alt="" width={44} height={44} className="size-11 shrink-0 rounded-full bg-surface" />
