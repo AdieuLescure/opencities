@@ -1,6 +1,6 @@
 // The St. George Utah Temple: white plastered walls that step in at every ledge, weathered buttresses, two rows of round and arched windows, battlements all around, and a square tower at the east end with two octagons, a dark dome and a weather vane.
 // Its plan and the height of every ledge come from the public 2017 laser scan. Windows, doors, stairs, the railing and the dome follow openly licensed photos on Wikimedia Commons. SOURCES.md in places/us/st-george names each photo and its author.
-// The annex of 2023 and the new wing at the west end are plain blocks. They follow the public domain aerial photos of 2021 and 2024 (USDA NAIP).
+// The temple was dedicated in 1877, and its tower was rebuilt after a fire in the same century, so the design is from long before December 1990. Only the annex of 2023 and the new wing at the west end are newer, and they are plain blocks. They follow the public domain aerial photos of 2021 and 2024 (USDA NAIP).
 //   node site/scripts/art/st-george-temple.mjs OUT.glb
 import { existsSync } from "node:fs";
 import { text } from "./temple-letters.mjs";
