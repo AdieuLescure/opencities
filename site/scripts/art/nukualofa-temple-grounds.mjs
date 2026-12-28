@@ -75,12 +75,10 @@ iron([[-47, 58], [-55, 30], [-55, -30]]); iron([[45, 58], [55, 30], [55, -10]]);
   for (const [t, h, z] of rows) text(k, LETTER, t, h, (x, q) => [...L(u0 + x, 56.47), ground(...at) + z + q]);
   k.bed(rectUV(u0 - 3.8, u0 + 3.8, 56.8, 57.8), { colors: ["paint #c2414f", "paint #f1ece0"], step: 0.45, high: 0.28, band: 0.4 });
 }
-// The flagpole, with a plain red flag.
+// The flagpole. It carries no flag, because the site shows no flags.
 {
   const p = L(-12, 45);
   k.post(WHITE, ...p, [[0.5, 0], [0.5, 0.35], [0.14, 0.45], [0.09, 6], [0.05, 13.5], [0.12, 13.65], [0.01, 13.8]], 10);
-  const [a, b] = [L(-11.9, 45), L(-9.7, 45)];
-  k.quad("paint #c02a2a", k.on(...a, 11.8), k.on(...b, 11.6), k.on(...b, 13), k.on(...a, 13.3)); k.quad("paint #c02a2a", k.on(...b, 11.6), k.on(...a, 11.8), k.on(...a, 13.3), k.on(...b, 13));
 }
 // Low green lamps along the walks, tall ones by the drive and parking, and benches at the doors.
 const bollard = (u, v) => { const p = L(u, v); k.post(GREEN, ...p, [[0.16, 0], [0.16, 0.75], [0.21, 0.8], [0.21, 0.86]], 8); k.post("lamp #ffe6b8", ...p, [[0.13, 0.86], [0.13, 1.02]], 8); k.post(GREEN, ...p, [[0.22, 1.02], [0.03, 1.14]], 8); };

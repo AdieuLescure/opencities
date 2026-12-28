@@ -154,6 +154,7 @@
     "facing": 25,
     "rise": -0.1
   },
+  "private": ["w307408378", "w307408379", "w307408380", "w307993088", "w307998025", "w339103912", "w339108606", "w339108617", "w339114652"],
   "landmarks": [
     {"id":"w313663820","name":"Nuku'alofa Tonga Temple","names":{"es":"Templo de Nukualofa","de":"Nukuʻalofa Tonga Temple","pt":"Templo de Nuku'alofa","ru":"Храм в Нукуалофе"}},
     {"id":"w307399349","name":"Royal Palace","names":{"zh":"皇宫","es":"Palacio real de Tonga","fr":"Palais royal des Tonga","ja":"トンガ王宮","de":"Königlicher Palast","pt":"Palácio Real de Tonga","it":"Palazzo reale di Tonga","ko":"통가 왕궁","pl":"Pałac królewski w Nuku'alofie","ru":"Королевский дворец","he":"הארמון המלכותי","fi":"Tongan kuninkaallinen palatsi","id":"Istana Kerajaan, Tonga","vi":"Cung điện Nukuʻalofa","th":"พระราชวังตองงา"}},
