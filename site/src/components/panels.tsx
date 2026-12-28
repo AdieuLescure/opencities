@@ -14,6 +14,7 @@ import { Exa, useFound } from "./more";
 import { KINDS } from "./walk";
 import { Challenge } from "./challenge";
 import { Claims, useClaims } from "./claims";
+import { MostWanted } from "./wish";
 
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="text-[2.5rem] leading-none max-sm:text-[2rem]">{children}</h2>;
 
@@ -28,7 +29,7 @@ const Prompt = ({ title, text, children }: { title: string; text: string; childr
   </>;
 };
 /** Names no city unless someone searched for a missing one, so adding and improving both stay open. */
-export const ContributePanel = ({ subject, places }: { subject: string; places: Listed[] }) => { const text = useText(), claims = useClaims(places); return <Prompt title={subject ? text.t("build.title", { name: subject }) : text.t("contribute")} text={contributePrompt(text, { missing: subject })}><Challenge places={places} /><Claims claims={claims} /></Prompt>; };
+export const ContributePanel = ({ subject, places, onPick }: { subject: string; places: Listed[]; /** Chooses a wanted city to build. */ onPick: (name: string) => void }) => { const text = useText(), claims = useClaims(places); return <Prompt title={subject ? text.t("build.title", { name: subject }) : text.t("contribute")} text={contributePrompt(text, { missing: subject })}><Challenge places={places} /><MostWanted most={10} onPick={onPick} className="rounded-lg border border-line p-1.5" /><Claims claims={claims} /></Prompt>; };
 export const UsePanel = ({ place }: { place: Listed }) => { const text = useText(); return <Prompt title={text.t("use")} text={usePrompt(text, place)} />; };
 
 const ORDER = ["year", "height", "floors", "renovated", "material"], HIDDEN = ["architect", "style"], FACTS = new Set([...ORDER, "use", "address", "elevation"]), SOME = 5;
@@ -47,6 +48,7 @@ export function PickedPanel({ picked, place, children }: { picked: Picked; place
     );
   }
   if (picked.type === "sight") return <Fragment key={picked.id}>{children}<Wild picked={picked} place={place} /></Fragment>;
+  if (picked.site) return <Site key={picked.id} picked={picked} place={place} />;
   return <Fragment key={picked.id}>{children}<Building picked={picked} place={place} /></Fragment>;
 }
 
@@ -90,6 +92,23 @@ function Wild({ picked: { id, sight: s }, place }: { picked: Extract<Picked, { t
       <Copy fold color="bg-[#f3c56b] text-black hover:brightness-110" label={t("improve.sight")} text={contributePrompt(text, { place, building: { id, name: s.name, at: s.at } })} />
       <p className="-mt-2 text-[15px] text-muted">{t("paste.building")}</p>
       <p className="text-[15px]"><Out href={`https://www.openstreetmap.org/node/${id.slice(1)}`}>OpenStreetMap</Out></p>
+    </>
+  );
+}
+
+function Site({ picked: { facts, edit, id, at }, place }: { picked: Extract<Picked, { type: "building" }>; place: Listed }) {
+  const { t } = useText(), named = edit?.name ?? facts.name, name = named ?? t("site");
+  return (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0"><H>{name}</H></div>
+        <Share url={`${SITE}${pathOf(place.id)}?building=${id}`} title={`${name}, ${place.name}`} />
+      </div>
+      <p>{t("site.note")}</p>
+      <p className="flex flex-wrap gap-2">
+        <Go href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: "1", query: named ? `${named}, ${place.name}` : at.join(",") })}`}>{t("link.google")}</Go>
+      </p>
+      <p className="text-[15px]"><Out href={`https://www.openstreetmap.org/${id[0] === "w" ? "way" : "relation"}/${id.slice(1)}`}>OpenStreetMap</Out></p>
     </>
   );
 }

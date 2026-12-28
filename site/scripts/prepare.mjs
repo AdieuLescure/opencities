@@ -6,6 +6,7 @@ import { createHash } from "node:crypto";
 import { build } from "esbuild";
 import sharp from "sharp";
 import { area, project } from "../../packages/opencities/src/builder/geo.mjs";
+import { addSites } from "../../packages/opencities/src/builder/sites.mjs";
 import { LANGUAGES as OTHERS } from "../../packages/opencities/src/builder/languages.mjs";
 import { placeLandmarks } from "../../packages/opencities/src/builder/tour.mjs";
 import { piecesOf } from "../../packages/opencities/src/builder/about.mjs";
@@ -16,6 +17,7 @@ import { shareDecks } from "./shared-decks.mjs";
 import { prepareScenery } from "./scenery.mjs";
 import { sendMaps } from "./maps.mjs";
 import { joined } from "./joined.mjs";
+import { sendCities } from "./cities.mjs";
 
 const site = join(dirname(fileURLToPath(import.meta.url)), ".."), root = join(site, ".."), from = join(root, "places");
 const preview = process.argv.includes("--bay"), example = join(root, "examples/bay");
@@ -56,10 +58,10 @@ if (preview) for (const file of [join(example, "index.html"), join(example, "tri
 rmSync(preview ? output : to, { recursive: true, force: true });
 mkdirSync(to, { recursive: true });
 // The viewer's own code divides a map into squares, so the site and the viewer always agree.
-const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { STYLES } from "./styles.ts"; export { sizeOf } from "../weight.mjs"; export { planLights } from "./open-plan.ts"; export { shopList } from "../../../../site/src/lib/find.ts";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
-const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, STYLES, sizeOf, shopList, planLights } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
+const { outputFiles: [engine] } = await build({ stdin: { contents: 'export { cut } from "./squares.ts"; export { smallOnes } from "./heavy.ts"; export { pack, packRows } from "./pack.ts"; export { applyEdits, howKnown, flatten } from "./data.ts"; export { groundOf } from "./hills.ts"; export { STYLES } from "./styles.ts"; export { sizeOf } from "../weight.mjs"; export { planLights } from "./open-plan.ts"; export { shopList } from "../../../../site/src/lib/find.ts";', resolveDir: join(site, "../packages/opencities/src/engine"), loader: "ts" }, bundle: true, format: "esm", platform: "node", write: false });
+const { cut, smallOnes, pack, packRows, applyEdits, howKnown, flatten, groundOf, STYLES, sizeOf, shopList, planLights } = await import(`data:text/javascript;base64,${Buffer.from(engine.contents).toString("base64")}`);
 const integrity = (data) => `sha256-${createHash("sha256").update(data).digest("base64")}`;
-const list = [], credits = {}, works = {}, sizes = {}, stops = {}, came = joined(root);
+const list = [], credits = {}, works = {}, sizes = {}, stops = {}, came = joined(root), known = [];
 // GitHub usernames ignore capitals, so the same person always lands on one line.
 const credit = (user, place, kind) => { const u = (credits[user.toLowerCase()] ??= { user, places: {} }), p = (u.places[place] ??= {}); p[kind] = (p[kind] ?? 0) + 1; return p; };
 /** Every contributed building and where its map is. A building on two maps, such as a bridge tower, looks the same on both. */
@@ -78,14 +80,15 @@ for (const [id, folder] of source) {
   const place = json(join(folder, "place.json")), target = join(to, id);
   if (place.preferred !== undefined && (!isLink(id) || !validOutline(place.preferred, place.center))) throw new Error(`${id} can only use preferred on a link with a simple outline of [latitude, longitude] points`);
   if (preview && place.id !== id) throw new Error(`Expected Bay preview place ${id}, found ${place.id}`);
-  cpSync(folder, target, { recursive: true, filter: (f) => !/\/(buildings|businesses|bridges|models|about\.json|border\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
+  cpSync(folder, target, { recursive: true, filter: (f) => !/\/(buildings|businesses|bridges|models|about\.json|border\.json|sites\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
   const read = (kind) => (existsSync(join(folder, kind)) ? readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json")).map((f) => json(join(folder, kind, f))) : []);
   // What each contributed file is called, so a pull request's certificate can name what it changed.
   for (const kind of ["buildings", "bridges", "businesses", "models"]) if (existsSync(join(folder, kind))) for (const f of readdirSync(join(folder, kind)).filter((f) => f.endsWith(".json"))) { const x = json(join(folder, kind, f)); works[`${place.id}/${kind}/${f.slice(0, -5)}`] = { name: x.name, id: kind === "models" ? x.building : x.id ?? f, size: x.faces?.reduce((n, q) => n + q.length, 0) ?? x.sections?.length ?? 0 }; }
   const edits = { buildings: Object.fromEntries(read("buildings").map((b) => [b.id, b])), businesses: read("businesses") };
   const own = Object.keys(edits.buildings).length, raw = readFileSync(join(folder, "scene.json")), data = JSON.parse(raw.toString("utf8"));
   // Draw and drive on the same road in both the squares and the whole-map fallback.
-  const scene = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) ? JSON.stringify(data) : raw;
+  const sites = addSites(folder, place, data, groundOf);
+  const scene = shareDecks(id, data, flatten(place.center), spans, zeroOf(data.hills, place)) || sites ? JSON.stringify(data) : raw;
   if (scene !== raw) writeFileSync(join(target, "scene.json"), scene);
   const near = shaped.filter((s) => s.id !== id && s.buildings.length && touch(s, place)).flatMap((s) => s.buildings);
   if (near.length) {
@@ -146,7 +149,7 @@ for (const [id, folder] of source) {
   // Only what the search needs: roaming still reads the whole street.json.
   if (existsSync(join(folder, "street.json"))) writeFileSync(join(target, "shops.json"), JSON.stringify(shopList(json(join(folder, "street.json")).shops)));
   if (landmarks && !isLink(id)) stops[id] = landmarks;
-  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(lights && { clock: lights.zone }) }));
+  writeFileSync(join(target, "place.json"), JSON.stringify({ ...place, private: undefined, ...(existsSync(join(folder, "christmas.json")) && { merry: true }), ...(existsSync(join(folder, "interiors")) && { interiors: read("interiors").map(({ id, name, door, reach }) => ({ id, name, door, reach })) }), landmarks, squares, ...(existsSync(join(folder, "rails.json")) && { rails: true }), ...(existsSync(join(folder, "postboxes.json")) && { postboxes: true }), ...(existsSync(join(folder, "gardens.json")) && { gardens: true }), ...(existsSync(join(folder, "furniture.json")) && { furniture: true }), ...(existsSync(join(folder, "signs.json")) && { signs: true }), ...(lights && { clock: lights.zone }) }));
   // The building panel downloads one small piece of what is known, and never the whole file.
   mkdirSync(join(target, "about"), { recursive: true });
   piecesOf(folder).forEach((p, i) => writeFileSync(join(target, "about", `${i}.json`), JSON.stringify(p)));
@@ -167,12 +170,14 @@ for (const [id, folder] of source) {
   for (const x of read("interiors")) credit(x.by, place.id, "buildings");
   // A landmark's 3D model counts as a building someone shaped. The most detailed one is named on their certificate.
   for (const m of read("models")) { const p = credit(m.by, place.id, "buildings"), sections = m.faces.reduce((n, f) => n + f.length, 0); if (sections > (p.best?.sections ?? 0)) p.best = { id: m.building, name: m.name, sections }; }
+  known.push({ id: place.id, name: place.name, center: place.center, wikidata: place.wikidata, walk: place.walk });
   list.push({ id: place.id, name: place.name, region: place.region, country: place.country, names: place.names, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], blossoms: place.blossoms, buildings: place.counts?.drawn ?? null, edits: own + edits.businesses.length });
 }
 const first = ["us/new-york", "us/chicago", "us/san-francisco", "us/washington", "us/scottsdale"], rank = (p) => { const i = first.indexOf(p.id); return i < 0 ? 99 : i; };
 if (!preview) {
   list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
   writeFileSync(join(to, "index.json"), JSON.stringify(list));
+  sendCities(join(site, "assets/cities"), join(to, "cities"), known);
   // Where every map is and how far it reaches, so roaming can go on into the next one.
   writeFileSync(join(to, "regions.json"), JSON.stringify(areas));
   // Each map also knows the ones right next to it, so the view goes on into them.
@@ -195,6 +200,9 @@ if (!preview) rmSync(join(output, "viewer"), { recursive: true, force: true });
 const banner = { js: `/*! OpenCities, https://opencities.dev | MIT License, (c) 2026 William Zhu and OpenCities contributors: https://github.com/william-wei-zhu/opencities/blob/main/LICENSE | City data: ODbL, visible credit required: https://github.com/william-wei-zhu/opencities/blob/main/ATTRIBUTION.md */` };
 const entryPoints = { opencities: join(root, "packages/opencities/src/engine/index.ts"), ...(preview && { trip: join(example, "trip.mjs") }) };
 await build({ entryPoints, bundle: true, splitting: true, minify: true, format: "esm", target: "es2022", outdir: output, chunkNames: "viewer/[name]-[hash]", banner, logLevel: "warning" });
+// The same public folder serves the viewer and its fonts to other sites.
+const fonts = join(root, "packages/opencities/src/engine/explore/signs/fonts");
+for (const file of readdirSync(fonts)) if (file.endsWith(".woff2")) cpSync(join(fonts, file), join(output, "viewer", file));
 if (preview) {
   // A 502 on a static dependency otherwise strands the car before Retry exists.
   // Bundle the driving example independently. Its map squares still stream.
