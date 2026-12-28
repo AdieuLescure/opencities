@@ -81,4 +81,5 @@ if (notes.length && results[0].ok) console.log(`\nWorth a look:\n${notes.join("\
 for (const s of lacks) console.log(`! No picture of ${s.name}: ${s.problem}`);
 const done = !failed.length && speed?.ok && !lacks.length;
 console.log(`\n${done ? "Ready. Take the tour once yourself, then open the pull request." : "Not ready yet. Fix the lines above and run it again."}\nPictures and description: ${out}`);
-process.exitCode = done ? 0 : 1;
+// Ends here and now, because what is left of a browser that hung can keep the command waiting forever.
+process.exit(done ? 0 : 1);

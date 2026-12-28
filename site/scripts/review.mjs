@@ -124,4 +124,5 @@ const bad = results.filter((r) => !r.ok).length + places.filter((p) => !speeds[p
 // What passed, so that npm run finish merges exactly this.
 writeFileSync(join(out, "passed.json"), JSON.stringify({ ok: !bad, sha, head: await must("git", ["rev-parse", "HEAD"], at), at: Date.now() }));
 console.log(`\n${bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);
-process.exitCode = bad ? 1 : 0;
+// Ends here and now, because what is left of a browser that hung can keep the command waiting forever.
+process.exit(bad ? 1 : 0);

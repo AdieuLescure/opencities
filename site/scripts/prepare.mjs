@@ -77,6 +77,8 @@ for (const { places } of spans) {
 }
 const touch = (a, b) => { const both = (a.reach + b.reach) / 111320; return Math.abs(a.center[0] - b.center[0]) < both && Math.abs(a.center[1] - b.center[1]) * Math.cos(a.center[0] * Math.PI / 180) < both; };
 for (const [id, folder] of source) {
+  // For measurements, `PREPARE_ONLY="fr/paris gb/london"` makes only these places. What they need from others is still read.
+  if (process.env.PREPARE_ONLY && !process.env.PREPARE_ONLY.split(" ").includes(id)) continue;
   // A place that is still being built has no place.json yet.
   if (!existsSync(join(folder, "place.json"))) continue;
   const place = withLook(folder, json(join(folder, "place.json"))), target = join(to, id);
