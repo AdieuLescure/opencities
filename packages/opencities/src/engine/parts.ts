@@ -75,13 +75,13 @@ const within = (p: THREE.Vector2, ring: THREE.Vector2[]) => { let on = false; ri
 type Spot = readonly [x: number, y: number, up: number];
 
 /** Real setbacks, tapers, domes and spires, in their real colors where someone recorded them. */
-export function partGeometry(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, beside: Part[] = []) {
-  return partWriter(parts, known, ground, style, beside).finish();
+export function partGeometry(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, beside: Part[] = [], packed = false) {
+  return partWriter(parts, known, ground, style, beside).finish(packed);
 }
 
 // Every slice shares the complete footing, paint and corner accumulator.
 // Only the finished geometry is published. A later collision rebuild starts from scratch.
-export function partSteps(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look) {
+export function partSteps(parts: Part[], known: (id: string | 0) => number, ground: Ground, style?: Look, packed = false) {
   const size = 260;
   let writer: ReturnType<typeof partWriter> | undefined;
   const prepare: (() => void)[] = [];
@@ -89,10 +89,10 @@ export function partSteps(parts: Part[], known: (id: string | 0) => number, grou
     prepare.push(() => (writer ??= partWriter(parts, known, ground, style)).append(end));
   }
   const make = () => {
-    if (!writer) return partGeometry(parts, known, ground, style);
+    if (!writer) return partGeometry(parts, known, ground, style, [], packed);
     const current = writer;
     writer = undefined;
-    return current.finish();
+    return current.finish(packed);
   };
   return { prepare, make };
 }
@@ -260,5 +260,5 @@ function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Gr
     });
   }
   };
-  return { append, finish() { append(parts.length); return all.done(); } };
+  return { append, finish(packed = false) { append(parts.length); return all.done(packed); } };
 }
