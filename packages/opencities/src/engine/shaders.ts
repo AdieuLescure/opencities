@@ -27,7 +27,7 @@ export const fog = /* glsl */ `
     vec3 way = at - cameraPosition; float t = max(length(way), 0.001); way /= t;
     // Air is thickest near the ground, so towers rise out of it. This is the mean along the line of sight.
     float a = max(cameraPosition.y, 0.0) / 140.0, b = max(at.y, 0.0) / 140.0, low = abs(b - a) < 0.01 ? exp(-a) : (exp(-a) - exp(-b)) / (b - a);
-    float much = mix(1.7, 1.2, min(uNight * 4.0, 1.0)) * max(t / uFar - 0.05, 0.0) * (0.45 + 0.9 * low);
+    float much = mix(1.7, 1.2, min(uNight * 4.0, 1.0)) * max(t / uFar - 0.2, 0.0) * (0.45 + 0.9 * low);
     // Blue light is scattered most, so far things turn blue first.
     vec3 through = exp(-much * vec3(0.86, 1.0, 1.2)), air = airAt(way);
     vec3 blue = mix(air, uMid, 0.6 * exp(-much) * uAir * (1.0 - 0.7 * max(dot(way, uDisc), 0.0)));
