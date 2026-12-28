@@ -169,12 +169,6 @@
     {
       "name": "tbrecheisen",
       "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/laie-students.mjs",
-      "used": "Shape of Two students talking"
-    },
-    {
-      "name": "tbrecheisen",
-      "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/laie-villages.mjs",
       "used": "Shape of Polynesian Cultural Center"
     },
