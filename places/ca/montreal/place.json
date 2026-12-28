@@ -1,0 +1,246 @@
+{
+  "id": "ca/montreal",
+  "name": "Montreal",
+  "region": "Quebec",
+  "country": "Canada",
+  "names": {
+    "zh": {
+      "name": "蒙特利尔",
+      "region": "魁北克省"
+    },
+    "es": {
+      "name": "Montreal",
+      "region": "Quebec"
+    },
+    "fr": {
+      "name": "Montréal",
+      "region": "Québec"
+    },
+    "ja": {
+      "name": "モントリオール",
+      "region": "ケベック州"
+    },
+    "de": {
+      "name": "Montreal",
+      "region": "Quebec"
+    },
+    "pt": {
+      "name": "Montreal",
+      "region": "Quebec"
+    },
+    "it": {
+      "name": "Montréal",
+      "region": "Québec"
+    },
+    "ko": {
+      "name": "몬트리올",
+      "region": "퀘벡주"
+    },
+    "hi": {
+      "name": "मॉन्ट्रियल",
+      "region": "क्यूबेक"
+    },
+    "pl": {
+      "name": "Montreal",
+      "region": "Quebec"
+    },
+    "ru": {
+      "name": "Монреаль",
+      "region": "Квебек"
+    },
+    "he": {
+      "name": "מונטריאול",
+      "region": "קוויבק"
+    },
+    "fi": {
+      "name": "Montreal",
+      "region": "Quebec"
+    },
+    "ar": {
+      "name": "مونتريال",
+      "region": "كيبك"
+    },
+    "id": {
+      "name": "Montreal",
+      "region": "Quebec"
+    },
+    "tr": {
+      "name": "Montreal",
+      "region": "Québec"
+    },
+    "vi": {
+      "name": "Montréal",
+      "region": "Québec"
+    },
+    "ne": {
+      "name": "Montréal",
+      "region": "Québec"
+    },
+    "th": {
+      "name": "มอนทรีออล",
+      "region": "รัฐควิเบก"
+    }
+  },
+  "kind": "city",
+  "center": [
+    45.5253,
+    -73.5743
+  ],
+  "reach": 4000,
+  "population": 1762949,
+  "populationSource": "https://www.openstreetmap.org/relation/1634158",
+  "qualifies": "Montreal has about 1,762,949 people.",
+  "osm": "relation/1634158",
+  "wikidata": "Q340",
+  "style": "vancouver",
+  "maintainers": [
+    "gdilla"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 69048,
+    "drawn": 44200,
+    "recorded": 44113,
+    "floors": 28,
+    "guessed": 59,
+    "sections": 12872,
+    "bridges": 357,
+    "trees": 42979,
+    "mappedTrees": 42979,
+    "joined": 24848,
+    "blocks": 14365
+  },
+  "relief": 172,
+  "built": "2026-12-28",
+  "added": "2026-12-28",
+  "view": {
+    "at": [
+      45.5046,
+      -73.5561
+    ],
+    "facing": 305,
+    "distance": 1500,
+    "rise": 0.3
+  },
+  "landmarks": [
+    {
+      "id": "w4320792",
+      "name": "Notre-Dame Basilica",
+      "names": {
+        "zh": "圣母圣殿",
+        "es": "Basílica Notre-Dame de Montreal",
+        "fr": "Basilique Notre-Dame de Montréal",
+        "ja": "モントリオール・ノートルダム聖堂",
+        "de": "Notre-Dame de Montréal",
+        "pt": "Basílica de Notre-Dame",
+        "it": "Basilica di Notre-Dame di Montréal",
+        "pl": "Bazylika Notre-Dame w Montrealu",
+        "ru": "Собор Монреальской Богоматери",
+        "he": "בזיליקת נוטרדם",
+        "fi": "Notre-Dame de Montréal",
+        "ar": "كنيسة نوتردام",
+        "id": "Basilika Notre-Dame de Montréal",
+        "tr": "Notre-Dame de Montréal Bazilikası"
+      }
+    },
+    {
+      "id": "r6275154",
+      "name": "Saint Joseph's Oratory",
+      "names": {
+        "zh": "圣若瑟圣堂",
+        "es": "Oratorio de San José",
+        "fr": "Oratoire Saint-Joseph du Mont-Royal",
+        "ja": "サン・ジョゼフ礼拝堂",
+        "de": "St.-Josephs-Oratorium",
+        "pt": "Oratório de São José",
+        "pl": "Oratorium św. Józefa",
+        "ru": "Ораторий Святого Иосифа",
+        "id": "Oratorium Santo Yosef, Montreal",
+        "tr": "Saint-Joseph du Mont-Royal Müzesi"
+      }
+    },
+    {
+      "id": "w26288030",
+      "name": "Biosphere",
+      "names": {
+        "zh": "蒙特利尔生物圈",
+        "es": "Biosphère de Montreal",
+        "fr": "Biosphère",
+        "de": "Biosphère",
+        "pt": "Biosfera de Montreal",
+        "ru": "Биосфера",
+        "he": "הביוספירה של מונטריאול",
+        "ar": "بايوسفير",
+        "tr": "Biosphère"
+      }
+    },
+    {
+      "id": "w440195613",
+      "name": "Habitat 67",
+      "names": {
+        "zh": "栖息地67",
+        "es": "Habitat 67",
+        "fr": "Habitat 67",
+        "ja": "アビタ67団地",
+        "de": "Habitat 67",
+        "pt": "Habitat 67",
+        "it": "Habitat 67",
+        "pl": "Habitat 67",
+        "ru": "Хабитат 67",
+        "he": "הביטאט 67'",
+        "ar": "الموطن 67",
+        "id": "Habitat 67",
+        "tr": "Habitat 67",
+        "vi": "Habitat 67"
+      }
+    },
+    {
+      "id": "w87389029",
+      "name": "Bonsecours Market",
+      "names": {
+        "zh": "孟斯庫爾市場",
+        "es": "Mercado Bonsecours",
+        "fr": "Marché Bonsecours",
+        "de": "Marché Bonsecours",
+        "pt": "Marché Bonsecours",
+        "ru": "Бонсекур",
+        "tr": "Marché Bonsecours"
+      }
+    }
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",
+      "license": "OGL-Canada-2.0",
+      "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "notice": "Contains information licensed under the Open Government Licence – Canada",
+      "used": "Bare ground, and heights and shapes of roofs, from the survey of 2023"
+    },
+    {
+      "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",
+      "license": "OGL-Canada-2.0",
+      "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "notice": "Contains information licensed under the Open Government Licence – Canada",
+      "used": "Positions and heights of trees"
+    },
+    {
+      "name": "Ville de Montréal, Arbres publics",
+      "license": "CC-BY-4.0",
+      "url": "https://donnees.montreal.ca/dataset/arbres",
+      "used": "Species of the trees that the City looks after, matched to treetops"
+    }
+  ]
+}

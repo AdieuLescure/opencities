@@ -3,7 +3,8 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { METERS } from "./geo.mjs";
+import { METERS, project, tidy } from "./geo.mjs";
+import { cells, fromScan, towersOf } from "./measure.mjs";
 import { cacheDir, getBytes } from "./net.mjs";
 import { fitRoofs } from "./prague.mjs";
 import { EMPTY, lowered, treesIn, unpack } from "./scotland.mjs";
@@ -178,3 +179,43 @@ export const canada = ({ moved } = {}) => ({
   settled: async (pieces, box, center) => settled(pieces, await above(center, around(box).half, moved), center),
   trees: (options) => async (box) => { const { center, half } = around(box); return treesIn(await above(center, half, moved), center, options); },
 });
+
+const outerOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean);
+const midOf = (sorted) => sorted[sorted.length >> 1];
+/** The base that towers stand on. `fitRoofs` gives a building one height when mappers already drew a few of its sections, and that is often its tower's, for a whole city block. So this looks at the ground that no section in `drawn` covers. Where the scan sees two levels there, the base gets the lower one, and the higher one becomes sections of its own, which are returned with `sections`. Only large buildings whose height is far from what the scan sees are changed. */
+export function bases(buildings, sections, { up, n, half, center, drawn = [] }) {
+  const { to, from } = project(center), done = new Set(sections.map((s) => Math.floor(s.id / 100))), taken = new Uint8Array(n * n), added = [];
+  for (const p of drawn) {
+    if (p.tags?.["building:part"] === "no" || parseFloat(p.tags?.min_height) > 3 || parseFloat(p.tags?.["building:min_level"]) > 1) continue;
+    const ring = tidy(outerOf(p).map(to));
+    if (ring) cells(ring, half, n, (k) => { taken[k] = 1; });
+  }
+  for (const b of buildings) {
+    const t = b.tags ?? {}, ring = tidy(outerOf(b).map(to)), now = b.official ? b.official.eaves + b.official.rise : parseFloat(t.height);
+    if (!ring || !(now > 0) || done.has(b.id) || b.official?.church || /^(roof|stadium)$/.test(t.building)) continue;
+    const rest = [];
+    let size = 0;
+    cells(ring, half, n, (k, c, r) => { size++; if (!taken[k] && up[k] !== EMPTY && up[k] >= 20) rest.push([(c + 0.5 - half) * 2, (half - r - 0.5) * 2, up[k]]); });
+    // Too small to be a tower's base, or its sections cover nearly all of it.
+    if (size < 300 || rest.length < Math.max(150, size * 0.2)) continue;
+    const seen = rest.map((q) => q[2]).sort((x, y) => x - y), usual = midOf(seen) / 10, high = seen[Math.floor(seen.length * 0.95)] / 10;
+    // What the map says is far taller than anything here was built after the scan.
+    if (Math.max(parseFloat(t.height) || 0, (parseFloat(t["building:levels"]) || 0) * 3) * 0.6 > high) continue;
+    // A low wing can be the smaller part, as beside a tower that fills most of its block.
+    const wing = seen.filter((v) => v / 10 < now * 0.6).length > seen.length * 0.2;
+    if (Math.abs(now - usual) < 6 && high - usual < 15 && !wing) continue;
+    const two = fromScan(null, rest, rest.length), tall = two.split > Math.max(80, two.low * 0.3) ? rest.filter((q) => q[2] >= two.line) : [];
+    const rings = tall.length > 40 && tall.length < rest.length * 0.9 ? towersOf(ring, tall) : [];
+    delete b.official;
+    t.height = (rings.length ? two.low / 10 : usual).toFixed(1);
+    b.middle = "rough";
+    rings.forEach((r, i) => {
+      const own = [], turned = tidy(r);
+      // Only the tower's own spots count, because its corners can hang over the base.
+      if (turned) cells(turned, half, n, (k) => { if (up[k] >= two.line) own.push(up[k]); });
+      const line = [...r, r[0]].map(from);
+      added.push({ type: "way", id: b.id * 100 + i, tags: { "building:part": "yes", height: (own.length ? midOf(own.sort((x, y) => x - y)) / 10 : two.high / 10).toFixed(1) }, geometry: line });
+    });
+  }
+  return [...sections, ...added];
+}
