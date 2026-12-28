@@ -450,3 +450,7 @@ const draw = {
 };
 const CHINESE = { at: [48.152558, 11.592098], turn: -1.93 };
 for (const [name, make] of Object.entries(draw)) if (!only || name === only) await make();
+
+// Some shops write a phone number or an email address into their opening hours on the map. Those stay out, and so do the hours they stand in.
+const STREET = `${PLACE}/street.json`, CONTACT = /[\w.-]+@[\w-]+\.\w|(?:\+|\b0)\d[\d /-]{5,}\d/;
+if (!only && !process.env.DRAW_ONLY) { const street = fs.readFileSync(STREET, "utf8"), clean = street.split("\n").map((l) => l.replace(/,"hours":"((?:[^"\\]|\\.)*)"/, (all, hours) => (CONTACT.test(hours) ? "" : all))).join("\n"); if (clean !== street) fs.writeFileSync(STREET, clean); }

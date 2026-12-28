@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors and Wikidata","license":"ODbL","read":"2026-12-27",
+{"source":"OpenStreetMap contributors and Wikidata","license":"ODbL","read":"2026-12-28",
 "buildings":{
 "r10382842":{"address":"5 Ziemssenstraße"},
 "r10542174":{"address":"55 Ridlerstraße"},
@@ -6949,7 +6949,6 @@
 "w173168523":{"address":"14 Dantestraße"},
 "w173168531":{"address":"36 Feilitzschstraße"},
 "w173168560":{"address":"57 Leopoldstraße"},
-"w173168629":{"address":"1 Herzogstraße"},
 "w173373953":{"address":"38 Ridlerstraße"},
 "w173373955":{"address":"64 Bergmannstraße"},
 "w173373961":{"address":"3 Heimeranplatz"},
@@ -12626,7 +12625,6 @@
 "w88701228":{"address":"80 Untermenzinger Straße"},
 "w88701229":{"address":"77 Untermenzinger Straße"},
 "w88717709":{"address":"26 Simrockstraße"},
-"w88727043":{"address":"14 Theresienhöhe"},
 "w88807976":{"address":"120 Einsteinstraße"},
 "w88815448":{"address":"2 Freystraße"},
 "w88815454":{"address":"2a Freystraße"},

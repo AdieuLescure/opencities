@@ -10,6 +10,9 @@
 - **Photos of 4,096 pixels were too heavy.** Three of them took 9.8 MB of the 10 MB a place may weigh. At 2,048 they take 4 MB.
 - **One mapped turret can hide a whole roof.** A building with sections on the map kept them, and the Residenz has a single one, so the palace was one flat block of 26 m. Now the map's sections stay only when they cover 40% of the building (`drawnWell`). 358 more buildings show their measured roofs.
 - **The center needs blocks.** 60,953 buildings are mapped here and 44,200 can be drawn, so 16,753 small unnamed houses are joined into 11,198 blocks.
+- **A full list of trees still got made-up ones.** `every: true` should keep only the real trees, but on a map with photo spots of its own (`--near`, `--mid`) the builder added 38,900 typical ones, also on the open lawns of the English Garden. The trees here were built with that corrected in `builder/scene.mjs`. After building again, compare `trees` in `place.json`: it should be 110,000.
+- **Shops write phone numbers into their opening hours.** About 25 had one, or an email address. `site/scripts/art/munich.mjs` takes those hours out of `street.json` after each build.
+- **A home can carry somebody's name on the map.** Three are listed under `private` in `place.json`, so they show no name.
 - **One downloaded map file answers everything.** `npm run trains`, `postboxes`, `one-way` and `tree-shapes` take `--extract` too, so they need no free map service.
 
 ## Landmarks

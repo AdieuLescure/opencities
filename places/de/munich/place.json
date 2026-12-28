@@ -118,16 +118,15 @@
     "recorded": 43518,
     "floors": 194,
     "guessed": 488,
-    "sections": 78617,
-    "bridges": 513,
+    "sections": 78602,
+    "bridges": 528,
     "trees": 110000,
-    "mappedTrees": 114786,
+    "mappedTrees": 114785,
     "joined": 16753,
-    "blocks": 11198,
-    "canopy": 0
+    "blocks": 11198
   },
   "relief": 42,
-  "built": "2026-12-27",
+  "built": "2026-12-28",
   "added": "2026-12-27",
   "view": {
     "at": [
@@ -238,6 +237,11 @@
         "it": "Torre Cinese"
       }
     }
+  ],
+  "private": [
+    "w173168629",
+    "w88727043",
+    "w79817247"
   ],
   "sources": [
     {
