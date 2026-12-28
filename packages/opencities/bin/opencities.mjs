@@ -146,6 +146,8 @@ async function create(query) {
   // No photo reaches past the city that took it.
   if (beyond && endsAtBorder(aerial)) beyond.bare = true;
   const photo = { country: place.code, year: values["photo-year"] ?? old?.photoYear, at: spots };
+  const { closerPhotoIn } = await import("../src/builder/records.mjs");
+  photo.closer = closerPhotoIn(center);
   const canopy = own?.whole ? () => false : aerial?.leaves ? await canopyFor(center, halfOf(reach), parksIn(map, center), photo).catch((e) => (say(`Treetops couldn't be read from the aerial photo: ${e.message}`), null)) : null;
   // Without the counts, every peak and fall that Wikidata has is taken as equally known.
   const sights = park ? map.ground.filter((e) => e.type === "node" && (e.tags?.natural === "peak" || e.tags?.waterway === "waterfall") && e.tags.wikidata).map((e) => e.tags.wikidata) : [];
