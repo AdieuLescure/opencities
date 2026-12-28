@@ -10,7 +10,6 @@ The map's data sources are in `place.json`.
 | --- | --- | --- |
 | Heights of the roofs, walls, towers and the land | [USGS 3DEP](https://www.usgs.gov/3d-elevation-program), scan ID_SouthernGaps_2_D23, 2024 | Public domain |
 | Outlines of the building, walks, lawns, beds, fences and parking | [OpenStreetMap contributors](https://www.openstreetmap.org/way/903939183) | ODbL 1.0 |
-| A check of the plan | USDA NAIP aerial photo, through USGS | Public domain |
 | Height of 112 feet | [churchofjesuschristtemples.org](https://churchofjesuschristtemples.org/boise-idaho-temple/) | A fact, with a link |
 
 Photos on Wikimedia Commons, for the arcade, ribs, windows, spires, fountain, planters, fence, name stone and planting:
