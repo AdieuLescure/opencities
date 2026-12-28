@@ -124,61 +124,11 @@
     "rise": 0.16
   },
   "landmarks": [
-    {
-      "id": "n2000655530",
-      "name": "Cristo Bendicente",
-      "wikidata": "Q5791645",
-      "names": {
-        "es": "Cristo Bendicente",
-        "it": "Cristo Bendicente",
-        "hi": "क्रिस्तो बेंडिसेंते"
-      }
-    },
-    {
-      "id": "w251672161",
-      "name": "Residencia Universitaria ruins",
-      "names": {
-        "es": "Ruinas de la Residencia Universitaria"
-      }
-    },
-    {
-      "id": "n4557975293",
-      "name": "Reserva Ecológica Horco Molle",
-      "shape": [
-        {
-          "ends": [
-            [
-              -26.79278,
-              -65.3164
-            ],
-            [
-              -26.79314,
-              -65.3164
-            ]
-          ],
-          "width": 40,
-          "low": 208,
-          "high": 220
-        }
-      ],
-      "names": {
-        "es": "Reserva Ecológica Horco Molle"
-      }
-    },
-    {
-      "id": "w95263767",
-      "name": "Shopping Yerba Buena",
-      "names": {
-        "es": "Shopping Yerba Buena"
-      }
-    },
-    {
-      "id": "w96019008",
-      "name": "Portal Tucumán Shopping",
-      "names": {
-        "es": "Portal Tucumán Shopping"
-      }
-    }
+    {"id":"n2000655530","name":"Cristo Bendicente","wikidata":"Q5791645","names":{"es":"Cristo Bendicente","it":"Cristo Bendicente","hi":"क्रिस्तो बेंडिसेंते"}},
+    {"id":"w251672161","name":"Residencia Universitaria ruins","names":{"es":"Ruinas de la Residencia Universitaria"}},
+    {"id":"n4557975293","name":"Reserva Ecológica Horco Molle","shape":[{"ends":[[-26.79278,-65.3164],[-26.79314,-65.3164]],"width":40,"low":208,"high":220}],"names":{"es":"Reserva Ecológica Horco Molle"}},
+    {"id":"w95263767","name":"Shopping Yerba Buena","names":{"es":"Shopping Yerba Buena"}},
+    {"id":"w96019008","name":"Portal Tucumán Shopping","names":{"es":"Portal Tucumán Shopping"}}
   ],
   "sources": [
     {
