@@ -197,7 +197,7 @@ function stadium() {
 // ---- On the map ----
 
 const BRICK = { wall: "brick #96573f", roof: "slate #595f63", top: 17.8, windows: { floor: 3.55, sill: 1.1, tall: 1.7, pitch: 3.1, wide: 1.05, color: "glass #3a4247" } };
-const WAREHOUSE = "https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/red-renga/gaiyo/overview.html";
+const WAREHOUSE = "https://www.city.yokohama.lg.jp/kanko-bunka/minato/taikan/asobu/spot/red-renga/gaiyo/architecture.html";
 const MODELS = {
   tower: { id: "yokohama-landmark-tower", name: "Yokohama Landmark Tower", building: "w64891750", height: [296.3, "https://www.skyscrapercenter.com/building/wd/547"], source: PLATEAU, draw: () => fromPlateau({ id: "69a627f6-25ba-4713-9051-02756aad1fcc", tile: "53391540", top: 296.3, wall: "stone #cbc7c0", roof: "concrete #b3b0aa", windows: { floor: 4.05, sill: 1.2, tall: 1.9, color: "glass #56646d" } }),
     notes: "Walls and roofs are from PLATEAU, fitted to the published 296.3 m. The strips of windows are typical ones, not the real ones." },
