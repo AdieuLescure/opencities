@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { decksIn, squareOf, toGrid } from "../src/builder/england.mjs";
+import { decksIn, flight, squareOf, toGrid } from "../src/builder/england.mjs";
 import { fitRoofs, levelsOf, linesOf } from "../src/builder/prague.mjs";
 import { buildScene, withinAny } from "../src/builder/scene.mjs";
 
@@ -19,6 +19,14 @@ test("each 5 km square has its own name", () => {
   assert.equal(squareOf(356400, 173100), "ST5570");
   assert.equal(squareOf(384000, 400500), "SD8000");
   assert.equal(squareOf(425000, 564000), "NZ2560");
+});
+
+test("a newer flight has a year and layers of its own, and is credited with that year", () => {
+  const { year, layers, source } = flight(2023);
+  assert.equal(year, 2023);
+  assert.deepEqual(Object.keys(layers), ["ground", "last", "first"]);
+  assert.match(source.name, /2023/);
+  assert.match(source.notice, /2023/);
 });
 
 const flat = (up) => { const n = 60, grid = new Int16Array(n * n), spots = [], at = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) grid[r * n + c] = up(c, r); for (let r = 10; r < 40; r++) for (let c = 10; c < 50; c++) { spots.push([r * n + c, [c, r]]); at.push([c * 2, -r * 2, grid[r * n + c]]); } return levelsOf(spots, grid, n, at); };
@@ -70,6 +78,12 @@ test("an outline that the map draws as several lines is one outline", () => {
   assert.deepEqual(rings[0][0], rings[0][4]);
 });
 
+test("an arena with a roof is a building, though the map calls it a stadium", () => {
+  const made = (center) => buildScene({ center, reach: 1000, kind: "city", map: { buildings: [square({ building: "stadium", leisure: "stadium", height: "30" }, center, 120)], parts: [], ground: [] } }).scene.stadiums.length;
+  assert.equal(made([53.478, -2.248]), 0);
+  assert.equal(made([0, 0]), 1);
+});
+
 test("no tree grows on a football pitch, and some grow in the park around it", () => {
   const field = (leisure, side, id) => ({ ...square({}, [0, 0], side), id, tags: { leisure } });
   const { trees } = buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings: [], parts: [], ground: [field("park", 600, 1), field("pitch", 200, 2)] } });
@@ -95,6 +109,8 @@ test("a raised road is as high as the scan shows, and a tall building or empty g
   assert.equal(at(-50, 50, 17), null);
   assert.equal(at(50, -50, 17), null);
   assert.equal(at(500, 0, 17), null);
+  // A city with bridges that high says so.
+  assert.equal(decksIn(ground, last, { half, low: 80, tallest: 90 })(-50, 50, 17), 90);
 });
 
 test("a scanned height of an overpass goes before the usual one", () => {
