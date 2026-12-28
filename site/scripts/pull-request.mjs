@@ -130,13 +130,13 @@ export function missing(shots, landmarks, opening = true) {
 const MAP = /^3D map of/;
 /** A small gray copy of a picture. */
 const small = async (png) => (await import("sharp")).default(png).resize(120, 75, { fit: "fill" }).grayscale().raw().toBuffer();
-/** Waits until the map has stopped changing. How long that takes depends on the computer: without a graphics card, one picture can need seconds. */
+/** Waits until the map has stopped changing. How long that takes depends on the computer: without a graphics card, one picture can need seconds. So Playwright's own limit of 30 seconds is off, and `seconds` is the only one. */
 const untilStill = (page, seconds) => within(seconds * 1000, (async () => {
   const clip = await page.getByLabel(MAP).boundingBox();
   for (const looks = []; !isStill(looks); await wait(400)) {
     // Two frames, so that a page too busy to draw isn't taken for a still one.
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    looks.push(await small(await page.screenshot({ clip })));
+    looks.push(await small(await page.screenshot({ clip, timeout: 0 })));
   }
 })(), `The view still changed after ${seconds} seconds, or the browser hangs`);
 /** Stops when the page says that something is missing, or when the map lost its graphics card. Both can stand perfectly still. */
@@ -150,10 +150,10 @@ async function keep(page, to, seconds) {
   await untilStill(page, seconds);
   const picture = await within(seconds * 1000, (async () => {
     await healthy(page);
-    const taken = await page.screenshot({ type: "jpeg", quality: 80 });
+    const taken = await page.screenshot({ type: "jpeg", quality: 80, timeout: 0 });
     await healthy(page);
     // The map alone, because names and buttons also show over an empty one.
-    const bare = await page.screenshot({ clip: await page.getByLabel(MAP).boundingBox(), style: "* { visibility: hidden !important } canvas { visibility: visible !important }" });
+    const bare = await page.screenshot({ timeout: 0, clip: await page.getByLabel(MAP).boundingBox(), style: "* { visibility: hidden !important } canvas { visibility: visible !important }" });
     if (isBlank(await small(bare))) throw new Error("The map is blank");
     return taken;
   })(), `The browser took more than ${seconds} seconds for one picture`);
