@@ -71,12 +71,15 @@ export async function everChanged(cwd, sha, main, changed) {
     if (trees.size === 0) continue;
     const pairs = [...trees].map((t) => `${was} ${t}\n`), input = pairs.join("");
     for (const lot of lots) {
-      // Git repeats each pair, with the files that differ behind it. It leaves out a pair that it can't read and still ends well, so nothing has changed only when its answer is the pairs and no more.
-      const said = `${await must("git", args(["--literal-pathspecs", "diff-tree", "--stdin", "-r", "-z", "--no-renames", "--name-only", "--", ...lot]), { cwd, env: PLAIN, input })}\n`;
-      if (said === input) continue;
-      let at = 0; for (const p of pairs) { if (!said.startsWith(p, at)) break; at += p.length; }
-      const end = said.indexOf("\0", at); if (end < 0) throw new Error("Git didn't compare every version of main.");
-      return said.slice(at, end) || lot[0];
+      // Git repeats each pair. Behind it, each file that differs has a record that starts with a colon, a zero, its name and a zero. Git leaves out a pair that it can't read and still ends well, so all must be there.
+      const said = `${await must("git", args(["--literal-pathspecs", "diff-tree", "--stdin", "-r", "-z", "--no-renames", "--raw", "--", ...lot]), { cwd, env: PLAIN, input })}\n`;
+      let at = 0, hit; const next = () => { const from = at; at = said.indexOf("\0", from) + 1; if (at === 0) throw new Error("Git's answer about main can't be read."); return said.slice(from, at - 1); };
+      for (const p of pairs) {
+        if (!said.startsWith(p, at)) throw new Error("Git didn't compare every version of main.");
+        for (at += p.length; said[at] === ":";) { next(); const name = next(); hit ??= name; }
+      }
+      if (said.slice(at).trim()) throw new Error("Git's answer about main can't be read.");
+      if (hit !== undefined) return hit;
     }
   }
 }

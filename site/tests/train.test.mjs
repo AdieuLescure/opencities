@@ -151,6 +151,7 @@ test("a file named like git's own answer counts, and a version that git can't re
   const read = put("b", "1\n"), between = put("b", "2\n"); put("b", "1\n"); assert.equal(await ever(read, "b"), "b");
   const tree = git(make, "rev-parse", `${between}^{tree}`); rmSync(join(make, ".git", "objects", tree.slice(0, 2), tree.slice(2)), { force: true });
   await assert.rejects(ever(read, "b"), /every version/);
+  put("b", "3\n"); await assert.rejects(ever(read, "b"), /every version/);
 }));
 test("a file with an odd name counts like any other, and thousands of files fit", () => repo(async ({ here, make, base }) => {
   const at = (sha) => git(make, "checkout", "-q", "--detach", sha), write = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
