@@ -8,6 +8,7 @@ import { KINDS as FURNITURE, mayFill, PAINTS } from "./builder/furniture.mjs";
 import { latin, signStyle, twoLines } from "./builder/signs.mjs";
 import { addSites } from "./builder/sites.mjs";
 import { groundOf } from "./engine/hills.ts";
+import { systemsIn } from "./builder/stations.mjs";
 import { MIN_PEOPLE } from "./builder/places.mjs";
 import { checkPlants } from "./builder/plants.mjs";
 import { BUSY } from "./builder/roads.mjs";
@@ -219,8 +220,9 @@ export function checkFurniture(file, place) {
 }
 
 /** Each corner names two streets, with the bearing of each at that crossing. */
-export function checkSigns({ source, license, read, style, green, names, nodes, corners }, place) {
-  if (source !== "OpenStreetMap contributors" || license !== "ODbL" || !DAY.test(read ?? "") || !style || style !== signStyle(place) || !Array.isArray(names) || !Array.isArray(corners)) return ["must be made with npm run signs"];
+export function checkSigns({ source, license, read, style, green, names, nodes, corners, stations = [], stationsRead }, place) {
+  const expected = signStyle(place) ?? (systemsIn(place.id).length && !corners?.length ? "generic" : undefined);
+  if (source !== "OpenStreetMap contributors" || license !== "ODbL" || !DAY.test(read ?? "") || !style || style !== expected || !Array.isArray(names) || !Array.isArray(corners)) return ["must be made with npm run signs"];
   const bad = [], [lat, lon] = place.center, wide = METERS * Math.cos(lat * Math.PI / 180);
   if (!Array.isArray(nodes) || nodes.length !== corners.length || !nodes.every((n) => Number.isSafeInteger(n) && n > 0) || new Set(nodes).size !== nodes.length) bad.push("each corner needs its own map node");
   for (const [i, n] of names.entries()) {
@@ -228,6 +230,18 @@ export function checkSigns({ source, license, read, style, green, names, nodes, 
     else if (n.length === 2 && !latin(n[1])) bad.push(`street ${i} needs a second name in Latin letters`);
   }
   const index = (i) => Number.isInteger(i) && i >= 0 && i < names.length, bearing = (a) => Number.isFinite(a) && a >= 0 && a < 360;
+  const systems = systemsIn(place.id);
+  if (stationsRead !== undefined && !DAY.test(stationsRead)) bad.push("stationsRead needs the date of the station query");
+  const shelters = new Map([["abbesses", ["metro"]], ["opportune", ["metro"]], ["market", ["bart", "muni"]], ["castro", ["muni"]]]);
+  if (!Array.isArray(stations)) bad.push("stations must be a list");
+  else for (const [i, row] of stations.entries()) {
+    if (!Array.isArray(row) || !(row.length === 5 || (row[5] === 1 && (row.length === 6 || (row.length === 7 && shelters.get(row[6])?.includes(row[2])))))) {
+      bad.push(`station ${i} needs a point, system, name, bearing and optional 1 for stairs and local shelter`); continue;
+    }
+    const [x, y, system, name, angle] = row;
+    if (!spot([x, y]) || Math.max(Math.abs(x - lat) * METERS, Math.abs(y - lon) * wide) > place.reach) bad.push(`station ${i} is outside this map`);
+    if (!systems.includes(system) || !text(name, 255) || !bearing(angle)) bad.push(`station ${i} needs a local system, name and bearing`);
+  }
   const used = new Set();
   let plain = false;
   for (const [i, c] of corners.entries()) {
