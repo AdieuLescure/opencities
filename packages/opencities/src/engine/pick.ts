@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { SceneData } from "./build.ts";
+import type { Rows } from "./squares.ts";
 import { pairs } from "./facades.ts";
 import { fenceOf, FENCE_HEIGHT } from "./fence.mjs";
 import type { Landmark } from "./data.ts";
@@ -28,6 +29,12 @@ const hull = (points: THREE.Vector2[]) => {
   const p = [...points].sort((a, b) => a.x - b.x || a.y - b.y), turn = (o: THREE.Vector2, a: THREE.Vector2, b: THREE.Vector2) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
   const half = (list: THREE.Vector2[]) => list.reduce<THREE.Vector2[]>((h, q) => { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); return h; }, []);
   return [...half(p).slice(0, -1), ...half([...p].reverse()).slice(0, -1)];
+};
+
+/** The buildings of a square with one of these map ids. */
+export const only = (rows: Rows, ids: Set<string>): Rows => {
+  const has = (id: string | 0 | undefined) => Boolean(id) && ids.has(id as string);
+  return { b: rows.b.filter((r) => has(r[1])), p: rows.p.filter((p) => has(p[9])), t: rows.t.filter((p) => has(p[9])), m: rows.m?.filter(([, m]) => has(m.id) || m.houses?.some(([id]) => has(id))) };
 };
 
 /** Only buildings with a map id can be tapped. `all` adds the others, which still stop people who walk. */
