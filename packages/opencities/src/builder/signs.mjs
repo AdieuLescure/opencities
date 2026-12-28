@@ -77,7 +77,9 @@ function lettering(style, t, country) {
   if (style === "helsinki") return [name, roman("sv")];
   if (style === "brussels" && latin(tag("fr") ?? "") && latin(tag("nl") ?? "")) return [tag("fr"), tag("nl")];
   if (style === "wellington") return [name, roman("mi")];
-  if (style === "mumbai" && latin(name) && /\p{Script=Devanagari}/u.test(tag("mr") ?? "")) return [tag("mr"), name];
+  if (style === "mumbai" && latin(name) && /\p{Script=Devanagari}/u.test(tag("mr") ?? "")) {
+    return streetName(name, style, country) ? [tag("mr"), name] : [];
+  }
   if (!mapped.has(style)) return plainNames(t, name, country);
   if (style === "tokyo") {
     if (!latin(name)) for (const [rank, key] of ["en", "ja_rm", "ja-Latn"].entries()) {
@@ -107,7 +109,8 @@ const approaches = {
   it: /^(?:ponte|viadotto|galleria|rampa|sottopasso|svincolo) /i,
   pt: /^(?:ponte|viaduto|túnel|acesso) /iu,
   th: /^(?:สะพาน|อุโมงค์|ทางขึ้น|ทางลง|ทางลาด)/u,
-  in: / (?:flyover|overbridge|underpass|पुल|उड्डाणपूल|भुयारी मार्ग)$/iu,
+  ie: /^(?:Bridge of|Droichead) /iu,
+  in: / (?:flyover|overbridge|underpass|पुल|पूल|उड्डाणपूल|भुयारी मार्ग)$/iu,
   iq: /^(?:جسر|نفق|مجسر|مخرج|مدخل) /u,
   il: /^(?:גשר|מנהרת|מחלף|جسر|نفق) /u,
   hk: /(?:橋|隧道|交匯處|迴旋處|地下行車道|通道|繞道)$/u,
@@ -154,6 +157,7 @@ export function cornersFrom(ways, place) {
   const wide = METERS * Math.cos(lat * Math.PI / 180), here = (a, b) => Math.abs(a - lat) * METERS <= reach && Math.abs(b - lon) * wide <= reach;
   const at = new Map(), country = place.id?.split("/")[0];
   const second = new Map([[style, new Map()], ["generic", new Map()]]);
+  const irish = new Map();
   function label(t, look) {
     const [full, other, rank = 0] = lettering(look, t, country);
     if (!streetName(full, look, country)) return;
@@ -165,14 +169,21 @@ export function cornersFrom(ways, place) {
     }
     const translations = second.get(look);
     if (other !== full && streetName(other, look, country)) {
-      // Different streets can share an Irish inscription, even at the same junction.
-      const key = look === "dublin" ? `${full}\0${other}` : full;
-      const previous = translations.get(key);
+      // Irish names can be shared by different streets or vary between pieces of one street.
+      // Group by English name and use the Irish spelling on the most mapped ways.
+      if (look === "dublin") {
+        const variants = irish.get(other) ?? new Map();
+        const count = (variants.get(full) ?? 0) + 1;
+        variants.set(full, count);
+        irish.set(other, variants);
+        if (count > (translations.get(other)?.count ?? 0)) translations.set(other, { full, name: other, count });
+        return other;
+      }
+      const previous = translations.get(full);
       const companion = look === "jerusalem" && (/\p{Script=Hebrew}/u.test(full) ? t["name:ar"] : t["name:he"])?.trim();
       const third = companion && streetName(companion, look, country) &&
         (/\p{Script=Hebrew}/u.test(full) ? /\p{Script=Arabic}/u : /\p{Script=Hebrew}/u).test(companion) ? companion : undefined;
-      if (!previous || rank < previous.rank || (rank === previous.rank && third && !previous.third)) translations.set(key, { full, name: other, rank, third });
-      return key;
+      if (!previous || rank < previous.rank || (rank === previous.rank && third && !previous.third)) translations.set(full, { full, name: other, rank, third });
     }
     return full;
   }
@@ -211,10 +222,14 @@ export function cornersFrom(ways, place) {
     }
     if (p.roads.size < 2) continue;
     // At a fork prefer the two streets that most nearly cross at right angles.
-    const list = [...p.roads.keys()].sort(), first = (key) => second.get(p.look).get(key)?.full ?? key;
+    const list = [...p.roads.keys()].sort(), translations = second.get(p.look);
     let best = -1, pair;
     for (const [i, a] of list.entries()) for (const b of list.slice(i + 1)) {
-      if (first(a) === first(b)) continue;
+      const left = translations.get(a), right = translations.get(b);
+      const first = left?.full ?? a, next = right?.full ?? b;
+      if (first === next) continue;
+      if (p.look === "jerusalem" && (first === right?.third || next === left?.third ||
+        (left && right && (left.name === right.name || (left.third && left.third === right.third))))) continue;
       const angle = Math.abs(Math.sin((bearing(p.roads.get(a)) - bearing(p.roads.get(b))) * Math.PI / 180));
       if (angle > best) { best = angle; pair = [a, b]; }
     }
@@ -230,7 +245,7 @@ export function cornersFrom(ways, place) {
   const names = [], indexes = new Map(), corners = [], nodes = [];
   const index = (name, look) => {
     const other = second.get(look).get(name);
-    const lines = other ? [other.full, other.name, ...(other.third ? [other.third] : [])] : [second.get(style).get(name)?.full ?? name];
+    const lines = other ? [other.full, other.name, ...(other.third ? [other.third] : [])] : [name];
     const key = JSON.stringify(lines);
     if (!indexes.has(key)) { indexes.set(key, names.length); names.push(lines); }
     return indexes.get(key);

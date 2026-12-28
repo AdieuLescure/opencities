@@ -270,8 +270,34 @@ test("Dublin keeps each English name when two roads share an Irish name", () => 
   assert.deepEqual(crossing(place, { name: "Grattan Bridge", "name:ga": "Droichead Grattan" }, { name: "Capel Street" }).corners, []);
 });
 
+test("Irish spelling variants don't displace a cross street or change the sign down the road", () => {
+  const place = { id: "ie/dublin", center: [53.34, -6.26], reach: 1000 };
+  const bride = (name) => ({ highway: "residential", name: "Bride Street", "name:ga": name });
+  const main = bride("Sráid Bhríde"), variant = bride("Sráid San Werburgh");
+  assert.deepEqual(crossing(place, main, variant).corners, []);
+  const a = { lat: 53.34, lon: -6.26 }, b = { lat: 53.341, lon: -6.26 };
+  const data = cornersFrom([
+    { id: 1, tags: variant, nodes: [1, 2], geometry: [a, b] },
+    { id: 2, tags: main, nodes: [1, 3], geometry: [a, { ...a, lat: 53.339 }] },
+    { id: 3, tags: main, nodes: [2, 4], geometry: [b, { ...b, lat: 53.342 }] },
+    { id: 4, tags: { highway: "residential", name: "Oak" }, nodes: [1, 5], geometry: [a, { ...a, lon: -6.259 }] },
+    { id: 5, tags: { highway: "residential", name: "Elm" }, nodes: [2, 6], geometry: [b, { ...b, lon: -6.259 }] },
+  ], place);
+  assert.equal(data.corners.length, 2);
+  assert.deepEqual(data.names.filter(n => n.includes("Bride Street")), [["Sráid Bhríde", "Bride Street"]]);
+});
+
+test("Mumbai filters bridge names before and after choosing Marathi lettering", () => {
+  const place = { id: "in/mumbai", center: [18.95, 72.82], reach: 1000 };
+  for (const tags of [{ name: "Kennedy Bridge", "name:mr": "केनेडी सेतू" }, { name: "केनेडी पूल" }]) {
+    assert.deepEqual(crossing(place, tags, { name: "Oak" }).corners, []);
+  }
+});
+
 test("Jerusalem keeps the mapped name first, its other script and the Latin line", () => {
   const place = { id: "il/jerusalem", center: [31.778, 35.2245], reach: 1000 };
+  assert.deepEqual(crossing(place, { name: "דרך החורש", "name:en": "HaHoresh" }, { name: "החורש", "name:en": "HaHoresh" }).corners, []);
+  assert.deepEqual(crossing(place, { name: "יריחו", "name:en": "Jericho" }, { name: "طريق أريحا", "name:he": "יריחו", "name:en": "Tariq Jericho" }).corners, []);
   const data = crossing(place, { name: "בן יהודה", "name:ar": "بن يهودا", "name:en": "Ben Yehuda" }, { name: "יפו" });
   assert.deepEqual(data.names[0], ["בן יהודה", "Ben Yehuda", "بن يهودا"]);
   assert.deepEqual(checkSigns({ ...file, ...data, style: "jerusalem" }, place), []);
