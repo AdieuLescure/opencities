@@ -88,7 +88,7 @@ function prang(m, c, turn, { foot, room, top, low = -1, r, light = AGED, dark = 
 /** A roofed gallery around a yard: a white wall outside, posts inside, tiles above. `u` and `v` are its outer half sizes and `d` its depth. */
 function gallery(m, c, turn, { u, v, d, eave, ridge, tile, wall = STUCCO, gap = null }) {
   for (let k = 0; k < 4; k++) { const x = axis(m, c, turn + (k * PI) / 2), [along, out] = k % 2 ? [u, v] : [v, u], y = axis(m, x.at(out - d / 2, 0).slice(0, 2), turn + (k * PI) / 2 + PI / 2), open = gap === k ? 1.6 : 0;
-    for (const [a, b] of open ? [[-along, -open], [open, along]] : [[-along, along]]) { y.box(a, b, -d / 2, -d / 2 + 0.3, -1, eave + 0.1, wall); y.box(a, b, -d / 2, d / 2, -1, 0.35, "#b7a08d"); }
+    for (const [a, b] of open ? [[-along, -open], [open, along]] : [[-along, along]]) { y.box(a, b, -d / 2, -d / 2 + 0.3, -1, eave + 0.1, wall); y.box(a, b, -d / 2 + 0.1, d / 2, -1, 0.35, "#b7a08d"); }
     y.prism([[-d / 2 - 0.6, eave], [d / 2 + 0.6, eave], [0, ridge]], -along - 0.3, along + 0.3, tile, wall);
     for (let s = -along + d; s <= along - d + 0.1; s += (2 * (along - d)) / Math.round((2 * (along - d)) / 3.4)) y.box(s - 0.18, s + 0.18, d / 2 - 0.4, d / 2 - 0.05, 0.3, eave + 0.1, wall); }
 }
