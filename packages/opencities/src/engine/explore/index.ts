@@ -15,7 +15,7 @@ import { isGear, isRide, type PaintName, type RideName, type Way } from "./kit.t
 import { loadRide, type Ride } from "./rides/index.ts";
 import { pavedOn, worldOf } from "./collide.ts";
 import { roofsNear } from "./roofs.ts";
-import { frontageBays, type WallSign } from "./frontage.ts";
+import { frontageBays, takesShops, type WallSign } from "./frontage.ts";
 import { driveOf } from "./drive.ts";
 import { ceilingOf, CITY, diveOf, FALL, HIGH, hoverOf, launch, liftOf, RUN, steerOf, WALK } from "./jump.ts";
 import { clearSight } from "./sight.ts";
@@ -45,7 +45,7 @@ export type StreetLoading = {
   solids(x: number, z: number): Solid[];
   placed(): void;
 };
-type Setting = { furniture?: Furniture; signs?: { fonts: string; read: () => Promise<SignFile> }; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for the plates on corners. */ id: string; roadFacts: () => Promise<{ road: (i: number) => { name?: string } | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
+type Setting = { furniture?: Furniture; signs?: { fonts: string; read: () => Promise<SignFile> }; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for the plates on corners. */ id: string; roadFacts: () => Promise<{ road: (i: number) => { name?: string } | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
 /** Where someone starts, in the scene's meters. */
 export type Start = { x: number; z: number; facing: number; /** Stands right there, instead of beside the nearest street. */ exact?: boolean; /** How far they look down at first. */ rise?: number; /** Starts hovering in the air at this height, instead of on the ground. */ high?: number; /** At exactly that height, where someone else was, and on the ground if that is where it is. */ hold?: boolean };
 /** Where a flight to a landmark goes: first to a spot with a clear view of it, then toward its middle, `cx` and `cz`, until `left` meters are gone. `cy` is the height of its middle. `over` is the height that clears the buildings on the way, and `peak` the hills. */
@@ -60,7 +60,7 @@ export type Doing = { driving: boolean; hovering: boolean; /** On skis. */ skiin
 export type Passing = { x: number; y: number; z: number; held: string[]; way: Way; coat: PaintName; /** Which raised road they are on, counted from the lowest, and how many are there. */ deck: { level: number; of: number } | null } & Record<"yaw" | "pitch" | "turn" | "away" | "rising" | "above" | "close" | "jumps" | "from" | "speed" | "sideways" | "forward" | "pace" | "onward" | "ahead", number> & Record<"air" | "soaring" | "high" | "diving" | "pack", boolean>;
 
 /** Someone in the city, on foot or on something to ride, seen from behind, through their own eyes, or circled. */
-export async function explorer({ furniture, signs, tunnels = [], pits, city, renderer, solids, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, postboxes, gardens, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
+export async function explorer({ furniture, signs, tunnels = [], pits, city, renderer, solids, useOf, landmarks, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, postboxes, gardens, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
   const motorDecks = deckPaths ? decks.filter((_, i) => !deckPaths[i] || deckPaths[i] === "lanes") : decks;
   let walk: number[][] | undefined;
   void file.then((f) => { walk = f?.paths?.walk; });
@@ -274,7 +274,7 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
   const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
-  const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets, city.look);
+  const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
   const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.
@@ -872,7 +872,7 @@ function distanceTo(ray: THREE.Ray, s: Solid) {
 }
 
 // Local study. One batch of street details, created only by the walking viewer.
-function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district:number, night:{value:number},things:ReturnType<typeof thingsOf>,net:ReturnType<typeof roadsOf>, streets:ReturnType<typeof streetsOf>, style:Look){
+function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district:number, night:{value:number},things:ReturnType<typeof thingsOf>,net:ReturnType<typeof roadsOf>, streets:ReturnType<typeof streetsOf>, style:Look, sells:(id:string)=>boolean){
  if(district<0)return {follow(..._args:unknown[]){},dispose(){}}
  const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})
  // Keep the brightest trim above 1.0 when storing normalized colors.
@@ -1193,7 +1193,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    const ring=s.ring
    if(s.site||s.contributed||s.rough||s.open||s.gates||ring.length<3)continue
    // trim.ts already draws the cornice, door and balcony of these.
-   if(takesTrim(s,style))continue
+   if(!sells(s.id)||takesTrim(s,style))continue
    const turn=Math.sign(ring.reduce((sum,a,i)=>{const b=ring[(i+1)%ring.length];return sum+a.x*b.y-b.x*a.y},0))
    for(let i=0;i<ring.length;i++){
     const a=ring[i],b=ring[(i+1)%ring.length],len=a.distanceTo(b)

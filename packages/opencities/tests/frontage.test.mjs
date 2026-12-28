@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { signedBay } from "../src/engine/explore/frontage.ts";
+import { signedBay, takesShops } from "../src/engine/explore/frontage.ts";
 
 test("a sign spanning two bays reserves both, leaving the next bay clear", () => {
   const wall = { x: 10, z: -5, dx: 1, dz: 0 };
@@ -24,4 +24,14 @@ test("only a change in occupied bays invalidates the frontage batch", async () =
   assert.equal(bays.changed([plate, { ...plate, x: 8 }]), true);
   bays.reset([]);
   assert.equal(bays.changed([plate]), false);
+});
+
+test("only a building with a shop gets drawn shopfronts, never a landmark or a home", () => {
+  const landmarks = new Set(["w40086417", "w1"]);
+  assert.equal(takesShops("w40086417", "museum", landmarks), false);
+  assert.equal(takesShops("w1", "retail", landmarks), false);
+  assert.equal(takesShops("w2", "terrace", landmarks), false);
+  assert.equal(takesShops("w3", "retail", landmarks), true);
+  assert.equal(takesShops("w4", "apartments;retail", landmarks), true);
+  assert.equal(takesShops("w5", undefined, landmarks), false);
 });
