@@ -40,8 +40,10 @@ export function airfield(layers: Airfield, ground: Ground, uniforms: Record<stri
       attribute vec3 aPaint;
       varying vec3 vPaint;
       varying float vDist;
+      varying vec3 vPos;
       void main() {
         vPaint = aPaint;
+        vPos = (modelMatrix * vec4(position, 1.0)).xyz;
         vec4 mv = modelViewMatrix * vec4(position, 1.0);
         vDist = -mv.z;
         gl_Position = projectionMatrix * mv;
@@ -50,9 +52,10 @@ export function airfield(layers: Airfield, ground: Ground, uniforms: Record<stri
       ${fog}
       varying vec3 vPaint;
       varying float vDist;
+      varying vec3 vPos;
       void main() {
         vec3 c = mix(vPaint, vec3(0.9, 0.92, 0.95), uSnow * 0.6) * uGround;
-        gl_FragColor = vec4(haze(c, vDist), 1.0);
+        gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
       }`,
   }));
   mesh.renderOrder = 7;
