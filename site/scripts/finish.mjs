@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { MARK, clearWords, forTrain, mayClear, mergers, pullUrl, ranOn, still, twinsNow } from "./auto-merge.mjs";
 import { changesOf } from "./findings.mjs";
-import { askGitHub, checks, cleanUp, handedOver, isLive, mainRemote, mergeOf, must, REPO, run, stillRead, watch } from "./pull-request.mjs";
+import { askGitHub, checks, cleanUp, gently, mustGently, handedOver, isLive, mainRemote, mergeOf, must, REPO, run, stillRead, watch } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { changes, sinceRead } from "./train.mjs";
 
@@ -78,10 +78,13 @@ if (pr.state === "OPEN") {
   if (passed.why) stop(passed.why);
   if (await must("git", ["status", "--porcelain"], at)) stop(`${tree} has changes that aren't in a commit. Commit them first.`);
   if (!(await run("git", ["merge-base", "--is-ancestor", "HEAD", branch], at)).ok) stop(`${tree} has commits that aren't on its branch ${branch}. Put them there first: git -C ${tree} checkout -B ${branch}`);
-  await must("git", ["checkout", "-q", branch], at);
+  await mustGently(tree, "checkout", "-q", branch);
   if (!(await run("git", ["merge-base", "--is-ancestor", pr.headRefOid, "HEAD"], at)).ok) stop(`${tree} doesn't hold the pull request's newest commit.`);
   await must("git", fetchMain, at);
-  const merged = await run("git", ["merge", "--no-edit", base], at);
+  // Code was read joined with one main. Once main changes one of its files, what would merge isn't what was read.
+  const since = passed.code && await sinceRead(root, passed.main?.slice(0, 12), await must("git", ["rev-parse", base], at), passed.sha);
+  if (since) stop(`Nothing was merged: ${since}. Review it again: npm run review -- ${number}`);
+  const merged = await gently(tree, "merge", "--no-edit", base);
   if (!merged.ok) stop(`Main moved, and doesn't merge cleanly any more. Fix it in ${tree}, keep both sides' intent, commit, and run this again:\n${merged.out}`);
 
   // The same commit was checked in the review. Anything newer is checked here, because two good changes can break each other.
@@ -94,10 +97,10 @@ if (pr.state === "OPEN") {
     if (bad.length) stop(bad.map((r) => `\n${r.name}\n${r.out.split("\n").slice(-30).join("\n")}`).join("\n"));
   }
   const text = [`Merge pull request #${number} from ${user}/${pr.headRefName}`, pr.title, values.trailer?.join("\n")].filter(Boolean).join("\n\n");
-  await must("git", ["checkout", "-q", "--detach", main], at);
-  await must("git", ["merge", "-q", "--no-ff", "-m", text, head], at);
+  await mustGently(tree, "checkout", "-q", "--detach", main);
+  await mustGently(tree, "merge", "-q", "--no-ff", "-m", text, head);
   const pushed = await run("git", ["push", remote, "HEAD:refs/heads/main"], at);
-  await must("git", ["checkout", "-q", branch], at);
+  await mustGently(tree, "checkout", "-q", branch);
   if (!pushed.ok) stop(`Nothing was pushed. If someone else pushed first, run this again.\n${pushed.out}`);
   console.log("✓ merged and pushed");
   // GitHub closes it within seconds. All sessions share its limits, so look only twice.

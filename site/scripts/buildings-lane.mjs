@@ -3,7 +3,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { cell, mainRemote, must, pictures, pool, REPO, run, withSite } from "./pull-request.mjs";
+import { cell, gently, mainRemote, mustGently, must, pictures, pool, REPO, run, withSite } from "./pull-request.mjs";
 
 const BUILDING = /^places\/([a-z]{2}\/[a-z0-9-]+)\/buildings\/[a-z]\d+\.json$/;
 /** The buildings in the output of `git diff --raw -z`, or null if anything else changes: another file, a deleted one, a link or a program. */
@@ -46,7 +46,7 @@ export async function reviewBuildings(root, pulls) {
     const head = await must("git", ["rev-parse", "HEAD"], at), ours = existsSync(tip) && readFileSync(tip, "utf8") === head;
     if (await must("git", ["status", "--porcelain"], at)) throw new Error(`${tree} has changes that aren't in a commit. Look at them first.`);
     if (!ours && !(await run("git", ["merge-base", "--is-ancestor", head, main], at)).ok) throw new Error(`${tree} has commits that aren't in main. Look at them first.`);
-    await must("git", ["checkout", "-q", "--detach", main], at);
+    await mustGently(tree, "checkout", "-q", "--detach", main);
 
     const lockfile = createHash("sha256").update(readFileSync(join(tree, "package-lock.json"))).digest("hex"), stamp = join(tree, "node_modules/.review");
     if (!existsSync(stamp) || readFileSync(stamp, "utf8") !== lockfile) { console.log("Installing..."); await must("npm", ["ci", "--no-audit", "--no-fund"], at); writeFileSync(stamp, lockfile); }
@@ -56,7 +56,7 @@ export async function reviewBuildings(root, pulls) {
     for (const pr of pulls) {
       const before = await must("git", ["rev-parse", "HEAD"], at), fail = (why) => { bad.push({ ...pr, why }); console.log(`✗ #${pr.number} ${pr.title}\n${why}`); };
       if (pr.state !== "OPEN") { fail(`It is ${pr.state.toLowerCase()}.`); continue; }
-      const merged = await run("git", ["merge", "-q", "--no-ff", "-m", `Test #${pr.number}`, pr.headRefOid], at);
+      const merged = await gently(tree, "merge", "-q", "--no-ff", "-m", `Test #${pr.number}`, pr.headRefOid);
       if (!merged.ok) { await run("git", ["merge", "--abort"], at); fail(`It doesn't merge cleanly:\n${merged.out}`); continue; }
       const results = await pool([...new Set(pr.files.map((f) => f.place))], (p) => run("npm", ["run", "-s", "check", "--", `places/${p}`], { cwd: tree, env: { BASE: before, AUTHOR: pr.author.login } }));
       if (results.some((r) => !r.ok)) { await must("git", ["reset", "-q", "--hard", before], at); fail(results.filter((r) => !r.ok).map((r) => r.out).join("\n")); continue; }

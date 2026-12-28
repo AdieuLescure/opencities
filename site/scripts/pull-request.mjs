@@ -33,6 +33,11 @@ export const run = (command, args, { cwd, env, timeout, bare: strip } = {}) => n
 /** The same, for a command that has to work. */
 export async function must(...a) { const r = await run(...a); if (!r.ok) throw new Error(`${a[0]} ${a[1].join(" ")}\n${r.out}`); return r.said; }
 
+/** Runs git's `checkout` or `merge` in `cwd`, but stops rather than overwrite a file that git ignores, which can be somebody's own work. */
+export const gently = (cwd, what, ...a) => run("git", [what, "--no-overwrite-ignore", ...a], { cwd });
+/** The same, for one that has to work. */
+export const mustGently = async (cwd, what, ...a) => { const r = await gently(cwd, what, ...a); if (!r.ok) throw new Error(`git ${what} stopped in ${cwd}, maybe so as not to overwrite a file that git ignores. Move it, then run this again.\n${r.out}`); return r.said; };
+
 /** The commit on main that brought in `head`. When main moved after a review, GitHub can name the merge of main into the branch instead, which never deploys. */
 export async function mergeOf(head, main, cwd) {
   const list = async (...a) => (await must("git", ["rev-list", ...a, main, `^${head}`], { cwd })).split("\n").filter(Boolean), after = new Set(await list("--ancestry-path"));
@@ -72,7 +77,7 @@ export async function readForTrain(root, tree, number, sha, base) {
   if (!joined.ok) return { why: `#${number} doesn't join main cleanly. The contributor brings in the newest main first, and pushes.` };
   const files = joined.said.split("\n")[0], head = await must("git", ["commit-tree", files, "-p", main, "-p", sha, "-m", `#${number} joined with main, as read for a train`], { cwd: root });
   if (!existsSync(tree)) { if (!(await run("git", ["rev-parse", "-q", "--verify", branch], { cwd: root })).ok) await must("git", ["branch", `review-${number}`, sha], { cwd: root }); await must("git", ["worktree", "add", "-q", "--detach", tree, head], { cwd: root }); }
-  else if (!(await run("git", ["checkout", "-q", "--no-overwrite-ignore", "--detach", head], at)).ok) return { why: `Git wouldn't put what is read in ${tree} without overwriting files that it ignores. ${other}` };
+  else if (!(await gently(tree, "checkout", "-q", "--detach", head)).ok) return { why: `Git wouldn't put what is read in ${tree} without overwriting files that it ignores. ${other}` };
   return { main, tree: files, head };
 }
 /** Puts a review's worktree `tree` that a train review left without a branch back on `review-NUMBER` at the pull request's commit `sha`, so that an ordinary review and finish go on there.
@@ -84,7 +89,7 @@ export async function backToPull(root, tree, number, sha, base) {
   if (await must("git", ["status", "--porcelain"], at)) return why;
   const mine = await run("git", ["rev-parse", "-q", "--verify", `refs/heads/review-${number}`], { cwd: root }), own = await onlyHere(root, [await must("git", ["rev-parse", "HEAD"], at), ...(mine.ok ? [mine.said] : [])], [sha, base]).catch(() => null);
   if (own === null || own.length) return why;
-  return (await run("git", ["checkout", "-q", "--no-overwrite-ignore", "-B", `review-${number}`, sha], at)).ok ? null : `Git wouldn't put ${tree} back on review-${number} without overwriting files that it ignores. Remove that worktree, then run this again.`;
+  return (await gently(tree, "checkout", "-q", "-B", `review-${number}`, sha)).ok ? null : `Git wouldn't put ${tree} back on review-${number} without overwriting files that it ignores. Remove that worktree, then run this again.`;
 }
 /** Why what `read` says a person read for a train isn't commit `read.sha` joined with `read.main` by git, or isn't what `tree` holds now, or null. */
 export async function stillRead(root, tree, read) {

@@ -2,15 +2,16 @@
 //   npm run review -- 31
 //   npm run review -- 56 59 63               several that only change buildings, checked together in a minute or two
 //   npm run review -- buildings              every open pull request that only changes buildings
-//   npm run review -- 31 --read 1a2b3c4d     after reading its code, because running it is running someone else's program
+//   npm run review -- 31 --read 1a2b3c4d5e6f:0a1b2c3d4e5f   after reading its code joined with that main, because running it is running someone else's program
 //   npm run review -- 31 --train             for a merge train: everything to read, and none of its code runs here. GitHub and the train run it. Then: npm run finish -- 31 --train --at COMMIT
 // It never pushes, merges or comments.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { readPull, reviewBuildings } from "./buildings-lane.mjs";
 import { changesOf, privateIn, sharedOf } from "./findings.mjs";
-import { backToPull, cell, checks, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
+import { backToPull, cell, gently, checks, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
+import { readAs, readWord } from "./train.mjs";
 
 const train = process.argv.includes("--train"), asked = process.argv.slice(2).filter((a) => a !== "--train"), flag = asked.indexOf("--read"), read = flag < 0 ? null : asked[flag + 1], numbers = [...new Set(flag < 0 ? asked : asked.slice(0, flag))], number = numbers[0], all = asked.join() === "buildings", stop = (m) => { console.error(m); process.exit(1); };
 if (!all && (!numbers.length || !numbers.every((n) => /^\d+$/.test(n)) || ((read || train) && numbers.length > 1))) stop("Name a pull request, such as: npm run review -- 31");
@@ -58,7 +59,7 @@ if (train) {
   const sorted = await split(tree, base).catch((e) => stop(e.message));
   if (sorted?.moved.length) console.log(`Moved its lines into ${sorted.moved.join(", ")}`);
   for (const l of sorted?.look ?? []) console.log(`Look at ${l}`);
-  const merged = await run("git", ["merge", "--no-edit", base], at);
+  const merged = await gently(tree, "merge", "--no-edit", base);
   if (!merged.ok) stop(`Main doesn't merge cleanly. Fix these in ${tree}, keep both sides' intent, commit, and run this again:\n${(await run("git", ["diff", "--name-only", "--diff-filter=U"], at)).out || merged.out}`);
 }
 
@@ -69,8 +70,11 @@ const code = changed.filter((f) => !/^places\/[^/]+\/[^/]+\/.*\.(json|webp|jpg|b
 const diff = (how) => must("git", ["diff", "--no-renames", how, "-z", main, "HEAD"], at), shared = sharedOf(changesOf(await diff("--name-status"), await diff("--numstat")));
 const sharedList = shared.map((c) => `${cell(c.file)} (+${c.added} -${c.removed})`);
 if (links) stop(LINK);
-if (code.length && !(read?.length >= 7 && sha.startsWith(read))) {
-  console.log(`\nCode lane: it changes ${code.length} files that can run on your computer. Nothing has run yet. Read them first:\n${code.map((f) => `  ${JSON.stringify(f).slice(1, -1)}`).join("\n")}${sharedList.length ? `\n\nThese can change every city, so the owner decides about them:\n${sharedList.map((f) => `  ${f}`).join("\n")}` : ""}\n\n  git -C ${tree} diff ${remote}/main HEAD -- . ':!places'\n\nThen run: npm run review -- ${number}${train ? " --train" : ""} --read ${sha.slice(0, 8)}`);
+// What was read is the pull request joined with one main. Once main changes one of its files, that is shown again.
+const unread = code.length && await readAs(root, read, sha, main);
+if (unread) {
+  if (read) console.log(`\nShown again: ${unread}.`);
+  console.log(`\nCode lane: it changes ${code.length} files that can run on your computer. Nothing has run yet. Read them first:\n${code.map((f) => `  ${JSON.stringify(f).slice(1, -1)}`).join("\n")}${sharedList.length ? `\n\nThese can change every city, so the owner decides about them:\n${sharedList.map((f) => `  ${f}`).join("\n")}` : ""}\n\n  git -C ${tree} diff ${main.slice(0, 12)} HEAD -- . ':!places'\n\nThen run: npm run review -- ${number}${train ? " --train" : ""} --read ${readWord(sha, main)}`);
   process.exit(2);
 }
 console.log(code.length ? "Code lane: you have read its code." : "Data lane: it changes no code.");
@@ -139,6 +143,6 @@ When it is good: npm run finish -- ${number}`}
 const bad = train ? 0 : results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
 // What passed, so that npm run finish merges exactly this. For a train, only which commit a person read, joined with which main into which files: nothing passed here.
 const head = await must("git", ["rev-parse", "HEAD"], at);
-writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, main, tree: readTree, head, at: Date.now() } : { ok: !bad, sha, head, at: Date.now() }));
+writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, main, tree: readTree, head, at: Date.now() } : { ok: !bad, sha, head, main, code: code.length > 0, at: Date.now() }));
 console.log(`\n${train ? "Nothing ran." : bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);
 process.exitCode = bad ? 1 : 0;

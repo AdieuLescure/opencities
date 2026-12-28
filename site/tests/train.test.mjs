@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readTrain, sinceRead } from "../scripts/train.mjs";
+import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readAs, readTrain, readWord, sinceRead } from "../scripts/train.mjs";
 import { joinMain } from "../scripts/auto-merge.mjs";
 import { land, mainSays, ours } from "../scripts/run-train.mjs";
 
@@ -55,6 +55,25 @@ test("what a person read on main stops counting once main changes one of its fil
   const main = onMain({ b: "9\n" });
   assert.equal(await since(read, main), "main has changed b since someone read it");
   assert.equal(await since(main.slice(0, 12), main), null);
+}));
+test("what a person acknowledged is the head and the main they were shown, and main changing their files asks again", () => repo(async ({ here, base, pull, onMain }) => {
+  const car = pull(1, { b: "2\n" }), shown = readWord(car.sha, base), as = (given, main) => readAs(here, given, car.sha, main);
+  await fetchCars(here, [car]);
+  assert.equal(await as(shown, base), null);
+  for (const r of [car.sha, car.sha.slice(0, 12), `${base.slice(0, 12)}:${base.slice(0, 12)}`, undefined]) assert.match(await as(r, base), /nobody read/, String(r));
+  assert.equal(await as(shown, onMain({ c: "3\n" })), null);
+  assert.equal(await as(shown, onMain({ b: "9\n" })), "main has changed b since someone read it");
+}));
+test("one that a person read waits when an earlier one in the train changes the same file", () => repo(async ({ here, base, pull }) => {
+  const one = pull(1, { c: "x\n" }), two = pull(2, { b: "2\n", c: "x\n" });
+  await fetchCars(here, [one, two]);
+  const read = await joinCars(here, { base, cars: [one, { ...two, cleared: true }], at });
+  assert.deepEqual(read.train.cars.map((c) => c.number), [1]); assert.match(read.out.get(2), /#1 in this train also changes c/);
+  assert.deepEqual((await joinCars(here, { base, cars: [one, two], at })).train.cars.map((c) => c.number), [1, 2]);
+  const { train } = await joinCars(here, { base, cars: [one, two], at }), before = new Map();
+  await land(here, train, { why: (c, changed, main, b) => { before.set(c.number, b); return null; }, stops: () => null, tell: () => {} });
+  assert.equal(before.get(1), base); assert.equal(git(here, "rev-parse", `${before.get(2)}^2`), one.sha);
+  assert.equal(await sinceRead(here, base.slice(0, 12), before.get(2), two.sha), "main has changed c since someone read it");
 }));
 test("a change never follows a file that main has moved", () => repo(async ({ here, make, pull }) => {
   const car = pull(1, { a: "1\n2\n" });

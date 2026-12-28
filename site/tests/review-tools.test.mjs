@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { backToPull, bare, cleanUp, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, watch } from "../scripts/pull-request.mjs";
+import { backToPull, bare, cleanUp, gently, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, mustGently, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, watch } from "../scripts/pull-request.mjs";
 import { ownRuns, ranOn } from "../scripts/auto-merge.mjs";
 import { mergeOnMain, thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
@@ -347,5 +347,19 @@ test("after a review for a train, an ordinary review goes back to the pull reque
     assert.equal(await backToPull(root, tree, "7", sha, "main"), null);
     assert.deepEqual([git(tree, "symbolic-ref", "HEAD"), git(tree, "rev-parse", "HEAD")], ["refs/heads/review-7", sha]);
     assert.equal(await backToPull(root, tree, "7", sha, "main"), null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("an ordinary review or finish never overwrites a file that git ignores", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gently-"));
+  const git = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: dir, encoding: "utf8" });
+  try {
+    git("init", "-q", "-b", "main"); writeFileSync(join(dir, "a"), "1\n"); git("add", "-A"); git("commit", "-qm", "a");
+    git("checkout", "-qb", "other"); writeFileSync(join(dir, "notes.txt"), "main's\n"); git("add", "-A"); git("commit", "-qm", "notes"); git("checkout", "-q", "main");
+    writeFileSync(join(dir, ".git/info/exclude"), "notes.txt\n"); writeFileSync(join(dir, "notes.txt"), "mine\n");
+    for (const what of ["merge", "checkout"]) assert.equal((await gently(dir, what, "-q", "other")).ok, false, what);
+    await assert.rejects(mustGently(dir, "checkout", "-q", "other"), /ignores/);
+    assert.equal(readFileSync(join(dir, "notes.txt"), "utf8"), "mine\n");
+    assert.equal(git("merge", "-q", "other").status, 0);
+    assert.equal(readFileSync(join(dir, "notes.txt"), "utf8"), "main's\n");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -71,13 +71,22 @@ export async function sinceRead(cwd, read, main, sha, changed = []) {
     return path ? `main has changed ${path} since someone read it` : null;
   } catch { return "git couldn't compare it with the main that someone read"; }
 }
+/** What a person says they read, `--read HEAD:MAIN` as the review printed it: pull request commit `sha` joined with main `MAIN`. Gives null while that still holds on `main`, also after main
+ *  moved without changing one of its files, or why it is shown again. */
+export async function readAs(cwd, given, sha, main) {
+  const [, head, shown] = /^([0-9a-f]{12,40}):([0-9a-f]{12,40})$/.exec(given ?? "") ?? [];
+  if (!head || !sha.startsWith(head)) return "nobody read this commit yet";
+  return main.startsWith(shown) ? null : await sinceRead(cwd, shown, main, sha);
+}
+/** The words to pass after reading `sha` joined with `main`. */
+export const readWord = (sha, main) => `${sha.slice(0, 12)}:${main.slice(0, 12)}`;
 /** What joining a pull request would change that isn't its own, or an empty list. `base` is main before anything was joined. A change that it made and took back shows in no list, and once another pull request brought that change along, it could undo the same change on main. */
 export async function strays(cwd, base, tip, tree, sha) {
   const own = new Set((await changes(cwd, await git(cwd, "merge-base", base, sha), sha)).map((c) => c.path));
   return (await changes(cwd, tip, tree)).map((c) => c.path).filter((p) => !own.has(p));
 }
 
-/** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. One with `files`, as GitHub lists them, may change only those. One that a person `cleared` may change any file, but only into an ordinary file or a program, or delete it. */
+/** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. One with `files`, as GitHub lists them, may change only those. One that a person `cleared` may change any file, but only into an ordinary file or a program, or delete it, and none that an earlier one changes. */
 export async function joinCars(cwd, { base, cars, at }) {
   const joined = [], out = new Map(), changed = new Map();
   let tip = base;
@@ -97,6 +106,11 @@ export async function joinCars(cwd, { base, cars, at }) {
     // Landing would refuse it, so it mustn't hold up the others in every train.
     const more = files ? odd(now, files) : cleared && odd(now, now.map((c) => c.path), true);
     if (more) { out.set(number, more); continue; }
+    // A person read it without what an earlier one in this train does to the same file, and landing it after that one would end what they read.
+    // Its own changes count, since an edit that an earlier one made already isn't in what it changes now.
+    const own = cleared && tip !== base && new Set((await changes(cwd, await must("git", args(["merge-base", base, sha]), { cwd, env: PLAIN }), sha)).map((c) => c.path));
+    const both = own && (await changes(cwd, base, tip)).find((c) => own.has(c.path))?.path;
+    if (both) { const [n] = [...changed].find(([, c]) => c.some((x) => x.path === both)) ?? []; out.set(number, `${n ? `#${n}` : "an earlier one"} in this train also changes ${both}, which someone read without it`); continue; }
     const date = `${at} +0000`, env = { ...PLAIN, GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: EMAIL, GIT_AUTHOR_DATE: date, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: EMAIL, GIT_COMMITTER_DATE: date };
     tip = await must("git", args(["commit-tree", tree, "-p", tip, "-p", sha, "-m", `Merge pull request #${number} from ${from}`, "-m", title]), { cwd, env });
     joined.push({ number, sha, title, from });
