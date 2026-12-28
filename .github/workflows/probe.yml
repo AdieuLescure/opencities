@@ -1,7 +1,7 @@
 name: Check one version
 # take-back.mjs asks for this to test one older version of main, while it looks for the merge that broke the workflow Check. The steps are those of Check on main, with other job names, so a pull request can never pass with these.
 # It has no keys and no cache, so the code it tests can't write anything that main uses.
-run-name: Check one version ${{ inputs.sha }} after ${{ inputs.first }}
+run-name: Check one version ${{ inputs.sha }} after ${{ inputs.first }} run ${{ inputs.run }} attempt ${{ inputs.attempt }}
 on:
   workflow_dispatch:
     inputs:
@@ -10,6 +10,12 @@ on:
         required: true
       first:
         description: The first version whose checks failed, which take-back.mjs is looking into
+        required: true
+      run:
+        description: The id of that failed run of Check
+        required: true
+      attempt:
+        description: Its attempt, so that the checks asked for during an earlier attempt don't count
         required: true
 permissions:
   contents: read

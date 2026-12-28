@@ -11,6 +11,7 @@ import { closed } from "./buildings-lane.mjs";
 import { READING } from "./claude-review.mjs";
 import { privateIn } from "./findings.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
+import { after, apartOf, buildsOn, changed, noteOf } from "./take-back.mjs";
 import { thank, thanked } from "./thank.mjs";
 import { changes, strays } from "./train.mjs";
 
@@ -53,10 +54,10 @@ export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes(
 const names = (list) => (list?.nodes ?? []).map((l) => l.name);
 /** Where the checks of a pull request come from. Another workflow could have jobs of the same names. */
 const FROM = `pull_request /${REPO}/actions/workflows/check.yml`;
-const FIELDS = `number title createdAt state isDraft mergeable baseRefName headRefName headRefOid headRepository { nameWithOwner } headRepositoryOwner { login } author { __typename login } labels(first: 100) { totalCount nodes { name } }
+const FIELDS = `number title body lastEditedAt createdAt state isDraft mergeable baseRefName headRefName headRefOid headRepository { nameWithOwner } headRepositoryOwner { login } author { __typename login } labels(first: 100) { totalCount nodes { name } }
   comments(last: 100) { totalCount nodes { author { login } authorAssociation } } reviews(last: 100) { totalCount nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount }
-  commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state creator { login } } } } } } } }`;
+  commits(last: 1) { totalCount nodes { commit { oid statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state creator { login } } } } } } } }`;
 /** Asks GitHub, up to three times, because a big question sometimes fails for a moment. */
 export async function ask(inside) {
   const [owner, name] = REPO.split("/");
@@ -116,6 +117,8 @@ export async function readPull(number, { quick } = {}) {
   const other = list.find((f) => !SMALL.test(f.path));
   if (!list.length || list.length !== pr.files.totalCount || other) return { ...found, why: `it changes ${other?.path ?? `${pr.files?.totalCount ?? 0} files`}` };
   if (!(await run("git", ["cat-file", "-e", `HEAD:places/${SMALL.exec(list[0].path)[1]}/place.json`])).ok) return { ...found, why: "its place isn't on the map yet" };
+  const back = await backWhy(pr);
+  if (back) return { ...found, why: back };
   const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login), said = commit.statusCheckRollup?.contexts.nodes ?? [];
   const why = reasonFor({
     state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper && (helper.author?.login ?? "somebody"),
@@ -124,6 +127,18 @@ export async function readPull(number, { quick } = {}) {
     review: said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
   });
   return { ...found, why: why ?? (quick ? null : await ownRuns(pr) ?? await ownReview(pr)) };
+}
+/** Why a pull request that take-back.mjs opened has to wait for a person, or null. It lands by itself only as that job made it: one commit, the one in its first line, and a text that nobody edited. Later work on main may build on the change that it takes back, so that is asked again now. */
+export async function backWhy(pr, cwd = process.cwd()) {
+  const note = noteOf(pr.body);
+  if (!note && !pr.headRefName?.startsWith("take-back/")) return null;
+  if (!note || pr.lastEditedAt || pr.commits.totalCount !== 1 || note.head !== pr.headRefOid || !/^[0-9a-f]{40}$/.test(note.sha ?? "")) return "it takes a change back, and it changed after the job made it";
+  try {
+    await must("git", ["fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"], { cwd });
+    const tip = "refs/remotes/origin/main", files = await changed(cwd, `${note.sha}^`, note.sha), later = await after(cwd, note.sha, tip);
+    const why = buildsOn(files, later, await apartOf(cwd, tip, files, later));
+    return why && `it takes a change back, and ${why}`;
+  } catch { return "it takes a change back, and git can't tell what came after it"; }
 }
 const get = async (path) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`]));
 /** The same, but no answer about one is only a reason for that one, so the others can go on. */

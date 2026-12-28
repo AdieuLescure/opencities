@@ -5,10 +5,11 @@
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { must, REPO, run } from "./pull-request.mjs";
+import { touch } from "./check-neighbors.mjs";
 import { api, checkOf, decide, link, look, MARK as STUCK, pages } from "./release.mjs";
 
 const MARK = "<!-- take-back ", DAY = 86_400_000, MOST = 2, ME = "github-actions[bot]", PROBE = ".github/workflows/probe.yml";
-const named = /^Check one version ([0-9a-f]{40}) after ([0-9a-f]{40})$/, lines = (s) => s.split("\n").filter(Boolean), placeOf = (f) => /^places\/[^/]+\/[^/]+\//.exec(f)?.[0];
+const named = /^Check one version ([0-9a-f]{40}) after ([0-9a-f]{40}) run (\d+) attempt (\d+)$/, lines = (s) => s.split("\n").filter(Boolean), placeOf = (f) => /^places\/[^/]+\/[^/]+\//.exec(f)?.[0];
 
 /** What failed both the first and the last time. A step that only gets the code or the packages says nothing about a version, and neither does a job that was stopped. */
 export const same = (first, last) => {
@@ -16,8 +17,10 @@ export const same = (first, last) => {
   const now = failed(last);
   return failed(first).filter((f) => now.includes(f));
 };
-/** What a log names as broken: the tests that failed, the errors of `npm run check`, and those of the compiler. Nothing else in a log is clear enough to blame anyone. */
-export const marks = (log) => [...new Set(lines(log).map((l) => l.replace(/^\d{4}-\S+Z /, "")).flatMap((l) => {
+/** Signs that the machine failed rather than the code: a process that was stopped by a signal or ran out of time or memory, the network, or a runner that went away. */
+const MACHINE = /\bsignal: '|\bSIG(KILL|TERM|ABRT|SEGV|BUS|INT)\b|\bE(TIMEDOUT|NOMEM|CONNRESET|CONNREFUSED|NOTFOUND|AI_AGAIN|PIPE)\b|timed out|cancelledByParent|testTimeoutFailure|out of memory|socket hang up|lost communication with the server|shutdown signal|exit code 1(3[4-9]|4[0-3])\b/i;
+/** What a log names as broken: the tests that failed, the errors of `npm run check`, and those of the compiler. Nothing else in a log is clear enough to blame anyone, and nothing at all when the machine may have failed, such as a test file whose process was ended. */
+export const marks = (log) => MACHINE.test(log) ? [] : [...new Set(lines(log).map((l) => l.replace(/^\d{4}-\S+Z /, "")).flatMap((l) => {
   const m = /^\s*not ok \d+ - (.+?)(?:\s+#.*)?$/.exec(l) ?? /^(?:::error::|##\[error\])((?!Process completed|The operation was canceled).+)$/.exec(l) ?? /^(.*(?:error TS\d+|Type error):.+)$/.exec(l);
   return m ? [m[1].trim()] : [];
 }))].sort();
@@ -27,8 +30,8 @@ export function alike(first, last, logs) {
   if (!a.length || a.some(([, m]) => !m.length) || JSON.stringify(a.sort()) !== JSON.stringify(b.sort())) return [];
   return same(first, last);
 }
-/** The checks of one version that this script asked for while it looks into the failure `first`, which has a `sha` and an `at`. A run that anybody else started, an older one, or one for another failure says nothing. */
-export const probes = (runs, first) => runs.filter((r) => r.path === PROBE && r.event === "workflow_dispatch" && r.head_branch === "main" && r.actor?.login === ME && r.triggering_actor?.login === ME && Date.parse(r.created_at) > first.at && named.exec(r.display_title)?.[2] === first.sha)
+/** The checks of one version that this script asked for while it looks into the failure `first`, which has a `sha`, an `id`, an `attempt` and an `at`. A run that anybody else started, an older one, or one for another failure or an earlier attempt of it says nothing. */
+export const probes = (runs, first) => runs.filter((r) => r.path === PROBE && r.event === "workflow_dispatch" && r.head_branch === "main" && r.actor?.login === ME && r.triggering_actor?.login === ME && Date.parse(r.created_at) > first.at && named.exec(r.display_title)?.slice(2).join(" ") === `${first.sha} ${first.id} ${first.attempt}`)
   .map((r) => ({ ...checkOf(r), sha: named.exec(r.display_title)[1], asked: true }));
 /** The next step. `path` has every version of main from the last one that passed to the first one that failed, oldest first, or null when that can't be told. `checks` are the checks of these, each with a `sha`, `passed`, `failed`, `running`, `attempt` and `at`. `asked` means that this script asked for it, and `again` lists what failed both times.
  *  Gives `culprit` with the version `before` it, or `rerun`, `check`, `wait`, `unclear`, or nothing at all when there is nothing to take back. */
@@ -49,16 +52,28 @@ export function next(path, checks) {
   if (!test) return { culprit: red, before: path[low] };
   return of(test).some((c) => c.asked && !c.passed) ? { unclear: `The checks of ${link(test)} gave no answer: [look at them](${of(test).find((c) => c.asked).url}).` } : { check: test };
 }
-/** Why a person has to take it back, or null. `files` are the ones it changed, `later` has the files of each commit on main after it, and `mine` the pull requests that this script has opened. */
-export function refuse({ parents, before, number, pull, words, files, later, mine }, now = Date.now()) {
+/** Why later work on main may build on a change to `files`, or null. `later` has the files of each commit after it, and `apart` the places whose maps surely don't overlap its place. Only those places' own folders are surely apart. */
+export function buildsOn(files, later, apart) {
+  const own = new Set(files.map(placeOf)), other = later.flat().find((f) => own.has(placeOf(f)) || !apart.has(placeOf(f)));
+  if (later.length && (own.size !== 1 || own.has(undefined))) return "later versions of `main` may build on it, and it changes more than one place's own folder";
+  return other ? `a later version of \`main\` changed \`${other.replace(/[^\w ./-]/g, "?")}\`, so it may build on it` : null;
+}
+/** The places that `later` changed whose maps surely don't overlap the map of the place that `files` changed, as `npm run neighbors` decides it at version `tip`. A place that can't be read overlaps. */
+export async function apartOf(cwd, tip, files, later) {
+  const at = async (f) => { try { const p = JSON.parse((await run("git", ["show", `${tip}:${f}place.json`], { cwd })).said); return [p.center?.[0], p.center?.[1], p.reach].every(Number.isFinite) ? p : null; } catch { return null; } };
+  const own = placeOf(files[0] ?? ""), mine = own && await at(own), apart = new Set();
+  for (const f of new Set(later.flat().map(placeOf))) { const p = mine && f && f !== own && await at(f); if (p && !touch(mine, p)) apart.add(f); }
+  return apart;
+}
+/** Why a person has to take it back, or null. `files` are the ones it changed, `later` has the files of each commit on main after it, `apart` the places among those whose maps don't overlap its place, and `mine` the pull requests that this script has opened. */
+export function refuse({ parents, before, number, pull, words, files, later, apart, mine }, now = Date.now()) {
   if (parents.length !== 2 || parents[0] !== before || !number || !pull?.merged_at || pull.head.sha !== parents[1]) return "it isn't the plain merge of one pull request into the version before";
   if (/^\s*(revert|take back)\b/i.test(pull.title) || /This reverts commit/i.test(words)) return "it takes something back itself";
   if (!files.length) return "nobody can tell what it changed";
   if (files.some((f) => f.startsWith(".github/"))) return "it changes `.github`";
-  // Later work can build on it without touching the same files. Only other places' own folders are surely apart.
-  const own = new Set(files.map(placeOf)), other = later.flat().find((f) => !placeOf(f) || own.has(placeOf(f)));
-  if (later.length && (own.size !== 1 || own.has(undefined))) return "later versions of `main` may build on it, and it changes more than one place's own folder";
-  if (other) return `a later version of \`main\` changed \`${other.replace(/[^\w ./-]/g, "?")}\`, so it may build on it`;
+  // Later work can build on it without touching the same files.
+  const builds = buildsOn(files, later, apart);
+  if (builds) return builds;
   if (mine.some((t) => t.of === number)) return "it was taken back once already";
   if (mine.some((t) => t.open)) return "another one is being taken back";
   return mine.filter((t) => now - t.at < DAY).length >= MOST ? `${MOST} were taken back within a day already` : null;
@@ -97,9 +112,12 @@ export async function undo(cwd, { sha, before, number }, tip) {
   return git(cwd, "-c", `user.name=${ME}`, "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", tree, "-p", tip, "-m", `Take back #${number}`, "-m", `This reverts commit ${sha}, reversing\nchanges made to ${before}.`);
 }
 
+/** What the first line of a pull request that this script opened says, or null. */
+export const noteOf = (body) => { try { return body?.startsWith(MARK) ? JSON.parse(body.slice(MARK.length, body.indexOf(" -->"))) : null; } catch { return null; } };
 /** The pull requests that this script has opened, from their first line. */
 export const read = (list) => list.filter((p) => p.pull_request && p.body?.startsWith(MARK)).map((p) => {
-  const note = JSON.parse(p.body.slice(MARK.length, p.body.indexOf(" -->")));
+  const note = noteOf(p.body);
+  if (!note) throw new Error(`The first line of #${p.number} can't be read`);
   return { ...note, number: p.number, open: p.state === "open", merged: p.pull_request.merged_at ? Date.parse(p.pull_request.merged_at) : null, at: Date.parse(p.created_at) };
 });
 const bodyOf = (note) => `${MARK}${JSON.stringify(note)} -->\nThis takes back #${note.of}, because the checks of \`main\` fail since it went in: [${note.why}](${note.url}). They failed twice on ${link(note.sha)}, and the version before it passes.\n\nIt goes through the same checks as every pull request. To keep #${note.of} instead, close this one and fix \`main\`. Nobody has to tell the contributor: that happens by itself once this is in, as long as this stays the one commit that the job made.`;
@@ -163,14 +181,15 @@ async function main(go) {
   }
   if (step.check) {
     say(`${go ? "Asks" : "Would ask"} for the checks of ${link(step.check)}, to find the version that broke \`main\`.`);
-    return go && post("actions/workflows/probe.yml/dispatches", null, "ref=main", `inputs[sha]=${step.check}`, `inputs[first]=${blocked.sha}`);
+    return go && post("actions/workflows/probe.yml/dispatches", null, "ref=main", `inputs[sha]=${step.check}`, `inputs[first]=${blocked.sha}`, `inputs[run]=${blocked.id}`, `inputs[attempt]=${blocked.attempt}`);
   }
   if (!culprit) return say("Nothing has to be taken back.");
 
   const { sha, url, again } = culprit, parents = await parentsOf(cwd, sha), number = Number(/^Merge pull request #(\d+)\b/.exec(await git(cwd, "log", "-1", "--format=%s", sha))?.[1]) || null;
   const pull = number && await api(`pulls/${number}`), was = mine.find((t) => t.of === number && t.merged), what = `${number ? `#${number}` : "A change"} broke \`main\` with ${link(sha)}: [${again.join(", ")}](${url}) failed twice, and the version before it passes.`;
   if (was && Date.now() - was.merged < 2 * 3_600_000) return say(`#${was.number} has just taken back #${number}. Its checks on \`main\` come next.`);
-  const why = refuse({ parents, before, number, pull, mine, words: parents[1] ? await git(cwd, "log", "--format=%B", `${parents[0]}..${parents[1]}`) : "", files: await changed(cwd, before, sha), later: await after(cwd, sha, tip) });
+  const files = await changed(cwd, before, sha), later = await after(cwd, sha, tip);
+  const why = refuse({ parents, before, number, pull, mine, words: parents[1] ? await git(cwd, "log", "--format=%B", `${parents[0]}..${parents[1]}`) : "", files, later, apart: await apartOf(cwd, tip, files, later) });
   if (why) return flag(`${what} It isn't taken back by itself, because ${why}. Please fix it or take it back by hand.`);
   const commit = await undo(cwd, { sha, before, number }, tip);
   if (!commit) return flag(`${what} It can't be taken back by itself, because that doesn't fit the newest \`main\`. Please fix it or take it back by hand.`);

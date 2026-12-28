@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, ownReview, ownRuns, readOne, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { backWhy, joinMain, minutesLeft, ownReview, ownRuns, readOne, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -140,3 +140,24 @@ test("Claude's yes counts only for this pull request, and when no other review o
   for (const list of [[], [start, yes], [{ ...yes, creator: { login: "ann" } }, start]]) assert.match(await says(...list), /hasn't passed/);
 });
 test("no answer about one pull request doesn't stop the others", async () => assert.deepEqual(await readOne(7, async () => { throw new Error("busy"); }), { number: 7, why: "GitHub couldn't say enough about it: busy" }));
+test("a pull request that takes a change back lands by itself only as the job made it, and while nothing on main may build on that change", async () => {
+  const home = mkdtempSync(join(tmpdir(), "auto-merge-")), main = join(home, "main"), here = join(home, "here");
+  const git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  const save = (file, text) => { mkdirSync(join(main, file, ".."), { recursive: true }); writeFileSync(join(main, file), text); git(main, "add", "."); git(main, "commit", "-q", "-m", file); return git(main, "rev-parse", "HEAD"); };
+  try {
+    mkdirSync(main); git(main, "init", "-q", "-b", "main");
+    save("places/us/boston/place.json", JSON.stringify({ center: [42.36, -71.06], reach: 3000 })); save("places/us/cambridge/place.json", JSON.stringify({ center: [42.37, -71.11], reach: 3000 }));
+    save("places/fr/paris/place.json", JSON.stringify({ center: [48.86, 2.35], reach: 6000 }));
+    const sha = save("places/us/boston/buildings/w1.json", "{}"), head = "b".repeat(40);
+    execFileSync("git", ["clone", "-q", main, here]);
+    const pr = (more) => ({ headRefName: "take-back/7", headRefOid: head, lastEditedAt: null, commits: { totalCount: 1 }, body: `<!-- take-back ${JSON.stringify({ of: 7, sha, head })} -->\nText`, ...more });
+    assert.equal(await backWhy({ headRefName: "fix", body: "Other" }, here), null);
+    for (const more of [{ lastEditedAt: "2026-12-28T10:00:00Z" }, { commits: { totalCount: 2 } }, { headRefOid: "c".repeat(40) }, { body: "Text" }]) assert.match(await backWhy(pr(more), here), /changed after the job made it/, JSON.stringify(more));
+    assert.equal(await backWhy(pr(), here), null);
+    save("places/fr/paris/scene.json", "{}");
+    assert.equal(await backWhy(pr(), here), null);
+    // Main has moved on since the job looked, and a neighbor's map that overlaps changed.
+    save("places/us/cambridge/scene.json", "{}");
+    assert.match(await backWhy(pr(), here), /may build on it/);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});

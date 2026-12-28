@@ -1,11 +1,11 @@
 // Finds the change that broke main, and takes it back only when nothing speaks against it.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { after, alike, changed, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
+import { after, alike, apartOf, changed, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
 
 const pass = (sha, more) => ({ sha, passed: true, attempt: 1, at: 1, ...more }), fail = (sha, more) => ({ sha, failed: true, attempt: 2, again: ["tests: npm test"], at: 10, url: "u", ...more }), asked = (sha) => pass(sha, { asked: true, at: 20 });
 
@@ -43,13 +43,18 @@ test("only the same failures in both logs blame a version", () => {
   assert.deepEqual(alike([job(1)], [job(2)], { 1: log("not ok 4 - adds up"), 2: log("not ok 4 - other") }), []);
   assert.deepEqual(alike([job(1)], [job(2)], { 1: log("npm error network"), 2: log("npm error network") }), []);
   assert.deepEqual(alike([job(1, "build", "Run npm run build")], [job(2, "build", "Run npm run build")], { 1: log("Build failed"), 2: log("Build failed") }), []);
+  // A test file whose process the runner ended names only the file, as if it had failed.
+  const killed = log("not ok 7 - site/tests/big.test.mjs", "  ---", "  duration_ms: 51234.5", "  location: '/home/runner/work/opencities/opencities/site/tests/big.test.mjs:1:1'", "  failureType: 'testCodeFailure'", "  exitCode: ~", "  signal: 'SIGKILL'", "  error: 'test failed'", "  code: 'ERR_TEST_FAILURE'", "  ...", "# fail 1", "##[error]Process completed with exit code 1.");
+  assert.deepEqual(marks(killed), []);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: killed, 2: killed }), []);
+  for (const l of ["  failureType: 'testTimeoutFailure'", "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory", "Error: connect ETIMEDOUT 140.82.112.3:443", "##[error]The runner has received a shutdown signal.", "##[error]Process completed with exit code 137."]) assert.deepEqual(marks(log("not ok 2 - adds up", l)), [], l);
   assert.deepEqual(alike([job(1), job(3, "build", "Run npm run build")], [job(2), job(4, "build", "Run npm run build")], { 1: log("not ok 1 - a"), 2: log("not ok 1 - a"), 3: "", 4: "" }), []);
 });
 test("only checks that this script asked for in this search count", () => {
-  const A = "a".repeat(40), F = "f".repeat(40), me = { login: "github-actions[bot]" }, first = { sha: F, at: Date.parse("2026-12-28T10:00:00Z") };
-  const run = (more) => ({ id: 1, path: ".github/workflows/probe.yml", event: "workflow_dispatch", head_branch: "main", actor: me, triggering_actor: me, status: "completed", conclusion: "success", run_attempt: 1, created_at: "2026-12-28T11:00:00Z", display_title: `Check one version ${A} after ${F}`, ...more });
+  const A = "a".repeat(40), F = "f".repeat(40), me = { login: "github-actions[bot]" }, first = { sha: F, id: 42, attempt: 2, at: Date.parse("2026-12-28T10:00:00Z") };
+  const run = (more) => ({ id: 1, path: ".github/workflows/probe.yml", event: "workflow_dispatch", head_branch: "main", actor: me, triggering_actor: me, status: "completed", conclusion: "success", run_attempt: 1, created_at: "2026-12-28T11:00:00Z", display_title: `Check one version ${A} after ${F} run 42 attempt 2`, ...more });
   assert.deepEqual(probes([run()], first).map((c) => [c.sha, c.passed, c.asked]), [[A, true, true]]);
-  for (const more of [{ path: ".github/workflows/check.yml" }, { head_branch: "other" }, { event: "push" }, { actor: { login: "ann" } }, { triggering_actor: { login: "ann" } }, { created_at: "2026-12-28T09:00:00Z" }, { display_title: `Check one version ${A} after ${A}` }, { display_title: `Check ${A}` }]) assert.deepEqual(probes([run(more)], first), [], JSON.stringify(more));
+  for (const more of [{ path: ".github/workflows/check.yml" }, { head_branch: "other" }, { event: "push" }, { actor: { login: "ann" } }, { triggering_actor: { login: "ann" } }, { created_at: "2026-12-28T09:00:00Z" }, { display_title: `Check one version ${A} after ${A} run 42 attempt 2` }, { display_title: `Check one version ${A} after ${F} run 42 attempt 1` }, { display_title: `Check one version ${A} after ${F} run 41 attempt 2` }, { display_title: `Check one version ${A} after ${F}` }, { display_title: `Check ${A}` }]) assert.deepEqual(probes([run(more)], first), [], JSON.stringify(more));
   // An old failed check of one version must not make an older pass of the version before count.
   assert.deepEqual(next(["a", "b", "c"], [fail("c"), fail("b", { asked: true, at: 1 }), pass("a", { asked: true, at: 5 })]), { check: "a" });
 });
@@ -76,7 +81,7 @@ test("a later pass ends it, and answers that contradict each other blame nobody"
 test("a history that can't be read takes nothing back", () => { assert.match(next(null, [fail("b")]).unclear, /history/); });
 
 const now = Date.parse("2026-12-28T12:00:00Z"), hours = (n) => now - n * 3_600_000;
-const why = (more = {}) => refuse({ parents: ["p", "h"], before: "p", number: 7, pull: { title: "Add a tower", merged_at: "2026-12-28", head: { sha: "h" } }, words: "A tower", files: ["places/us/boston/buildings/w1.json"], later: [], mine: [], ...more }, now);
+const why = (more = {}) => refuse({ parents: ["p", "h"], before: "p", number: 7, pull: { title: "Add a tower", merged_at: "2026-12-28", head: { sha: "h" } }, words: "A tower", files: ["places/us/boston/buildings/w1.json"], later: [], apart: new Set(["places/fr/paris/", "places/gb/london/"]), mine: [], ...more }, now);
 test("an ordinary merge can be taken back, and anything else waits for a person", () => {
   assert.equal(why(), null);
   for (const more of [{ parents: ["h", "p"] }, { parents: ["p"] }, { number: null, pull: null }, { before: "x" }, { pull: { title: "x", merged_at: null, head: { sha: "h" } } }, { pull: { title: "x", merged_at: "2026", head: { sha: "other" } } }]) assert.match(why(more), /plain merge/);
@@ -87,8 +92,9 @@ test("something that takes a change back is never taken back", () => {
   for (const title of ["Take back #5", 'Revert "Add a tower"']) assert.match(why({ pull: { title, merged_at: "2026", head: { sha: "h" } } }), /itself/);
   assert.match(why({ words: "Fix\n\nThis reverts commit abc." }), /itself/);
 });
-test("only later work in other places' own folders lets it go back by itself", () => {
+test("only later work in other places' own folders, whose maps don't overlap, lets it go back by itself", () => {
   assert.equal(why({ later: [["places/fr/paris/scene.json"], []] }), null);
+  assert.match(why({ later: [["places/us/cambridge/scene.json"]] }), /later version/);
   for (const f of ["places/us/boston/buildings/w2.json", "site/a.ts", "places/index.json"]) assert.match(why({ later: [["places/fr/paris/scene.json"], [f]] }), /later version/);
   for (const files of [["places/us/boston/a.json", "site/b.ts"], ["places/us/boston/a.json", "places/fr/paris/b.json"]]) {
     assert.equal(why({ files }), null);
@@ -142,5 +148,19 @@ test("git finds the way between two versions, and undoes a whole merge without t
     git("checkout", "-q", "-b", "squashed", d); git("cherry-pick", "--allow-empty", back); const s = git("rev-parse", "HEAD");
     assert.equal(await landed(dir, t, pull({ merge_commit_sha: s }), "squashed"), s);
     assert.equal(await landed(dir, t, pull({ merge_commit_sha: e }), "squashed"), null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("the maps of places are apart only when npm run neighbors wouldn't compare them", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "take-back-"));
+  const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd: dir, encoding: "utf8" }).trim();
+  const place = (f, p) => { mkdirSync(join(dir, f), { recursive: true }); writeFileSync(join(dir, f, "place.json"), JSON.stringify(p)); };
+  try {
+    git("init", "-q", "-b", "main");
+    place("places/us/boston", { center: [42.36, -71.06], reach: 3000 }); place("places/us/cambridge", { center: [42.37, -71.11], reach: 3000 });
+    place("places/fr/paris", { center: [48.86, 2.35], reach: 6000 }); place("places/gb/london", { center: [51.5, -0.12] });
+    git("add", "."); git("commit", "-q", "-m", "places");
+    const later = [["places/us/cambridge/scene.json", "places/fr/paris/scene.json"], ["places/gb/london/scene.json", "places/jp/new/scene.json"]];
+    assert.deepEqual([...await apartOf(dir, "HEAD", ["places/us/boston/buildings/w1.json"], later)], ["places/fr/paris/"]);
+    assert.deepEqual([...await apartOf(dir, "HEAD", ["places/us/gone/buildings/w1.json"], later)], []);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
