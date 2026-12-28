@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { must, REPO, run } from "./pull-request.mjs";
 import { touch } from "./check-neighbors.mjs";
-import { api, checkOf, decide, link, look, MARK as STUCK, pages } from "./release.mjs";
+import { ahead, api, checkOf, decide, link, look, MARK as STUCK, pages } from "./release.mjs";
 
 const MARK = "<!-- take-back ", DAY = 86_400_000, MOST = 2, ME = "github-actions[bot]", PROBE = ".github/workflows/probe.yml";
 const named = /^Check one version ([0-9a-f]{40}) after ([0-9a-f]{40}) run (\d+) attempt (\d+)$/, lines = (s) => s.split("\n").filter(Boolean), placeOf = (f) => /^places\/[^/]+\/[^/]+\//.exec(f)?.[0];
@@ -169,6 +169,18 @@ export async function mends(cwd, pr, found, { app = process.env.TAKE_BACK_APP, a
     const again = await undo(cwd, { sha: note.sha, before: step.before, number: note.of }, up[0]);
     return again && await git(cwd, "rev-parse", `${again}^{tree}`) === await git(cwd, "rev-parse", `${head}^{tree}`) ? null : "it changes more than taking back that merge";
   } catch { return "git can't tell what it takes back"; }
+}
+/** The first failure after the newest pass on main, from one list `runs` of its checks, or null when that can't be told for sure. Main's first parents give the order, not the time. Every push since that pass must have a check in the list, and each of them must have failed: one that runs still, was stopped or is missing could pass and move the first failure. `pushes` are only for the tests. */
+export async function standing(cwd, runs, pushes = () => api("activity?ref=refs/heads/main&per_page=100")) {
+  await git(cwd, "fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main");
+  const tip = await git(cwd, "rev-parse", "refs/remotes/origin/main"), list = await ahead(cwd, runs.map(checkOf), null), { to, blocked } = decide(list);
+  const since = to ? list.slice(0, list.indexOf(to)) : [];
+  if (!to || !blocked || since[0]?.sha !== tip || !since.every((c) => c.failed)) return null;
+  const path = await pathOf(cwd, [to, ...since.reverse()].map((c) => c.sha)), all = await pushes();
+  // Each push since the pass, by GitHub's list of them, has to be one of those checked. The list has to reach back to the pass.
+  const mine = all.filter((p) => path?.slice(1).includes(p.after));
+  if (!path || !mine.some((p) => p.before === to.sha) || mine.some((p) => !since.some((c) => c.sha === p.after))) return null;
+  return blocked;
 }
 /** What the checks on main say now, from GitHub's records alone: the newest version `good` that passed, the first failure `blocked` after it, and the next `step`, as `next` gives it. `many` says that GitHub lists too many checks of single versions to read. Each round of this job asks it, and so does a train that would take a change back while main fails. */
 export async function blame(cwd) {

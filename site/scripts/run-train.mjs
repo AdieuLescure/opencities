@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
-import { blame, mends, noteOf } from "./take-back.mjs";
+import { blame, mends, noteOf, standing } from "./take-back.mjs";
 import { alsoChanged, confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
 
 const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS?.toLowerCase() === "land";
@@ -51,8 +51,8 @@ const PASS = "the checks on main pass now, so nothing needs taking back", isBack
 /** What the checks on main allow these cars, from their newest clear answer `main`. A pull request that takes something back goes only while the failure that it mends still stands. */
 export const byMain = async (cwd, cars, main, at = {}) => main === "success" ? (cars.some(isBack) && `${PASS}, and ${cars.filter(isBack).map((c) => `#${c.number}`).join(", ")} would take a change back`) || null : main ? await whileRed(cwd, cars, at) : "the checks on main gave no answer yet";
 const mainRuns = async () => JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/workflows/check.yml/runs?branch=main&event=push&per_page=100`])).workflow_runs;
-/** Asked last, right before the push, because each can change while the others are asked: the failed check that a take-back mends is still that very attempt, finished and failed, too many were not taken back meanwhile, and the newest clear answer of the checks on main still fails for a take-back and passes for anything else. The last list of the checks on main must also hold each failed check that a take-back mends, at that attempt, finished and failed, so a rerun started meanwhile stops it even when a newer version fails too. Every car is read, so a branch with another name can't slip past. Null when all of it stands, or why not. The options are only for the tests. */
-export async function stands(cars, { read = readBack, runOf = async (id) => JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/runs/${id}`])), halt = () => broken(), runsOf = mainRuns } = {}) {
+/** Asked last, right before the push, because each can change while the others are asked: the failed check that a take-back mends is still that very attempt, finished and failed, too many were not taken back meanwhile, and the newest clear answer of the checks on main still fails for a take-back and passes for anything else. From that same last list of the checks on main, the failed check that a take-back mends must still be the first failure after the newest pass, at that attempt, so a rerun started meanwhile, or a newer version that passed, stops it even when a later one fails too. Every car is read, so a branch with another name can't slip past. Null when all of it stands, or why not. The options are only for the tests. */
+export async function stands(cars, { read = readBack, runOf = async (id) => JSON.parse(await must("gh", ["api", `repos/${REPO}/actions/runs/${id}`])), halt = () => broken(), runsOf = mainRuns, first = (runs) => standing(process.cwd(), runs) } = {}) {
   const back = [], notes = [];
   for (const c of cars) {
     const pr = await read(c.number).catch(() => null), note = noteOf(pr?.body ?? "");
@@ -67,7 +67,8 @@ export async function stands(cars, { read = readBack, runOf = async (id) => JSON
   const stop = await Promise.resolve().then(halt).catch(() => "GitHub couldn't say how many were taken back");
   if (stop) return stop.replace(/\.$/, "");
   const runs = await runsOf().catch(() => null), now = Array.isArray(runs) ? mainSays(runs) : undefined;
-  for (const [c, note] of notes) if (!runs?.some?.((r) => r.id === note.run && r.run_attempt === note.attempt && r.status === "completed" && r.conclusion === "failure")) return `the failed check that #${c.number} mends doesn't stand as it was any more`;
+  const blocked = notes.length && Array.isArray(runs) ? await first(runs).catch(() => null) : null;
+  for (const [c, note] of notes) if (blocked?.id !== note.run || blocked.attempt !== note.attempt) return `the failed check that #${c.number} mends doesn't stand as it was any more`;
   if (back.length) return now === "failure" ? null : `${now === "success" ? PASS : "GitHub couldn't say whether the checks on main still fail"}, and ${back.join(", ")} would take a change back`;
   return now === "success" ? null : now ? RED : "the checks on main gave no answer now";
 }
