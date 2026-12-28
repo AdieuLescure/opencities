@@ -131,6 +131,7 @@
     "distance": 420,
     "rise": 0.32
   },
+  "private": ["w1525770518", "w538184516"],
   "landmarks": [
     {"id":"w4320792","name":"Notre-Dame Basilica","names":{"zh":"圣母圣殿","es":"Basílica Notre-Dame de Montreal","fr":"Basilique Notre-Dame de Montréal","ja":"モントリオール・ノートルダム聖堂","de":"Notre-Dame de Montréal","pt":"Basílica de Notre-Dame","it":"Basilica di Notre-Dame di Montréal","pl":"Bazylika Notre-Dame w Montrealu","ru":"Собор Монреальской Богоматери","he":"בזיליקת נוטרדם","fi":"Notre-Dame de Montréal","ar":"كنيسة نوتردام","id":"Basilika Notre-Dame de Montréal","tr":"Notre-Dame de Montréal Bazilikası"}},
     {"id":"w108505523","name":"Olympic Stadium","also":["w20213158"],"names":{"zh":"蒙特娄奥林匹克体育场","es":"Estadio Olímpico de Montreal","fr":"Stade olympique de Montréal","ja":"オリンピック・スタジアム","de":"Olympiastadion Montreal","pt":"Estádio Olímpico de Montreal","it":"Stadio Olimpico di Montréal","ko":"몬트리올 올림픽 스타디움","pl":"Stadion Olimpijski w Montrealu","ru":"Олимпийский стадион","he":"האצטדיון האולימפי","fi":"Montrealin olympiastadion","ar":"ملعب مونتريال الأولمبي","id":"Stadion Olimpiade Montreal","tr":"Montreal Olimpiyat Stadyumu","vi":"Sân vận động Olympic","th":"สนามกีฬาโอลิมปิก"}},
