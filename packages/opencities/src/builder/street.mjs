@@ -11,15 +11,12 @@ const AMENITY = "restaurant|cafe|fast_food|bar|pub|ice_cream|food_court|pharmacy
 const web = (v) => { try { const u = new URL(/^https?:/i.test(v) ? v : `https://${v}`); return /^https?:$/.test(u.protocol) && u.hostname.includes(".") && !u.username && !CLOSED.test(u.hostname) ? u.href : undefined; } catch { return undefined; } };
 const said = (v) => v !== undefined && v !== "no";
 
-/** Some visitors write a complaint or a tip about prices where the name belongs. That is a review, and this map holds none. */
-const REVIEW = /\b(?:(?:they|to) (?:charge|rip off)|cheating on|double (?:the (?:normal )?)?price|with (?:high|good) prices|\d+ ?egp)\b/i;
-
 /** The shops, restaurants and services with a name. Nothing is guessed, so a missing field stays missing. */
 export function shopsFrom(elements) {
   const seen = new Set(), shops = [];
   for (const { type, id, tags: t = {}, ...e } of elements) {
     const at = e.center ?? e, name = (t["name:en"] ?? t.name)?.trim(), kind = ISSHOP.test(t.amenity ?? "") ? t.amenity : t.shop;
-    if (!name || !kind || /^(vacant|no)$/.test(kind) || !Number.isFinite(at.lat) || t.opening_hours === "closed" || REVIEW.test(name)) continue;
+    if (!name || !kind || /^(vacant|no)$/.test(kind) || !Number.isFinite(at.lat) || t.opening_hours === "closed") continue;
     if (Object.keys(t).some((k) => /^(disused|abandoned|demolished|closed):(shop|amenity)$/.test(k))) continue;
     // The same shop is sometimes drawn twice, as a point and as a building.
     const same = `${name.toLowerCase()} ${at.lat.toFixed(4)} ${at.lon.toFixed(4)}`;
@@ -76,7 +73,9 @@ export async function addStreet(folder, say, { extract } = {}) {
       const ways = extract ? readExtract(extract, [filters], edges.map(Number))[0] : await overpass(`[out:json][timeout:180];(${filters.map((f) => f + box + ";").join("")});out body geom;`, { maxAge: RECENT });
       paths = streetPaths(ways, project(place.center), scene.reach * 2);
     }
-    const about = { paths, source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone: timeZoneAt(lat, lon), raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
+    // The coarse zone lookup puts Petra across the border in winter.
+    const timeZone = place.id?.startsWith("jo/") ? "Asia/Amman" : timeZoneAt(lat, lon);
+    const about = { paths, source: "OpenStreetMap contributors", license: "ODbL", read: today, timeZone, raised: Object.fromEntries(Object.entries(raised).filter(([id]) => drawn.has(id))), buried: buried.filter((id) => drawn.has(id)) };
     writeFileSync(join(folder, "street.json"), `${JSON.stringify(about).slice(0, -1)},"shops":[\n${shops.map((s) => JSON.stringify(s)).join(",\n")}\n]}\n`);
     const up = Object.keys(about.raised).length;
     say(`Street level: ${shops.length} shops and restaurants, ${shops.filter((s) => s.hours).length} with opening hours, and ${up === 1 ? "1 building that stands" : `${up} buildings that stand`} above the street.`);

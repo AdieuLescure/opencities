@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { gizaLevels } from "../src/builder/giza.mjs";
-import { heightIn, toUtm } from "../src/builder/openbuildings.mjs";
+import { heightIn, toUtm } from "../src/builder/giza-heights.mjs";
 
 // A plain at 18 m with a dense quarter that the model takes for a hill of 34 m, and a desert plateau at 60 m in the southwest with a pyramid on it.
 const raw = (lat, lon) => {

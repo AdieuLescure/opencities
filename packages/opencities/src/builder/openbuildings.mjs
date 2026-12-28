@@ -1,66 +1,79 @@
-// Building heights from Open Buildings 2.5D Temporal: one height for every half meter, worked out from Sentinel-2 satellite pictures, for Africa, South and Southeast Asia and Latin America.
-// It is an open dataset, and holds nothing from Google Maps or Google Earth. Its authors found heights 1.5 m off on average, tested in North America, Europe and Japan, and a detail of about 4 m.
+// Building heights from Google's Open Buildings 2.5D Temporal, which works them out from Sentinel-2 satellite pictures for most of Africa, South and Southeast Asia and Latin America, one picture for each year from 2016 to 2023.
+// They are good to a few meters at best and stop at 100 m, so they only fill in what the map doesn't say. Compare them with known heights before using them for a city: in Addis Ababa the middle of 131 buildings of about 14 m reads 15 m, but in Lagos four floors came out at 8.5 m.
 import { inflateSync } from "node:zlib";
-import { boxOf, inside, METERS } from "./geo.mjs";
+import proj4 from "proj4";
+import { heightsIn } from "./copernicus.mjs";
 import { unpack } from "./gedtm.mjs";
-import { getBytes } from "./net.mjs";
+import { METERS } from "./geo.mjs";
+import { getBytes, getJson } from "./net.mjs";
+import { levelsOf } from "./newzealand.mjs";
 
-export const OPEN_HEIGHTS = { name: "Google Research, Open Buildings 2.5D Temporal Dataset (2023), modified by OpenCities", license: "CC BY 4.0, also offered under ODbL-1.0", url: "https://sites.research.google/gr/open-buildings/temporal/", used: "Rough heights of buildings that the map has no height or floors for" };
+const BUCKET = "https://storage.googleapis.com/open-buildings-temporal-data/v1/manifests/";
+/** Meters in a pixel. The files have half a meter, but the satellite saw about 4 m. */
+const CELL = 2;
+/** Fewer spots than this say too little about a roof, and below this height, in meters, nothing stood there in 2023. */
+const FEW = 5, NOTHING = 2;
+/** From about three floors up, a house shapes its street, so it isn't joined into a block. */
+const TALL = 10;
 
-const FILES = "https://storage.googleapis.com/open-buildings-temporal-data/v1/geotiffs/";
-/** Heights are kept every 2 m, because the satellite sees nothing finer. */
-const EVERY = 4;
-/** How sure the satellite must be that a spot is built. */
-const BUILT = 0.4;
+/** The addresses of the files that reach into a box of [west, south, east, north], in meters on the manifest's grid. */
+export const filesIn = ({ uriPrefix, tilesets }, [w, s, e, n]) => tilesets.flatMap((t) => t.sources).filter(({ affineTransform: a, dimensions: d }) => a.translateX < e && a.translateX + d.width * a.scaleX > w && a.translateY > s && a.translateY + d.height * a.scaleY < n).map((f) => (uriPrefix + f.uris[0]).replace("gs://", "https://storage.googleapis.com/"));
 
-const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F), RAD = Math.PI / 180;
-/** Meters east and north in a UTM zone, north of the equator. */
-export function toUtm(lat, lon, zone) {
-  const f = lat * RAD, l = (lon - (zone * 6 - 183)) * RAD, s = Math.sin(f), c = Math.cos(f), t = Math.tan(f) ** 2, ep = E2 / (1 - E2), k = ep * c * c, n = A / Math.sqrt(1 - E2 * s * s), a = l * c;
-  const m = A * ((1 - E2 / 4 - (3 * E2 ** 2) / 64 - (5 * E2 ** 3) / 256) * f - ((3 * E2) / 8 + (3 * E2 ** 2) / 32 + (45 * E2 ** 3) / 1024) * Math.sin(2 * f) + ((15 * E2 ** 2) / 256 + (45 * E2 ** 3) / 1024) * Math.sin(4 * f) - ((35 * E2 ** 3) / 3072) * Math.sin(6 * f));
-  return [500000 + 0.9996 * n * (a + ((1 - t + k) * a ** 3) / 6 + ((5 - 18 * t + t * t + 72 * k - 58 * ep) * a ** 5) / 120), 0.9996 * (m + n * Math.tan(f) * (a * a / 2 + ((5 - t + 9 * k + 4 * k * k) * a ** 4) / 24 + ((61 - 58 * t + t * t + 600 * k - 330 * ep) * a ** 6) / 720))];
+/** The height of a roof from all heights inside its outline, sorted. A quarter from the top, because the edges blur into the street. Null where that says nothing. */
+export function topOf(all) {
+  const m = all.length < FEW ? 0 : all[Math.floor(all.length * 0.75)];
+  return m < NOTHING ? null : Math.round(m * 10) / 10;
 }
 
-/** Opens one file: where it lies, and a way to read one of its squares. Its layers are how many buildings, how high, and how sure. */
-async function open(name) {
-  const url = FILES + name, piece = (from, long) => getBytes(url, { range: [from, long], timeout: 60_000 }), head = await piece(0, 4096);
-  if (head.toString("latin1", 0, 2) !== "II" || head.readUInt16LE(2) !== 42) throw new Error("The file of building heights came in another form.");
-  const start = head.readUInt32LE(4), tags = {};
-  for (let i = 0, n = head.readUInt16LE(start); i < n; i++) { const p = start + 2 + i * 12, kind = head.readUInt16LE(p + 2); tags[head.readUInt16LE(p)] = { count: head.readUInt32LE(p + 4), at: head.readUInt32LE(p + 8), value: kind === 3 ? head.readUInt16LE(p + 8) : head.readUInt32LE(p + 8) }; }
-  const size = tags[322].value, wide = Math.ceil(tags[256].value / size), layer = wide * Math.ceil(tags[257].value / size);
-  if (tags[259].value !== 8 || tags[317].value !== 3 || tags[284].value !== 2) throw new Error("The file of building heights is packed in a way that can't be read here.");
-  const [cell, tie, at, long] = [await piece(tags[33550].at, 8), await piece(tags[33922].at, 48), await piece(tags[324].at, tags[324].count * 4), await piece(tags[325].at, tags[325].count * 4)];
-  return {
-    size, cell: cell.readDoubleLE(0), west: tie.readDoubleLE(24), north: tie.readDoubleLE(32), wide: tags[256].value, high: tags[257].value,
-    async read(kind, i, j) { const k = kind * layer + j * wide + i, n = long.readUInt32LE(k * 4); return n ? unpack(inflateSync(await piece(at.readUInt32LE(k * 4), n)), size, { predictor: 3, bytes: 4 }) : null; },
-  };
-}
+/** What the heights from 2023 can't know: ruins, bare roofs, and what was built later. */
+const unsure = (t) => /^(ruins|construction|roof|carport)$/.test(t.building ?? "") || Boolean(t.ruins || t.historic === "ruins") || parseInt(t.start_date?.match(/\d{4}/)?.[0] ?? "0", 10) >= 2023;
 
-/** Heights inside a box of [south, west, north, east], as an answer for a latitude and longitude: meters above the street, or 0 where nothing is built. `files` are the names that hold it, and `zone` is their UTM zone. */
-export async function openHeights([s, w, n, e], { files, zone }, say = () => {}) {
-  const corners = [[s, w], [s, e], [n, w], [n, e]].map(([a, b]) => toUtm(a, b, zone)), [x0, y0, x1, y1] = boxOf(corners), step = EVERY / 2, across = Math.ceil((x1 - x0) / step), down = Math.ceil((y1 - y0) / step), up = new Uint8Array(across * down), jobs = [];
-  for (const f of await Promise.all(files.map(open))) {
-    const side = f.size * f.cell;
-    for (let j = Math.max(0, Math.floor((f.north - y1) / side)); j * side < Math.min(f.north - y0, f.high * f.cell); j++) for (let i = Math.max(0, Math.floor((x0 - f.west) / side)); i * side < Math.min(x1 - f.west, f.wide * f.cell); i++) jobs.push(async () => {
-      const sure = await f.read(2, i, j);
-      if (!sure?.some((v) => v >= BUILT)) return;
-      const tall = await f.read(1, i, j);
-      for (let y = EVERY >> 1; y < f.size; y += EVERY) for (let x = EVERY >> 1; x < f.size; x += EVERY) {
-        const k = y * f.size + x, c = Math.floor((f.west + i * side + x * f.cell - x0) / step), r = Math.floor((y1 - (f.north - j * side - y * f.cell)) / step);
-        // In half meters, up to 127 m.
-        if (c >= 0 && r >= 0 && c < across && r < down && sure[k] >= BUILT) up[r * across + c] = Math.min(255, Math.max(0, Math.round(tall[k] * 2)));
-      }
-    });
+/** Gives a height to buildings that have neither a height nor floors on the map. The shape uses it, and the panel doesn't show it. Returns how many got one. */
+export function addTops(buildings, at) {
+  let added = 0;
+  for (const b of buildings) {
+    const t = b.tags ?? {}, ring = (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((p) => [p.lon, p.lat]);
+    if (parseFloat(t.height) > 0 || parseFloat(t["building:levels"]) > 0 || unsure(t) || ring.length < 4) continue;
+    const m = topOf(heightsIn(ring, at, CELL));
+    if (m === null) continue;
+    b.tags = { ...t, height: String(m) };
+    b.middle = "rough";
+    added++;
   }
-  say(`Reading ${jobs.length} squares of building heights from Open Buildings 2.5D...`);
-  await Promise.all(Array.from({ length: 16 }, async () => { for (let job; (job = jobs.pop()); ) await job(); }));
-  return (lat, lon) => { const [x, y] = toUtm(lat, lon, zone), c = Math.floor((x - x0) / step), r = Math.floor((y1 - y) / step); return c < 0 || r < 0 || c >= across || r >= down ? 0 : up[r * across + c] / 2; };
+  return added;
 }
 
-/** The middle height inside an outline of [longitude, latitude], or null when the satellite saw a building on less than a third of it. A small house takes the height at its middle. */
-export function heightIn(ring, at, step = 2) {
-  const [w, s, e, n] = boxOf(ring), dy = step / METERS, dx = dy / Math.cos((s * Math.PI) / 180), all = [];
-  for (let y = s + dy / 2; y < n; y += dy) for (let x = w + dx / 2; x < e; x += dx) if (inside([x, y], ring)) all.push(at(y, x));
-  const built = all.filter((v) => v >= 2).sort((a, b) => a - b);
-  return built.length && built.length >= all.length / 3 ? built[built.length >> 1] : null;
+/** The same for houses from elsewhere, as `overturePieces` gives them. */
+export const withTops = (pieces, at) => pieces.map((q) => { const m = topOf(heightsIn(q.ring, at, CELL)); return m === null ? q : { ...q, m, ...(m >= TALL && { own: true }) }; });
+
+/** The grid of a UTM zone, in meters. `south` is for places south of the equator. */
+export const gridOf = ({ zone, south }) => proj4("WGS84", `+proj=utm +zone=${zone} ${south ? "+south " : ""}+datum=WGS84 +units=m +no_defs`);
+
+/** Reads the heights inside a box of [south, west, north, east], as a function of latitude and longitude. `manifest` names the list of files for one part of the world and one year, `zone` is its UTM zone, and `south` says that it lies south of the equator. */
+export async function openTops({ manifest, zone, south }, [s, w, n, e]) {
+  const grid = gridOf({ zone, south }), corners = [[w, s], [e, s], [w, n], [e, n]].map((c) => grid.forward(c)), xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
+  const box = [Math.min(...xs) - 50, Math.min(...ys) - 50, Math.max(...xs) + 50, Math.max(...ys) + 50], files = [], jobs = [];
+  for (const url of filesIn(await getJson(BUCKET + manifest), box)) {
+    const piece = (at, long) => getBytes(url, { range: [at, long], timeout: 60_000 }), levels = await levelsOf(await piece(0, 65536), piece);
+    const l = levels.reduce((a, b) => (Math.abs(b.cell - CELL) < Math.abs(a.cell - CELL) ? b : a)), row = Math.ceil(l.width / l.tile), each = row * Math.ceil(l.height / l.tile), tiles = new Map();
+    if (l.packing !== 8 && l.packing !== 32946) throw new Error(`Google's heights are packed in a way that can't be read here (${l.packing}).`);
+    files.push({ ...l, row, tiles });
+    for (let i = 0; i < each; i++) {
+      const size = l.cell * l.tile, a = l.west + (i % row) * size, b = l.north - Math.floor(i / row) * size, k = each + i;
+      // The second of its three layers holds the heights.
+      if (l.sizes[k] && a < box[2] && a + size > box[0] && b > box[1] && b - size < box[3]) jobs.push(async () => { tiles.set(i, unpack(inflateSync(await piece(l.starts[k], l.sizes[k])), l.tile, { predictor: 3, bytes: 4, float: true })); });
+    }
+  }
+  // Six at a time, to be polite.
+  await Promise.all(Array.from({ length: 6 }, async () => { for (let job; (job = jobs.pop()); ) await job(); }));
+  return (lat, lon) => {
+    const [x, y] = grid.forward([lon, lat]);
+    for (const f of files) {
+      const c = Math.floor((x - f.west) / f.cell), r = Math.floor((f.north - y) / f.cell);
+      if (c < 0 || r < 0 || c >= f.width || r >= f.height) continue;
+      const v = f.tiles.get(Math.floor(r / f.tile) * f.row + Math.floor(c / f.tile))?.[(r % f.tile) * f.tile + (c % f.tile)];
+      if (v > -90) return v;
+    }
+    return null;
+  };
 }

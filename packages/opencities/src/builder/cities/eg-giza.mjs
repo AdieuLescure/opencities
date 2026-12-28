@@ -1,7 +1,7 @@
 import { area, inside, METERS } from "../geo.mjs";
 import { GEDTM } from "../gedtm.mjs";
 import { GIZA, gizaGround } from "../giza.mjs";
-import { heightIn, OPEN_HEIGHTS, openHeights } from "../openbuildings.mjs";
+import { heightIn, OPEN_HEIGHTS, openHeights } from "../giza-heights.mjs";
 import { overturePieces } from "../overture.mjs";
 import { unmapped } from "../rio.mjs";
 
@@ -42,14 +42,14 @@ async function heights(buildings, box, { say }) {
   }
   const houses = unmapped(pieces, buildings.map(ringOf).filter((l) => l.length > 3)).filter((q) => !inside(q.ring[0], NECROPOLIS)).map((q) => ({ ...q, m: heightIn(q.ring, at) ?? undefined }));
   say(`${added} buildings on the map and ${houses.filter((q) => q.m).length} of ${houses.length} houses that it lacks have a rough height from the satellite.`);
-  return { added, houses };
+  return { added, houses, also: [OPEN_HEIGHTS] };
 }
 
 // Giza: the river plain with some of the densest quarters on Earth, and the desert plateau with the pyramids. OpenStreetMap has about one building in eight here.
 export default {
   box: GIZA, ground: gizaGround, groundSource: { ...GEDTM, used: "Ground heights of the plateau, without the pyramids" }, step: 20, hilly: true, level: true, stony: true,
   roofs: heights,
-  source: [OPEN_HEIGHTS, { name: "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings", license: "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)", url: "https://docs.overturemaps.org/attribution/", used: "Houses that OpenStreetMap doesn't have" }],
+  source: { name: "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings", license: "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)", url: "https://docs.overturemaps.org/attribution/", used: "Houses that OpenStreetMap doesn't have" },
   // March 28, 2026, when the winter crops were still green, without a cloud. The map lies on both sides of 30 degrees north, where the land cover has two files.
   greenery: { day: "S2C_MSIL2A_20260328T082601_R021_T36RUU_20260328T141554", cover: ["ESA_WorldCover_10m_2021_v200_N30E030", "ESA_WorldCover_10m_2021_v200_N27E030"], source: { name: "Contains modified Copernicus Sentinel data 2026; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium", license: "CC BY 4.0", url: "https://esa-worldcover.org/en/data-access", used: "Where the ground is green and trees stand, and where there is farmland" } },
 };
