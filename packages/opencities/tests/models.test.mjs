@@ -271,6 +271,24 @@ test("a footbridge whose deck was measured by hand gets its line, width and heig
   assert.equal(roadSurveyIn(bristol, p, -5)(1, 0, 0), undefined);
 });
 
+test("a path over a small arched bridge follows the curve of its model, and not a flat plank under the arch", () => {
+  const arch = (x) => 0.1 + 3 * (1 - (x / 15) ** 2), along = Array.from({ length: 11 }, (_, i) => [...at(i * 3 - 15, 0), arch(i * 3 - 15)]), models = [{ road: { width: 4, ends: [at(-15, 0), at(15, 0)], along } }], told = heightsAlong(models, p);
+  const way = (points, tags = {}) => ({ type: "way", tags: { highway: "footway", ...tags }, nodes: points.map(String), geometry: points.map(([x, y]) => p.from([x * 2, y * 2])) });
+  const ways = [way([[-200, 0], [-13, 0]]), way([[-13, 0], [13, 0]], { bridge: "yes", layer: "1" }), way([[13, 0], [200, 0]])], to = (q) => p.to(q).map((v) => v / 2);
+  const { V, h, lines } = levels(ways, { to, told }), over = lines.find((l) => l.bridge).path;
+  assert.ok(over.length > 7);
+  for (const v of over) assert.ok(Math.abs(h[v] - arch(V[v].x)) < 0.2, `${V[v].x}: ${h[v]}`);
+  // The model draws the path, so the map's own is only there to walk on.
+  const made = layOut(levels(ways, { to, told }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true });
+  assert.deepEqual(Object.entries(made.deckPaths).map(([i, kind]) => [made.decks[i].length > 10, kind]), [[true, "model"]]);
+  assert.equal(layOut(levels(ways, { to }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).deckPaths, undefined);
+  // When the map calls only the part over the water a bridge, the path still starts on the ground, where people can step onto it.
+  for (const middle of [[[-8, 0], [8, 0]], [[8, 0], [-8, 0]]]) {
+    const [[, ...deck]] = layOut(levels(overModels([way(middle, { bridge: "yes", layer: "1", loose: true })], models, p), { to, told }), { wet: () => false, h: 4200, clip: clipLine, simplify, held: () => true }).decks;
+    for (const i of [0, deck.length - 3]) assert.ok(Math.abs(Math.abs(deck[i]) - 30) <= 1 && deck[i + 2] / 2 < 0.4, `${deck}`);
+  }
+});
+
 test("trees that fill a park evenly stay off a model's low terrace", () => {
   const ring = [[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]].map(([e, n]) => { const [lat, lon] = at(e, n); return { lat, lon }; });
   const wood = { type: "way", id: 9, tags: { natural: "wood" }, geometry: ring }, spot = at(0, 0);

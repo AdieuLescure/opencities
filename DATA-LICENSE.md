@@ -227,7 +227,7 @@ The globe on the site uses NASA's Blue Marble picture, which is public domain.
 
 The following adaptations are under the MIT License:
 
-- [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/tree/b0eb1f9/src/scene): air, clouds, dome, light settings and drawing across frames. Copyright (c) 2026 dannomayernotabot
+- [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/tree/b0eb1f9/src/scene): air, clouds, dome, haze, reflections in glass, light settings and drawing across frames. Copyright (c) 2026 dannomayernotabot
 - [Cloud Lab](https://github.com/lovisdotio/cloud-lab/blob/ca81df1/engine/library.mjs): lighting values from alpine, dawn, gold, ember and moon. Copyright (c) 2026 Lovis Odin
 - [Holo](https://github.com/andyszy/holo/tree/e1632d7/src/world): only the sky-light blend, sky rotation and Milky Way code, released under MIT for this contribution. Copyright (c) 2026 andyszy
 - [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/blob/a9c50f4/src/scene/film/lens.ts): the sun's flare in the lens. Copyright (c) 2026 dannomayernotabot
