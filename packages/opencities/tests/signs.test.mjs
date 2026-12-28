@@ -244,6 +244,9 @@ test("Boston plates stop across the Charles, and Sydney plates stop at the counc
   const sydney = signPlace("", { id: "au/sydney", center: [-33.86, 151.21] });
   assert.equal(signStyle(sydney, [-33.87, 151.207]), "sydney");
   assert.equal(signStyle(sydney, [-33.838, 151.207]), "generic");
+  // Simplifying the council boundary flips these two crossings.
+  assert.equal(signStyle(sydney, [-33.886834, 151.229874]), "sydney");
+  assert.equal(signStyle(sydney, [-33.878894, 151.225574]), "generic");
   assert.equal(signStyle({ id: "us/portland", center: [43.66, -70.25] }), "generic");
   assert.deepEqual(fontsFor("sydney", { name: "George Street" }).map(f => f.file), ["cabin-latin-400-normal.woff2"]);
   assert.match(toSVG("sydney", { name: "George Street" }), /George St</);
