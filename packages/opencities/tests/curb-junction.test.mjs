@@ -98,3 +98,15 @@ test("a road that enters without a shared node crosses no raised sidewalk, whate
     } finally { streets.dispose(); }
   }
 });
+
+test("a road that enters beside a corner is not covered by it, on either road", () => {
+  const streets = streetsOf(new THREE.Scene(), [[10, -200, 0, 200, 0], [8, 0, 0, 0, 120], [6, 0, 26, 120, 26]], [], () => 0, { defines: {}, uniforms: {} });
+  try {
+    streets.follow(0, 0, []);
+    // Its other edge lies on the main road's own sidewalk, which runs beside it.
+    for (let x = 0; x <= 55; x++) for (const y of [13, 15.5]) assert.ok(streets.floor(x, 0, -y) < .02, `third road at ${x}, ${y}`);
+    for (let y = 0; y <= 55; y++) for (const u of [-3.5, 0, 3.5]) assert.ok(streets.floor(u, 0, -y) < .02, `entering road at ${u}, ${y}`);
+    for (let x = -60; x <= 60; x++) for (const y of [-4.5, 0, 4.5]) assert.ok(streets.floor(x, 0, -y) < .02, `main road at ${x}, ${y}`);
+    assert.ok(streets.floor(-6, 0, -13) > .15, "the sidewalk across from the third road stays");
+  } finally { streets.dispose(); }
+});

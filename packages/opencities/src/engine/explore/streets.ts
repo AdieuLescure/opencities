@@ -125,8 +125,9 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       if(off>.45||s<reach+.1||s>a.len-reach-.1||b.len<depth+.1||Math.abs(a.d.dot(dir))>.13)return false
       if(gaps.get(a.id)?.some(h=>h.side===side&&a.at+s+reach>h.lo&&a.at+s-reach<h.hi))return false
       if(gaps.get(b.id)?.some(h=>Math.abs(h.lo-b.at-t)<depth||Math.abs(h.hi-b.at-t)<depth))return false
-      // A rounded corner would lie on another road that enters here.
-      if(entries.some(o=>o.cuts!==cuts&&o.cuts.some(c=>c.side===side&&c.e.id===a.id&&a.at+s+reach>c.e.at+c.lo&&a.at+s-reach<c.e.at+c.hi)))return false
+      // A rounded corner would lie on another road that enters here, along either of its two legs. It takes both sides of b.
+      const legs=[{id:a.id,side,lo:a.at+s-reach,hi:a.at+s+reach},...[-1,1].map(side=>({id:b.id,side,lo:b.at+Math.min(t,t+sign*depth),hi:b.at+Math.max(t,t+sign*depth)}))]
+      if(entries.some(o=>o.cuts!==cuts&&o.cuts.some(c=>legs.some(l=>l.id===c.e.id&&l.side===c.side&&l.hi>c.e.at+c.lo&&l.lo<c.e.at+c.hi))))return false
       if((pits.length&&cut(origin.x,-origin.y))||inPark(origin))return false
       addGap(a,side,s-reach,s+reach)
       for(const turn of [-1,1]){
