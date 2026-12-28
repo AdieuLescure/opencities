@@ -131,11 +131,10 @@ test("a merge that git couldn't make alone hides nothing, also when a person kep
 test("what counts is what main held, not how git would join it", () => repo(async ({ here, make, base }) => {
   const at = (sha) => git(make, "checkout", "-q", "--detach", sha), put = (path, text) => { writeFileSync(join(make, path), text); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); return git(make, "rev-parse", "HEAD"); };
   const ever = (read, main) => { git(here, "fetch", "-q", make, main); return everChanged(here, read, main, [{ path: "b" }]); }, fork = (from, path, text) => { at(from); return put(path, text); };
-  // Git joins each of these by itself, and main still goes from one text to another and back.
-  at(base); put(".gitattributes", "b merge=union\n"); const root = put("b", "root\n"), [A, B, C] = ["A\n", "B\n", "C\n"].map((t) => fork(root, "b", t));
-  const M = (x, y) => git(make, "commit-tree", "-m", "x", "-p", x, "-p", y, git(make, "merge-tree", "--write-tree", x, y)), text = (x) => git(make, "show", `${x}:b`);
-  const AB = M(A, B), AC = M(A, C), read = M(AB, C), changed = M(read, M(AB, M(AC, B))), tip = M(changed, M(M(AB, M(B, A)), AC));
-  assert.notEqual(text(changed), text(read)); assert.equal(text(tip), text(read)); assert.equal(await ever(read, tip), "b");
+  // Each merge holds the lines of both its sides, as git's `merge=union` leaves them, and main still goes from one order to another and back.
+  const root = fork(base, "b", "root\n"), [A, B] = ["A\n", "B\n"].map((t) => fork(root, "b", t)), M = (x, y, t) => git(make, "commit-tree", "-m", "x", "-p", x, "-p", y, `${fork(root, "b", t)}^{tree}`);
+  const read = M(A, B, "A\nB\n"), changed = M(read, M(B, A, "B\nA\n"), "B\nA\n"), tip = M(changed, M(A, B, "A\nB\n"), "A\nB\n");
+  assert.equal(git(make, "diff", "--name-only", read, tip), ""); assert.equal(await ever(read, changed), "b"); assert.equal(await ever(read, tip), "b");
   // A file with a similar name is another file.
   const old = fork(base, "d", "1\n"), now = fork(base, "b", "9\n"); git(make, "merge", "-q", "--no-ff", "--no-commit", old); const beside = put("b~notes", "x\n");
   assert.equal(await ever(now, beside), undefined);
