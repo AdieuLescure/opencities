@@ -147,13 +147,7 @@
       "name": "enmarc4",
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/poble-sec.mjs",
-      "used": "El Molino, Plaça de la Bella Dorita, Salvà and Poeta Cabanyes"
-    },
-    {
-      "name": "enmarc4",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/salva.mjs",
-      "used": "Carrer de Salvà façades and steps"
+      "used": "El Molino, Plaça de la Bella Dorita and the steps on Carrer de Salvà"
     }
   ],
   "view": {
