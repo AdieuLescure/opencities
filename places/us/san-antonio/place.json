@@ -299,6 +299,12 @@
       "license": "Public domain",
       "url": "https://commons.wikimedia.org/wiki/File:San_Antonio_Texas_Temple.JPG",
       "used": "Looked at for the walls, stairs and lamps of the temple's gardens"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-antonio-camera-and-mixer.mjs",
+      "used": "Shape of Camera and audio mixer"
     }
   ],
   "measured": "2026-12-27",
