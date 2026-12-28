@@ -184,7 +184,7 @@
    "base": 22,
    "top": 26,
    "roof": "pointed",
-   "roofHeight": 8,
+   "roofHeight": 4,
    "wall": "#b08a7a",
    "roofColor": "#7d8a94",
    "windows": "none"
