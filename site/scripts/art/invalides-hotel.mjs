@@ -36,7 +36,8 @@ const WINGS = [
 ];
 const COURT = { x0: -31.9, x1: 31.9, y0: 111, y1: 214 };
 
-function kit() {
+/** `far` is for the light shape that loads with the city: the same roofs, walls and openings, without small ornament. */
+function kit(far = false) {
   const k = masonry(), s = k.s, { quad } = s;
   let turn = 7; const chance = () => (turn = (turn * 16807) % 2147483647) / 2147483647;
   const lump = (m, f, u, y, d, r, h = r, out = r * 0.8) => { const n = 6, ring = (q, o) => Array.from({ length: n }, (_, i) => f.at(u + q * r * cos((i / n) * 2 * PI), y + q * h * sin((i / n) * 2 * PI), d + o)), a = ring(1, 0), b = ring(0.7, out * 0.7), c = f.at(u, y, d + out); for (let i = 0; i < n; i++) { const j = (i + 1) % n; quad(m, a[i], a[j], b[j], b[i]); s.tri(m, b[i], b[j], c); } };
@@ -47,11 +48,13 @@ function kit() {
   const column = (m, x, y, r, y0, y1) => { k.square(m, x, y, [[r * 1.4, y0], [r * 1.4, y0 + r * 0.5]]); k.turned(m, x, y, [[r * 1.25, y0 + r * 0.5], [r, y0 + r], [r * 0.88, y1 - r * 1.6], [r * 1.25, y1 - r * 0.45]], 10); k.square(m, x, y, [[r * 0.9, y1 - r * 0.45], [r * 1.4, y1 - r * 0.45], [r * 1.4, y1]]); };
   /** A slope that both sides of the map can see. */
   const slope = (m, a, b, c, d) => { quad(m, a, b, c, d); quad(m, d, c, b, a); };
+  if (far) { const none = () => {}; k.row = k.mould = k.hoop = none; return { k, s, quad, lump: none, oval, hole: (f, u, w, y0, y1) => ({ u, w, y0, y1 }), rail: none, column, slope, far }; }
   return { k, s, quad, lump, oval, glass, hole, rail, column, slope, chance };
 }
 
-export function hotel() {
-  const { k, s, quad, lump, oval, hole, rail, column, slope } = kit();
+export function hotel(light = false) {
+  const { k, s, quad, lump, oval, hole, rail, column, slope, far } = kit(light);
+  if (far) { const { wall } = k; k.wall = (m, f, u0, u1, y0, y1, d, holes = []) => { wall(m, f, u0, u1, y0, y1, d); for (const h of holes) if (h.fill || h.arch || h.w) k.pane(GLASS, f, h.u0 ?? h.u - h.w / 2, h.u1 ?? h.u + h.w / 2, h.y0, h.y1 - (h.arch ? 0.4 : 0), d + 0.08); }; }
   const holds = (w, x, y) => x > w.x0 + 0.01 && x < w.x1 - 0.01 && y > w.y0 + 0.01 && y < w.y1 - 0.01;
   const inCourt = (x, y) => x > COURT.x0 && x < COURT.x1 && y > COURT.y0 && y < COURT.y1;
 
@@ -65,8 +68,8 @@ export function hotel() {
   };
 
   /** A stone dormer with a round window, crowned with armor. */
-  const trophy = (f, u, big = 1) => { const y = 15.7, d = 0.05; k.block(STONE, f, u - 0.95 * big, u + 0.95 * big, y, y + 2 * big, -1.9 * big, d); k.block(STONE, f, u - 1.15 * big, u + 1.15 * big, y, y + 0.3, -0.5, d + 0.15); k.hoop(STONE, f, [u, y + 1.15 * big], [[0.85 * big, d], [0.8 * big, d + 0.18], [0.5 * big, d + 0.14], [0.5 * big, d]], 12); k.slab(DARK, f, oval(u, y + 1.15 * big, 0.5 * big, 0.5 * big, 10), d - 0.1, d + 0.03); lump(STONE, f, u, y + 2.35 * big, -0.3, 0.55 * big, 0.6 * big, 0.5); for (const e of [-1, 1]) { lump(STONE, f, u + e * 0.8 * big, y + 2 * big, -0.2, 0.4 * big, 0.5 * big, 0.35); lump(STONE, f, u + e * 1.1 * big, y + 0.9 * big, -0.1, 0.25 * big, 0.6 * big, 0.25); } };
-  const dormer = (f, u, y, w, h, deep) => { k.block(SLATE, f, u - w / 2, u + w / 2, y, y + h, -deep, -0.45); k.pane(FRAME, f, u - w / 2 + 0.1, u + w / 2 - 0.1, y + 0.1, y + h - 0.12, -0.43); k.pane(GLASS, f, u - w / 2 + 0.2, u + w / 2 - 0.2, y + 0.2, y + h - 0.22, -0.41); k.block(LEAD, f, u - w / 2 - 0.12, u + w / 2 + 0.12, y + h, y + h + 0.12, -deep, -0.3); };
+  const trophy = (f, u, big = 1) => { const y = 15.7, d = 0.05; if (far) return k.block(STONE, f, u - 0.95 * big, u + 0.95 * big, y, y + 2.3 * big, -1.9 * big, d); k.block(STONE, f, u - 0.95 * big, u + 0.95 * big, y, y + 2 * big, -1.9 * big, d); k.block(STONE, f, u - 1.15 * big, u + 1.15 * big, y, y + 0.3, -0.5, d + 0.15); k.hoop(STONE, f, [u, y + 1.15 * big], [[0.85 * big, d], [0.8 * big, d + 0.18], [0.5 * big, d + 0.14], [0.5 * big, d]], 12); k.slab(DARK, f, oval(u, y + 1.15 * big, 0.5 * big, 0.5 * big, 10), d - 0.1, d + 0.03); lump(STONE, f, u, y + 2.35 * big, -0.3, 0.55 * big, 0.6 * big, 0.5); for (const e of [-1, 1]) { lump(STONE, f, u + e * 0.8 * big, y + 2 * big, -0.2, 0.4 * big, 0.5 * big, 0.35); lump(STONE, f, u + e * 1.1 * big, y + 0.9 * big, -0.1, 0.25 * big, 0.6 * big, 0.25); } };
+  const dormer = (f, u, y, w, h, deep) => { if (far) return; k.block(SLATE, f, u - w / 2, u + w / 2, y, y + h, -deep, -0.45); k.pane(FRAME, f, u - w / 2 + 0.1, u + w / 2 - 0.1, y + 0.1, y + h - 0.12, -0.43); k.pane(GLASS, f, u - w / 2 + 0.2, u + w / 2 - 0.2, y + 0.2, y + h - 0.22, -0.41); k.block(LEAD, f, u - w / 2 - 0.12, u + w / 2 + 0.12, y + h, y + h + 0.12, -deep, -0.3); };
 
   /** The two arcades of the great court, with a gallery behind them. */
   const arcade = (f, u0, u1, n, { wide = 2.35, d = 0, back = 3.7, open = false, crowns = true } = {}) => {
@@ -76,7 +79,7 @@ export function hotel() {
       if (!(open && y0 < 0)) k.pane(BACK, f, u0, u1, low - 0.2, y1, d - back);
       quad(SHADE, f.at(u0, low, d - back), f.at(u0, low, d - 0.7), f.at(u1, low, d - 0.7), f.at(u1, low, d - back)); quad(SHADE, f.at(u0, low, d - 0.7), f.at(u0, low, d - back), f.at(u1, low, d - back), f.at(u1, low, d - 0.7)); quad(BACK, f.at(u0, high + 0.4, d - 0.7), f.at(u0, high + 0.4, d - back), f.at(u1, high + 0.4, d - back), f.at(u1, high + 0.4, d - 0.7));
       for (const u of [u0 + 0.02, u1 - 0.02]) slope(BACK, f.at(u, low, d - 0.75), f.at(u, low, d - back), f.at(u, y1, d - back), f.at(u, y1, d - 0.75));
-      for (const u of at) { const r = wide / 2; k.hoop(STONE, f, [u, high - r], [[r + 0.32, d], [r + 0.3, d + 0.1], [r, d + 0.1], [r, d]], 12, 0, 0.5); for (const e of [-1, 1]) k.block(STONE, f, u + e * (r + (step - wide) / 4) - (step - wide) / 4, u + e * (r + (step - wide) / 4) + (step - wide) / 4, high - r - 0.3, high - r, d, d + 0.14); if (y0 > 0) rail(f, u - r, u + r, low, d - 0.15); }
+      for (const u of at) { const r = wide / 2; k.hoop(STONE, f, [u, high - r], [[r + 0.32, d], [r + 0.3, d + 0.1], [r, d + 0.1], [r, d]], 12, 0, 0.5); if (!far) for (const e of [-1, 1]) k.block(STONE, f, u + e * (r + (step - wide) / 4) - (step - wide) / 4, u + e * (r + (step - wide) / 4) + (step - wide) / 4, high - r - 0.3, high - r, d, d + 0.14); if (y0 > 0) rail(f, u - r, u + r, low, d - 0.15); }
     }
     k.mould(STONE, f, u0, u1, [[d, 6.7], [d + 0.15, 6.8], [d + 0.4, 7.05], [d + 0.4, 7.25], [d, 7.35]]); k.mould(STONE, f, u0, u1, [[d, 14.1], [d + 0.12, 14.2], [d + 0.15, 14.8], [d + 0.55, 15.1], [d + 0.6, 15.45], [d, 15.8]]); k.row(SHADE, f, u0, u1, 0.7, 0.3, 14.8, 15.08, d + 0.1, d + 0.42);
     if (crowns) for (const u of at) trophy(f, u);
@@ -87,9 +90,9 @@ export function hotel() {
     const high = w.kind === HIGH, n = max(1, round((u1 - u0) / w.kind.bay)), step = (u1 - u0) / n, at = Array.from({ length: n }, (_, i) => u0 + step * (i + 0.5)), wall = w.kind.wall, room = step > 2;
     const rows = high ? [[1, 3.8, 1.45, true], [5.1, 7.9, 1.35], [9, 11.3, 1.35], [12.5, 14.1, 1.3]] : [[0.9, 3.2, 1.25], [4.4, 6.3, 1.2]];
     k.wall(WALL, f, u0, u1, FOOT, wall, 0, room ? at.flatMap((u) => rows.map(([a, b, wide, arch]) => hole(f, u, wide, a, b, arch ? { arch: true, rise: 0.4 } : {}))) : []);
-    if (high) { for (const y of [4.3, 11.7]) k.block(STONE, f, u0, u1, y, y + 0.3, 0, 0.14); k.mould(STONE, f, u0, u1, [[0, 14.5], [0.12, 14.6], [0.15, 14.9], [0.5, 15.15], [0.55, 15.5], [0, 15.8]]); } else k.mould(STONE, f, u0, u1, [[0, 6.6], [0.3, 6.85], [0.35, 7.3], [0, 7.4]]);
-    k.block(STONE, f, u0, u1, FOOT, 0.6, 0, 0.12);
-    if (room) at.forEach((u, i) => { if (high) { if (show === "trophies" ? i % 2 === 0 : i % 2 === 0 && u > u0 + 1.6 && u < u1 - 1.6) (show === "trophies" ? trophy(f, u) : dormer(f, u, 16.3, 1.35, 1.8, 2.2)); for (const [a, b, wide] of rows.slice(1, 3)) k.block(STONE, f, u - wide / 2 - 0.2, u + wide / 2 + 0.2, b, b + 0.28, 0, 0.1); } else if (i % 2 === 0) dormer(f, u, 7.75, 1.05, 1.15, 1.9); });
+    if (high) { if (!far) for (const y of [4.3, 11.7]) k.block(STONE, f, u0, u1, y, y + 0.3, 0, 0.14); k.mould(STONE, f, u0, u1, [[0, 14.5], [0.12, 14.6], [0.15, 14.9], [0.5, 15.15], [0.55, 15.5], [0, 15.8]]); } else k.mould(STONE, f, u0, u1, [[0, 6.6], [0.3, 6.85], [0.35, 7.3], [0, 7.4]]);
+    if (!far) k.block(STONE, f, u0, u1, FOOT, 0.6, 0, 0.12);
+    if (room) at.forEach((u, i) => { if (high) { if (show === "trophies" ? i % 2 === 0 : i % 2 === 0 && u > u0 + 1.6 && u < u1 - 1.6) (show === "trophies" ? trophy(f, u) : dormer(f, u, 16.3, 1.35, 1.8, 2.2)); if (!far) for (const [a, b, wide] of rows.slice(1, 3)) k.block(STONE, f, u - wide / 2 - 0.2, u + wide / 2 + 0.2, b, b + 0.28, 0, 0.1); } else if (i % 2 === 0) dormer(f, u, 7.75, 1.05, 1.15, 1.9); });
   };
 
   for (const [i, w] of WINGS.entries()) {
@@ -136,6 +139,7 @@ export function hotel() {
     for (const e of [-1, 1]) { k.pane(WALL, f, e > 0 ? r : -R - 1.2, e > 0 ? R + 1.2 : -r, FOOT, Y, 0); slope(STONE, f.at(e * r, FOOT, 0), f.at(e * r, FOOT, -1.3), f.at(e * r, Y, -1.3), f.at(e * r, Y, 0)); }
     k.hoop(STONE, f, [0, Y], [[R, -12], [R, 0.3], [R - 0.5, 0.45], [R - 0.9, 0.15], [r + 0.3, 0.1], [r, 0], [r, -1.3]], 32, 0, 0.5);
     for (let i = 0; i < 17; i++) { const a = ((i + 0.5) / 17) * PI; lump(SHADE, f, 8.1 * cos(a), Y + 8.1 * sin(a), 0.1, 0.42, 0.42, 0.25); }
+    if (far) { const p = half(R + 0.15, 10); for (let i = 0; i < 10; i++) quad(LEAD, f.at(...p[i], 0.2), f.at(...p[i], -12.5), f.at(...p[i + 1], -12.5), f.at(...p[i + 1], 0.2)); k.slab(STONE, f, [...half(R, 10)], -0.6, 0.1); }
     k.hoop(LEAD, f, [0, Y], [[R + 0.15, -12.5], [R + 0.15, 0.2], [R - 0.2, 0.32]], 32, 0, 0.5);
     k.wall(WALL, f, -r, r, FOOT, Y, -1.3, [{ u0: -1.9, u1: 1.9, y0: 0, y1: 5.6, arch: true, deep: 0.8, side: STONE, open: true }, ...[-4.9, 4.9].map((u) => hole(f, u, 1.9, 1.4, 4.8, { arch: true })), ...[-4.6, 0, 4.6].map((u) => hole(f, u, 2, 8.1, 12.4, { arch: true, rise: 0.4 }))]);
     k.slab(WALL, f, half(r), -1.7, -1.3); k.block(STONE, f, -r, r, 6.4, 6.9, -1.3, -0.8); k.block(STONE, f, -r, r, 13.3, 14.4, -1.3, -0.6);
@@ -201,6 +205,6 @@ else if (process.argv[2]) {
   for (const [draw, o] of [
     [hotel, { id: "hotel-des-invalides", name: "Hôtel des Invalides", building: "r1463538", hollow: true, gates: [{ width: 3.4, height: 5, ends: [spot(0, 234.2), spot(0, 209.5)] }], notes: "An original model drawn in site/scripts/art/invalides-hotel.mjs. Every wing, its eaves and its ridge are measured from IGN's LiDAR HD. The scan shows a cover over a building site on the northeast wing, so that roof repeats its neighbor. The north front and the great court are drawn from open photos. The fronts on the smaller courts are estimated, and sculpture is simplified." }],
     [church, { id: "saint-louis-des-invalides", name: "Cathédrale Saint-Louis-des-Invalides", building: "w64955027", notes: "An original model drawn in site/scripts/art/invalides-hotel.mjs. The nave, the aisles, the buttresses, the round chapels and the bell turret are placed and measured from IGN's LiDAR HD. The windows are estimated." }],
-  ]) { const file = join(dir, `${o.id}.glb`); writeFileSync(file, draw()); await addLandmark(process.argv[2], file, { ...o, ...mine }, console.log); }
+  ]) { const file = join(dir, `${o.id}.glb`); writeFileSync(file, draw()); const plain = join(dir, `${o.id}-far.glb`); if (draw === hotel) writeFileSync(plain, hotel(true)); await addLandmark(process.argv[2], file, { ...o, ...mine, ...(draw === hotel && { plain }) }, console.log); }
   rmSync(dir, { recursive: true });
 }
