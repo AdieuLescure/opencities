@@ -218,7 +218,7 @@ Review several places from one contributor together, and put them live at once. 
 
 ## Small changes merge by themselves
 
-William decided this on December 27, 2026: single buildings, and small features that touch only one place, go live as soon as GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub looks every 20 minutes, while the repository variable `AUTO_MERGE` is `on`.
+William decided this on December 27, 2026: single buildings, and small features that touch only one place, go live as soon as GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub looks every 20 minutes and whenever `main` changes, while the repository variable `AUTO_MERGE` is `on`.
 
 **It goes in by itself** when all of this is true:
 
@@ -238,7 +238,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 ## Claude reads every pull request
 
-Every ten minutes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads places, and Sonnet reads changes to the whole site, because those also get a full review by Opus on William's Mac.
+Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads places, and Sonnet reads changes to the whole site, because those also get a full review by Opus on William's Mac.
 
 - **Small changes to one place** go live by themselves only when it passes
 - **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this
