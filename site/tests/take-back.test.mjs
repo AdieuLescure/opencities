@@ -5,8 +5,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import { REPO } from "../scripts/pull-request.mjs";
 import { touch } from "../scripts/check-neighbors.mjs";
-import { after, alike, apartOf, changed, full, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
+import { after, alike, apartOf, changed, full, fullFor, kind, landed, marks, next, pathOf, probes, read, refuse, same, undo } from "../scripts/take-back.mjs";
 
 const pass = (sha, more) => ({ sha, passed: true, attempt: 1, at: 1, ...more }), fail = (sha, more) => ({ sha, failed: true, attempt: 2, again: ["tests: npm test"], at: 10, url: "u", ...more }), asked = (sha) => pass(sha, { asked: true, at: 20 });
 
@@ -124,6 +125,23 @@ test("one at a time, two within a day, and never the same one twice", () => {
   // Right before one lands, those still open count as well, but not that one itself.
   assert.match(full([{ number: 1, open: true }, { number: 2, merged: hours(5) }, { number: 3, open: true }], now, 3), /within a day/);
   assert.equal(full([{ number: 2, merged: hours(5) }, { number: 3, open: true }], now, 3), null);
+});
+test("those taken back are counted by who opened them and from which branch, never by a body that can be edited", async () => {
+  const at = (h) => new Date(hours(h)).toISOString(), asked = [];
+  const issue = (number, merged, state = "closed") => ({ number, state, body: "Somebody edited this", pull_request: { merged_at: merged } }), pull = (number, merged, more = {}) => ({ number, state: merged ? "closed" : "open", merged_at: merged, user: { login: "taker[bot]" }, head: { ref: `take-back/${number - 10}`, repo: { full_name: REPO } }, ...more });
+  const pulls = { 11: pull(11, at(2)), 12: pull(12, at(5)), 13: pull(13, null), 14: pull(14, at(1), { head: { ref: "take-back/4", repo: { full_name: "someone/fork" } } }), 15: pull(15, at(1), { head: { ref: "fix", repo: { full_name: REPO } } }) };
+  const get = async (path) => { asked.push(path); return path.startsWith("issues") ? [issue(11, at(2)), issue(12, at(5)), issue(13, null, "open"), issue(14, at(1)), issue(15, at(1)), issue(16, at(30))] : pulls[path.split("/")[1]]; };
+  // Two landed today, and their bodies lost the first line: the third waits all the same.
+  assert.match(await fullFor("taker", 13, now, get), /2 were taken back within a day/);
+  assert.equal(asked[0].includes("creator=taker%5Bbot%5D"), true);
+  assert.equal(asked.includes("pulls/16"), false);
+  pulls[12] = pull(12, at(5), { user: { login: "ann" } });
+  assert.equal(await fullFor("taker[bot]", 13, now, get), null);
+  for (const login of [undefined, "", "a b"]) assert.match(await fullFor(login, 13, now, get), /couldn't say/);
+  assert.match(await fullFor("taker", 13, now, async () => { throw new Error("no"); }), /couldn't say/);
+  // When the job asks whether to take one back, the same count holds.
+  assert.match(why({ mine: [], taken: [{ number: 11, merged: hours(2) }, { number: 12, merged: hours(5) }] }), /within a day/);
+  assert.match(why({ mine: [], taken: [{ number: 13, open: true }] }), /another/);
 });
 test("its own pull requests are known by their first line, and the comment is kind", () => {
   const [t, ...rest] = read([{ number: 9, state: "closed", created_at: "2026-12-28T10:00:00Z", pull_request: { merged_at: "2026-12-28T11:00:00Z" }, body: '<!-- take-back {"of":7,"sha":"s","why":"tests: npm test","url":"https://x"} -->\nText' }, { number: 10, state: "open", created_at: "2026-12-28T10:00:00Z", pull_request: {}, body: "Other" }]);

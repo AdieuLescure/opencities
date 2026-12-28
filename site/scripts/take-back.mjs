@@ -98,8 +98,8 @@ export async function apartOf(cwd, tips, files, later) {
   for (const f of new Set(later.flat().map(placeOf))) { const them = mine && f && f !== own && await at(f); if (them && !mine.some((a) => them.some((b) => touch(a, b)))) apart.add(f); }
   return apart;
 }
-/** Why a person has to take it back, or null. `files` are the ones it changed, `later` has the files of each commit on main after it, `apart` the places among those whose maps don't overlap its place, and `mine` the pull requests that this script has opened. */
-export function refuse({ parents, before, number, pull, words, files, later, apart, mine }, now = Date.now()) {
+/** Why a person has to take it back, or null. `files` are the ones it changed, `later` has the files of each commit on main after it, `apart` the places among those whose maps don't overlap its place, and `mine` the pull requests that this script has opened. `taken` are those again, known only by what nobody can edit away, as `taken` finds them. */
+export function refuse({ parents, before, number, pull, words, files, later, apart, mine, taken = mine }, now = Date.now()) {
   if (parents.length !== 2 || parents[0] !== before || !number || !pull?.merged_at || pull.head.sha !== parents[1]) return "it isn't the plain merge of one pull request into the version before";
   if (/^\s*(revert|take back)\b/i.test(pull.title) || /This reverts commit/i.test(words)) return "it takes something back itself";
   if (!files.length) return "nobody can tell what it changed";
@@ -108,15 +108,27 @@ export function refuse({ parents, before, number, pull, words, files, later, apa
   const builds = buildsOn(files, later, apart);
   if (builds) return builds;
   if (mine.some((t) => t.of === number)) return "it was taken back once already";
-  if (mine.some((t) => t.open)) return "another one is being taken back";
-  return full(mine, now);
+  if (mine.some((t) => t.open) || taken.some((t) => t.open)) return "another one is being taken back";
+  return full(taken, now);
 }
 /** Whether enough were taken back already: those that landed within a day, by when they landed, and those still open. `but` leaves one pull request out, the one that would land now. */
 export const full = (mine, now = Date.now(), but) => mine.filter((t) => !(but && t.number === but) && (t.open || (t.merged && now - t.merged < DAY))).length >= MOST ? `${MOST} were taken back within a day already` : null;
+/** The pull requests of the app `login` that are open or landed within a day, by what nobody can edit away: the app opened them, from a branch take-back/<number> of this repository. A body can be edited, so it doesn't count. Null when GitHub can't say. */
+export async function taken(login, now = Date.now(), get = api) {
+  const bot = /^([a-z0-9][a-z0-9-]*)(\[bot\])?$/i.exec(login ?? "")?.[1];
+  const all = bot && await pages((page) => get(`issues?state=all&creator=${encodeURIComponent(`${bot}[bot]`)}&per_page=100&page=${page}`)).catch(() => null);
+  if (!all) return null;
+  const list = [];
+  for (const i of all.filter((i) => i.pull_request && (i.state === "open" || now - Date.parse(i.pull_request.merged_at) < DAY))) {
+    const p = await get(`pulls/${i.number}`);
+    if (p.user?.login === `${bot}[bot]` && /^take-back\/\d+$/.test(p.head?.ref ?? "") && p.head?.repo?.full_name === REPO) list.push({ number: p.number, open: p.state === "open", merged: p.merged_at ? Date.parse(p.merged_at) : null });
+  }
+  return list;
+}
 /** The same, asked again right before pull request `number` of `login` lands. No answer counts as full. */
-export async function fullFor(login, number, now = Date.now()) {
-  const all = /^[a-z0-9-]+$/i.test(login ?? "") ? await pages((page) => api(`issues?state=all&creator=${encodeURIComponent(`${login}[bot]`)}&per_page=100&page=${page}`)).catch(() => null) : null;
-  try { return all ? full(read(all), now, number) : "GitHub couldn't say how many were taken back within a day"; } catch { return "GitHub couldn't say how many were taken back within a day"; }
+export async function fullFor(login, number, now = Date.now(), get = api) {
+  const list = await taken(login, now, get).catch(() => null);
+  return list ? full(list, now, number) : "GitHub couldn't say how many were taken back within a day";
 }
 
 const git = (cwd, ...a) => must("git", a, { cwd }), parentsOf = async (cwd, sha) => (await git(cwd, "rev-list", "--parents", "-n1", sha)).split(" ").slice(1);
@@ -239,7 +251,8 @@ async function main(go) {
   };
   const all = bot ? await pages((page) => api(`issues?state=all&creator=${encodeURIComponent(bot)}&per_page=100&page=${page}`)) : [];
   if (!all) throw new Error("There are too many pull requests to find the ones that take something back");
-  const mine = read(all);
+  const mine = read(all), counted = bot ? await taken(bot) : [];
+  if (!counted) throw new Error("GitHub couldn't say how many were taken back within a day");
   // The comment comes last, so a round that broke off in between does the rest later and never writes twice.
   for (const t of mine.filter((x) => x.merged && Date.now() - x.merged < 7 * DAY)) {
     if ((await comments(t.of)).some((c) => c.startsWith(`${MARK}#${t.number} `))) continue;
@@ -277,7 +290,7 @@ async function main(go) {
   const pull = number && await api(`pulls/${number}`), was = mine.find((t) => t.of === number && t.merged), what = `${number ? `#${number}` : "A change"} broke \`main\` with ${link(sha)}: [${again.join(", ")}](${url}) failed twice, and the version before it passes.`;
   if (was && Date.now() - was.merged < 2 * 3_600_000) return say(`#${was.number} has just taken back #${number}. Its checks on \`main\` come next.`);
   const files = await changed(cwd, before, sha), later = await after(cwd, sha, tip), commit = await undo(cwd, { sha, before, number }, tip);
-  const why = refuse({ parents, before, number, pull, mine, words: parents[1] ? await git(cwd, "log", "--format=%B", `${parents[0]}..${parents[1]}`) : "", files, later, apart: await apartOf(cwd, [tip, commit].filter(Boolean), files, later) });
+  const why = refuse({ parents, before, number, pull, mine, taken: counted, words: parents[1] ? await git(cwd, "log", "--format=%B", `${parents[0]}..${parents[1]}`) : "", files, later, apart: await apartOf(cwd, [tip, commit].filter(Boolean), files, later) });
   if (why) return flag(`${what} It isn't taken back by itself, because ${why}. Please fix it or take it back by hand.`);
   if (!commit) return flag(`${what} It can't be taken back by itself, because that doesn't fit the newest \`main\`. Please fix it or take it back by hand.`);
   if (!go) return say(`${what} Would take it back.`);

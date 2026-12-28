@@ -290,7 +290,7 @@ When the checks of `main` fail, a job looks for the merge that broke it and take
 - Any later version of `main`, unless the merge changed only one place's own folder and the later ones only the folders of places whose maps don't overlap it, as `npm run neighbors` decides. It compares the maps on `main` and after the take-back, because taking a change back can make a map larger again. Later work may build on it. A place that it can't read counts as overlapping
 - A merge that git can't undo cleanly, or one whose files later work changed, moved or removed
 - A list of runs that it couldn't read in full
-- A third one within a day, counted by when the others landed, or a second one while the first is still open. This is asked again right before one lands
+- A third one within a day, counted by when the others landed, or a second one while the first is still open. Only the App and the branch `take-back/<number>` in this repository say which ones count, because anybody can edit the text of a pull request. This is asked again right before one lands
 - A confirmed slowdown, once the timing can show one: it will be reported, and a person decides
 
 **To switch it on,** a maintainer does this once:
@@ -298,7 +298,7 @@ When the checks of `main` fail, a job looks for the merge that broke it and take
 1. **Set `RELEASE` to `on`,** because the job reports in the issue that the release job opens
 2. **Make a GitHub App** that may write contents and pull requests, and install it only on this repository. GitHub holds back the checks of a pull request that a job opens with its ordinary key, so the job needs its own. Don't let the App push past the rules of `main`
 3. **Put its id in the repository variable `TAKE_BACK_APP`,** which also tells the merge trains whose pull request may mend a failing `main`, and its private key in the secret `TAKE_BACK_KEY` of the environment `merge`
-4. **Set the repository variable `TAKE_BACK` to `on`.** Any other value switches it off: then it only says in the summary of its run what it would do, and no pull request that takes something back lands, also one that is open already. Without the App, it still finds the merge and asks a person to take it back
+4. **Set the repository variable `TAKE_BACK` to `on`.** Any other value switches it off: then it only says in the summary of its run what it would do, and no pull request that takes something back lands, also one that is open already. A job reads it when it starts, like `TRAINS` and `AUTO_MERGE`, because the workflow's own key can't read the repository's variables: turning it off stops the next job, and cancelling the running auto-merge run stops one that is landing already. Without the App, it still finds the merge and asks a person to take it back
 
 ## Claude reads every pull request
 
