@@ -40,7 +40,7 @@
   "reach": 3000,
   "population": null,
   "populationSource": null,
-  "qualifies": "Petra is a protected national or major park.",
+  "qualifies": "Approved in https://github.com/william-wei-zhu/opencities/issues/611#issuecomment-8134368651",
   "osm": "way/424506592",
   "wikidata": "Q5788",
   "style": "petra",

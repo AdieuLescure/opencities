@@ -17,15 +17,8 @@ export function qualifies({ name, kind, population = null, colleges = 0 }) {
 }
 
 const TOWNS = new Set(["city", "town", "village", "borough", "suburb", "municipality", "hamlet", "quarter", "neighbourhood", "statistical", "city_district", "county"]);
-/** National parks and wilderness areas, including protected areas whose designation is recorded separately. */
-export const isPark = (r) => {
-  const t = r.extratags ?? {};
-  if (r.type === "national_park" || t.boundary === "national_park" || /national[ _]park/i.test(t.protection_title ?? "")) return true;
-  if (t.boundary !== "protected_area") return false;
-  // UNESCO confirms that property 326 follows the boundary of Petra National Park.
-  // https://whc.unesco.org/en/list/326/ (Integrity, checked 2026-12-27)
-  return /^(1|1a|1b|2)$/i.test(t.protect_class ?? "") || (t["ref:whc"] === "326" && t.wikidata === "Q5788");
-};
+/** National parks and wilderness areas: classes 1 and 2 of the international list of protected areas. */
+export const isPark = (r) => { const t = r.extratags ?? {}; return r.type === "national_park" || t.boundary === "national_park" || (t.boundary === "protected_area" && /^(1|1a|1b|2)$/i.test(t.protect_class ?? "")) || /national[ _]park/i.test(t.protection_title ?? ""); };
 /** Tokyo is a province on the map, linked to the city it is. */
 const isTown = (r) => (TOWNS.has(r.addresstype) || /^(city|town)$/.test(r.extratags?.linked_place ?? "")) && (r.category === "place" || r.category === "boundary");
 const people = (r) => parseInt((r.extratags?.population ?? "").replace(/[ ,.]/g, ""), 10) || null;
@@ -35,13 +28,16 @@ const search = (q) => getJson(`https://nominatim.openstreetmap.org/search?${new 
 const OWN = { "CN-HK": { code: "hk", country: "Hong Kong SAR, China", region: null }, "CN-MO": { code: "mo", country: "Macau SAR, China", region: null }, "US-VI": { code: "vi", country: "U.S. Virgin Islands", region: null } };
 export const countryOf = (a) => (OWN[a["ISO3166-2-lvl3"]] ?? OWN[a["ISO3166-2-lvl4"]] ?? { code: a.country_code ?? "xx", country: a.country ?? null, region: a.state ?? a.province ?? a.region ?? null });
 
+/** A protected area of another class, such as an archaeological park, counts as a park only once a maintainer has approved it. */
+export const kindOf = (r, wantsPark, approved) => isTown(r) && !(wantsPark && isPark(r)) ? "city" : isPark(r) || (approved && r.extratags?.boundary === "protected_area") ? "park" : "other";
+
 /** Finds a place by name in OpenStreetMap, with its people count from OpenStreetMap or Wikidata. */
-export async function lookUp(query) {
+export async function lookUp(query, approved = false) {
   const found = await search(query), towns = found.filter(isTown);
   const wantsPark = /\b(park|parc|parque|parco|nationalpark)\b/i.test(query);
   const hit = (wantsPark && found.find(isPark)) || towns.find(people) || towns[0] || found.find(isPark) || found[0];
   if (!hit) return null;
-  const kind = isTown(hit) && !(wantsPark && isPark(hit)) ? "city" : isPark(hit) ? "park" : "other";
+  const kind = kindOf(hit, wantsPark, approved);
   const wikidata = hit.extratags?.wikidata ?? null;
   let population = people(hit), populationSource = population ? `https://www.openstreetmap.org/${hit.osm_type}/${hit.osm_id}` : null;
   if (!population && wikidata && kind === "city") {
