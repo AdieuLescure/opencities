@@ -286,7 +286,7 @@ First `npm run review -- 31 --train` prepares everything to read, as the usual r
 - **Code that goes by train needn't run on your computer.** GitHub's checks and the train's own check run it in a container, so `--train` reads its diff and runs nothing. Run it yourself only after reading it
 - **After a review with `--train`,** the worktree holds what you read, without a branch. `npm run review -- 31` puts it back on `review-31` at the pull request's commit, unless it holds changes or commits of its own. Git never overwrites a file that it ignores there, and the command stops instead
 - **After it landed,** run `npm run finish -- 31` for the rest
-- **Without `--train`,** `npm run finish -- 31` also stops when `main` has changed one of the files of code that you read, and asks for a new review. Neither the review nor finish lets git overwrite a file that is ignored or not yet added: they stop before the merge instead. Only build output in `packages/opencities/dist/` may go
+- **Without `--train`,** `npm run finish -- 31` also stops when `main` has changed one of the files of code that you read, and asks for a new review. It does the same when a commit made after the review adds or changes a file that can run, also after a review of data alone. Neither the review nor finish lets git overwrite a file that is ignored or not yet added, or the folder that holds one: they stop before the merge instead. Only build output in `packages/opencities/dist/` may go
 
 ## The release branch
 

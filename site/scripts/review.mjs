@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { readPull, reviewBuildings } from "./buildings-lane.mjs";
 import { changesOf, privateIn, sharedOf } from "./findings.mjs";
-import { backToPull, cell, gently, checks, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
+import { backToPull, cell, gently, checks, isCode, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
 import { readAs, readWord } from "./train.mjs";
 
@@ -66,7 +66,7 @@ if (train) {
 const main = await must("git", ["rev-parse", base], at), changed = (await must("git", ["diff", "--no-renames", "--name-only", "-z", main, "HEAD"], at)).split("\0").filter(Boolean);
 // Data and words can't run. Everything else can, also a script or a symbolic link in a place's folder.
 const links = await linksIn([main, "HEAD"], at);
-const code = changed.filter((f) => !/^places\/[^/]+\/[^/]+\/.*\.(json|webp|jpg|bin)$/.test(f) && !/^(docs\/)?[^/]+\.md$/.test(f) && !/^docs\/contributing\/[^/]+\.md$/.test(f)), places = [...new Set(changed.map((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];
+const code = changed.filter(isCode), places = [...new Set(changed.map((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];
 const diff = (how) => must("git", ["diff", "--no-renames", how, "-z", main, "HEAD"], at), shared = sharedOf(changesOf(await diff("--name-status"), await diff("--numstat")));
 const sharedList = shared.map((c) => `${cell(c.file)} (+${c.added} -${c.removed})`);
 if (links) stop(LINK);

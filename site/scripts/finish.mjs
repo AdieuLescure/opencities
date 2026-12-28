@@ -10,7 +10,7 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { MARK, clearWords, forTrain, mayClear, mergers, pullUrl, ranOn, still, twinsNow } from "./auto-merge.mjs";
 import { changesOf } from "./findings.mjs";
-import { askGitHub, checks, cleanUp, gently, mustGently, handedOver, isLive, mainRemote, mergeOf, must, REPO, run, stillRead, watch } from "./pull-request.mjs";
+import { askGitHub, checks, cleanUp, gently, mustGently, handedOver, isLive, mainRemote, mergeOf, must, newCode, REPO, run, stillRead, watch } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { changes, sinceRead } from "./train.mjs";
 
@@ -89,6 +89,9 @@ if (pr.state === "OPEN") {
 
   // The same commit was checked in the review. Anything newer is checked here, because two good changes can break each other.
   const head = await must("git", ["rev-parse", "HEAD"], at), main = await must("git", ["rev-parse", base], at);
+  // A fix made after the review is run here, so code in it has to be read first.
+  const fresh = head !== passed.head && await newCode(tree, passed.head, main);
+  if (fresh) stop(`Nothing was merged: ${fresh} can run, and it changed since the review. Review it again: npm run review -- ${number}`);
   if (head !== passed.head || Date.now() - passed.at > HOUR) {
     console.log("Something changed since the review, so the checks run again.");
     const changed = changesOf(await must("git", ["diff", "--no-renames", "--name-status", "-z", main, "HEAD"], at), ""), places = [...new Set(changed.map((c) => /^places\/([^/]+\/[^/]+)\//.exec(c.file)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];

@@ -38,11 +38,20 @@ export async function must(...a) { const r = await run(...a); if (!r.ok) throw n
 export async function gently(cwd, what, ...a) {
   const into = what === "merge" && (await run("git", ["merge-tree", "--write-tree", "HEAD", a.at(-1)], { cwd })).said.split("\n")[0];
   if (into && /^[0-9a-f]{40,64}$/.test(into)) {
-    const mine = new Set((await must("git", ["ls-files", "-z", "--others", "--ignored", "--exclude-standard"], { cwd })).split("\0"));
-    const hit = (await must("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", into], { cwd })).split("\0").find((p) => mine.has(p) && !p.startsWith("packages/opencities/dist/"));
+    // Also a file that would take the place of a folder holding one of them, or a folder that would take the place of one.
+    const mine = (await must("git", ["ls-files", "-z", "--others", "--ignored", "--exclude-standard"], { cwd })).split("\0").filter((p) => p && !p.startsWith("packages/opencities/dist/"));
+    const hit = (await must("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", into], { cwd })).split("\0").filter(Boolean).flatMap((w) => mine.filter((p) => p === w || p.startsWith(`${w}/`) || w.startsWith(`${p}/`)))[0];
     if (hit) return { ok: false, code: 1, out: `It would overwrite ${hit}, which git ignores here.`, said: "" };
   }
   return run("git", [what, "--no-overwrite-ignore", ...a], { cwd });
+}
+/** Files that can run: everything but data in a place's folder and words. */
+export const isCode = (f) => !/^places\/[^/]+\/[^/]+\/.*\.(json|webp|jpg|bin)$/.test(f) && !/^(docs\/)?[^/]+\.md$/.test(f) && !/^docs\/contributing\/[^/]+\.md$/.test(f);
+/** A file that can run, or a symbolic link, that joining HEAD to `main` changes, and that is different from `reviewed`, the join someone reviewed. Null when there is none. */
+export async function newCode(cwd, reviewed, main) {
+  const raw = async (a, b) => { const p = (await must("git", ["diff-tree", "-r", "-z", "--no-renames", a, b], { cwd })).split("\0").filter(Boolean); return p.flatMap((x, i) => (i % 2 ? [] : [{ mode: x.split(" ")[1], path: p[i + 1] }])); };
+  const since = new Set((await raw(reviewed, "HEAD")).map((c) => c.path));
+  return (await raw(main, "HEAD")).find((c) => since.has(c.path) && (isCode(c.path) || c.mode === "120000"))?.path ?? null;
 }
 /** The same, for one that has to work. */
 export const mustGently = async (cwd, what, ...a) => { const r = await gently(cwd, what, ...a); if (!r.ok) throw new Error(`git ${what} stopped in ${cwd}, maybe so as not to overwrite a file that git ignores. Move it, then run this again.\n${r.out}`); return r.said; };
