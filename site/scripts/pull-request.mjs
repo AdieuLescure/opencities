@@ -289,7 +289,7 @@ const NEEDED = /\/(near|squares)\/|\.(bin|webp)$/;
 const countPrograms = () => {
   const own = WebGL2RenderingContext.prototype, link = own.linkProgram, open = new Map();
   own.linkProgram = function (program) { open.set(program, this); return link.call(this, program); };
-  window.programsLeft = () => {
+  /** @type {any} */ (window).programsLeft = () => {
     for (const [p, gl] of open) { const says = gl.getExtension("KHR_parallel_shader_compile"); if (!says || gl.isContextLost() || !gl.isProgram(p) || gl.getProgramParameter(p, says.COMPLETION_STATUS_KHR)) open.delete(p); }
     return open.size;
   };
@@ -337,7 +337,7 @@ async function keep(page, seen, to, seconds, end) {
     let looks = [], recent = [], box;
     const look = async () => {
       // Two frames, so that a page too busy to draw isn't taken for a still one.
-      const programs = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(window.programsLeft?.() ?? 0)))));
+      const programs = await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(() => r(/** @type {any} */ (window).programsLeft?.() ?? 0)))));
       box = await page.getByLabel(MAP).boundingBox();
       const whole = await page.screenshot({ timeout: 0 }), now = await small(whole, box);
       looks.push(now);
@@ -383,7 +383,9 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
   const end = Math.min(Date.now() + minutes * 60_000, until), over = "The time for pictures ran out", made = [];
   mkdirSync(out, { recursive: true });
   clear(out);
-  let browser, page, seen, by;
+  let browser, page, by;
+  /** @type {ReturnType<typeof follow>} */
+  let seen;
   const start = async () => {
     browser = await launch();
     if (Date.now() >= end) { await close(); throw slow(over); }
