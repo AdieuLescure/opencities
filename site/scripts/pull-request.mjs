@@ -147,7 +147,7 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
     // With less motion the view goes straight to the landmark, and cars, trains, clouds and water stand still.
     page = await (await browser.newContext({ viewport: { width: 1200, height: 750 }, reducedMotion: "reduce" })).newPage();
   };
-  const close = async () => { const b = browser; browser = page = null; if (b) await within(10_000, b.close(), "").catch(() => { /* it hangs, and stops with this program */ }); };
+  const close = async () => { const b = browser; browser = page = null; if (b) await within(10_000, b.close(), "").catch(() => { /* it hangs, and Playwright kills it after 30 seconds */ }); };
   const visit = async (l, i) => {
     if (!page) await start();
     await page.goto(`${site}/${place.split("/").at(-1)}${l.id ? `?building=${encodeURIComponent(l.id)}` : ""}`);
