@@ -179,6 +179,7 @@ export function checkModel(m, file, { center, reach, outlines, low = 0 }) {
   if (m.road !== undefined && !(high(m.road?.height) && m.road.width > 0 && m.road.width <= 100 && Array.isArray(m.road.ends) && m.road.ends.length === 2 && m.road.ends.every(spot))) say(`"road" needs a height from ${low} to ${low + 200} m, a width and two ends`);
   if (m.road?.across !== undefined && !(m.road.along && m.road.across >= m.road.width && m.road.across <= 100)) say('"road" needs "along" for "across", which is at least its "width" and at most 100 m');
   if (m.road?.along !== undefined && !(Array.isArray(m.road.along) && m.road.along.length > 1 && m.road.along.length <= 200 && m.road.along.every((q) => Array.isArray(q) && q.length === 3 && spot(q.slice(0, 2)) && high(q[2])))) say(`"road" needs "along" as a list of [latitude, longitude, height], with heights from ${low} to ${low + 200} m`);
+  if (m.road?.raised !== undefined && !(m.road.raised === true && m.road.along)) say('"road" needs "raised" to be true, together with "along", or left out');
   if (!Array.isArray(m.corners) || m.corners.length < 9 || m.corners.length % 3 || !m.corners.every(Number.isInteger)) return [...bad, "\"corners\" must be whole decimeters, three for each corner"];
   if (!Array.isArray(m.faces) || !m.faces.length) return [...bad, "needs \"faces\""];
   const count = m.corners.length / 3, at = [0, 0, 0];
@@ -438,6 +439,13 @@ export function checkRails(rails) {
   if (!Array.isArray(tracks) || !tracks.every((t) => whole(t) && [0, 1, 2, 3, 4, 5].includes(t[0]) && line(t.slice(1), 2))) return ["tracks must be lists of whole numbers: what kind it is, then east, north and up for each point"];
   if (![platforms, roofs].every((list) => Array.isArray(list) && list.every((r) => line(r, 3)))) say("platforms and roofs need at least three points each, as whole numbers");
   if (!whole(masts) || masts.length % 4) say("masts need four whole numbers each");
+  if (rails.gondolas !== undefined) {
+    const valid = (p) => Array.isArray(p) && p.length === 3 && p.every(Number.isFinite) && [0, 1].includes(p[2]);
+    if (!Array.isArray(rails.gondolas) || !rails.gondolas.every((g) => Number.isSafeInteger(g?.id) &&
+      Array.isArray(g.points) && g.points.length >= 2 && g.points.every(valid) &&
+      g.points.every(([x, y], i, a) => Math.abs(x) <= 100000 && Math.abs(y) <= 100000 && (!i || x !== a[i - 1][0] || y !== a[i - 1][1]))))
+      say("gondolas need a way id and distinct consecutive supports [east, north, station flag]");
+  }
   if (!trips.length) return out;
   if (!(period >= 60 && period <= 3600)) say("period must be 60 to 3600 seconds");
   for (const [name, c] of Object.entries(cars ?? {})) if (!(c.long >= 5 && c.long <= 40) || !(Array.isArray(c.paint) && c.paint.length === 4 && [...c.paint, ...[c.low, c.doors, c.front].filter(Boolean)].every(color)) || (c.look && !["loco", "wagon"].includes(c.look)) || (c.nose ?? 0) > c.long / 2) say(`car ${name} needs a length of 5 to 40 meters and colors such as #1f4f9e`);

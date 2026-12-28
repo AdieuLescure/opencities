@@ -192,13 +192,13 @@ export function buildBeyond(beyond: Beyond, hills: Hills, ground: Ground, wild: 
 
 /** By deck index. Only the striped road also carries cars. */
 export type DeckPaths = Partial<Record<number, "walk" | "cycle" | "orange" | "shared" | "circle" | "lanes">>;
-type Raised = { paths?: DeckPaths; ground?: (x: number, z: number) => number; /** Which decks are earth ramps. */ banks?: number[]; /** Supports, each as [east, north, height of the road, direction, width of the road]. */ posts?: number[][] };
+type Raised = { paths?: DeckPaths; ground?: (x: number, z: number) => number; /** Which decks are earth ramps. */ banks?: number[]; /** Supports, each as [east, north, height of the road, direction, width of the road]. */ posts?: number[][]; /** Paved ground that a landmark's own model draws. A road beside it has no wall there. */ floors?: Deck[] };
 
-/** Bridges and raised roads: a road on top, a side you can see, and a soffit. Ramps reach the ground, and edges have a low wall except where another road joins. */
+/** Bridges and raised roads: a road on top, a side you can see, and a soffit. Ramps reach the ground, and edges have a low wall except where another road or a paved floor joins. */
 export const deckGeometry = (decks: Deck[], road: string, colors?: string[], raised?: Raised) => decksOf(decks, road, colors, raised)();
 
 /** The same, for making only some of the roads at a time. They still join the others. */
-export function decksOf(decks: Deck[], road: string, colors?: string[], { ground = () => 0, banks, posts = [], paths }: Raised = {}) {
+export function decksOf(decks: Deck[], road: string, colors?: string[], { ground = () => 0, banks, posts = [], paths, floors = [] }: Raised = {}) {
   let all: ReturnType<typeof cornersOf>;
   const top = new THREE.Color(road).toArray(), solid = new Set(banks), concrete = new THREE.Color("#a3a29d").toArray();
   const face = (p: THREE.Vector3[], n: THREE.Vector3, color: number[], isTop = false) => { for (const i of [0, 1, 2, 0, 2, 3]) { all.start(); all.add(p[i].x, p[i].y, p[i].z); all.add(n.x, n.y, n.z); all.add(0, isTop ? -1 : 20); all.add(5, 0, 5, 20); all.add(color[0], color[1], color[2]); all.end(); } };
@@ -209,12 +209,13 @@ export function decksOf(decks: Deck[], road: string, colors?: string[], { ground
     const dx = s.b.x - s.a.x, dz = s.b.z - s.a.z, t = Math.max(0, Math.min(1, ((x - s.a.x) * dx + (z - s.a.z) * dz) / (dx * dx + dz * dz || 1)));
     return Math.hypot(s.a.x + dx * t - x, s.a.z + dz * t - z) < s.half && Math.abs(s.a.y + (s.b.y - s.a.y) * t - y) < 1.3;
   });
-  const lines = decks.map(([width, ...flat], index) => {
+  const read = ([width, ...flat]: Deck, index: number) => {
     const line: THREE.Vector3[] = [];
     for (let i = 0; i < flat.length; i += 3) line.push(new THREE.Vector3(flat[i] / 2, flat[i + 2] / 2, -flat[i + 1] / 2));
     if (banks && width >= 2) for (let i = 0; i + 1 < line.length; i++) { const [a, b] = [line[i], line[i + 1]], half = width / 2 + (paths?.[index] ? 0.1 : 0.9); for (let x = Math.floor((Math.min(a.x, b.x) - half) / CELL); x <= Math.floor((Math.max(a.x, b.x) + half) / CELL); x++) for (let z = Math.floor((Math.min(a.z, b.z) - half) / CELL); z <= Math.floor((Math.max(a.z, b.z) + half) / CELL); z++) { const k = `${x},${z}`, l = squares.get(k), s = { index, a, b, half }; if (l) l.push(s); else squares.set(k, [s]); } }
     return line;
-  });
+  }, lines = decks.map(read);
+  floors.forEach((f) => read(f, -1));
   return (which = lines.map((_, i) => i), held = posts.map((_, i) => i)) => {
   all = cornersOf({ position: 3, normal: 3, aWall: 2, aBuild: 4, aPaint: 3 });
   for (const index of which) {

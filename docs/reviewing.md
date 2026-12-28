@@ -93,9 +93,10 @@ The order matters: when two of them pull against each other, the higher one wins
 
 | Who | What they merge |
 | --- | --- |
-| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Buildings and cities, and shared changes when the recommendation is very clear |
+| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Cities and parks, buildings that can't merge by themselves, and shared changes that come with them when the recommendation is very clear |
 | **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, and so do close calls that the six principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
 
+- **The four of them take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
 - **Never merge your own.** Ask one of the others.
 - **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies.
@@ -168,9 +169,9 @@ Decide which kind it is before you start, because each has its own review.
 
 | Kind | What it changes | How it is reviewed |
 | --- | --- | --- |
-| **A building** | One building, landmark model or business in a place that is already live, with no effect on anything else | The fast lane below. No speed test, no live check and two pictures. Several are reviewed and merged together. A cloud session can do it |
-| **A city** | A new place, or a large change to one | Every check under the six principles. Several places from one contributor can [go together](#several-places-together). A cloud session can do it |
-| **The whole site** | Code, or anything else that other places can feel | Every check under the six principles, on your own computer. Merge it when the recommendation is very clear, as "What you can decide yourself" says. Never review or merge it in a cloud session |
+| **A building** | One building, landmark model or business in a place that is already live, with no effect on anything else | Most [merge by themselves](#small-changes-merge-by-themselves), and nobody has to do anything. The others take the fast lane below: no speed test, no live check and two pictures, several together. A cloud session can do it |
+| **A city** | A new place, or a large change to one | [Claude reads it first](#claude-reads-every-pull-request). Then every check under the six principles. Several places from one contributor can [go together](#several-places-together). A cloud session can do it |
+| **The whole site** | Code, or anything else that other places can feel | Claude reads it too. Every check under the six principles, on your own computer. Merge it when the recommendation is very clear, as "What you can decide yourself" says. Never review or merge it in a cloud session |
 
 When in doubt, take the slower kind.
 
@@ -217,36 +218,38 @@ Review several places from one contributor together, and put them live at once. 
 
 ## Small changes merge by themselves
 
-William decided this on December 27, 2026: single buildings, and small features that touch only one place, go live as soon as GitHub's checks pass. People look at some of them afterwards. A job on GitHub looks every 20 minutes, while the repository variable `AUTO_MERGE` is `on`.
+William decided this on December 27, 2026: single buildings, and small features that touch only one place, go live as soon as GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub looks every 20 minutes and whenever `main` changes, while the repository variable `AUTO_MERGE` is `on`.
 
 **It goes in by itself** when all of this is true:
 
 - It changes only files in `buildings/`, `bridges/` and `businesses/`, `postboxes.json`, `SOURCES.md` or `LESSONS.md`, at most 40, in one place that is already live
 - All three checks and Claude's review passed on its newest version, and it joins `main` cleanly
-- The contributor has something merged already, and it isn't a draft
+- It isn't a draft. Somebody's first contribution goes in like everyone else's (William, December 27, 2026)
 - Nothing in it links to a closed map or site, has a phone number or an email address, or says that it is a private home
 - No reviewer has commented on it
 
-**Everything else waits for a person as before:** new places, detailed 3D models, a place's map and facts, and all code. To hold one back, comment on it or add the label `hold`.
+**Everything else waits for a person:** new places, detailed 3D models, a place's map and facts, and all code. To hold one back, comment on it or add the label `hold`.
 
 **Afterwards:**
 
-- **Look at the ones labeled `look-after-merge`:** each contributor's first two, and one in five of the others. Two pictures and the sources are enough. Then take the label off
-- **When something is wrong,** revert the merge on `main`, add the label `taken-back`, and tell the contributor kindly what to change
+- **When somebody reports that something is wrong,** revert the merge on `main`, add the label `taken-back`, and tell the contributor kindly what to change
 - **Two taken back among the last ten** stop the job, until somebody has improved the rules
-- **The job thanks everyone by itself,** in the first round after their change is live. It never thanks twice, also when somebody already did it with `npm run thank -- NUMBER`
+- **The job thanks everyone right after the merge,** with a link to their certificate, before the change is live. The comment says that the links work soon, usually within the hour. When posting fails, a later round does it. It never thanks twice, and never for a change that was taken back. For every other merge, `npm run finish` or `npm run thank -- NUMBER` thanks people once it is live
 
 ## Claude reads every pull request
 
-Every ten minutes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page.
+Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads places, and Sonnet reads changes to the whole site, because those also get a full review by Opus on William's Mac.
 
 - **Small changes to one place** go live by themselves only when it passes
-- **For everything else it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
+- **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this
+- **When it passes or isn't sure, it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
 - **It reads text only,** so it never replaces a look at the map
 - **To run it again,** open "Claude review" under Actions and type the number
 - **When it can't answer,** nothing breaks: the pull request waits for a person
 
 ## The fast lane for buildings
+
+**This is only for buildings that didn't [merge by themselves](#small-changes-merge-by-themselves):** one that Claude isn't sure about, one with a detailed 3D model, or one that a person has started on. If Claude found something to change, wait for the contributor instead.
 
 A pull request that only adds or changes files in `buildings/` can't break the site, so it skips most of the checks. Do all the waiting ones together, in a minute or two:
 

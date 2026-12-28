@@ -1,4 +1,4 @@
-// Merges small changes to one place by itself, once GitHub's checks have passed, and thanks people once their change is live. People look at some of them afterwards. `docs/reviewing.md` has the rules.
+// Merges small changes to one place by itself, once GitHub's checks have passed, and thanks people right after. Nobody looks at them afterwards. `docs/reviewing.md` has the rules.
 //   node site/scripts/auto-merge.mjs          says what it would do with every open pull request
 //   node site/scripts/auto-merge.mjs --go     does it. Only the job in .github/workflows/auto-merge.yml runs this
 // It only reads the files of a pull request and never runs any of them.
@@ -9,17 +9,16 @@ import { pathToFileURL } from "node:url";
 import { closed } from "./buildings-lane.mjs";
 import { privateIn } from "./findings.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
-import { certificateOf, certified, thank, thanked } from "./thank.mjs";
+import { thank, thanked } from "./thank.mjs";
 
 /** Files with plain data that only one place uses. A place's map, facts and detailed models aren't here: those need a person. */
 const SMALL = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(?:(?:buildings|bridges|businesses)\/[a-z0-9-]+\.json|postboxes\.json|SOURCES\.md|LESSONS\.md)$/;
-const MOST = 40, BYTES = 2_000_000, CHECKS = ["places", "tests", "build"];
+const OWNER = REPO.split("/")[0], MOST = 40, BYTES = 2_000_000, CHECKS = ["places", "tests", "build"];
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 
 /** Why a person has to look at this pull request first, or null when it can go in by itself. `files` have a path, change, mode and text. */
-export function reasonFor({ draft, conflicts, knownAuthor, labels, touched, checks, review, files }) {
+export function reasonFor({ draft, conflicts, labels, touched, checks, review, files }) {
   if (draft) return "it is a draft";
-  if (!knownAuthor) return "it is the contributor's first one";
   if (labels.includes("hold")) return "it has the label hold";
   if (touched) return `${touched} has started on it`;
   if (!files.length || files.length > MOST) return `it changes ${files.length} files`;
@@ -42,13 +41,11 @@ export function reasonFor({ draft, conflicts, knownAuthor, labels, touched, chec
   if (missing) return `the check "${missing}" hasn't passed`;
   return review === "SUCCESS" ? null : review === "FAILURE" ? "Claude found something to change" : "Claude hasn't passed it";
 }
-/** Whether a person looks at it after the merge: somebody's first two that go in by themselves, and one in five of the others. */
-export const looksAfter = (number, before) => before < 2 || number % 5 === 0;
 /** Two of the last ten taken back means that something is wrong with the rules, so everything waits for a person. */
 export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes("taken-back")).length >= 2;
 
 const names = (list) => (list?.nodes ?? []).map((l) => l.name);
-const FIELDS = `number title isDraft mergeable headRefOid authorAssociation author { login } labels(first: 20) { nodes { name } }
+const FIELDS = `number title isDraft mergeable headRefOid author { login } labels(first: 20) { nodes { name } }
   comments(last: 50) { nodes { author { login } authorAssociation } } reviews(last: 20) { nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes { ... on CheckRun { name conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } } } } } } }`;
@@ -95,29 +92,23 @@ export async function joinMain(cwd, number, sha, title) {
   }
 }
 
-/** Which merged ones to thank for now: live, not taken back, not thanked by anybody yet, and not the owner's own. `isLive` tells it for a commit. */
-export async function toThank(merged, isLive) {
-  const out = [];
-  for (const p of merged) if (p.author && p.author.login !== REPO.split("/")[0] && p.mergeCommit && !names(p.labels).includes("taken-back") && !thanked(p.comments.nodes, p.author.login, p.number, "") && await isLive(p.mergeCommit.oid)) out.push(p);
-  return out;
+/** Which merged ones nobody has thanked for yet, without those that were taken back and the owner's own. */
+export const toThank = (merged) => merged.filter((p) => p.author && p.author.login !== OWNER && p.mergeCommit && !names(p.labels).includes("taken-back") && !thanked(p.comments.nodes, p.author.login, p.number, ""));
+/** Right after the merge, before the change is live. When it fails, a later round does it. */
+async function thankFor(number, user, commit, head) {
+  try { console.log(`#${number} ${await thank({ number: String(number), user, commit, head, cwd: process.cwd(), me: "github-actions", soon: true })}`); } catch (e) { console.log(`✗ #${number} not thanked yet: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
 }
-/** Thanks for what went in by itself in an earlier round. It never waits: what isn't live yet gets its turn in the next round. */
-async function thankAll(go) {
-  const { merged, ref } = await ask(`merged: pullRequests(first: 30, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefOid mergeCommit { oid } author { login } labels(first: 20) { nodes { name } } comments(last: 50) { nodes { body author { login } } } } }
-    ref(qualifiedName: "refs/heads/main") { target { oid ... on Commit { history(first: 100) { nodes { oid status { contexts { context state } } } } } } }`);
+/** Everybody whom an earlier round didn't thank. `now` are the ones that this round has just merged and thanked, because GitHub may not show those comments yet. */
+async function thankRest(go, now) {
+  const { merged } = await ask(`merged: pullRequests(first: 30, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefOid mergeCommit { oid } author { login } labels(first: 20) { nodes { name } } comments(last: 50) { nodes { body author { login } } } } }`);
   await must("git", ["fetch", "-q", "origin", "main"]);
-  // The newest version of main that the site shows. Everything in it is live. A contributor's own commits can have a preview, which doesn't count.
-  const own = new Set((await must("git", ["rev-list", "--first-parent", "-n", "40", ref.target.oid])).split("\n")), live = ref.target.history.nodes.find((c) => own.has(c.oid) && c.status?.contexts.some((s) => /^Vercel/.test(s.context) && s.state === "SUCCESS"))?.oid;
-  if (!live) return console.log("Nobody thanked: none of the newest versions is live yet.");
-  for (const { number, headRefOid: head, mergeCommit, author: { login: user } } of await toThank(merged.nodes, async (oid) => (await run("git", ["merge-base", "--is-ancestor", oid, live])).ok)) {
-    if (!(await certified(user, number, 0))) { console.log(`- #${number} is thanked later: ${certificateOf(user, number)} doesn't work yet`); continue; }
-    if (!go) { console.log(`✓ would thank ${user} for #${number}`); continue; }
-    try { console.log(`#${number} ${await thank({ number: String(number), user, commit: mergeCommit.oid, head, cwd: process.cwd(), me: "github-actions" })}`); } catch (e) { console.log(`✗ #${number} not thanked: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
+  for (const { number, headRefOid, mergeCommit, author } of toThank(merged.nodes).filter((p) => !now.has(p.number))) {
+    if (go) await thankFor(number, author.login, mergeCommit.oid, headRefOid); else console.log(`✓ would thank ${author.login} for #${number}`);
   }
 }
 
-async function main(go) {
-  const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { author { login } labels(first: 20) { nodes { name } } } }`);
+async function main(go, now) {
+  const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { labels(first: 20) { nodes { name } } } }`);
   if (stopped(merged.nodes.map((p) => names(p.labels)))) return console.log("Stopped: two of the last ten were taken back. A person has to look at the rules first.");
   const open = [];
   for (let after = "null"; after;) {
@@ -132,21 +123,23 @@ async function main(go) {
     const { login } = pr.author, commit = pr.commits.nodes[0]?.commit, place = SMALL.exec(pr.files.nodes[0].path)[1];
     const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login);
     const why = commit?.oid !== pr.headRefOid ? "it has just changed" : !(await run("git", ["cat-file", "-e", `HEAD:places/${place}/place.json`])).ok ? "its place isn't on the map yet" : reasonFor({
-      draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", knownAuthor: /^(OWNER|MEMBER|COLLABORATOR|CONTRIBUTOR)$/.test(pr.authorAssociation), labels: names(pr.labels), touched: helper?.author?.login,
+      draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper?.author?.login,
       checks: (commit.statusCheckRollup?.contexts.nodes ?? []).filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug })), files: await readFiles(pr),
       // Only GitHub's own job may say so. See claude-review.mjs.
       review: commit.statusCheckRollup?.contexts.nodes.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
     });
     if (why) { console.log(`- #${pr.number} waits for a person: ${why}`); continue; }
-    const look = looksAfter(pr.number, merged.nodes.filter((p) => p.author?.login === login).length);
-    if (!go) { console.log(`✓ #${pr.number} would go in by itself${look ? ", and a person looks at it afterwards" : ""}`); continue; }
+    if (!go) { console.log(`✓ #${pr.number} would go in by itself`); continue; }
     // GitHub often doesn't know yet whether it joins main cleanly, because main changes all the time. Joining it here tells.
-    try { await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { if (/CONFLICT/.test(e.message)) { console.log(`- #${pr.number} waits for a person: it doesn't join main cleanly`); continue; } console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
-    console.log(`✓ #${pr.number} merged${look ? ", and a person looks at it afterwards" : ""}`);
-    await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", ["merged-by-itself", ...(look ? ["look-after-merge"] : [])].join(",")]);
+    let merge;
+    try { merge = await joinMain(process.cwd(), pr.number, pr.headRefOid, pr.title); } catch (e) { if (/CONFLICT/.test(e.message)) { console.log(`- #${pr.number} waits for a person: it doesn't join main cleanly`); continue; } console.log(`✗ #${pr.number} not merged: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; continue; }
+    console.log(`✓ #${pr.number} merged`);
+    await must("gh", ["pr", "edit", String(pr.number), "-R", REPO, "--add-label", "merged-by-itself"]);
+    now.add(pr.number);
+    if (login !== OWNER) await thankFor(pr.number, login, merge, pr.headRefOid);
   }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const go = process.argv.includes("--go");
-  try { await main(go); } finally { await thankAll(go); }
+  const go = process.argv.includes("--go"), now = new Set();
+  try { await main(go, now); } finally { await thankRest(go, now); }
 }
