@@ -59,6 +59,8 @@ export const STYLES: Record<string, Look> = {
   kyoto: { walls: ["#d5c9b4", "#9c8268", "#b9ae9d", "#e0d9ca", "#7f6652", "#c4b094", "#aaa399"], roofs: ["#a3a29d", "#85888a", "#bab7ae"], ground: "#a29e93", road: "#606266", green: "#57743f", tiles: ["#54595e", "#62676b", "#4a4f55", "#6b6a68"], wild: "#4f6a3b", glass: 0.35, photo: 0.35, clear: 30_000 },
   // Cream limestone and plaster, with gray zinc roofs.
   paris: { front: balcony, walls: ["#dccba8", "#d2c09b", "#e0d4b8", "#d6c5a2", "#c9b998", "#dccfb3"], roofs: ["#8f979d", "#7f888f", "#a3a8aa"], ground: "#aba292", road: "#6b6a69", green: "#5f7a48", glass: 0.2, photo: 0.35 },
+  // Strasbourg: white and cream plaster between dark timber, pink Vosges sandstone, and the pale buff stone of the Neustadt, under brown-red flat tiles and some slate.
+  strasbourg: { walls: ["#e6decd", "#ddcfb4", "#cfab97", "#e9e4d8", "#d3bf9f", "#c9b5a2", "#d9cdbb"], roofs: ["#9a9893", "#83827f", "#b4b1a9"], ground: "#a19a8d", road: "#646467", green: "#5f7b45", tiles: ["#8f5442", "#9d604a", "#7d4a3c", "#a56b54", "#6b6562"], glass: 0.3 },
   // White and cream render and gray granite, under blue-gray slate, among hedges and oak woods.
   brittany: { walls: ["#ece7dc", "#e4dccb", "#efece4", "#d8cfbd", "#b3aa99", "#e8e0d0"], roofs: ["#8d9094", "#a5a6a5", "#73787e"], ground: "#8f9a70", road: "#636569", green: "#5f7d42", tiles: ["#565c64", "#4c525a", "#646a71", "#5c6068"], wild: "#5f7446", glass: 0.15 },
   // Blond limestone, bright where it was cleaned and gray-brown where it wasn't, with pale render, under low roofs of faded clay tile.
