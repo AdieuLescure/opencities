@@ -54,8 +54,10 @@ export async function pages(read, enough = () => false, most = 10) {
 const text = (from, { blocked, stuck }) => `${MARK}${from ?? "nothing"} -->\n\`release\` hasn't moved for more than an hour. It stays at ${from ? link(from) : "nothing yet"}, the last version that passed.\n\n${blocked
   ? `The first version whose checks failed is ${link(blocked.sha)}, from ${new Date(blocked.at).toISOString()}: [its checks](${blocked.url}). Please fix or revert it on \`main\`.`
   : `No version has a clear answer since ${link(stuck.sha)} landed at ${new Date(stuck.at).toISOString()}. Its checks are missing, still running or were stopped${stuck.url ? `: [look at them](${stuck.url})` : ""}. Start them again.`}\n\nIt moves again by itself when a newer version passes, and this issue closes then.`;
-/** What to do with the one issue about it. `open` is that issue, and `now` where `release` is after this run. It closes only when `release` has moved since the issue was written. */
-export const issue = (open, now, found) => open ? (open.body.startsWith(`${MARK}${now ?? "nothing"} -->`) ? null : { close: open.number }) : found.stuck && !found.to ? { create: text(now, found) } : null;
+/** Whether a page of checks goes far enough back: to where `release` is, or the first time to anything that passed. */
+export const farEnough = (from) => (runs) => runs.some((r) => from ? r.head_sha === from : r.conclusion === "success");
+/** What to do with the one issue about it. `open` is that issue, and `now` where `release` is after this run. It closes only when `release` has moved since the issue was written, not when somebody deleted the branch. */
+export const issue = (open, now, found) => open ? (!now || open.body.startsWith(`${MARK}${now} -->`) ? null : { close: open.number }) : found.stuck && !found.to ? { create: text(now, found) } : null;
 async function tell(found, now) {
   const open = await pages((page) => api(`issues?state=open&creator=${encodeURIComponent("github-actions[bot]")}&per_page=100&page=${page}`));
   if (!open) throw new Error("There are too many open issues to find the one about this");
@@ -77,15 +79,20 @@ async function main(go) {
   if (!has.ok && has.out.trim()) throw new Error(has.out.split("\n")[0]);
   const from = has.ok ? has.said.trim() : null, tip = await must("git", ["rev-parse", "refs/remotes/origin/main"], { cwd });
   // The newest pass is all it needs, but a failure before that is worth telling, so it reads back to where `release` is. The first time there is no such place.
-  const runs = await pages(async (page) => (await api(`actions/workflows/check.yml/runs?branch=main&event=push&per_page=100&page=${page}`)).workflow_runs, (some) => !from || some.some((r) => r.head_sha === from));
-  if (!runs) throw new Error("GitHub doesn't list the checks back to where `release` is, so nothing moves. Look at main by hand");
+  const runs = await pages(async (page) => (await api(`actions/workflows/check.yml/runs?branch=main&event=push&per_page=100&page=${page}`)).workflow_runs, farEnough(from));
+  if (!runs || (from && !farEnough(from)(runs))) throw new Error("GitHub doesn't list the checks back to where `release` is, so nothing moves. Look at main by hand");
   const list = await ahead(cwd, runs.map((r) => ({ sha: r.head_sha, passed: r.status === "completed" && r.conclusion === "success", failed: r.status === "completed" && r.conclusion === "failure", at: Date.parse(r.created_at), url: r.html_url })), from);
   // Main moved, but no checks ever started for that.
-  if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: Date.parse(await must("git", ["log", "-1", "--format=%cI", tip], { cwd })), url: null });
+  if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: Date.parse((await api("activity?ref=refs/heads/main&per_page=1"))[0].timestamp), url: null });
   const found = decide(list), { to, blocked } = found;
   if (to) {
     say(`${go ? "Moves" : "Would move"} \`release\` from ${from ? link(from) : "nothing"} to ${link(to.sha)}. [Its checks](${to.url}) passed.`);
-    if (go) await move(cwd, to.sha);
+    if (go) {
+      // Main can have been taken back since the list was read.
+      await must("git", ["fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"], { cwd });
+      await must("git", ["merge-base", "--is-ancestor", to.sha, "refs/remotes/origin/main"], { cwd });
+      await move(cwd, to.sha);
+    }
     say(await advice(() => api(`commits/${to.sha}/statuses?per_page=100`)));
   } else say(`\`release\` stays at ${from ? link(from) : "nothing yet"}. ${tip === from ? "It has everything." : "Nothing newer has passed yet."}`);
   if (blocked) say(`${link(blocked.sha)} failed [its checks](${blocked.url}). It landed at ${new Date(blocked.at).toISOString()}.`);

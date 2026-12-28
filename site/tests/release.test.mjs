@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { advice, ahead, decide, issue, move, pages, timing } from "../scripts/release.mjs";
+import { advice, ahead, decide, farEnough, issue, move, pages, timing } from "../scripts/release.mjs";
 
 const HOUR = 3_600_000;
 const r = (sha, state, ago) => ({ sha, passed: state === "pass", failed: state === "fail", at: 10 * HOUR - ago * HOUR });
@@ -29,6 +29,8 @@ test("half a list is no answer", async () => {
   assert.equal((await pages(read(3))).length, 201);
   assert.equal(await pages(read(99)), null);
   assert.equal((await pages(read(99), (some) => some.includes(5))).length, 100);
+  const page = [{ head_sha: "b", conclusion: "success" }, { head_sha: "c", conclusion: "failure" }];
+  assert.deepEqual([farEnough("a")(page), farEnough("c")(page), farEnough(null)(page), farEnough(null)([page[1]])], [false, true, true, false]);
   await assert.rejects(pages(() => { throw new Error("busy"); }));
 });
 
@@ -42,6 +44,8 @@ test("one issue says it is stuck, and closes only when release has moved", () =>
   assert.deepEqual(issue(open, "c", moves), { close: 5 });
   // The issue step can fail after a move, so a later run closes it.
   assert.deepEqual(issue(open, "c", waits), { close: 5 });
+  // Deleting the branch is no move.
+  assert.equal(issue(open, null, waits), null);
   assert.equal(issue(undefined, "a", waits), null); assert.equal(issue(undefined, "c", moves), null);
 });
 
