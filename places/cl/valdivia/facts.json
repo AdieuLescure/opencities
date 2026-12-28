@@ -578,7 +578,6 @@
 "w776815181":{"name":"Valdi Lomits","use":"fast_food"},
 "w776815182":{"name":"Kaehni"},
 "w776847536":{"name":"Podium Gym"},
-"w776909190":{"use":"house"},
 "w777205748":{"name":"El Bergel","use":"house"},
 "w777358456":{"name":"Bodega Bueras","use":"house"},
 "w777388141":{"name":"Donde La Mary"},
@@ -846,9 +845,12 @@
 "r11660542":{"name":"Consultorio de Especialidades","height":17.6,"use":"hospital"},
 "r13553899":{"name":"Forestal Valdivia - Arauco"},
 "r14606289":{"name":"Condominio Los Ríos"},
+"w1160924878":{"name":"Costanera de Valdivia"},
+"w410346878":{"name":"Lobos Marinos"},
 "w123276955":{"name":"Mercado Fluvial"},
-"w775787255":{"name":"Torreón Los Canelos"},
-"w434943015":{"name":"Puente Pedro de Valdivia"},
 "w38063073":{"name":"Puente Calle-Calle 1"},
-"w103424341":{"name":"Puente Calle-Calle 2"}
+"w103424341":{"name":"Puente Calle-Calle 2"},
+"w434943015":{"name":"Puente Pedro de Valdivia"},
+"w513092594":{"name":"Puerto Solar Valdivia"},
+"w775787255":{"name":"Torreón Los Canelos"}
 }
