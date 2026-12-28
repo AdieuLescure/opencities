@@ -43,6 +43,12 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
   // The tabs change in the page, so the globe stays, and the back button works.
   useEffect(() => { const back = () => { const at = TABS.find(([, href]) => location.pathname.endsWith(href))?.[1]; if (at) { setTab(at); setInside(null); } }; addEventListener("popstate", back); return () => removeEventListener("popstate", back); }, []);
   const turn = (to: Tab) => { if (to === tab) return; setTouring(false); setGrowing(false); setDay(null); setInside(null); setOpen(null); setDream(null); setPart(null); setBy(RANKINGS[0]); setPage(0); setTab(to); history.pushState(null, "", to); };
+  /** Shows somebody in the ranking, or among all contributors when they aren't in it. */
+  const visit = (user: string) => {
+    const at = ranked(leaders, board ? by : RANKINGS[0]).findIndex((l) => l.user === user);
+    if (at < 0) { location.href = `/contributors#${user}`; return; }
+    turn(TABS[0][1]); setInside(null); setPage(Math.floor(at / EACH)); setOpen(user);
+  };
   // The list shows first, and the globe follows. Without WebGL 2 there is none, and the list still works.
   useEffect(() => {
     let here = true;
@@ -56,8 +62,9 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
   const number = useMemo(() => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: 0 }), [language]);
   const says = useCallback((n: number) => (by === "places" ? count("leaders.places", n) : by === "land" ? `${number.format(n)} km²` : by === "reach" ? `${number.format(n)} km` : by === "density" ? t("leaders.dense", { count: number.format(n) }) : number.format(n)), [by, number, count, t]);
   useEffect(() => {
-    globe.current?.ground(choosing ? free.flatMap((c, i) => (part === null || c.part === part ? [i] : [])).slice(0, 24) : null);
-    if (!board) return globe.current?.show(new Map(choosing ? [] : IDEAS.map(([, id]) => [id, 1])));
+    if (!choosing) globe.current?.ground(null);
+    if (choosing) { globe.current?.show(new Map()); return globe.current?.ground(free.flatMap((c, i) => (part === null || c.part === part ? [i] : [])).slice(0, 24)); }
+    if (!board) return globe.current?.show(new Map(IDEAS.map(([, id]) => [id, 1])));
     const there = (id: string) => { const added = byId.get(id)?.added; return day === null || (added != null && Date.parse(added) / 864e5 <= day); };
     const ids = (chosen ? chosen.places[by] : Object.keys(heights)).filter(there), ends = by === "reach" && day === null ? (chosen ?? list[0])?.places.reach : null;
     const values = new Map(ids.flatMap((id) => { const x = chosen && by === "custom" ? chosen.made[id] : heights[id]?.[by]; return x ? [[id, x] as const] : []; }));
@@ -108,7 +115,7 @@ export function Leaderboard({ tab: asked, open: free, parts, news, leaders, plac
         <button aria-label={t("leaders.closer")} onClick={() => globe.current?.zoom(0.7)} className={`${GLASS} size-11 text-xl`}>+</button>
         <button aria-label={t("leaders.farther")} onClick={() => globe.current?.zoom(1.4)} className={`${GLASS} size-11 text-xl`}>−</button>
       </div>}
-      {inside && <Inside key={inside.id} place={inside} onClose={() => setInside(null)} onUser={(user) => { setInside(null); if (ranked(leaders, by).some((l) => l.user === user)) { setPage(Math.floor(list.findIndex((l) => l.user === user) / EACH)); setOpen(user); } }} />}
+      {inside && <Inside key={inside.id} place={inside} onClose={() => setInside(null)} onUser={visit} />}
     </>
   );
   return (

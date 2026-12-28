@@ -244,7 +244,7 @@ export function makeColumns(el: HTMLElement, places: Listed[], { still, face, on
       const i = index.get(id);
       if (i === undefined) return;
       wave.position.copy(spots[i]).multiplyScalar(1.004); wave.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), spots[i]); waveFrom = performance.now() + 500; hint = i;
-      if (!looking && performance.now() - touched > 4000) goal.lon = round(places[i].center[1], goal.lon);
+      if (!still && !looking && performance.now() - touched > 4000) goal.lon = round(places[i].center[1], goal.lon);
     },
     zoom(by) { goal.far = Math.max(1.35, Math.min(5.2, 1 + (goal.far - 1) * by)); touched = performance.now(); },
     gone() {

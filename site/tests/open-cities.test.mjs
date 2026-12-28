@@ -14,4 +14,7 @@ test("a city is open until a place on the map is close to it, also across the da
 test("the list has only cities of a million people or more, each in a part of the world", () => {
   const list = JSON.parse(readFileSync(new URL("../src/lib/cities.json", import.meta.url), "utf8"));
   assert.ok(list.length > 400 && list.every(([name, region, lat, lon, people, part]) => name && typeof region === "string" && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && people >= 1 && PARTS[part]));
+  // Roughly where each part of the world lies: south, north, west, east.
+  const around = { africa: [-36, 38, -20, 52], asia: [-12, 60, 26, 180], europe: [34, 70, -25, 60], north: [7, 72, -170, -52], oceania: [-50, 0, 110, 180], south: [-56, 13, -82, -34] };
+  assert.deepEqual(list.filter(([, , lat, lon, , part]) => { const [s, n, w, e] = around[PARTS[part]]; return lat < s || lat > n || lon < w || lon > e; }), []);
 });

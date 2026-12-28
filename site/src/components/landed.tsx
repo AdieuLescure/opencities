@@ -20,7 +20,7 @@ export function Landed({ news, places, onNews, onPlace }: { news: News[]; places
   // The time now is only known in the browser.
   useEffect(() => { setNow(Date.now()); }, []);
   useEffect(() => {
-    if (open || list.length < 2) return;
+    if (open || list.length < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const turn = setInterval(() => { if (!held.current && !document.hidden) setAt((x) => (x + 1) % Math.min(TURNS, list.length)); }, STAY);
     return () => clearInterval(turn);
   }, [open, list.length]);
