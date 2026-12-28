@@ -5,7 +5,6 @@ import type { Style } from "./plate-styles.ts";
 import { reach } from "./fronts.ts";
 import type { Roads } from "./roads.ts";
 import { signFragment, signVertex } from "./shops.ts";
-import { draw, loadFonts, measure } from "./signs/index.js";
 
 type Road = [width: number, ...line: number[]];
 type Point = { x: number; z: number };
@@ -21,7 +20,7 @@ const sizeOf = (style: Style, lines: number) => (style.small ? (lines > 1 ? [0.2
 /** A plate's width and height in meters. */
 export function sheetOf(style: Style, name: string) {
   if (style.inscription) {
-    const { width, height } = measure(style.inscription.style, { name, name2: style.inscription.name2 });
+    const { width, height } = style.inscription.lettering.measure(style.inscription.style, { name, name2: style.inscription.name2 });
     return { wide: Math.min(width, height * W / rowOf(style)), tall: height };
   }
   const all = style.lines(name), lines = style.small ? all.slice(1) : all, tall = style.tall[lines.length > 1 ? 1 : 0];
@@ -144,7 +143,7 @@ export function mount(world: World, { name, line, half, side }: Corner, style: S
 }
 
 /** Plates with the street's name, on the walls at each corner. Only the nearest are up, and they share one picture. */
-export function platesOf(scene: THREE.Scene, world: World, roads: Road[], nameOf: (road: number) => string | undefined, within: (p: Point) => boolean, styleAt: (p: Point, name: string) => Style, style: Style, net: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean) {
+export function platesOf(scene: THREE.Scene, world: World, roads: Road[], nameOf: (road: number) => string | undefined, within: (p: Point) => boolean, styleAt: (p: Point, name: string) => Style | Promise<Style>, style: Style, net: Roads, uniforms: Record<string, THREE.IUniform>, small: boolean) {
   const H = rowOf(style), slots = (small ? 16 : 32) * (style.post ? 2 : 1), sides = style.post ? 2 : 1, each = sides * 6, rows = slots / COLS, turns = cornersOf(roads, nameOf, within, style.bare, style.post), found = new Map<Corner, Plate | null>();
   let before = new Map<Corner, Plate | null>();
   const sheet = new THREE.DataTexture(new Uint8Array(COLS * W * rows * H * 4), COLS * W, rows * H), strip = Object.assign(document.createElement("canvas"), { width: W, height: H }), pen = strip.getContext("2d")!, page = new THREE.CanvasTexture(strip);
@@ -159,8 +158,19 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], nameOf
   const shown: (Plate | null)[] = Array(slots).fill(null);
   let lastX = Infinity, lastZ = 0, lastWalls: Solid[] | undefined, todo: Corner[] = [], around: Corner[] = [], settled = true;
 
+  const inscriptions = new WeakMap<Corner, Style>();
   const placed = (c: Corner) => {
-    if (!found.has(c)) { const own = styleAt(c.line[0], c.name), p = c.post ? onPost(world, net, c, own) : mount(world, c, own), old = before.get(c); found.set(c, p && old && Math.hypot(p.x - old.x, p.y - old.y, p.z - old.z) < 0.01 ? old : p); }
+    if (!found.has(c)) {
+      let own = inscriptions.get(c) ?? styleAt(c.line[0], c.name);
+      if (own instanceof Promise) {
+        // Reserve the wall or post for shops and street furniture while lettering loads.
+        void own.then((ready) => { inscriptions.set(c, ready); found.delete(c); lastX = Infinity; });
+        own = style;
+        inscriptions.set(c, own);
+      }
+      const p = c.post ? onPost(world, net, c, own) : mount(world, c, own), old = before.get(c);
+      found.set(c, p && old && old.style === own && Math.hypot(p.x - old.x, p.y - old.y, p.z - old.z) < 0.01 ? old : p);
+    }
     return found.get(c)!;
   };
   const near = (x: number, z: number, n: number) => { const out: Corner[] = [], cx = Math.floor(x / CELL), cz = Math.floor(z / CELL); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) out.push(...turns.in(cx + i, cz + j)); return out; };
@@ -185,12 +195,11 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], nameOf
     } else { font(size); lines.forEach((l, i) => pen.fillText(l, x, H * middles[i])); }
     if (kind) { font(Math.round(little * H)); pen.fillText(kind, x, H * (lines.length > 1 ? 0.235 : 0.3)); }
   };
-  const ready = new WeakMap<Style, "loading" | "ready" | "failed">();
   const paint = (renderer: THREE.WebGLRenderer, p: Plate, k: number) => {
     const local = p.style.inscription;
-    if (local && ready.get(p.style) === "ready") {
+    if (local) {
       pen.clearRect(0, 0, W, H);
-      draw(pen, local.style, { name: p.name, name2: local.name2 }, { width: p.wide / p.tall * H, height: H });
+      local.lettering.draw(pen, local.style, { name: p.name, name2: local.name2 }, { width: p.wide / p.tall * H, height: H });
     } else ordinary(p);
     page.needsUpdate = true;
     renderer.initTexture(sheet);
@@ -239,17 +248,6 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], nameOf
       for (const p of wanted) {
         if (has.has(p)) continue;
         if (painted >= 3) break;
-        const local = p.style.inscription;
-        if (local && !ready.has(p.style)) {
-          ready.set(p.style, "loading");
-          void loadFonts(local.style, { name: p.name, name2: local.name2 }, { base: local.base }).then(() => {
-            ready.set(p.style, "ready");
-          }).catch((e) => {
-            ready.set(p.style, "failed");
-            console.warn("Street sign font:", e);
-          }).finally(() => { settled = false; });
-        }
-        if (local && ready.get(p.style) === "loading") continue;
         const k = shown.indexOf(null);
         shown[k] = p; paint(renderer, p, k); build(p, k);
         painted++; changed++;

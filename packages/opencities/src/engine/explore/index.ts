@@ -248,8 +248,15 @@ export async function explorer({ furniture, fonts, signs, tunnels = [], pits, ci
       const district = projectedDistricts(id, spot);
       plates = platesOf(city.scene, walls, roads, (i) => facts.road(i)?.name, outsideOf(not?.map((ring) => ring.map(spot))), (p, name) => {
         const local = district(p, name);
-        if (local) return { ...style, inscription: { ...local, base: fonts } };
-        return other && !usual(p) ? other.style : style;
+        const ordinary = other && !usual(p) ? other.style : style;
+        if (!local) return ordinary;
+        return import("./signs/index.js").then(async (lettering) => {
+          await lettering.loadFonts(local.style, { name, name2: local.name2 }, { base: fonts });
+          return { ...style, inscription: { ...local, lettering } };
+        }).catch((e) => {
+          console.warn("Street inscription:", e);
+          return ordinary;
+        });
       }, style, net, surface, city.closeUp.small);
       if (style.post) posts.named(plates.posts);
     }
