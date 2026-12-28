@@ -92,14 +92,15 @@ export function raisePeaks(up, across, half, [lat0, lon0], peaks) {
   return Array.from(up, (v, k) => v + rise[k]);
 }
 
-/** Real ground heights on a square grid. `known` gives the bare ground where a city publishes it: null over water, and undefined where the world's heights should stay. It is also told the world's height, to blend the two. Flat places return null, which draws sharper streets, with the heights in `flat`, so the map can still say how high it is. `keep` keeps low hills, such as Mumbai's island; `forceFlat` levels a wide coastal plain whose coarse heights would blur the streets. With `survey`, the US survey is asked first. `peaks` are summits with a recorded height, for the world's heights only, unless `raise` is on. `level` says that the lowest ground is one even level, which is then drawn as sharply as a flat map. `settle` puts a few surveyed levels into the grid. */
-export async function hillsFor(center, half, step = 32, { survey = false, keep = false, forceFlat = false, known = null, tall = null, lakes = [], peaks = [], raise = false, level = false, settle = null, say = () => {} } = {}) {
+/** Real ground heights on a square grid. `known` gives the bare ground where a city publishes it: null over water, and undefined where the world's heights should stay. It is also told the world's height, to blend the two. Flat places return null, which draws sharper streets, with the heights in `flat`, so the map can still say how high it is. `keep` keeps low hills, such as Mumbai's island; `forceFlat` levels a wide coastal plain whose coarse heights would blur the streets. With `survey`, the US survey is asked first. With `islands`, the `lakes` are levelled around them. `peaks` are summits with a recorded height, for the world's heights only, unless `raise` is on. `level` says that the lowest ground is one even level, which is then drawn as sharply as a flat map. `settle` puts a few surveyed levels into the grid. */
+export async function hillsFor(center, half, step = 32, { survey = false, keep = false, forceFlat = false, known = null, tall = null, lakes = [], islands = null, peaks = [], raise = false, level = false, settle = null, say = () => {} } = {}) {
   const across = Math.round((2 * half) / step) + 1;
   let up = survey ? await surveyed(center, half, across).catch((e) => (say(`The US survey's ground heights couldn't be read, so coarser ones are used: ${e.message}`), null)) : null;
   const sharpest = Boolean(up);
   up = up ?? (await tiled(center, half, across));
   if (known) { const cell = (2 * half) / (across - 1), kx = METERS * Math.cos((center[0] * Math.PI) / 180); up = Array.from(up, (v, k) => { const z = known(center[0] - (Math.floor(k / across) * cell - half) / METERS, center[1] + ((k % across) * cell - half) / kx, v); return z === undefined ? v : z ?? Math.min(v, 2); }); }
   if (tall && !known) up = levelWater(bareGround(up, across, half, center, tall), across, half, center, lakes);
+  if (islands && !known) up = levelWater(up, across, half, center, lakes, islands);
   // Even a survey's bare ground can keep a ship that lay at the quay.
   if (known && lakes.length) up = levelWater(up, across, half, center, lakes);
   if (peaks.length && !sharpest && (!known || raise)) up = raisePeaks(up, across, half, center, peaks);
