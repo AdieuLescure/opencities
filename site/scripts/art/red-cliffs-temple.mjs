@@ -12,8 +12,7 @@ const [out] = process.argv.slice(2), { cos, PI, sin } = Math;
 if (!out) throw new Error("Say where to save it: node site/scripts/art/red-cliffs-temple.mjs OUT.glb");
 const k = kit(), SPIRE = "metal #8b8068", square = (half) => rect(0, 0, 2 * half, 2 * half), box = (x, y, top) => [-x, -y, x, y, top];
 
-// Named metal for its even surface: paint and stone get clouds and streaks, which look like dirt on walls this large and plain.
-blocks(k, { wall: "metal #efd0b8", roof: "stone #dfc7b1", low: -4 - F }, [
+blocks(k, { wall: "paint #ebccb5", roof: "stone #dfc7b1", low: -4 - F }, [
   // The four corners, the two arms of the cross between them, and the roof over the cross.
   box(22.1, 19.2, 18.9), box(12.9, 22.4, 21), box(24.9, 11.5, 21), box(9.2, 20.9, 22.5), box(23.2, 8.6, 22.5),
   // The tower, step by step.
