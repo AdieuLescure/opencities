@@ -145,7 +145,16 @@ export function bringIn({ spots, load, steps, small, first = [], eye, gone: clos
     const seen = next().filter(([turn]) => turn < 0);
     fetchAhead(seen, seen.length);
     for (const step of first) { if (over()) return; step(); await breathe(30); }
-    for (const s of seen) if (!over()) await one(s);
+    // The view opens when all of these stand, so build whichever has arrived, nearest first, instead of waiting for one that is still on its way.
+    const left = new Set(seen), here = new Set<Spot>();
+    let arrived = () => {};
+    for (const [, s] of seen) void coming.get(s)!.then(() => { here.add(s); arrived(); });
+    while (left.size && !over()) {
+      const s = [...left].find(([, spot]) => here.has(spot));
+      if (!s) { await new Promise<void>((r) => { arrived = r; }); continue; }
+      left.delete(s);
+      await one(s);
+    }
   };
   const opening = open();
   const whole = opening.then(async () => {
