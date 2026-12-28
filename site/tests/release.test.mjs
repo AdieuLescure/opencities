@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { ahead, decide, move, timing } from "../scripts/release.mjs";
+import { advice, ahead, decide, issue, move, pages, timing } from "../scripts/release.mjs";
 
 const HOUR = 3_600_000;
-const r = (sha, state, ago) => ({ sha, done: state !== "wait", passed: state === "pass", at: 10 * HOUR - ago * HOUR });
+const r = (sha, state, ago) => ({ sha, passed: state === "pass", failed: state === "fail", at: 10 * HOUR - ago * HOUR });
 const at = (...runs) => { const d = decide(runs, 10 * HOUR); return [d.to?.sha ?? null, d.blocked?.sha ?? null, d.stuck?.sha ?? null]; };
 
 test("release goes to the newest version that passed, and says what holds it", () => {
@@ -20,6 +20,29 @@ test("release goes to the newest version that passed, and says what holds it", (
   assert.deepEqual(at(r("b", "wait", 0.1), r("a", "fail", 0.9)), [null, "a", null]);
   assert.deepEqual(at(r("b", "wait", 0.1), r("a", "fail", 1.1)), [null, "a", "a"]);
   assert.deepEqual(at(r("a", "wait", 2)), [null, null, "a"]);
+  // A check that somebody stopped is no pass, and nobody has to revert that version.
+  assert.deepEqual(at(r("b", "stopped", 2), r("a", "stopped", 3)), [null, null, "a"]);
+});
+
+test("half a list is no answer", async () => {
+  const full = Array.from({ length: 100 }, (_, i) => i), read = (last) => (page) => page < last ? full : [7];
+  assert.equal((await pages(read(3))).length, 201);
+  assert.equal(await pages(read(99)), null);
+  assert.equal((await pages(read(99), (some) => some.includes(5))).length, 100);
+  await assert.rejects(pages(() => { throw new Error("busy"); }));
+});
+
+test("one issue says it is stuck, and closes only when release has moved", () => {
+  const stuck = decide([r("b", "fail", 2)], 10 * HOUR), waits = decide([r("b", "wait", 0.1)], 10 * HOUR), moves = decide([r("c", "pass", 1)], 10 * HOUR);
+  const { create } = issue(undefined, "a", stuck);
+  assert.match(create, /first version whose checks failed is \[b\]/);
+  assert.match(issue(undefined, "a", decide([{ ...r("b", "stopped", 2), url: null }], 10 * HOUR)).create, /No version has a clear answer/);
+  const open = { number: 5, body: create };
+  assert.equal(issue(open, "a", stuck), null); assert.equal(issue(open, "a", waits), null);
+  assert.deepEqual(issue(open, "c", moves), { close: 5 });
+  // The issue step can fail after a move, so a later run closes it.
+  assert.deepEqual(issue(open, "c", waits), { close: 5 });
+  assert.equal(issue(undefined, "a", waits), null); assert.equal(issue(undefined, "c", moves), null);
 });
 
 test("the timing is told and holds nothing back", () => {
@@ -27,6 +50,10 @@ test("the timing is told and holds nothing back", () => {
   const say = (state) => timing([{ context: "other", state: "failure" }, { context: "OpenCities / butter", state, description: "3% slower [x](http://y)" }]);
   assert.match(say("failure"), /would have held this back/); assert.match(say("success"), /wouldn't have held/); assert.match(say("pending"), /isn't a clear answer/);
   assert.doesNotMatch(say("failure"), /\]\(/);
+});
+test("a timing that can't be read holds nothing back", async () => {
+  assert.match(await advice(async () => { throw new Error("busy"); }), /couldn't be read/);
+  assert.match(await advice(async () => []), /nothing/);
 });
 
 test("release only ever goes forward on main", async () => {
