@@ -97,5 +97,5 @@ function standing(m, center, ground) {
     const z = sink ? Math.min(foot + up, Math.round(10 * ground([px / 5, py / 5])) - 3) : foot + up;
     return [px, z, py].map((v, j) => { const d = v - last[j]; last[j] = v; return d; });
   });
-  return { name: m.id, id: m.building, ...(m.near && { near: [Math.round(east), Math.round(north)] }), ...((m.road || m.open) && { open: true }), ...(m.hollow && { hollow: true }), ...(m.night && { night: true }), ...(m.houses && { houses: housesOf(m, center, foot) }), foot, corners, faces: m.faces };
+  return { name: m.id, id: m.building, ...(m.near && { near: [Math.round(east), Math.round(north)] }), ...((m.road || m.open) && { open: true }), ...(m.hollow && { hollow: true }), ...(m.houses && { houses: housesOf(m, center, foot) }), foot, corners, faces: m.faces };
 }

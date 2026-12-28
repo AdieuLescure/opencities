@@ -3,9 +3,8 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
 import * as THREE from "three";
-import { placeModel } from "../src/builder/models.mjs";
 import { checkNear } from "../src/check.mjs";
-import { isOut, readNear } from "../src/engine/near.ts";
+import { readNear } from "../src/engine/near.ts";
 
 const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));
 const buffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
@@ -24,10 +23,4 @@ test("a file that is cut short is refused", () => {
 });
 test("each detailed landmark needs a full file and a small one, and nothing else", () => {
   assert.match(checkNear(["a"], ["a.bin", "b.bin"], () => file("tower-bridge.bin")).join(), /b\.bin belongs to no model.*a-small\.bin is missing/);
-});
-test("what is only there after dark stays away by day, and everything else is always there", () => {
-  assert.deepEqual([isOut({ night: true }, false), isOut({ night: true }, true), isOut({}, false), isOut({}, true)], [false, true, true, true]);
-  const m = { id: "a", building: "w1", at: [0, 0], near: true, partly: true, corners: [0, 0, 0, 1, 0, 0, 0, 1, 0], faces: [["#ffffff", "plain", 0, 1, 2]] };
-  assert.equal(placeModel({ ...m, night: true }, [0, 0], () => 0).night, true);
-  assert.equal("night" in placeModel(m, [0, 0], () => 0), false);
 });

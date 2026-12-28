@@ -6,7 +6,7 @@ import { nearFragment, nearVertex } from "./near-shaders.ts";
 
 /** What the city offers a detailed landmark: its light, and a way to put the plain shape away while the detailed one shows. */
 export type Host = { scene: THREE.Scene; small: boolean; skin: { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> }; swap: (index: number, detailed: boolean) => void; /** Shows a building's sections in place of its simple version, and returns how to put that back. */ sections: (index: number, parts: Part[], known: number) => () => void };
-export type Spot = { index: number; name: string; /** Shows only after dark. */ night?: boolean; /** Its own spot in the scene. */ at: THREE.Vector3; box: THREE.Box3; /** A building made of sections, which are drawn like the rest of the city. */ sections?: { get: (signal: AbortSignal) => Promise<Part[]>; triangles: number; known: number } };
+export type Spot = { index: number; name: string; /** Its own spot in the scene. */ at: THREE.Vector3; box: THREE.Box3; /** A building made of sections, which are drawn like the rest of the city. */ sections?: { get: (signal: AbortSignal) => Promise<Part[]>; triangles: number; known: number } };
 /** What detail takes on the graphics chip. */
 export type Cost = { triangles: number; bytes: number };
 type Head = { corners: number; faces: number; low: number[]; step: number; palette: string; drawn: number; picture: number; /** Where each picture is on the sheet. */ spots?: number[][] };
@@ -33,9 +33,6 @@ export function makeRoom<T extends { cost: Cost; far: number }>(open: T[], next:
 
 /** The files are stored compressed, so they are as small on any host. */
 const unpack = (r: Response) => new Response(r.body!.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
-
-/** Whether something is there at this hour. */
-export const isOut = (spot: { night?: boolean }, dark: boolean) => dark || !spot.night;
 
 /** Reads a landmark's file: numbers are stored as changes from the one before, one byte plane at a time, which compresses well. */
 export function readNear(file: ArrayBuffer) {
@@ -168,12 +165,11 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       eye.copy(camera.position);
       camera.updateMatrixWorld();
       view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      const dark = host.skin.uniforms.uNight.value > 0.5;
-      for (const s of [...shown.values()]) if (away(s.spot) > GONE || !isOut(s.spot, dark)) drop(s);
+      for (const s of [...shown.values()]) if (away(s.spot) > GONE) drop(s);
       if (loading && away(loading.spot) > GONE) { loading.stop.abort(); loading = null; }
       if (!loading) {
         // The first one that fits. A light one may fit where a heavy one has to wait.
-        for (const next of spots.filter((s) => isOut(s, dark) && !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b))) if (fits(next)) { void load(next, renderer, camera); break; }
+        for (const next of spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b))) if (fits(next)) { void load(next, renderer, camera); break; }
       }
       const sun = host.skin.uniforms.uSun.value as THREE.Vector3;
       for (const { spot, own } of shown.values()) if (own && !own.sun.equals(sun)) cast(renderer, spot, own, sun);

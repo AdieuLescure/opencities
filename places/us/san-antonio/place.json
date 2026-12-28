@@ -283,12 +283,6 @@
       "used": "Building heights, ground heights and trees from the 2019 laser scan"
     },
     {
-      "name": "tbrecheisen",
-      "license": "MIT",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-antonio-night.mjs",
-      "used": "Shape of Camera and audio mixer"
-    },
-    {
       "name": "Michael Barera, on Wikimedia Commons",
       "license": "CC BY-SA 4.0",
       "url": "https://commons.wikimedia.org/wiki/File:HemisFair_Park_May_2018_04_(Tower_of_the_Americas).jpg",
