@@ -168,27 +168,12 @@
       "used": "Shape of Albuquerque New Mexico Temple grounds"
     }
   ],
-  "view": {
-    "at": [
-      35.16766,
-      -106.52536
-    ],
-    "facing": 90,
-    "distance": 330,
-    "rise": 0.26
-  },
-  "walk": {
-    "at": [
-      35.16765,
-      -106.52609
-    ],
-    "facing": 90,
-    "rise": -0.15
-  },
+  "view": { "at": [35.0848, -106.6527], "facing": 60, "distance": 450, "rise": 0.25 },
+  "walk": { "at": [35.0846, -106.6522], "facing": 330, "rise": 0 },
   "private": ["w829459921", "w960879432"],
   "landmarks": [
-    {"id":"w738395012","name":"Albuquerque New Mexico Temple","names":{"zh":"新墨西哥阿布奎基聖殿","es":"Templo de Albuquerque","fr":"Temple mormon d'Albuquerque","pt":"Templo de Albuquerque"}},
     {"id":"w474070590","name":"KiMo Theatre","names":{"zh":"KiMo 劇院","es":"KiMo Theater","fr":"KiMo Theater","de":"KiMo Theater"}},
+    {"id":"w738395012","name":"Albuquerque New Mexico Temple","names":{"zh":"新墨西哥阿布奎基聖殿","es":"Templo de Albuquerque","fr":"Temple mormon d'Albuquerque","pt":"Templo de Albuquerque"}},
     {"id":"r20827165","name":"Museum of Natural History and Science","names":{"zh":"新墨西哥自然歷史與科學博物館","fr":"Musée d'histoire naturelle et des sciences du Nouveau-Mexique","ja":"ニューメキシコ自然史・科学博物館","de":"New Mexico Museum of Natural History and Science","pt":"Museu de História Natural e Ciência do Novo México"}},
     {"id":"w164025785","name":"Zimmerman Library"},
     {"id":"r7091339","name":"Indian Pueblo Cultural Center","names":{"ja":"プエブロインディアン文化センター"}}
