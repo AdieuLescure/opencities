@@ -94,11 +94,12 @@ The order matters: when two of them pull against each other, the higher one wins
 | Who | What they merge |
 | --- | --- |
 | **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Cities and parks, buildings that can't merge by themselves, and shared changes that come with them when the recommendation is very clear |
+| **Andy** (`andyszy`) | Everything, also their own pull requests and changes to how the whole app looks, without asking William (William, December 27, 2026). The checks and every speed limit stay |
 | **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him, and so do close calls that the six principles don't settle. He alone decides about licenses, privacy, secrets, costs and who may merge |
 
-- **The four of them take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
+- **Ben, Boxuan, Rafael and AnushkCoder take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
-- **Never merge your own.** Ask one of the others.
+- **Never merge your own.** Ask one of the others. Only Andy and William may.
 - **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies.
 - **There is no limit for cities and buildings** (William, December 27, 2026). **Review at most 2 app-level changes a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn.
   - **City:** a new place, or a change to a whole place, such as its streets.
@@ -106,7 +107,7 @@ The order matters: when two of them pull against each other, the higher one wins
   - **App-level:** it changes the engine, the site or other code that every city uses, also when it comes with a city.
   - **When somebody has reached the limit,** their other app-level pull requests stay unassigned until the next day. That says nothing about their quality.
   - **Never sit idle because of the limit.** If nothing else is left for you, take one that is over, from a first-time contributor first. The limit doesn't hold back its merge either: a clear go is merged right away, without waiting for the next day.
-  - **William's own sessions may review over the limit.** It is for contributors' turns, and he decides how many his sessions on his Mac take.
+  - **The limit doesn't count for Andy,** and William's own sessions may review over it. It is for contributors' turns, and he decides how many his sessions on his Mac take.
   - **To count,** this lists what somebody had merged today. Add the ones that we sent back with questions:
 
     ```sh
@@ -218,7 +219,7 @@ Review several places from one contributor together, and put them live at once. 
 
 ## Small changes merge by themselves
 
-William decided this on December 27, 2026: single buildings, and small features that touch only one place, go live as soon as GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub looks every 20 minutes, while the repository variable `AUTO_MERGE` is `on`.
+William decided this on December 27, 2026: single buildings, and small features that touch only one place, go live as soon as GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub looks every 20 minutes and whenever `main` changes, while the repository variable `AUTO_MERGE` is `on`.
 
 **It goes in by itself** when all of this is true:
 
@@ -238,7 +239,7 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 ## Claude reads every pull request
 
-Every ten minutes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads places, and Sonnet reads changes to the whole site, because those also get a full review by Opus on William's Mac.
+Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads places, and Sonnet reads changes to the whole site, because those also get a full review by Opus on William's Mac.
 
 - **Small changes to one place** go live by themselves only when it passes
 - **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this

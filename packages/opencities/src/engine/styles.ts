@@ -20,6 +20,8 @@ export const STYLES: Record<string, Look> = {
   sheffield: { walls: ["#96543f", "#a7654c", "#824a3b", "#a28b68", "#b07a5c", "#c3b295", "#8f8c86"], roofs: ["#82858a", "#95938e", "#6a6f74"], ground: "#9b988f", road: "#5e6064", green: "#5b7d44", tiles: ["#51565c", "#5e6368", "#474d53", "#74503f"], wild: "#6d7a4c", glass: 0.5 },
   // Yellow stock brick, red brick, Portland stone and white stucco, with slate roofs.
   london: { walls: ["#a58d62", "#8f5a46", "#cfcabd", "#b39a6c", "#e2dccd", "#9a958a"], roofs: ["#7d7f80", "#94928d", "#62676b"], ground: "#a09c93", road: "#5f6064", green: "#5f7d47", tiles: ["#565c62", "#666a6d", "#7a5546", "#4d5358"], glass: 0.6 },
+  // Cream Bath stone, gray-brown Pennant sandstone, red brick, and the painted render of the terraces above the harbor, under slate and clay pantiles.
+  bristol: { walls: ["#cfbf9c", "#978b7a", "#9a5f4c", "#ddd3bf", "#c9b48c", "#a4694f", "#d9b79c", "#b3a083", "#c6cbc6", "#dcc9a4"], roofs: ["#8d8e8d", "#a3a19b", "#6e7376"], ground: "#9f9c8e", road: "#5f6164", green: "#5b7b43", tiles: ["#5b6065", "#94573f", "#6b6a68", "#a4654b", "#7d5546"], wild: "#5c7447", rock: "#a3937f", glass: 0.4 },
   // The industrial cities of northern England: dark red and orange brick, buff sandstone and cream terracotta, with some blue-gray glass, under Welsh slate and concrete tiles.
   northern: { walls: ["#8d4f3e", "#a05f49", "#7c493c", "#b9a183", "#b0705a", "#cabda6", "#94908a"], roofs: ["#84868a", "#96948f", "#6b7075"], ground: "#9c998f", road: "#5f6064", green: "#5c7c45", tiles: ["#53595f", "#60656a", "#4a5056", "#6f5148"], wild: "#697a50", glass: 0.6 },
   // Gray-brown Pennant sandstone with pale Bath stone around the windows, red and buff brick, cream and white render, and Portland stone, under Welsh slate and brown tiles.
@@ -50,6 +52,8 @@ export const STYLES: Record<string, Look> = {
   brittany: { walls: ["#ece7dc", "#e4dccb", "#efece4", "#d8cfbd", "#b3aa99", "#e8e0d0"], roofs: ["#8d9094", "#a5a6a5", "#73787e"], ground: "#8f9a70", road: "#636569", green: "#5f7d42", tiles: ["#565c64", "#4c525a", "#646a71", "#5c6068"], wild: "#5f7446", glass: 0.15 },
   // Blond limestone, bright where it was cleaned and gray-brown where it wasn't, with pale render, under low roofs of faded clay tile.
   bordeaux: { walls: ["#d9c8a4", "#cdb98f", "#e2d5b8", "#c4b08a", "#bcae93", "#ddd0b4", "#e4dccb"], roofs: ["#a8a49b", "#8f8e8a", "#bdb8ad"], ground: "#aca28f", road: "#676768", green: "#607b46", tiles: ["#b27d5f", "#a5694d", "#bd8d6e", "#97644c"], glass: 0.2, photo: 0.4 },
+  // Bordeaux's stone and clay tile. The hills blur the painted ground, so more of the photo shows.
+  montpellier: { walls: ["#d9c8a4", "#cdb98f", "#e2d5b8", "#c4b08a", "#bcae93", "#ddd0b4", "#e4dccb"], roofs: ["#b08a70", "#a88268", "#b8947c"], ground: "#aca28f", road: "#676768", green: "#607b46", tiles: ["#b27d5f", "#a5694d", "#bd8d6e", "#97644c"], glass: 0.2, photo: 0.75, close: 1000 },
   // Rose and orange brick, bare or under pale render, with some white stone, under low roofs of canal tile.
   toulouse: { walls: ["#c08468", "#b57a60", "#cd9a7c", "#d9bfa2", "#c79072", "#e0cfb8", "#b98a70"], roofs: ["#b06f51", "#a2634a", "#bb8163", "#a87a62"], ground: "#ab9f8d", road: "#676768", green: "#607b46", tiles: ["#b87a5a", "#aa6a4d", "#c18a69", "#9c634a"], glass: 0.2, photo: 0.4 },
   // White and pale plaster, beige tile and concrete, with clay roofs on old houses and dark green forest on the hills.
