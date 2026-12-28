@@ -260,6 +260,17 @@ test("a footbridge that a city's file lists has the line, the width and the heig
   assert.deepEqual(pathsAlong([0, 0]), []);
 });
 
+test("a footbridge whose deck was measured by hand gets its line, width and heights from the city's file", async () => {
+  const { measuredPaths, roadSurveyIn } = await import("../src/builder/records.mjs"), bristol = [51.4527, -2.6005], p = project(bristol), way = { type: "way", id: 126353353, nodes: [1, 2], tags: { highway: "pedestrian", bridge: "yes", loose: true }, geometry: [{ lat: 51.445805, lon: -2.585544 }, { lat: 51.445531, lon: -2.585184 }] };
+  const street = { ...way, id: 1, tags: { ...way.tags } };
+  measuredPaths(bristol, [way, street]);
+  assert.ok(way.geometry.length > 2 && way.tags.across === 3 && !way.nodes);
+  assert.equal(street.geometry.length, 2);
+  const { V, h, lines } = levels([way], { to: (q) => p.to(q).map((v) => v / 2), ground: () => 13, surveyed: roadSurveyIn(bristol, p, -5) }), top = Math.max(...lines[0].path.map((v) => h[v]));
+  assert.ok(V.length > 2 && Math.abs(top - 16.3) < 0.3, `${top}`);
+  assert.equal(roadSurveyIn(bristol, p, -5)(1, 0, 0), undefined);
+});
+
 test("trees that fill a park evenly stay off a model's low terrace", () => {
   const ring = [[-150, -150], [150, -150], [150, 150], [-150, 150], [-150, -150]].map(([e, n]) => { const [lat, lon] = at(e, n); return { lat, lon }; });
   const wood = { type: "way", id: 9, tags: { natural: "wood" }, geometry: ring }, spot = at(0, 0);
