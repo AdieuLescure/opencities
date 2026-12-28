@@ -45,7 +45,7 @@ export function reasonFor({ draft, conflicts, labels, touched, checks, review, f
 export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes("taken-back")).length >= 2;
 
 const names = (list) => (list?.nodes ?? []).map((l) => l.name);
-const FIELDS = `number title isDraft mergeable headRefOid author { login } labels(first: 20) { nodes { name } }
+const FIELDS = `number title isDraft mergeable headRefOid author { __typename login } labels(first: 20) { nodes { name } }
   comments(last: 50) { nodes { author { login } authorAssociation } } reviews(last: 20) { nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes { ... on CheckRun { name conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } } } } } } }`;
@@ -108,15 +108,15 @@ export async function minutesLeft(cwd, now = Date.now()) {
   return Math.max(0, Math.ceil(EVERY - (now / 1000 - last) / 60));
 }
 
-/** Which merged ones nobody has thanked for yet, without those that were taken back and the owner's own. */
-export const toThank = (merged) => merged.filter((p) => p.author && p.author.login !== OWNER && p.mergeCommit && !names(p.labels).includes("taken-back") && !thanked(p.comments.nodes, p.author.login, p.number, ""));
+/** Which merged ones nobody has thanked for yet, without those that were taken back, the owner's own and those of a program. */
+export const toThank = (merged) => merged.filter((p) => p.author && p.author.__typename !== "Bot" && p.author.login !== OWNER && p.mergeCommit && !names(p.labels).includes("taken-back") && !thanked(p.comments.nodes, p.author.login, p.number, ""));
 /** Right after the merge, before the change is live. When it fails, a later round does it. */
 async function thankFor(number, user, commit, head) {
   try { console.log(`#${number} ${await thank({ number: String(number), user, commit, head, cwd: process.cwd(), me: "github-actions", soon: true })}`); } catch (e) { console.log(`✗ #${number} not thanked yet: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
 }
 /** Everybody whom an earlier round didn't thank. `now` are the ones that this round has just merged and thanked, because GitHub may not show those comments yet. */
 async function thankRest(go, now) {
-  const { merged } = await ask(`merged: pullRequests(first: 30, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefOid mergeCommit { oid } author { login } labels(first: 20) { nodes { name } } comments(last: 50) { nodes { body author { login } } } } }`);
+  const { merged } = await ask(`merged: pullRequests(first: 30, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: UPDATED_AT, direction: DESC }) { nodes { number headRefOid mergeCommit { oid } author { __typename login } labels(first: 20) { nodes { name } } comments(last: 50) { nodes { body author { login } } } } }`);
   await must("git", ["fetch", "-q", "origin", "main"]);
   for (const { number, headRefOid, mergeCommit, author } of toThank(merged.nodes).filter((p) => !now.has(p.number))) {
     if (go) await thankFor(number, author.login, mergeCommit.oid, headRefOid); else console.log(`✓ would thank ${author.login} for #${number}`);
@@ -148,17 +148,17 @@ async function main(go, now) {
     });
     if (why) { console.log(`- #${pr.number} waits for a person: ${why}`); continue; }
     if (!go) { console.log(`✓ #${pr.number} would go in by itself`); continue; }
-    ready.push({ number: pr.number, sha: pr.headRefOid, title: pr.title, login });
+    ready.push({ number: pr.number, sha: pr.headRefOid, title: pr.title, login, bot: pr.author.__typename === "Bot" });
   }
   if (!ready.length) return;
   // GitHub often doesn't know yet whether they join main cleanly, because main changes all the time. Joining them here tells.
   const { merged: joined, out } = await joinMain(process.cwd(), ready);
   for (const [number, why] of out) console.log(`- #${number} stays out of this batch: ${why}`);
-  for (const { number, sha, login } of ready.filter((p) => joined.has(p.number))) {
+  for (const { number, sha, login, bot } of ready.filter((p) => joined.has(p.number))) {
     console.log(`✓ #${number} merged`);
     now.add(number);
     try { await must("gh", ["pr", "edit", String(number), "-R", REPO, "--add-label", "merged-by-itself"]); } catch (e) { console.log(`✗ #${number} has no label: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
-    if (login !== OWNER) await thankFor(number, login, joined.get(number), sha);
+    if (login !== OWNER && !bot) await thankFor(number, login, joined.get(number), sha);
   }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

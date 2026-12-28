@@ -246,8 +246,36 @@ William decided this on December 27, 2026: single buildings, and small features 
 
 - **It runs while the repository variable `RELEASE` is `on`.** Otherwise it only says in the summary of its run what it would do. `site/scripts/release.mjs` has the rules, and `node site/scripts/release.mjs` shows the same on your computer
 - **It only goes forward,** to a version that is on `main` and whose own checks there passed. A check that was stopped or gave no answer isn't a pass. Never push to `release` by hand
-- **When a version fails,** `release` stays where it is until a newer one passes. If nothing passes for an hour, the job opens an issue that names the first version that failed. Fix or revert that one on `main`. The issue closes by itself once `release` has moved. A check that somebody stopped blames no version: start it again
+- **When a version fails,** `release` stays where it is until a newer one passes. If nothing passes for an hour, the job opens an issue that names the first version that failed. Fix or revert that one on `main`, unless the job [does it by itself](#when-a-change-breaks-main). The issue closes by itself once `release` has moved. A check that somebody stopped blames no version: start it again
 - **Speed is only advice for now.** The summary says what the benchmark machine measured, and whether it would have held the version back
+
+## When a change breaks main
+
+When the checks of `main` fail, a job looks for the merge that broke it and takes that back, so `release` can go on. `site/scripts/take-back.mjs` has the rules. It looks after every check of `main` and twice an hour, and does one step each time.
+
+**How it finds the merge:**
+
+1. **It starts the failed checks once more.** Only the same check failing twice on the same version counts. A check that was stopped, or a download that broke, blames nobody
+2. **If several merges landed between two checks,** it asks for the checks of the one in the middle, until one is left
+3. **It asks for the checks of the version before once more.** If that fails now too, something outside the change broke
+4. **If a newer version passes in the meantime,** nothing is taken back
+
+**Then it opens a pull request that undoes the whole merge.** That gets the same checks as any other and lands like any other: by itself if it is a small change to one place, and otherwise when a person merges it. The job never pushes to `main`. Once it has landed, the job adds the label `taken-back` to the original and tells the contributor kindly what failed and how to bring it back.
+
+**It leaves these to a person,** and says why in the issue "The release branch is stuck":
+
+- A push that isn't a plain merge of one pull request, such as a direct commit or a branch that was brought up to date and pushed as `main`
+- A change to `.github`, and anything that takes something back itself
+- A merge whose files a later version changed too, or one that git can't undo cleanly
+- A third one within a day, or a second one while the first is still open
+- A confirmed slowdown, once the timing can show one: it will be reported, and a person decides
+
+**To switch it on,** a maintainer does this once:
+
+1. **Set `RELEASE` to `on`,** because the job reports in the issue that the release job opens
+2. **Make a GitHub App** that may write contents and pull requests, and install it only on this repository. GitHub holds back the checks of a pull request that a job opens with its ordinary key, so the job needs its own. Don't let the App push past the rules of `main`
+3. **Put its id in the repository variable `TAKE_BACK_APP`,** and its private key in the secret `TAKE_BACK_KEY` of the environment `merge`
+4. **Set the repository variable `TAKE_BACK` to `on`.** Any other value switches it off: then it only says in the summary of its run what it would do. Without the App, it still finds the merge and asks a person to take it back
 
 ## Claude reads every pull request
 

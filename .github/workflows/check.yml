@@ -1,13 +1,19 @@
 name: Check
+run-name: ${{ inputs.sha && format('Check {0}', inputs.sha) || '' }}
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # take-back.mjs asks for one version of main this way, and finds the answer by the name of the run
+    inputs:
+      sha:
+        description: The commit to check
+        required: true
 permissions:
   contents: read
 # A newer version of a pull request stops the checks of the older one, so nobody waits for those. Every version of main is checked.
 concurrency:
-  group: check-${{ github.event.pull_request.number || github.sha }}
+  group: check-${{ github.event.pull_request.number || inputs.sha || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Three jobs side by side, so adding places never makes one of them wait for the others.
 jobs:
@@ -17,6 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.sha }}
           fetch-depth: 2 # Main and the pull request, to see what it changes
       - uses: actions/setup-node@v4
         with:
@@ -34,6 +41,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -45,6 +54,8 @@ jobs:
     timeout-minutes: 25 # Builds took 10 to 15 minutes on December 27, 2026, and grow with every place
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22

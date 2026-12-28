@@ -6,8 +6,9 @@ import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { must, REPO, run } from "./pull-request.mjs";
 
-const STUCK = 60, MARK = "<!-- release-stuck ", TIMING = "OpenCities / butter";
-const link = (sha) => `[${sha.slice(0, 9)}](https://github.com/${REPO}/commit/${sha})`;
+export const MARK = "<!-- release-stuck ";
+const STUCK = 60, TIMING = "OpenCities / butter";
+export const link = (sha) => `[${sha.slice(0, 9)}](https://github.com/${REPO}/commit/${sha})`;
 
 /** What to do. `runs` are the checks of versions of main that `release` doesn't have yet, newest first, each with a `sha`, `passed`, `failed`, `at` (when it landed) and `url`. A check that was stopped, or that hasn't finished, is neither.
  *  `to` is the version to move to. `blocked` is the oldest failure after it, and `stuck` says since when nothing moved, once that is more than an hour. */
@@ -40,7 +41,7 @@ export async function ahead(cwd, runs, from) {
 export async function move(cwd, sha) {
   await must("git", ["push", "-q", "origin", `${sha}:refs/heads/release`], { cwd });
 }
-const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
+export const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
 /** Every page of a list, until `enough` says stop. Null when there is more than can be read, because half an answer can hide the one that matters. */
 export async function pages(read, enough = () => false, most = 10) {
   const all = [];
@@ -70,8 +71,10 @@ export async function advice(read) {
   catch { return "The timing couldn't be read."; } finally { clearTimeout(timer); }
 }
 
-async function main(go) {
-  const cwd = process.cwd(), say = (t) => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${t}\n\n`); };
+/** One check of a version, as GitHub lists it. */
+export const checkOf = (r) => ({ sha: r.head_sha, passed: r.status === "completed" && r.conclusion === "success", failed: r.status === "completed" && r.conclusion === "failure", running: r.status !== "completed", id: r.id, attempt: r.run_attempt, at: Date.parse(r.created_at), url: r.html_url });
+/** Where `release` is, the newest version of main, and the checks of every version in between. */
+export async function look(cwd) {
   await must("git", ["fetch", "-q", "--no-tags", "--prune", "origin", "+refs/heads/main:refs/remotes/origin/main", "+refs/heads/release*:refs/remotes/origin/release*"], { cwd });
   const has = await run("git", ["rev-parse", "-q", "--verify", "refs/remotes/origin/release"], { cwd });
   if (!has.ok && has.out.trim()) throw new Error(has.out.split("\n")[0]);
@@ -79,10 +82,15 @@ async function main(go) {
   // The newest pass is all it needs, but a failure before that is worth telling, so it reads back to where `release` is. The first time there is no such place.
   const runs = await pages(async (page) => (await api(`actions/workflows/check.yml/runs?branch=main&event=push&per_page=100&page=${page}`)).workflow_runs, (some) => !from || some.some((r) => r.head_sha === from));
   if (!runs) throw new Error("GitHub doesn't list the checks back to where `release` is, so nothing moves. Look at main by hand");
-  const list = await ahead(cwd, runs.map((r) => ({ sha: r.head_sha, passed: r.status === "completed" && r.conclusion === "success", failed: r.status === "completed" && r.conclusion === "failure", at: Date.parse(r.created_at), url: r.html_url })), from);
+  const list = await ahead(cwd, runs.map(checkOf), from);
   // Main moved, but no checks ever started for that.
   if (!list.length && tip !== from) list.push({ sha: tip, passed: false, failed: false, at: Date.parse(await must("git", ["log", "-1", "--format=%cI", tip], { cwd })), url: null });
-  const found = decide(list), { to, blocked } = found;
+  return { from, tip, list };
+}
+
+async function main(go) {
+  const cwd = process.cwd(), say = (t) => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${t}\n\n`); };
+  const { from, tip, list } = await look(cwd), found = decide(list), { to, blocked } = found;
   if (to) {
     say(`${go ? "Moves" : "Would move"} \`release\` from ${from ? link(from) : "nothing"} to ${link(to.sha)}. [Its checks](${to.url}) passed.`);
     if (go) await move(cwd, to.sha);

@@ -1,0 +1,148 @@
+// When the checks of main fail, finds the one change that broke them and takes it back with a pull request of its own. `docs/reviewing.md` has the rules.
+//   node site/scripts/take-back.mjs          says what it would do next
+//   node site/scripts/take-back.mjs --go     does it. Only the job in .github/workflows/take-back.yml runs this
+// It keeps no notes. Each round reads GitHub, does one step (start a check again, ask for the check of one version, or open the pull request) and ends. It never runs the code that it judges: the workflow Check does that, without any key.
+import { appendFileSync } from "node:fs";
+import { pathToFileURL } from "node:url";
+import { must, REPO, run } from "./pull-request.mjs";
+import { api, checkOf, decide, link, look, MARK as STUCK, pages } from "./release.mjs";
+
+const MARK = "<!-- take-back ", DAY = 86_400_000, MOST = 2, ME = "github-actions[bot]";
+const sha40 = /^Check ([0-9a-f]{40})$/, lines = (s) => s.split("\n").filter(Boolean);
+
+/** What failed both the first and the last time. A step that only gets the code or the packages says nothing about a version, and neither does a job that was stopped. */
+export const same = (first, last) => {
+  const failed = (jobs) => jobs.filter((j) => j.conclusion === "failure").flatMap((j) => j.steps.filter((s) => s.conclusion === "failure" && /^Run npm (run|test)\b/.test(s.name)).map((s) => `${j.name}: ${s.name.slice(4)}`));
+  const now = failed(last);
+  return failed(first).filter((f) => now.includes(f));
+};
+/** The next step. `path` has every version of main from the last one that passed to the first one that failed, oldest first, or null when that can't be told. `checks` are the checks of these, each with a `sha`, `passed`, `failed`, `running`, `attempt` and `at`. `asked` means that this script asked for it, and `again` lists what failed both times.
+ *  Gives `culprit` with the version `before` it, or `rerun`, `check`, `wait`, `unclear`, or nothing at all when there is nothing to take back. */
+export function next(path, checks) {
+  if (checks.some((c) => c.running)) return { wait: "Checks are still running." };
+  if (!path) return { unclear: "The history of `main` doesn't say which versions came one after the other here." };
+  const of = (sha) => checks.filter((c) => c.sha === sha), passed = (sha) => of(sha).some((c) => c.passed), failed = (sha) => of(sha).find((c) => c.failed);
+  if (failed(path[0])) return { unclear: `${link(path[0])} passed before and fails now, so something outside of \`main\` has changed.` };
+  const both = path.find((sha) => passed(sha) && failed(sha));
+  if (both) return { unclear: `The checks of ${link(both)} passed once and failed once.` };
+  const low = path.findLastIndex((sha, i) => !i || passed(sha)), high = path.findIndex((sha, i) => i > low && failed(sha));
+  if (high < 0) return {};
+  const red = failed(path[high]), first = Math.min(...checks.filter((c) => c.failed).map((c) => c.at));
+  if (red.attempt < 2) return { rerun: red };
+  if (!red.again?.length) return { unclear: `The checks of ${link(red.sha)} didn't fail in the same way twice: [look at them](${red.url}).` };
+  // The version before has to pass now, too. Otherwise a broken download or a new day would look like somebody's mistake.
+  const test = high - low > 1 ? path[(low + high) >> 1] : of(path[low]).some((c) => c.asked && c.passed && c.at > first) ? null : path[low];
+  if (!test) return { culprit: red, before: path[low] };
+  return of(test).some((c) => c.asked && !c.passed) ? { unclear: `The checks of ${link(test)} gave no answer: [look at them](${of(test).find((c) => c.asked).url}).` } : { check: test };
+}
+/** Why a person has to take it back, or null. `files` are the ones it changed, `later` those that changed after it, and `mine` the pull requests that this script has opened. */
+export function refuse({ parents, before, number, pull, words, files, later, mine }, now = Date.now()) {
+  if (parents.length !== 2 || parents[0] !== before || !number || !pull?.merged_at || pull.head.sha !== parents[1]) return "it isn't the plain merge of one pull request into the version before";
+  if (/^\s*(revert|take back)\b/i.test(pull.title) || /This reverts commit/i.test(words)) return "it takes something back itself";
+  if (!files.length) return "nobody can tell what it changed";
+  if (files.some((f) => f.startsWith(".github/"))) return "it changes `.github`";
+  const shared = files.find((f) => later.includes(f));
+  if (shared) return `a later version changed \`${shared.replace(/[^\w ./-]/g, "?")}\` too`;
+  if (mine.some((t) => t.of === number)) return "it was taken back once already";
+  if (mine.some((t) => t.open)) return "another one is being taken back";
+  return mine.filter((t) => now - t.at < DAY).length >= MOST ? `${MOST} were taken back within a day already` : null;
+}
+
+const git = (cwd, ...a) => must("git", a, { cwd }), parentsOf = async (cwd, sha) => (await git(cwd, "rev-list", "--parents", "-n1", sha)).split(" ").slice(1);
+/** Every version of main from the first of `shas` to the last, oldest first. Between two that were pushed, the first parents lead back to the older one. A maintainer who brought a branch up to date and pushed it has main as the second parent instead, and that push counts as one version. Null for anything else. */
+export async function pathOf(cwd, shas) {
+  const path = [shas[0]];
+  for (const sha of shas.slice(1)) {
+    const last = path.at(-1);
+    if ((await parentsOf(cwd, sha))[1] === last) { path.push(sha); continue; }
+    const between = lines(await git(cwd, "rev-list", "--first-parent", "--reverse", `${last}..${sha}`));
+    if (!between.length || (await parentsOf(cwd, between[0]))[0] !== last) return null;
+    path.push(...between);
+  }
+  return path;
+}
+/** The files that differ between two versions. */
+export const changed = async (cwd, a, b) => (await git(cwd, "diff", "--name-only", "--no-renames", "-z", a, b)).split("\0").filter(Boolean);
+/** The same as `git revert -m 1` on top of `tip`, without touching any files here. Gives the new commit, or null when it doesn't apply cleanly or changes nothing. */
+export async function undo(cwd, { sha, before, number }, tip) {
+  const made = await run("git", ["merge-tree", "--write-tree", `--merge-base=${sha}`, tip, before], { cwd }), tree = made.said.split("\n")[0];
+  if (!made.ok && !/CONFLICT/.test(made.out)) throw new Error(made.out.split("\n")[0]);
+  if (!made.ok || tree === await git(cwd, "rev-parse", `${tip}^{tree}`)) return null;
+  return git(cwd, "-c", `user.name=${ME}`, "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", tree, "-p", tip, "-m", `Take back #${number}`, "-m", `This reverts commit ${sha}, reversing\nchanges made to ${before}.`);
+}
+
+/** The pull requests that this script has opened, from their first line. */
+export const read = (list) => list.filter((p) => p.pull_request && p.body?.startsWith(MARK)).map((p) => {
+  const note = JSON.parse(p.body.slice(MARK.length, p.body.indexOf(" -->")));
+  return { ...note, number: p.number, open: p.state === "open", merged: p.pull_request.merged_at ? Date.parse(p.pull_request.merged_at) : null, at: Date.parse(p.created_at) };
+});
+const bodyOf = (note) => `${MARK}${JSON.stringify(note)} -->\nThis takes back #${note.of}, because the checks of \`main\` fail since it went in: [${note.why}](${note.url}). They failed twice on ${link(note.sha)}, and the version before it passes.\n\nIt goes through the same checks as every pull request. To keep #${note.of} instead, close this one and fix \`main\`. Nobody has to tell the contributor: that happens by itself once this is in.`;
+/** What the contributor hears once their change is out again. */
+export const kind = (t, login, commit) => `${MARK}#${t.number} -->\nHi ${login ? `@${login}` : "there"}, thank you for your work on this. After it went in, a check on \`main\` failed: [${t.why}](${t.url}). So that everybody else can go on, #${t.number} has taken it back for now. Nothing is lost, and we would like to have it.\n\nTo bring it back:\n\n1. Start a new branch from the newest \`main\`\n2. Run \`git revert ${commit}\`, which puts your change back\n3. Fix what the check says, and see that it passes on your computer\n4. Open a new pull request\n\nIf you aren't sure what went wrong, ask here and somebody will help.`;
+
+const post = (path, token, ...fields) => must("gh", ["api", "-X", "POST", `repos/${REPO}/${path}`, ...fields.flatMap((f) => ["-f", f])], token ? { env: { GH_TOKEN: token } } : {});
+const comments = async (number) => (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat().filter((c) => c.user?.login === ME).map((c) => c.body ?? "");
+
+async function main(go) {
+  const cwd = process.cwd(), { TAKE_BACK_TOKEN: key, TAKE_BACK_BOT: bot } = process.env;
+  const say = (t) => { console.log(t); if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${t}\n\n`); };
+  /** Tells the maintainers once, in the issue that says `release` is stuck. While there is none, only the summary says it, and a later round tries again. */
+  const flag = async (t) => {
+    say(t);
+    if (!go) return;
+    const open = await pages((page) => api(`issues?state=open&creator=${encodeURIComponent(ME)}&per_page=100&page=${page}`)), stuck = open?.find((i) => !i.pull_request && i.body?.startsWith(STUCK));
+    if (stuck && !(await comments(stuck.number)).some((c) => c.trim() === t.trim())) await post(`issues/${stuck.number}/comments`, null, `body=${t}`);
+  };
+  const all = bot ? await pages((page) => api(`issues?state=all&creator=${encodeURIComponent(bot)}&per_page=100&page=${page}`)) : [];
+  if (!all) throw new Error("There are too many pull requests to find the ones that take something back");
+  const mine = read(all);
+  // The comment comes last, so a round that broke off in between does the rest later and never writes twice.
+  for (const t of mine.filter((x) => x.merged && Date.now() - x.merged < 7 * DAY)) {
+    if ((await comments(t.of)).some((c) => c.startsWith(`${MARK}#${t.number} `))) continue;
+    say(`${go ? "Tells" : "Would tell"} the contributor of #${t.of} that #${t.number} took it back.`);
+    if (!go) continue;
+    const [was, by] = [await api(`pulls/${t.of}`), await api(`pulls/${t.number}`)];
+    await post(`issues/${t.of}/labels`, null, "labels[]=taken-back");
+    await post(`issues/${t.of}/comments`, null, `body=${kind(t, was.user?.login, by.head.sha)}`);
+  }
+
+  const { from, tip, list } = await look(cwd), { to, blocked } = decide(list), good = to?.sha ?? from, open = mine.find((t) => t.open);
+  if (open) {
+    if (!good || !(await run("git", ["merge-base", "--is-ancestor", open.sha, good], { cwd })).ok) return say(`#${open.number} is taking back #${open.of}. One at a time.`);
+    say(`\`main\` passes with #${open.of} in it, so #${open.number} isn't needed.`);
+    if (go) await must("gh", ["pr", "close", String(open.number), "-R", REPO, "--comment", `The checks of \`main\` pass again with #${open.of} in it: ${link(good)}. So nothing has to be taken back.`]);
+    return;
+  }
+  if (!good || !blocked) return say(good ? "Nothing has to be taken back." : "No version has passed yet, so nobody can tell which one broke it.");
+  const part = list.slice(list.indexOf(blocked), to ? list.indexOf(to) : undefined), path = await pathOf(cwd, [good, ...part.map((c) => c.sha).reverse()]);
+  const asked = (await api("actions/workflows/check.yml/runs?event=workflow_dispatch&per_page=100")).workflow_runs.map((r) => ({ ...checkOf(r), sha: sha40.exec(r.display_title)?.[1], asked: true }));
+  const checks = [...part, ...asked.filter((c) => path?.includes(c.sha))], jobs = async (c, n) => (await api(`actions/runs/${c.id}/attempts/${n}/jobs?per_page=100`)).jobs;
+  for (const c of checks) if (c.failed && c.attempt > 1) c.again = same(await jobs(c, 1), await jobs(c, c.attempt));
+  const step = next(path, checks), { culprit, before } = step;
+  if (step.wait) return say(step.wait);
+  if (step.unclear) return flag(`${step.unclear} So nothing is taken back by itself, and a person has to look at \`main\`. The first version whose checks failed is ${link(blocked.sha)}.`);
+  if (step.rerun) {
+    say(`${go ? "Starts" : "Would start"} the failed [checks](${step.rerun.url}) of ${link(step.rerun.sha)} again, to see whether they fail twice.`);
+    return go && post(`actions/runs/${step.rerun.id}/rerun-failed-jobs`);
+  }
+  if (step.check) {
+    say(`${go ? "Asks" : "Would ask"} for the checks of ${link(step.check)}, to find the version that broke \`main\`.`);
+    return go && post("actions/workflows/check.yml/dispatches", null, "ref=main", `inputs[sha]=${step.check}`);
+  }
+  if (!culprit) return say("Nothing has to be taken back.");
+
+  const { sha, url, again } = culprit, parents = await parentsOf(cwd, sha), number = Number(/^Merge pull request #(\d+)\b/.exec(await git(cwd, "log", "-1", "--format=%s", sha))?.[1]) || null;
+  const pull = number && await api(`pulls/${number}`), was = mine.find((t) => t.of === number && t.merged), what = `${number ? `#${number}` : "A change"} broke \`main\` with ${link(sha)}: [${again.join(", ")}](${url}) failed twice, and the version before it passes.`;
+  if (was && Date.now() - was.merged < 2 * 3_600_000) return say(`#${was.number} has just taken back #${number}. Its checks on \`main\` come next.`);
+  const why = refuse({ parents, before, number, pull, mine, words: parents[1] ? await git(cwd, "log", "--format=%B", `${parents[0]}..${parents[1]}`) : "", files: await changed(cwd, before, sha), later: await changed(cwd, sha, tip) });
+  if (why) return flag(`${what} It isn't taken back by itself, because ${why}. Please fix it or take it back by hand.`);
+  const commit = await undo(cwd, { sha, before, number }, tip);
+  if (!commit) return flag(`${what} It can't be taken back by itself, because that doesn't fit the newest \`main\`. Please fix it or take it back by hand.`);
+  if (!go) return say(`${what} Would take it back.`);
+  if (!key || !bot) return flag(`${what} Please take it back: \`git revert -m 1 ${sha}\`. This job can't open the pull request itself without its GitHub App, as docs/reviewing.md explains.`);
+  const branch = `take-back/${number}`;
+  await git(cwd, "push", "-q", "origin", `${commit}:refs/heads/${branch}`);
+  try { say(`${what} Takes it back: ${JSON.parse(await post("pulls", key, `title=Take back #${number}`, `head=${branch}`, "base=main", `body=${bodyOf({ of: number, sha, why: again.join(", "), url })}`)).html_url}`); }
+  catch (e) { await git(cwd, "push", "-q", "origin", `:refs/heads/${branch}`); throw e; }
+}
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.includes("--go"));
