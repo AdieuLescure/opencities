@@ -131,9 +131,9 @@ async function main(number, look) {
   const findings = answer.findings.slice(0, 5).map((f) => `- **${plain(f.file)}:** ${plain(f.problem)} ${plain(f.change)}`);
   const body = [MARK, `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._"].filter(Boolean).join("\n\n");
   const old = (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat().find((c) => c.user?.login === "github-actions[bot]" && c.body?.startsWith(MARK));
-  // No comment when all is well, so nobody gets an email for nothing.
+  // Also when all is well, so everybody sees that Claude was here (William, December 27, 2026). A newer version changes the same comment, which sends no new email.
   if (old) await api(`issues/comments/${old.id}`, "-X", "PATCH", "-f", `body=${body}`);
-  else if (state !== "success" || findings.length) await api(`issues/${number}/comments`, "-X", "POST", "-f", `body=${body}`);
+  else await api(`issues/${number}/comments`, "-X", "POST", "-f", `body=${body}`);
   await status(state, says);
   console.log(`#${number} ${kind}: ${says}`);
 }
