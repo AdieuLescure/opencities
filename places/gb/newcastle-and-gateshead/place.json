@@ -132,106 +132,11 @@
     "rise": -0.06
   },
   "landmarks": [
-    {
-      "id": "w444370393",
-      "name": "Tyne Bridge",
-      "wikidata": "Q2465864",
-      "names": {
-        "zh": "泰恩橋",
-        "es": "Puente del Tyne",
-        "fr": "Tyne Bridge",
-        "ja": "タイン・ブリッジ",
-        "de": "Tyne Bridge",
-        "it": "Tyne Bridge",
-        "ko": "타인 브리지",
-        "pl": "Tyne Bridge",
-        "he": "גשר הטיין",
-        "fi": "Tyne Bridge",
-        "ar": "جسر تاين",
-        "th": "สะพานไทน์"
-      }
-    },
-    {
-      "id": "w922533965",
-      "name": "Angel of the North",
-      "wikidata": "Q1325290",
-      "names": {
-        "zh": "北方天使",
-        "es": "Ángel del Norte",
-        "fr": "Ange du Nord",
-        "ja": "エンジェル・オブ・ザ・ノース",
-        "de": "Engel des Nordens",
-        "it": "Angelo del nord",
-        "ko": "에인절 오브 더 노스",
-        "hi": "एंजेल ऑफ़ द नॉर्थ",
-        "pl": "Angel of the North",
-        "ru": "Ангел Севера",
-        "he": "מלאך הצפון",
-        "fi": "Pohjoisen enkeli",
-        "ar": "ملاك الشمال",
-        "tr": "Kuzeyin Meleği",
-        "th": "เทวดาแห่งภาคเหนือ"
-      }
-    },
-    {
-      "id": "w23381655",
-      "name": "St James' Park",
-      "wikidata": "Q191774",
-      "names": {
-        "zh": "圣詹姆斯公园球场",
-        "es": "St James’ Park",
-        "fr": "St James’ Park",
-        "ja": "セント・ジェームズ・パーク",
-        "de": "St James' Park",
-        "pt": "St. James' Park",
-        "it": "St James’ Park",
-        "ko": "세인트 제임스 파크",
-        "pl": "St James' Park",
-        "ru": "Сент-Джеймс Парк",
-        "he": "סנט ג'יימס פארק",
-        "fi": "St James’ Park",
-        "ar": "سانت جيمس بارك",
-        "id": "St James' Park",
-        "tr": "St James' Park",
-        "vi": "Sân vận động St James' Park",
-        "th": "เซนต์เจมส์พาร์ก"
-      }
-    },
-    {
-      "id": "w560206588",
-      "name": "Gateshead Millennium Bridge",
-      "wikidata": "Q1930127",
-      "names": {
-        "zh": "盖茨黑德千禧桥",
-        "es": "Puente del Milenio",
-        "fr": "Gateshead Millennium Bridge",
-        "ja": "ゲーツヘッド･ミレニアム･ブリッジ",
-        "de": "Gateshead Millennium Bridge",
-        "it": "Gateshead Millennium Bridge",
-        "ko": "게이츠헤드 밀레니엄 브리지",
-        "pl": "Gateshead Millennium Bridge",
-        "ru": "Мост Миллениум",
-        "he": "גשר המילניום גייטסהד",
-        "ar": "جسر غيتسهيد ميلينيوم",
-        "tr": "Gateshead Milenyum Köprüsü"
-      }
-    },
-    {
-      "id": "w91964590",
-      "name": "Newcastle Castle",
-      "wikidata": "Q7721569",
-      "names": {
-        "zh": "紐卡斯爾城",
-        "es": "Castillo de Newcastle",
-        "fr": "Château de Newcastle upon Tyne",
-        "de": "Newcastle Castle",
-        "pt": "O Castelo",
-        "ko": "뉴캐슬성",
-        "ru": "Замок Ньюкасл",
-        "he": "טירת ניוקאסל",
-        "tr": "Newcastle upon Tyne Kalesi"
-      }
-    }
+    {"id":"w444370393","name":"Tyne Bridge","wikidata":"Q2465864","names":{"zh":"泰恩橋","es":"Puente del Tyne","fr":"Tyne Bridge","ja":"タイン・ブリッジ","de":"Tyne Bridge","it":"Tyne Bridge","ko":"타인 브리지","pl":"Tyne Bridge","he":"גשר הטיין","fi":"Tyne Bridge","ar":"جسر تاين","th":"สะพานไทน์"}},
+    {"id":"w23381655","name":"St James' Park","wikidata":"Q191774","names":{"zh":"圣詹姆斯公园球场","es":"St James’ Park","fr":"St James’ Park","ja":"セント・ジェームズ・パーク","de":"St James' Park","pt":"St. James' Park","it":"St James’ Park","ko":"세인트 제임스 파크","pl":"St James' Park","ru":"Сент-Джеймс Парк","he":"סנט ג'יימס פארק","fi":"St James’ Park","ar":"سانت جيمس بارك","id":"St James' Park","tr":"St James' Park","vi":"Sân vận động St James' Park","th":"เซนต์เจมส์พาร์ก"}},
+    {"id":"w560206588","name":"Gateshead Millennium Bridge","wikidata":"Q1930127","names":{"zh":"盖茨黑德千禧桥","es":"Puente del Milenio","fr":"Gateshead Millennium Bridge","ja":"ゲーツヘッド･ミレニアム･ブリッジ","de":"Gateshead Millennium Bridge","it":"Gateshead Millennium Bridge","ko":"게이츠헤드 밀레니엄 브리지","pl":"Gateshead Millennium Bridge","ru":"Мост Миллениум","he":"גשר המילניום גייטסהד","ar":"جسر غيتسهيد ميلينيوم","tr":"Gateshead Milenyum Köprüsü"}},
+    {"id":"w91964590","name":"Newcastle Castle","wikidata":"Q7721569","names":{"zh":"紐卡斯爾城","es":"Castillo de Newcastle","fr":"Château de Newcastle upon Tyne","de":"Newcastle Castle","pt":"O Castelo","ko":"뉴캐슬성","ru":"Замок Ньюкасл","he":"טירת ניוקאסל","tr":"Newcastle upon Tyne Kalesi"}},
+    {"id":"w560206595","name":"High Level Bridge","wikidata":"Q1617778","names":{"zh":"高橋","es":"Puente Alto","fr":"High Level Bridge","ja":"ハイ・レベル橋","de":"High Level Bridge"}}
   ],
   "sources": [
     {

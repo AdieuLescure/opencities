@@ -15,7 +15,7 @@ node site/scripts/art/st-james-park.mjs places/gb/newcastle-and-gateshead
    - `tyne-bridges.mjs`: the six bridges. Add `tyne`, `high-level`, `swing`, `king-edward`, `metro` or `millennium` for one of them.
    - `newcastle-castle.mjs`: the keep, the Black Gate and Grey's Monument.
    - `newcastle-cathedral.mjs`, `newcastle-all-saints.mjs`, `newcastle-station.mjs` and `st-james-park.mjs`.
-   - `newcastle-recent.mjs`: the Glasshouse, the Angel, and the files in `buildings/`.
+   - `newcastle-recent.mjs`: the Glasshouse and the files in `buildings/`.
    - `newcastle-listed.mjs`: the list of old buildings to paint. Run `new` afterward.
 
 ## What we learned
@@ -27,14 +27,14 @@ node site/scripts/art/st-james-park.mjs places/gb/newcastle-and-gateshead
 - **A tower and the shops beside it had swapped heights** at Cruddas Park. Comparing the drawn height with the scan for every building over 20 m found it.
 - **The football ground's field is a little too high,** at 65.8 m above the sea. The map's ground reaches that height there, and would cover a lower field.
 - **The strips of sand in the river by the Swing Bridge are real.** They are the long timber jetties that protect its piers.
-- **One tour stop lies far out.** The Angel of the North is 5 km south of the bridges, which is why the map reaches 5,500 m.
+- **The Angel of the North is left out.** It is a recent work of art, and even a simple shape would copy it. The map still reaches the hill where it stands, 5 km south of the bridges.
 
 ## Estimated
 
 - Colors of all plain buildings, and which of the 757 old ones are stone: 324 by street and kind, the rest brick.
 - The tips of the spires of the cathedral and All Saints', where the scan has only a few points.
-- The rows of seats at St James' Park, and the size of the ribs, columns and lamps of the bridges.
-- The Millennium Bridge, the Glasshouse and the Angel of the North are plain shapes on purpose, because their designs are recent.
+- The size of the ribs, columns and lamps of the bridges.
+- The Millennium Bridge, the Glasshouse and St James' Park are plain shapes on purpose, because their designs are recent. The football ground is one block for each stand, at the height that the scan shows.
 - The ground's color, because England has no open aerial photo that the builder can read.
 - Cars drive on the Swing Bridge, and it is never open.
 - What the trains look like, and how often they run.

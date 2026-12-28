@@ -1,4 +1,4 @@
-// Newcastle and Gateshead's recent landmarks, as plain shapes: the Glasshouse (2004), the Angel of the North by Antony Gormley (1998), Baltic and Newcastle Civic Centre. Usage, from the main folder: node site/scripts/art/newcastle-recent.mjs places/gb/newcastle-and-gateshead [glasshouse|angel|sections]
+// Newcastle and Gateshead's recent landmarks, as plain shapes: the Glasshouse (2004), Baltic and Newcastle Civic Centre. Usage, from the main folder: node site/scripts/art/newcastle-recent.mjs places/gb/newcastle-and-gateshead [glasshouse|sections]
 // They are recent designs, so they are simple shapes here and not detailed models. Plans and heights are measured from the Environment Agency's 1 m laser scan. Colors are read from open photos on Wikimedia Commons.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -69,18 +69,6 @@ async function glasshouse() {
   await put(s, place, { id: "the-glasshouse", name: "The Glasshouse", building: "w36971484", at: [54.9678, -1.6018], notes: "Drawn in code by site/scripts/art/newcastle-recent.mjs as one plain curved shell, because it is a recent design. The roof is measured from the scan. Under the glass on the river side, which the scan looks through, the curve is estimated." });
 }
 
-// ---------- The Angel of the North ----------
-async function angel() {
-  const s = shape(), RUST = "metal #96502f", DARK = "metal #7a4129", t = (27.5 * PI) / 180, P = (x, y, h) => [x * cos(t) - y * sin(t), h, -(x * sin(t) + y * cos(t))];
-  // Its body, as rings of [height, half its width, half its depth, how far back]
-  const body = [[-1, 1.15, 1.2, 0], [0.5, 1.1, 1.25, 0], [1.4, 0.85, 0.75, 0.2], [4, 1.05, 0.95, 0.1], [5.2, 0.98, 0.85, 0.1], [8.4, 1.5, 1.15, 0.1], [9.6, 1.45, 1.2, 0.15], [11, 1.2, 0.95, 0], [14.2, 1.75, 1.2, 0], [15.8, 1.55, 1, 0], [16.6, 0.75, 0.75, 0], [17.1, 0.7, 0.75, 0], [18, 0.98, 1.1, 0], [19.1, 0.9, 1.05, 0], [19.8, 0.5, 0.6, 0], [20, 0.1, 0.1, 0]];
-  s.skin(DARK, body.map(([h, w, d, y]) => Array.from({ length: 14 }, (_, i) => { const a = (i / 14) * 2 * PI; return P(w * cos(a), y + d * sin(a), h); })));
-  // Its wings, which lean a little forward
-  const lean = Math.tan((3.5 * PI) / 180), wing = [[1, 11.7], [26.4, 11], [27, 11.6], [27, 16.2], [26.4, 16.8], [1, 16]];
-  for (const e of [-1, 1]) { const at = (y) => wing.map(([x, h]) => P(e * x, y - x * lean, h)), a = at(-0.28), b = at(0.28), front = e > 0 ? a : a.toReversed(), back = e > 0 ? b.toReversed() : b; for (let i = 1; i < 5; i++) { s.tri(RUST, front[0], front[i], front[i + 1]); s.tri(RUST, back[0], back[i], back[i + 1]); } for (let i = 0; i < 6; i++) { const n = (i + 1) % 6; if (e > 0) s.quad(DARK, a[n], a[i], b[i], b[n]); else s.quad(DARK, a[i], a[n], b[n], b[i]); } }
-  await put(s, place, { id: "angel-of-the-north", name: "Angel of the North", building: "w922533965", at: [54.914124, -1.589493], notes: "The sculpture is by Antony Gormley. Drawn in code by site/scripts/art/newcastle-recent.mjs as a plain shape, without the ribs, because it is a recent work of art. Its height of 20 m and wingspan of 54 m are from https://en.wikipedia.org/wiki/Angel_of_the_North, and its place and direction are from the scan." });
-}
-
 // ---------- Baltic and the Civic Centre ----------
 /** Turns meters around a spot into the map's own corners. `turn` is how many degrees the first number's direction points north of east. */
 const mapper = ([lat, lon], turn) => { const c = cos((turn * PI) / 180), d = sin((turn * PI) / 180), k = 111320 * cos((lat * PI) / 180); return ([x, y]) => [+(lat + (x * d + y * c) / 111320).toFixed(7), +(lon + (x * c - y * d) / k).toFixed(7)]; };
@@ -118,4 +106,4 @@ function corrected() {
   fix("w928436155", "The Bridge Tavern", [{ outline: [[54.969375, -1.6076], [54.969391, -1.607459], [54.969481, -1.60749], [54.969465, -1.60763]], top: 7.5, wall: "#8b5340", windows: "separate" }], "It stands under the Tyne Bridge, so the scan can't see its roof. The height is worked out from the two floors that OpenStreetMap gives. The color is a guess.", "https://www.openstreetmap.org/way/928436155");
   fix("w742959365", "Hadrian's Tower", [{ outline: [[54.971488, -1.621929], [54.97124, -1.621717], [54.971111, -1.621741], [54.971113, -1.621862], [54.971009, -1.62194], [54.971055, -1.622262], [54.971359, -1.622103]], top: 81.6, wall: "#6d6a68", windows: "glass" }], "Newer than the laser scan, so the height is the Skyscraper Center's. The shape follows OpenStreetMap's outline, and the color is a guess.", "https://www.skyscrapercenter.com/building/hadrians-tower/28577");
 }
-if (!only || only === "glasshouse") await glasshouse(); if (!only || only === "angel") await angel(); if (!place.endsWith(".glb") && (!only || only === "sections")) { baltic(); civic(); corrected(); }
+if (!only || only === "glasshouse") await glasshouse(); if (!place.endsWith(".glb") && (!only || only === "sections")) { baltic(); civic(); corrected(); }
