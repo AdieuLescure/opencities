@@ -85,7 +85,7 @@
 "w16884999":{"year":"1945","use":"industrial"},
 "w16893183":{"year":"1951","use":"school"},
 "w17024283":{"height":45,"year":"1973","use":"hospital"},
-"w17392811":{"name":"Münchenbryggeriet","height":39,"year":"1894","use":"office","wikidata":"Q421868"},
+"w17392811":{"name":"Münchenbryggeriet","year":"1894","use":"office","wikidata":"Q421868"},
 "w17401360":{"height":4,"year":"1880s","use":"house"},
 "w17946149":{"name":"Myrorna","use":"retail","website":"https://www.myrorna.se/butiker/stockholm/ropsten-kolargatan/"},
 "w18779654":{"name":"Norra Latin","height":14.2,"year":"1880","use":"conference_centre","wikidata":"Q7053223"},
