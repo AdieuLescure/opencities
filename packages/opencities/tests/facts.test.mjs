@@ -13,6 +13,13 @@ test("facts are read in short steps, and come out the same in the same order", a
   assert.deepEqual(Object.keys(into), Object.keys(many));
 });
 
+test("reading stops once the city is closed", async () => {
+  const file = `{\n${Object.entries(many).map(([id, f]) => `${JSON.stringify(id)}:${JSON.stringify(f)}`).join(",\n")}\n}`, into = {};
+  let closed = false;
+  await readFacts(file, into, async () => { closed = true; }, () => closed);
+  assert.ok(Object.keys(into).length > 0 && Object.keys(into).length < 3000, `${Object.keys(into).length} read`);
+});
+
 test("a file with another layout is read whole", async () => {
   for (const file of [JSON.stringify(many), JSON.stringify(many, null, 1), "{}"]) {
     const into = {};

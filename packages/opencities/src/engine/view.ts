@@ -194,7 +194,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const facts: Record<string, Facts> = {};
   let factsAsked: Promise<void> | null = null, factsHere = false;
   /** What the map says about each building. Nothing on the screen needs it, so it comes after the first view. */
-  const factsLoaded = () => (factsAsked ??= fetch(`${folder}/facts.json`, { signal: life.signal }).then(async (r) => { if (r.ok) await readFacts(await r.text(), facts, () => new Promise((next) => setTimeout(next, 0))); }).catch(() => {}).then(() => { factsHere = true; }));
+  const factsLoaded = () => (factsAsked ??= fetch(`${folder}/facts.json`, { signal: life.signal }).then(async (r) => { if (r.ok) await readFacts(await r.text(), facts, () => new Promise((next) => setTimeout(next, 0)), gone); }).catch(() => {}).then(() => { factsHere = true; }));
   let streetsAsked: Promise<ReturnType<typeof import("./road-facts.ts").roadFactsOf>> | null = null;
   // Only a missing file means that there is nothing to know. Anything else may work next time.
   const readStreets = async () => { const [{ roadFactsOf }, r] = await Promise.all([import("./road-facts.ts"), fetch(`${files}/road-facts.json`, { signal: life.signal })]); if (!r.ok && r.status !== 404) throw new Error(`road-facts.json could not be loaded (${r.status}).`); return roadFactsOf(r.ok ? await r.json() : null, data); };
@@ -322,8 +322,9 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     found.set(key, own);
     return own.list;
   };
+  let readying = false;
   /** Works out the other buildings a square at a time, so the first tap finds them ready. */
-  const readySolids = async () => { while (!gone() && counted < here.length) { known.push(...solidIn(here[counted++])); await breath(); } };
+  const readySolids = async () => { if (readying) return; readying = true; while (!gone() && counted < here.length) { known.push(...solidIn(here[counted++])); await breath(); } readying = false; };
   /** Street taps need unnamed walls too. Only a whole map can keep the same walls forever. */
   const walls = streaming ? mapWalls : () => (every ??= here.flatMap((rows) => solidIn(rows, true)));
   // The site's own triangles already include its fence.
