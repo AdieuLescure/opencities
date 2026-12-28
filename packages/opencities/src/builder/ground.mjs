@@ -305,6 +305,12 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20260316T110821_R137_T29SNR_20260316T143717"], { range: "1000,5000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Only around Kalpetta in Wayanad, for the tea estates, the forests and the grass on Chembra Peak. December 27, 2023 had no clouds, and the hills were green after the monsoon. Read places/in/wayanad/LESSONS.md before choosing a newer day.
+  wayanad: {
+    country: "in", area: [11.49, 76.0, 11.68, 76.19], roads: { strength: 1 },
+    at: satellite(["S2B_MSIL2A_20231227T052229_R062_T43PFN_20231227T091447", "S2B_MSIL2A_20231227T052229_R062_T43PFP_20231227T091307", "S2B_MSIL2A_20231227T052229_R062_T43PEN_20231227T091305", "S2B_MSIL2A_20231227T052229_R062_T43PEP_20231227T091449"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2023", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Only around Exmoor. June 23, 2020 had no clouds, the fields were green and the heather was dark. In a dry August the fields are brown.
   exmoor: {
     country: "gb", area: [51.0, -3.9, 51.3, -3.4],
