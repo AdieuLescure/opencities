@@ -7,6 +7,7 @@
 - **One scan covers all of it.** `GA_Statewide_B5_2018` marks roofs and plants, but it puts spires, domes and lanterns among the plants. Read those from the raw points.
 - **The aerial photo server answered 504 for half an hour.** The place was built without a photo, and nothing failed. Look for "No aerial photo" in what `npm run new` prints, and build again.
 - **7,440 buildings kept an estimated height,** many of them small, or under trees that hide the roof from above. So did everything built after 2018, such as Enmarket Arena and the AC Hotel.
+- **A name can hold a phone number.** One shop had its number in its name on the map. Take it out of `facts.json` again after every `npm run new`.
 - **A typing mistake can look like a new tower.** A low building at 21 East Broad Street has 23 floors on the map. `measure` listed it as probably built since the scan. The scan has its roof at 9 m, so `buildings/w400317021.json` draws it that way.
 
 ## The oaks
