@@ -127,6 +127,12 @@
       "used": "Heights of the ground, roofs, chimneys and trees. Contains public sector information licensed under the Open Government Licence v3.0"
     },
     {
+      "name": "Environment Agency, LIDAR Composite",
+      "license": "OGL-UK-3.0",
+      "url": "https://environment.data.gov.uk/survey",
+      "used": "The same heights where the National LIDAR Programme has a hole. Contains public sector information licensed under the Open Government Licence v3.0"
+    },
+    {
       "name": "Hampshire County Council, aerial photography 2013",
       "license": "OGL-UK-3.0",
       "url": "http://hampshire.geodata.soton.ac.uk/",
