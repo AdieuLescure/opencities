@@ -130,46 +130,11 @@
     "rise": 0.3
   },
   "landmarks": [
-    {
-      "id": "w910511869",
-      "name": "Reversing Falls Bridge",
-      "wikidata": "Q14875634"
-    },
-    {
-      "id": "w134706515",
-      "name": "Saint John City Market",
-      "names": {
-        "fr": "Marché de Saint-Jean",
-        "ru": "Сент-Джонский городской рынок"
-      }
-    },
-    {
-      "id": "w163525866",
-      "name": "Carleton Martello Tower",
-      "names": {
-        "fr": "Tour Martello de Carleton",
-        "ru": "Карлтон-Мартелло-Тауэр"
-      }
-    },
-    {
-      "id": "w163037015",
-      "name": "Cathedral of the Immaculate Conception",
-      "names": {
-        "es": "Catedral de la Inmaculada Concepción",
-        "fr": "Cathédrale de l'Immaculée-Conception de Saint-Jean",
-        "id": "Katedral Saint John"
-      }
-    },
-    {
-      "id": "w135048200",
-      "name": "Fort Howe Blockhouse",
-      "wikidata": "Q960026",
-      "names": {
-        "fr": "Fort Howe",
-        "ja": "フォート・ハウ",
-        "he": "פורט האו"
-      }
-    }
+    {"id":"w910511869","name":"Reversing Falls Bridge","wikidata":"Q14875634","names":{}},
+    {"id":"w134706515","name":"Saint John City Market","names":{"fr":"Marché de Saint-Jean","ru":"Сент-Джонский городской рынок"}},
+    {"id":"w163525866","name":"Carleton Martello Tower","names":{"fr":"Tour Martello de Carleton","ru":"Карлтон-Мартелло-Тауэр"}},
+    {"id":"w163037015","name":"Cathedral of the Immaculate Conception","names":{"es":"Catedral de la Inmaculada Concepción","fr":"Cathédrale de l'Immaculée-Conception de Saint-Jean","id":"Katedral Saint John"}},
+    {"id":"w135048200","name":"Fort Howe Blockhouse","wikidata":"Q960026","names":{"fr":"Fort Howe","ja":"フォート・ハウ","he":"פורט האו"}}
   ],
   "sources": [
     {
