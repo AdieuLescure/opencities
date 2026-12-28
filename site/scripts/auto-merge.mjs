@@ -134,15 +134,16 @@ export async function readPull(number, { quick } = {}) {
   });
   return { ...found, why: why ?? (quick ? null : await ownRuns(pr) ?? await ownReview(pr)) };
 }
-/** Why a pull request that take-back.mjs opened has to wait for a person, or null. It lands by itself only as that job made it: one commit, the one in its first line, and a text that nobody edited. Later work on main may build on the change that it takes back, so that is asked again now. */
+/** Why a pull request that take-back.mjs opened has to wait for a person, or null. It lands by itself only as that job made it: one commit, the one in its first line, and a text that nobody edited. Later work on main may build on the change that it takes back, so that is asked again now, with the maps of main and of the pull request. */
 export async function backWhy(pr, cwd = process.cwd()) {
   const note = noteOf(pr.body);
   if (!note && !pr.headRefName?.startsWith("take-back/")) return null;
-  if (!note || pr.lastEditedAt || pr.commits.totalCount !== 1 || note.head !== pr.headRefOid || !/^[0-9a-f]{40}$/.test(note.sha ?? "")) return "it takes a change back, and it changed after the job made it";
+  if (!note || pr.lastEditedAt || pr.commits.totalCount !== 1 || note.head !== pr.headRefOid || !/^take-back\/\d+$/.test(pr.headRefName) || !/^[0-9a-f]{40}$/.test(note.sha ?? "")) return "it takes a change back, and it changed after the job made it";
   try {
-    await must("git", ["fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main"], { cwd });
+    await must("git", ["fetch", "-q", "--no-tags", "origin", "+refs/heads/main:refs/remotes/origin/main", `+refs/heads/${pr.headRefName}:refs/take-back/head`], { cwd });
+    if (await must("git", ["rev-parse", "refs/take-back/head"], { cwd }) !== pr.headRefOid) return "it takes a change back, and it changed after the job made it";
     const tip = "refs/remotes/origin/main", files = await changed(cwd, `${note.sha}^`, note.sha), later = await after(cwd, note.sha, tip);
-    const why = buildsOn(files, later, await apartOf(cwd, tip, files, later));
+    const why = buildsOn(files, later, await apartOf(cwd, [tip, pr.headRefOid], files, later));
     return why && `it takes a change back, and ${why}`;
   } catch { return "it takes a change back, and git can't tell what came after it"; }
 }

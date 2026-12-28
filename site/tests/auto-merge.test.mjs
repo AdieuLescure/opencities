@@ -152,18 +152,23 @@ test("a pull request that takes a change back lands by itself only as the job ma
   const save = (file, text) => { mkdirSync(join(main, file, ".."), { recursive: true }); writeFileSync(join(main, file), text); git(main, "add", "."); git(main, "commit", "-q", "-m", file); return git(main, "rev-parse", "HEAD"); };
   try {
     mkdirSync(main); git(main, "init", "-q", "-b", "main");
-    save("places/us/boston/place.json", JSON.stringify({ center: [42.36, -71.06], reach: 3000 })); save("places/us/cambridge/place.json", JSON.stringify({ center: [42.37, -71.11], reach: 3000 }));
+    // Quincy's map is 12 km from Boston's. The change made Boston's smaller, so taking it back makes the two overlap again.
+    save("places/us/boston/place.json", JSON.stringify({ center: [42.36, -71.06], reach: 12000 })); save("places/us/quincy/place.json", JSON.stringify({ center: [42.25, -71.0], reach: 3000 }));
     save("places/fr/paris/place.json", JSON.stringify({ center: [48.86, 2.35], reach: 6000 }));
-    const sha = save("places/us/boston/buildings/w1.json", "{}"), head = "b".repeat(40);
+    const sha = save("places/us/boston/place.json", JSON.stringify({ center: [42.36, -71.06], reach: 3000 }));
+    git(main, "checkout", "-q", "-b", "take-back/7"); git(main, "revert", "--no-edit", sha); const head = git(main, "rev-parse", "HEAD"); git(main, "checkout", "-q", "main");
     execFileSync("git", ["clone", "-q", main, here]);
     const pr = (more) => ({ headRefName: "take-back/7", headRefOid: head, lastEditedAt: null, commits: { totalCount: 1 }, body: `<!-- take-back ${JSON.stringify({ of: 7, sha, head })} -->\nText`, ...more });
     assert.equal(await backWhy({ headRefName: "fix", body: "Other" }, here), null);
-    for (const more of [{ lastEditedAt: "2026-12-28T10:00:00Z" }, { commits: { totalCount: 2 } }, { headRefOid: "c".repeat(40) }, { body: "Text" }]) assert.match(await backWhy(pr(more), here), /changed after the job made it/, JSON.stringify(more));
+    for (const more of [{ lastEditedAt: "2026-12-28T10:00:00Z" }, { commits: { totalCount: 2 } }, { headRefOid: "c".repeat(40) }, { body: "Text" }, { headRefName: "take-back/7/x" }]) assert.match(await backWhy(pr(more), here), /changed after the job made it/, JSON.stringify(more));
+    // The note and GitHub agree on a head that the branch no longer has.
+    const other = "c".repeat(40);
+    assert.match(await backWhy(pr({ headRefOid: other, body: `<!-- take-back ${JSON.stringify({ of: 7, sha, head: other })} -->` }), here), /changed after the job made it/);
     assert.equal(await backWhy(pr(), here), null);
     save("places/fr/paris/scene.json", "{}");
     assert.equal(await backWhy(pr(), here), null);
-    // Main has moved on since the job looked, and a neighbor's map that overlaps changed.
-    save("places/us/cambridge/scene.json", "{}");
+    // Main has moved on since the job looked: Quincy is apart from Boston on main, but not once Boston's larger map is back.
+    save("places/us/quincy/scene.json", "{}");
     assert.match(await backWhy(pr(), here), /may build on it/);
   } finally { rmSync(home, { recursive: true, force: true }); }
 });

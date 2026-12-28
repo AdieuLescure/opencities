@@ -18,14 +18,37 @@ export const same = (first, last) => {
   return failed(first).filter((f) => now.includes(f));
 };
 /** Signs that the machine failed rather than the code: a process that was stopped by a signal or ran out of time or memory, the network, or a runner that went away. */
-const MACHINE = /\bsignal: '|\bSIG(KILL|TERM|ABRT|SEGV|BUS|INT)\b|\bE(TIMEDOUT|NOMEM|CONNRESET|CONNREFUSED|NOTFOUND|AI_AGAIN|PIPE)\b|timed out|cancelledByParent|testTimeoutFailure|out of memory|socket hang up|lost communication with the server|shutdown signal|exit code 1(3[4-9]|4[0-3])\b/i;
-/** What a log names as broken: the tests that failed, the errors of `npm run check`, and those of the compiler. Nothing else in a log is clear enough to blame anyone, and nothing at all when the machine may have failed, such as a test file whose process was ended. */
-export const marks = (log) => MACHINE.test(log) ? [] : [...new Set(lines(log).map((l) => l.replace(/^\d{4}-\S+Z /, "")).flatMap((l) => {
-  const m = /^\s*not ok \d+ - (.+?)(?:\s+#.*)?$/.exec(l) ?? /^(?:::error::|##\[error\])((?!Process completed|The operation was canceled).+)$/.exec(l) ?? /^(.*(?:error TS\d+|Type error):.+)$/.exec(l);
-  return m ? [m[1].trim()] : [];
-}))].sort();
-/** What failed the first and the last time, only when every failed job names the same failures in its log both times. `logs` has the log of each job by its id. Anything else, like a build that breaks without a clear error, blames nobody. */
+const MACHINE = /\bsignal: '|\bSIG(KILL|TERM|ABRT|SEGV|BUS|INT)\b|\bE(TIMEDOUT|NOMEM|CONNRESET|CONNREFUSED|NOTFOUND|AI_AGAIN|PIPE|NETUNREACH|NETDOWN|HOSTUNREACH)\b|fetch failed|timed out|cancelledByParent|testTimeoutFailure|out of memory|socket hang up|lost communication with the server|shutdown signal|exit code 1(3[4-9]|4[0-3])\b/i, PLAIN = ["AssertionError", "TypeError", "ReferenceError", "RangeError", "SyntaxError"];
+/** What the details of a failed test show: true when its own code failed, with an assertion or a plain error, false when it failed only because a test inside it did, and null for anything else, such as a signal, a time limit or an error of the system. */
+const fault = (b) => {
+  const key = (k) => new RegExp(`^\\s*${k}: '?([^'\\n]*)'?$`, "m").exec(b)?.[1], type = key("failureType"), name = key("name");
+  if (type === "subtestsFailed") return false;
+  return (type === "testCodeFailure" && ["ERR_ASSERTION", "ERR_TEST_FAILURE"].includes(key("code")) && (!name || PLAIN.includes(name)) && !/^\s*(signal|exitCode): (?!~$)/m.test(b) && !/\bE(?!RR_|RROR\b)[A-Z]{3,}\b|network|socket/.test(b)) || null;
+};
+/** What a log names as broken, only from lines that show that the code failed: tests that failed an assertion or threw a plain error, the errors of `npm run check` and `npm run neighbors`, and those of the compiler. Nothing at all when anything else failed or the machine may have, so a person looks. */
+export function marks(log) {
+  if (MACHINE.test(log)) return [];
+  const all = lines(log).map((l) => l.replace(/^\d{4}-\S+Z /, "")), out = [];
+  for (let i = 0; i < all.length; i++) {
+    const t = /^(\s*)not ok \d+ - (.+?)(?:\s+#.*)?$/.exec(all[i]), e = /^(?:::error::|##\[error\])(.*)$/.exec(all[i]);
+    if (t) {
+      const end = all.indexOf(`${t[1]}  ...`, i), seen = fault(all.slice(i + 1, end < 0 ? all.length : end).join("\n"));
+      if (seen === null) return [];
+      if (seen) out.push(t[2].trim());
+      i = end < 0 ? all.length : end;
+    } else if (e) {
+      if (/^places\/[^/]+\/[^/]+: /.test(e[1])) out.push(e[1].trim());
+      else if (!/^Process completed with exit code [12]\.?$/.test(e[1])) return [];
+    } else {
+      const m = /^\s*✗ (.+)$/.exec(all[i]) ?? /^(.*(?:error TS\d+|Type error):.+)$/.exec(all[i]);
+      if (m) out.push(m[1].trim());
+    }
+  }
+  return [...new Set(out)].sort();
+}
+/** What failed the first and the last time, only when every job ended by itself and every failed job names the same failures in its log both times. `logs` has the log of each job by its id. Anything else, like a job that ran out of time or a build that breaks without a clear error, blames nobody. */
 export function alike(first, last, logs) {
+  if ([...first, ...last].some((j) => !["success", "failure", "skipped"].includes(j.conclusion))) return [];
   const sign = (jobs) => jobs.filter((j) => j.conclusion === "failure").map((j) => [j.name, marks(logs[j.id] ?? "")]), a = sign(first), b = sign(last);
   if (!a.length || a.some(([, m]) => !m.length) || JSON.stringify(a.sort()) !== JSON.stringify(b.sort())) return [];
   return same(first, last);
@@ -58,11 +81,18 @@ export function buildsOn(files, later, apart) {
   if (later.length && (own.size !== 1 || own.has(undefined))) return "later versions of `main` may build on it, and it changes more than one place's own folder";
   return other ? `a later version of \`main\` changed \`${other.replace(/[^\w ./-]/g, "?")}\`, so it may build on it` : null;
 }
-/** The places that `later` changed whose maps surely don't overlap the map of the place that `files` changed, as `npm run neighbors` decides it at version `tip`. A place that can't be read overlaps. */
-export async function apartOf(cwd, tip, files, later) {
-  const at = async (f) => { try { const p = JSON.parse((await run("git", ["show", `${tip}:${f}place.json`], { cwd })).said); return [p.center?.[0], p.center?.[1], p.reach].every(Number.isFinite) ? p : null; } catch { return null; } };
+/** The places that `later` changed whose maps surely don't overlap the map of the place that `files` changed, as `npm run neighbors` decides it. Taking a change back can make a map larger again, so each version of a place in `tips`, such as main and main with the change taken back, is compared with each version of the other. A place that can't be read, or isn't in any of them, overlaps. */
+export async function apartOf(cwd, tips, files, later) {
+  const at = async (f) => {
+    const all = [];
+    for (const tip of tips) {
+      if (!(await run("git", ["cat-file", "-e", `${tip}:${f}place.json`], { cwd })).ok) continue;
+      try { const p = JSON.parse((await run("git", ["show", `${tip}:${f}place.json`], { cwd })).said); all.push([p.center?.[0], p.center?.[1], p.reach].every(Number.isFinite) ? p : null); } catch { all.push(null); }
+    }
+    return all.length && !all.includes(null) ? all : null;
+  };
   const own = placeOf(files[0] ?? ""), mine = own && await at(own), apart = new Set();
-  for (const f of new Set(later.flat().map(placeOf))) { const p = mine && f && f !== own && await at(f); if (p && !touch(mine, p)) apart.add(f); }
+  for (const f of new Set(later.flat().map(placeOf))) { const them = mine && f && f !== own && await at(f); if (them && !mine.some((a) => them.some((b) => touch(a, b)))) apart.add(f); }
   return apart;
 }
 /** Why a person has to take it back, or null. `files` are the ones it changed, `later` has the files of each commit on main after it, `apart` the places among those whose maps don't overlap its place, and `mine` the pull requests that this script has opened. */
@@ -188,10 +218,9 @@ async function main(go) {
   const { sha, url, again } = culprit, parents = await parentsOf(cwd, sha), number = Number(/^Merge pull request #(\d+)\b/.exec(await git(cwd, "log", "-1", "--format=%s", sha))?.[1]) || null;
   const pull = number && await api(`pulls/${number}`), was = mine.find((t) => t.of === number && t.merged), what = `${number ? `#${number}` : "A change"} broke \`main\` with ${link(sha)}: [${again.join(", ")}](${url}) failed twice, and the version before it passes.`;
   if (was && Date.now() - was.merged < 2 * 3_600_000) return say(`#${was.number} has just taken back #${number}. Its checks on \`main\` come next.`);
-  const files = await changed(cwd, before, sha), later = await after(cwd, sha, tip);
-  const why = refuse({ parents, before, number, pull, mine, words: parents[1] ? await git(cwd, "log", "--format=%B", `${parents[0]}..${parents[1]}`) : "", files, later, apart: await apartOf(cwd, tip, files, later) });
+  const files = await changed(cwd, before, sha), later = await after(cwd, sha, tip), commit = await undo(cwd, { sha, before, number }, tip);
+  const why = refuse({ parents, before, number, pull, mine, words: parents[1] ? await git(cwd, "log", "--format=%B", `${parents[0]}..${parents[1]}`) : "", files, later, apart: await apartOf(cwd, [tip, commit].filter(Boolean), files, later) });
   if (why) return flag(`${what} It isn't taken back by itself, because ${why}. Please fix it or take it back by hand.`);
-  const commit = await undo(cwd, { sha, before, number }, tip);
   if (!commit) return flag(`${what} It can't be taken back by itself, because that doesn't fit the newest \`main\`. Please fix it or take it back by hand.`);
   if (!go) return say(`${what} Would take it back.`);
   if (!key || !bot) return flag(`${what} Please take it back: \`git revert -m 1 ${sha}\`. This job can't open the pull request itself without its GitHub App, as docs/reviewing.md explains.`);

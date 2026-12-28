@@ -37,18 +37,26 @@ test("only a real failure of our own steps counts, and it has to be the same one
   for (const how of ["cancelled", "timed_out", "skipped"]) assert.deepEqual(same([job("tests", "Run npm test")], [job("tests", "Run npm test", how)]), []);
 });
 test("only the same failures in both logs blame a version", () => {
-  const log = (...l) => l.map((x) => `2026-12-28T08:00:00.1234567Z ${x}`).join("\n"), job = (id, name = "tests", step = "Run npm test") => ({ id, name, conclusion: "failure", steps: [{ name: step, conclusion: "failure" }] });
-  assert.deepEqual(marks(log("ok 1 - fine", "not ok 2 - adds up # 3ms", "    not ok 1 - inner", "##[error]places/us/boston: too tall", "##[error]Process completed with exit code 1.", "x.ts(1,2): error TS2322: no")), ["adds up", "inner", "places/us/boston: too tall", "x.ts(1,2): error TS2322: no"]);
-  assert.deepEqual(alike([job(1)], [job(2)], { 1: log("not ok 4 - adds up"), 2: log("not ok 5 - adds up") }), ["tests: npm test"]);
-  assert.deepEqual(alike([job(1)], [job(2)], { 1: log("not ok 4 - adds up"), 2: log("not ok 4 - other") }), []);
+  const log = (...l) => l.flat().map((x) => `2026-12-28T08:00:00.1234567Z ${x}`).join("\n"), job = (id, name = "tests", step = "Run npm test", conclusion = "failure") => ({ id, name, conclusion, steps: [{ name: step, conclusion }] });
+  // What node --test prints for a failed test, as on GitHub.
+  const tap = (n, name, more = ["  error: |-", "    Expected values to be strictly equal:", "    1 !== 2", "  code: 'ERR_ASSERTION'", "  name: 'AssertionError'"], pad = "") => [`${pad}not ok ${n} - ${name}`, `${pad}  ---`, `${pad}  duration_ms: 1.01`, `${pad}  type: 'test'`, `${pad}  location: '/home/runner/work/opencities/opencities/site/tests/x.test.mjs:2:1'`, ...(more[0]?.includes("failureType") ? [] : [`${pad}  failureType: 'testCodeFailure'`]), ...more.map((l) => pad + l), `${pad}    TestContext.<anonymous> (file:///home/runner/work/opencities/opencities/site/tests/x.test.mjs:2:30)`, `${pad}  ...`];
+  const adds = tap(2, "adds up"), done = "##[error]Process completed with exit code 1.";
+  assert.deepEqual(marks(log("ok 1 - fine", adds, tap(1, "inner", undefined, "    "), tap(3, "outer", ["  failureType: 'subtestsFailed'", "  error: '1 subtest failed'", "  code: 'ERR_TEST_FAILURE'"]), tap(4, "reads", ["  error: \"Cannot read properties of undefined (reading 'x')\"", "  code: 'ERR_TEST_FAILURE'", "  name: 'TypeError'"]), "##[error]places/us/boston: too tall", "✗ places/us/boston", "✗ us/boston and us/cambridge: ground 3.1 m apart", done, "x.ts(1,2): error TS2322: no")),
+    ["adds up", "inner", "places/us/boston", "places/us/boston: too tall", "reads", "us/boston and us/cambridge: ground 3.1 m apart", "x.ts(1,2): error TS2322: no"]);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: log(adds, done), 2: log(tap(5, "adds up"), done) }), ["tests: npm test"]);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: log(adds), 2: log(tap(2, "other")) }), []);
   assert.deepEqual(alike([job(1)], [job(2)], { 1: log("npm error network"), 2: log("npm error network") }), []);
-  assert.deepEqual(alike([job(1, "build", "Run npm run build")], [job(2, "build", "Run npm run build")], { 1: log("Build failed"), 2: log("Build failed") }), []);
-  // A test file whose process the runner ended names only the file, as if it had failed.
-  const killed = log("not ok 7 - site/tests/big.test.mjs", "  ---", "  duration_ms: 51234.5", "  location: '/home/runner/work/opencities/opencities/site/tests/big.test.mjs:1:1'", "  failureType: 'testCodeFailure'", "  exitCode: ~", "  signal: 'SIGKILL'", "  error: 'test failed'", "  code: 'ERR_TEST_FAILURE'", "  ...", "# fail 1", "##[error]Process completed with exit code 1.");
-  assert.deepEqual(marks(killed), []);
-  assert.deepEqual(alike([job(1)], [job(2)], { 1: killed, 2: killed }), []);
-  for (const l of ["  failureType: 'testTimeoutFailure'", "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory", "Error: connect ETIMEDOUT 140.82.112.3:443", "##[error]The runner has received a shutdown signal.", "##[error]Process completed with exit code 137."]) assert.deepEqual(marks(log("not ok 2 - adds up", l)), [], l);
-  assert.deepEqual(alike([job(1), job(3, "build", "Run npm run build")], [job(2), job(4, "build", "Run npm run build")], { 1: log("not ok 1 - a"), 2: log("not ok 1 - a"), 3: "", 4: "" }), []);
+  assert.deepEqual(alike([job(1, "build", "Run npm run build")], [job(2, "build", "Run npm run build")], { 1: log("Build failed"), 2: log("Build failed"), }), []);
+  // Only positive signs that the code failed count. A failed test without its details, an error the network threw, a test file whose process was ended, a time limit or an unknown error names nobody.
+  const unreachable = log(tap(2, "reads the map", ["  error: 'connect ENETUNREACH 140.82.112.3:443'", "  code: 'ENETUNREACH'"]), done), fetched = log(tap(2, "reads the map", ["  error: 'fetch failed'", "  code: 'ERR_TEST_FAILURE'", "  name: 'TypeError'"]), done);
+  const ended = log(tap(7, "site/tests/big.test.mjs", ["  exitCode: ~", "  signal: 'SIGKILL'", "  error: 'test failed'", "  code: 'ERR_TEST_FAILURE'"]), done);
+  for (const l of [unreachable, fetched, ended, log("not ok 2 - adds up", done), log(tap(2, "adds up", ["  error: 'aborted'", "  code: 'ERR_TEST_FAILURE'", "  name: 'AbortError'"])), log(tap(2, "adds up", ["  failureType: 'hookFailure'", "  error: 'x'", "  code: 'ERR_TEST_FAILURE'"])), log(tap(2, "adds up", ["  exitCode: 1", "  error: 'test failed'", "  code: 'ERR_TEST_FAILURE'"])), log(adds, "##[error]Something else went wrong"), log(adds, "  failureType: 'testTimeoutFailure'"), log(adds, "FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory"), log(adds, "##[error]The runner has received a shutdown signal."), log(adds, "##[error]Process completed with exit code 137.")]) assert.deepEqual(marks(l), [], l);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: unreachable, 2: unreachable }), []);
+  assert.deepEqual(alike([job(1)], [job(2)], { 1: ended, 2: ended }), []);
+  // A job that failed without a clear error, or ran out of time, makes the whole attempt say nothing.
+  assert.deepEqual(alike([job(1), job(3, "build", "Run npm run build")], [job(2), job(4, "build", "Run npm run build")], { 1: log(adds), 2: log(adds), 3: "", 4: "" }), []);
+  for (const how of ["timed_out", "cancelled", "action_required", null]) assert.deepEqual(alike([job(1), job(3, "build", "Run npm run build", how)], [job(2), job(4, "build", "Run npm run build")], { 1: log(adds), 2: log(adds) }), [], how);
+  assert.deepEqual(alike([job(1), job(3, "build", "Run npm run build", "skipped")], [job(2), job(4, "build", "Run npm run build", "success")], { 1: log(adds), 2: log(adds) }), ["tests: npm test"]);
 });
 test("only checks that this script asked for in this search count", () => {
   const A = "a".repeat(40), F = "f".repeat(40), me = { login: "github-actions[bot]" }, first = { sha: F, id: 42, attempt: 2, at: Date.parse("2026-12-28T10:00:00Z") };
@@ -160,7 +168,15 @@ test("the maps of places are apart only when npm run neighbors wouldn't compare 
     place("places/fr/paris", { center: [48.86, 2.35], reach: 6000 }); place("places/gb/london", { center: [51.5, -0.12] });
     git("add", "."); git("commit", "-q", "-m", "places");
     const later = [["places/us/cambridge/scene.json", "places/fr/paris/scene.json"], ["places/gb/london/scene.json", "places/jp/new/scene.json"]];
-    assert.deepEqual([...await apartOf(dir, "HEAD", ["places/us/boston/buildings/w1.json"], later)], ["places/fr/paris/"]);
-    assert.deepEqual([...await apartOf(dir, "HEAD", ["places/us/gone/buildings/w1.json"], later)], []);
+    assert.deepEqual([...await apartOf(dir, ["HEAD"], ["places/us/boston/buildings/w1.json"], later)], ["places/fr/paris/"]);
+    assert.deepEqual([...await apartOf(dir, ["HEAD"], ["places/us/gone/buildings/w1.json"], later)], []);
+    // Taking back a change that made Boston's map smaller makes it reach Quincy, 12 km away, again.
+    place("places/us/quincy", { center: [42.25, -71.0], reach: 3000 }); place("places/us/boston", { center: [42.36, -71.06], reach: 12000 }); git("add", "."); git("commit", "-q", "-m", "larger");
+    place("places/us/boston", { center: [42.36, -71.06], reach: 3000 }); git("add", "."); git("commit", "-q", "-m", "smaller");
+    const near = [["places/us/quincy/scene.json", "places/fr/paris/scene.json"]], files = ["places/us/boston/place.json"];
+    assert.deepEqual([...await apartOf(dir, ["HEAD"], files, near)].sort(), ["places/fr/paris/", "places/us/quincy/"]);
+    assert.deepEqual([...await apartOf(dir, ["HEAD", "HEAD~1"], files, near)], ["places/fr/paris/"]);
+    // A place that only one version has is compared where it is.
+    assert.deepEqual([...await apartOf(dir, ["HEAD", "HEAD~2"], files, near)].sort(), ["places/fr/paris/", "places/us/quincy/"]);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

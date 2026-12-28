@@ -275,7 +275,7 @@ When the checks of `main` fail, a job looks for the merge that broke it and take
 
 **How it finds the merge:**
 
-1. **It starts the failed checks once more.** Only the same tests or the same errors of `npm run check` failing twice on the same version count. It reads them in the logs. A check that was stopped, a test that was killed or ran out of time or memory, a network error, a runner that went away, or a failure without a clear error blames nobody, and a person looks
+1. **It starts the failed checks once more.** Only clear signs that the code failed count, the same ones twice on the same version: a test whose own assertion or plain error failed, the errors that `npm run check` and `npm run neighbors` print, and errors of the compiler. It reads them in the logs. Any job that was stopped or ran out of time, a test that was killed or ran out of time or memory, a network error, a runner that went away, or anything else blames nobody, and a person looks
 2. **If several merges landed between two checks,** it tests the one in the middle with the workflow "Check one version", until one is left. That workflow has other check names, no keys and no cache, so it can't let a pull request in or change what `main` uses. Only the runs that this job asked for, for this attempt of the failed check, count
 3. **It tests the version before once more.** If that fails now too, something outside the change broke
 4. **If a newer version passes in the meantime,** nothing is taken back
@@ -286,7 +286,7 @@ When the checks of `main` fail, a job looks for the merge that broke it and take
 
 - A push that isn't a plain merge of one pull request, such as a direct commit or a branch that was brought up to date and pushed as `main`
 - A change to `.github`, and anything that takes something back itself
-- Any later version of `main`, unless the merge changed only one place's own folder and the later ones only the folders of places whose maps don't overlap it, as `npm run neighbors` decides. Later work may build on it. A place that it can't read counts as overlapping
+- Any later version of `main`, unless the merge changed only one place's own folder and the later ones only the folders of places whose maps don't overlap it, as `npm run neighbors` decides. It compares the maps on `main` and after the take-back, because taking a change back can make a map larger again. Later work may build on it. A place that it can't read counts as overlapping
 - A merge that git can't undo cleanly
 - A list of runs that it couldn't read in full
 - A third one within a day, or a second one while the first is still open
