@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Builders } from "@/components/builders";
 import { Footer, Header } from "@/components/header";
 import { Part, Point } from "@/components/part";
 import { T } from "@/components/text";
-import { BUILDERS, REPO } from "@/lib/brand";
+import { PACKAGE, REPO } from "@/lib/brand";
 import { LIVE } from "@/lib/live";
 
 export const metadata: Metadata = { title: "About" };
@@ -26,6 +27,7 @@ export default function About() {
               <Point icon="github"><T k="about.open.code" links={{ a: REPO }} /></Point>
               <Point icon="free"><T k="about.open.free" /></Point>
               <Point icon="people"><T k="about.open.change" /></Point>
+              <Point icon="browser"><T k="about.open.build" links={{ a: PACKAGE }} /></Point>
             </ul>
           </Part>
           <Part icon="real" tone="green" title="about.real">
@@ -51,9 +53,7 @@ export default function About() {
           <Part icon="shield" tone="blue" title="about.review">
             <p><T k="about.review.text" /></p>
           </Part>
-          <Part wide icon="linkedin" tone="gold" title="about.feedback">
-            <p><T k="about.feedback.text" values={{ a: BUILDERS[0].name, b: BUILDERS[1].name }} links={{ a: BUILDERS[0].linkedin, b: BUILDERS[1].linkedin }} /></p>
-          </Part>
+          <Builders />
           <Part wide icon="license" tone="green" title="about.licenses">
             <p className="max-w-3xl"><T k="about.licenses.text" links={{ a: `${REPO}/blob/main/DATA-LICENSE.md` }} /></p>
           </Part>

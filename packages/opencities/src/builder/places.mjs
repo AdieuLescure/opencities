@@ -1,5 +1,5 @@
 // Which places belong on the shared map, and how to look one up.
-import { boxOf, METERS } from "./geo.mjs";
+import { boxOf, METERS, simplify } from "./geo.mjs";
 import { LANGUAGES, reads } from "./languages.mjs";
 import { getJson } from "./net.mjs";
 
@@ -18,14 +18,15 @@ export function qualifies({ name, kind, population = null, colleges = 0 }) {
 
 const TOWNS = new Set(["city", "town", "village", "borough", "suburb", "municipality", "hamlet", "quarter", "neighbourhood", "statistical", "city_district", "county"]);
 /** National parks and wilderness areas: classes 1 and 2 of the international list of protected areas. */
-export const isPark = (r) => { const t = r.extratags ?? {}; return r.type === "national_park" || t.boundary === "national_park" || (t.boundary === "protected_area" && /^(1|1a|1b|2)$/i.test(t.protect_class ?? "")) || /national park/i.test(t.protection_title ?? ""); };
+export const isPark = (r) => { const t = r.extratags ?? {}; return r.type === "national_park" || t.boundary === "national_park" || (t.boundary === "protected_area" && /^(1|1a|1b|2)$/i.test(t.protect_class ?? "")) || /national[ _]park/i.test(t.protection_title ?? ""); };
 /** Tokyo is a province on the map, linked to the city it is. */
 const isTown = (r) => (TOWNS.has(r.addresstype) || /^(city|town)$/.test(r.extratags?.linked_place ?? "")) && (r.category === "place" || r.category === "boundary");
 const people = (r) => parseInt((r.extratags?.population ?? "").replace(/[ ,.]/g, ""), 10) || null;
 const search = (q) => getJson(`https://nominatim.openstreetmap.org/search?${new URLSearchParams({ q, format: "jsonv2", limit: "8", extratags: "1", addressdetails: "1", "accept-language": "en" })}`);
 
-/** Hong Kong has a country code of its own, which the map leaves out. The code decides the folder, the side of the road and the name in each language. */
-export const countryOf = (a) => (a["ISO3166-2-lvl3"] === "CN-HK" ? { code: "hk", country: "Hong Kong SAR, China", region: null } : { code: a.country_code ?? "xx", country: a.country ?? null, region: a.state ?? a.province ?? a.region ?? null });
+/** Hong Kong, Macau and the U.S. Virgin Islands have country codes of their own, which the map leaves out. The code decides the folder, the side of the road and the name in each language. */
+const OWN = { "CN-HK": { code: "hk", country: "Hong Kong SAR, China", region: null }, "CN-MO": { code: "mo", country: "Macau SAR, China", region: null }, "US-VI": { code: "vi", country: "U.S. Virgin Islands", region: null } };
+export const countryOf = (a) => (OWN[a["ISO3166-2-lvl3"]] ?? OWN[a["ISO3166-2-lvl4"]] ?? { code: a.country_code ?? "xx", country: a.country ?? null, region: a.state ?? a.province ?? a.region ?? null });
 
 /** Finds a place by name in OpenStreetMap, with its people count from OpenStreetMap or Wikidata. */
 export async function lookUp(query) {
@@ -59,6 +60,21 @@ export async function namesOf(osm, languages = LANGUAGES) {
   return names;
 }
 
+/** The most points a border may have, as `npm run check` allows. */
+const MOST = 4000;
+/** Makes a border with too many points simpler, a little at a time, and leaves the others as they are. A municipality can be far wider than its map, with a long border through the mountains. */
+export function lighten(rings, most = MOST) {
+  const count = (list) => list.reduce((n, r) => n + r.length, 0);
+  let light = rings;
+  for (let off = 25; count(light) > most && off < 1000; off *= 1.25) {
+    light = rings.map((r) => {
+      const wide = METERS * Math.cos((r[0][0] * Math.PI) / 180), flat = r.map(([lat, lon], i) => [lon * wide, lat * METERS, i]), s = simplify(flat, off);
+      return s.length > 2 ? s.map(([, , i]) => r[i]) : r;
+    });
+  }
+  return light;
+}
+
 /** A place's real border from OpenStreetMap, so roaming changes cities where the cities do. Only the parts near the map are kept. */
 export async function borderOf(osm, { center: [lat, lon], reach }) {
   const [type, id] = osm.split("/");
@@ -67,7 +83,7 @@ export async function borderOf(osm, { center: [lat, lon], reach }) {
   const up = reach / METERS, side = up / Math.cos((lat * Math.PI) / 180);
   const rings = (shape.type === "Polygon" ? [shape.coordinates] : shape.coordinates).flat().map((r) => r.slice(0, -1).map(([x, y]) => [Math.round(y * 1e5) / 1e5, Math.round(x * 1e5) / 1e5]))
     .filter((r) => { const [s, w, n, e] = boxOf(r); return s < lat + up && n > lat - up && w < lon + side && e > lon - side; });
-  return rings.length ? { source: `https://www.openstreetmap.org/${osm}`, checked: new Date().toISOString().slice(0, 10), rings } : null;
+  return rings.length ? { source: `https://www.openstreetmap.org/${osm}`, checked: new Date().toISOString().slice(0, 10), rings: lighten(rings) } : null;
 }
 
 /** How many Wikipedias write about each Wikidata entry, which tells a landmark from a rock with a name. */

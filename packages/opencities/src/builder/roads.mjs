@@ -9,7 +9,11 @@
 // the loop is found exactly, and gives way in this order: smoothness, neighbors, steepness, and a crossing only when nothing else is left.
 
 /** How wide each kind of road is drawn, in meters. */
-export const ROADS = { motorway: 16, trunk: 14, primary: 13, secondary: 11, tertiary: 9, residential: 6, unclassified: 6, living_street: 5, pedestrian: 5, motorway_link: 7, trunk_link: 7, primary_link: 7, secondary_link: 7, tertiary_link: 7 };
+export const ROADS = { motorway: 16, trunk: 14, primary: 13, secondary: 11, tertiary: 9, residential: 6, unclassified: 6, living_street: 5, pedestrian: 5, access: 5, motorway_link: 7, trunk_link: 7, primary_link: 7, secondary_link: 7, tertiary_link: 7 };
+/** Roads at least this wide have traffic, so the map keeps which of them are one-way. */
+export const BUSY = 9;
+/** Which way traffic goes on a road: 1 along its line, -1 against it, and 0 for both ways. A roundabout and a motorway are one-way unless the map says otherwise. */
+export const flowOf = (t) => (/^(yes|1|true)$/.test(t.oneway ?? "") ? 1 : t.oneway === "-1" ? -1 : !t.oneway && (t.junction === "roundabout" || t.highway === "motorway") ? 1 : 0);
 /** From one road's surface to the next: room for a truck, and the bridge itself. Then the least that still looks right. */
 const CLEAR = 6.6, LEAST = 4.6;
 /** Meters of climb for each meter of road. A bridge that doesn't have to clear a road climbs more gently. */
@@ -20,6 +24,8 @@ const OVER = [[400, 34], [150, 11], [0, 5]];
 const LONG = 160;
 /** Roads farther than this from any bridge stay on the ground. */
 const AROUND = 500;
+/** An end of a footbridge that is measured higher above the ground than this, in meters, is a building's roof. */
+const ROOF = 10;
 /** The radius of a rounded hilltop and dip, in meters, and how far each way a dip is looked at. */
 const CREST = 700, DIP = 1100, SPAN = 36;
 /** A typical height for a bridge over a river inland, above the ground heights around it. */
@@ -29,7 +35,15 @@ const STEP = 12, CELL = 24;
 const yes = (v) => Boolean(v) && v !== "no";
 /** A raised road is as wide as its recorded lanes, or typical for its kind. */
 export const widthOf = (t) => { if (t.across) return t.across; const n = Number.parseInt(t.lanes ?? "", 10), k = t.highway; return n > 0 && n < 13 ? Math.max(5, n * 3.5 + (/^(motorway|trunk)/.test(k) ? 1.5 : 0.5)) : /^(motorway|trunk)$/.test(k) ? 12 : Math.min(ROADS[k], 11); };
-const slopeOf = (k) => (/^(motorway|trunk)$/.test(k) ? FAST : SLOW);
+/** Raised railways, for places that ask for them. A single track is under 4 m wide, so nobody who drives or walks nearby is put up there. */
+export const RAILS = 'way["railway"="rail"]["bridge"]';
+export const railsIn = (ways) => {
+  const rails = ways.filter((w) => w.tags?.railway === "rail" && yes(w.tags.bridge));
+  // Tracks side by side are often on different layers in the map, though they share one viaduct.
+  const layer = `${Math.max(1, ...rails.map((w) => Number.parseInt(w.tags.layer ?? "", 10) || 0))}`;
+  return rails.map((w) => ({ ...w, tags: { bridge: w.tags.bridge, layer, highway: "rail", across: 3.5 } }));
+};
+const slopeOf = (k) => (/^(motorway|trunk|rail)$/.test(k) ? FAST : SLOW);
 const push = (map, k, v) => { const l = map.get(k); if (l) l.push(v); else map.set(k, [v]); };
 
 /** Meters by road from one point to everything closer than `most`. */
@@ -59,16 +73,18 @@ function crossingsOf(segs) {
 
 /**
  * Heights for a map's roads. `ways` are OpenStreetMap ways with their `nodes`, `to` turns a position into meters east and north, `ground` and `wet` answer for such a point,
- * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, null where there is none, or undefined outside the map, and is told what was expected.
+ * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, also of a bridge closed to cars that crosses no road, null where there is none, or undefined outside the map, and is told what was expected. Where it is `sure`, every bridge is measured, also one that seemed to lie on the ground.
+ * `surveyed` gives a height on a specific way without replacing the estimated approaches outside its survey.
+ * `told` gives the height of a deck that a contributed model measured. It counts even where a bridge between low banks was worked out to lie on the ground.
  */
-export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen }) {
+export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen, told, surveyed }) {
   const V = [], ids = new Map(), all = [];
   const vert = (x, y) => V.push({ x, y, g: ground([x, y]), out: [] }) - 1;
   const node = (q, id) => { if (!ids.has(id)) ids.set(id, vert(...to(q))); return ids.get(id); };
   for (const w of ways) {
-    const t = w.tags, line = w.geometry ?? [], bridge = yes(t.bridge) || (line.length > 1 && line.every(Boolean) && known.some((b) => b.whole && line.every((q) => b.near(to(q))))), layer = Number.parseInt(t.layer ?? "", 10) || 0;
+    const t = w.tags, line = w.geometry ?? [], flow = flowOf(t), bridge = yes(t.bridge) || (line.length > 1 && line.every(Boolean) && known.some((b) => b.whole && line.every((q) => b.near(to(q))))), layer = Number.parseInt(t.layer ?? "", 10) || 0;
     // Part of a road can lie outside a downloaded map.
-    if (line.length > 1 && line.every(Boolean)) all.push({ kind: t.highway, width: widthOf(t), bridge, loose: t.loose, layer: bridge ? Math.max(1, layer) : layer, points: line.map((q, i) => node(q, w.nodes?.[i] ?? `${q.lat},${q.lon}`)) });
+    if (line.length > 1 && line.every(Boolean)) all.push({ id: w.id, kind: t.highway, surfaceKind: t.surfaceKind, piers: t.piers, width: widthOf(t), one: flow !== 0, bridge, loose: t.loose, layer: bridge ? Math.max(1, layer) : layer, points: ((l) => (flow < 0 ? l.reverse() : l))(line.map((q, i) => node(q, w.nodes?.[i] ?? `${q.lat},${q.lon}`))) });
   }
   const link = (a, b, l) => { const d = Math.hypot(V[a].x - V[b].x, V[a].y - V[b].y); if (d < 1e-6) return; V[a].out.push([b, d, l]); V[b].out.push([a, d, l]); };
   const segs = all.flatMap((l) => (l.segs = l.points.slice(1).map((q, i) => ({ l, a: V[l.points[i]], b: V[q], cuts: [] })))), crossed = crossingsOf(segs).filter(([s, t]) => !s.l.loose && !t.l.loose); // A bridge closed to cars has no road leading up to it, so it meets the streets at its ends instead of passing over them.
@@ -188,25 +204,45 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
   }
   };
   solve();
-  if (seen) {
+  if (seen || told || surveyed) {
     // A measured road stays exactly where it was seen, even below what is typical, and everything that joins or crosses it follows by the same rules.
     const scan = new Map(), upper = new Set(rules.map((c) => c.hi)), lower = new Set(rules.map((c) => c.lo));
     // Where two raised roads cross, the higher answer belongs to the upper one, whatever was worked out so far.
     const expect = (v) => (upper.has(v) === lower.has(v) ? h[v] : upper.has(v) ? 1e4 : -1e4);
     for (const l of lines) if (l.bridge) {
-      const found = l.path.map((v) => (h[v] > V[v].g + 0.3 ? seen(V[v].x, V[v].y, expect(v)) : null)), known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
+      const anchors = surveyed && l.path.map((v) => [v, surveyed(l.id, V[v].x, V[v].y)]).filter(([, up]) => Number.isFinite(up));
+      if (anchors?.length >= 2) {
+        for (const [v, up] of anchors) scan.set(v, Math.max(up, V[v].g));
+        continue;
+      }
+      if (!seen && !told) continue;
+      const model = l.path.map((v) => told?.(V[v].x, V[v].y)), all = l.path.map((v, i) => model[i] ?? (seen?.sure || l.loose || h[v] > V[v].g + 0.3 ? seen?.(V[v].x, V[v].y, expect(v)) : null));
+      const found = seen?.sure ? possible(all, l.path.map((v) => V[v])).map((v, i) => model[i] ?? v) : all, known = found.flatMap((v, i) => (v == null ? [] : [i])), asked = found.filter((v) => v !== undefined).length;
       if (known.length < 2 || known.length < asked * 0.4) continue;
-      // A sign or a lamp over the road stands out from what is around it.
-      const even = found.map((up, i) => { const near = found.slice(Math.max(0, i - 2), i + 3).filter((v) => v != null).sort((a, b) => a - b); return up != null && near.length > 1 ? Math.min(up, near[near.length >> 1]) : up; });
+      // A path through a gatehouse is a bridge on some maps, and a scan sees the roof. No footbridge starts that far above the ground.
+      if (l.loose && [0, l.path.length - 1].some((i) => found[i] > V[l.path[i]].g + ROOF)) continue;
+      // A sign or a lamp over the road stands out from what is around it. A model's own heights are kept as they are.
+      const even = found.map((up, i) => { const near = found.slice(Math.max(0, i - 2), i + 3).filter((v) => v != null).sort((a, b) => a - b); return up != null && model[i] == null && near.length > 1 ? Math.min(up, near[near.length >> 1]) : up; });
       const far = [0];
       for (let i = 1; i < l.path.length; i++) far.push(far[i - 1] + Math.hypot(V[l.path[i]].x - V[l.path[i - 1]].x, V[l.path[i]].y - V[l.path[i - 1]].y));
       l.path.forEach((v, i) => {
         const a = known.findLast((k) => k <= i), b = known.find((k) => k >= i);
         // Past the last measured point the road only has to join up, so nothing typical is assumed.
-        if (a === undefined || b === undefined) { base[v] = V[v].g; return; }
+        if (a === undefined || b === undefined) {
+          // A surveyed bridge doesn't sag before its end, where it meets the ground.
+          const k = a ?? b, end = a === undefined ? 0 : l.path.length - 1, on = V[l.path[end]].g;
+          base[v] = Math.max(V[v].g, seen?.sure ? on + ((even[k] - on) * (far[i] - far[end])) / (far[k] - far[end] || 1) : V[v].g);
+          return;
+        }
         const up = a === b ? even[a] : even[a] + ((even[b] - even[a]) * (far[i] - far[a])) / (far[b] - far[a] || 1);
         if (!scan.has(v)) scan.set(v, Math.max(up, V[v].g));
       });
+    }
+    // The map draws an approach as an ordinary street. Where a model measured that too, it goes on from the bridge's end at those heights.
+    const next = told ? lines.flatMap((l) => (l.bridge ? [l.path[0], l.path.at(-1)] : [])).filter((v) => scan.has(v) && told(V[v].x, V[v].y) !== undefined) : [];
+    for (const v of next) for (const [o, , l] of V[v].out) {
+      const up = l.bridge || scan.has(o) ? undefined : told(V[o].x, V[o].y, true);
+      if (up !== undefined) { scan.set(o, Math.max(up, V[o].g)); next.push(o); }
     }
     // A scan from the air sees only the upper road where two cross, so the lower one's height there isn't its own.
     const under = new Map();
@@ -218,6 +254,19 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
   }
   const real = rules.filter((c) => !c.extra);
   return { V, h, lines, flat, here, counts: { crossings: real.length, cleared: real.filter((c) => h[c.hi] - h[c.lo] >= LEAST - 0.05).length, gaveUp } };
+}
+
+/**
+ * Leaves out measured heights that no road could follow: a tree over the road, or the valley where half of a bridge was being replaced on the day of the flight.
+ * The longest stretch without a cliff is taken for the road, and the rest stays only where a road could get there from it.
+ */
+export function possible(found, points) {
+  const far = (i, j) => Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y), fits = (i, j) => Math.abs(found[i] - found[j]) <= 1.5 + STEEPEST * far(i, j);
+  const known = found.flatMap((v, i) => (v == null ? [] : [i])), out = [...found];
+  let from = 0, long = 0;
+  for (let i = 0, start = 0; i < known.length; i++) { if (i && !fits(known[i - 1], known[i])) start = i; if (i - start + 1 > long) [from, long] = [start, i - start + 1]; }
+  for (const way of [1, -1]) for (let i = way > 0 ? from + long : from - 1, last = i - way; i >= 0 && i < known.length; i += way) if (fits(known[last], known[i])) last = i; else out[known[i]] = null;
+  return out;
 }
 
 /**
@@ -275,7 +324,8 @@ function floors(V, here, { wet, known }) {
     if (!stays && !g.some((k) => sea[k])) return;
     if (stays) for (const k of g) want[k] = Math.max(want[k], V[k].g + CLEAR);
     // The road is already high when it gets to the water, and climbs from where it leaves the ground.
-    const reach = new Map(g.map((k) => [k, V[k].out.length < 2 || V[k].out.some(([o]) => !isBridge[o]) ? V[k].g : Infinity]));
+    // Between quay walls, the ground under its first few meters is already the river, so it starts from the street beside it.
+    const reach = new Map(g.map((k) => { const street = V[k].out.filter(([o]) => !isBridge[o]).map(([o]) => V[o].g); return [k, V[k].out.length < 2 || street.length ? Math.max(V[k].g, ...street) : Infinity]; }));
     const spread = (get, set, better, by) => { for (let edge = g; edge.length; ) { const next = new Set(); for (const a of edge) for (const [b, d] of V[a].out) if (isBridge[b] && better(get(a) + d * by, get(b))) { set(b, get(a) + d * by); next.add(b); } edge = [...next]; } };
     spread((k) => reach.get(k), (k, v) => reach.set(k, v), (v, now) => v < now - 0.01, CLIMB);
     spread((k) => want[k], (k, v) => { want[k] = v; }, (v, now) => v > now + 0.01, -CLIMB);
@@ -284,19 +334,24 @@ function floors(V, here, { wet, known }) {
   return base;
 }
 
-/** Turns heights into the scene's data, in half meters: roads on the ground, raised roads, which of those are earth ramps, and the posts that hold up the rest. */
+/** Turns heights into the scene's data, in half meters: roads on the ground, raised roads, which of those are earth ramps, the posts that hold up the rest, and which main roads are one-way. */
 export function layOut({ V, h, lines, flat, here }, { wet, h: edge, clip, simplify, held = () => false }) {
-  const lift = (v) => h[v] - V[v].g, n1 = (v) => Math.round(v * 10) / 10, half = (v) => [Math.round(V[v].x * 2), Math.round(V[v].y * 2)], roads = [], decks = [], banks = [], posts = [];
-  const lay = (width, path) => { if (path.length > 1) for (const c of clip(path.map(half), edge)) roads.push([width, ...simplify(c, 1.2).flat()]); };
-  for (const l of flat) lay(ROADS[l.kind], l.points);
+  const lift = (v) => h[v] - V[v].g, n1 = (v) => Math.round(v * 10) / 10, half = (v) => [Math.round(V[v].x * 2), Math.round(V[v].y * 2)], roads = [], decks = [], banks = [], posts = [], deckPaths = {}, oneWay = { roads: [], decks: [] };
+  // Tracks on the ground aren't roads, so only their raised part is drawn.
+  const lay = (width, path, one) => { if (width && path.length > 1) for (const c of clip(path.map(half), edge)) { if (one && width >= BUSY) oneWay.roads.push(roads.length); roads.push([width, ...simplify(c, 1.2).flat()]); } };
+  for (const l of flat) lay(ROADS[l.kind], l.points, l.one);
   const isIn = (v) => Math.abs(V[v].x * 2) <= edge && Math.abs(V[v].y * 2) <= edge;
   for (const l of lines) {
     // A road is drawn on the ground until it is well clear of it, so its raised part starts without a step.
     const run = (is, save) => { let path = []; const end = () => { if (path.length > 1) save(path); path = []; }; for (let i = 0; i + 1 < l.path.length; i++) { const [a, b] = [l.path[i], l.path[i + 1]]; if (a === b) continue; if (is(a, b)) { if (!path.length) path.push(a); path.push(b); } else end(); } end(); };
-    run((a, b) => Math.min(lift(a), lift(b)) < 0.6, (path) => lay(ROADS[l.kind], path));
+    run((a, b) => Math.min(lift(a), lift(b)) < 0.6, (path) => { if (!l.surfaceKind || l.surfaceKind === "lanes") lay(ROADS[l.kind], path, l.one); });
     run((a, b) => Math.max(lift(a), lift(b)) > 0.06 && isIn(a) && isIn(b), (path) => {
       if (!l.bridge) banks.push(decks.length);
-      decks.push([Math.round(l.width * 2) / 2, ...thin(path, V, h, here).flatMap((v) => [...half(v), n1(h[v] * 2)])]);
+      if (l.surfaceKind) deckPaths[decks.length] = l.surfaceKind;
+      if (l.one && l.width >= BUSY) oneWay.decks.push(decks.length);
+      // Between the houses or walls of a bridge such as Pulteney Bridge, the road reaches under them, so its low walls don't stand in front. The ramps at its ends do too.
+      const spans = path.map((v) => held(V[v].x, V[v].y) || {}), across = spans.every((s) => s.across) ? spans[0].across : l.width;
+      decks.push([across === l.width ? Math.round(across * 2) / 2 : across, ...thin(path, V, h, here).flatMap((v) => [...(across === l.width ? half(v) : [n1(V[v].x * 2), n1(V[v].y * 2)]), n1(h[v] * 2)])]);
     });
   }
   // Posts under the middle of a bridge, wherever they wouldn't stand on another road.
@@ -311,17 +366,19 @@ export function layOut({ V, h, lines, flat, here }, { wet, h: edge, clip, simpli
       if (!i) return;
       const p = V[v], q = V[l.path[i - 1]], d = Math.hypot(p.x - q.x, p.y - q.y);
       since += d;
-      if (since < 28 || lift(v) < 3.5 || !isIn(v) || wet([p.x, p.y]) || held(p.x, p.y)) return;
+      if (since < 28 || lift(v) < 3.5 || !isIn(v) || (!l.piers && wet([p.x, p.y])) || held(p.x, p.y)) return;
       const a = Math.floor(p.x / CELL), b = Math.floor(p.y / CELL);
       for (let s = -1; s <= 1; s++) for (let t = -1; t <= 1; t++) for (const [o, m] of near.get(`${a + s},${b + t}`) ?? []) if (h[o] < h[v] - 2 && Math.hypot(V[o].x - p.x, V[o].y - p.y) < m.width / 2 + 3) return;
       // Wide roads stand on two posts, a quarter of the width to each side, as the engine draws them.
       const side = l.width > 9 ? l.width / 4 : 0, sx = -(p.y - q.y) / d, sy = (p.x - q.x) / d;
       if ((side ? [-side, side] : [0]).some((o) => onRoad(p.x + sx * o, p.y + sy * o))) return;
-      posts.push([...half(v), n1(h[v] * 2), Math.round(Math.atan2(p.y - q.y, p.x - q.x) * 100) / 100, Math.round(l.width * 2) / 2]);
+      // Path slabs are 95 cm shallower than the normal road deck.
+      const rise = l.surfaceKind && l.surfaceKind !== "lanes" ? 0.95 : 0;
+      posts.push([...half(v), n1((h[v] + rise) * 2), Math.round(Math.atan2(p.y - q.y, p.x - q.x) * 100) / 100, Math.round(l.width * 2) / 2]);
       since = 0;
     });
   }
-  return { roads, decks, banks, posts };
+  return { roads, decks, banks, posts, oneWay, ...(Object.keys(deckPaths).length && { deckPaths }) };
 }
 
 /** Drops points a raised road doesn't need, but never one where roads join. */
