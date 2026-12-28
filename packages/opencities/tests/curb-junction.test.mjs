@@ -35,3 +35,23 @@ test("feet follow the sidewalk surface without lifting road traffic, bridges or 
     assert.equal(streets.floor(10, 0, 6), 0);
   } finally { streets.dispose(); }
 });
+
+test("tree beds follow sloped paving and stay off grass, curbs and lowered crossings", () => {
+  const ground = (x, z) => x * .01 + z * .02;
+  const make = (roads, parks = []) => {
+    const streets = streetsOf(new THREE.Scene(), roads, parks, ground, { defines: {}, uniforms: {} });
+    streets.follow(0, 0, []);
+    return streets;
+  };
+  const road = [10, -140, 0, 140, 0];
+  const street = make([road]), park = make([road], [[-200,-100,200,-100,200,100,-200,100]]);
+  const crossing = make([[10,-140,0,0,0,140,0], [8,0,-140,0,0,0,140]]);
+  try {
+    const bed = street.treeBed(20, 7, 1, 0, .8);
+    assert.ok(bed);
+    assert.ok(Math.abs(bed(.8, -.8) - ground(20.8, 6.2) - .19) < .01);
+    assert.equal(park.treeBed(20, 7, 1, 0, .8), null);
+    assert.equal(street.treeBed(20, 5.2, 1, 0, .8), null);
+    assert.equal(crossing.treeBed(0, 7, 1, 0, .8), null);
+  } finally { street.dispose(); park.dispose(); crossing.dispose(); }
+});

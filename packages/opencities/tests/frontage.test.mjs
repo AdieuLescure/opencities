@@ -10,3 +10,18 @@ test("a sign spanning two bays reserves both, leaving the next bay clear", () =>
   assert.equal(signedBay(wall, 10, 15, [plate]), false);
   assert.equal(signedBay(wall, 0, 5, [{ ...plate, z: 2 }]), false);
 });
+
+test("only a change in occupied bays invalidates the frontage batch", async () => {
+  const { frontageBays } = await import("../src/engine/explore/frontage.ts");
+  const bays = frontageBays();
+  const wall = { x: 0, z: 0, dx: 1, dz: 0 };
+  const plate = { x: 3, z: 0, wide: 1 };
+  bays.reset([plate]);
+  assert.equal(bays.occupied(wall, 0, 6), true);
+  assert.equal(bays.occupied(wall, 6, 12), false);
+  assert.equal(bays.changed([{ ...plate }, { ...plate, x: 100 }]), false);
+  assert.equal(bays.changed([]), true);
+  assert.equal(bays.changed([plate, { ...plate, x: 8 }]), true);
+  bays.reset([]);
+  assert.equal(bays.changed([plate]), false);
+});

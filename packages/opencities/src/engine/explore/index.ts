@@ -15,7 +15,7 @@ import { isGear, isRide, type PaintName, type RideName, type Way } from "./kit.t
 import { loadRide, type Ride } from "./rides/index.ts";
 import { pavedOn, worldOf } from "./collide.ts";
 import { roofsNear } from "./roofs.ts";
-import { signedBay, type WallSign } from "./frontage.ts";
+import { frontageBays, type WallSign } from "./frontage.ts";
 import { driveOf } from "./drive.ts";
 import { ceilingOf, CITY, diveOf, FALL, HIGH, hoverOf, launch, liftOf, steerOf } from "./jump.ts";
 import { clearSight } from "./sight.ts";
@@ -242,8 +242,8 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
   } else if (start.high !== undefined) aloft(start.high, start.facing);
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
-  const fronts=frontages(city.scene,walls,city.district,city.light.uNight,things,net);
   const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
+  const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets);
   paving = streets;
   const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.
@@ -749,7 +749,7 @@ function distanceTo(ray: THREE.Ray, s: Solid) {
 }
 
 // Local study. One batch of street details, created only by the walking viewer.
-function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district:number, night:{value:number},things:ReturnType<typeof thingsOf>,net:ReturnType<typeof roadsOf>){
+function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district:number, night:{value:number},things:ReturnType<typeof thingsOf>,net:ReturnType<typeof roadsOf>, streets:ReturnType<typeof streetsOf>){
  if(district<0)return {follow(..._args:unknown[]){},dispose(){}}
  const material=new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide})
  // Keep the brightest trim above 1.0 when storing normalized colors.
@@ -1056,7 +1056,9 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
  rect('#fff',1008,490,16,22)
  const atlas=new THREE.CanvasTexture(canvas)
  material.map=atlas
+ const bays = frontageBays();
  const rebuild=(x:number,z:number,facing:number,signs:WallSign[])=>{
+  bays.reset(signs);
   const positions:number[]=[],colors:number[]=[],uv:number[]=[],order:number[]=[]
   const indexQuad=()=>{
     const a=positions.length/3
@@ -1102,7 +1104,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    }
    // Short exposed returns get a single window rather than a compressed shop.
    if(len<2.8){
-     if(returns<=0 || e.dist>36 || signedBay(e,0,len,signs))continue
+     if(returns<=0 || e.dist>36 || bays.occupied(e,0,len))continue
      returns--
      const room=e.high-floor-3.88
      const floors=room>=2.48?Math.min(5,Math.max(1,Math.round(room/3.45))):0
@@ -1125,7 +1127,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    for(let i=0;i<count&&budget;i++){
     const m=step*(i+.5),a=m-step*.47,b=m+step*.47
     if(Math.hypot(e.x+dx*m-x,e.z+dz*m-z)>(district===3?72:65))continue
-    if (signedBay(e, i*step, (i+1)*step, signs)) continue
+    if (bays.occupied(e, i*step, (i+1)*step)) continue
     budget--
     const varied=Math.abs(Math.floor(e.x*.71+e.z*.33)+i*7)%11
     const enamel=district===2?(Math.floor(e.x+e.z)%2===0?0x651925:0x183c32):varied<7?paint:accent
@@ -1285,11 +1287,12 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    if(radius<tree.r+.04)continue
    const clearLane=Math.max(edge-radius-.35,wide-edge-radius)
    const bed=wide===7&&edge>1.25&&edge<2.7&&clearLane>2.1
-   const y=world.ground(tx,tz)
+   const height = streets.treeBed(tx, tz, dx, dz, radius);
+   if (!height) continue;
    const tile=(u:number,v:number,w:number,h:number,color:number,lift:number)=>{
     const put=(a:number,b:number)=>{
      const px=tx+a*dx-b*dz,pz=tz+a*dz+b*dx
-     positions.push(px,world.ground(px,pz)+.19+lift,pz)
+     positions.push(px,height(a,b)+lift,pz)
      colors.push((color>>16)/255,((color>>8)&255)/255,(color&255)/255)
      uv.push(.995,.015)
     }
@@ -1308,7 +1311,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
     }
     const corner=(u:number,v:number,lift:number,c:number)=>{
      const px=tx+u*dx-v*dz,pz=tz+u*dz+v*dx
-     positions.push(px,world.ground(px,pz)+.19+lift,pz)
+     positions.push(px,height(u,v)+lift,pz)
      colors.push((c>>16)/255,((c>>8)&255)/255,(c&255)/255)
      uv.push(.995,.015)
     }
@@ -1362,8 +1365,13 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
  return {follow(x:number,z:number,contact:Solid[],facing:number,trees:Int16Array|null,plates:ReturnType<typeof platesOf>|null,shops:ReturnType<typeof shopsOf>|null){
   const rev = (plates?.revision() ?? 0) + (shops?.revision() ?? 0)
   mesh.visible=district>=0&&night.value<.3
-  if(mesh.visible&&(stamp!==rev||last!==contact||previous!==trees||Math.cos(look-facing)<.35||Math.hypot(x-x0,z-z0)>12)){last=contact;x0=x;z0=z;look=facing;previous=trees;stamp=rev
-    const signs = [...(plates?.up() ?? []).filter(p => !p.style.post), ...(shops?.up() ?? [])]
+  if (!mesh.visible) return;
+  const moved = last !== contact || previous !== trees || Math.cos(look-facing) < .35 || Math.hypot(x-x0,z-z0) > 12;
+  if (moved || stamp !== rev) {
+    stamp = rev;
+    const signs = [...(plates?.up() ?? []).filter(p => !p.style.post), ...(shops?.up() ?? [])];
+    if (!moved && !bays.changed(signs)) return;
+    last=contact; x0=x; z0=z; look=facing; previous=trees;
     rebuild(x,z,facing,signs)
   }
  },dispose(){mesh.removeFromParent();mesh.geometry.dispose();atlas.dispose();material.dispose()}}

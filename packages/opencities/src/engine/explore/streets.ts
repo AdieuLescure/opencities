@@ -287,6 +287,23 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     });
   };
   return {
+    // Fit a plane once per tree, including the rim. Reject missing or lowered paving.
+    treeBed(x: number, z: number, dx: number, dz: number, radius: number) {
+      const sample = (u: number, v: number) => {
+        const a = x + u * dx - v * dz, b = z + u * dz + v * dx;
+        const base = ground(a, b), top = this.floor(a, base, b);
+        return Math.abs(top - base - 0.19) < 0.015 ? top : NaN;
+      };
+      const center = sample(0, 0);
+      if (!Number.isFinite(center)) return null;
+      const r = radius, along = (sample(r, 0) - sample(-r, 0)) / (2*r);
+      const across = (sample(0, r) - sample(0, -r)) / (2*r);
+      const height = (u: number, v: number) => center + along*u + across*v;
+      for (const u of [-r, r]) for (const v of [-r, r]) {
+        if (!(Math.abs(sample(u, v) - height(u, v)) < 0.01)) return null;
+      }
+      return height;
+    },
     floor(x: number, base: number, z: number) {
       const list = cells.get(cell(x) * 65536 + cell(z));
       if (!list || Math.abs(base - ground(x,z)) > 0.05) return base;

@@ -15,3 +15,20 @@ export function signedBay(wall: Wall, from: number, to: number, signs: readonly 
   }
   return false;
 }
+
+/** Recheck the bays visited by the last build before replacing the whole mesh. */
+export function frontageBays() {
+  const visits: { wall: Wall; from: number; to: number; taken: boolean }[] = [];
+  let signs: readonly WallSign[] = [];
+  return {
+    reset(next: readonly WallSign[]) { visits.length = 0; signs = next; },
+    occupied(wall: Wall, from: number, to: number) {
+      const taken = signedBay(wall, from, to, signs);
+      visits.push({ wall, from, to, taken });
+      return taken;
+    },
+    changed(next: readonly WallSign[]) {
+      return visits.some(({ wall, from, to, taken }) => taken !== signedBay(wall, from, to, next));
+    },
+  };
+}
