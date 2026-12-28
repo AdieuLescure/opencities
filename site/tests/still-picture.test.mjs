@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import test from "node:test";
 import sharp from "sharp";
-import { isBlank, isStill, missing, pictures, tooSlow, within } from "../scripts/pull-request.mjs";
+import { isBlank, isStill, missing, pictures, speedOf, tooSlow, tour, within } from "../scripts/pull-request.mjs";
 
 test("a picture is taken only once the view stands still", () => {
   const look = (v) => new Uint8Array(100).fill(v), one = (v) => look(90).with(0, v);
@@ -164,4 +164,72 @@ test("only a view that still changes or loads speaks for a slow computer", async
   assert.deepEqual(card.map((s) => s.slow), [true, false, false]);
   for (const s of card.slice(1)) assert.equal(tooSlow([card[0], s]), "");
   assert.doesNotMatch(tooSlow(card.slice(0, 1)), /without a graphics card here/);
+});
+
+/** A stand-in for `npm run speed`. It says it started, then does what its place says, and writes `late.txt` after 1.5 seconds unless it was stopped before. */
+const speedTest = (out) => {
+  writeFileSync(join(out, "speed.mjs"), `import { writeFileSync } from "node:fs";
+const place = process.argv[2];
+writeFileSync("pid.txt", String(process.pid));
+if (place === "deaf") process.on("SIGTERM", () => {});
+console.log("started " + place);
+if (place === "slow") setTimeout(() => console.log("✓ slow is within every limit"), 600);
+else setTimeout(() => { writeFileSync("late.txt", "late"); console.log("measured " + place); }, 1500);
+if (place !== "slow") setInterval(() => {}, 1000);`);
+  return join(out, "speed.mjs");
+};
+const alive = (pid) => { try { process.kill(pid, 0); return true; } catch { return false; } };
+
+test("a speed test that freezes is stopped, says so, and writes nothing later", async (t) => {
+  for (const place of ["frozen", "deaf"]) {
+    const out = folder(t), began = Date.now();
+    const r = await speedOf(out, place, "http://site", { script: speedTest(out), limit: 400, grace: 300 });
+    assert.ok(Date.now() - began < 1400, `${place} took ${Date.now() - began} ms`);
+    assert.equal(r.ok, false);
+    assert.match(r.problem, new RegExp(`^The speed test of ${place} froze: the browser didn't answer in 0 minutes. Close other programs and run it again: npm run speed -- ${place}$`));
+    assert.match(r.out, new RegExp(`^started ${place}\\n✗ The speed test of ${place} froze`));
+    assert.equal(alive(Number(readFileSync(join(out, "pid.txt"), "utf8"))), false);
+    await pause(1500);
+    assert.equal(existsSync(join(out, "late.txt")), false);
+  }
+});
+
+test("a slow speed test that finishes in time counts", async (t) => {
+  const out = folder(t), r = await speedOf(out, "slow", "http://site", { script: speedTest(out), limit: 3000 });
+  assert.deepEqual([r.ok, r.problem, r.out], [true, undefined, "started slow\n✓ slow is within every limit"]);
+});
+
+/** A stand-in for the browser of the tour, whose start takes `wait` milliseconds, or never ends. */
+function tourBrowser({ wait = 0, launching = 0 } = {}) {
+  const got = { closed: 0 };
+  let seen = 0;
+  const any = { click: async () => {}, waitFor: async () => {}, first: () => any, getByText: () => any };
+  const page = {
+    goto: async () => {}, getByRole: () => any,
+    waitForFunction: async () => ({ jsonValue: async () => ++seen }),
+    screenshot: async ({ path }) => writeFileSync(path, "tour"),
+  };
+  const browser = { newContext: async () => { await (wait === Infinity ? never : pause(wait)); return { newPage: async () => page }; }, close: async () => { got.closed++; } };
+  got.launch = async () => { await (launching === Infinity ? never : pause(launching)); return browser; };
+  return got;
+}
+
+test("a tour whose browser freezes as it starts is given up, and takes no picture", async (t) => {
+  for (const frozen of [{ wait: Infinity }, { launching: 900 }]) {
+    const out = folder(t), b = tourBrowser(frozen), began = Date.now();
+    const r = await tour("http://site", "us/portland", 5, out, { launch: b.launch, startup: 300 });
+    assert.ok(Date.now() - began < 800);
+    assert.deepEqual(r, { ok: false, seen: 0, problem: "The browser froze while the tour started: it didn't open a page in 0 minutes. Close other programs and run it again" });
+    // One that started after all is closed as soon as it is there.
+    await pause(1000);
+    assert.equal(b.closed, 1);
+    assert.deepEqual(readdirSync(out), []);
+  }
+});
+
+test("a tour whose browser starts slowly but in time goes on", async (t) => {
+  const out = folder(t), b = tourBrowser({ wait: 400 });
+  assert.deepEqual(await tour("http://site", "us/portland", 5, out, { launch: b.launch, startup: 2000 }), { ok: true, seen: 5 });
+  assert.deepEqual(readdirSync(out), ["tour.jpg"]);
+  assert.equal(b.closed, 1);
 });

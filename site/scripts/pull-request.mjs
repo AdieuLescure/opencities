@@ -37,6 +37,32 @@ export const run = (command, args, { cwd, env, timeout, bare: strip, input } = {
   p.on("error", (e) => done({ ok: false, out: e.message, said: "" }));
   p.on("close", (code) => done({ ok: code === 0, code, out: out.trim(), said: said.trim() }));
 });
+/** How long the speed test of one place may take. It usually takes under a minute, and a few minutes without a graphics card. */
+export const SPEED = 10 * 60_000;
+/** Measures the speed of one place with `npm run speed`, in a program of its own. A browser that freezes never says so, so after `limit` milliseconds the program is stopped,
+ *  and after `grace` more it is killed. Nothing it says after that counts. `problem` says what froze.
+ *  @param {string} cwd
+ *  @param {string} place
+ *  @param {string} site
+ *  @param {{ bare?: boolean, limit?: number, grace?: number, script?: string }} [options]
+ *  @returns {Promise<{ ok: boolean, code?: number | null, out: string, problem?: string }>} */
+export const speedOf = (cwd, place, site, { bare: strip, limit = SPEED, grace = 10_000, script = "site/scripts/speed.mjs" } = {}) => new Promise((done) => {
+  const p = spawn("node", [script, place], { cwd, env: { ...(strip ? bare() : process.env), SITE: site }, stdio: ["ignore", "pipe", "pipe"] });
+  /** @type {NodeJS.Timeout | undefined} */
+  let hard;
+  let out = "", froze = "";
+  for (const s of [p.stdout, p.stderr]) { s.setEncoding("utf8"); s.on("data", (d) => { if (!froze) out += d; }); }
+  const timer = setTimeout(() => {
+    froze = `The speed test of ${place} froze: the browser didn't answer in ${Math.round(limit / 60_000)} minutes. Close other programs and run it again: npm run speed -- ${place}`;
+    p.kill("SIGTERM");
+    hard = setTimeout(() => p.kill("SIGKILL"), grace);
+  }, limit);
+  const end = (r) => { clearTimeout(timer); clearTimeout(hard); done(r); };
+  p.on("error", (e) => end({ ok: false, out: e.message }));
+  // A browser it started may still hold its output open, so a program that was stopped is over once it ends.
+  p.on("exit", (code) => { if (froze) end({ ok: false, code, out: `${out.trim()}\n✗ ${froze}`.trim(), problem: froze }); });
+  p.on("close", (code) => end({ ok: code === 0, code, out: out.trim() }));
+});
 /** The same, for a command that has to work.
  *  @param {Parameters<typeof run>} a */
 export async function must(...a) { const r = await run(...a); if (!r.ok) throw new Error(`${a[0]} ${a[1].join(" ")}\n${r.out}`); return r.said; }
@@ -376,6 +402,8 @@ const chromium = async () => (await import("playwright-core")).chromium.launch({
 const drawsWith = () => { const gl = document.createElement("canvas").getContext("webgl2"), more = gl?.getExtension("WEBGL_debug_renderer_info"); return gl ? gl.getParameter(more ? more.UNMASKED_RENDERER_WEBGL : gl.RENDERER) : "software, without WebGL 2"; };
 /** Closes a browser, but never waits for one that hangs. Playwright kills that one after 30 seconds, or when the command ends. */
 const shut = (browser) => within(10_000, browser.close(), "").catch(() => { /* it hangs */ });
+/** How long a browser may take to start for the tour. Playwright itself gives up on starting one after 3 minutes. */
+export const TOUR_START = 3 * 60_000;
 /** How long the pictures of one review may take, however many places it has. */
 export const REVIEW = 45 * 60_000;
 /** The opening view and each landmark, one after another in one browser. `around` adds one from behind, and one from high above in case neighbors stand in the way. All of them together get `minutes`, and never go on past `until`. What doesn't fit says so. */
@@ -441,13 +469,28 @@ export async function pictures(site, place, landmarks, out, { opening = true, ar
 }
 
 /** Flies the whole tour like a visitor, up to the badge. Says how far it came, and keeps a picture of the end. */
-export async function tour(site, place, stops, out) {
-  const { chromium } = await import("playwright-core"), browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-  let seen = 0, page;
+export async function tour(site, place, stops, out, { launch = chromium, startup = TOUR_START } = {}) {
+  /** @type {import("playwright-core").Browser | undefined} */
+  let browser;
+  /** @type {import("playwright-core").Page} */
+  let page;
+  let seen = 0, late = false;
   mkdirSync(out, { recursive: true });
   const shot = async () => { try { await page.screenshot({ path: join(out, "tour.jpg"), type: "jpeg", quality: 80 }); } catch { /* the page is gone */ } };
+  // A browser that starts after the time is up is closed at once. A page that opens after it is never used.
+  const open = async () => {
+    const b = await launch();
+    if (late) { await shut(b); throw new Error("It started too late"); }
+    browser = b;
+    return (await b.newContext({ viewport: { width: 1200, height: 750 } })).newPage();
+  };
+  try { page = await within(startup, open(), `The browser froze while the tour started: it didn't open a page in ${Math.round(startup / 60_000)} minutes. Close other programs and run it again`); } catch (e) {
+    late = true;
+    if (browser) await shut(browser);
+    if (!e.slow) throw e;
+    return { ok: false, seen, problem: e.message.split("\n")[0] };
+  }
   try {
-    page = await (await browser.newContext({ viewport: { width: 1200, height: 750 } })).newPage();
     await page.goto(`${site}/${place.split("/").at(-1)}`);
     await page.getByRole("button", { name: /^Tour the top 5 landmarks/ }).click({ timeout: 60_000 });
     // A flight can pass another landmark on its way and check off both, so wait for the count to go up, not for the next number.
@@ -459,7 +502,7 @@ export async function tour(site, place, stops, out) {
     await page.getByRole("dialog").getByText("You visited all five!").waitFor({ timeout: 20_000 });
     await wait(1500);
     return { ok: true, seen };
-  } catch (e) { return { ok: false, seen, problem: e.message.split("\n")[0] }; } finally { if (page) await shot(); await shut(browser); }
+  } catch (e) { return { ok: false, seen, problem: e.message.split("\n")[0] }; } finally { await shot(); await shut(browser); }
 }
 /** All pictures of a place on one sheet, two in a row, so one look is enough. */
 export async function sheet(files, to) {
