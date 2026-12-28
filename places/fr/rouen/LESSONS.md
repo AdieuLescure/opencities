@@ -37,3 +37,4 @@
 
 - **Check the railways against the decks.** Rive-Droite has four platforms below the road and car park. Cut only the open stretches, otherwise the street or station entrance sinks. Keep the track elevation low into the tunnels. At Eauplet and Jeanne d’Arc use the model’s own deck samples and lateral offsets for the train paths. Stop the automatic ballast where the model takes over.
 - **Anchor floating landings out in the water.** A point on a gangway samples the sloping bank. Check that the model origin reads the same height as the river before laying out the deck and boats.
+- **Check both views of the moorings.** The aerial photo shows faint outlines through the water even where no boat has been built. Follow each group of hulls around the bend opposite Île Lacroix. Give the distant model the same hulls and cabin roofs so that a row stays visible when its railings and lights unload.

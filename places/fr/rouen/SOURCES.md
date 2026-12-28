@@ -88,6 +88,11 @@ The quays, checked on 2026-12-27. The outlines and the roof profiles come from t
 
 ## Moorings and rail traffic
 
+The boats along the right bank were checked on 2026-12-28. The models are original work by omartineau, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild them with `node site/scripts/art/rouen-quays.mjs`.
+
+- The [mooring area opposite Île Lacroix](https://api.openstreetmap.org/api/0.6/node/1583222222.json) and the [landing on the promenade](https://api.openstreetmap.org/api/0.6/node/2399445016.json) come from OpenStreetMap. The [city's port plan, page 2](https://rouen.fr/sites/default/files/legacy/rgv_ann2_port_autonome_fluvial.pdf#page=2) gives the spelling of Commandant Charcot.
+- The [IGN BD ORTHO survey](https://geoservices.ign.fr/bdortho) in the map's `near.webp` and `mid.webp` shows nine groups of barges opposite the island, the gangways to the quay and five vessels on either side of Pont Jeanne d’Arc. The models follow the positions and approximate dimensions in the survey. They are stationary examples. Freeboard, cabins, fittings and colours are estimated.
+
 Sources checked on 2026-12-27. The two landing models are original work by omartineau, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Rebuild them with `node site/scripts/art/rouen-quays.mjs`.
 
 - The [Jean Ango landing](https://www.openstreetmap.org/way/61459868) and [Ponton 107 RG](https://www.openstreetmap.org/way/1373009901) follow the OpenStreetMap piers and [IGN BD ORTHO](https://geoservices.ign.fr/bdortho). [Rouen Tourisme](https://www.visiterouen.com/patrimoines/industrie/port-industriel-seine-moderne/on-a-teste-pour-vous-la-visite-du-port-de-rouen/) describes boarding at Ango. The [Métropole](https://www.metropole-rouen-normandie.fr/transport-en-commun/navette-fluviale) identifies the shuttle stop by hangar 107. A covered barge appears along the quay east of the landing in the aerial survey. All three vessels are generic, stationary illustrations. Colours, railings, heights and equipment are estimated.
