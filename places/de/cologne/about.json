@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors and Wikidata","license":"ODbL","read":"2026-12-27",
+{"source":"OpenStreetMap contributors and Wikidata","license":"ODbL","read":"2026-12-28",
 "buildings":{
 "r1070944":{"address":"96-100 Gustav-Heinemann-Ufer"},
 "r109433":{"address":"27 Am Grauen Stein"},
@@ -480,8 +480,7 @@
 "w113972263":{"address":"51-53 Simrockstraße"},
 "w113976956":{"address":"71 Simrockstraße"},
 "w113976966":{"address":"67 Simrockstraße"},
-"w114011879":{"address":"20 Hahnenstraße"},
-"w114133716":{"address":"81 Simrockstraße"},
+"w114133716":{"address":"81 Simrockstraße"},"w114011879":{"address":"20 Hahnenstraße"},
 "w1151521745":{"address":"436d Subbelrather Straße"},
 "w1152398176":{"address":"28 Steinmetzstraße"},
 "w1152398177":{"address":"30 Steinmetzstraße"},
@@ -3657,7 +3656,6 @@
 "w191429452":{"address":"4 Agrippinaufer"},
 "w191429453":{"address":"6 Agrippinaufer"},
 "w191429454":{"address":"8 Agrippinaufer"},
-"w191768732":{"address":"60 Amsterdamer Straße"},
 "w191768778":{"address":"34 Amsterdamer Straße"},
 "w191798323":{"address":"1 Beuelsweg"},
 "w191798339":{"address":"82 Niehler Straße"},

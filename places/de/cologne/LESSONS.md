@@ -5,7 +5,7 @@
 - **A big city whose state doesn't answer:**
   - **The state's file server was down on the days we built this.** It has the real shape of every roof (LoD2), and Oelde's map reads it with `nrwHouses`. We used the same survey's wall heights from EUBUCCO instead (`builder/eubucco.mjs`), so the roofs on ordinary houses are typical ones. Reading the real roofs would still make the city better.
   - **The old town needs its own rule.** The builder joins small houses into flat blocks, but the city's photo shows a steep slate roof on nearly every house by the river. There, `slate()` in `builder/cologne.mjs` keeps each house apart and puts a typical slate gable on its measured walls.
-  - **The city has its own photo service.** Its true orthophoto of July 2022 shows roofs straight from above and is free to use. `builder/cologne.mjs` reads it only for Cologne. Its infrared photo of 2020 finds the trees in parks.
+  - **The city has its own photo service.** Its true orthophoto of July 2022 shows roofs straight from above and is free to use. `builder/cologne.mjs` reads it only for Cologne. Its infrared photo of 2020 finds the trees that the list below lacks, in woods, parks and gardens.
   - **The city's tree register gives heights and kinds of trees.** A tree without a height gets a usual one for its kind and age.
   - **The ground is almost flat, but the river is far below it.** With `hilly: true` the map keeps the cathedral's low hill and the deep cut of the Rhine, so the bridges stand at their real height.
 - **A very ornate landmark:**

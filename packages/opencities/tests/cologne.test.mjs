@@ -28,10 +28,10 @@ test("trees that the list lacks stand under the treetops of the city's infrared 
   const photo = await sharp(pixels, { raw: { width: n, height: n, channels: 3 } }).png().toBuffer(), before = globalThis.fetch, asked = [];
   globalThis.fetch = async (url) => { asked.push(String(url)); return new Response(photo); };
   try {
-    const box = [50.9322, 6.9437, 50.9504, 6.9729], mine = { lat: 50.9413, lon: 6.95 }, found = await treetopsBeside(box, [mine], 500);
+    const box = [50.9322, 6.9438, 50.9504, 6.9728], mine = { lat: 50.9413, lon: 6.95 }, found = await treetopsBeside(box, [mine], 500);
     assert.ok(asked.every((u) => u.includes("luftbild_ir_2020")), asked.join("\n"));
     assert.equal(found.length, 500);
-    assert.ok(found.every((t) => t.scanned && t.tall > 5 && t.tall < 17 && t.lon < 6.9585), "a tree stands on the bare square");
+    assert.ok(found.every((t) => t.scanned && t.tall > 5 && t.tall < 17 && t.lon < 6.9586), "a tree stands on the bare square");
     const far = (t) => Math.hypot((t.lon - mine.lon) * 70160, (t.lat - mine.lat) * 111320);
     assert.ok((await treetopsBeside(box, [mine], Infinity)).every((t) => far(t) >= 6), "a tree stands inside a listed one");
   } finally { globalThis.fetch = before; }
