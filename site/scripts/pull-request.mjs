@@ -8,6 +8,15 @@ import { join } from "node:path";
 export const REPO = "william-wei-zhu/opencities";
 const json = (f) => JSON.parse(readFileSync(f, "utf8")), wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** What `npm run review` left in `folder` for `npm run finish`, or `why` there is nothing for commit `sha`. A merge takes only a review whose checks all passed, in passed.json.
+ *  A train takes only one where a person read it and none of its code ran, in read.json, and only for exactly the commit that was read. Neither takes the other's. */
+export function handedOver(folder, number, sha, train = false) {
+  const file = join(folder, train ? "read.json" : "passed.json"), again = `npm run review -- ${number}${train ? " --train" : ""}`, r = existsSync(file) && json(file);
+  if (!r || !!r.train !== train) return { why: `Review it first: ${again}` };
+  if (!train && !r.ok) return { why: `Something failed in the review. Fix it, then run: ${again}` };
+  return r.sha === sha ? r : { why: `The pull request has newer commits than the review. Review it again: ${again}` };
+}
+
 /** Names of settings that can hold a key, a password or a way to log in somewhere. */
 const SECRET = /TOKEN|SECRET|PASS|CREDENTIAL|KEY|AUTH|COOKIE|SESSION|IPC_HANDLE|^GIT_CONFIG|^(GH|GITHUB|NPM_CONFIG|AWS|AZURE|GCP|GOOGLE|OPENAI|ANTHROPIC|EXA|CLOUDFLARE|CF|VERCEL|POSTHOG|SENTRY|DOCKER|HF)_/i;
 /** The settings of this computer without those, for code from a pull request. What git and gh keep in files, such as gh's own login, that code can still read. */

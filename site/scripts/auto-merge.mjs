@@ -232,6 +232,11 @@ export async function ownRuns({ number, createdAt, headRefOid: sha, headRefName:
   if (since.some((p) => p.number !== number && p.headRefOid === sha && p.headRepository?.nameWithOwner === from.nameWithOwner)) return "another pull request had this version too, so it needs a new version";
   return since.every((p) => p.headRepository?.nameWithOwner !== from.nameWithOwner || (p.baseRefName === "main" && p.timelineItems?.filteredCount === 0)) ? null : "its branch is also meant for another branch, so its checks could be about that";
 }
+/** Why GitHub's own checks haven't all passed for pull request `number` at exactly `sha`, or null. A train that nobody ran on a computer has only those, and its own. */
+export async function ranOn(number, sha, asks = ask, runs = ownRuns) {
+  const { pullRequest: pr } = await asks(`pullRequest(number: ${number}) { number createdAt headRefOid headRefName headRepository { nameWithOwner } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount } }`);
+  return pr?.headRefOid !== sha ? "it has just changed" : runs(pr);
+}
 /** The pull requests from branches of this name, in any copy of the repository, the last changed first. */
 const sameBranch = async (branch) => (await ask(`pullRequests(first: 100, headRefName: ${JSON.stringify(branch)}, orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number headRefOid updatedAt baseRefName headRepository { nameWithOwner } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount } } }`)).pullRequests;
 /** GitHub's own number for the account that runs its workflows, which stays when names change. */

@@ -3,6 +3,7 @@
 //   npm run review -- 56 59 63               several that only change buildings, checked together in a minute or two
 //   npm run review -- buildings              every open pull request that only changes buildings
 //   npm run review -- 31 --read 1a2b3c4d     after reading its code, because running it is running someone else's program
+//   npm run review -- 31 --train             for a merge train: everything to read, and none of its code runs here. GitHub and the train run it. Then: npm run finish -- 31 --train --at COMMIT
 // It never pushes, merges or comments.
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -11,13 +12,14 @@ import { changesOf, privateIn, sharedOf } from "./findings.mjs";
 import { cell, checks, contributed, mainRemote, must, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
 
-const asked = process.argv.slice(2), flag = asked.indexOf("--read"), read = flag < 0 ? null : asked[flag + 1], numbers = [...new Set(flag < 0 ? asked : asked.slice(0, flag))], number = numbers[0], all = asked.join() === "buildings", stop = (m) => { console.error(m); process.exit(1); };
-if (!all && (!numbers.length || !numbers.every((n) => /^\d+$/.test(n)) || (read && numbers.length > 1))) stop("Name a pull request, such as: npm run review -- 31");
+const train = process.argv.includes("--train"), asked = process.argv.slice(2).filter((a) => a !== "--train"), flag = asked.indexOf("--read"), read = flag < 0 ? null : asked[flag + 1], numbers = [...new Set(flag < 0 ? asked : asked.slice(0, flag))], number = numbers[0], all = asked.join() === "buildings", stop = (m) => { console.error(m); process.exit(1); };
+if (!all && (!numbers.length || !numbers.every((n) => /^\d+$/.test(n)) || ((read || train) && numbers.length > 1))) stop("Name a pull request, such as: npm run review -- 31");
+if (all && train) stop("A train takes one pull request at a time, such as: npm run review -- 31 --train");
 // The project's main folder, also when this runs in a worktree.
 const root = dirname(await must("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: import.meta.dirname }));
 const remote = await mainRemote(root).catch((e) => stop(e.message)), base = `refs/remotes/${remote}/main`, fetchMain = ["fetch", "-q", "--no-tags", remote, `+refs/heads/main:${base}`];
 
-if (!read) {
+if (!read && !train) {
   await must("git", fetchMain, { cwd: root });
   const wanted = all ? JSON.parse(await must("gh", ["pr", "list", "-R", REPO, "--state", "open", "--limit", "200", "--json", "number,isDraft"], { cwd: root })).filter((p) => !p.isDraft).map((p) => String(p.number)).sort((a, b) => a - b) : numbers, pulls = [];
   for (const n of wanted) pulls.push(await readPull(root, n));
@@ -53,17 +55,17 @@ const diff = (how) => must("git", ["diff", "--no-renames", how, "-z", main, "HEA
 const sharedList = shared.map((c) => `${cell(c.file)} (+${c.added} -${c.removed})`);
 if (links) stop("This pull request adds a symbolic link, which no place needs. Look at it by hand.");
 if (code.length && !(read?.length >= 7 && sha.startsWith(read))) {
-  console.log(`\nCode lane: it changes ${code.length} files that can run on your computer. Nothing has run yet. Read them first:\n${code.map((f) => `  ${JSON.stringify(f).slice(1, -1)}`).join("\n")}${sharedList.length ? `\n\nThese can change every city, so the owner decides about them:\n${sharedList.map((f) => `  ${f}`).join("\n")}` : ""}\n\n  git -C ${tree} diff ${remote}/main HEAD -- . ':!places'\n\nThen run: npm run review -- ${number} --read ${sha.slice(0, 8)}`);
+  console.log(`\nCode lane: it changes ${code.length} files that can run on your computer. Nothing has run yet. Read them first:\n${code.map((f) => `  ${JSON.stringify(f).slice(1, -1)}`).join("\n")}${sharedList.length ? `\n\nThese can change every city, so the owner decides about them:\n${sharedList.map((f) => `  ${f}`).join("\n")}` : ""}\n\n  git -C ${tree} diff ${remote}/main HEAD -- . ':!places'\n\nThen run: npm run review -- ${number}${train ? " --train" : ""} --read ${sha.slice(0, 8)}`);
   process.exit(2);
 }
 console.log(code.length ? "Code lane: you have read its code." : "Data lane: it changes no code.");
+if (train) console.log("For a train: none of it runs here. GitHub's checks and the train run it.");
 const found = places.flatMap((p) => ["facts.json", "street.json", "about.json"].filter((f) => changed.includes(`places/${p}/${f}`) && existsSync(join(tree, "places", p, f))).flatMap((f) => privateIn(JSON.parse(readFileSync(join(tree, "places", p, f), "utf8"))).map(([where, what]) => `${p}/${f}, ${where}: ${what}`)));
 for (const f of found) console.log(`! Maybe a private detail: ${f}`);
-console.log("Installing...");
-await must("npm", ["ci", "--no-audit", "--no-fund"], { ...at, bare: true });
-const results = await checks(tree, places, { BASE: main, AUTHOR: pr.author.login }), rows = [], shots = {}, speeds = {}, tours = {};
+if (!train) { console.log("Installing..."); await must("npm", ["ci", "--no-audit", "--no-fund"], { ...at, bare: true }); }
+const results = train ? [] : await checks(tree, places, { BASE: main, AUTHOR: pr.author.login }), rows = [], shots = {}, speeds = {}, tours = {};
 rmSync(out, { recursive: true, force: true });
-if (places.length) try {
+if (places.length && !train) try {
   await withSite(tree, places[0], async (site) => {
     // One place at a time, and never while something else is measured.
     for (const p of places) {
@@ -81,7 +83,7 @@ if (places.length) try {
 mkdirSync(out, { recursive: true });
 for (const p of places) {
   const dir = `places/${p}/`, works = contributed(join(tree, "places", p), (f) => changed.includes(dir + f));
-  rows.push(`## ${p}`, "", `**Everything on one sheet:** [sheet.jpg](${p.replace("/", "-")}/sheet.jpg)`, "", tours[p] ? (tours[p].ok ? "The tour works, up to the badge." : `**The tour stopped after ${tours[p].seen} stops:** ${cell(tours[p].problem)}`) : "The tour wasn't flown.", "", ...(shots[p] ?? []).flatMap((s) => (s.file ? [`**${cell(s.name)}**`, "", `![](${p.replace("/", "-")}/${s.file})`, ""] : [`**${cell(s.name)}**: no picture (${cell(s.problem)})`, ""])),
+  rows.push(`## ${p}`, "", ...(train ? [] : [`**Everything on one sheet:** [sheet.jpg](${p.replace("/", "-")}/sheet.jpg)`, ""]), tours[p] ? (tours[p].ok ? "The tour works, up to the badge." : `**The tour stopped after ${tours[p].seen} stops:** ${cell(tours[p].problem)}`) : "The tour wasn't flown.", "", ...(shots[p] ?? []).flatMap((s) => (s.file ? [`**${cell(s.name)}**`, "", `![](${p.replace("/", "-")}/${s.file})`, ""] : [`**${cell(s.name)}**: no picture (${cell(s.problem)})`, ""])),
     "### Heights to compare with their sources", "", "| Shape | Height | Height from | Shape from | Notes |", "| --- | --- | --- | --- | --- |",
     ...works.map((w) => `| ${cell(w.name)} | ${w.height === undefined ? "none given" : `${cell(w.height)} m`} | ${cell(w.source)} | ${w.shape.map(cell).join(" ")} | ${cell(w.notes)} |`), "", "```", speeds[p]?.out ?? "Speed not measured", "```", "");
 }
@@ -100,7 +102,7 @@ ${found.length ? `Look at each one, and leave out what is private:\n\n${found.ma
 
 ## Checks
 
-${results.map((r) => `- ${r.ok ? "✓" : "✗"} ${r.name}`).join("\n")}
+${train ? "None ran here. GitHub's checks and the train's own run it, and `npm run finish -- " + number + " --train` waits for GitHub's." : results.map((r) => `- ${r.ok ? "✓" : "✗"} ${r.name}`).join("\n")}
 
 ${results.filter((r) => !r.ok || /^ {4}!/m.test(r.out)).map((r) => `### ${r.name}\n\n\`\`\`\n${r.out.split("\n").slice(-40).join("\n").replaceAll("```", "'''")}\n\`\`\``).join("\n\n")}
 
@@ -112,13 +114,16 @@ ${rows.join("\n")}
 ## Left for you
 
 - [ ] No height is plainly wrong. A small difference is fine
-- [ ] The landmarks look right. A simple shape is fine, and can get better later
+${train ? `- [ ] You read every file of code above, and it does nothing it shouldn't
+
+When it is good: npm run finish -- ${number} --train --at ${sha}` : `- [ ] The landmarks look right. A simple shape is fine, and can get better later
 - [ ] The sheet shows nothing plainly broken
 
-When it is good: npm run finish -- ${number}
+When it is good: npm run finish -- ${number}`}
 `);
-const bad = results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
-// What passed, so that npm run finish merges exactly this.
-writeFileSync(join(out, "passed.json"), JSON.stringify({ ok: !bad, sha, head: await must("git", ["rev-parse", "HEAD"], at), at: Date.now() }));
-console.log(`\n${bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);
+const bad = train ? 0 : results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
+// What passed, so that npm run finish merges exactly this. For a train, only which commit a person read: nothing passed here.
+const head = await must("git", ["rev-parse", "HEAD"], at);
+writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, head, at: Date.now() } : { ok: !bad, sha, head, at: Date.now() }));
+console.log(`\n${train ? "Nothing ran." : bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);
 process.exitCode = bad ? 1 : 0;

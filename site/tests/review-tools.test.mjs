@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { bare, cleanUp, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, REPO, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
+import { bare, cleanUp, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, REPO, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
+import { ranOn } from "../scripts/auto-merge.mjs";
 import { mergeOnMain, thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
@@ -75,6 +76,28 @@ test("a train is cleared only for the whole commit that was named", () => {
     const r = spawnSync(process.execPath, [join(import.meta.dirname, "../scripts/finish.mjs"), "31", ...args], { encoding: "utf8" });
     assert.equal(r.status, 1); assert.match(r.stderr, /all 40 characters/);
   }
+});
+test("a train takes only a review where nothing ran, of exactly the commit that was read, and a merge never takes that", async () => {
+  const folder = mkdtempSync(join(tmpdir(), "handed-")), sha = "a".repeat(40), save = (f, v) => writeFileSync(join(folder, f), JSON.stringify(v));
+  try {
+    assert.match(handedOver(folder, 31, sha, true).why, /review -- 31 --train/);
+    save("read.json", { train: true, sha, head: "h", at: 1 });
+    assert.equal(handedOver(folder, 31, sha, true).head, "h");
+    assert.match(handedOver(folder, 31, "b".repeat(40), true).why, /newer commits/);
+    assert.match(handedOver(folder, 31, sha).why, /Review it first/);
+    save("passed.json", { train: true, ok: true, sha }); assert.match(handedOver(folder, 31, sha).why, /Review it first/);
+    save("passed.json", { ok: false, sha }); assert.match(handedOver(folder, 31, sha).why, /failed/);
+    save("passed.json", { ok: true, sha, head: "m" }); assert.equal(handedOver(folder, 31, sha).head, "m");
+    save("read.json", { ok: true, sha }); assert.match(handedOver(folder, 31, sha, true).why, /Review it first/);
+  } finally { rmSync(folder, { recursive: true, force: true }); }
+  for (const args of [["buildings", "--train"], ["31", "32", "--train"]]) {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, "../scripts/review.mjs"), ...args], { encoding: "utf8" });
+    assert.equal(r.status, 1); assert.match(r.stderr, /npm run review -- 31/);
+  }
+  const pr = (headRefOid) => async () => ({ pullRequest: { number: 31, headRefOid } }), seen = [];
+  assert.equal(await ranOn(31, "a", pr("b"), () => assert.fail()), "it has just changed");
+  assert.equal(await ranOn(31, "a", pr("a"), async (p) => (seen.push(p.number), "its own checks haven't passed")), "its own checks haven't passed");
+  assert.deepEqual(seen, [31]);
 });
 test("the merge on main is found, also when main moved after the review", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "merge-of-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };

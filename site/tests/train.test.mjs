@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, nameOf, nextTrain, readTrain } from "../scripts/train.mjs";
+import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readTrain } from "../scripts/train.mjs";
 import { joinMain } from "../scripts/auto-merge.mjs";
 import { land, mainSays, ours } from "../scripts/run-train.mjs";
 
@@ -35,6 +35,17 @@ test("they are joined one by one, and one that doesn't fit stays out", () => rep
   assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], base);
   assert.deepEqual((await joinCars(here, { base, cars, at })).train, train);
   assert.deepEqual(files(await confirm(here, readTrain(JSON.stringify(train)))), files(changed));
+}));
+test("what a person cleared is read from git in full, and may only become ordinary files or programs, or go", () => repo(async ({ here, make, base, pull }) => {
+  const many = pull(1, Object.fromEntries(Array.from({ length: 61 }, (_, i) => [`places/x/y/buildings/w${i}.json`, "{}"])));
+  assert.equal((await joinsAs(here, base, 1)).changed.length, 61); assert.equal((await joinsAs(here, base, 1)).sha, many.sha);
+  git(make, "checkout", "-q", "--detach", base); git(make, "mv", "a", "moved"); git(make, "commit", "-qm", "x"); git(make, "push", "-qf", "origin", "HEAD:refs/pull/2/head");
+  assert.deepEqual((await joinsAs(here, base, 2)).changed.map((c) => c.path).sort(), ["a", "moved"]);
+  const save = (number, work) => { git(make, "checkout", "-q", "--detach", base); work(); git(make, "add", "-A"); git(make, "commit", "-qm", "x"); const sha = git(make, "rev-parse", "HEAD"); git(make, "push", "-qf", "origin", `${sha}:refs/pull/${number}/head`); return { number, sha, title: "x", from: "ann/b", cleared: true }; };
+  const link = save(3, () => symlinkSync("a", join(make, "l"))), program = save(4, () => { writeFileSync(join(make, "run"), "x", { mode: 0o755 }); rmSync(join(make, "a")); });
+  await fetchCars(here, [link, program]);
+  const { train, out } = await joinCars(here, { base, cars: [link, program], at });
+  assert.deepEqual(train.cars.map((c) => c.number), [4]); assert.match(out.get(3), /also change l,/);
 }));
 test("a change never follows a file that main has moved", () => repo(async ({ here, make, pull }) => {
   const car = pull(1, { a: "1\n2\n" });

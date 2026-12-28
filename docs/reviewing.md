@@ -266,12 +266,12 @@ A merge train joins every small change that is ready and everything that a maint
 - **At most one train an hour lands,** which is the owner's limit from above. The repository variable `TRAIN_MINUTES` changes it, and `0` means no wait. Set it to `0` once the live site follows a release branch, because then landing no longer builds the site
 - **When a train fails,** the others go on together, and the failed one is tried again by halves. Only one that fails alone twice within a day stays out, until it has a new commit or that day is over. A check that stopped or gave no answer never counts against anyone. When `main` itself breaks twice in a day before its own checks say so, a good one can stay out by mistake until that day is over
 - **One that conflicts** stays out of this train, and the others go on
-- **A train never changes `.github/`.** A person merges that
+- **A train never changes `.github/`, and never adds a symbolic link,** also not one that a person cleared. A person merges that. What a cleared one changes, and so who may clear it, comes from git, which lists every file and where a renamed one was
 - **Every landed pull request gets a comment** that says a train landed it, and the label `merged-by-itself`. The rules above for changes that were taken back stay the same
 
 ### Clear one for a train
 
-`npm run finish -- 31 --train --at COMMIT` does all the checks of `npm run finish`, but pushes nothing. `COMMIT` is the whole commit, all 40 characters, that you said yes to, and it refuses if the pull request is at another one. It marks that exact commit with the status `train`, which names #31 and its address, and the next train takes it, also when it is a city or code. `npm run finish -- 31 --not` takes that back until the train lands it.
+First `npm run review -- 31 --train` prepares everything to read, as the usual review does, but runs none of the pull request's code: no install, checks, site or pictures. Where it changes code, it lists the files and stops until you read them and add `--read COMMIT`. It records which commit you read. Then `npm run finish -- 31 --train --at COMMIT` pushes nothing and runs none of its code either. `COMMIT` is the whole commit, all 40 characters, that you said yes to, and it refuses if the pull request is at another one, or if the review recorded another one. It also waits until GitHub's own checks passed on that commit. A plain `npm run finish -- 31` never takes that record, because nothing ran: it needs `npm run review -- 31`. It marks that exact commit with the status `train`, which names #31 and its address, and the next train takes it, also when it is a city or code. `npm run finish -- 31 --not` takes that back until the train lands it.
 
 - **Only people in "Who can merge" count,** and only those whose row starts with "Everything" for their own. Those whose row starts with "Cities and parks" clear only pull requests that change nothing outside `places/`. Docs, scripts, the engine, workflows and anything else need somebody with "Everything". A row that starts with other words clears nothing. Every train reads the table again on the exact `main` that it pushes onto, so keep its form: the name in bold, then the username in code, and those first words
 - **A mark counts only for the pull request that it names,** and only on a commit that no other open pull request has as its newest. `npm run finish` refuses to clear such a commit
@@ -281,7 +281,7 @@ A merge train joins every small change that is ready and everything that a maint
 - **Claude has to be done with that commit.** Only where it read everything and said "Claude isn't sure, so a person decides" is clearing it afterwards your decision. Where it found something to change, couldn't read or review it, or gave no answer, clearing doesn't help. Get a new answer from Claude, or if it is wrong, say why in a comment and merge with `npm run finish -- 31`
 - **Your fixes have to be in the pull request.** A train doesn't see commits in the worktree, so the command refuses until you push them to its branch
 - **While `TRAINS` isn't `land`,** a cleared one only shows up in the report. `npm run finish -- 31` still merges it
-- **Code that goes by train needn't run on your computer.** GitHub's checks and the train's own check run it in a container, so read its diff, and run it yourself only after reading it
+- **Code that goes by train needn't run on your computer.** GitHub's checks and the train's own check run it in a container, so `--train` reads its diff and runs nothing. Run it yourself only after reading it
 - **After it landed,** run `npm run finish -- 31` for the rest
 
 ## The release branch

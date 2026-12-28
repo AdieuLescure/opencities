@@ -2,15 +2,15 @@
 //   npm run finish -- 67
 //   npm run finish -- 67 --thanks thanks.md       posts this comment instead of the usual thank-you, once the live pages work
 //   npm run finish -- 67 --trailer "Key: value"   a line for the end of the merge's message, as often as needed
-//   npm run finish -- 67 --train --at COMMIT      pushes nothing: it checks the same, then clears this exact commit, all 40 characters, and the next merge train lands it
+//   npm run finish -- 67 --train --at COMMIT      pushes nothing and runs none of its code: after `npm run review -- 67 --train`, it clears this exact commit, all 40 characters, once GitHub's checks passed on it, and the next merge train lands it
 //   npm run finish -- 67 --not                    takes that back
 // Only the people in "Who can merge" in docs/reviewing.md can push to main. Run it again if it stops halfway: it goes on from where it was.
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { MARK, clearWords, forTrain, mayClear, mergers, pullUrl, still, twinsNow } from "./auto-merge.mjs";
+import { MARK, clearWords, forTrain, mayClear, mergers, pullUrl, ranOn, still, twinsNow } from "./auto-merge.mjs";
 import { changesOf } from "./findings.mjs";
-import { askGitHub, checks, isLive, mergeOf, must, REPO, run, watch } from "./pull-request.mjs";
+import { askGitHub, checks, handedOver, isLive, mergeOf, must, REPO, run, watch } from "./pull-request.mjs";
 import { cleanUp, mainRemote, onlyHere } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
 import { changes } from "./train.mjs";
@@ -40,11 +40,10 @@ if (values.not) {
 const remote = await mainRemote(root).catch((e) => stop(e.message)), base = `refs/remotes/${remote}/main`, fetchMain = ["fetch", "-q", "--no-tags", remote, `+refs/heads/main:${base}`];
 
 if (pr.state === "OPEN") {
-  const note = join(cache, "passed.json");
-  if (!existsSync(tree) || !existsSync(note)) stop(`Review it first: npm run review -- ${number}`);
-  const passed = JSON.parse(readFileSync(note, "utf8"));
-  if (!passed.ok) stop(`Something failed in the review. Fix it in ${tree}, then run: npm run review -- ${number}`);
-  if (passed.sha !== pr.headRefOid) stop(`The pull request has newer commits than the review. Review it again: npm run review -- ${number}`);
+  // A train takes only a review where nothing of it ran, and a merge only one whose checks passed here.
+  const passed = handedOver(cache, number, pr.headRefOid, !!values.train);
+  if (!existsSync(tree)) stop(`Review it first: npm run review -- ${number}${values.train ? " --train" : ""}`);
+  if (passed.why) stop(passed.why);
   if (values.train && values.at !== pr.headRefOid) stop(`#${number} is at ${pr.headRefOid} now, not at ${values.at}, so nothing was cleared. Check the new commit and ask the maintainer again.`);
   if (await must("git", ["status", "--porcelain"], at)) stop(`${tree} has changes that aren't in a commit. Commit them first.`);
   if (!(await run("git", ["merge-base", "--is-ancestor", "HEAD", branch], at)).ok) stop(`${tree} has commits that aren't on its branch ${branch}. Put them there first: git -C ${tree} checkout -B ${branch}`);
@@ -53,13 +52,13 @@ if (pr.state === "OPEN") {
   await must("git", fetchMain, at);
   if (values.train && await must("git", ["diff", "--no-renames", "--name-only", `${base}...${pr.headRefOid}`, "--", ".github"], at)) stop(`#${number} changes .github, and trains never take that. Merge it yourself with: npm run finish -- ${number}`);
   const own = values.train ? await onlyHere(tree, ["HEAD"], [pr.headRefOid, base]) : [];
-  if (own.length) stop(`A train lands only what is in the pull request, and ${tree} has more:\n${own.map((c) => `  ${c}`).join("\n")}\nPush that to the pull request's own branch and wait for its checks. Then review the new version: npm run review -- ${number}`);
+  if (own.length) stop(`A train lands only what is in the pull request, and ${tree} has more:\n${own.map((c) => `  ${c}`).join("\n")}\nPush that to the pull request's own branch and wait for its checks. Then review the new version: npm run review -- ${number} --train`);
   const merged = await run("git", ["merge", "--no-edit", base], at);
   if (!merged.ok) stop(`Main moved, and doesn't merge cleanly any more. Fix it in ${tree}, keep both sides' intent, commit, and run this again:\n${merged.out}`);
 
-  // The same commit was checked in the review. Anything newer is checked here, because two good changes can break each other.
+  // The same commit was checked in the review. Anything newer is checked here, because two good changes can break each other. A train runs none of it here: GitHub and the train itself do.
   const head = await must("git", ["rev-parse", "HEAD"], at), main = await must("git", ["rev-parse", base], at);
-  if (head !== passed.head || Date.now() - passed.at > HOUR) {
+  if (!values.train && (head !== passed.head || Date.now() - passed.at > HOUR)) {
     console.log("Something changed since the review, so the checks run again.");
     const changed = changesOf(await must("git", ["diff", "--no-renames", "--name-status", "-z", main, "HEAD"], at), ""), places = [...new Set(changed.map((c) => /^places\/([^/]+\/[^/]+)\//.exec(c.file)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];
     await must("npm", ["ci", "--no-audit", "--no-fund"], { ...at, bare: true });
@@ -67,13 +66,15 @@ if (pr.state === "OPEN") {
     if (bad.length) stop(bad.map((r) => `\n${r.name}\n${r.out.split("\n").slice(-30).join("\n")}`).join("\n"));
   }
   if (values.train) {
-    // The checks took a while, so the pull request is read again. The mark goes on the commit that was reviewed and on no other.
+    // The pull request is read again. The mark goes on the commit that was read and on no other, once GitHub's own checks passed on it.
     pr = await read();
     if (pr.state !== "OPEN" || pr.headRefOid !== passed.sha || pr.headRefOid !== values.at) stop(`#${number} changed meanwhile, so nothing was cleared. Look at it, then review it again: npm run review -- ${number}`);
     const me = await must("gh", ["api", "user", "-q", ".login"], top), people = await mergers(base, root);
     // What joining it changes on main, from git, so that a renamed file counts where it came from as well as where it goes. Trains ask the same.
     const joined = await changes(tree, main, head);
     if (!mayClear(people, me, user, joined.map((c) => c.path))) stop(`${me} can't clear #${number}, so trains wouldn't count it. "Who can merge" in docs/reviewing.md says who can: only those who merge everything clear their own, or anything outside places/.`);
+    const ran = await ranOn(number, passed.sha);
+    if (ran) stop(`Nothing was cleared: ${ran}. Wait for GitHub's checks on ${passed.sha.slice(0, 12)}, then run this again.`);
     const twins = await twinsNow(number, passed.sha);
     if (twins) stop(`Nothing was cleared: ${twins}. A mark is on a commit, so trains take only a pull request whose newest commit is its own.`);
     await mark("success", clearWords(number, me));
