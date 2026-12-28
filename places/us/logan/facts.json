@@ -285,7 +285,7 @@
 "w1033973101":{"name":"Top Stop","use":"commercial"},
 "w1034233961":{"name":"Logan Landfill Scalehouse"},
 "w1041168730":{"name":"Logan City Fire Department Station 120","use":"fire_station"},
-"w1041168831":{"name":"Iverson","height":7,"use":"house"},
+"w1041168831":{"height":7,"use":"house"},
 "w1043096311":{"name":"KFC","use":"commercial","website":"https://locations.kfc.com/ut/logan/95-east-400-north"},
 "w1050650290":{"name":"Borden Lofts","height":7.4,"use":"apartments"},
 "w1054813591":{"name":"Cache Employment & Training Center","use":"school","website":"http://cetcsupports.org/"},

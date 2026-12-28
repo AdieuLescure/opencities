@@ -192,6 +192,7 @@
     "facing": 270,
     "rise": -0.15
   },
+  "private": ["w1041168831"],
   "landmarks": [
     {"id":"r20738167","name":"Logan Utah Temple","names":{"zh":"猶他洛根聖殿","es":"Templo de Logan","fr":"Temple de Logan","ja":"ローガン神殿","de":"Logan-Utah-Tempel","pt":"Templo de Logan"}},
     {"id":"w36946958","name":"Logan Tabernacle"},
