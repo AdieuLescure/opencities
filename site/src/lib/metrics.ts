@@ -1,0 +1,98 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Pull } from "./merged.ts";
+
+// The project's metrics at /dev/metrics: its daily pulse from GitHub, and how much of the world is on the map from the files of this version of the site.
+// The pulse is what site/scripts/pulse.mjs measured first, and the ground is coverage.mjs's sum, from each map's center and reach alone.
+
+/** Days the pulse looks back, today included. */
+export const DAYS = 14;
+/** A pull request as GitHub's REST list gives it, with only what is used here. */
+export type RestPull = { number: number; created_at: string; merged_at: string | null; closed_at: string | null; updated_at: string; user: { login: string; type: string } | null; labels: { name: string }[] };
+export type Day = { day: string; opened: number; merged: number; places: number; people: number };
+export type Pulse = { days: Day[]; opened: number; merged: number; closed: number; byItself: number; hours: number | null; people: number; open: number; ages: [number, number, number, number]; oldest: { number: number; created: string } | null };
+export type Ground = { cities: number; parks: number; buildings: number; km2: number };
+
+const dayOf = (iso: string) => iso.slice(0, 10), H = 3600_000;
+const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+/** The last `DAYS` days in UTC, oldest first. */
+export const daysTo = (now: Date) => Array.from({ length: DAYS }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (DAYS - 1 - i))).toISOString().slice(0, 10));
+
+/** The pulse of the last `DAYS` days: pull requests opened and merged each day, how long a merge took, people whose first pull request merged, and the open ones by age. `saved` is every pull request merged before this version of the site was built, to tell who is new. Only people count, not bots. */
+export function pulseOf(open: RestPull[], closed: RestPull[], saved: Pull[], places: { added?: string | null }[], now: Date): Pulse {
+  const days = daysTo(now), from = days[0], people = (p: RestPull) => p.user?.type === "User";
+  const all = [...new Map([...open, ...closed].filter(people).map((p) => [p.number, p])).values()];
+  const merged = all.filter((p) => p.merged_at && dayOf(p.merged_at) >= from), closedOnly = all.filter((p) => !p.merged_at && p.closed_at && dayOf(p.closed_at) >= from);
+  // Someone is new on the day of their first merge, by the saved list and what merged since.
+  const first = new Map<string, string>();
+  for (const p of [...saved.map((s) => ({ login: s.user.login, at: s.merged_at })), ...all.filter((p) => p.merged_at).map((p) => ({ login: p.user!.login, at: p.merged_at! }))]) {
+    const k = p.login.toLowerCase(), was = first.get(k);
+    if (!was || p.at < was) first.set(k, p.at);
+  }
+  const newPeople = [...first.values()].filter((at) => dayOf(at) >= from);
+  const ages: Pulse["ages"] = [0, 0, 0, 0], waiting = open.filter(people);
+  for (const p of waiting) { const d = (now.getTime() - Date.parse(p.created_at)) / (24 * H); ages[d < 1 ? 0 : d < 3 ? 1 : d < 7 ? 2 : 3]++; }
+  const oldest = [...waiting].sort((a, b) => a.created_at.localeCompare(b.created_at))[0];
+  return {
+    days: days.map((day) => ({ day, opened: all.filter((p) => dayOf(p.created_at) === day).length, merged: merged.filter((p) => dayOf(p.merged_at!) === day).length, places: places.filter((p) => p.added === day).length, people: newPeople.filter((at) => dayOf(at) === day).length })),
+    opened: all.filter((p) => dayOf(p.created_at) >= from).length, merged: merged.length, closed: closedOnly.length,
+    byItself: merged.filter((p) => p.labels.some((l) => l.name === "merged-by-itself")).length,
+    hours: median(merged.map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / H)), people: newPeople.length,
+    open: waiting.length, ages, oldest: oldest ? { number: oldest.number, created: oldest.created_at } : null,
+  };
+}
+
+/** As in builder/geo.mjs: meters in a degree of latitude. North to south, the ground is counted in strips this many meters high. */
+const METERS = 111320, STRIP = 10;
+/** As `halfOf` in builder/scene.mjs: from a map's center to its edge. A map is a square of twice this. */
+export const halfOf = (reach: number) => Math.round(reach * 1.05);
+/** The ground of all maps together in km², so ground that two maps share counts once. Exact east to west, in strips of 10 m north to south. */
+export function groundOf(maps: { center: [number, number]; reach: number }[]): number {
+  const strips = new Map<number, [number, number][]>();
+  for (const { center: [lat, lon], reach } of maps) {
+    const half = halfOf(reach), wide = half / (METERS * Math.cos((lat * Math.PI) / 180));
+    for (let s = Math.ceil((lat * METERS - half) / STRIP - 0.5); (s + 0.5) * STRIP < lat * METERS + half; s++) { if (!strips.has(s)) strips.set(s, []); strips.get(s)!.push([lon - wide, lon + wide]); }
+  }
+  let m2 = 0;
+  for (const [s, spans] of strips) {
+    let degrees = 0, end = -Infinity;
+    for (const [a, b] of spans.sort((p, q) => p[0] - q[0])) if (b > end) { degrees += b - Math.max(a, end); end = b; }
+    m2 += degrees * METERS * Math.cos((((s + 0.5) * STRIP) / METERS) * (Math.PI / 180)) * STRIP;
+  }
+  return m2 / 1e6;
+}
+
+type Listed = { kind?: string; added?: string | null; buildings?: number | null };
+type Region = { id: string; center: [number, number]; reach: number; link?: boolean };
+/** Places and buildings from the list of places, and the ground from where each map is. Joining maps, which only link two places, aren't places. */
+export const groundFrom = (places: Listed[], regions: Region[]): Ground => ({
+  cities: places.filter((p) => p.kind !== "park").length, parks: places.filter((p) => p.kind === "park").length,
+  buildings: places.reduce((n, p) => n + (p.buildings ?? 0), 0), km2: groundOf(regions.filter((r) => !r.link)),
+});
+
+// Files that this version of the site was built with. next.config.ts lists them for /dev.
+const built = async (f: string) => JSON.parse(await readFile(join(/*turbopackIgnore: true*/ process.cwd(), "public/places", f), "utf8"));
+
+/** Every page of open pull requests, and the closed ones updated since the pulse began, newest first. A merge in the window updated it in the window too, so this misses none. About 5 REST requests, at most 14. */
+export async function readPulls(get: <T>(path: string) => Promise<T>, now: Date): Promise<{ open: RestPull[]; closed: RestPull[] }> {
+  const from = daysTo(now)[0], open: RestPull[] = [], closed: RestPull[] = [];
+  for (let page = 1; page <= 4; page++) { const some = await get<RestPull[]>(`pulls?state=open&per_page=100&page=${page}`); open.push(...some); if (some.length < 100) break; }
+  for (let page = 1; page <= 10; page++) {
+    const some = await get<RestPull[]>(`pulls?state=closed&sort=updated&direction=desc&per_page=100&page=${page}`);
+    closed.push(...some);
+    if (some.length < 100 || dayOf(some.at(-1)!.updated_at) < from) break;
+    if (page === 10) throw new Error("More closed pull requests than the page reads");
+  }
+  return { open, closed };
+}
+
+/** The pulse from GitHub. It fails when GitHub refuses, so the page says so and the next visit asks again. */
+export async function readPulse(get: <T>(path: string) => Promise<T>, now = new Date()): Promise<Pulse> {
+  const [places, saved, { open, closed }] = await Promise.all([built("index.json") as Promise<Listed[]>, built("merged.json").catch(() => []) as Promise<Pull[]>, readPulls(get, now)]);
+  return pulseOf(open, closed, saved, places, now);
+}
+/** What is on the map in this version of the site, and the places added each day of the pulse. Needs nothing from GitHub. */
+export async function readGround(now = new Date()): Promise<{ ground: Ground; days: { day: string; places: number }[] }> {
+  const [places, regions] = await Promise.all([built("index.json") as Promise<Listed[]>, built("regions.json") as Promise<Region[]>]);
+  return { ground: groundFrom(places, regions), days: daysTo(now).map((day) => ({ day, places: places.filter((p) => p.added === day).length })) };
+}

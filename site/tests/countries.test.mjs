@@ -65,10 +65,11 @@ test("no new address is taken for an old one", () => {
   for (const { id } of places) for (const path of [pathOf(id), badgeOf("en", id).page, `/contributors/ana/${id.split("/")[1]}`, `/certificates/ana/${id.split("/")[1]}.jpg`, `/badges/${id.split("/")[1]}.jpg`, `/places/${id}/preview.jpg`, ...OTHERS.flatMap((l) => [addressIn(l, pathOf(id)), badgeOf(l, id).page, `/badges/${id.split("/")[1]}/${l}.jpg`])]) assert.equal(moved(path), null, path);
   for (const l of OTHERS) for (const page of PAGES) assert.equal(moved(`/${l}/${page}`), null);
   assert.equal(moved("/contributors/ana/31"), null);
+  for (const path of ["/dev", "/dev/queue", "/dev/metrics"]) assert.deepEqual([moved(path), readAddress(path)], [null, null], path);
 });
 test("a place's address is its own", () => {
   assert.deepEqual([...PAGES, ...TAKEN].sort(), [...CHECKED].sort());
   for (const dir of ["../src/app/", "../public/"]) for (const f of names(new URL(dir, import.meta.url))) if (!f.startsWith("[") && statSync(new URL(dir + f, import.meta.url)).isDirectory()) assert.ok(CHECKED.includes(f), `${f} is a page or folder of the site, so add it to TAKEN`);
   const says = (id, more = {}) => checkAddress({ id, region: "Maine", country: "United States", ...more }, ["us/portland", id]).length;
-  assert.deepEqual([says("us/portland"), says("us/portland-maine"), says("gb/portland"), says("us/use"), says("fr/eu"), says("us/x-town", { region: "United States" })], [0, 0, 1, 1, 1, 1]);
+  assert.deepEqual([says("us/portland"), says("us/portland-maine"), says("gb/portland"), says("us/use"), says("us/dev"), says("fr/eu"), says("us/x-town", { region: "United States" })], [0, 0, 1, 1, 1, 1, 1]);
 });
