@@ -133,32 +133,22 @@
   "added": "2026-12-27",
   "view": {
     "at": [
-      29.64145,
-      -98.48875
+      29.42612,
+      -98.48668
     ],
-    "facing": 300,
-    "distance": 330,
-    "rise": 0.26
+    "facing": 141,
+    "distance": 125,
+    "rise": 0.21
   },
   "walk": {
     "at": [
-      29.641523,
-      -98.48817
+      29.42576,
+      -98.48653
     ],
-    "facing": 261,
-    "rise": -0.15
+    "facing": 99,
+    "rise": 0
   },
   "landmarks": [
-    {
-      "id": "w1330456593",
-      "name": "San Antonio Texas Temple",
-      "names": {
-        "zh": "德克薩斯聖安東尼奧聖殿",
-        "es": "Templo de San Antonio",
-        "fr": "Temple mormon de San Antonio",
-        "pt": "Templo de San Antonio"
-      }
-    },
     {
       "id": "w92060042",
       "name": "The Alamo",
@@ -178,6 +168,16 @@
         "id": "Misi Alamo",
         "tr": "Alamo Kalesi",
         "th": "คณะเผยแพร่ศาสนาแอละโมในแซนแอนโทนีโอ"
+      }
+    },
+    {
+      "id": "w1330456593",
+      "name": "San Antonio Texas Temple",
+      "names": {
+        "zh": "德克薩斯聖安東尼奧聖殿",
+        "es": "Templo de San Antonio",
+        "fr": "Temple mormon de San Antonio",
+        "pt": "Templo de San Antonio"
       }
     },
     {
@@ -287,6 +287,24 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/san-antonio-night.mjs",
       "used": "Shape of Camera and audio mixer"
+    },
+    {
+      "name": "Michael Barera, on Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:HemisFair_Park_May_2018_04_(Tower_of_the_Americas).jpg",
+      "used": "Looked at for the bands and colors of the Tower of the Americas"
+    },
+    {
+      "name": "Jack Boucher, Historic American Buildings Survey",
+      "license": "Public domain",
+      "url": "https://commons.wikimedia.org/wiki/File:Historic_American_Buildings_Survey,_October,_1961_FRONT_(WEST)_FACADE._-_Mission_San_Antonio_de_Valero,_Alamo_Plaza,_San_Antonio,_Bexar_County,_TX_HABS_TEX,15-SANT,15-17.tif",
+      "used": "Looked at for the front of the Alamo"
+    },
+    {
+      "name": "Rockford1963, on Wikimedia Commons",
+      "license": "Public domain",
+      "url": "https://commons.wikimedia.org/wiki/File:San_Antonio_Texas_Temple.JPG",
+      "used": "Looked at for the walls, stairs and lamps of the temple's gardens"
     }
   ],
   "measured": "2026-12-27",
