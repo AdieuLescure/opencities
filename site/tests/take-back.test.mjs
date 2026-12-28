@@ -51,6 +51,7 @@ test("only the same failures in both logs blame a version", () => {
   assert.deepEqual(alike([two(1)], [two(2)], { 1: log(adds), 2: log(adds) }), []);
   const unused = { id: 3, name: "unused", conclusion: "skipped" };
   assert.deepEqual(alike([job(1), unused], [job(2), unused], { 1: log(adds), 2: log(adds) }), ["tests: npm test"]);
+  assert.deepEqual(alike([{ id: 1, name: "tests", conclusion: "failure" }], [job(2)], {}), []);
   assert.deepEqual(alike([job(1)], [job(2)], { 1: log("npm error network"), 2: log("npm error network") }), []);
   assert.deepEqual(alike([job(1, "build", "Run npm run build")], [job(2, "build", "Run npm run build")], { 1: log("Build failed"), 2: log("Build failed"), }), []);
   // Only positive signs that the code failed count. A failed test without its details, an error the network threw, a test file whose process was ended, a time limit or an unknown error names nobody.

@@ -61,10 +61,10 @@ function failures(log) {
 /** What failed the first and the last time, only when every job ended by itself and every failed job names the same failures in its log both times. `logs` has the log of each job by its id. Anything else, like a job that ran out of time or a build that breaks without a clear error, blames nobody. */
 export function alike(first, last, logs) {
   if ([...first, ...last].some((j) => !["success", "failure", "skipped"].includes(j.conclusion))) return [];
-  // A log doesn't say which of two failed steps its lines belong to.
-  if ([...first, ...last].some((j) => j.conclusion === "failure" && j.steps.filter((s) => s.conclusion === "failure").length > 1)) return [];
   const sign = (jobs) => jobs.filter((j) => j.conclusion === "failure").map((j) => [j.name, marks(logs[j.id] ?? "")]), a = sign(first), b = sign(last);
   if (!a.length || a.some(([, m]) => !m.length) || JSON.stringify(a.sort()) !== JSON.stringify(b.sort())) return [];
+  // A log doesn't say which of two failed steps its lines belong to.
+  if ([...first, ...last].some((j) => j.conclusion === "failure" && j.steps.filter((s) => s.conclusion === "failure").length > 1)) return [];
   return same(first, last);
 }
 /** The checks of one version that this script asked for while it looks into the failure `first`, which has a `sha`, an `id`, an `attempt` and an `at`. A run that anybody else started, an older one, or one for another failure or an earlier attempt of it says nothing. */
