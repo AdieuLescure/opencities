@@ -278,8 +278,8 @@
       "used": "Plan of Cologne Central Station"
     },
     {
-      "name": "Stadt Köln, true orthophotos of July 12, 2022, and infrared orthophotos of 2020, edited by OpenCities",
-      "license": "Datenlizenz Deutschland Zero 2.0 (2022), CC BY 3.0 DE (2020)",
+      "name": "Stadt Köln, true orthophotos of July 12, 2022, edited by OpenCities",
+      "license": "Datenlizenz Deutschland Zero 2.0",
       "url": "https://geoportal.stadt-koeln.de/arcgis/rest/services/luftbilder/luftbild_2022/ImageServer",
       "used": "Aerial photos"
     }

@@ -16,7 +16,7 @@ const picture = (layer, box, size) => `${PHOTO}/${layer}/ImageServer/exportImage
 export const COLOGNE_PHOTO = {
   country: "de", area: COLOGNE,
   at: (box, size, { infrared } = {}) => picture(infrared ? "luftbild_ir_2020" : "luftbild_2022", box, size),
-  source: { name: "Stadt Köln, true orthophotos of July 12, 2022, and infrared orthophotos of 2020, edited by OpenCities", license: "Datenlizenz Deutschland Zero 2.0 (2022), CC BY 3.0 DE (2020)", url: "https://geoportal.stadt-koeln.de/arcgis/rest/services/luftbilder/luftbild_2022/ImageServer" },
+  source: { name: "Stadt Köln, true orthophotos of July 12, 2022, edited by OpenCities", license: "Datenlizenz Deutschland Zero 2.0", url: "https://geoportal.stadt-koeln.de/arcgis/rest/services/luftbilder/luftbild_2022/ImageServer" },
 };
 export const COLOGNE_TREES = { name: "Stadt Köln, Baumkataster and infrared orthophotos of 2020, edited by OpenCities", license: "Datenlizenz Deutschland Zero 2.0 (list), CC BY 3.0 DE (photos)", url: "https://www.offenedaten-koeln.de/dataset/baumkataster-koeln", used: "Positions, heights and kinds of the city's own trees, and where other trees stand" };
 
