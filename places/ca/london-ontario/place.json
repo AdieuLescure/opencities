@@ -1,0 +1,182 @@
+{
+  "id": "ca/london-ontario",
+  "name": "London",
+  "region": "Ontario",
+  "country": "Canada",
+  "names": {
+    "zh": {
+      "name": "伦敦",
+      "region": "安大略"
+    },
+    "es": {
+      "name": "Londres",
+      "region": "Ontario"
+    },
+    "fr": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "ja": {
+      "name": "ロンドン",
+      "region": "オンタリオ州"
+    },
+    "de": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "pt": {
+      "name": "London",
+      "region": "Ontário"
+    },
+    "it": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "ko": {
+      "name": "런던",
+      "region": "온타리오주"
+    },
+    "hi": {
+      "name": "London",
+      "region": "ओन्टारियो"
+    },
+    "pl": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "ru": {
+      "name": "Лондон",
+      "region": "Онтарио"
+    },
+    "he": {
+      "name": "לונדון",
+      "region": "אונטריו"
+    },
+    "fi": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "ar": {
+      "name": "لندن",
+      "region": "أونتاريو"
+    },
+    "id": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "tr": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "vi": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "ne": {
+      "name": "London",
+      "region": "Ontario"
+    },
+    "th": {
+      "name": "ลอนดอน",
+      "region": "รัฐออนแทรีโอ"
+    }
+  },
+  "kind": "city",
+  "center": [
+    42.991,
+    -81.258
+  ],
+  "reach": 4000,
+  "completed": [
+    {
+      "id": "w140559754",
+      "why": "The Skyscraper Center lists Centro South Tower, at 110 Fullarton Street, as completed in 2025.",
+      "source": "https://www.skyscrapercenter.com/building/centro-south-tower/36724",
+      "checked": "2026-12-28"
+    }
+  ],
+  "population": 383822,
+  "populationSource": "https://www.openstreetmap.org/relation/7485368",
+  "qualifies": "London Ontario has about 383,822 people.",
+  "osm": "relation/7485368",
+  "wikidata": "Q92561",
+  "style": "city",
+  "maintainers": [
+    "gdilla"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 41809,
+    "drawn": 41809,
+    "recorded": 41529,
+    "floors": 27,
+    "guessed": 253,
+    "sections": 14997,
+    "bridges": 54,
+    "trees": 52327,
+    "mappedTrees": 52327
+  },
+  "relief": 46,
+  "built": "2026-12-28",
+  "added": "2026-12-28",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",
+      "license": "OGL-Canada-2.0",
+      "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "notice": "Contains information licensed under the Open Government Licence – Canada",
+      "used": "Positions and heights of trees"
+    },
+    {
+      "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",
+      "license": "OGL-Canada-2.0",
+      "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "notice": "Contains information licensed under the Open Government Licence – Canada",
+      "used": "Positions and heights of trees"
+    }
+  ],
+  "landmarks": [
+    {
+      "id": "w63013167",
+      "name": "Canada Life Place"
+    },
+    {
+      "id": "w119805905",
+      "name": "St. Peter's Cathedral Basilica"
+    },
+    {
+      "id": "w118764092",
+      "name": "University College"
+    },
+    {
+      "id": "w983800131",
+      "name": "Middlesex County Courthouse"
+    },
+    {
+      "id": "w140996993",
+      "name": "Banting House"
+    }
+  ],
+  "view": {
+    "at": [
+      42.9832,
+      -81.2512
+    ],
+    "facing": 45,
+    "distance": 1100,
+    "rise": 0.32
+  }
+}
