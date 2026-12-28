@@ -60,13 +60,13 @@ export const thanked = (comments, user, number, words) => comments.some((c) => c
 /** Whether the words have to say "soon": always, unless the site says that the merge is live. */
 export const notLiveYet = async (commit, cwd, live = isLive) => (await live(commit, cwd)) !== "live";
 
-/** Posts a comment, unless it is there already. `head` is the pull request's newest commit, `own` is a text that somebody wrote for it instead of the usual words, `me` is who posts, and `soon` says that it isn't live yet. Without `soon` it asks the site. */
-export async function thank({ number, user, commit, head, cwd, own, me, soon }, { gh = must, live = isLive, write = wordsFor } = {}) {
+/** Posts a comment, unless it is there already. `head` is the pull request's newest commit, `own` is a text that somebody wrote for it instead of the usual words, `me` is who posts, `soon` says that it isn't live yet, and `note` is a line for the end. Without `soon` it asks the site. */
+export async function thank({ number, user, commit, head, cwd, own, me, soon, note }, { gh = must, live = isLive, write = wordsFor } = {}) {
   me ??= await gh("gh", ["api", "user", "--jq", ".login"], { cwd });
   if (me === user && !own) return "✓ your own pull request, so nobody to thank";
-  const words = own ?? (await write(user, number, commit, cwd, head, soon ?? (await notLiveYet(commit, cwd, live)))), { comments, labels = [] } = JSON.parse(await gh("gh", ["pr", "view", number, "-R", REPO, "--json", "comments,labels"], { cwd }));
+  const words = own ?? [await write(user, number, commit, cwd, head, soon ?? (await notLiveYet(commit, cwd, live))), ...(note ? [note] : [])].join("\n\n"), { comments, labels = [] } = JSON.parse(await gh("gh", ["pr", "view", number, "-R", REPO, "--json", "comments,labels"], { cwd }));
   if (labels.some((l) => l.name === "taken-back")) return "! It was taken back, so nobody was thanked";
-  if (own ? comments.some((c) => c.author?.login === me && c.body.trim() === own) : thanked(comments, user, number, words)) return "✓ already thanked";
+  if (own ? comments.some((c) => c.author?.login === me && c.body.trim().startsWith(own)) : thanked(comments, user, number, words)) return "✓ already thanked";
   return `✓ thanked: ${await gh("gh", ["pr", "comment", number, "-R", REPO, "--body", words], { cwd })}`;
 }
 
