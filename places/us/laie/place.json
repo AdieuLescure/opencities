@@ -199,84 +199,10 @@
     "rise": 0.05
   },
   "landmarks": [
-    {
-      "id": "w419247286",
-      "name": "Laie Hawaii Temple",
-      "names": {
-        "zh": "夏威夷萊以耶聖殿",
-        "es": "Templo de Laie",
-        "fr": "Temple mormon de Laie",
-        "de": "Laie-Hawaii-Tempel",
-        "pt": "Templo de Laie",
-        "fi": "Laien temppeli"
-      }
-    },
-    {
-      "id": "w209497642",
-      "name": "Polynesian Cultural Center",
-      "wikidata": "Q7226616",
-      "names": {
-        "zh": "玻里尼西亞文化中心",
-        "ja": "ポリネシア・カルチャー・センター",
-        "de": "Polynesian Cultural Center",
-        "fi": "Polynesian kulttuurikeskus"
-      }
-    },
-    {
-      "id": "w209305447",
-      "name": "Brigham Young University–Hawaii",
-      "wikidata": "Q3243730",
-      "names": {
-        "zh": "杨百翰大学夏威夷分校",
-        "ja": "ブリガム・ヤング大学ハワイ校",
-        "de": "BYU–Hawaii",
-        "hi": "ब्रिघम यंग विश्वविद्यालय-हवाई",
-        "ru": "Гавайский университет имени Бригама Янга",
-        "fi": "Havaijin Brigham Youngin yliopisto",
-        "ar": "جامعة بريغهام يونغ هاواي"
-      }
-    },
-    {
-      "id": "w198248322",
-      "name": "Laie Point",
-      "wikidata": "Q49520376",
-      "shape": [
-        {
-          "ends": [
-            [
-              21.6483,
-              -157.9139
-            ],
-            [
-              21.6483,
-              -157.9129
-            ]
-          ],
-          "width": 60,
-          "low": 0,
-          "high": 14
-        },
-        {
-          "ends": [
-            [
-              21.6499,
-              -157.9137
-            ],
-            [
-              21.6502,
-              -157.9131
-            ]
-          ],
-          "width": 45,
-          "low": 0,
-          "high": 12
-        }
-      ],
-      "names": {}
-    },
-    {
-      "id": "w544085476",
-      "name": "Kahuku Sugar Mill"
-    }
+    {"id":"w419247286","name":"Laie Hawaii Temple","names":{"zh":"夏威夷萊以耶聖殿","es":"Templo de Laie","fr":"Temple mormon de Laie","de":"Laie-Hawaii-Tempel","pt":"Templo de Laie","fi":"Laien temppeli"}},
+    {"id":"w209497642","name":"Polynesian Cultural Center","wikidata":"Q7226616","names":{"zh":"玻里尼西亞文化中心","ja":"ポリネシア・カルチャー・センター","de":"Polynesian Cultural Center","fi":"Polynesian kulttuurikeskus"}},
+    {"id":"w209305447","name":"Brigham Young University–Hawaii","wikidata":"Q3243730","names":{"zh":"杨百翰大学夏威夷分校","ja":"ブリガム・ヤング大学ハワイ校","de":"BYU–Hawaii","hi":"ब्रिघम यंग विश्वविद्यालय-हवाई","ru":"Гавайский университет имени Бригама Янга","fi":"Havaijin Brigham Youngin yliopisto","ar":"جامعة بريغهام يونغ هاواي"}},
+    {"id":"w198248322","name":"Laie Point","wikidata":"Q49520376","shape":[{"ends":[[21.6483,-157.9139],[21.6483,-157.9129]],"width":60,"low":0,"high":14},{"ends":[[21.6499,-157.9137],[21.6502,-157.9131]],"width":45,"low":0,"high":12}],"names":{}},
+    {"id":"w544085476","name":"Kahuku Sugar Mill"}
   ]
 }
