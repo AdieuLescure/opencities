@@ -372,6 +372,8 @@ test("ten that passed but keep missing their landing let the others go first", (
   assert.equal(nextTrain(many, before).cars[0].number, 11);
 });
 
+/** What GitHub says of an open pull request that nobody has touched. */
+const open = { state: "OPEN", isDraft: false, baseRefName: "main", lastEditedAt: null, labels: { nodes: [] } };
 test("while main fails, only the pull request that takes back what broke it lands, alone", () => repo(async (r) => {
   const culprit = r.onMain({ "places/us/one/buildings/w1.json": "{}" }), later = r.onMain({ "places/us/two/buildings/w2.json": "{}" }), main = () => git(r.here, "ls-remote", r.far, "refs/heads/main").split("\t")[0];
   // What take-back.mjs pushes: one commit that undoes the merge, on a branch of its own.
@@ -379,7 +381,7 @@ test("while main fails, only the pull request that takes back what broke it land
   push(back, 10);
   // What the checks on main blame now, from GitHub's own records. The pull request only says what to compare with it.
   const found = { blocked: { id: 55, attempt: 2, sha: culprit, failed: true }, step: { culprit: { sha: culprit }, before: r.base } }, apps = { 5: "taker", 6: "other" };
-  const note = { of: 9, sha: culprit, head: back, first: culprit, run: 55, attempt: 2, why: "tests: npm test", url: "u" }, pr = (more = {}) => ({ body: bodyOf(note), headRefName: "take-back/9", headRefOid: back, author: { __typename: "Bot", login: "taker" }, ...more });
+  const note = { of: 9, sha: culprit, head: back, first: culprit, run: 55, attempt: 2, why: "tests: npm test", url: "u" }, pr = (more = {}) => ({ ...open, body: bodyOf(note), headRefName: "take-back/9", headRefOid: back, author: { __typename: "Bot", login: "taker" }, ...more });
   const run = { id: 55, run_attempt: 2, status: "completed", conclusion: "failure" }, ran = (...more) => [{ ...run, head_branch: "main", event: "push", run_number: 5 }, ...more], last = (p = pr(), r = run) => (cars, g) => stands(cars, { ...g, read: async () => p, runOf: async () => r, halt: () => null, cap: () => null, first: async () => byTime, runsOf: async () => ran() });
   const appOf = async (slug) => { const id = Object.keys(apps).find((k) => apps[k] === slug); if (!id) throw new Error("Not Found"); return { id: Number(id), slug }; };
   const car = { number: 10, sha: back, title: "Take back #9", from: "william/take-back/9" }, red = (cars, p = pr(), f = found, more = {}) => whileRed(r.here, cars, { read: async () => p, found: async () => f, app: "5", appOf, ...more });
@@ -460,7 +462,7 @@ test("the failed check a take-back mends has to be the first one after the newes
   assert.equal(await found(run(B, 3, "failure"), async () => [{ before: A, after: B }, { before: B, after: C }]), null);
   // The newest pass is found by main's order, not by when its check ran.
   const back = { number: 10, sha: "b", from: "william/take-back/9" }, note = '<!-- take-back {"of":9,"sha":"a","head":"b","first":"a","run":2,"attempt":2,"why":"w","url":"u"} -->';
-  const gate = (b) => stands([back], { grant: { number: 10, sha: "b", run: 2, attempt: 2, base: "m" }, base: "m", read: async () => ({ body: note, headRefOid: "b" }), runOf: async () => run(A, 2, "failure", { run_attempt: 2 }), halt: () => null, cap: () => null, runsOf: async () => first(b).map((r, i) => ({ ...r, run_number: 9 - i })), first: () => standing(here, pushes) });
+  const gate = (b) => stands([back], { grant: { number: 10, sha: "b", run: 2, attempt: 2, base: "m", branch: "take-back/9", body: note }, base: "m", read: async () => ({ ...open, body: note, headRefName: "take-back/9", headRefOid: "b" }), runOf: async () => run(A, 2, "failure", { run_attempt: 2 }), halt: () => null, cap: () => null, runsOf: async () => first(b).map((r, i) => ({ ...r, run_number: 9 - i })), first: () => standing(here, pushes) });
   assert.equal(await gate(run(B, 3, "failure")), null);
   for (const b of [run(B, 3, "success"), run(B, 3, null, { status: "in_progress" })]) assert.match(await gate(b), /#10 mends doesn't stand/);
   assert.equal(await (await standing(here, pushes))([run(C, 4, "failure"), run(B, 3, "failure"), run(A, 2, "failure", { run_attempt: 2, created_at: new Date(9000).toISOString() }), run(base, 1, "success")]).then((c) => c?.id), 2);
@@ -475,12 +477,12 @@ test("only a take-back alone may delete a file, as taking back a merge that adde
 test("the list of checks on main is read last, a switched off take-back stays, and the daily limit is asked again", async () => {
   const note = '<!-- take-back {"of":9,"sha":"a","head":"b","first":"a","run":55,"attempt":2,"why":"w","url":"u"} -->', run = { id: 55, run_attempt: 2, status: "completed", conclusion: "failure" };
   const back = { number: 10, sha: "b", from: "william/take-back/9" }, plain = { number: 1, from: "ann/fix" }, A = { ...run, head_branch: "main", event: "push", run_number: 5 };
-  const asked = [], check = (cars, more = {}) => stands(cars, { grant: cars.includes(back) ? { number: 10, sha: "b", run: 55, attempt: 2, base: "m" } : null, base: "m", read: async () => ({ body: note, headRefOid: "b" }), runOf: async () => run, halt: () => null, cap: () => null, runsOf: async () => (asked.push("runs"), [A]), first: async () => (asked.push("pushes"), async () => (asked.push("judge"), { id: 55, attempt: 2 })), ...more });
+  const asked = [], check = (cars, more = {}) => stands(cars, { grant: cars.includes(back) ? { number: 10, sha: "b", run: 55, attempt: 2, base: "m", branch: "take-back/9", body: note } : null, base: "m", read: async () => ({ ...open, body: note, headRefName: "take-back/9", headRefOid: "b" }), runOf: async () => run, halt: () => null, cap: () => null, runsOf: async () => (asked.push("runs"), [A]), first: async () => (asked.push("pushes"), async () => (asked.push("judge"), { id: 55, attempt: 2 })), ...more });
   assert.equal(await check([back]), null);
   assert.deepEqual(asked, ["pushes", "runs", "judge"]);
   // Switched off, an open take-back lands nowhere, and the others go on as before.
   assert.match(await check([back], { on: false }), /switched off, and #10 would take a change back/);
-  assert.equal(await check([plain], { read: async () => ({ body: "", headRefName: "fix" }), runsOf: async () => [{ ...A, conclusion: "success" }], on: false }), null);
+  assert.equal(await check([plain], { read: async () => ({ ...open, body: "", headRefName: "fix" }), runsOf: async () => [{ ...A, conclusion: "success" }], on: false }), null);
   assert.match(await whileRed(".", [back], { on: false, read: async () => assert.fail("not asked") }), /switched off/);
   // Too many landed within a day: it waits, and so it does when GitHub can't say.
   assert.match(await check([back], { cap: async () => "3 were taken back within a day already" }), /#10 has to wait: 3 were taken back/);
@@ -488,7 +490,7 @@ test("the list of checks on main is read last, a switched off take-back stays, a
 });
 test("a take-back goes only while the failed run that it mends stands as it was, and only with a train", async () => {
   const note = '<!-- take-back {"of":9,"sha":"a","head":"b","first":"a","run":55,"attempt":2,"why":"w","url":"u"} -->', run = { id: 55, run_attempt: 2, status: "completed", conclusion: "failure" };
-  const back = { number: 10, sha: "b", from: "william/take-back/9" }, plain = { number: 1, from: "ann/fix" }, A = { ...run, head_branch: "main", event: "push", run_number: 5 }, passed = { ...A, id: 57, run_attempt: 1, conclusion: "success", run_number: 6 }, check = (cars, p, r = run, more = {}) => stands(cars, { grant: cars.includes(back) ? { number: 10, sha: "b", run: 55, attempt: 2, base: "m" } : null, base: "m", read: async () => ({ headRefOid: "b", ...p }), runOf: async () => { if (r instanceof Error) throw r; return r; }, halt: () => null, cap: () => null, first: async () => byTime, runsOf: async () => (cars.includes(back) ? [A] : [A, passed]), ...more });
+  const back = { number: 10, sha: "b", from: "william/take-back/9" }, plain = { number: 1, from: "ann/fix" }, A = { ...run, head_branch: "main", event: "push", run_number: 5 }, passed = { ...A, id: 57, run_attempt: 1, conclusion: "success", run_number: 6 }, check = (cars, p, r = run, more = {}) => stands(cars, { grant: cars.includes(back) ? { number: 10, sha: "b", run: 55, attempt: 2, base: "m", branch: "take-back/9", body: note } : null, base: "m", read: async () => ({ ...open, headRefName: "take-back/9", headRefOid: "b", ...p }), runOf: async () => { if (r instanceof Error) throw r; return r; }, halt: () => null, cap: () => null, first: async () => byTime, runsOf: async () => (cars.includes(back) ? [A] : [A, passed]), ...more });
   assert.equal(await check([back], { body: note, headRefName: "take-back/9" }), null);
   // Read last: the head, how many were taken back, and the newest answer of the checks on main.
   assert.match(await check([back], { body: note, headRefOid: "c" }), /changed after it was checked/);
@@ -512,11 +514,14 @@ test("a take-back goes only while the failed run that it mends stands as it was,
   assert.match(await check([back], { body: note }, run, { grant: null }), /nothing that was checked in this try lets it mend them, and #10/);
   const cleared = { ...plain, sha: "b" };
   assert.match(await check([cleared], { body: note, headRefName: "fix", author: { __typename: "User", login: "ann" } }, run, { grant: null, runsOf: async () => [A] }), /nothing that was checked in this try lets it mend them, and #1 would take/);
+  // Somebody closed it, put it on hold or edited it after everything else was asked.
+  for (const p of [{ state: "CLOSED" }, { state: undefined }, { isDraft: true }, { baseRefName: "release" }, { labels: { nodes: [{ name: "hold" }] } }, { labels: undefined }]) for (const [car, more] of [[back, { body: note }], [plain, { body: "", headRefName: "fix" }]]) assert.match(await check([car], { ...more, ...p }), /closed or put on hold/);
+  for (const p of [{ body: "" }, { body: `${note} x` }, { lastEditedAt: "2026-01-01T00:00:00Z" }, { lastEditedAt: undefined }, { headRefName: "take-back/8" }]) assert.match(await check([back], { body: note, ...p }), /changed after it was checked/);
   // What was let through has to be this very car on this very main.
-  for (const grant of [{ number: 10, sha: "c", run: 55, attempt: 2, base: "m" }, { number: 11, sha: "b", run: 55, attempt: 2, base: "m" }, { number: 10, sha: "b", run: 55, attempt: 2, base: "n" }]) assert.match(await check([back], { body: note }, run, { grant }), /changed after it was checked/);
-  assert.match(await check([back], { body: note }, run, { grant: { number: 10, sha: "b", run: 55, attempt: 3, base: "m" } }), /mends doesn't stand/);
+  for (const grant of [{ number: 10, sha: "c", run: 55, attempt: 2, base: "m", branch: "take-back/9", body: note }, { number: 11, sha: "b", run: 55, attempt: 2, base: "m", branch: "take-back/9", body: note }, { number: 10, sha: "b", run: 55, attempt: 2, base: "n", branch: "take-back/9", body: note }]) assert.match(await check([back], { body: note }, run, { grant }), /changed after it was checked/);
+  assert.match(await check([back], { body: note }, run, { grant: { number: 10, sha: "b", run: 55, attempt: 3, base: "m", branch: "take-back/9", body: note } }), /mends doesn't stand/);
   assert.match(await check([back, plain], { body: note }, run), /changed after it was checked/);
-  assert.equal(await stands([plain], { read: async () => ({ body: "", headRefName: "fix" }), runOf: async () => assert.fail("an ordinary one needs no run"), halt: () => null, cap: () => null, first: async () => byTime, runsOf: async () => [{ head_branch: "main", event: "push", run_number: 1, conclusion: "success" }] }), null);
+  assert.equal(await stands([plain], { read: async () => ({ ...open, body: "", headRefName: "fix" }), runOf: async () => assert.fail("an ordinary one needs no run"), halt: () => null, cap: () => null, first: async () => byTime, runsOf: async () => [{ head_branch: "main", event: "push", run_number: 1, conclusion: "success" }] }), null);
   assert.match(await byMain(".", [plain, back], "success"), /pass now.*, and #10 would take/);
   assert.equal(await byMain(".", [plain], "success"), null);
   assert.match(await byMain(".", [plain], undefined), /no answer yet/);
