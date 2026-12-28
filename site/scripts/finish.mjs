@@ -79,12 +79,15 @@ for (const path of live) { const ok = await until(2, async () => { const r = awa
 console.log((await get("contributors")).text.includes(`${user}/${number}`) ? "✓ on the contributors page" : "! Not on the contributors page yet. It updates itself, usually within an hour.");
 if (!good) stop("A live page doesn't work, so nothing was posted or cleaned up. Look at it, then run this again.");
 
+/** Asks the site once more right before something that can't be undone, because it can go back to an older version while this runs. */
+const stillLive = async (what) => { if (known && (await isLive(commit, root)) !== "live") stop(`The live site doesn't say anymore that it has this, so nothing was ${what}. Look at it, then run this again.`); };
+await stillLive("posted or cleaned up");
 console.log(await thank({ number, user, commit, head: pr.headRefOid, cwd: root, own: thanks }));
 
 const main = await github.checks, red = main?.filter((c) => !/^(success|skipped|neutral)$/.test(c.result));
 if (!main || red.length) stop(main ? `✗ A check on main failed: ${red.map((c) => `${c.name} (${c.result || "no result"})`).join(", ")}. Nothing was cleaned up.` : "The checks on main haven't finished. Run this again later to clean up.");
 console.log("✓ checks on main");
-if (state === "live" && (await isLive(commit, root)) !== "live") stop("The live site doesn't say anymore that it has this, so nothing was cleaned up. Look at it, then run this again.");
+await stillLive("cleaned up");
 if (existsSync(tree)) {
   // Only what is safely on main goes away. Git refuses to remove a folder with other changes.
   if (!(await run("git", ["merge-base", "--is-ancestor", branch, "origin/main"], top)).ok || !(await run("git", ["merge-base", "--is-ancestor", "HEAD", "origin/main"], at)).ok) stop(`${tree} has commits that aren't on main, so it stays.`);
