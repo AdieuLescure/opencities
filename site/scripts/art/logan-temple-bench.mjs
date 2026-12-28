@@ -1,4 +1,4 @@
-// A bench on the east plaza of the Logan Utah Temple, with a trumpet and a camera on it, at their true size.
+// A small added decoration on the east plaza of the Logan Utah Temple: an ordinary bench with a trumpet and a camera on it, about life size. It copies no artwork.
 //   node site/scripts/art/logan-temple-bench.mjs OUT.glb
 import { grounds } from "./wasatch-grounds.mjs";
 
