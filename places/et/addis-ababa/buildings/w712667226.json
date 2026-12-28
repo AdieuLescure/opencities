@@ -11,8 +11,7 @@
  },
  "shapeSources": [
   "https://www.openstreetmap.org/way/712667226",
-  "https://sites.research.google/gr/open-buildings/temporal/",
-  "https://commons.wikimedia.org/wiki/File:Wegagen_bank_building_(25220826382).jpg"
+  "https://sites.research.google/gr/open-buildings/temporal/"
  ],
  "notes": "The tower's place on its lot is from satellite heights. The podium's height and the colors are estimated.",
  "sections": [
