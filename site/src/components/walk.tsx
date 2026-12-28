@@ -525,7 +525,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)} />
       {indoors && !photo && <Stick onMove={(x, y) => mover()?.push(x, y)} />}
       {/* Above the credit in the corner, which stays. */}
-      {/* On a phone inside a building they stand in a column, clear of the stick. A finger beside them still turns the view. There they show only their pictures, so the room stays in sight, and a screen reader still says their names. */}
+      {/* On a phone inside a building they stand in a column, clear of the stick. A finger beside them still turns the view. All of this shows only inside a building or in photo mode, never while walking outside. On a phone the five inside show only their pictures, so the room stays in sight, and a screen reader still says their names. */}
       <div className={`pointer-events-none absolute right-3 bottom-12 z-30 flex gap-2 *:pointer-events-auto max-lg:bottom-16 ${indoors && !photo ? "max-lg:flex-col max-lg:*:justify-center" : ""}`}>
         {indoors && !photo && <button onClick={goOut} title="Esc" className={round}><Back /><span className="max-lg:sr-only">{t("walk.exit")}</span></button>}
         {photo ? <>
