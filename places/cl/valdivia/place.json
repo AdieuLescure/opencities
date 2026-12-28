@@ -96,7 +96,11 @@
   "maintainers": [
     "luisns"
   ],
-  "photos": null,
+  "photos": [
+    1200,
+    2760,
+    6300
+  ],
   "counts": {
     "mapped": 12898,
     "drawn": 12898,
@@ -212,6 +216,12 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia.mjs",
       "used": "Shape of Submarino O'Brien"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2026",
+      "license": "Copernicus Sentinel data terms (free, full and open)",
+      "url": "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice",
+      "used": "Aerial photos"
     }
   ]
 }
