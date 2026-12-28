@@ -9,8 +9,18 @@ export const pavingOf = (tags) => (tags?.highway !== "pedestrian" ? null : SETTS
 /** Whether the map says that this is a walking street or square paved with stones. */
 export const isPaved = (tags) => Boolean(pavingOf(tags));
 
-/** Whether cars' streets do without it, because `street.json` draws it. A bridge stays, so its deck does. */
-export const leavesStreets = (tags) => isPaved(tags) && tags.area !== "yes" && (!tags.bridge || tags.bridge === "no");
+/** Whether the map puts it on the ground under the open sky, where `street.json` can pave it. A bridge, a tunnel, a level of its own, a way indoors and a private one aren't. A passage under a building lies at street level, so it is. */
+export const onGround = (tags) => (!tags.tunnel || tags.tunnel === "no" || tags.tunnel === "building_passage") && (!tags.bridge || tags.bridge === "no") && !Number(tags.layer) && tags.indoor !== "yes" && tags.access !== "private" && tags.access !== "no";
+
+/** Whether cars' streets do without it, because `street.json` draws it. What isn't on the ground stays a street, so a bridge keeps its deck. */
+export const leavesStreets = (tags) => isPaved(tags) && tags.area !== "yes" && onGround(tags);
+
+/** Tells whether a way or a relation is a bridge though the map doesn't say so: all of it lies on a contributed bridge that is `whole`. This is the rule of `levels` in `roads.mjs`, so what the roads raise as a bridge keeps its road and isn't paved on the ground below.
+ * `known` are the contributed bridges, and `p` is the map's projection. */
+export const overBridge = (known, p) => (e) => {
+  const line = (e.geometry ?? (e.members ?? []).flatMap((m) => m.geometry ?? [])).filter(Boolean).map((q) => p.to(q).map((v) => v / 2));
+  return line.length > 0 && known.some((b) => b.whole && line.every((q) => b.near(q)));
+};
 
 const same = (a, b) => a.lat === b.lat && a.lon === b.lon;
 
@@ -32,13 +42,14 @@ function ringsOf(members, role) {
 
 const within = (p, ring) => ring.reduce((is, a, i) => { const b = ring[(i + 1) % ring.length]; return a.lat > p.lat !== b.lat > p.lat && p.lon < ((b.lon - a.lon) * (p.lat - a.lat)) / (b.lat - a.lat) + a.lon ? !is : is; }, false);
 
-/** The paved ones among what the map gave, in two lists by what they are paved with. `ways` go to `streetPaths` as they are.
+/** The paved ones on the ground among what the map gave, in two lists by what they are paved with. `ways` go to `streetPaths` as they are.
  * A passage under a building lies at street level, so its paving goes on. A square drawn as a relation comes as its `outer` ring and the `holes` in it. */
 export function pavedWays(found) {
   const kinds = { setts: { ways: [], squares: [] }, slabs: { ways: [], squares: [] } };
   for (const e of found) {
     const into = kinds[pavingOf(e.tags)];
-    if (!into) continue;
+    // The same holds for a square that is a relation, which has these tags itself.
+    if (!into || !onGround(e.tags)) continue;
     if (e.type === "relation") {
       if (e.tags.type !== "multipolygon") continue;
       const holes = ringsOf(e.members ?? [], "inner");

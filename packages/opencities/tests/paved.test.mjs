@@ -2,14 +2,24 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
 import { streetPaths } from "../src/builder/copenhagen-streets.mjs";
-import { betweenWalls, isPaved, leavesStreets, outsideOf, pavedPaths, pavingOf, withHoles } from "../src/builder/paved.mjs";
-import { pavedWalks, pavesWalks } from "../src/builder/records.mjs";
+import { knownBridges } from "../src/builder/bridges.mjs";
+import { project } from "../src/builder/geo.mjs";
+import { betweenWalls, isPaved, leavesStreets, outsideOf, overBridge, pavedPaths, pavingOf, withHoles } from "../src/builder/paved.mjs";
+import { CITIES, pavedWalkIn, pavesWalks } from "../src/builder/records.mjs";
+import { buildScene } from "../src/builder/scene.mjs";
+import { readStreets } from "../src/builder/streets.mjs";
 import { solidsOf } from "../src/engine/pick.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { hang, shopStreets } from "../src/engine/explore/shops.ts";
 
 const CHICAGO = [41.8789, -87.6359];
+/** No city on `main` asks for paving yet. This one does, on the open sea, so the builder runs as it will for a real one. */
+const SEA = [0, 0], sea = project(SEA), asks = { box: [-0.05, -0.05, 0.05, 0.05], paved: true };
+const paving = async (run) => { CITIES.push(asks); try { return await run(); } finally { CITIES.splice(CITIES.indexOf(asks), 1); } };
+/** A spot on that sea, in meters east and north of its center. The map itself counts in half meters. */
+const spot = ([x, y]) => sea.from([x * 2, y * 2]);
+const SETT = { highway: "pedestrian", surface: "sett" };
 const way = (id, tags, geometry = [[0, 0], [40, 0]]) => ({ type: "way", id, tags, geometry: geometry.map(([lon, lat]) => ({ lat, lon })) });
 // The test's map is already in half meters.
 const paths = (found) => pavedPaths(found, (ways) => streetPaths(ways, { to: ({ lat, lon }) => [lon, lat] }, 1000));
@@ -31,15 +41,54 @@ test("only a walking street that the map says is paved with stones counts as pav
   assert.equal(isPaved({ highway: "living_street", surface: "sett" }), false);
 });
 
-test("a paved walking street leaves the streets for cars, and a bridge, a square and asphalt stay", () => {
-  const sett = { highway: "pedestrian", surface: "sett" };
-  const streets = [way(1, sett), way(2, { ...sett, bridge: "yes" }), way(3, { highway: "pedestrian", surface: "asphalt" }), way(4, { highway: "residential", surface: "sett" }), way(5, { ...sett, area: "yes" })];
-  assert.deepEqual(streets.filter((w) => !leavesStreets(w.tags)).map((w) => w.id), [2, 3, 4, 5]);
-  assert.equal(leavesStreets({ ...sett, bridge: "no" }), true);
+test("a paved walking street leaves the streets for cars, and what isn't on the ground, a square and asphalt stay", () => {
+  const streets = [way(1, SETT), way(2, { ...SETT, bridge: "yes" }), way(3, { highway: "pedestrian", surface: "asphalt" }), way(4, { highway: "residential", surface: "sett" }), way(5, { ...SETT, area: "yes" }),
+    way(6, { ...SETT, layer: "1" }), way(7, { ...SETT, layer: "-1" }), way(8, { ...SETT, tunnel: "yes" }), way(9, { ...SETT, indoor: "yes" }), way(10, { ...SETT, access: "private" }), way(11, { ...SETT, access: "no" }),
+    way(12, { ...SETT, tunnel: "building_passage" }), way(13, { ...SETT, bridge: "no", layer: "0" })];
+  assert.deepEqual(streets.filter((w) => leavesStreets(w.tags)).map((w) => w.id), [1, 12, 13]);
   // A city that doesn't ask for it keeps every street.
   assert.equal(pavesWalks(CHICAGO), false);
-  pavedWalks(CHICAGO, streets);
-  assert.equal(streets.length, 5);
+  assert.deepEqual(streets.filter(pavedWalkIn(CHICAGO)), []);
+});
+
+test("houses on the two sides of a paved walking street stay apart, though it is no street for cars", async () => {
+  // Two houses of 10 m with 4 m between them, and room on the map for one building only.
+  const house = (x) => ({ m: 6, ring: [[x, -5], [x + 10, -5], [x + 10, 5], [x, 5]].map(spot).map(({ lat, lon }) => [lon, lat]) });
+  const street = (tags) => ({ type: "way", id: 9, tags, geometry: [[0, -100], [0, 100]].map(spot) });
+  const built = (ground) => { const { scene } = buildScene({ center: SEA, reach: 1000, kind: "city", map: { buildings: [], parts: [], ground }, more: [house(-12), house(2)], most: 1 }); return [scene.buildings.length, scene.roads.length]; };
+  // Without a street between them they are joined into one building over it.
+  assert.deepEqual(built([]), [1, 0]);
+  assert.deepEqual(built([street(SETT)]), [2, 1]);
+  await paving(() => {
+    assert.equal(pavesWalks(SEA), true);
+    assert.deepEqual(built([street(SETT)]), [2, 0]);
+    // Asphalt and a bridge stay streets for cars. A bridge is a road and its deck.
+    assert.deepEqual(built([street({ highway: "pedestrian", surface: "asphalt" })]), [2, 1]);
+    assert.ok(built([street({ ...SETT, bridge: "yes" })])[1] > 0);
+  });
+});
+
+test("ways that were read before lose their paved walking streets for cars only, and the map keeps them", async () => {
+  const ways = [{ type: "way", id: 1, tags: SETT, geometry: [[0, -100], [0, 100]].map(spot) }, { type: "way", id: 2, tags: { highway: "residential" }, geometry: [[50, -100], [50, 100]].map(spot) }, { type: "node", id: 3, lat: 0, lon: 0 }];
+  // Any other city gets its own list back.
+  assert.equal((await readStreets("no-folder", { center: CHICAGO, reach: 1000 }, undefined, ways)).found, ways);
+  await paving(async () => {
+    const { found } = await readStreets("no-folder", { center: SEA, reach: 1000 }, undefined, ways);
+    assert.deepEqual(found.map((w) => w.id), [2, 3]);
+    assert.deepEqual(ways.map((w) => w.id), [1, 2, 3]);
+  });
+});
+
+test("a walking street that lies on a contributed bridge stays a street, and one that only passes under it is paved", async () => {
+  // A bridge of 100 m from south to north, which the map doesn't call a bridge. Only one that is `whole` raises a road that the map leaves on the ground.
+  const tower = (q) => { const { lat, lon } = spot(q); return { at: [lat, lon] }; }, bridge = { deck: 12, width: 10, towers: [tower([0, -50]), tower([0, 50])] };
+  const known = knownBridges([{ ...bridge, whole: true }], sea), bridged = overBridge(known, sea);
+  const over = { type: "way", id: 1, tags: SETT, geometry: [[0, -40], [0, 0], [0, 40]].map(spot) }, under = { type: "way", id: 2, tags: SETT, geometry: [[-100, 0], [0, 0], [100, 0]].map(spot) };
+  const square = { type: "relation", id: 3, tags: { ...SETT, type: "multipolygon" }, members: [{ type: "way", role: "outer", geometry: [[-3, -10], [3, -10], [3, 10], [-3, 10], [-3, -10]].map(spot) }] };
+  assert.deepEqual([over, under, square].map(bridged), [true, false, true]);
+  assert.equal(overBridge([], sea)(over), false);
+  assert.equal(overBridge(knownBridges([bridge], sea), sea)(over), false);
+  await paving(() => assert.deepEqual([over, under].map(pavedWalkIn(SEA, known, sea)), [false, true]));
 });
 
 test("street.json gets the paved streets and squares alone, the small setts first, also under a building, and no cycle tracks", () => {
@@ -72,6 +121,10 @@ test("a square with lawns in it is paved around them, also when another lawn lie
   const made = paths([{ type: "relation", id: 1, tags: { type: "multipolygon", highway: "pedestrian", surface: "sett" }, members: [ring(outer, "outer"), ring(near, "inner")] }]);
   assert.deepEqual(made.setts, [0, 1]);
   assert.equal(filled(made.plazas[0]), 100 * 100 - 20 * 20);
+  // A square on a bridge, on a level of its own, indoors or private isn't paved at street level, whether it is a relation or one outline.
+  const square = (tags) => [{ type: "relation", id: 1, tags: { type: "multipolygon", ...SETT, ...tags }, members: [ring(outer, "outer")] }, way(2, { ...SETT, area: "yes", ...tags }, [[200, 0], [220, 0], [220, 20], [200, 20], [200, 0]])];
+  for (const tags of [{ bridge: "yes" }, { tunnel: "yes" }, { layer: "1" }, { indoor: "yes" }, { access: "private" }, { access: "no" }]) assert.deepEqual(paths(square(tags)).plazas, [], JSON.stringify(tags));
+  for (const tags of [{}, { bridge: "no" }, { layer: "0" }, { tunnel: "building_passage" }]) assert.equal(paths(square(tags)).plazas.length, 2, JSON.stringify(tags));
 });
 
 test("a walking street stops at the edge of a paved square, whose own paving counts inside it", () => {

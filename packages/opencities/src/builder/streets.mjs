@@ -29,9 +29,11 @@ export async function readStreets(folder, { center, reach, access }, read = (q) 
     const { bridgesIn, CLOSED } = await import("./scene.mjs"), answer = await ask([filter, ...(paths ? crossings : CLOSED)]), streets = paths ? copenhagenWays(answer) : bridgesIn(answer, "city", p);
     surfacePassages(center, streets);
     measuredPaths(center, streets);
-    (await import("./records.mjs")).pavedWalks(center, streets);
     // The longer private roads of a place that asks for them, such as those of a port or a hospital.
     found = access ? [...streets, ...asAccess(await ask('way["highway"="service"][!"service"][!"tunnel"]'), streets)] : streets;
   }
+  // A walking street that `street.json` paves is no street for cars, also among ways that were read before. Any other city keeps its list as it is.
+  const { pavesWalks, pavedWalkIn } = await import("./records.mjs");
+  if (pavesWalks(center)) { const walked = pavedWalkIn(center, known, p); found = found.filter((w) => !walked(w)); }
   return { p, known, models, ask, found };
 }
