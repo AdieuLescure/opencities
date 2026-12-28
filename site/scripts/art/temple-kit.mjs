@@ -1,4 +1,4 @@
-// Parts that the temples around Salt Lake City share: walls with real windows, buttresses, pinnacles, spires, the golden angel, and gardens.
+// Parts that the temples around Salt Lake City share: walls with real windows, buttresses, pinnacles, spires, and gardens.
 // Everything is in meters. Spots are [east, north, up] from the middle of the model, and turned into the tools' own order at the end.
 //   import { kit } from "./temple-kit.mjs"; const k = kit(); k.box("stone #ded9cf", 0, 0, 10, 20, 0, 5); k.save("OUT.glb");
 import { writeFileSync } from "node:fs";
@@ -142,23 +142,6 @@ export function kit({ ground = () => 0 } = {}) {
       k.skin(m, [[g(r), low], [g(r), mid - r * 0.3], [g(r * 1.22), mid - r * 0.05], [g(r * 1.22), mid + r * 0.16], [g(r * 0.98), mid + r * 0.2], [g(r * 0.1), high - r * 0.9]]);
       if (crockets) for (let i = 1; i < 5; i++) { const t = i / 5.4, z = mid + (high - mid) * t, q = r * (1 - t) * 0.98; for (const [a, b] of gon(x, y, q + 0.05, n, turn)) k.box(m, a, b, 0.16, 0.16, z, z + 0.24); }
       k.lathe(finial, x, y, [[r * 0.1, high - r * 1.05], [r * 0.3, high - r * 0.75], [r * 0.32, high - r * 0.6], [r * 0.1, high - r * 0.42], [r * 0.14, high - r * 0.3], [0.01, high]], 8);
-    },
-
-    /** The golden angel Moroni on a ball, blowing a long horn. `tall` is from the ball's foot to the head's top, and `face` the way it looks in degrees counterclockwise from east. */
-    angel(x, y, foot, tall = 3.8, face = 0, { gold = "gold #e8b63e", ball = true } = {}) {
-      const q = tall / 3.86, a0 = (face * PI) / 180, C = cos(a0), S = sin(a0), P = (e, n, up) => [x + (e * C - n * S) * q, y + (e * S + n * C) * q, foot + up * q], put = (m, rings, o) => s.skin(m, rings.map((r) => r.map(at)), o);
-      const oval = (e, n, rx, ry, up, folds = 0, many = 28) => Array.from({ length: many }, (_, i) => { const a = (i / many) * TAU, f = 1 + folds * cos(a * 9 + up * 1.3) + folds * 0.4 * cos(a * 5 - up * 2); return P(e + rx * f * cos(a), n + ry * f * sin(a), up); });
-      if (ball) put(gold, Array.from({ length: 11 }, (_, i) => { const a = -PI / 2 + ((i + 0.2) / 10.4) * PI; return oval(0, 0, 0.36 * cos(a), 0.36 * cos(a), 0.36 + 0.36 * sin(a)); }), { base: true });
-      // A long robe that blows back a little, a sash, a chest, shoulders and a neck.
-      put(gold, [[0.7, 0.36, 0.31, 0.12, -0.08], [0.78, 0.4, 0.35, 0.13, -0.08], [1.05, 0.35, 0.33, 0.12, -0.05], [1.35, 0.3, 0.3, 0.1, -0.02], [1.7, 0.245, 0.26, 0.075, 0], [1.92, 0.2, 0.225, 0.03, 0.01], [1.98, 0.225, 0.25, 0.01, 0.01], [2.06, 0.22, 0.25, 0.01, 0.02], [2.3, 0.24, 0.31, 0.03, 0.03], [2.5, 0.225, 0.36, 0.02, 0.05], [2.62, 0.17, 0.3, 0.01, 0.06], [2.7, 0.1, 0.12, 0, 0.07], [2.8, 0.075, 0.08, 0, 0.09]].map(([up, rx, ry, folds, e]) => oval(e, 0, rx, ry, up, folds)), { base: true });
-      put(gold, Array.from({ length: 10 }, (_, i) => { const a = -PI / 2 + ((i + 0.3) / 9.6) * PI; return oval(0.12, 0, 0.145 * cos(a), 0.125 * cos(a), 2.95 + 0.175 * sin(a), 0, 16); }), { base: true });
-      // Hair, and a face that has a nose.
-      put(gold, [[2.82, 0.12, 0.12, 0.03], [2.95, 0.155, 0.145, 0.05], [3.07, 0.14, 0.135, 0.07], [3.15, 0.07, 0.07, 0.1]].map(([up, rx, ry, e]) => oval(e, 0, rx, ry, up, 0.05, 16))); k.bar(gold, P(0.25, 0, 2.99), P(0.285, 0, 2.91), 0.05 * q);
-      const limb = (list) => { for (let i = 0; i + 1 < list.length; i++) { const [a, b] = [list[i], list[i + 1]], va = P(...a), vb = P(...b), ax = vb.map((v, j) => v - va[j]), l = hypot(...ax), u = ax.map((v) => v / l), side = abs(u[2]) > 0.9 ? [1, 0, 0] : [-u[1], u[0], 0], sl = hypot(...side), e1 = side.map((v) => v / sl), e2 = [u[1] * e1[2] - u[2] * e1[1], u[2] * e1[0] - u[0] * e1[2], u[0] * e1[1] - u[1] * e1[0]], ring = (c, r) => Array.from({ length: 10 }, (_, j) => { const t = (j / 10) * TAU; return c.map((v, w) => v + (e1[w] * cos(t) + e2[w] * sin(t)) * r * q); }); put(gold, [ring(va, a[3]), ring(vb, b[3])], { base: true }); } };
-      // The right arm holds the horn up, with a wide sleeve. The left hand hangs by the side with a scroll.
-      limb([[0.05, -0.32, 2.5, 0.1], [0.3, -0.36, 2.44, 0.095], [0.42, -0.34, 2.48, 0.085], [0.6, -0.14, 2.86, 0.05], [0.66, -0.07, 2.95, 0.045]]); limb([[0.03, 0.34, 2.5, 0.1], [0, 0.46, 2.12, 0.095], [0.06, 0.47, 2.02, 0.075], [0.2, 0.42, 1.76, 0.045]]); limb([[0.2, 0.42, 1.92, 0.035], [0.22, 0.42, 1.55, 0.035]]);
-      const aim = [cos(0.36), sin(0.36)], horn = (t, r) => Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * TAU; return P(0.27 + aim[0] * t - aim[1] * r * cos(a), -0.03 + r * sin(a), 2.93 + aim[1] * t + aim[0] * r * cos(a)); });
-      put(gold, [[0, 0.03], [0.05, 0.022], [0.9, 0.034], [1.3, 0.05], [1.52, 0.085], [1.66, 0.15], [1.7, 0.2], [1.69, 0.17], [1.5, 0.06]].map(([t, r]) => horn(t, r)), { base: true });
     },
 
     // ---- The gardens. Everything follows the land. ----

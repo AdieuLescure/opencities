@@ -28,6 +28,7 @@ export function moved(s, { scale = 1, turn = 0, by = [0, 0, 0] }) {
 }
 const boxOf = (p) => { const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]; p.forEach((v, i) => { low[i % 3] = Math.min(low[i % 3], v); high[i % 3] = Math.max(high[i % 3], v); }); return { low, high }; };
 
+/** `o.far` changes a color of the light shape, for a material that looks darker from far away than up close. `o.plain` is another glTF Binary file, with a simpler drawing for the light shape, when simplifying the detailed one would lose its columns. */
 export async function addLandmark(folder, file, o, say = () => {}) {
   for (const k of ["building", "name", "by", "source", "license"]) if (!o[k]) throw new Error(`Add --${k}. See "Add a 3D model of a landmark" in AGENTS.md.`);
   const json = (f) => JSON.parse(readFileSync(join(folder, f), "utf8")), place = json("place.json"), scene = json("scene.json"), outlines = outlinesOf(scene), facts = existsSync(join(folder, "facts.json")) ? json("facts.json") : {};
@@ -45,7 +46,9 @@ export async function addLandmark(folder, file, o, say = () => {}) {
     by = [-(first.low[0] + first.high[0]) / 2, -first.low[1], -(first.low[2] + first.high[2]) / 2];
   }
   const s = moved(turned, { by }), box = boxOf(s.position), size = [0, 1, 2].map((j) => box.high[j] - box.low[j]);
-  const { corners, faces } = await lightShape(s), model = { id, name: o.name, building: o.building, by: o.by, at: at.map((n) => Math.round(n * 1e6) / 1e6), source: o.source, license: o.license, near: true, ...(o.partly && { partly: true }), ...(o.hollow && { hollow: true }), replaces: o.replaces ?? [], ...(o.road && { road: o.road }), ...(o.gates && { gates: o.gates }), notes: o.notes ?? "Shape from the author's own 3D model, simplified for this map.", corners, faces };
+  const simple = o.plain ? moved(moved((await readGlb(readFileSync(o.plain))).soup, { scale: o.scale, turn: o.turn }), { by }) : s, light = o.far ? { ...simple, color: simple.color.map(o.far) } : simple;
+  const houses = o.houses && [o.building, ...(o.replaces ?? [])].flatMap((building) => (outlines.get(building) ?? []).map((ring) => ({ building, outline: ring.map((q) => { const { lat, lon } = p.from(q); return [lat, lon].map((n) => Math.round(n * 1e6) / 1e6); }) })));
+  const { corners, faces } = await lightShape(light), model = { id, name: o.name, building: o.building, by: o.by, at: at.map((n) => Math.round(n * 1e6) / 1e6), source: o.source, license: o.license, near: true, ...(o.partly && { partly: true }), ...(o.hollow && { hollow: true }), replaces: o.replaces ?? [], ...(houses && { houses }), ...(o.open && { open: true }), ...(o.road && { road: o.road }), ...(o.gates && { gates: o.gates }), notes: o.notes ?? "Shape from the author's own 3D model, simplified for this map.", corners, faces };
   const bad = checkModel(model, `${id}.json`, { center: place.center, reach: scene.reach, outlines, low: lowestOf(scene.hills) });
   if (bad.length) throw new Error(bad.join("\n"));
   const { full, small, faces: count } = await packNear(s, pictures);
@@ -55,7 +58,8 @@ export async function addLandmark(folder, file, o, say = () => {}) {
   saveModel(folder, model);
   writeFileSync(join(folder, "scene.json"), JSON.stringify(addToScene(scene, model, place.center)));
   // The map often names only one part of a landmark, or gives the height of its lowest roof.
-  const known = (facts[o.building] = { ...facts[o.building], name: o.name }), height = known.height;
+  // Houses in a row keep their own names and heights.
+  const known = o.houses ? {} : (facts[o.building] = { ...facts[o.building], name: o.name }), height = known.height;
   if (height && Math.abs(height - box.high[1]) > box.high[1] * 0.1) delete known.height;
   writeFileSync(join(folder, "facts.json"), `{\n${Object.entries(facts).map(([k, v]) => `${JSON.stringify(k)}:${JSON.stringify(v)}`).join(",\n")}\n}\n`);
   if (!place.sources.some((q) => o.source.startsWith(q.url))) { place.sources.push({ name: o.credit ?? o.by, license: o.license, url: o.source, used: `Shape of ${o.name}` }); writeFileSync(join(folder, "place.json"), `${JSON.stringify(place, null, 2)}\n`); }
@@ -64,4 +68,4 @@ export async function addLandmark(folder, file, o, say = () => {}) {
   say(`The detailed version has ${count.toLocaleString("en")} triangles and downloads ${Math.round(full.length / 1024)} KB up close, or ${Math.round(small.length / 1024)} KB on a phone.`);
   return model;
 }
-export function saveModel(folder, { corners, faces, ...rest }) { writeFileSync(join(folder, "models", `${rest.id}.json`), `${JSON.stringify(rest, null, 2).slice(0, -2)},\n  "corners": ${JSON.stringify(corners)},\n  "faces": ${JSON.stringify(faces)}\n}\n`); }
+export function saveModel(folder, { corners, faces, houses, ...rest }) { writeFileSync(join(folder, "models", `${rest.id}.json`), `${JSON.stringify(rest, null, 2).slice(0, -2)},${houses ? `\n  "houses": [\n    ${houses.map((h) => JSON.stringify(h)).join(",\n    ")}\n  ],` : ""}\n  "corners": ${JSON.stringify(corners)},\n  "faces": ${JSON.stringify(faces)}\n}\n`); }
