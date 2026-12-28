@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { lookOf, renderLook, STYLES } from "../src/engine/styles.ts";
+import { checkStyle, checkStyleName, withLook } from "../src/look.mjs";
+
+const root = fileURLToPath(new URL("../../../places/", import.meta.url)), json = (f) => JSON.parse(readFileSync(f, "utf8"));
+const list = (f) => readdirSync(f, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+
+test("every place has its own colors or a shared style, never the plain city's by accident", () => {
+  const folders = list(root).flatMap((c) => list(join(root, c)).map((p) => join(root, c, p))).filter((f) => existsSync(join(f, "place.json")));
+  assert.ok(folders.length > 100);
+  for (const f of folders) {
+    const place = withLook(f, json(join(f, "place.json")));
+    assert.ok(place.look || Object.hasOwn(STYLES, place.style), `${place.id} names "${place.style}"`);
+    assert.deepEqual(checkStyle(lookOf(place)), [], place.id);
+  }
+});
+test("a place's own style.json wins, and its note stays out of the download", () => {
+  const folder = mkdtempSync(join(tmpdir(), "look-")), { city } = STYLES;
+  try {
+    assert.equal(lookOf(withLook(folder, { style: "london" })), STYLES.london);
+    assert.equal(lookOf({ style: "nowhere" }), city);
+    writeFileSync(join(folder, "style.json"), JSON.stringify({ about: "Red sandstone.", ...city, road: "#111111" }));
+    assert.deepEqual(lookOf(withLook(folder, { style: "petra" })), { ...city, road: "#111111" });
+  } finally { rmSync(folder, { recursive: true }); }
+});
+test("regional windows follow both local and shared styles without changing their palettes", () => {
+  const look = { ...STYLES.city, ground: "#abcdef" };
+  const local = renderLook({ style: "boston", look });
+  assert.equal(local.ground, look.ground);
+  assert.equal(local.front, renderLook({ style: "london" }).front);
+  assert.deepEqual(renderLook({ style: "us/boston", look }), local);
+  assert.equal(renderLook({ style: "tw/fengyuan", look }).front, renderLook({ style: "taiwan", look }).front);
+  assert.ok(local.front);
+  assert.equal(look.front, undefined);
+  assert.equal(renderLook({ style: "petra", look }), look);
+  assert.deepEqual(checkStyle(STYLES.london), []);
+});
+test("a style.json is checked", () => {
+  const { city } = STYLES;
+  assert.deepEqual(checkStyle({ about: "Brick.", ...city }), []);
+  for (const [change, said] of [[{ walls: ["#ffffff"] }, /walls.*six/], [{ road: "gray" }, /road.*color/], [{ road: undefined }, /road/], [{ glas: 1 }, /isn't a field/], [{ glass: "1" }, /glass.*number/], [{ country: 1 }, /true or false/]]) assert.match(checkStyle({ ...city, ...change }).join("; "), said);
+  assert.match(checkStyle([])[0], /one style/);
+});
+test("a style of one place belongs in its own folder, and the check says where", () => {
+  const petra = { id: "jo/petra", style: "petra" };
+  assert.match(checkStyleName(petra, false, ["city", "petra"], ["jo/petra"])[0], /only this place.*places\/jo\/petra\/style\.json/);
+  assert.match(checkStyleName(petra, false, ["city"], ["jo/petra"])[0], /no shared style.*places\/jo\/petra\/style\.json/);
+  assert.deepEqual(checkStyleName(petra, true, ["city"], ["jo/petra"]), []);
+  assert.match(checkStyleName({ ...petra, style: "city" }, true, ["city"], [])[0], /shared style/);
+  assert.deepEqual(checkStyleName({ ...petra, style: "tokyo" }, false, ["tokyo"], ["a", "b"]), []);
+  assert.deepEqual(checkStyleName({ ...petra, style: "city" }, false, ["city"], ["jo/petra"]), []);
+});

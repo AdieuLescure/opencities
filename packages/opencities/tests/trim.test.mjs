@@ -7,8 +7,10 @@ import { CONTRIBUTED } from "../src/engine/data.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { roadsOf } from "../src/engine/explore/roads.ts";
 import { trimOf } from "../src/engine/explore/trim.ts";
-import { STYLES } from "../src/engine/styles.ts";
+import { renderLook, STYLES } from "../src/engine/styles.ts";
 
+const paris = renderLook({ style: "paris" }), bordeaux = renderLook({ style: "bordeaux" });
+const edinburgh = renderLook({ style: "edinburgh", look: STYLES.city });
 const ground = () => 0;
 const road = roadsOf([[6, -200, -16, 200, -16]]);
 function house(height = 16, ring = [0, 0, 24, 0, 24, 20, 0, 20]) {
@@ -16,7 +18,7 @@ function house(height = 16, ring = [0, 0, 24, 0, 24, 20, 0, 20]) {
   const [solid] = solidsOf({ buildings: [row] }, ground, true, { flat: [[1, ...row]], ordinary: () => true });
   return solid;
 }
-function street(walls, small = false, style = STYLES.chicago, roads = road) {
+function street(walls, small = false, style = STYLES.city, roads = road) {
   const scene = new THREE.Scene(), world = worldOf(walls, ground, []);
   const trim = trimOf(scene, world, roads, style, {}, small);
   trim.follow(new THREE.Vector3(6, 0, 8), walls);
@@ -91,7 +93,7 @@ test("the hovering camera prioritizes visible eaves over a full batch behind it 
   camera.lookAt(8, 45.5, 0);
   camera.updateMatrixWorld();
   trim.follow(camera, walls);
-  const roof = new THREE.Mesh(partGeometry([front], () => 0, ground, STYLES.chicago), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+  const roof = new THREE.Mesh(partGeometry([front], () => 0, ground, STYLES.city), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
   const ray = new THREE.Raycaster();
   const heads = bounds(mesh).filter((b) => b.max.z < -55 && b.min.y > 17.5 && b.max.x - b.min.x > 1);
   assert.ok(heads.length >= 3);
@@ -118,7 +120,7 @@ test("the hovering camera prioritizes visible eaves over a full batch behind it 
 test("mansard eaves share the rendered group footing and dormers follow the actual attic bays", () => {
   const parts = [mansard(), [54, 0, 0, 0, 0, 4, "", "", 1, "w2", 32, 0, 64, 0, 64, 24, 32, 24]];
   const terrain = (x) => x * 0.05;
-  const geometry = partGeometry(parts, () => 0, terrain, STYLES.chicago);
+  const geometry = partGeometry(parts, () => 0, terrain, STYLES.city);
   const { position, aWall } = geometry.attributes;
   const eave = position.getY(0), bay = position.getX(1) / aWall.getX(1);
   const walls = roofWalls(parts, terrain), { trim, mesh } = street(walls);
@@ -165,10 +167,10 @@ test("a tapered mansard follows the two sloping triangles without exceeding the 
 const balconies = (mesh) => bounds(mesh).filter((b) => b.max.z > 0.9 && b.min.y > 5);
 test("a balcony spans whole central bays under the highest complete row and leaves with the street", () => {
   const walls = roofWalls([mansard()]), boulevard = roadsOf([[13, -200, -70, 200, -70]]);
-  const { mesh, trim } = street(walls, false, STYLES.paris, boulevard);
+  const { mesh, trim } = street(walls, false, paris, boulevard);
   const [slab, lower, upper, ...rails] = balconies(mesh);
   const floor = (22 - 5.8) / 5;
-  assert.ok(Math.abs(slab.max.y - (4.6 + (3 + STYLES.paris.front.sill) * floor - 0.1)) < 1e-5);
+  assert.ok(Math.abs(slab.max.y - (4.6 + (3 + paris.front.sill) * floor - 0.1)) < 1e-5);
   assert.ok(Math.abs(slab.min.x - 3.5) < 1e-5 && Math.abs(slab.max.x - 12.5) < 1e-5);
   assert.ok(slab.min.z < 0 && slab.max.z > 1 && slab.max.z < 1.1);
   assert.ok(lower.min.y > slab.max.y && upper.max.y < 17.5);
@@ -185,11 +187,11 @@ test("balconies require an opted-in facade, enough floors and a clear street ahe
   const ribbon = mansard();
   ribbon[5] = 2;
   for (const sample of [
-    street([house()], false, STYLES.edinburgh),
-    street([house(10)], false, STYLES.paris),
-    street(roofWalls([ribbon]), false, STYLES.paris),
-    street(roofWalls([mansard()]), false, STYLES.paris, roadsOf([[6, 0, -20, 0, 20]])),
-    street([...roofWalls([mansard()]), blocked], false, STYLES.paris),
+    street([house()], false, edinburgh),
+    street([house(10)], false, paris),
+    street(roofWalls([ribbon]), false, paris),
+    street(roofWalls([mansard()]), false, paris, roadsOf([[6, 0, -20, 0, 20]])),
+    street([...roofWalls([mansard()]), blocked], false, paris),
   ]) {
     assert.equal(balconies(sample.mesh).length, 0);
     sample.trim.dispose();
@@ -198,10 +200,10 @@ test("balconies require an opted-in facade, enough floors and a clear street ahe
 
 test("a nearly full batch never cuts a balcony off after the slab or midway through the rails", () => {
   for (const small of [true, false]) {
-    const one = street([house()], small, STYLES.bordeaux), size = balconies(one.mesh).length;
+    const one = street([house()], small, bordeaux), size = balconies(one.mesh).length;
     assert.ok(size > 6);
     one.trim.dispose();
-    const dense = street(Array.from({ length: 60 }, () => house()), small, STYLES.bordeaux);
+    const dense = street(Array.from({ length: 60 }, () => house()), small, bordeaux);
     const pieces = balconies(dense.mesh);
     assert.ok(pieces.length > size);
     assert.equal(pieces.length, size * pieces.filter((b) => b.min.z < -0.01).length);

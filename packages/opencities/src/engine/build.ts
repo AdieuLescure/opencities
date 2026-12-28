@@ -675,6 +675,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     pictures, sky, surfaces,
     /** How buildings and trees are drawn, to prepare before the first ones stand. */
     early,
+    breathe(from: typeof pictures.uniforms) { light.breathe(from, storm.value); },
     /** Brings in the photos and trees, where a city has them. */
     async load(renderer: THREE.WebGLRenderer, done: () => void, rest: () => Promise<void>, ready = getReady) {
       nudge = done; getReady = ready;
