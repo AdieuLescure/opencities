@@ -87,7 +87,7 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     assert.equal(git(far, "log", "-1", "--format=%P|%s", merged.get(1)), `${newer} ${pull}|Merge pull request #1: Add b`);
     assert.equal(["a", "b", "c"].map((f) => git(far, "show", `main:${f}`)).join(""), "425");
     assert.equal(readFileSync(join(far, "pushes"), "utf8"), "push\n");
-    const soon = await minutesLeft(here), say = (labels) => (list) => list.map((n) => ({ number: n, state: "MERGED", mergeCommit: { oid: merged.get(n) }, labels: { nodes: (labels[n] ?? []).map((name) => ({ name })) } }));
+    const say = (labels) => (list) => list.map((n) => ({ number: n, state: "MERGED", mergedAt: new Date().toISOString(), mergeCommit: { oid: merged.get(n) }, labels: { nodes: (labels[n] ?? []).map((name) => ({ name })) } }));
     // Main itself says which were the last, so nobody needs the label "merged-by-itself" to be counted.
     assert.equal(await broken(here, say({ 1: ["taken-back"] })), false);
     assert.match(await broken(here, say({ 1: ["taken-back"], 3: ["taken-back"] })), /^Stopped/);
@@ -98,7 +98,10 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     git(here, "-c", "user.name=github-actions[bot]", "commit", "-q", "--allow-empty", "-m", "Merge pull request #1: again"); git(here, "push", "-q", "origin", "main");
     assert.deepEqual((await landed(here, "", { read: both })).map((p) => p.number), [3, 1]);
     assert.match(await broken(here, both), /^Stopped/);
-    assert.ok(soon >= 59 && soon <= 60);
-    assert.equal(await minutesLeft(here, Date.now() + 61 * 60_000), 0);
+    // GitHub's time of the merge counts, and one it hasn't recorded yet stops everything.
+    const left = (now, every = 60) => minutesLeft(here, now, every, say({})), soon = await left();
+    assert.ok(soon >= 59 && soon <= 60); assert.equal(await left(undefined, 0), 0);
+    await assert.rejects(broken(here, (list) => say({})(list).map((p) => (p.number === 3 ? { ...p, state: "OPEN", mergeCommit: null } : p))), /hasn't recorded/);
+    assert.equal(await left(Date.now() + 61 * 60_000), 0);
   } finally { rmSync(at, { recursive: true, force: true }); }
 });

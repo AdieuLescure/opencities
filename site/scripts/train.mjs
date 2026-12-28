@@ -99,7 +99,8 @@ export function nextTrain(ready, history, now = Date.now()) {
   // The last train that each was in. A pass clears it.
   const last = new Map(left.map((p) => [keyOf(p), history.find((t) => t.cars.includes(keyOf(p)))]));
   const suspect = (p) => { const t = last.get(keyOf(p)); return Boolean(t && t.result !== "passed"); };
-  const fresh = left.filter((p) => !suspect(p)), suspects = left.filter(suspect);
+  // Those that passed but didn't land go after the ones that haven't had a train yet, so ten that keep missing it never hold up the rest.
+  const fresh = left.filter((p) => !suspect(p)).sort((a, b) => Boolean(last.get(keyOf(a))) - Boolean(last.get(keyOf(b)))), suspects = left.filter(suspect);
   // They take turns, so neither waits for the other forever. The last train was a second try when one in it had gone wrong before that.
   const again = history[0]?.cars.some((k) => { const before = history.slice(1).find((t) => t.cars.includes(k)); return before && before.result !== "passed"; });
   const turn = suspects.length && (!fresh.length || (!again && suspects.some((p) => !history[0]?.cars.includes(keyOf(p)))));

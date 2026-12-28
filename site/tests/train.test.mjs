@@ -199,3 +199,8 @@ test("no answer about main is never a pass", () => {
   assert.equal(mainSays([suite(null), suite("CANCELLED"), suite("FAILURE"), suite("SUCCESS")]), "FAILURE");
   assert.equal(mainSays([suite("SUCCESS", "pull_request"), suite("SUCCESS", "push", "Other")]), undefined);
 });
+
+test("ten that passed but keep missing their landing let the others go first", () => {
+  const many = Array.from({ length: 11 }, (_, i) => ({ number: i + 1, sha: String(i).padStart(40, "a") })), before = [{ cars: many.slice(0, 10).map(keyOf), result: "passed", at: 0 }];
+  assert.equal(nextTrain(many, before).cars[0].number, 11);
+});

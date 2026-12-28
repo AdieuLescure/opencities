@@ -42,26 +42,25 @@ async function mainWorks() {
   return mainSays(ref.target.history.nodes);
 }
 
-/** Why no train may leave or land now, or null. */
-async function mainStops() {
+/** Why no train may leave or land now, or null. Every push to main builds the site, so trains keep the owner's limit too. Once the site follows the branch "release", TRAIN_MINUTES can be 0. */
+async function mainStops(cwd) {
+  const halt = await broken(cwd);
+  if (halt) return halt.replace(/\.$/, "");
+  const wait = LAND ? await minutesLeft(cwd, Date.now(), EVERY) : 0;
+  if (wait) return `main was updated less than ${EVERY} minutes ago, and it has to wait ${wait} more`;
   const main = await mainWorks();
   return main === "SUCCESS" ? null : main ? "the checks on main itself fail" : "the checks on main gave no answer yet";
 }
 
 async function compose(cwd) {
   give({ cars: "" });
-  const halt = await broken(cwd);
-  if (halt) return say(halt);
   let ready = [];
   for (const number of await smallOnes()) {
     const p = await readPull(number);
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
-  // Every push to main builds the site, so trains keep the owner's limit too. Once the site follows the branch "release", TRAIN_MINUTES can be 0.
-  const wait = LAND ? await minutesLeft(cwd, Date.now(), EVERY) : 0;
-  if (wait) return say(`No train leaves for ${wait} more minutes, so that main isn't updated more often than every ${EVERY}.`);
-  const stops = await mainStops();
+  const stops = await mainStops(cwd);
   if (stops) return say(`No train leaves: ${stops}.`);
   const before = await history();
   // A train that only reports lands nothing, so the same ones would be checked again and again.
@@ -82,7 +81,7 @@ export async function land(cwd, train, { go = false, why = still, stops = mainSt
   // The files are read first, so that the questions right before the push take a moment.
   await Promise.all(train.cars.map((c) => why(c)));
   let base = null, tip = null;
-  for (let left = 3; ; left--) {
+  for (let left = 4; ; left--) {
     const main = await newest(cwd);
     // A push can work even when its answer gets lost.
     if (tip && (await run("git", ["merge-base", "--is-ancestor", tip, main], { cwd })).ok) break;
@@ -90,7 +89,7 @@ export async function land(cwd, train, { go = false, why = still, stops = mainSt
     if (!left) return later("main kept moving during the push");
     const joined = main === train.base ? { train, out: new Map() } : await joinCars(cwd, { ...train, base: main });
     if (joined.out.size) return later(`main moved, and ${[...joined.out].map(([n, r]) => `#${n} stays out because ${r}`).join(", ")}`);
-    const halt = await stops();
+    const halt = await stops(cwd);
     if (halt) return later(halt);
     const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c)]))).filter(([, r]) => r);
     if (reasons.length) return later(reasons.map(([n, r]) => `#${n} has to wait because ${r}`).join(", "));
@@ -107,9 +106,7 @@ export async function land(cwd, train, { go = false, why = still, stops = mainSt
 }
 
 async function finish(cwd, go) {
-  const train = readTrain(process.env.TRAIN), halt = await broken(cwd);
-  if (halt) return say(halt);
-  const merged = await land(cwd, train, { go });
+  const train = readTrain(process.env.TRAIN), merged = await land(cwd, train, { go });
   if (!merged) return;
   say(`A train landed ${train.cars.map((c) => `#${c.number}`).join(", ")} on main with one push.`);
   const note = `${TRAIN} ${HERE}`.trim();

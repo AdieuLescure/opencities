@@ -150,11 +150,11 @@ export async function joinMain(cwd, pulls, why = still) {
     if (!left) throw new Error(pushed.out.split("\n")[0]);
   }
 }
-/** How many minutes the next batch still has to wait. The last one is the newest merge on main that this job made. */
-export async function minutesLeft(cwd, now = Date.now(), every = EVERY) {
-  await must("git", ["fetch", "-q", "origin", "main"], { cwd });
-  const last = Number(await must("git", ["log", "-1", "--format=%ct", "--fixed-strings", "--author=github-actions[bot]", "--grep=Merge pull request #", "FETCH_HEAD"], { cwd }));
-  return Math.max(0, Math.ceil(every - (now / 1000 - last) / 60));
+/** How many minutes the next batch still has to wait since the last one landed. A train is joined long before it lands, so GitHub's time of the merge counts, not the commit's. */
+export async function minutesLeft(cwd, now = Date.now(), every = EVERY, read = about) {
+  if (!every) return 0;
+  const last = Math.max(0, ...(await landed(cwd, "mergedAt", { read })).map((p) => Date.parse(p.mergedAt)));
+  return Math.min(every, Math.max(0, Math.ceil(every - (now - last) / 60_000)));
 }
 
 /** Which merged ones nobody has thanked for yet, without those that were taken back and the owner's own. */
@@ -182,10 +182,12 @@ const about = async (numbers, what) => (numbers.length ? Object.values(await ask
  *  It reads all of main's history, not only first parents, because a maintainer who merges main into a branch and pushes that swaps them. A commit inside a pull request could look the same, so each counts only when GitHub names it as that pull request's merge. */
 export async function landed(cwd, what, { trains = false, read = about } = {}) {
   await must("git", ["fetch", "-q", "origin", "main"], { cwd });
-  const lines = (await must("git", ["log", "-n", "100", "--fixed-strings", "--author=github-actions[bot]", "--grep=Merge pull request #", "--format=%H %s", "FETCH_HEAD"], { cwd })).split("\n").filter(Boolean);
-  const all = lines.flatMap((l) => { const m = /^(\w+) Merge pull request #(\d+)\b( from )?/.exec(l); return m && (m[3] || !trains) ? [{ sha: m[1], number: Number(m[2]) }] : []; });
+  const lines = (await must("git", ["log", "-n", "100", "--fixed-strings", "--author=github-actions[bot]", "--grep=Merge pull request #", "--format=%H %ct %s", "FETCH_HEAD"], { cwd })).split("\n").filter(Boolean);
+  const all = lines.flatMap((l) => { const m = /^(\w+) (\d+) Merge pull request #(\d+)\b( from )?/.exec(l); return m && (m[4] || !trains) ? [{ sha: m[1], at: Number(m[2]), number: Number(m[3]) }] : []; });
   const numbers = [...new Set(all.map((m) => m.number))], found = await read(numbers, `mergeCommit { oid } ${what}`);
   if (found.length !== numbers.length || found.some((p) => !p)) throw new Error("GitHub didn't say what landed by itself.");
+  // Right after a push GitHub may not have closed them all yet. Leaving one out could hide that it was taken back.
+  if (found.some((p) => (p.state !== "MERGED" || !p.mergeCommit) && all.some((m) => m.number === p.number && Math.abs(Date.now() / 1000 - m.at) < 3600))) throw new Error("GitHub hasn't recorded the last landing yet.");
   const real = all.flatMap((m) => found.filter((p) => p.number === m.number && p.state === "MERGED" && p.mergeCommit?.oid === m.sha));
   if (lines.length === 100 && !trains && real.length < 10) throw new Error("Too many commits on main only look like merges of this job.");
   return real;
