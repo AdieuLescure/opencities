@@ -68,12 +68,12 @@ export function surfacePassages(center, ways) {
 /** The sizes of a sharper photo of the middle of this city, for computers and phones, in pixels. */
 export const closerPhotoIn = (center) => cityAt(center)?.closerPhoto ?? null;
 
-/** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide. */
+/** Footbridges whose line somebody measured, as [lat, lon, height], in place of the map's. They are 3 m wide, unless the line has a `width`. */
 export function measuredPaths(center, ways) {
   const lines = cityAt(center)?.footbridges;
   if (lines) for (const way of ways) if (lines[way.id] && way.type === "way") {
     way.geometry = lines[way.id].map(([lat, lon]) => ({ lat, lon }));
-    way.tags = { ...way.tags, across: 3 };
+    way.tags = { ...way.tags, across: lines[way.id].width ?? 3 };
     delete way.nodes;
   }
 }
@@ -252,3 +252,6 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
   }
   return added ? { added, source: city.source } : null;
 }
+
+/** Whether trees that stand in a lane move to the curb, for a city whose trees are the tops of crowns that a laser scan found. */
+export const curbsTreesIn = (center) => Boolean(cityAt(center)?.trees?.curb);
