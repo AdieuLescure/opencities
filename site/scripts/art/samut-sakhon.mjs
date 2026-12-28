@@ -1,5 +1,5 @@
 // Landmarks of Samut Sakhon as light 3D models: Wichian Chodok Fort, Maha Chai Railway Station, Wat Tuek Mahachayaram, Wat Krok Krak and Wat Suthiwat Wararam.
-// Outlines are from OpenStreetMap and Overture. The fort is from 1828 and drawn with some detail. The others are modern or undated, so they are simple shapes: please keep them plain.
+// Outlines are from OpenStreetMap and Overture. The fort is from 1828 and drawn with some detail. The others are modern or not surely dated, so they are simple shapes: please keep them plain.
 // Run after "npm run new", then run "npm run new" again: node site/scripts/art/samut-sakhon.mjs GITHUB_USERNAME
 import { mkdirSync, writeFileSync } from "node:fs";
 
@@ -51,14 +51,14 @@ const S = SHADE;
 
 // Wichian Chodok Fort of 1828: thick whitewashed walls with gaps for cannons, and a round lookout at the corner.
 {
-  const m = model([13.544631, 100.273507]), a = axis(m, [0, 0], deg(16)), H = 2.5, low = 0.8;
+  const m = model([13.544631, 100.273507]), a = axis(m, [0, 0], deg(16)), H = 3, low = 1;
   // A piece of thick wall between two points, with sloping sides. `t` is half its thickness at the foot.
   const wall = (p, q, t, top, color) => { const d = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...d), n = [-d[1] / l, d[0] / l], ring = (w) => [[p, -1], [q, -1], [q, 1], [p, 1]].map(([c, s]) => a.flat(c[0] + n[0] * w * s, c[1] + n[1] * w * s)); m.solid(ring(t), -1, ring(t * (top > 1 ? 0.8 : 1)), top, color); };
   const line = (p, q, gaps) => { const d = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...d), at = (s) => [p[0] + (d[0] * s) / l, p[1] + (d[1] * s) / l], step = l / gaps; wall(p, q, 1.5, low, S);
     for (let i = 0; i < gaps; i++) { wall(at(i * step + 0.7), at((i + 1) * step - 0.7), 1.45, H, WHITE); if (i) { const c = at(i * step), n = [-d[1] / l, d[0] / l], g = axis(m, a.flat(...c), a.turn + Math.atan2(n[1], n[0])); g.box(-1, 1.1, -0.19, 0.19, low + 0.15, low + 0.5, "#33363a"); g.box(-0.9, 0.2, -0.3, 0.3, low, low + 0.15, S); } } };
   line([-14.2, -9.4], [45.5, -9.6], 11); line([-17.8, -6.4], [-29.4, 18], 5);
   // The lookout, with rounded steps under a low dome.
-  const c = a.flat(-17, -9); tower(m, c, 20, 0, [[-1, 2.2, WHITE], [2.7, 2.2, WHITE], [2.71, 2.45, WHITE], [2.9, 2.55, WHITE], [3.05, 2.3, WHITE], [3.35, 1.7, WHITE], [3.8, 0.7, WHITE], [4, 0.25, WHITE], [4.1, 0.32, WHITE], [4.35, 0.08, WHITE]]);
+  const c = a.flat(-17, -9); tower(m, c, 20, 0, [[-1, 2.2, WHITE], [3.2, 2.2, WHITE], [3.21, 2.45, WHITE], [3.4, 2.55, WHITE], [3.55, 2.3, WHITE], [3.85, 1.7, WHITE], [4.3, 0.7, WHITE], [4.5, 0.25, WHITE], [4.6, 0.32, WHITE], [4.85, 0.08, WHITE]]);
   const door = axis(m, c, a.turn + deg(55)); door.box(2.05, 2.24, -0.4, 0.4, 0, 1.75, DARK);
   m.save("w1519446307", "Wichian Chodok Fort", `The line of the walls is from OpenStreetMap. The fort is from 1828 and about 6 sok, or 3 m, high, according to https://th.wikipedia.org/wiki/ป้อมวิเชียรโชฎก. The gaps, the cannons and the round lookout are estimated from "ป้อมวิเชียรโชฎก 03.jpg" and "Wichian Chodok Turret KAN 4344.jpg" on Wikimedia Commons. The lookout's spot and the number of gaps are guesses.`, { hollow: true });
 }
@@ -76,12 +76,12 @@ const S = SHADE;
   m.save("w870016908", "Maha Chai Railway Station", `A simple shape, because no page gives the year of the building. The outline and its two floors are from OpenStreetMap. The height of about 10 m, the platform roof and the colors are estimated from "Maha Chai Railway Station 20230325-1.jpg" and "Mahachai Station.jpg" on Wikimedia Commons. The signs, flags and portrait are left out.`);
 }
 
-// The golden chedi of Wat Tuek Mahachayaram: a simple bell, because no page gives its year. Please keep it plain.
+// The golden chedi of Wat Tuek Mahachayaram, a plain bell. Wikipedia says it is thought to be from 1851 to 1868, but not that for sure, so please keep it plain.
 {
   const m = model([13.543776, 100.277692]);
   tower(m, [0, 0], 8, 0, [[-1, 4.4, S], [1, 4.4, WHITE], [1.01, 4, WHITE], [1.4, 4, WHITE]]);
   tower(m, [0, 0], 20, 0, [[1.4, 3, GOLD], [2.6, 2.7, GOLD], [3.8, 2.2, GOLD], [4.6, 1.9, GOLD], [6.8, 1.65, GOLD], [7.8, 1.25, GOLD], [8.3, 0.8, GOLD], [8.31, 0.9, GOLD], [8.9, 0.9, GOLD], [8.91, 0.7, GOLD], [12.6, 0.22, GOLD], [16, 0.03, GOLD]]);
-  m.save("w1559095878", "Wat Tuek Mahachayaram", `A simple shape of the golden chedi, because no page gives its year. The outline is from OpenStreetMap. The height of about 16 m and the color are estimated from "WadTukMhaChyaRam 01.jpg" and "WadTukMhaChyaRam 02.jpg" on Wikimedia Commons.`);
+  m.save("w1559095878", "Wat Tuek Mahachayaram", `A simple shape of the golden chedi. https://th.wikipedia.org/wiki/วัดตึกมหาชยาราม says that the temple's round bell chedi is thought to be from the reign of 1851 to 1868, and that it is this one is our reading. The outline is from OpenStreetMap. The height of about 16 m and the color are estimated from "WadTukMhaChyaRam 01.jpg" and "WadTukMhaChyaRam 02.jpg" on Wikimedia Commons.`);
 }
 
 /** A plain temple hall with columns around it, a lower roof on four sides and a gable on top. */

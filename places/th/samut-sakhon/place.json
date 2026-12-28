@@ -79,11 +79,51 @@
     "rise": 0.03
   },
   "landmarks": [
-    {"id":"w1519446307","name":"Wichian Chodok Fort","names":{"th":"ป้อมวิเชียรโชฎก"}},
-    {"id":"w870016908","name":"Maha Chai Railway Station","wikidata":"Q6633385","names":{"fr":"Mahachai","ja":"マハーチャイ駅","hi":"महा चाई स्टेशन","th":"สถานีรถไฟมหาชัย"}},
-    {"id":"w1559095878","name":"Wat Tuek Mahachayaram","wikidata":"Q96782192","names":{"de":"Wat Tuek Maha Chaya Ram","th":"วัดตึกมหาชยาราม"}},
-    {"id":"w1468606672","name":"Wat Krok Krak","wikidata":"Q54910889","names":{"de":"Wat Krok Krak","th":"วัดโกรกกราก"}},
-    {"id":"w556171046","name":"Wat Suthiwat Wararam","wikidata":"Q13020875","names":{"de":"Wat Sutthiwat Wararam","th":"วัดสุทธิวาตวราราม"}}
+    {
+      "id": "w1519446307",
+      "name": "Wichian Chodok Fort",
+      "names": {
+        "th": "ป้อมวิเชียรโชฎก"
+      }
+    },
+    {
+      "id": "w870016908",
+      "name": "Maha Chai Railway Station",
+      "wikidata": "Q6633385",
+      "names": {
+        "fr": "Mahachai",
+        "ja": "マハーチャイ駅",
+        "hi": "महा चाई स्टेशन",
+        "th": "สถานีรถไฟมหาชัย"
+      }
+    },
+    {
+      "id": "w1559095878",
+      "name": "Wat Tuek Mahachayaram",
+      "wikidata": "Q96782192",
+      "names": {
+        "de": "Wat Tuek Maha Chaya Ram",
+        "th": "วัดตึกมหาชยาราม"
+      }
+    },
+    {
+      "id": "w1468606672",
+      "name": "Wat Krok Krak",
+      "wikidata": "Q54910889",
+      "names": {
+        "de": "Wat Krok Krak",
+        "th": "วัดโกรกกราก"
+      }
+    },
+    {
+      "id": "w556171046",
+      "name": "Wat Suthiwat Wararam",
+      "wikidata": "Q13020875",
+      "names": {
+        "de": "Wat Sutthiwat Wararam",
+        "th": "วัดสุทธิวาตวราราม"
+      }
+    }
   ],
   "sources": [
     {
