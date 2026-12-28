@@ -115,6 +115,7 @@
   "relief": 19,
   "built": "2026-12-27",
   "added": "2026-12-27",
+  "private": ["w245405690", "w268225936", "w428237808"],
   "sources": [
     {
       "name": "OpenStreetMap contributors",

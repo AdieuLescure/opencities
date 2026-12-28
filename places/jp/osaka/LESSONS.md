@@ -13,3 +13,4 @@
 - **Photos show crowns over the edges of the walls.** Trees planted there grew out of the stones, so `osaka-ground.mjs` takes away those within 3 m of a wall or a moat, about 970 of them.
 - **The map raised only half of Gokuraku-bashi,** the bridge north of the castle, and it ran into the moat. `osaka-ground.mjs` gives it both ends. Its slope is a straight line between them, which is a guess.
 - **Station buildings are solid blocks, so trains vanish inside them.** At Osaka Station and Kyobashi the tracks go in on one side and come out on the other. About 1 in 14 points of the tracks lie inside a building, mostly stations and shops under the railway.
+- **Homes named after a family are hidden.** The words for a residence, 邸 and 家住宅, find them in `facts.json`. Three are listed under `private` in `place.json`.
