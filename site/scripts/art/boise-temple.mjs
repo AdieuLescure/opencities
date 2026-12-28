@@ -15,7 +15,7 @@ if (!out) throw new Error("Say where to save it: node site/scripts/art/boise-tem
 // Heights below are over the laser scan's zero. UP turns them into heights over the model's own.
 const UP = lift(), Z = (v) => v + UP, LOW = Z(-3.5), MID = -4.15;
 const k = kit(), bar0 = k.bar; k.bar = (m, a, b, w, h = w) => bar0(m, a, b, -w, h);
-const WALL = "paint #d9d7d0", TRIM = "paint #e4e2dc", BACK = "paint #cbc9c3", JOINT = "paint #c2c0b9", SLATE = "dull #7c7772", EDGE = "metal #8f8e8b", FLAT = "dull #6f7173", WHITE = "paint #f2f3f2", GLASS = "lamp #37444a", FRAME = "paint #cfcfc6", BLOCK = "concrete #aaa8a3", DOOR = "glass #20282b", BRONZE = "metal #57544d";
+const WALL = "flood #e2dfd8", TRIM = "flood #eeebe5", BACK = "flood #d6d3cc", SLATE = "dull #7c7772", EDGE = "metal #8f8e8b", FLAT = "dull #6f7173", WHITE = "paint #f2f3f2", SPIRE = "neon #dde1e4", GLASS = "lamp #37444a", FRAME = "paint #cfcfc6", BLOCK = "concrete #aaa8a3", DOOR = "glass #20282b", BRONZE = "metal #57544d";
 
 /** Fills an outline at heights that `z(x, y)` gives, seen from above. */
 function sheet(m, ring, z) { for (const t of ShapeUtils.triangulateShape(ring.map((p) => new Vector2(...p)), [])) { const [a, b, c] = t.map((i) => ring[i]), up = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0; k.tri(m, ...(up ? [a, b, c] : [a, c, b]).map(([x, y]) => [x, y, z(x, y)])); } }
@@ -24,14 +24,6 @@ function band(m, a, b, za, zb, line, { ends = true } = {}) {
   const l = hypot(b[0] - a[0], b[1] - a[1]), n = [(b[1] - a[1]) / l, -(b[0] - a[0]) / l], p = (e, [o, h]) => { const [q, z] = e ? [b, zb] : [a, za]; return [q[0] + n[0] * o, q[1] + n[1] * o, z + h]; };
   for (let i = 0; i + 1 < line.length; i++) k.quad(m, p(0, line[i]), p(1, line[i]), p(1, line[i + 1]), p(0, line[i + 1]));
   if (ends) for (const e of [0, 1]) for (let i = 1; i + 1 < line.length; i++) { const t = [p(e, line[0]), p(e, line[i]), p(e, line[i + 1])]; k.tri(m, ...t); k.tri(m, ...t.reverse()); }
-}
-/** Fine joints between granite tiles on a wall, from `z0` up to `top(u)`, over the scan's zero. */
-function tiles(a, b, z0, top, { out = 0, high = 0.61, wide = 1.22 } = {}) {
-  const l = hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], n = [d[1], -d[0]], o = out + 0.006, p = (u, z) => [a[0] + d[0] * u + n[0] * o, a[1] + d[1] * u + n[1] * o, Z(z)], G = 0.011, T = typeof top === "function" ? top : () => top, peak = max(T(0), T(l));
-  for (let r = 0, z = z0; z < peak; r++, z += high) {
-    let from = null; const line = (u0, u1) => k.quad(JOINT, p(u0, z - G), p(u1, z - G), p(u1, z + G), p(u0, z + G)), N = 24; for (let i = 0; i <= N; i++) { const u = (l * i) / N, on = T(u) > z; if (on && from === null) from = u; if ((!on || i === N) && from !== null) { if (u > from) line(from, on ? u : u - l / N); from = null; } }
-    for (let u = r % 2 ? wide / 2 : wide; u < l - 0.15; u += wide) { const end = Math.min(z + high, T(u)); if (end - z > 0.12) k.quad(JOINT, p(u - G, z), p(u + G, z), p(u + G, end), p(u - G, end)); }
-  }
 }
 /** Courses of slate between a lower and an upper edge, in a few grays. */
 const GRAYS = ["dull #7c7772", "dull #77736f", "dull #817c76", "dull #7a7671"];
@@ -57,7 +49,6 @@ function arcade(a, b) {
   const OUT = 0.8, long = hypot(b[0] - a[0], b[1] - a[1]), d = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], n = [d[1], -d[0]], p = (u, z, o = 0) => [a[0] + d[0] * u + n[0] * (o - OUT), a[1] + d[1] * u + n[1] * (o - OUT), Z(z)];
   const many = Math.round(long / 1.56), w = long / many, half = w * 0.355, spring = 4.5, top = 5.35, foot = 3.75, corbel = 2.85;
   k.quad(BACK, p(0, -3.5), p(long, -3.5), p(long, top), p(0, top));
-  { const q = (o) => [[a[0] + n[0] * (o - OUT), a[1] + n[1] * (o - OUT)], [b[0] + n[0] * (o - OUT), b[1] + n[1] * (o - OUT)]]; tiles(...q(0), -0.4, 2.8); }
   for (let i = 0; i < many; i++) {
     const c = (i + 0.5) * w, arc = Array.from({ length: 13 }, (_, j) => { const t = PI - (j / 12) * PI; return [c + half * cos(t), spring + half * sin(t)]; });
     k.quad(WALL, p(c - w / 2, spring, OUT), p(c - half, spring, OUT), p(c - half, top, OUT), p(c - w / 2, top, OUT)); k.quad(WALL, p(c + half, spring, OUT), p(c + w / 2, spring, OUT), p(c + w / 2, top, OUT), p(c + half, top, OUT));
@@ -74,7 +65,7 @@ function arcade(a, b) {
 /** A wall under the roof's edge, with its cornice. */
 function under(a, b, { ribs = false } = {}) {
   const za = roof(...a), zb = roof(...b), long = hypot(b[0] - a[0], b[1] - a[1]), top = (u) => za + ((zb - za) * u) / long, w = k.wall(WALL, a, b, LOW, za, { top });
-  w.done(); tiles(a, b, -0.4, (u) => top(u) - UP - 1.0);
+  w.done();
   if (ribs) { // five slim ribs with four arches between them, stepping down with the roof
     const down = za > zb, from = (v) => (down ? v : long - v), R = [5.1, 6.62, 8.14, 9.66, 11.18];
     for (const v of R) { const u = from(v); w.block(TRIM, u - 0.14, u + 0.14, LOW, top(u) - 0.85, 0.17); }
@@ -102,11 +93,11 @@ prow(50.3, 1); prow(-20.9, -1);
 function spire(x, y, r, low, high, collars, blunt = 0) {
   const ring = (q, m, z) => [Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * 2 * PI, e = i % 2 ? q * m : q; return [x + e * cos(a), y + e * sin(a)]; }), z], H = high - low, at = (t) => r * (1 - t) + blunt * t, rings = [ring(r, 0.76, low)];
   for (const t of collars) { const z = low + H * t, q = at(t), e = H * 0.022; rings.push(ring(at(t - 0.085) * 0.97, 0.76, z - H * 0.085), ring(q * 1.04, 0.72, z - e * 1.6), ring(q * 1.2, 0.68, z), ring(q * 1.02, 0.72, z + e * 0.5), ring(q * 0.93, 0.76, z + e * 2)); }
-  rings.push(ring(max(0.03, blunt), 0.76, high)); k.skin(WHITE, rings);
+  rings.push(ring(max(0.03, blunt), 0.76, high)); k.skin(SPIRE, rings);
 }
 /** A square tower that stands on its corner. `steps` is a list of [how wide, where it ends]. */
 function tower(x, y, from, steps, tip, collars, { blunt = 0, base = 0.66 } = {}) {
-  let low = from; for (const [w, top] of steps) { const g = (q) => rect(x, y, q, q, 45); k.prism(WALL, g(w), Z(low), Z(top - 0.16)); k.skin(TRIM, [[g(w), Z(top - 0.3)], [g(w + 0.1), Z(top - 0.26)], [g(w + 0.1), Z(top - 0.1)]], { cap: false }); k.skin(EDGE, [[g(w + 0.14), Z(top - 0.1)], [g(w + 0.14), Z(top)]]); for (let i = 0; i < 4; i++) tiles(g(w)[i], g(w)[(i + 1) % 4], Math.ceil((low + 0.05) / 0.61) * 0.61, top - 0.32, { wide: w / 2 }); low = top - 0.2; }
+  let low = from; for (const [w, top] of steps) { const g = (q) => rect(x, y, q, q, 45); k.prism(WALL, g(w), Z(low), Z(top - 0.16)); k.skin(TRIM, [[g(w), Z(top - 0.3)], [g(w + 0.1), Z(top - 0.26)], [g(w + 0.1), Z(top - 0.1)]], { cap: false }); k.skin(EDGE, [[g(w + 0.14), Z(top - 0.1)], [g(w + 0.14), Z(top)]]); low = top - 0.2; }
   const w = steps.at(-1)[0]; spire(x, y, (w * base * sqrt(2)) / 2 * 1.06, Z(steps.at(-1)[1] - 0.02), Z(tip), collars, blunt);
 }
 const BUD = [0.23, 0.44, 0.63, 0.79];
@@ -121,7 +112,7 @@ for (const s of [1, -1]) { // the words on its two outer sides
 
 // ---- The annex: flat roofs behind a parapet ----
 /** A flat-roofed block, with its walls drawn along `sides` and a parapet around it. */
-function flat(ring, top, deck, draw) { ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if (draw(a, b)) { const w = k.wall(WALL, a, b, LOW, Z(top)); draw(a, b)?.(w); w.done(); tiles(a, b, -0.4, 1.4); if (w.long > 4) tiles(a, b, 5.7, top - 0.9); band(TRIM, a, b, Z(top), Z(top), [[0, -0.9], [0.1, -0.86], [0.1, -0.66], [0.2, -0.6], [0.2, -0.4], [0.34, -0.3], [0.34, 0.02], [-0.3, 0.02], [-0.3, deck - top]]); } }); sheet(FLAT, ring, () => Z(deck)); }
+function flat(ring, top, deck, draw) { ring.forEach((a, i) => { const b = ring[(i + 1) % ring.length]; if (draw(a, b)) { const w = k.wall(WALL, a, b, LOW, Z(top)); draw(a, b)?.(w); w.done(); band(TRIM, a, b, Z(top), Z(top), [[0, -0.9], [0.1, -0.86], [0.1, -0.66], [0.2, -0.6], [0.2, -0.4], [0.34, -0.3], [0.34, 0.02], [-0.3, 0.02], [-0.3, deck - top]]); } }); sheet(FLAT, ring, () => Z(deck)); }
 /** Slim ribs in pairs, and two narrow arched niches between them. */
 const bays = (w) => {
   const long = w.long; if (long < 4) return; const n = max(1, Math.round(long / 4.6)), step = long / n;
@@ -140,7 +131,7 @@ const M = -3.95, EAVE = 4.15, arched = (w, list) => { for (const [u, wide] of li
   { const w = k.wall(WALL, front[0], front[1], LOW, Z(EAVE)); arched(w, [[1.5, 0.85], [3.7, 0.85], [5.9, 0.85]]); for (const u of [0.4, 2.6, 4.8, 7]) w.block(TRIM, u - 0.17, u + 0.17, LOW, Z(3.75), 0.16); w.done(); }
   { const w = k.wall(WALL, front[2], front[3], LOW, Z(EAVE)); arched(w, [[1.7, 0.85], [3.9, 0.85], [6.1, 0.85]]); for (const u of [0.6, 2.8, 5, 7.2]) w.block(TRIM, u - 0.17, u + 0.17, LOW, Z(3.75), 0.16); w.done(); }
   { // The west side. Doors stand in the corners beside the middle bay.
-    const w = k.wall(WALL, front[1], front[2], LOW, Z(EAVE)); for (const u of [4.02, 10.98]) w.window(u, Z(0.95), Z(3.35), 1, { deep: 0.5, glass: DOOR, frame: BRONZE, bars: 2, rows: 0, bar: 0.05 }); for (const u of [3.25, 11.75]) w.block(TRIM, u - 0.24, u + 0.24, LOW, Z(3.9), 0.42); for (const u of [0.3, 14.7]) w.block(TRIM, u - 0.25, u + 0.25, LOW, Z(3.9), 0.2); w.done(); const y = (v) => front[1][1] - v; tiles([-46.9, y(0.6)], [-46.9, y(2.95)], 0.6, 3.9); tiles([-46.9, y(12.05)], [-46.9, y(14.4)], 0.6, 3.9); }
+    const w = k.wall(WALL, front[1], front[2], LOW, Z(EAVE)); for (const u of [4.02, 10.98]) w.window(u, Z(0.95), Z(3.35), 1, { deep: 0.5, glass: DOOR, frame: BRONZE, bars: 2, rows: 0, bar: 0.05 }); for (const u of [3.25, 11.75]) w.block(TRIM, u - 0.24, u + 0.24, LOW, Z(3.9), 0.42); for (const u of [0.3, 14.7]) w.block(TRIM, u - 0.25, u + 0.25, LOW, Z(3.9), 0.2); w.done(); }
   { // the middle bay
     const X = -48.3, w = k.wall(WALL, [X, M + 2.95], [X, M - 2.95], LOW, Z(4.02)), tree = (u, wide, spring) => { const bar = (a, b) => k.bar(FRAME, w.p(...a, -0.2), w.p(...b, -0.2), 0.06, 0.06), W = wide / 2 - 0.03; bar([u, Z(1.6)], [u, spring + W]); for (const e of [-1, 1]) for (const [x0, x1, z0, z1] of [[0, W, spring - W * 1.1, spring + W * 0.1], ...(wide > 1.3 ? [[W * 0.05, W * 0.62, spring - W * 0.2, spring + W * 0.72]] : [])]) for (let i = 0; i < 7; i++) { const f = (q) => { const t = (q / 7) * (PI / 2); return [u + e * (x0 + (x1 - x0) * (1 - cos(t))), z0 + (z1 - z0) * sin(t)]; }; bar(f(i), f(i + 1)); } };
     for (const [u, wide, spring] of [[1.2, 0.95, 2.85], [2.95, 1.75, 2.85], [4.7, 0.95, 2.85]]) { w.window(u, Z(1.5), Z(spring), wide, { arch: "round", deep: 0.28, glass: GLASS, frame: FRAME, bars: 1, bar: 0.06, parts: 14 }); tree(u, wide, Z(spring)); }
