@@ -468,6 +468,7 @@
   "people.share": "Jaa todistus",
   "people.share.place": "Jaa todistus: {place}",
   "people.all": "Kaikki tekijät",
+  "people.soon": "Tämä todistus on pian valmis. Yritä uudelleen muutaman minuutin kuluttua.",
   "see3d": "Katso 3D:nä: {place}",
   "openmap": "Avaa kartta",
   "prompt.help": "Auta minua osallistumaan OpenCitiesiin, avoimen lähdekoodin 3D-karttaan oikeista kaupungeista.",
