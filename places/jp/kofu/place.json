@@ -86,33 +86,16 @@
       35.66575,
       138.5719
     ],
-    "facing": 215,
-    "distance": 300,
+    "facing": 240,
+    "distance": 325,
     "rise": 0.27
   },
   "landmarks": [
-    {
-      "id": "w226826581",
-      "name": "Kofu Castle",
-      "wikidata": "Q969909"
-    },
-    {
-      "id": "n2354928303",
-      "name": "Takeda Shingen Statue",
-      "wikidata": "Q15060261"
-    },
-    {
-      "id": "w226737076",
-      "name": "Yamanashi Culture Hall"
-    },
-    {
-      "id": "w226949641",
-      "name": "Takeda Shrine"
-    },
-    {
-      "id": "w168133506",
-      "name": "Kai Zenko-ji"
-    }
+    {"id":"w226826581","name":"Kofu Castle","wikidata":"Q969909","names":{"zh":"甲府城","es":"Castillo de Kōfu","fr":"Château de Kōfu","ja":"甲府城","de":"Burg Kōfu","ko":"고후성"}},
+    {"id":"n2354928303","name":"Takeda Shingen Statue","wikidata":"Q15060261","names":{"fr":"Statue de Takeda Shingen","ja":"武田信玄公像","de":"Takeda-Shingen-Statue"}},
+    {"id":"w226737076","name":"Yamanashi Culture Hall","names":{"zh":"山梨文化會館","ja":"山梨文化会館"}},
+    {"id":"w226949641","name":"Takeda Shrine","names":{"zh":"武田神社","fr":"Takeda-jinja","ja":"武田神社","de":"Takeda-Schrein","pt":"Takeda Jinja","id":"Kuil Takeda","tr":"Takeda Tapınağı","th":"ศาลเจ้าทาเกดะ"}},
+    {"id":"w168133506","name":"Kai Zenko-ji","names":{"zh":"甲斐善光寺","ja":"甲斐善光寺","de":"Zenkō-ji","id":"Wihara Kai Zenkō-ji"}}
   ],
   "sources": [
     {

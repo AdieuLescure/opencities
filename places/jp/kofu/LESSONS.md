@@ -7,6 +7,7 @@
 - **The city's ground survey stops at its border.** The builder reads a gap as water, so `mended` fills it with the world's heights and mixes the two along the seam.
 - **The Takeda Shingen Statue is plain on purpose.** It is from 1969 and its sculptor's rights still apply, so the figure is a few blocks on its granite base. Don't add detail. If even that is too much, take out the figure and keep the base.
 - **The turret stands on a wall as high as itself.** PLATEAU measures it from the foot of that wall, 25 m, and the turret alone is 10.9 m. The map's ground has a point every 20 m, so the other stone walls of the castle are only slopes.
+- **The opening view keeps the statue more than 560 m away on purpose.** Closer than that, the viewer loads its detail along with the turret's, just as the trains arrive, and someone's first visit froze for up to 0.3 s. Run `FIRST=1 npm run speed -- jp/kofu` several times after changing the view.
 - **Mount Fuji can't be seen.** It is about 36 km away, and the country beyond a map's edge is drawn out to 20 km.
 
 The landmarks are in `models/`, so they stay when the map is built again:
