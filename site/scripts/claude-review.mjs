@@ -109,14 +109,22 @@ export async function askClaude(kind, rules, text) {
   return JSON.parse(reply.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
 }
 
+/** The files a pull request changes, compared with the newest main. GitHub's list of a pull request can be old: after a join with main it still had main's own changes in it, and Claude took them for the contributor's. The comparison names 300 files at most, so a larger pull request still gets that list. `all` says whether any are missing. */
+export async function filesOf(pull, api) {
+  const { files } = await api(`compare/${encodeURIComponent(pull.base.ref)}...${pull.head.sha}`).catch(() => ({}));
+  if (files && files.length < 300) return { files, all: true };
+  const listed = (await api(`pulls/${pull.number}/files?per_page=100`, "--paginate", "--slurp")).flat();
+  return { files: listed, all: listed.length >= pull.changed_files };
+}
+
 async function main(number, look) {
   if (!/^[1-9]\d{0,6}$/.test(number ?? "")) throw new Error("Say which pull request, such as 663");
   const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
   const pull = await api(`pulls/${number}`), sha = pull.head.sha;
   if (pull.state !== "open" || pull.draft) return console.log(`#${number} is ${pull.draft ? "a draft" : pull.state}, so there is nothing to review`);
-  const files = (await api(`pulls/${number}/files?per_page=100`, "--paginate", "--slurp")).flat();
+  const { files, all } = await filesOf(pull, api);
   const kind = kindOf(files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))), rules = rulesFor(kind, readFileSync(join(fileURLToPath(import.meta.url), "../../../.github/claude-review.md"), "utf8")), { text, unread } = textOf({ title: pull.title, body: pull.body, files });
-  if (files.length < pull.changed_files) unread.push("more files than GitHub lists");
+  if (!all) unread.push("more files than GitHub lists");
   if (look) return console.log(JSON.stringify({ number: pull.number, kind, model: MODELS[kind].model, files: files.length, characters: rules.length + text.length, unread }));
   const status = (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${CONTEXT}`, "-f", `description=${description.slice(0, 140)}`);
   await status("pending", "Claude is reading it");
