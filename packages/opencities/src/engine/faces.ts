@@ -102,15 +102,18 @@ export const facesShader = /* glsl */ `
     return mix(c, vec3(0.12, 0.12, 0.55), boxAt(q, vec2(0.0), vec2(0.15, 0.085), 0.02));
   }
   vec3 jackpotFace(vec2 p, float t) {
-    float won = smoothstep(3.0, 3.2, t); vec2 q = p + vec2(0.012 * sin(t * 8.0), 0.0) * won * step(t, 6.0); vec3 c = yellow(q);
-    c = mix(c, vec3(1.0, 0.95, 0.5), won * 0.35 * step(0.5, fract(atan(q.y - 0.2, q.x) * 3.82 + t * 0.5)));
+    // The reels wait until the face is on, because popping in is a flash too.
+    t = max(t, 0.0);
+    float won = smoothstep(3.0, 3.2, t); vec2 q = p + vec2(0.012 * sin(t * 3.0), 0.0) * won * step(t, 6.0); vec3 c = yellow(q);
+    // The rays stand still, and the coins are few, slow and of one color, so a spot never blinks more than three times in a second.
+    c = mix(c, vec3(1.0, 0.95, 0.5), won * 0.35 * step(0.5, fract(atan(p.y - 0.2, p.x) * 3.82)));
     for (int i = 0; i < 2; i++) {
       vec2 e = vec2(i == 0 ? -0.31 : 0.31, 0.42); float stop2 = i == 0 ? 2.2 : 3.0, go = 0.44 * (t < stop2 ? (stop2 - t) * 0.42 + 0.05 * (stop2 - t) * (stop2 - t) : 0.0);
       c = mix(c, vec3(0.62, 0.36, 0.02), boxAt(q, e, vec2(0.27, 0.27), 0.08)); c = mix(c, vec3(1.0, 0.80, 0.25), boxAt(q, e, vec2(0.25, 0.25), 0.07)); c = mix(c, reel(q - e, go), boxAt(q, e, vec2(0.20, 0.215), 0.04));
       for (int j = 0; j < 8; j++) { float a = float(j) * 0.7854 + 0.39; vec2 b = e + 0.27 * clamp(vec2(cos(a), sin(a)) * 1.35, -0.93, 0.93); c = mix(c, mix(vec3(1.0, 0.35, 0.2), vec3(1.0, 1.0, 0.75), step(0.5, fract(t * 1.2 + float(j) * 0.5))), ovalAt(q, b, vec2(0.02))); }
     }
     c = laugh(c, q, 0.05, 0.44, 0.22 + 0.16 * won);
-    for (int i = 0; i < 12; i++) { float n = float(i), k = fract(t * 0.16 + n / 12.0), out2 = won * smoothstep(0.05, 0.2, k); vec2 at = vec2((rand(n + 2.0) - 0.5) * 2.3 * k, -0.02 + 1.1 * k - 1.55 * k * k); float turn = abs(cos(t * 1.5 + n)); c = mix(c, vec3(0.72, 0.44, 0.02), out2 * ovalAt(p, at, vec2(0.075 * max(turn, 0.15), 0.075))); c = mix(c, vec3(1.0, 0.86, 0.32), out2 * ovalAt(p, at, vec2(0.058 * max(turn, 0.12), 0.058))); }
+    for (int i = 0; i < 8; i++) { float n = float(i), k = fract(t * 0.12 + n / 8.0), out2 = won * smoothstep(0.05, 0.2, k); vec2 at = vec2((fract(n * 0.618) - 0.5) * 2.3 * k, -0.02 + 1.1 * k - 1.55 * k * k); c = mix(c, vec3(0.80, 0.50, 0.04), out2 * ovalAt(p, at, vec2(0.07 * max(abs(cos(t + n)), 0.15), 0.07))); }
     return c;
   }
   vec3 cowboyFace(vec2 p, float t) {

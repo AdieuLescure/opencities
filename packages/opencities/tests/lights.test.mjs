@@ -106,6 +106,11 @@ test("each moving part of a screen repeats slowly", () => {
   // The reels: how many pictures go by in a second when they start.
   const [, first, more] = facesShader.match(/\(stop2 - t\) \* (\d\.\d+) \+ (\d\.\d+) \* \(stop2 - t\) \* \(stop2 - t\)/).map(Number);
   assert.ok(first + 2 * more * 3 < 1);
+  // The jackpot's coins cross each other's way, so at most one may leave the mouth in a second. The whole face may shake only once in two seconds, and its rays stand still, because many of them meet in one spot.
+  const jackpot = facesShader.slice(facesShader.indexOf("vec3 jackpotFace("), facesShader.indexOf("vec3 cowboyFace("));
+  const [, coins, speed] = jackpot.match(/i < (\d+); i\+\+\) \{ float n = float\(i\), k = fract\(t \* (\d\.\d+)/).map(Number), [, shake] = jackpot.match(/sin\(t \* (\d\.\d+)\), 0\.0\) \* won/).map(Number);
+  assert.ok(coins * speed <= 1); assert.ok(shake / (2 * Math.PI) <= 0.5);
+  assert.match(jackpot, /fract\(atan\(p\.y - 0\.2, p\.x\) \* \d\.\d+\)/);
 });
 
 test("a map that stands still gets a new picture for every part of the lights", async () => {
