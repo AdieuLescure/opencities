@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { readPull, reviewBuildings } from "./buildings-lane.mjs";
 import { changesOf, privateIn, sharedOf } from "./findings.mjs";
-import { cell, checks, contributed, must, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
+import { cell, checks, contributed, missing, must, pictures, placeAt, REPO, REVIEW, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
 
 const asked = process.argv.slice(2), flag = asked.indexOf("--read"), read = flag < 0 ? null : asked[flag + 1], numbers = [...new Set(flag < 0 ? asked : asked.slice(0, flag))], number = numbers[0], all = asked.join() === "buildings", stop = (m) => { console.error(m); process.exit(1); };
@@ -60,17 +60,20 @@ const found = places.flatMap((p) => ["facts.json", "street.json", "about.json"].
 for (const f of found) console.log(`! Maybe a private detail: ${f}`);
 console.log("Installing...");
 await must("npm", ["ci", "--no-audit", "--no-fund"], at);
-const results = await checks(tree, places, { BASE: main, AUTHOR: pr.author.login }), rows = [], shots = {}, speeds = {}, tours = {};
+const results = await checks(tree, places, { BASE: main, AUTHOR: pr.author.login }), rows = [], shots = {}, speeds = {}, tours = {}, lacks = (p) => missing(shots[p], placeAt(tree, p).landmarks ?? []);
 rmSync(out, { recursive: true, force: true });
 if (places.length) try {
   await withSite(tree, places[0], async (site) => {
-    // One place at a time, and never while something else is measured.
+    // One place at a time, and never while something else is measured. What the pictures don't take is left for the next place.
+    let left = REVIEW;
     for (const p of places) {
       speeds[p] = await run("node", ["site/scripts/speed.mjs", p], { cwd: tree, env: { SITE: site } });
       console.log(`${speeds[p].ok ? "✓" : "✗"} speed ${p}`);
       const stops = placeAt(tree, p).landmarks ?? [], folder = join(out, p.replace("/", "-"));
-      shots[p] = await pictures(site, p, stops, folder);
-      for (const s of shots[p].filter((s) => s.problem)) console.log(`✗ picture of ${s.name}: ${s.problem}`);
+      const began = Date.now();
+      shots[p] = await pictures(site, p, stops, folder, { until: began + left });
+      left -= Date.now() - began;
+      for (const s of lacks(p)) console.log(`✗ picture of ${s.name} in ${p}: ${s.problem}`);
       if (stops.length) { tours[p] = await tour(site, p, stops.length, folder); console.log(tours[p].ok ? `✓ tour ${p}` : `✗ tour ${p}, after ${tours[p].seen} stops: ${tours[p].problem}`); }
       const files = [...shots[p].filter((s) => s.file).map((s) => s.file), ...(existsSync(join(folder, "tour.jpg")) ? ["tour.jpg"] : [])];
       if (files.length) await sheet(files.map((f) => join(folder, f)), join(folder, "sheet.jpg"));
@@ -81,7 +84,7 @@ if (places.length) try {
 mkdirSync(out, { recursive: true });
 for (const p of places) {
   const dir = `places/${p}/`, works = contributed(join(tree, "places", p), (f) => changed.includes(dir + f));
-  rows.push(`## ${p}`, "", `**Everything on one sheet:** [sheet.jpg](${p.replace("/", "-")}/sheet.jpg)`, "", tours[p] ? (tours[p].ok ? "The tour works, up to the badge." : `**The tour stopped after ${tours[p].seen} stops:** ${cell(tours[p].problem)}`) : "The tour wasn't flown.", "", ...(shots[p] ?? []).flatMap((s) => (s.file ? [`**${cell(s.name)}**`, "", `![](${p.replace("/", "-")}/${s.file})`, ""] : [`**${cell(s.name)}**: no picture (${cell(s.problem)})`, ""])),
+  rows.push(`## ${p}`, "", `**Everything on one sheet:** [sheet.jpg](${p.replace("/", "-")}/sheet.jpg)`, "", tours[p] ? (tours[p].ok ? "The tour works, up to the badge." : `**The tour stopped after ${tours[p].seen} stops:** ${cell(tours[p].problem)}`) : "The tour wasn't flown.", "", ...(shots[p] ?? []).filter((s) => s.file).flatMap((s) => [`**${cell(s.name)}**`, "", `![](${p.replace("/", "-")}/${s.file})`, ""]), ...lacks(p).flatMap((s) => [`**${cell(s.name)}**: no picture (${cell(s.problem)})`, ""]),
     "### Heights to compare with their sources", "", "| Shape | Height | Height from | Shape from | Notes |", "| --- | --- | --- | --- | --- |",
     ...works.map((w) => `| ${cell(w.name)} | ${w.height === undefined ? "none given" : `${cell(w.height)} m`} | ${cell(w.source)} | ${w.shape.map(cell).join(" ")} | ${cell(w.notes)} |`), "", "```", speeds[p]?.out ?? "Speed not measured", "```", "");
 }
@@ -117,7 +120,7 @@ ${rows.join("\n")}
 
 When it is good: npm run finish -- ${number}
 `);
-const bad = results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + Object.values(shots).flat().filter((s) => s.problem).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
+const bad = results.filter((r) => !r.ok).length + places.filter((p) => !speeds[p]?.ok).length + places.flatMap(lacks).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
 // What passed, so that npm run finish merges exactly this.
 writeFileSync(join(out, "passed.json"), JSON.stringify({ ok: !bad, sha, head: await must("git", ["rev-parse", "HEAD"], at), at: Date.now() }));
 console.log(`\n${bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);

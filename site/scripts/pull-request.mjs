@@ -1,6 +1,6 @@
 // What `npm run ready` and `npm run review` share: running checks side by side, a site to look at, and pictures of the landmarks.
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 
@@ -86,47 +86,98 @@ export function isStill(looks, alike = 4) {
   const last = looks.at(-1), before = looks.slice(-alike, -1);
   return before.length === alike - 1 && before.every((l) => l.reduce((sum, v, i) => sum + Math.abs(v - last[i]), 0) / last.length < 0.8);
 }
-/** Waits until the map has stopped changing. How long that takes depends on the computer: without a graphics card, one picture can need seconds. */
-async function untilStill(page, seconds = 90) {
-  const { default: sharp } = await import("sharp"), clip = await page.getByLabel(/^3D map of/).boundingBox(), looks = [];
-  for (const end = Date.now() + seconds * 1000; !isStill(looks); await wait(400)) {
-    if (Date.now() > end) throw new Error(`The view still changed after ${seconds} seconds, so there is no picture`);
-    // Two frames, so that a page too busy to draw isn't taken for a still one.
-    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-    looks.push(await sharp(await page.screenshot({ clip })).resize(120, 75, { fit: "fill" }).grayscale().raw().toBuffer());
-  }
+/** Whether a look at the bare map shows nothing: hardly any dot differs from the one beside it. On the maps we have, at least 9 in 100 do. */
+export const isBlank = (look, wide = 120) => look.filter((v, i) => i % wide && Math.abs(v - look[i - 1]) > 4).length < look.length * 0.02;
+/** What a step comes to, or an error once its time is up. A browser that hangs never says so by itself. */
+export async function within(ms, step, problem) {
+  let timer;
+  const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(problem)), ms); });
+  try { return await Promise.race([step, late]); } finally { clearTimeout(timer); }
+}
+/** The pictures that a place still lacks, each with the reason. It needs exactly one of the opening view and one of each landmark, also when the browser never started. */
+export function missing(shots, landmarks, opening = true) {
+  const wanted = [...(opening ? ["Opening view"] : []), ...landmarks.map((l) => l.name)], extra = (shots ?? []).slice(wanted.length);
+  return [...wanted.flatMap((name, i) => (shots?.[i]?.file && shots[i].name === name ? [] : [{ name, problem: shots?.[i]?.problem ?? "It was never taken" }])), ...extra.map((s) => ({ name: s.name, problem: "It is one picture too many" }))];
 }
 
-/** The opening view and each landmark, one after another in one browser. `around` adds one from behind, and one from high above in case neighbors stand in the way. */
-export async function pictures(site, place, landmarks, out, { opening = true, around = false } = {}) {
-  const { chromium } = await import("playwright-core"), made = [];
+const MAP = /^3D map of/;
+/** A small gray copy of a picture. */
+const small = async (png) => (await import("sharp")).default(png).resize(120, 75, { fit: "fill" }).grayscale().raw().toBuffer();
+/** Waits until the map has stopped changing. How long that takes depends on the computer: without a graphics card, one picture can need seconds. */
+const untilStill = (page, seconds) => within(seconds * 1000, (async () => {
+  const clip = await page.getByLabel(MAP).boundingBox();
+  for (const looks = []; !isStill(looks); await wait(400)) {
+    // Two frames, so that a page too busy to draw isn't taken for a still one.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    looks.push(await small(await page.screenshot({ clip })));
+  }
+})(), `The view still changed after ${seconds} seconds, or the browser hangs`);
+/** Stops when the page says that something is missing, or when the map lost its graphics card. Both can stand perfectly still. */
+async function healthy(page) {
+  const said = await page.getByRole("status").filter({ hasText: /\S/ }).allInnerTexts();
+  if (said.length) throw new Error(`The page says: ${said.join(" ").replace(/\s+/g, " ")}`);
+  if (await page.getByLabel(MAP).evaluate((c) => c.getContext("webgl2")?.isContextLost() !== false)) throw new Error("The map lost the graphics card");
+}
+/** Takes one picture of a still view, and keeps it only if the map was there before and after. */
+async function keep(page, to, seconds) {
+  await untilStill(page, seconds);
+  const picture = await within(seconds * 1000, (async () => {
+    await healthy(page);
+    const taken = await page.screenshot({ type: "jpeg", quality: 80 });
+    await healthy(page);
+    // The map alone, because names and buttons also show over an empty one.
+    const bare = await page.screenshot({ clip: await page.getByLabel(MAP).boundingBox(), style: "* { visibility: hidden !important } canvas { visibility: visible !important }" });
+    if (isBlank(await small(bare))) throw new Error("The map is blank");
+    return taken;
+  })(), `The browser took more than ${seconds} seconds for one picture`);
+  writeFileSync(to, picture);
+}
+
+const chromium = async () => (await import("playwright-core")).chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
+/** How long the pictures of one review may take, however many places it has. */
+export const REVIEW = 45 * 60_000;
+/** The opening view and each landmark, one after another in one browser. `around` adds one from behind, and one from high above in case neighbors stand in the way. All of them together get `minutes`, and never go on past `until`. What doesn't fit says so. */
+export async function pictures(site, place, landmarks, out, { opening = true, around = false, minutes = 15, until = Infinity, seconds = 90, launch = chromium } = {}) {
+  const end = Math.min(Date.now() + minutes * 60_000, until), over = "The time for pictures ran out", made = [];
   mkdirSync(out, { recursive: true });
-  const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-  try {
-    // With less motion the view goes straight to the landmark, and clouds and water stand still.
-    const page = await (await browser.newContext({ viewport: { width: 1200, height: 750 }, reducedMotion: "reduce" })).newPage();
-    for (const [i, l] of [...(opening ? [{ name: "Opening view" }] : []), ...landmarks].entries()) {
-      const file = `${i}.jpg`;
-      try {
-        await page.goto(`${site}/${place.split("/").at(-1)}${l.id ? `?building=${encodeURIComponent(l.id)}` : ""}`);
-        await page.getByLabel(/^3D map of/).waitFor({ timeout: 40_000 });
-        await page.getByRole("status").filter({ hasText: /\S/ }).first().waitFor({ state: "detached", timeout: 40_000 });
-        // The view turns to a landmark when its page opens. Until then the opening view stands still too.
-        if (l.id) await page.getByRole("main").getByRole("button", { name: /^Back to / }).waitFor({ timeout: 90_000 }).catch(() => { throw new Error(`The page of ${l.id} didn't open`); });
-        await untilStill(page);
-        await page.screenshot({ path: join(out, file), type: "jpeg", quality: 80 });
-        const more = [], press = async (key, times) => { for (let k = 0; k < times; k++) await page.getByLabel(/^3D map of/).press(`Shift+${key}`); };
-        if (around) for (const side of ["back", "above"]) {
-          // Straight down is where the view stops, so a few steps back from there.
-          if (side === "back") await press("ArrowRight", 20); else { await press("ArrowUp", 20); await press("ArrowDown", 3); }
-          await untilStill(page);
-          more.push(`${i}-${side}.jpg`);
-          await page.screenshot({ path: join(out, more.at(-1)), type: "jpeg", quality: 80 });
-        }
-        made.push({ name: l.name, file, more });
-      } catch (e) { made.push({ name: l.name, problem: e.message.split("\n")[0] }); }
+  let browser, page;
+  const start = async () => {
+    browser = await launch();
+    if (Date.now() >= end) return close();
+    // With less motion the view goes straight to the landmark, and cars, trains, clouds and water stand still.
+    page = await (await browser.newContext({ viewport: { width: 1200, height: 750 }, reducedMotion: "reduce" })).newPage();
+  };
+  const close = async () => { const b = browser; browser = page = null; if (b) await within(10_000, b.close(), "").catch(() => { /* it hangs, and stops with this program */ }); };
+  const visit = async (l, i) => {
+    if (!page) await start();
+    await page.goto(`${site}/${place.split("/").at(-1)}${l.id ? `?building=${encodeURIComponent(l.id)}` : ""}`);
+    await page.getByLabel(MAP).waitFor({ timeout: 40_000 });
+    await page.getByRole("status").filter({ hasText: /\S/ }).first().waitFor({ state: "detached", timeout: 40_000 });
+    // The view turns to a landmark when its page opens. Until then the opening view stands still too.
+    if (l.id) await page.getByRole("main").getByRole("button", { name: /^Back to / }).waitFor({ timeout: 90_000 }).catch(() => { throw new Error(`The page of ${l.id} didn't open`); });
+    await keep(page, join(out, `${i}.jpg`), seconds);
+    const more = [], press = async (key, times) => { for (let k = 0; k < times; k++) await page.getByLabel(MAP).press(`Shift+${key}`); };
+    if (around) for (const side of ["back", "above"]) {
+      // Straight down is where the view stops, so a few steps back from there.
+      if (side === "back") await press("ArrowRight", 20); else { await press("ArrowUp", 20); await press("ArrowDown", 3); }
+      more.push(`${i}-${side}.jpg`);
+      await keep(page, join(out, more.at(-1)), seconds);
     }
-  } finally { await browser.close(); }
+    return { name: l.name, file: `${i}.jpg`, more };
+  };
+  try {
+    for (const [i, l] of [...(opening ? [{ name: "Opening view" }] : []), ...landmarks].entries()) {
+      const left = end - Date.now();
+      if (left <= 0) { made.push({ name: l.name, problem: `Skipped. ${over}` }); continue; }
+      // A browser that doesn't start won't start for the next picture either, so that ends it for the caller to report.
+      if (!i) await within(left, start(), over);
+      try { made.push(await within(left, visit(l, i), over)); } catch (e) {
+        made.push({ name: l.name, problem: e.message.split("\n")[0] });
+        // It may hang, so the next picture gets a new one.
+        await close();
+      }
+    }
+  } finally { await close(); }
   return made;
 }
 
