@@ -1,4 +1,4 @@
-// St. Peter's Cathedral Basilica, University College, the Middlesex County Courthouse, Banting House and Eldon House in some detail, and Canada Life Place as simple shapes on purpose, because its architects may be living.
+// St. Peter's Cathedral Basilica, University College, the Middlesex County Courthouse, Banting House and Eldon House in some detail, and Canada Life Place as plain boxes on purpose, because its architects may be living.
 // Every size was read from Ontario's laser scan of 2017, half a meter to a step. Windows, doors, trim and colors are estimated from openly licensed photos.
 //   node site/scripts/art/london-ontario.mjs FOLDER
 // Then put each on the map with npm run landmark. LESSONS.md in places/ca/london-ontario has the commands.
@@ -164,29 +164,13 @@ const spire = (s, m, x, n, r, low, top, sides = 8) => s.skin(m, [round(r, low, s
   save(s, "eldon-house", 20);
 }
 
-// --- Canada Life Place, in simple shapes. The middle is 42.98228, -81.25242.
+// --- Canada Life Place, as plain boxes on purpose. The middle is 42.98228, -81.25242, and the heights are from the scan.
 {
-  const s = shape(), BRICK = "brick #cbb68f", PALE = "stone #d9cfba", GLASS = "glass #4f8f8f", WHITE = "metal #dfe1df", SLATE = "slate #4c5560";
-  const M = box(-39, 66.5, -11.8, 59); for (const p of [box(-39, 66.5, -11.8, 42), box(-39, 54, 42, 59)]) { block(s, BRICK, p, -2, 15.8); block(s, PALE, p.map(([e, n]) => [e + (e < 0 ? -0.3 : 0.3), n + (n < 0 ? -0.3 : n > 50 ? 0.3 : 0)]), 15.4, 16.4); }
-  for (const only of [[0], [2]]) rows(s, only[0] ? [M[0], M[1], [54, 59], M[3]] : M, [[8.6, 13.6]], { every: 13, wide: 8.6, trim: PALE, glass: GLASS, only });
-  // The roof bends from north to south and is round at its east end.
-  const V = 24, across = [[-34.5, 18.8], [-28, 20.2], [-20, 21.7], [-12, 22.9], [-4, 23.8], [2, 24.1], [8, 23.8], [16, 22.9], [24, 21.6], [30, 20.2], [34.5, 18.8]], east = (d) => 45 + 21 * Math.sqrt(max(0, 1 - (d / 35.2) ** 2));
-  for (let i = 1; i < across.length; i++) {
-    const [a, ya] = across[i - 1], [b, yb] = across[i], q = (d, y, t) => { const x = 28 + (east(d) - 28) * t; return [x, 16.4 + (y - 16.4) * (1 - max(0, (t - 0.45) / 0.55) ** 2 * 0.95), -(V + d)]; };
-    s.quad(WHITE, [-28, ya, -(V + a)], [28, ya, -(V + a)], [28, yb, -(V + b)], [-28, yb, -(V + b)]);
-    for (let k = 0; k < 8; k++) s.quad(WHITE, q(a, ya, k / 8), q(a, ya, (k + 1) / 8), q(b, yb, (k + 1) / 8), q(b, yb, k / 8));
-    s.quad(PALE, [-28, 16, -(V + b)], [-28, 16, -(V + a)], [-28, ya, -(V + a)], [-28, yb, -(V + b)]);
-  }
-  for (const [d, y] of [across[0], across.at(-1)]) { const n = V + d, o = d < 0 ? [[-28, n], [46, n]] : [[46, n], [-28, n]]; s.quad(PALE, [o[0][0], 16, -n], [o[1][0], 16, -n], [o[1][0], y, -n], [o[0][0], y, -n]); }
-  block(s, "stone #c9c4b8", box(-39, -28, -10, 58), 16, 18.4);
-  // The lower parts at the west end.
+  const s = shape(), BRICK = "brick #cbb68f", PALE = "stone #d9cfba", WHITE = "metal #dfe1df";
+  block(s, BRICK, box(-39, 66.5, -11.8, 42), -2, 16.4); block(s, BRICK, box(-39, 54, 42, 59), -2, 16.4);
+  block(s, WHITE, box(-28, 58, -8, 56), 16.4, 24.1);
   block(s, BRICK, box(-54, -39, -11.8, 58), -3, 12); block(s, PALE, box(-67, -54, 3, 57.6), -3, 7.2);
-  // The curved front of the main entrance.
-  const front = Array.from({ length: 13 }, (_, i) => { const t = i / 12; return [29 + t * 36, -14.4 - 4.6 * sin(PI * t)]; }), plan = [...front, [65, -11], [29, -11]]; block(s, BRICK, plan, -2, 10.6); block(s, PALE, plan.map(([e, n]) => [47 + (e - 47) * 1.03, n - 0.4]), 10.6, 11.4);
-  { const w = wall([42, -19.05], [52, -19.05]); opening(s, w, 5, 9.6, 0, 9, { glass: PALE, out: 0.2 }); opening(s, w, 5, 8, 0.4, 8.2, { glass: GLASS, out: 0.3 }); s.quad("paint #c8202f", w.at(3.5, 8.9, 0.45), w.at(6.5, 8.9, 0.45), w.at(6.5, 11.9, 0.45), w.at(3.5, 11.9, 0.45)); s.quad("paint #c8202f", w.at(6.5, 8.9, 0.3), w.at(3.5, 8.9, 0.3), w.at(3.5, 11.9, 0.3), w.at(6.5, 11.9, 0.3)); }
-  // The rebuilt inn at the corner of Dundas and Talbot streets.
-  const I = box(54, 67.4, 42, 60), up = (d, y) => flat(box(54 + d, 67.4 - d, 42 + d, 60 - d), y); block(s, "brick #bfb39a", I, -2, 11.8); block(s, PALE, box(53.8, 67.8, 41.8, 60.4), 11.6, 12.2); s.skin(SLATE, [up(0, 12.2), up(1.9, 16.8)]);
-  rows(s, I, [[0.6, 3.2]], { every: 3.6, wide: 2.4, glass: "glass #3c4a50", only: [1, 2] }); rows(s, I, [[4.8, 7], [8.4, 10.6]], { every: 3, wide: 1.2, trim: PALE, glass: "glass #4c6a70", only: [1, 2] });
-  for (const i of [1, 2]) { const w = wall(I[i], I[(i + 1) % 4]); for (let d = 2.4; d < w.long - 1; d += 3.1) { const [x, , z] = w.at(d, 0, -0.9); s.box(SLATE, x, z, 1.5, 1.5, 12.2, 14.8); opening(s, w, d, 0.9, 12.7, 14.3, { trim: PALE, glass: "glass #6d8488", out: -0.05 }); } }
+  block(s, BRICK, box(29, 65, -17, -11.8), -2, 10.6);
+  block(s, BRICK, box(54, 67.4, 42, 60), -2, 16.8);
   save(s, "canada-life-place", 20.5);
 }
