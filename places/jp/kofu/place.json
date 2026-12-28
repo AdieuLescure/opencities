@@ -1,0 +1,148 @@
+{
+  "id": "jp/kofu",
+  "name": "Kofu",
+  "region": "Yamanashi Prefecture",
+  "country": "Japan",
+  "names": {
+    "zh": {
+      "name": "甲府市",
+      "region": "山梨县"
+    },
+    "es": {
+      "name": "Kofu",
+      "region": "Prefectura de Yamanashi"
+    },
+    "fr": {
+      "name": "Kōfu",
+      "region": "Préfecture de Yamanashi"
+    },
+    "ja": {
+      "name": "甲府市",
+      "region": "山梨県"
+    },
+    "ko": {
+      "name": "고후시",
+      "region": "야마나시현"
+    },
+    "pl": {
+      "name": "Kōfu",
+      "region": "Prefektura Yamanashi"
+    },
+    "ru": {
+      "name": "Кофу",
+      "region": "Яманаси"
+    },
+    "ar": {
+      "name": "كوفو"
+    },
+    "id": {
+      "name": "Kofu",
+      "region": "Prefektur Yamanashi"
+    },
+    "th": {
+      "name": "โคฟุ"
+    }
+  },
+  "kind": "city",
+  "center": [
+    35.668,
+    138.5735
+  ],
+  "reach": 4000,
+  "population": 192325,
+  "populationSource": "https://www.openstreetmap.org/relation/4791896",
+  "qualifies": "Kofu has about 192,325 people.",
+  "osm": "relation/4791896",
+  "wikidata": "Q201932",
+  "style": "city",
+  "maintainers": [
+    "gdilla"
+  ],
+  "photos": [
+    800,
+    1840,
+    4200
+  ],
+  "most": 44200,
+  "counts": {
+    "mapped": 50504,
+    "drawn": 44200,
+    "recorded": 42359,
+    "floors": 11,
+    "guessed": 1830,
+    "sections": 34901,
+    "bridges": 261,
+    "trees": 60208,
+    "mappedTrees": 208,
+    "joined": 26688,
+    "blocks": 16369,
+    "canopy": 398338
+  },
+  "relief": 623,
+  "built": "2026-12-28",
+  "added": "2026-12-28",
+  "view": {
+    "at": [
+      35.6655,
+      138.5712
+    ],
+    "facing": 200,
+    "distance": 620,
+    "rise": 0.28
+  },
+  "landmarks": [
+    {
+      "id": "w226826581",
+      "name": "Kofu Castle",
+      "wikidata": "Q11577798"
+    },
+    {
+      "id": "w226949641",
+      "name": "Takeda Shrine"
+    },
+    {
+      "id": "w168133506",
+      "name": "Kai Zenko-ji"
+    },
+    {
+      "id": "w226737076",
+      "name": "Yamanashi Culture Hall"
+    },
+    {
+      "id": "w251145786",
+      "name": "Yamanashi Prefectural Museum of Art"
+    }
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights"
+    },
+    {
+      "name": "Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism (Japan), edited by OpenCities",
+      "license": "CC BY 4.0, also usable under the ODbL",
+      "url": "https://www.mlit.go.jp/plateau/",
+      "used": "Ground heights, stepped roofs, heights of buildings that the map has no height for, and houses that the map lacks"
+    },
+    {
+      "name": "ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Where there is farmland, and where wild trees stand"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2023, and GSI Japan photos edited by OpenCities",
+      "license": "Copernicus Sentinel data terms (free, full and open), and Public Data License 1.0 (Japan), compatible with CC BY 4.0",
+      "url": "https://maps.gsi.go.jp/development/ichiran.html",
+      "used": "Aerial photos"
+    }
+  ]
+}
