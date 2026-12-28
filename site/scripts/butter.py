@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 PLACES = ("fr/paris", "gb/london", "gb/fareham")
 ASSET = re.compile(
     r"site/public/(?:opencities\.js|viewer/[\w-]+\.(?:js|woff2)|drive/[\w-]+\.(?:bin|webp)|"
-    r"places/(?:fr/paris|gb/london|gb/fareham)/(?:[\w-]+/){0,3}[\w-]+\.(?:json|webp|jpg|bin))",
+    r"places/surfaces\.webp|places/(?:fr/paris|gb/london|gb/fareham)/(?:[\w-]+/){0,3}[\w-]+\.(?:json|webp|jpg|bin))",
     re.ASCII)
 
 
