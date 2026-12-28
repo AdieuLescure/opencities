@@ -547,6 +547,8 @@ export const flatVertex = /* glsl */ `
 // Water, seen from anywhere: ripples up close, the sky on them, and the sun's glints. The sea and the rivers painted on the ground share this, so they match.
 // Comes after `fog`, which has the light, the air and the drawn sky, and needs uSky, uStorm and uTime. FEW_WAVES is for phones.
 const water = /* glsl */ `
+  /** How far away the last of the waves are gone, in meters. */
+  const float STILL = 2600.0;
   float eddy(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9898, 78.233)), dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233)), dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233)), dot(i + 1.0, vec2(12.9898, 78.233)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
   vec4 domeAt(vec3 d) { return textureLod(uDome, vec2(atan(d.z, d.x) * 0.15915494 + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) * 0.63661977)), 0.0); }
   /** How far one train of waves leans here. way: where it runs, crest: from crest to crest in meters. It fades before it is too small for the picture, or it would flicker. */
@@ -558,7 +560,7 @@ const water = /* glsl */ `
   vec3 rippled(vec3 c, vec3 at, float far, float px, float open) {
     vec3 eye = normalize(cameraPosition - at);
     // Far off, only the color of the air is left on it, so the waves aren't worked out there.
-    float low = 1.0 - clamp(eye.y, 0.0, 1.0), off = smoothstep(900.0, 2600.0, far);
+    float low = 1.0 - clamp(eye.y, 0.0, 1.0), off = smoothstep(900.0, STILL, far);
     vec3 plain = off > 0.0 ? mix(c, airAt(-eye), 0.55 * low * low * low * low) : c;
     if (off >= 1.0) return plain;
     // Wind roughens some of the water and leaves the rest calm. It also bends the waves, so they never line up in rows.
@@ -643,7 +645,8 @@ export const flatFragment = /* glsl */ `
     if (uWater > 0.5) {
       float open = 1.0;
       #ifdef LEVEL
-      open = reached(vPos, vec3(0.0, 1.0, 0.0));
+      // Shade only dims the sun's glint, so it isn't worked out where the water is too far off to have one.
+      if (vDist < STILL) open = reached(vPos, vec3(0.0, 1.0, 0.0));
       #endif
       c = rippled(c * uGround, vPos, vDist, px, open);
     }
