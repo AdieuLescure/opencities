@@ -25,3 +25,4 @@
 - The sails of De Roos face as they did in the scan. The real ones turn with the wind.
 - Stepped, bell and neck gables of the canal houses are drawn as plain gables, because we found no open source for which house has which.
 - Royal Delft, the pottery, is only a point on the map, so it isn't on the tour.
+- The Kruithuisweg is a bridge over the railway near Delft Campus. Here it stays near the ground and meets the tracks, because the builder raises a bridge only over other roads, and the map gives no heights.
