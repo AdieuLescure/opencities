@@ -185,7 +185,7 @@
     "facing": 90,
     "rise": -0.15
   },
-  "private": ["w829459921"],
+  "private": ["w829459921", "w960879432"],
   "landmarks": [
     {"id":"w738395012","name":"Albuquerque New Mexico Temple","names":{"zh":"新墨西哥阿布奎基聖殿","es":"Templo de Albuquerque","fr":"Temple mormon d'Albuquerque","pt":"Templo de Albuquerque"}},
     {"id":"w474070590","name":"KiMo Theatre","names":{"zh":"KiMo 劇院","es":"KiMo Theater","fr":"KiMo Theater","de":"KiMo Theater"}},

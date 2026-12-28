@@ -2150,7 +2150,7 @@
 "w955515488":{"name":"The Church of Jesus Christ of Latter-day Saints","use":"church"},
 "w956177261":{"name":"BBVA Compass ATM","use":"shelter"},
 "w957372556":{"name":"Days Inn & Suites by Wyndham Albuquerque North","use":"hotel","website":"https://www.wyndhamhotels.com/days-inn/albuquerque-new-mexico/days-inn-and-suites-albuquerque/overview"},
-"w960879432":{"name":"Cimino Compound","height":4,"use":"residential"},
+"w960879432":{"height":4,"use":"residential"},
 "w961379313":{"name":"Al Quds Mediterranean Grill & Grocery","height":4,"use":"restaurant","website":"https://alqudsabq.com"},
 "w961679148":{"name":"The Aspens Apartments","use":"property_management","website":"https://www.lifeattheaspens.com"},
 "w961996242":{"name":"La Puerta de Los Niños","use":"unspecified_building_`type"},
