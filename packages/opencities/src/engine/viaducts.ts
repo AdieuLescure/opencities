@@ -125,8 +125,10 @@ export function drawViaducts(list: (Viaduct & { path: Point[] })[], ground: Grou
       for (let i = 0; i + 1 < all.length; i++) { const p = spot(all[i]), q = spot(all[i + 1]), w = wide((all[i] + all[i + 1]) / 2), rows = [-w - 1.2, -w * 0.5, 0, w * 0.5, w + 1.2]; for (let k = 0; k < 4; k++) squareAt(p).over.quad(foot(p, rows[k]), foot(p, rows[k + 1]), foot(q, rows[k + 1]), foot(q, rows[k]), [0, 1, 0], [rows[k] / (w + 1.2), rows[k + 1] / (w + 1.2), rows[k + 1] / (w + 1.2), rows[k] / (w + 1.2)], [0, 0, 0, 0], SHADE); } }
 
     // Girders from one support to the next.
-    for (let i = 0; i + 1 < posts.length; i++) {
-      const [a, b] = [posts[i], posts[i + 1]], wide = b.s - a.s; if (wide < 1) continue;
+    // The deck can reach a little past its last support, where a street crosses under its end.
+    const held = [...(posts.length && posts[0].s > first + 1 ? [{ ...posts[0], s: first }] : []), ...posts, ...(posts.length && posts[posts.length - 1].s < last - 1 ? [{ ...posts[posts.length - 1], s: last }] : [])];
+    for (let i = 0; i + 1 < held.length; i++) {
+      const [a, b] = [held[i], held[i + 1]], wide = b.s - a.s; if (wide < 1) continue;
       const hall = inHall((a.s + b.s) / 2), slim = a.kind === 2 && b.kind === 2, off = hall ? WALL - 0.1 : GIRDER;
       if (slim) {
         // On the road bridge, a low plate and a railing.

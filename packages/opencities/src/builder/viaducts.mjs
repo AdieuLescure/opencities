@@ -12,6 +12,8 @@ export const CARRIED = 6;
 const STEP = 4, SPAN = 22.5, SHORT = 6;
 /** How far from the middle a track can be, in meters, and how low the rails are where a wall takes over from the columns. */
 const BESIDE = 5.5, WALLED = 4.2;
+/** Over how many meters of track beyond a viaduct its change in height fades out. */
+const FADE = 80;
 
 const unpack = (line, from = 0) => { const out = []; let x = 0, y = 0, up = 0; for (let i = from; i + 2 < line.length; i += 3) out.push({ x: (x += line[i]) / 10, y: (y += line[i + 1]) / 10, up: (up += line[i + 2]) / 10 }); return out; };
 const pack = (line) => { let last = [0, 0, 0]; return line.flatMap((p) => { const v = [round(p.x * 10), round(p.y * 10), round(p.up * 10)], d = v.map((q, i) => q - last[i]); last = v; return d; }); };
@@ -25,6 +27,9 @@ export function pathOf(points) {
   const find = (x, y) => { let off = Infinity, s = 0; for (let i = 0; i + 1 < points.length; i++) { const a = points[i], b = points[i + 1], u = b.x - a.x, v = b.y - a.y, t = max(0, min(1, ((x - a.x) * u + (y - a.y) * v) / (u * u + v * v || 1))), d = hypot(x - a.x - u * t, y - a.y - v * t); if (d < off) { off = d; s = at[i] + (at[i + 1] - at[i]) * t; } } return { off, s }; };
   return { points, at, long, spot, find };
 }
+
+/** The viaducts that lie wholly on this map. A second map inside the same city may reach only one of them, or none. */
+export const onMap = (lines, { reach = Infinity }, center) => lines.filter((v) => v.along.every(([lat, lon]) => project(center).exact({ lat, lon }).every((q) => abs(q / 2) < reach * 1.05)));
 
 /** Puts a city's viaducts into its railways. Tracks, trains and platforms on them take their height. Running it again changes nothing, unless the ground or the list has changed. */
 export function layViaducts(rails, list, scene, center) {
@@ -46,56 +51,72 @@ export function layViaducts(rails, list, scene, center) {
     ups = evened(ups, 3);
     const path = pathOf(spots.map((p, i) => ({ x: p.x, y: p.y, up: ups[i] })));
     const halls = (v.halls ?? []).map((h) => [where(h.slice(0, 2)), where(h.slice(2, 4))].sort((a, b) => a - b)), long = (v.long ?? []).map((h) => [where(h.slice(0, 2)), where(h.slice(2, 4))].sort((a, b) => a - b));
-    // Columns stand between the streets that cross. The lanes of a boulevard that run along under it don't count.
-    const across = (p, r) => { const u = r.c - r.a, v = r.d - r.b; return abs(u * p.dx + v * p.dy) < 0.85 * hypot(u, v); };
+    // Columns stand between the streets that cross. The lanes of a boulevard that run along under it don't count, up to 20° apart.
+    const across = (p, r) => { const u = r.c - r.a, v = r.d - r.b; return abs(u * p.dx + v * p.dy) < 0.94 * hypot(u, v); };
     const blocked = (s, wide) => { const p = path.spot(s); return [-1, 1].some((k) => { const x = p.x - p.dy * k * wide, y = p.y + p.dx * k * wide; return roads.some((r) => across(p, r) && nearest(r, x, y)[0] < r.half + 1); }); };
     const crossed = (s) => [-9, -6, 6, 9].some((d) => { const p = path.spot(max(0, min(path.long, s + d))); return roads.some((r) => across(p, r) && nearest(r, p.x, p.y)[0] < min(3, r.half)); });
-    const free = (s, wide, most) => { for (let k = 0; k <= most; k++) for (const w of k ? [-1, 1] : [1]) if (!blocked(s + k * w, wide)) return s + k * w; return null; };
+    const free = (s, wide, most, may = () => true) => { for (let k = 0; k <= most; k++) for (const w of k ? [-1, 1] : [1]) if (may(s + k * w) && !blocked(s + k * w, wide)) return s + k * w; return null; };
     const lifted = spots.findIndex((p) => p.up > WALLED), sunk = spots.findLastIndex((p) => p.up > WALLED), first = lifted > 0 ? (lifted / n) * plan.long : 0, last = sunk < n ? (sunk / n) * plan.long : plan.long;
-    const fixed = [...new Set([first, last, ...halls.flat(), ...long.flat(), ...(slim ?? [])].filter((s) => s >= first && s <= last))].sort((a, b) => a - b), posts = [];
+    const inside = (l, s) => l.some(([p, q]) => s > p && s < q);
+    // A support that has its place moves aside where a street crosses, and the last one far enough to clear a wide street. Only a station keeps its corners.
+    const aside = (s) => (halls.flat().includes(s) || onBridge(s) ? s : free(s, 3.2, s === first || s === last ? 40 : 14, (t) => t >= first && t <= last && !inside(halls, t)) ?? s);
+    const fixed = [...new Set([first, last, ...halls.flat(), ...long.flat(), ...(slim ?? [])].filter((s) => s >= first && s <= last).map(aside))].sort((a, b) => a - b), posts = [];
     const put = (s, kind) => { const p = path.spot(s), low = min(...[-1, 1].map((k) => street(p.x - p.dy * k * 3.2, p.y + p.dx * k * 3.2, s))); posts.push([s, low, kind]); };
+    // A road bridge comes down to a street at its end, and there the slim columns keep out of what crosses, too.
+    const low = (s) => { const p = path.spot(s); return street(p.x, p.y, s) - ground(p.x, p.y) < 2; }, slimAt = (s) => { if (!low(s) || !blocked(s, 3.2)) put(s, SLIM); };
     fixed.forEach((a, i) => {
-      put(a, onBridge(a) && !halls.flat().includes(a) ? SLIM : STONES);
+      if (onBridge(a) && !halls.flat().includes(a)) slimAt(a); else put(a, STONES);
       const b = fixed[i + 1]; if (b === undefined) return;
-      const mid = (a + b) / 2, inside = (l) => l.some(([p, q]) => mid > p && mid < q); if (inside(long)) return;
-      const hall = inside(halls), step = hall ? 15 : onBridge(mid) ? SHORT : SPAN, many = max(1, round((b - a) / step));
-      for (let k = 1; k < many; k++) { const s = a + ((b - a) * k) / many; if (onBridge(mid)) { put(s, SLIM); continue; } const at = free(s, hall ? 6 : 3.2, hall ? 6 : 10); if (at !== null) put(at, hall ? STATION : crossed(at) ? STONES : COLUMNS); }
+      const mid = (a + b) / 2; if (inside(long, mid)) return;
+      const hall = inside(halls, mid), step = hall ? 15 : onBridge(mid) ? SHORT : SPAN, many = max(1, round((b - a) / step));
+      for (let k = 1; k < many; k++) { const s = a + ((b - a) * k) / many; if (onBridge(mid)) { slimAt(s); continue; } const at = free(s, hall ? 6 : 3.2, hall ? 6 : 10); if (at !== null) put(at, hall ? STATION : crossed(at) ? STONES : COLUMNS); }
     });
     return { path, halls, raised: [first, last], posts, open: v.open };
   });
 
-  /** The height of the viaduct beside a spot, or null away from it. Tracks that lead up to it meet it within 80 m. */
+  /** The height of the viaduct beside a spot, or null away from it. */
   const over = (x, y, off = BESIDE) => { for (const v of viaducts) { const q = v.path.find(x, y); if (q.off < off) return { v, s: q.s, up: v.path.spot(q.s).up }; } return null; };
   const joins = viaducts.flatMap(({ path }) => [path.points[0], path.points.at(-1)]);
-  const fit = (line) => {
-    const fine = []; line.forEach((p, i) => { if (i) { const a = line[i - 1], k = ceil(hypot(p.x - a.x, p.y - a.y) / 8); for (let j = 1; j < k; j++) fine.push({ x: a.x + ((p.x - a.x) * j) / k, y: a.y + ((p.y - a.y) * j) / k, up: a.up + ((p.up - a.up) * j) / k }); } fine.push(p); });
-    const on = fine.map((p, i) => { const q = over(p.x, p.y); if (!q) return null; const a = fine[max(0, i - 1)], b = fine[min(fine.length - 1, i + 1)], t = q.v.path.spot(q.s); return abs((b.x - a.x) * t.dx + (b.y - a.y) * t.dy) > 0.9 * hypot(b.x - a.x, b.y - a.y) ? q : null; });
-    // Tracks that only cross under it stay as they are.
-    if (!on.some(Boolean)) return null;
-    const off = fine.map((p, i) => (on[i] ? on[i].up - p.up : null));
-    // The change fades out over the tracks beyond the viaduct.
-    const out = fine.map((p, i) => {
-      if (on[i]) return { ...p, up: on[i].up };
-      if (!joins.some((j) => hypot(j.x - p.x, j.y - p.y) < 90)) return p;
-      let near = 80, change = 0;
-      for (const way of [-1, 1]) for (let d = 0, k = i; fine[k + way] && d < near; k += way) { d += hypot(fine[k + way].x - fine[k].x, fine[k + way].y - fine[k].y); if (d < near && off[k + way] !== null) { near = d; change = off[k + way]; } }
-      return { ...p, up: p.up + change * (1 - near / 80) };
+  /** Puts lines on the viaducts. All that a line needs is known together, because the change fades out over the tracks beyond a viaduct, also past the end of a track. */
+  const fit = (lines) => {
+    const all = lines.map((line) => {
+      const fine = []; line.forEach((p, i) => { if (i) { const a = line[i - 1], k = ceil(hypot(p.x - a.x, p.y - a.y) / 8); for (let j = 1; j < k; j++) fine.push({ x: a.x + ((p.x - a.x) * j) / k, y: a.y + ((p.y - a.y) * j) / k, up: a.up + ((p.up - a.up) * j) / k }); } fine.push(p); });
+      const on = fine.map((p, i) => { const q = over(p.x, p.y); if (!q) return null; const a = fine[max(0, i - 1)], b = fine[min(fine.length - 1, i + 1)], t = q.v.path.spot(q.s); return abs((b.x - a.x) * t.dx + (b.y - a.y) * t.dy) > 0.9 * hypot(b.x - a.x, b.y - a.y) ? q : null; });
+      return { fine, on };
     });
-    return { line: out, on };
+    // Spots within reach of an end, by where they are. Tracks that meet share one, and one that only crosses under or over has its own.
+    const spots = new Map(), spotOf = (p) => { if (!joins.some((j) => hypot(j.x - p.x, j.y - p.y) < FADE + 10)) return null; const key = `${round(p.x * 10)},${round(p.y * 10)}`, here = spots.get(key) ?? []; if (!here.length) spots.set(key, here); let s = here.find((q) => abs(q.was - p.up) < 0.5); if (!s) here.push((s = { was: p.up, far: Infinity, change: 0, next: [] })); return s; };
+    const open = [];
+    for (const l of all) {
+      l.spots = l.fine.map(spotOf);
+      l.fine.forEach((p, i) => {
+        const s = l.spots[i], t = l.spots[i + 1]; if (!s) return;
+        if (l.on[i] && s.far) { s.far = 0; s.change = l.on[i].up - p.up; open.push(s); }
+        if (t) { const d = hypot(l.fine[i + 1].x - p.x, l.fine[i + 1].y - p.y); s.next.push([t, d]); t.next.push([s, d]); }
+      });
+    }
+    for (let s; (s = open.shift()); ) for (const [t, d] of s.next) if (s.far + d < min(t.far, FADE)) { t.far = s.far + d; t.change = s.change; open.push(t); }
+    return all.map(({ fine, on, spots: mine }) => {
+      // Tracks that only cross under it stay as they are.
+      if (!on.some(Boolean) && !mine.some((s) => s && s.far < FADE && abs(s.change) > 0.05)) return null;
+      return { on, line: fine.map((p, i) => (on[i] ? { ...p, up: on[i].up } : mine[i]?.far < FADE ? { ...p, up: p.up + mine[i].change * (1 - mine[i].far / FADE) } : p)) };
+    });
   };
   const thin = (line, off) => { const keep = new Set([0, line.length - 1]), stack = [[0, line.length - 1]]; while (stack.length) { const [i, j] = stack.pop(), a = line[i], b = line[j], u = b.x - a.x, v = b.y - a.y, l = u * u + v * v || 1; let most = off, at = 0; for (let k = i + 1; k < j; k++) { const p = line[k], t = max(0, min(1, ((p.x - a.x) * u + (p.y - a.y) * v) / l)), d = max(hypot(p.x - a.x - u * t, p.y - a.y - v * t), abs(p.up - a.up - (b.up - a.up) * t)); if (d > most) { most = d; at = k; } } if (at) { keep.add(at); stack.push([i, at], [at, j]); } } return line.filter((_, i) => keep.has(i)); };
 
-  const tracks = rails.tracks.flatMap((t) => {
-    const done = fit(unpack(t, 1)); if (!done) return [t];
+  const before = rails.tracks.map((t) => unpack(t, 1)), fitted = fit(before), tracks = rails.tracks.flatMap((t, i) => {
+    const done = fitted[i]; if (!done) return [t];
     // A track is cut where it comes onto the viaduct, because it has a bed of its own beyond.
     const parts = []; done.line.forEach((p, i) => { const on = Boolean(done.on[i]), part = parts.at(-1); if (part && part.on === on) part.line.push(p); else { if (part) part.line.push(p); parts.push({ on, line: [p] }); } });
     return parts.filter((p) => p.line.length > 1).map((p) => [p.on ? CARRIED : t[0] === CARRIED ? 1 : t[0], ...pack(thin(p.line, 0.08))]);
   });
-  const names = new Set(list.map((v) => v.name)), routes = rails.routes.map((r) => { const done = names.has(r.name) && fit(unpack(r.line)); return done ? { ...r, line: pack(thin(done.line, 0.08)) } : r; });
+  const names = new Set(list.map((v) => v.name)), routes = rails.routes.map((r) => { const done = names.has(r.name) && fit([unpack(r.line)])[0]; return done ? { ...r, line: pack(thin(done.line, 0.08)) } : r; });
   // The stations are drawn with platforms and roofs of their own.
   const elsewhere = (r) => !unpack(r).every((p) => { const q = over(p.x, p.y, 9); return q?.v.halls.some(([a, b]) => q.s > a - 12 && q.s < b + 12); }), platforms = rails.platforms.filter(elsewhere), roofs = (rails.roofs ?? []).filter(elsewhere);
-  // Trains on a viaduct like these take their power from a rail, so no wires hang over it.
-  let at = [0, 0, 0]; const masts = []; for (let i = 0; i < (rails.masts ?? []).length; i += 4) { at = at.map((v, k) => v + rails.masts[i + k]); if (!over(at[0] / 10, at[1] / 10)) masts.push([...at, rails.masts[i + 3]]); }
+  // Trains on a viaduct like these take their power from a rail, so the masts of its own tracks go. Those of a railway that passes under it stay.
+  const carried = before.flatMap((line, i) => { const done = fitted[i]; return done?.on.some(Boolean) ? line.slice(1).map((b, k) => ({ a: line[k].x, b: line[k].y, c: b.x, d: b.y, up: line[k].up, to: b.up })) : []; });
+  const its = (x, y, up) => Boolean(over(x, y)) && carried.some((p) => { const [off, t] = nearest(p, x, y); return off < 0.5 && abs(p.up + (p.to - p.up) * t - up) < 0.5; });
+  let at = [0, 0, 0]; const masts = []; for (let i = 0; i < (rails.masts ?? []).length; i += 4) { at = at.map((v, k) => v + rails.masts[i + k]); if (!its(...at.map((v) => v / 10))) masts.push([...at, rails.masts[i + 3]]); }
   return {
     ...rails, tracks, platforms, roofs, routes, masts: masts.flatMap((m, i) => [...m.slice(0, 3).map((v, k) => v - (masts[i - 1]?.[k] ?? 0)), m[3]]),
     viaducts: viaducts.map(({ path, halls, raised, posts, open }) => {
