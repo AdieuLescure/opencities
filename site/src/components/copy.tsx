@@ -4,7 +4,7 @@ import type { Key } from "@/lib/language";
 import { useText } from "./text";
 
 /** A big button that copies a prompt. The prompt shows below it, and with `fold` a link can hide it. */
-export function Copy({ text, label, fold, color = "bg-ink text-page hover:opacity-85" }: { text: string; label: string; fold?: boolean; color?: string }) {
+export function Copy({ text, label, fold, title, color = "bg-ink text-page hover:opacity-85" }: { text: string; label: string; fold?: boolean; /** What stands over the text, if it isn't a prompt. */ title?: string; color?: string }) {
   const { t } = useText(), [state, setState] = useState<"" | "done" | "failed">(""), [seen, setSeen] = useState(true);
   const copy = async () => {
     try { await navigator.clipboard.writeText(text); setState("done"); setTimeout(() => setState(""), 2500); } catch { setState("failed"); setSeen(true); }
@@ -23,7 +23,7 @@ export function Copy({ text, label, fold, color = "bg-ink text-page hover:opacit
       {/* Dark and monospaced in both themes, so the prompt never reads as part of the page. */}
       {seen && (
         <div className="overflow-hidden rounded-lg border border-[#333] bg-[#0f1113] text-[#ededed]">
-          <p className="label border-b border-[#333] px-4 py-2.5">{t("copy.title")}</p>
+          <p className="label border-b border-[#333] px-4 py-2.5">{title ?? t("copy.title")}</p>
           <pre tabIndex={0} className="p-4 font-mono text-[15px] leading-[1.65] break-words whitespace-pre-wrap">{text}</pre>
         </div>
       )}

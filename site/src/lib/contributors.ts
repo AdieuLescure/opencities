@@ -13,7 +13,9 @@ type Kind = "added" | "buildings" | "bridges" | "businesses";
 type Credit = { user: string; places: Record<string, Partial<Record<Kind, number>> & { /** The building they shaped in the most detail. */ best?: { name: string } }> };
 /** What someone did for one place. */
 export type Did = Partial<Record<Kind, number>>;
-export type Contributor = { user: string; founder: boolean; places: { place: Listed; did: Did }[]; pulls: { number: number; title: string }[]; certificates: Certificate[] };
+export type Contributor = { user: string; founder: boolean; places: { place: Listed; did: Did }[]; pulls: { number: number; title: string; /** The first place it touched that has a picture. */ picture?: string }[]; certificates: Certificate[] };
+/** One merged pull request that added a place or built in one, for the list of what is new. */
+export type News = { number: number; user: string; when: string; place: string; did: Did };
 /** One for each merged pull request, at an address such as `gdilla/3`. Work that came without one, and the founder, have a general one. */
 export type Certificate = { user: string; /** Its address after /contributors/ and /certificates/. */ path: string; name: string; title: string; /** What they made, in one short line. */ made: string; /** The same thing said for posts. */ told: string; /** The place it leads to. */ link: string; /** That place, if there is one. */ place: Listed | null; /** The place whose 3D picture it shows. */ picture: string | null };
 
@@ -46,9 +48,12 @@ const count = (n: number | undefined, one: string, many: string) => (n ? [`${n} 
 
 export async function contributors(known?: Pull[]): Promise<Contributor[]> {
   const [credits, places, pulls] = await Promise.all([published("credits.json") as Promise<Credit[]>, allPlaces(), known ?? merged()]);
-  const people = new Map<string, Contributor>();
+  const people = new Map<string, Contributor>(), pictured = new Set(places.filter((p) => p.picture).map((p) => p.id));
   const person = (user: string) => { const k = user.toLowerCase(); if (!people.has(k)) people.set(k, { user, founder: k === FOUNDER, places: [], pulls: [], certificates: [] }); return people.get(k)!; };
-  for (const p of pulls) person(p.user.login).pulls.push({ number: p.number, title: withoutCountry(plain(p.title)) });
+  for (const p of pulls) {
+    const picture = p.files.map((f) => f.match(/^\+?places\/([^/]+\/[^/]+)\//)?.[1]).find((id) => id && pictured.has(id));
+    person(p.user.login).pulls.push({ number: p.number, title: withoutCountry(plain(p.title)), ...(picture && { picture }) });
+  }
   for (const c of credits) if (USER.test(c.user)) for (const p of places) {
     const did = c.places[p.id];
     if (!did) continue;
@@ -75,6 +80,20 @@ export async function contributors(known?: Pull[]): Promise<Contributor[]> {
   }
   // The newest contributor comes first, and the founder last.
   return [...people.values()].sort((a, b) => Number(a.founder) - Number(b.founder) || (b.pulls[0]?.number ?? 0) - (a.pulls[0]?.number ?? 0));
+}
+
+/** The newest work on places, newest first. A pull request with several places shows the first one it added, or else the first one it built in. */
+export async function news(most: number): Promise<News[]> {
+  const ids = new Set((await allPlaces()).map((p) => p.id));
+  return (await merged()).flatMap((p) => {
+    const did = new Map<string, Did>();
+    for (const f of filesOf(p.files)) {
+      const [, id, kind] = f.filename.match(/^places\/([^/]+\/[^/]+)\/(place\.json|buildings|bridges|businesses)/) ?? [], k = kind === "place.json" ? (f.status === "added" ? "added" : null) : (kind as Kind | undefined);
+      if (id && k && ids.has(id)) did.set(id, { ...did.get(id), [k]: (did.get(id)?.[k] ?? 0) + 1 });
+    }
+    const [place, does] = [...did].find(([, d]) => d.added) ?? [...did][0] ?? [];
+    return place && does ? [{ number: p.number, user: p.user.login, when: p.merged_at, place, did: does }] : [];
+  }).slice(0, most);
 }
 
 /** Who built one place, or null when there is no such place. */

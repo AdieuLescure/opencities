@@ -15,7 +15,7 @@ const open = [{ key: "Access-Control-Allow-Origin", value: "*" }];
 
 /** What a tour badge is drawn from. */
 const BADGES = ["./public/places/index.json", "./public/places/*/*/place.json", "./public/places/*/*/preview.jpg", "./public/brand/logo-large.webp", "./assets/*.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf", "../node_modules/@expo-google-fonts/noto-*/400Regular/*.ttf"];
-const CREDITS = ["./public/places/index.json", "./public/places/merged.json", "./public/places/credits.json", "./public/places/works.json"];
+const CREDITS = ["./public/places/index.json", "./public/places/merged.json", "./public/places/credits.json", "./public/places/works.json", "./public/places/sizes.json"];
 
 /** GitHub usernames that changed, from the old one to the new one. */
 const RENAMED = { Fatmanzbx: "zhou-boxuan" };

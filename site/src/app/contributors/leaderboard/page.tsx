@@ -1,14 +1,5 @@
-import type { Metadata } from "next";
-import { Leaderboard } from "@/components/leaderboard";
-import { People } from "@/components/people";
-import { NAME, ON_X } from "@/lib/brand";
-import { contributors } from "@/lib/contributors";
-import { leaders } from "@/lib/leaders";
+import { Board, metaFor } from "../board";
 
-const title = "Leaderboard", description = "Who has added the most places to OpenCities, the open-source 3D map.", images = ["/opengraph-image.jpg"];
-export const metadata: Metadata = { title, description, alternates: { canonical: "/contributors/leaderboard" }, openGraph: { title: `${NAME} leaderboard`, description, url: "/contributors/leaderboard", siteName: NAME, type: "website", images }, twitter: { ...ON_X, title: `${NAME} leaderboard`, description, images } };
+export const metadata = metaFor("/contributors/leaderboard", "Leaderboard", "The people who built OpenCities, the open-source 3D map, and how much of the world each of them mapped.");
 export const revalidate = 3600;
-
-export default async function Page() {
-  return <People tab="/contributors/leaderboard"><Leaderboard leaders={leaders(await contributors())} /></People>;
-}
+export default function Page() { return <Board tab="/contributors/leaderboard" />; }
