@@ -474,6 +474,7 @@
   "prompt.help": "実在する街のオープンソース3D地図、オープンシティーズ（OpenCities）への参加を手伝ってください。",
   "prompt.clone": "{repo} をフォークしてクローンし、AGENTS.md を読んでその内容に従ってください。",
   "prompt.building": "{place} の {name} を改善したいです。地図のIDは {id}、位置は {at} です。",
+  "prompt.inside": "内部を作ることもできます。その場合は、まず誰でも訪れられる場所か確認し、docs/interiors.md を読み、始める前に issue を作ってください。",
   "prompt.unnamed": "名前のない建物",
   "prompt.add": "{name} を追加したいです。",
   "prompt.ask": "どちらをやりたいか私に聞き、それぞれいくつか案を出してください。",
