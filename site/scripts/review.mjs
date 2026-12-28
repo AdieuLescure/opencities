@@ -70,6 +70,7 @@ if (places.length) try {
       console.log(`${speeds[p].ok ? "✓" : "✗"} speed ${p}`);
       const stops = placeAt(tree, p).landmarks ?? [], folder = join(out, p.replace("/", "-"));
       shots[p] = await pictures(site, p, stops, folder);
+      for (const s of shots[p].filter((s) => s.problem)) console.log(`✗ picture of ${s.name}: ${s.problem}`);
       if (stops.length) { tours[p] = await tour(site, p, stops.length, folder); console.log(tours[p].ok ? `✓ tour ${p}` : `✗ tour ${p}, after ${tours[p].seen} stops: ${tours[p].problem}`); }
       const files = [...shots[p].filter((s) => s.file).map((s) => s.file), ...(existsSync(join(folder, "tour.jpg")) ? ["tour.jpg"] : [])];
       if (files.length) await sheet(files.map((f) => join(folder, f)), join(folder, "sheet.jpg"));
@@ -116,7 +117,7 @@ ${rows.join("\n")}
 
 When it is good: npm run finish -- ${number}
 `);
-const bad = results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
+const bad = results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + Object.values(shots).flat().filter((s) => s.problem).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
 // What passed, so that npm run finish merges exactly this.
 writeFileSync(join(out, "passed.json"), JSON.stringify({ ok: !bad, sha, head: await must("git", ["rev-parse", "HEAD"], at), at: Date.now() }));
 console.log(`\n${bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);

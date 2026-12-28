@@ -81,25 +81,45 @@ export async function withSite(cwd, place, use, { reuse } = {}) {
   } finally { stop(); process.off("SIGINT", quit); process.off("SIGTERM", quit); }
 }
 
+/** Whether the last `alike` looks at the map are the same picture. Each look is a small gray copy, with 0 to 255 for every dot. They are all compared with the newest, so a slow flight doesn't count as still. */
+export function isStill(looks, alike = 4) {
+  const last = looks.at(-1), before = looks.slice(-alike, -1);
+  return before.length === alike - 1 && before.every((l) => l.reduce((sum, v, i) => sum + Math.abs(v - last[i]), 0) / last.length < 0.8);
+}
+/** Waits until the map has stopped changing. How long that takes depends on the computer: without a graphics card, one picture can need seconds. */
+async function untilStill(page, seconds = 90) {
+  const { default: sharp } = await import("sharp"), clip = await page.getByLabel(/^3D map of/).boundingBox(), looks = [];
+  for (const end = Date.now() + seconds * 1000; !isStill(looks); await wait(400)) {
+    if (Date.now() > end) throw new Error(`The view still changed after ${seconds} seconds, so there is no picture`);
+    // Two frames, so that a page too busy to draw isn't taken for a still one.
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+    looks.push(await sharp(await page.screenshot({ clip })).resize(120, 75, { fit: "fill" }).grayscale().raw().toBuffer());
+  }
+}
+
 /** The opening view and each landmark, one after another in one browser. `around` adds one from behind, and one from high above in case neighbors stand in the way. */
 export async function pictures(site, place, landmarks, out, { opening = true, around = false } = {}) {
   const { chromium } = await import("playwright-core"), made = [];
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
   try {
-    const page = await (await browser.newContext({ viewport: { width: 1200, height: 750 } })).newPage();
+    // With less motion the view goes straight to the landmark, and clouds and water stand still.
+    const page = await (await browser.newContext({ viewport: { width: 1200, height: 750 }, reducedMotion: "reduce" })).newPage();
     for (const [i, l] of [...(opening ? [{ name: "Opening view" }] : []), ...landmarks].entries()) {
       const file = `${i}.jpg`;
       try {
         await page.goto(`${site}/${place.split("/").at(-1)}${l.id ? `?building=${encodeURIComponent(l.id)}` : ""}`);
+        await page.getByLabel(/^3D map of/).waitFor({ timeout: 40_000 });
         await page.getByRole("status").filter({ hasText: /\S/ }).first().waitFor({ state: "detached", timeout: 40_000 });
-        await wait(4500);
+        // The view turns to a landmark when its page opens. Until then the opening view stands still too.
+        if (l.id) await page.getByRole("main").getByRole("button", { name: /^Back to / }).waitFor({ timeout: 90_000 }).catch(() => { throw new Error(`The page of ${l.id} didn't open`); });
+        await untilStill(page);
         await page.screenshot({ path: join(out, file), type: "jpeg", quality: 80 });
         const more = [], press = async (key, times) => { for (let k = 0; k < times; k++) await page.getByLabel(/^3D map of/).press(`Shift+${key}`); };
         if (around) for (const side of ["back", "above"]) {
           // Straight down is where the view stops, so a few steps back from there.
           if (side === "back") await press("ArrowRight", 20); else { await press("ArrowUp", 20); await press("ArrowDown", 3); }
-          await wait(1800);
+          await untilStill(page);
           more.push(`${i}-${side}.jpg`);
           await page.screenshot({ path: join(out, more.at(-1)), type: "jpeg", quality: 80 });
         }
