@@ -81,6 +81,13 @@ test("where a scan sees only the upper of two bridges, the upper one stays and t
   assert.ok(Math.abs(at(1) - 8) < 0.5, `${at(1)}`);
 });
 
+test("a survey sets a viaduct straight across the valley, even where half of it was being replaced or a tree hides it", () => {
+  const ways = [way("primary", [[-600, 0], [-100, 0]]), bridge("primary", [[-100, 0], [100, 0]]), way("primary", [[100, 0], [600, 0]])], ground = ([x]) => (Math.abs(x) > 90 ? 30 : 0);
+  const seen = Object.assign((x) => (x > 60 ? ground([x]) : Math.abs(x + 30) < 8 ? 48 : 31), { sure: true }), r = solve(ways, { ground, seen });
+  for (const x of [-90, -60, -30, 0, 30, 60]) assert.ok(Math.abs(heightNear(r, x, 0) - 31) < 0.3, `${x}: ${heightNear(r, x, 0)}`);
+  assert.ok(heightNear(r, 84, 0) > 29, `${heightNear(r, 84, 0)}`);
+});
+
 test("measured heights move a bridge, and its ramps follow", () => {
   const decks = [[10, 0, 0, 0, 100, 0, 10], [10, 100, 0, 10, 200, 0, 12, 300, 0, 12], [10, 300, 0, 12, 500, 0, 0]];
   assert.equal(settle(decks, () => 0, (x) => (x >= 100 && x <= 300 ? 9 : null)), 1);
@@ -136,4 +143,11 @@ test("two tracks on one viaduct stay level, clear the street beneath, and are to
   for (const x of [-200, 0, 200]) { const [a, b] = [0, 4.3].map((y) => Math.max(...r.V.map((v, i) => (Math.hypot(v.x - x, v.y - y) < 2 ? r.h[i] : 0)))); assert.ok(Math.abs(a - b) < 0.5, `${a} and ${b}`); }
   assert.ok(decks.length === 2 && decks.every(([w]) => w < 4));
   assert.ok(roads.every(([w]) => w > 0), "tracks on the ground aren't drawn as streets");
+});
+
+test("a short bridge between quay walls keeps the height of its model", () => {
+  // The street is 9 m above a river 40 m wide. Only its two ends stand on the quays.
+  const ground = ([x]) => (Math.abs(x) < 21 ? 0 : 9), wet = ([x]) => Math.abs(x) < 20;
+  const r = solve([way("tertiary", [[-300, 0], [-26, 0], [-22, 0]]), bridge("tertiary", [[-22, 0], [0, 0], [22, 0]]), way("tertiary", [[22, 0], [26, 0], [300, 0]])], { ground, wet, known: [{ height: 9, near: () => true }] });
+  const high = r.V.map((v, i) => [v.x, r.h[i]]).filter(([x]) => Math.abs(x) < 23).map(([, h]) => h); assert.ok(high.length && Math.min(...high) > 7.5, high.join(" "));
 });
