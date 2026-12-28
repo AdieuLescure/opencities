@@ -27,3 +27,11 @@ neighbourhood name alone.
 Dubai's [area colours](https://www.wam.ae/en/article/c2mg2z8-urban-planning-committee-rta-and-dubai)
 vary. Limit the library's red Zaa'beel 1 plate to the mapped Al Majlis Street
 and Street 49 crossing; other corners keep plain signs.
+
+## City plates
+
+Checked 2026-12-28. Savannah's [Bull Street at Bay Street](https://commons.wikimedia.org/wiki/File:Corner_of_Bull_Street_and_Bay_Street,_Savannah,_Georgia.jpg)
+shows white mixed-case lettering and an abbreviated suffix on green. Montreal's
+[Avenue Viger at Rue Saint-Urbain](https://commons.wikimedia.org/wiki/File:MTL_Rue_Saint-Urbain_Avenue_Viger_signage_2015.jpg)
+shows the smaller street type above the name in black on white. Dimensions,
+typefaces and colours are estimates; the viewer doesn't infer a borough.

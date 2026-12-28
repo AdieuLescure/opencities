@@ -290,6 +290,17 @@ test("Irish spelling variants don't displace a cross street or change the sign d
   assert.deepEqual(data.names.filter(n => n.includes("Bride Street")), [["Sráid Bhríde", "Bride Street"]]);
 });
 
+test("Dublin counts each way once even when the majority spelling comes last", () => {
+  const place = { id: "ie/dublin", center: [53.34, -6.26], reach: 1000 };
+  const point = i => ({ lat: 53.34 + i * .001, lon: -6.26 });
+  const ways = [1, 2, 3, 4, 5].map(id => ({
+    id, tags: { highway: "residential", name: "Bride Street", "name:ga": id < 3 ? "Sráid San Werburgh" : "Sráid Bhríde" },
+    nodes: [id, id + 1], geometry: [point(id), point(id + 1)],
+  }));
+  ways.push({ id: 6, tags: { highway: "residential", name: "Oak" }, nodes: [1, 7], geometry: [point(1), { ...point(1), lon: -6.259 }] });
+  assert.deepEqual(cornersFrom(ways, place).names.find(n => n.includes("Bride Street")), ["Sráid Bhríde", "Bride Street"]);
+});
+
 test("disconnected Dublin streets keep their own Irish name or English alone", () => {
   const place = { id: "ie/dublin", center: [53.34, -6.26], reach: 5000 };
   const ways = ["Bóthar Ráth Luirc", "Bóthar Charleville", undefined].flatMap((irish, i) => {
@@ -311,6 +322,9 @@ test("Mumbai filters bridge names before and after choosing Marathi lettering", 
   }
   const data = crossing(place, { name: "Gokhale Path (Borbhat galli)", "name:mr": "गोखले रस्ता" }, { name: "Khadilkar Marg" });
   assert.deepEqual(data.names.find(n => n.includes("गोखले रस्ता")), ["गोखले रस्ता", "Gokhale Path"]);
+  const khadilkar = (mr) => crossing(place, { name: "Khadilkar Marg (Kandewadi Lane)", "name:mr": mr }, { name: "Tatya Gharpure Path" }).names.find(n => n.includes("Khadilkar Marg"));
+  assert.deepEqual(khadilkar("खाडीलकर रस्ता ( कांदे वाडी )"), ["खाडीलकर रस्ता", "Khadilkar Marg"]);
+  assert.deepEqual(khadilkar("खाडीलकर रस्ता ("), ["Khadilkar Marg"]);
 });
 
 test("Jerusalem keeps the mapped name first, its other script and the Latin line", () => {
@@ -446,9 +460,17 @@ function drawing(t) {
   return { renderer, scene, fonts, copies, loaded, pen };
 }
 
+test("a long Seattle blade fits the post without changing its design or proportions", () => {
+  const name = "South Roberto Maestas Festival Street", size = measure("seattle", { name });
+  const blade = street({ ...file, style: "seattle", names: [[name]] }, corner, 0, 90);
+  assert.equal(blade.style, "seattle");
+  assert.equal(blade.wide, 2.5);
+  assert.ok(Math.abs(blade.tall / blade.wide - size.height / size.width) < 1e-8);
+});
+
 test("an oversized Seattle blade falls back to green even without plain corners", async (t) => {
   const { renderer, scene, loaded, pen } = drawing(t), colors = [];
-  const data = { ...file, id: "us/seattle", style: "seattle", names: [["South Roberto Maestas Festival Street"], ["Martin Luther King Junior Way South"]] };
+  const data = { ...file, id: "us/seattle", style: "seattle", names: [["W".repeat(60)], ["Martin Luther King Junior Way South"]] };
   assert.equal(street(data, corner, 0, 90).style, "generic");
   t.mock.method(pen, "fill", () => colors.push(pen.fillStyle));
   const signs = streetSigns(scene, world, roads, thingsOf(flat, roads), data, () => [0, 0], {}, true, "/viewer/");

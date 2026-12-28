@@ -34,12 +34,14 @@ export function street(file: SignFile, corner: Corner, index: number, bearing: n
   const local = file.id && (ordinary !== "generic" || file.id === "ae/dubai") ? districtSign(file.id, lat, lon, sign.name) : undefined;
   let style = local?.style ?? ordinary;
   let size = measure(style, local?.name2 ? { ...sign, name2: local.name2 } : sign);
-  if (size.width > 2.5) {
+  // Fit long names proportionally, but don't shrink lettering below 75% of its usual height.
+  if (size.width * 0.75 > 2.5) {
     style = "generic";
     size = measure(style, sign);
   }
   const angle = bearing * Math.PI / 180;
-  return { index, style, name2: local && style === local.style ? local.name2 : undefined, dx: Math.sin(angle), dz: -Math.cos(angle), wide: size.width, tall: size.height };
+  const wide = Math.min(size.width, 2.5);
+  return { index, style, name2: local && style === local.style ? local.name2 : undefined, dx: Math.sin(angle), dz: -Math.cos(angle), wide, tall: size.height * (wide / size.width) };
 }
 
 /** The two outside curbs, including both halves of a divided street. */

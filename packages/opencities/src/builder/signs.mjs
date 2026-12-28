@@ -79,7 +79,9 @@ function lettering(style, t, country) {
   if (style === "wellington") return [name, roman("mi")];
   if (style === "mumbai" && latin(name) && /\p{Script=Devanagari}/u.test(tag("mr") ?? "")) {
     const [english] = plainNames(t, name, country);
-    return streetName(english, style, country) ? [tag("mr"), english] : [];
+    if (!streetName(english, style, country)) return [];
+    const [marathi] = plainNames(t, tag("mr"), country);
+    return streetName(marathi, style, country) ? [marathi, english] : [english];
   }
   if (!mapped.has(style)) return plainNames(t, name, country);
   if (style === "tokyo") {
@@ -177,15 +179,15 @@ function dublinStreets(ways) {
         groups.set(way, street);
         pending.push(...way.nodes);
       }
-      // Count in way ID order so ties don't depend on the traversal.
-      for (const [way, full] of spellings) {
-        const street = groups.get(way);
-        if (!street) continue;
-        const count = (street.variants.get(full) ?? 0) + 1;
-        street.variants.set(full, count);
-        if (count > street.count) { street.full = full; street.count = count; }
-      }
     }
+  }
+  // Count once per way, in ID order so ties don't depend on the traversal.
+  for (const [way, full] of spellings) {
+    const street = groups.get(way);
+    if (!street) continue;
+    const count = (street.variants.get(full) ?? 0) + 1;
+    street.variants.set(full, count);
+    if (count > street.count) { street.full = full; street.count = count; }
   }
   return groups;
 }
