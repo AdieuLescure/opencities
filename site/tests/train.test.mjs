@@ -43,7 +43,8 @@ test("a change never follows a file that main has moved", () => repo(async ({ he
   await fetchCars(here, [car]);
   const { train, out } = await joinCars(here, { base: git(make, "rev-parse", "HEAD"), cars: [car], at });
   assert.deepEqual([train, [...out.keys()]], [null, [1]]);
-  assert.match((await joinMain(here, [car], () => null)).out.get(1), /cleanly/);
+  // An older git, like the one trains are checked with, follows the move whatever its settings say. Then the list of files stops it
+  assert.match((await joinMain(here, [car], () => null)).out.get(1), /cleanly|also change scripts\/a,/);
 }));
 test("a pull request never undoes something on main that it doesn't list", () => repo(async ({ here, make, base, onMain }) => {
   // Two of them share a change that each took back, and main made the same change for good.
