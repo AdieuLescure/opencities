@@ -84,7 +84,8 @@
   "wikidata": "Q1362",
   "style": "chengdu",
   "private": [
-    "w1273603293"
+    "w1273603293",
+    "w210059240"
   ],
   "maintainers": [
     "MoNav26"
@@ -116,12 +117,6 @@
       "license": "Various open licenses",
       "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
       "used": "Ground heights"
-    },
-    {
-      "name": "MoNav26",
-      "license": "MIT",
-      "url": "https://en.wikipedia.org/wiki/Faisal_Mosque",
-      "used": "Shape of Faisal Mosque"
     },
     {
       "name": "MoNav26",
