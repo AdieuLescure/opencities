@@ -268,10 +268,22 @@
       "used": "Where trees stand"
     },
     {
-      "name": "rajivjc",
+      "name": "OpenCities, the cross on Kurishumala drawn in code",
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/vagamon-kurishumala.mjs",
-      "used": "Shape of Kurishumala"
+      "used": "The script that draws the cross and its rock"
+    },
+    {
+      "name": "Visakh wiki / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kurisumala.JPG",
+      "used": "Photo that the cross on Kurishumala is drawn after"
+    },
+    {
+      "name": "Shijan Kaakkara / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Vagamon_Kurisumala_-_%E0%B4%B5%E0%B4%BE%E0%B4%97%E0%B4%AE%E0%B5%BA_%E0%B4%95%E0%B5%81%E0%B4%B0%E0%B4%BF%E0%B4%B6%E0%B5%81%E0%B4%AE%E0%B4%B2_08.jpg",
+      "used": "Photo that the cross on Kurishumala is drawn after"
     },
     {
       "name": "Contains modified Copernicus Sentinel data 2023",
