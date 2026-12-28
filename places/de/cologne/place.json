@@ -122,11 +122,11 @@
   "view": {
     "at": [
       50.9412,
-      6.9606
+      6.96
     ],
     "facing": 284,
-    "distance": 470,
-    "rise": 0.15
+    "distance": 450,
+    "rise": 0.14
   },
   "walk": {
     "at": [
@@ -137,11 +137,97 @@
     "rise": -0.2
   },
   "landmarks": [
-    {"id":"w4532022","name":"Cologne Cathedral","wikidata":"Q4176","names":{"zh":"科隆主教座堂","es":"Catedral de Colonia","fr":"Cathédrale de Cologne","ja":"ケルン大聖堂","de":"Kölner Dom","pt":"Catedral de Colônia","it":"Duomo di Colonia","ko":"쾰른 대성당","hi":"कोलोन कैथेड्रल","pl":"Katedra w Kolonii","ru":"Кёльнский собор","he":"קתדרלת קלן","fi":"Kölnin tuomiokirkko","ar":"كاتدرائية كولونيا","id":"Katedral Köln","tr":"Köln Katedrali","vi":"Nhà thờ chính tòa Köln","th":"มหาวิหารโคโลญ"}},
-    {"id":"r5460390","name":"Hohenzollern Bridge","wikidata":"Q696762","names":{"zh":"霍亨索伦桥","es":"Puente Hohenzollern","fr":"Pont Hohenzollern","ja":"ホーエンツォレルン橋","de":"Hohenzollernbrücke","it":"Hohenzollernbrücke","pl":"Hohenzollernbrücke","ru":"Мост Гогенцоллернов","he":"גשר הוהנצולרן","ar":"جسر هوهينزوليرن","id":"Jembatan Hohenzollern","tr":"Hohenzollern Köprüsü","vi":"Cầu Hohenzollern"}},
-    {"id":"w25270980","name":"Great St. Martin","names":{"zh":"大圣玛尔定教堂","fr":"Église Saint-Martin de Cologne","ja":"聖マルティン大教会","de":"Groß St. Martin","it":"Grande Chiesa di San Martino","hi":"ग्रेट सेंट मार्टिन चर्च","pl":"Kościół Świętego Marcina (Wielki) w Kolonii","ru":"Большой Святой Мартин","id":"Gereja Agung Santo Martinus, Köln"}},
-    {"id":"r184729","name":"Crane Houses","wikidata":"Q1568423","also":["r3138412","r184725"],"names":{"fr":"Kranhäuser","de":"Kranhäuser","ru":"Kranhaus"}},
-    {"id":"w515897895","name":"Colonius","also":["w1173693138"],"names":{"zh":"科隆塔","es":"Colonius","fr":"Colonius","de":"Colonius","pt":"Colonius","pl":"Colonius","ru":"Colonius","tr":"Colonius"}}
+    {
+      "id": "w4532022",
+      "name": "Cologne Cathedral",
+      "wikidata": "Q4176",
+      "names": {
+        "zh": "科隆主教座堂",
+        "es": "Catedral de Colonia",
+        "fr": "Cathédrale de Cologne",
+        "ja": "ケルン大聖堂",
+        "de": "Kölner Dom",
+        "pt": "Catedral de Colônia",
+        "it": "Duomo di Colonia",
+        "ko": "쾰른 대성당",
+        "hi": "कोलोन कैथेड्रल",
+        "pl": "Katedra w Kolonii",
+        "ru": "Кёльнский собор",
+        "he": "קתדרלת קלן",
+        "fi": "Kölnin tuomiokirkko",
+        "ar": "كاتدرائية كولونيا",
+        "id": "Katedral Köln",
+        "tr": "Köln Katedrali",
+        "vi": "Nhà thờ chính tòa Köln",
+        "th": "มหาวิหารโคโลญ"
+      }
+    },
+    {
+      "id": "r5460390",
+      "name": "Hohenzollern Bridge",
+      "wikidata": "Q696762",
+      "names": {
+        "zh": "霍亨索伦桥",
+        "es": "Puente Hohenzollern",
+        "fr": "Pont Hohenzollern",
+        "ja": "ホーエンツォレルン橋",
+        "de": "Hohenzollernbrücke",
+        "it": "Hohenzollernbrücke",
+        "pl": "Hohenzollernbrücke",
+        "ru": "Мост Гогенцоллернов",
+        "he": "גשר הוהנצולרן",
+        "ar": "جسر هوهينزوليرن",
+        "id": "Jembatan Hohenzollern",
+        "tr": "Hohenzollern Köprüsü",
+        "vi": "Cầu Hohenzollern"
+      }
+    },
+    {
+      "id": "w25270980",
+      "name": "Great St. Martin",
+      "names": {
+        "zh": "大圣玛尔定教堂",
+        "fr": "Église Saint-Martin de Cologne",
+        "ja": "聖マルティン大教会",
+        "de": "Groß St. Martin",
+        "it": "Grande Chiesa di San Martino",
+        "hi": "ग्रेट सेंट मार्टिन चर्च",
+        "pl": "Kościół Świętego Marcina (Wielki) w Kolonii",
+        "ru": "Большой Святой Мартин",
+        "id": "Gereja Agung Santo Martinus, Köln"
+      }
+    },
+    {
+      "id": "r184729",
+      "name": "Crane Houses",
+      "wikidata": "Q1568423",
+      "also": [
+        "r3138412",
+        "r184725"
+      ],
+      "names": {
+        "fr": "Kranhäuser",
+        "de": "Kranhäuser",
+        "ru": "Kranhaus"
+      }
+    },
+    {
+      "id": "w515897895",
+      "name": "Colonius",
+      "also": [
+        "w1173693138"
+      ],
+      "names": {
+        "zh": "科隆塔",
+        "es": "Colonius",
+        "fr": "Colonius",
+        "de": "Colonius",
+        "pt": "Colonius",
+        "pl": "Colonius",
+        "ru": "Colonius",
+        "tr": "Colonius"
+      }
+    }
   ],
   "sources": [
     {

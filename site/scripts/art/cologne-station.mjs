@@ -6,7 +6,7 @@ import { masonry } from "./masonry.mjs";
 import { mix } from "./tools.mjs";
 
 const { PI, cos, floor, hypot, max, min, sin } = Math;
-const GREEN = "metal #9aab98", RIB = "metal #5a625e", SLAT = "metal #6b6a66", PALE = "metal #b3b4ae", PANE = "glass #8fa4a8", ROOF = "metal #9fb0ab", TAN = "metal #ab9371", NET = "metal #c3c3b8", SHADE = "metal #8d918a", BALLAST = "stone #7b746a", WALL = "ashlar #a39783", CAP = "stone #b7ad9b", DARK = "paint #35332f";
+const GREEN = "paint #93a594", RIB = "metal #5a625e", SLAT = "paint #6b6a66", PALE = "paint #b3b4ae", PANE = "glass #8fa4a8", ROOF = "paint #9caaa3", TAN = "metal #ab9371", NET = "paint #c6c6bb", SHADE = "paint #8d918a", BALLAST = "stone #7b746a", WALL = "ashlar #a39783", CAP = "stone #b7ad9b", DARK = "paint #35332f";
 /** The middle of the hall on the map, from which everything is drawn. */
 export const HALL = [50.943406, 6.958257];
 const MID = [-52.15, 23];
