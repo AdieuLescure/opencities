@@ -3,6 +3,7 @@
 These parts of the map are under other terms than the rest of the city data. See [DATA-LICENSE.md](../../../DATA-LICENSE.md).
 
 - **Ratchaburi:** houses that OpenStreetMap lacks come from the Overture Maps Foundation, as in Bariloche. The gallery of Wat Mahathat, and the gallery and old hall of Wat Aranyikawat, follow the same data. The landmarks are drawn from OpenStreetMap, under the ODbL, and openly licensed photos.
+- **Trees and farmland:** ESA WorldCover 2021, and a Sentinel-2 picture of January 13, 2026. Contains modified Copernicus Sentinel data (2026).
 - **Ground heights:** OpenGeoHub, GEDTM30 v1.2, CC BY 4.0, edited by OpenCities.
 
 ## Photos
