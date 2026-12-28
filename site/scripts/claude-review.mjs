@@ -8,11 +8,11 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { must, REPO, run } from "./pull-request.mjs";
 
-/** Which Claude reads which kind, and how hard it thinks. This decides the cost. Changes to the whole site also get a review by Opus on William's Mac. */
+/** Which Claude reads which kind, and how hard it thinks. This decides the cost, so it is Haiku for all of them (William, December 27, 2026). Changes to the whole site also get a full review on William's Mac or by Andy. */
 export const MODELS = {
   small: { model: "claude-haiku-5-5", effort: "medium", rules: "Buildings and small changes to one place" },
   city: { model: "claude-haiku-5-5", effort: "medium", rules: "Cities" },
-  app: { model: "claude-sonnet-5-6", effort: "medium", rules: "The whole site" },
+  app: { model: "claude-haiku-5-5", effort: "medium", rules: "The whole site" },
 };
 const CONTEXT = "claude-review", MARK = "<!-- claude-review -->";
 /** About 200,000 tokens. What doesn't fit is named, and then a person has to look. */
@@ -139,11 +139,9 @@ async function everyNew(look) {
 
 export async function askClaude(kind, rules, text) {
   const { default: Anthropic } = await import(process.env.ANTHROPIC_SDK ? pathToFileURL(process.env.ANTHROPIC_SDK).href : "@anthropic-ai/sdk");
-  const { model, effort } = MODELS[kind], haiku = model.includes("haiku");
+  const { model, effort } = MODELS[kind];
   const stream = new Anthropic().beta.messages.stream({
     model, max_tokens: 32_000, thinking: { type: "adaptive" }, output_config: { effort, format: { type: "json_schema", schema: SCHEMA } },
-    // When a safety filter declines by mistake, another model answers. Haiku doesn't have this.
-    ...(haiku ? {} : { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" }),
     system: [{ type: "text", text: rules, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `<pull_request>\n${text}\n</pull_request>\n\nReview the pull request above by your rules.` }],
   });
