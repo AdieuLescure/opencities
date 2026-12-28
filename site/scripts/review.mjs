@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { readPull, reviewBuildings } from "./buildings-lane.mjs";
 import { changesOf, privateIn, sharedOf } from "./findings.mjs";
-import { backToPull, cell, diffCommand, gently, checks, isCode, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
+import { NO_HOOKS, backToPull, cell, diffCommand, gently, checks, isCode, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
 import { readAs, readWord } from "./train.mjs";
 
@@ -48,7 +48,7 @@ if (train) {
   if (r.why) stop(r.why);
   readTree = r.tree;
 } else {
-  if (!existsSync(tree)) await must("git", ["worktree", "add", "-q", "-b", `review-${number}`, tree, sha], { cwd: root });
+  if (!existsSync(tree)) await must("git", [...NO_HOOKS, "worktree", "add", "-q", "-b", `review-${number}`, tree, sha], { cwd: root });
   // A review for a train leaves the worktree on what it read, without a branch.
   else if ((r = await backToPull(root, tree, number, sha, base))) stop(r);
   else if (!(await run("git", ["merge-base", "--is-ancestor", sha, "HEAD"], at)).ok) stop(`The pull request has newer commits than ${tree}. Merge ${sha.slice(0, 8)} there, or remove that worktree, then run this again.`);

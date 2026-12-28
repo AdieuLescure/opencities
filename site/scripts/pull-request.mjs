@@ -33,6 +33,8 @@ export const run = (command, args, { cwd, env, timeout, bare: strip } = {}) => n
 /** The same, for a command that has to work. */
 export async function must(...a) { const r = await run(...a); if (!r.ok) throw new Error(`${a[0]} ${a[1].join(" ")}\n${r.out}`); return r.said; }
 
+/** Git without its hooks, for putting a pull request's files in a folder. A hook that somebody set up can start a script from that folder, before anyone read it. */
+export const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
 /** Runs git's `checkout` or `merge` in `cwd`, but stops rather than overwrite a file that git ignores, which can be somebody's own work. Git's own flag misses a merge of two
  *  lines of work, so for a merge the files it would write are compared first. Our own build output may go. */
 export async function gently(cwd, what, ...a) {
@@ -45,7 +47,7 @@ export async function gently(cwd, what, ...a) {
     const hit = (await must("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", into], { cwd })).split("\0").filter(Boolean).map(fold).flatMap((w) => mine.filter((m) => { const p = fold(m); return p === w || p.startsWith(`${w}/`) || w.startsWith(`${p}/`); }))[0];
     if (hit) return { ok: false, code: 1, out: `It would overwrite ${hit}, which git ignores here.`, said: "" };
   }
-  return run("git", [what, "--no-overwrite-ignore", ...a], { cwd });
+  return run("git", [...NO_HOOKS, what, "--no-overwrite-ignore", ...a], { cwd });
 }
 /** A word for a shell that keeps `s` exactly as it is, also a name that a stranger chose. */
 export const quote = (s) => (/[\0-\x1f\x7f]/.test(s) ? `$'${[...s].map((c) => (/[\0-\x1f\x7f'\\]/.test(c) ? `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}` : c)).join("")}'` : `'${s.replaceAll("'", `'\\''`)}'`);
@@ -99,8 +101,8 @@ export async function readForTrain(root, tree, number, sha, base) {
   if (!(await run("git", ["cat-file", "-e", `${sha}:packages/opencities/src/builder/cities`], { cwd: root })).ok) return { why: `#${number} still adds its city to the lists that are now one file for each city. A train never moves those lines. The contributor brings in the newest main first, with npm run split, and pushes.` };
   const joined = await run("git", ["merge-tree", "--write-tree", base, sha], { cwd: root }), main = await must("git", ["rev-parse", base], { cwd: root });
   if (!joined.ok) return { why: `#${number} doesn't join main cleanly. The contributor brings in the newest main first, and pushes.` };
-  const files = joined.said.split("\n")[0], head = await must("git", ["commit-tree", files, "-p", main, "-p", sha, "-m", `#${number} joined with main, as read for a train`], { cwd: root });
-  if (!existsSync(tree)) { if (!(await run("git", ["rev-parse", "-q", "--verify", branch], { cwd: root })).ok) await must("git", ["branch", `review-${number}`, sha], { cwd: root }); await must("git", ["worktree", "add", "-q", "--detach", tree, head], { cwd: root }); }
+  const files = joined.said.split("\n")[0], head = await must("git", ["-c", "user.name=OpenCities review", "-c", "user.email=review@opencities.dev", "commit-tree", files, "-p", main, "-p", sha, "-m", `#${number} joined with main, as read for a train`], { cwd: root });
+  if (!existsSync(tree)) { if (!(await run("git", ["rev-parse", "-q", "--verify", branch], { cwd: root })).ok) await must("git", ["branch", `review-${number}`, sha], { cwd: root }); await must("git", [...NO_HOOKS, "worktree", "add", "-q", "--detach", tree, head], { cwd: root }); }
   else if (!(await gently(tree, "checkout", "-q", "--detach", head)).ok) return { why: `Git wouldn't put what is read in ${tree} without overwriting files that it ignores. ${other}` };
   return { main, tree: files, head };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -308,7 +308,11 @@ test("a train is read from the pull request joined with main, never from what a 
     git(tree, "reset", "-q", "--hard", sha); put(tree, "places/th/nan/place.json", "{}\n{}\n");
     assert.match((await readForTrain(root, tree, "7", sha, "main")).why, /changes that aren't in a commit/);
     git(tree, "checkout", "-q", "--", ".");
+    // Reading runs no hook, and works on a computer where git doesn't know who you are.
+    put(root, ".git/hooks/post-checkout", `#!/bin/sh\ntouch '${join(dir, "ran")}'\n`); chmodSync(join(root, ".git/hooks/post-checkout"), 0o755); git(root, "config", "user.useConfigOnly", "true");
+    await readForTrain(root, join(dir, "pr-9"), "9", sha, "main");
     const read = await readForTrain(root, tree, "7", sha, "main");
+    assert.equal(existsSync(join(dir, "ran")), false); rmSync(join(root, ".git/hooks/post-checkout"));
     assert.deepEqual([read.tree, read.main], [joined, main]);
     assert.equal(git(tree, "rev-parse", "HEAD^{tree}"), joined);
     assert.equal(await stillRead(root, tree, { sha, ...read }), null);
