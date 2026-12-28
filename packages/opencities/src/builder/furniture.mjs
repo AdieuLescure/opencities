@@ -87,7 +87,7 @@ export function furnitureFrom(elements, { center: [lat, lon], reach }) {
 /** Puts a city's own list of bins, as [number, lat, lon], in place of the map's. Such a list is complete, so the viewer adds no more. */
 export function ownBins(file, { source: { name, license, url }, rows }, { center: [lat, lon], reach }) {
   const wide = METERS * Math.cos(lat * Math.PI / 180), seen = new Set();
-  const bin = rows.map(([n, a, b]) => [`c${n}`, +a.toFixed(6), +b.toFixed(6)]).filter(([id, a, b]) => /^c[1-9]\d*$/.test(id) && !seen.has(id) && seen.add(id) && Math.max(Math.abs(a - lat) * METERS, Math.abs(b - lon) * wide) <= reach).sort(([a], [b]) => +a.slice(1) - +b.slice(1));
+  const bin = rows.map(([n, a, b]) => [`c${n}`, +a.toFixed(6), +b.toFixed(6)]).filter(([id, a, b]) => /^c[1-9]\d*$/.test(id) && Math.max(Math.abs(a - lat) * METERS, Math.abs(b - lon) * wide) <= reach && !seen.has(id) && seen.add(id)).sort(([a], [b]) => +a.slice(1) - +b.slice(1));
   return { ...file, fill: file.fill.filter((k) => k !== "bin"), bins: { name, license, url }, spots: { ...file.spots, bin } };
 }
 

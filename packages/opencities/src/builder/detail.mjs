@@ -198,6 +198,7 @@ const unpictured = (s, which) => ({ ...s, color: s.color.map((c, i) => { const t
 
 /** Both close-up files. `sheet` and `spots` come from sheetOf. A model of many plain houses can keep longer walls whole with `long`, in meters, and take less of a phone with `most`. */
 export async function packNear(s, { sheet, spots, long, most: phone = PHONE }) {
+  if (long !== undefined && !(long > 0)) throw new Error("long is a length in meters, above 0");
   await Promise.all([M.ready, MeshoptEncoder.ready]);
   M.useExperimentalFeatures = true;
   const drawn = async (most, wide) => {
