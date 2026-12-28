@@ -196,6 +196,18 @@
       "license": "ODbL-1.0",
       "url": "https://www.openstreetmap.org/way/119646676",
       "used": "Shape of Broadway Bridge"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/156423744",
+      "used": "Shape of Portland Union Station"
+    },
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/way/689036831",
+      "used": "Shape of Union Station Annex"
     }
   ],
   "measured": "2026-12-26",
