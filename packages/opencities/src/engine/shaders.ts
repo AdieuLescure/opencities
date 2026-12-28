@@ -545,9 +545,10 @@ export const flatVertex = /* glsl */ `
 `;
 
 // Water, seen from anywhere: ripples up close, the sky on them, and the sun's glints. The sea and the rivers painted on the ground share this, so they match.
-// Comes after `fog`, and needs uSky, uStorm and uTime.
+// Comes after `fog`, which has the light, the air and the drawn sky, and needs uSky, uStorm and uTime. FEW_WAVES is for phones.
 const water = /* glsl */ `
   float eddy(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); vec4 h = fract(sin(vec4(dot(i, vec2(12.9898, 78.233)), dot(i + vec2(1.0, 0.0), vec2(12.9898, 78.233)), dot(i + vec2(0.0, 1.0), vec2(12.9898, 78.233)), dot(i + 1.0, vec2(12.9898, 78.233)))) * 43758.5453); return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y); }
+  vec4 domeAt(vec3 d) { return textureLod(uDome, vec2(atan(d.z, d.x) * 0.15915494 + 0.5, sqrt(asin(clamp(d.y, 0.0, 1.0)) * 0.63661977)), 0.0); }
   /** How far one train of waves leans here. way: where it runs, crest: from crest to crest in meters. It fades before it is too small for the picture, or it would flicker. */
   vec2 lean(vec2 p, vec2 way, float crest, float much, float px) {
     float k = 6.2832 / crest;
@@ -556,25 +557,42 @@ const water = /* glsl */ `
   /** c: the water's own color in the light there, px: how much water one point of the picture covers, open: whether the sun reaches it. */
   vec3 rippled(vec3 c, vec3 at, float far, float px, float open) {
     vec3 eye = normalize(cameraPosition - at);
+    // Far off, only the color of the air is left on it, so the waves aren't worked out there.
+    float low = 1.0 - clamp(eye.y, 0.0, 1.0), off = smoothstep(900.0, 2600.0, far);
+    vec3 plain = off > 0.0 ? mix(c, airAt(-eye), 0.55 * low * low * low * low) : c;
+    if (off >= 1.0) return plain;
     // Wind roughens some of the water and leaves the rest calm. It also bends the waves, so they never line up in rows.
     float wind = eddy(at.xz / 90.0 + uTime * 0.012) * 0.65 + eddy(at.xz / 31.0 - uTime * 0.02) * 0.35;
-    vec2 p = at.xz + 22.0 * vec2(eddy(at.xz / 53.0 + 5.0), eddy(at.xz / 53.0 + 90.0)) + 7.0 * vec2(eddy(at.xz / 17.0), eddy(at.xz / 17.0 + 40.0)) + 1.2 * vec2(eddy(at.xz / 3.7 + 9.0), eddy(at.xz / 3.7 + 70.0));
-    vec2 tip = lean(p, vec2(0.83, 0.56), 17.0, 0.016, px) + lean(p, vec2(-0.62, 0.78), 12.3, 0.018, px) + lean(p, vec2(-0.16, 0.99), 8.7, 0.026, px) + lean(p, vec2(0.98, -0.19), 6.1, 0.040, px)
-      + lean(p, vec2(0.45, 0.89), 3.3, 0.046, px) + lean(p, vec2(-0.77, 0.64), 1.7, 0.050, px) + lean(p, vec2(0.66, -0.75), 0.9, 0.050, px);
-    tip *= mix(0.35, 1.5, smoothstep(0.25, 0.75, wind)) * (1.0 + 0.6 * uStorm);
+    vec2 tip = vec2(0.0);
+    // Each group of waves is left out once its longest one has faded, see lean. Phones draw fewer.
+    if (px < 0.24 * 17.0) {
+      vec2 p = at.xz + 22.0 * vec2(eddy(at.xz / 53.0 + 5.0), eddy(at.xz / 53.0 + 90.0)) + 7.0 * vec2(eddy(at.xz / 17.0), eddy(at.xz / 17.0 + 40.0));
+      tip = lean(p, vec2(0.83, 0.56), 17.0, 0.016, px) + lean(p, vec2(-0.16, 0.99), 8.7, 0.026, px) + lean(p, vec2(0.98, -0.19), 6.1, 0.040, px);
+      #ifndef FEW_WAVES
+      tip += lean(p, vec2(-0.62, 0.78), 12.3, 0.018, px);
+      #endif
+      if (px < 0.24 * 3.3) {
+        #ifndef FEW_WAVES
+        p += 1.2 * vec2(eddy(at.xz / 3.7 + 9.0), eddy(at.xz / 3.7 + 70.0));
+        tip += lean(p, vec2(-0.77, 0.64), 1.7, 0.050, px);
+        #endif
+        tip += lean(p, vec2(0.45, 0.89), 3.3, 0.046, px) + lean(p, vec2(0.66, -0.75), 0.9, 0.050, px);
+      }
+      tip *= mix(0.35, 1.5, smoothstep(0.25, 0.75, wind)) * (1.0 + 0.6 * uStorm);
+    }
     vec3 n = normalize(vec3(-tip.x, 1.0, -tip.y)), r = reflect(-eye, n);
     r.y = abs(r.y);
     // Sides that lean toward the light are brighter. This is what shows from above, where water mirrors little.
     c *= 1.0 + 2.2 * dot(n.xz, normalize(uDisc.xz)) + 0.22 * (wind - 0.5);
     vec3 sky = mix(mix(uHorizon, uMid, smoothstep(0.0, 0.3, r.y)), uSky, smoothstep(0.25, 0.8, r.y) * (1.0 - uStorm));
-    if (uAir > 0.0) sky = mix(sky, film(textureLod(uDome, vec2(atan(r.z, r.x) * 0.15915494 + 0.5, sqrt(asin(clamp(r.y, 0.0, 1.0)) * 0.63661977)), 0.0).rgb * 0.74), 0.84 * uAir);
+    if (uAir > 0.0) sky = mix(sky, film(domeAt(r).rgb * 0.74), 0.84 * uAir);
     // Water mirrors more the flatter someone looks at it. Rough water far away never becomes a full mirror.
     float edge = 1.0 - max(dot(n, eye), 0.0), much = 0.03 + 0.72 * edge * edge * edge * edge * edge;
     vec3 near = mix(c, sky, much * mix(1.0, 0.75, wind));
-    near += uGlare * pow(max(dot(r, uDisc), 0.0), mix(420.0, 60.0, smoothstep(0.05, 2.0, px))) * mix(0.9, 0.25, smoothstep(0.05, 2.0, px)) * open * (1.0 - uStorm);
-    // Far off, only the color of the air is left on it.
-    float low = 1.0 - clamp(eye.y, 0.0, 1.0);
-    return mix(near, mix(c, airAt(-eye), 0.55 * low * low * low * low), smoothstep(900.0, 2600.0, far));
+    float glint = pow(max(dot(r, uDisc), 0.0), mix(420.0, 60.0, smoothstep(0.05, 2.0, px))) * mix(0.9, 0.25, smoothstep(0.05, 2.0, px)) * open * (1.0 - uStorm);
+    // The drawn sky also holds how much sun its clouds let through, as flare.ts reads it.
+    if (glint > 0.002 && uAir > 0.0) glint *= mix(1.0, sqrt(clamp(domeAt(uDisc).a, 0.0, 1.0)), uAir);
+    return mix(near + uGlare * glint, plain, off);
   }
 `;
 
@@ -610,6 +628,8 @@ export const flatFragment = /* glsl */ `
   #endif
   ${sand}
   void main() {
+    // Before anything is left out, because a point's neighbors must still be there to compare with.
+    float px = length(fwidth(vPos.xz));
     #ifdef SUNKEN
     // From the floor of a dry dock, which is below the sea, this layer would hide the sky.
     if (cameraPosition.y < vPos.y) discard;
@@ -620,7 +640,6 @@ export const flatFragment = /* glsl */ `
     vec4 plain = texture2D(uPaint, vec2(vPos.x, -vPos.z) / (2.0 * uHalf) + 0.5);
     float beach = plain.a < 0.1 ? 0.0 : 1.0 - smoothstep(0.05, 0.15, distance(plain.rgb / plain.a, uSandColor));
     #endif
-    float px = length(fwidth(vPos.xz));
     if (uWater > 0.5) {
       float open = 1.0;
       #ifdef LEVEL
@@ -732,6 +751,8 @@ export const terrainFragment = /* glsl */ `
   }
   #endif
   void main() {
+    // Before anything is left out, because a point's neighbors must still be there to compare with.
+    float px = length(fwidth(vPos.xz));
     #ifdef LEVEL
     // The flat layers show here, which are sharper than this picture.
     if (vPos.y < 0.03) discard;
@@ -842,7 +863,7 @@ export const terrainFragment = /* glsl */ `
     // Slopes that face the sun are brighter, which is what makes a hill look like one.
     float facing = dot(n, uSun) / uSun.y;
     c *= mix(1.0, clamp(facing, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6));
-    float open = reached(vPos, n), px = length(fwidth(vPos.xz));
+    float open = reached(vPos, n);
     c = mix(c, vec3(0.13, 0.16, 0.24), uDark * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround;
     float street = 1.0 - smoothstep(0.015, 0.05, distance(plain.rgb, uRoadColor));
     c = mix(dry < 1.0 ? rippled(c, vPos, vDist, px, open) : c, rained(c, street, n.y, vPos, vDist), dry);
