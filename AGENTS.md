@@ -17,6 +17,8 @@ Three rules come first:
 - **If you can't find a source for something, leave it out.**
 - **Never show a country.** A place is its city, and its state or province: "Boston, Massachusetts" or "Hong Kong". See "Name places without a country".
 
+**Two skills do the last part for you.** When the work is finished, follow `.agents/skills/submit-pr/SKILL.md`: it checks the work, opens the pull request and answers what comes back. A maintainer who wants to merge one follows `.agents/skills/land/SKILL.md`. In most agents they are `/submit-pr` and `/land`, and in Codex `$submit-pr` and `$land`. If yours has no skills, read the file and do what it says. Never push to `main` or merge in any other way than these pages describe. Claude Code's own `/ship` doesn't know our rules, so use `submit-pr` to open the pull request.
+
 ## If you are using OpenCities in another project
 
 The rest of this file is about adding to OpenCities. If you are building something else with it, run `npm install opencities` and read [the package's page](packages/opencities/npm/README.md). You don't need to copy this repository or rebuild a city:
@@ -93,7 +95,7 @@ OpenCities takes no side on which country a place belongs to. The same rule hold
 | `npm run tiles -- us/philadelphia us/camden` | Cut places into the tiles of the shared map, for the test page at `/shared-map`. Only needed when you work on the shared map |
 | `npm run ready -- us/portland` | Do everything a new or changed place needs before its pull request, and write the description. The site may be running already, or it starts it |
 | `npm run review -- 31` | For maintainers: prepare the review of a pull request, or of every one that only changes buildings with `npm run review -- buildings`. See [docs/reviewing.md](docs/reviewing.md) |
-| `npm run finish -- 31` | For whoever may merge it: merge a reviewed pull request, push, check the live pages and clean up. See "Who can merge" in [docs/reviewing.md](docs/reviewing.md) |
+| `npm run finish -- 31` | For whoever may merge it: merge a reviewed pull request, push, check the live pages and clean up. With `--train` it pushes nothing and clears the reviewed commit for the next merge train, and `--not` takes that back. See "Who can merge" in [docs/reviewing.md](docs/reviewing.md) |
 | `npm run thank -- 31 32` | For whoever merged by hand: thank the contributors, with links to their work and their certificates. `npm run finish` does it by itself. `--show` only prints the words |
 | `npm run check` | Check every place. Add `-- places/us/chicago` for one |
 | `npm test` | Run the tests |
