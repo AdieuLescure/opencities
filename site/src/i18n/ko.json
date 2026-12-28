@@ -464,6 +464,7 @@
   "people.share": "인증서 공유",
   "people.share.place": "{place} 인증서 공유",
   "people.all": "모든 기여자",
+  "people.soon": "이 인증서는 곧 준비됩니다. 몇 분 뒤에 다시 시도해 주세요.",
   "see3d": "3D로 보기: {place}",
   "openmap": "지도 열기",
   "prompt.help": "실제 도시를 담은 오픈 소스 3D 지도 오픈시티즈(OpenCities)에 기여할 수 있게 도와줘.",

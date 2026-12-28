@@ -464,6 +464,7 @@
   "people.share": "証明書を共有",
   "people.share.place": "{place}の証明書を共有",
   "people.all": "すべての参加者",
+  "people.soon": "この証明書はまもなく完成します。数分後にもう一度お試しください。",
   "see3d": "{place}を3Dで見る",
   "openmap": "地図を開く",
   "prompt.help": "実在する街のオープンソース3D地図、オープンシティーズ（OpenCities）への参加を手伝ってください。",

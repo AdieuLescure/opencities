@@ -464,6 +464,7 @@
   "people.share": "分享证书",
   "people.share.place": "分享{place}证书",
   "people.all": "所有贡献者",
+  "people.soon": "这份证书很快就会准备好。请过几分钟再试。",
   "see3d": "查看{place}的 3D 地图",
   "openmap": "打开地图",
   "prompt.help": "请帮我为开放城市（OpenCities）做贡献，这是一个真实城市的开源 3D 地图。",

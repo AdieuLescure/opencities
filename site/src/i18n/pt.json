@@ -464,6 +464,7 @@
   "people.share": "Compartilhar certificado",
   "people.share.place": "Compartilhar certificado de {place}",
   "people.all": "Todos os colaboradores",
+  "people.soon": "Este certificado estará pronto em breve. Tente novamente em alguns minutos.",
   "see3d": "Ver {place} em 3D",
   "openmap": "Abrir o mapa",
   "prompt.help": "Me ajude a contribuir com o Cidades Abertas (OpenCities), um mapa 3D de código aberto de cidades reais.",
