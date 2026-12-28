@@ -321,6 +321,12 @@
       "license": "ODbL-1.0",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-soder-churches.mjs",
       "used": "Shape of Katarina kyrka"
+    },
+    {
+      "name": "Landmark drawings for OpenCities, by jgerell",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-soder-landmarks.mjs",
+      "used": "Shape of Stockholm City Museum"
     }
   ]
 }
