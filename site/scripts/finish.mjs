@@ -101,7 +101,7 @@ if (pr.state === "OPEN") {
   }
   const text = [`Merge pull request #${number} from ${user}/${pr.headRefName}`, pr.title, values.trailer?.join("\n")].filter(Boolean).join("\n\n");
   await mustGently(tree, "checkout", "-q", "--detach", main);
-  await mustGently(tree, "merge", "-q", "--no-ff", "-m", text, head);
+  await mustGently(tree, "merge", "-q", "--verify", "--no-ff", "-m", text, head);
   const pushed = await run("git", ["push", remote, "HEAD:refs/heads/main"], at);
   await mustGently(tree, "checkout", "-q", branch);
   if (!pushed.ok) stop(`Nothing was pushed. If someone else pushed first, run this again.\n${pushed.out}`);

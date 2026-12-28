@@ -413,6 +413,18 @@ test("the diff to read shows every file that can run, also one in a place's fold
     assert.equal(shown.split("+secret").length, 3);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+test("your own git hooks stay out of reading, and still run for the merge that goes on main", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gently-"));
+  const git = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: dir, encoding: "utf8" });
+  try {
+    git("init", "-q", "-b", "main"); git("config", "user.name", "t"); git("config", "user.email", "t@t"); writeFileSync(join(dir, "a"), "1\n"); git("add", "-A"); git("commit", "-qm", "a");
+    git("checkout", "-qb", "other"); writeFileSync(join(dir, "b"), "1\n"); git("add", "-A"); git("commit", "-qm", "b"); git("checkout", "-q", "main");
+    writeFileSync(join(dir, ".git/hooks/commit-msg"), "#!/bin/sh\nexit 1\n"); chmodSync(join(dir, ".git/hooks/commit-msg"), 0o755);
+    assert.equal((await gently(dir, "merge", "-q", "--verify", "--no-ff", "-m", "b", "other")).ok, false);
+    git("merge", "--abort");
+    assert.equal((await gently(dir, "merge", "-q", "--no-ff", "-m", "b", "other")).ok, true);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
 test("a merge stops before overwriting an ignored file that differs only in capitals, where git ignores capitals", async () => {
   const dir = mkdtempSync(join(tmpdir(), "gently-"));
   const git = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: dir, encoding: "utf8" });

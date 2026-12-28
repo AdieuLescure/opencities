@@ -36,7 +36,7 @@ export async function must(...a) { const r = await run(...a); if (!r.ok) throw n
 /** Git without its hooks, for putting a pull request's files in a folder. A hook that somebody set up can start a script from that folder, before anyone read it. */
 export const NO_HOOKS = ["-c", "core.hooksPath=/dev/null"];
 /** Runs git's `checkout` or `merge` in `cwd`, but stops rather than overwrite a file that git ignores, which can be somebody's own work. Git's own flag misses a merge of two
- *  lines of work, so for a merge the files it would write are compared first. Our own build output may go. */
+ *  lines of work, so for a merge the files it would write are compared first. Our own build output may go. Hooks stay off, except with `--verify`, for the merge that goes on main after everything was read. */
 export async function gently(cwd, what, ...a) {
   const into = what === "merge" && (await run("git", ["merge-tree", "--write-tree", "HEAD", a.at(-1)], { cwd })).said.split("\n")[0];
   if (into && /^[0-9a-f]{40,64}$/.test(into)) {
@@ -47,7 +47,7 @@ export async function gently(cwd, what, ...a) {
     const hit = (await must("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", into], { cwd })).split("\0").filter(Boolean).map(fold).flatMap((w) => mine.filter((m) => { const p = fold(m); return p === w || p.startsWith(`${w}/`) || w.startsWith(`${p}/`); }))[0];
     if (hit) return { ok: false, code: 1, out: `It would overwrite ${hit}, which git ignores here.`, said: "" };
   }
-  return run("git", [...NO_HOOKS, what, "--no-overwrite-ignore", ...a], { cwd });
+  return run("git", [...(a.includes("--verify") ? [] : NO_HOOKS), what, "--no-overwrite-ignore", ...a], { cwd });
 }
 /** A word for a shell that keeps `s` exactly as it is, also a name that a stranger chose. */
 export const quote = (s) => (/[\0-\x1f\x7f]/.test(s) ? `$'${[...s].map((c) => (/[\0-\x1f\x7f'\\]/.test(c) ? `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}` : c)).join("")}'` : `'${s.replaceAll("'", `'\\''`)}'`);
