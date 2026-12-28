@@ -543,7 +543,7 @@ const HOMES = /^(apartments?|bungalow|detached|dormitory|house|residential|semid
 const SECURE = /^(barracks|bunker|diplomatic|embassy|military|police|prison)$/;
 /** Whether the pavement of an airfield can be drawn. `engine/airfield.ts` explains the numbers. */
 export const isAirfield = (layers) => Array.isArray(layers) && layers.every((layer) => {
-  if (!Array.isArray(layer) || !layer.every(Number.isInteger) || !(layer[0] >= 0 && layer[0] <= 0xffffff)) return false;
+  if (!Array.isArray(layer) || !layer.every(Number.isSafeInteger) || !(layer[0] >= 0 && layer[0] <= 0xffffff)) return false;
   let i = 1;
   while (i < layer.length && layer[i] >= 3) i += 1 + 2 * layer[i];
   return i === layer.length && i > 1;

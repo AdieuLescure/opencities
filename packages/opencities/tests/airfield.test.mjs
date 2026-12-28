@@ -43,5 +43,5 @@ test("Campo de Marte paving and markings stay just above the terrain between cor
 test("the check refuses pavement that the viewer could not draw", () => {
   const good = [0x123456, 3, 0, 0, 100, 0, 0, 100];
   assert.ok(isAirfield([good, [0, 4, 0, 0, 100, 0, 0, 100, -100, 0]]));
-  for (const bad of [[0], [0, 2, 0, 0, 1, 1], [0, 3, 0, 0, 100, 0], [0, 3, 0, 0, "100", 0, 0, 100], [0x1000000, ...good.slice(1)], [...good, 3, 0], {}]) assert.equal(isAirfield([bad]), false, JSON.stringify(bad));
+  for (const bad of [[0], [0, 2, 0, 0, 1, 1], [0, 3, 0, 0, 100, 0], [0, 3, 0, 0, "100", 0, 0, 100], [0, 3, 1e41, 0, 100, 0, 0, 100], [0x1000000, ...good.slice(1)], [...good, 3, 0], {}]) assert.equal(isAirfield([bad]), false, JSON.stringify(bad));
 });
