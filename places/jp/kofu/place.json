@@ -70,12 +70,12 @@
     "recorded": 42359,
     "floors": 11,
     "guessed": 1830,
-    "sections": 34901,
+    "sections": 34894,
     "bridges": 261,
     "trees": 60208,
     "mappedTrees": 208,
-    "joined": 26688,
-    "blocks": 16369,
+    "joined": 26687,
+    "blocks": 16368,
     "canopy": 398338
   },
   "relief": 623,
@@ -83,18 +83,23 @@
   "added": "2026-12-28",
   "view": {
     "at": [
-      35.6655,
-      138.5712
+      35.66575,
+      138.5719
     ],
-    "facing": 200,
-    "distance": 620,
-    "rise": 0.28
+    "facing": 215,
+    "distance": 300,
+    "rise": 0.27
   },
   "landmarks": [
     {
       "id": "w226826581",
       "name": "Kofu Castle",
-      "wikidata": "Q11577798"
+      "wikidata": "Q969909"
+    },
+    {
+      "id": "n2354928303",
+      "name": "Takeda Shingen Statue",
+      "wikidata": "Q15060261"
     },
     {
       "id": "w226949641",
@@ -107,10 +112,6 @@
     {
       "id": "w226737076",
       "name": "Yamanashi Culture Hall"
-    },
-    {
-      "id": "w251145786",
-      "name": "Yamanashi Prefectural Museum of Art"
     }
   ],
   "sources": [
@@ -137,6 +138,12 @@
       "license": "CC BY 4.0",
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Where there is farmland, and where wild trees stand"
+    },
+    {
+      "name": "gdilla",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/kofu.mjs",
+      "used": "Shape of Kofu Castle"
     },
     {
       "name": "Contains modified Copernicus Sentinel data 2023, and GSI Japan photos edited by OpenCities",

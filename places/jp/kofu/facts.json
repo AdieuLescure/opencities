@@ -19,7 +19,7 @@
 "w167884309":{"name":"Matsuya","use":"fast_food"},
 "w167925859":{"name":"Sports Depot","height":6.7,"use":"retail"},
 "w167925865":{"name":"Sushiro","height":7.8,"use":"fast_food"},
-"w168133506":{"name":"甲斐善光寺","height":17.1,"use":"place_of_worship","wikidata":"Q6446634"},
+"w168133506":{"name":"Kai Zenko-ji","use":"place_of_worship","wikidata":"Q6446634"},
 "w168589707":{"name":"Sundrug","height":11.3,"use":"pharmacy"},
 "w168594362":{"name":"Kojima × Bic Camera","height":17.7,"use":"retail","website":"https://www.kojima.net/shop/shoplist/kofu.html"},
 "w168716354":{"name":"Tama Home","height":5.1,"use":"commercial"},
@@ -72,7 +72,7 @@
 "w226816084":{"name":"山梨労働局","height":21.6,"use":"government"},
 "w226825157":{"name":"大泉寺","height":8.4,"use":"place_of_worship","wikidata":"Q7322506"},
 "w226825904":{"name":"円光院","height":8.4,"use":"place_of_worship","wikidata":"Q4803826"},
-"w226826581":{"name":"稲荷櫓","height":24.1},
+"w226826581":{"name":"Kofu Castle"},
 "w226826846":{"name":"内松陰門","height":5.8},
 "w226826847":{"name":"稲荷曲輪門","height":5.4},
 "w226827165":{"name":"武徳殿","height":13.2},
@@ -121,7 +121,7 @@
 "w226939777":{"name":"甲府北口ビル","height":26.9},
 "w226940976":{"name":"少年自然の家","height":12.7},
 "w226940984":{"name":"仏舎利塔"},
-"w226949641":{"name":"武田神社","height":8.4,"use":"place_of_worship","wikidata":"Q402368"},
+"w226949641":{"name":"Takeda Shrine","height":8.4,"use":"place_of_worship","wikidata":"Q402368"},
 "w226951335":{"name":"善光寺 山門","height":14.6},
 "w226951675":{"name":"かいてらす","height":17.1},
 "w226951676":{"name":"善光寺檀信徒会館","height":12.9},
@@ -435,5 +435,6 @@
 "w1572225620":{"name":"深澤内科クリニック","height":4.8,"use":"doctors"},
 "w1576313978":{"name":"Taiyakan","height":10.1},
 "r11053447":{"name":"L号館C棟","height":21,"use":"college"},
-"r13734038":{"name":"県議会議事堂","height":12.7,"use":"public"}
+"r13734038":{"name":"県議会議事堂","height":12.7,"use":"public"},
+"n2354928303":{"name":"Takeda Shingen Statue"}
 }
