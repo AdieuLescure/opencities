@@ -309,6 +309,18 @@
       "license": "ODbL-1.0",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-djurgarden.mjs",
       "used": "Shape of Biological Museum"
+    },
+    {
+      "name": "Landmark drawings for OpenCities, by jgerell",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-slussen.mjs",
+      "used": "Shape of Slussen"
+    },
+    {
+      "name": "Landmark drawings for OpenCities, by jgerell",
+      "license": "ODbL-1.0",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm-soder-churches.mjs",
+      "used": "Shape of Katarina kyrka"
     }
   ]
 }
