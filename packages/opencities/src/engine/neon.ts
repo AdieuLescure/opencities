@@ -614,7 +614,7 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
 
   // The clutter of a busy street: shop fronts, small signs and lamps, thickest at its edges.
   if (lights.glitter) {
-    const crowd = structuredClone(bulb); for (const k of Object.keys(crowd)) crowd[k][0].length = 0;
+    const glints = structuredClone(bulb); for (const k of Object.keys(glints)) glints[k][0].length = 0;
     const hues = ["#ffb866", "#ffd9a0", "#fff1dc", "#ffa348", "#ff5fc8", "#b45cff", "#4f7dff", "#38e0ff", "#ff4a3d", "#ffd23f"].map(rgb);
     const wet = (lights.lakes ?? []).filter((l) => !l.lit).map((l) => l.outline.map(to)), inside = (ring: THREE.Vector2[], x: number, y: number) => ring.reduce((odd, a, i) => { const b = ring[(i + 1) % ring.length]; return a.y > y !== b.y > y && x < ((b.x - a.x) * (y - a.y)) / (b.y - a.y) + a.x ? !odd : odd; }, false);
     // Only near something that is lit, so an empty lot stays dark.
@@ -624,9 +624,9 @@ export function neon(lights: Lights, center: At, ground: Ground, shared: Record<
     for (const { line, wide } of lights.streets ?? []) { const path = line.map(to); for (let i = 0; i + 1 < path.length; i++) { yield; const a = path[i], b = path[i + 1], d = a.distanceTo(b) || 1; for (let m = Math.round(d * (small ? 0.5 : 2.2)); m > 0; m--) {
       k += 1; const t = roll(k), far = roll(k + 0.2), off = (roll(k + 0.4) < 0.5 ? -1 : 1) * (wide * 0.34 + 150 * far * far), x = a.x + (b.x - a.x) * t - ((b.y - a.y) / d) * off, y = a.y + (b.y - a.y) * t + ((b.x - a.x) / d) * off, luck = roll(k + 0.6), c = hues[Math.floor(luck ** 1.35 * hues.length)], dim = 0.4 + 0.6 * roll(k + 0.8);
       if (!lively.has(`${Math.floor(x / 45)},${Math.floor(y / 45)}`) || wet.some((ring) => inside(ring, x, y))) continue;
-      shine(crowd, x, ground(x, -y) + 1.5 + 11 * roll(k + 0.5) ** 2, -y, c.map((q) => q * dim), c.map((q) => q * dim * (0.4 + 0.6 * roll(k + 0.9))), 1.1 + 2.6 * roll(k + 0.13) ** 3, luck * 9);
+      shine(glints, x, ground(x, -y) + 1.5 + 11 * roll(k + 0.5) ** 2, -y, c.map((q) => q * dim), c.map((q) => q * dim * (0.4 + 0.6 * roll(k + 0.9))), 1.1 + 2.6 * roll(k + 0.13) ** 3, luck * 9);
     } } }
-    if (k) layer(pointVertex, pointFragment, crowd, { uniforms: { uLevel: { value: 1.2 }, uSoft: { value: 1 }, uSmallest: { value: 1.6 }, uCarry: { value: 1.4 } } }, true);
+    if (k) layer(pointVertex, pointFragment, glints, { uniforms: { uLevel: { value: 1.2 }, uSoft: { value: 1 }, uSmallest: { value: 1.6 }, uCarry: { value: 1.4 } } }, true);
     // The glow of a whole city on the haze above the horizon.
     const sky = new THREE.SphereGeometry(30_000, 48, 24), haze = new THREE.ShaderMaterial({ ...additive, side: THREE.BackSide, uniforms: shared, vertexShader: `varying vec3 vWay; void main() { vec3 p = position + cameraPosition; vWay = position; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`, fragmentShader: `uniform float uNight; varying vec3 vWay; void main() { float h = normalize(vWay).y; gl_FragColor = vec4((vec3(0.21, 0.115, 0.055) * exp(-max(h + 0.02, 0.0) * 26.0) + vec3(0.024, 0.014, 0.044) * exp(-max(h, 0.0) * 6.0)) * smoothstep(-0.30, -0.12, h) * uNight, 1.0); }` }), dome = new THREE.Mesh(sky, haze);
     dome.frustumCulled = false; dome.renderOrder = 15; own.push(sky, haze); add(dome);
