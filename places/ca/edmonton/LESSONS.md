@@ -7,7 +7,7 @@
 - **The scan overrules the map's heights.** Nearly every height on the map is older than the scan, and several belong to a plan or to a neighbor: a part of The Parks says 165 m and is 122 m. `overruled` takes away a height that is over 13% and 4 m too high.
 - **Ice District Tower B is only planned,** so it isn't drawn, though the map gives it 142 m.
 - **Tower tops are drawn for 38 towers.** A building gets the usual height of its roof, so the rooms on top were missing. Their parts are read from the scan. Thin masts are left out.
-- **The tower at 10019 104 Street** stands 97 m high in the scan. The Skyscraper Center still lists it as Falcon 1, under construction and 123 m. The scan's height is drawn, because its top was closed by June 2025.
+- **Falcon 1 needs another look.** The Skyscraper Center lists it as under construction, 123 m high. The building there on the map, `w1492197300`, stood 97 m high in the scan of June 2025, with a flat roof and rooms on top, so that is what is drawn.
 - **High Level Bridge has cars below and rails above.** The scan sees the road only at its edges, 45.2 m over the river's lowest ground, and the rails 6 m higher. The builder guessed the road 11 m too low, so the bridge is a model with its own `road`.
 - **Some roads that the map calls bridges lie on solid ground,** such as Emily Murphy Park Road. `onGround` keeps them there. Four short pieces beside Groat Road, near 53.538, -113.538, are still 3 to 6 m too high.
 - **The river valley needs many trees.** With 60,000 it looked thin, and with 88,000 allowed the woods close. A fifth of the trees without a species are drawn as spruces, and that share is a guess.
