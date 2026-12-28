@@ -1,5 +1,5 @@
 // What `npm run ready` and `npm run review` share: running checks side by side, a site to look at, and pictures of the landmarks.
-import { spawn } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:net";
 import { totalmem } from "node:os";
@@ -48,21 +48,42 @@ export const SPEED = 10 * 60_000;
  *  @returns {Promise<{ ok: boolean, code?: number | null, out: string, problem?: string }>} */
 export const speedOf = (cwd, place, site, { bare: strip, limit = SPEED, grace = 10_000, script = "site/scripts/speed.mjs" } = {}) => new Promise((done) => {
   const p = spawn("node", [script, place], { cwd, env: { ...(strip ? bare() : process.env), SITE: site }, stdio: ["ignore", "pipe", "pipe"] });
-  /** @type {NodeJS.Timeout | undefined} */
-  let hard;
-  let out = "", froze = "";
+  /** @type {NodeJS.Timeout[]} */
+  const timers = [];
+  /** @type {number[]} */
+  let below = [];
+  let out = "", froze = "", code = /** @type {number | null} */ (null), over = false;
+  /** @param {{ ok: boolean, code?: number | null, out: string, problem?: string }} r */
+  const end = (r) => { if (over) return; over = true; timers.forEach(clearTimeout); p.stdout.destroy(); p.stderr.destroy(); done(r); };
+  const finish = () => end(froze ? { ok: false, code, out: `${out.trim()}\n✗ ${froze}`.trim(), problem: froze } : { ok: code === 0, code, out: out.trim() });
+  // Playwright starts its browser in a process group of its own, which a signal to this program never reaches.
+  const hard = () => { for (const id of [...below, ...descendants(p.pid)]) for (const to of [-id, id]) { try { process.kill(to, "SIGKILL"); } catch { /* gone */ } } try { p.kill("SIGKILL"); } catch { /* gone */ } };
   for (const s of [p.stdout, p.stderr]) { s.setEncoding("utf8"); s.on("data", (d) => { if (!froze) out += d; }); }
-  const timer = setTimeout(() => {
+  timers.push(setTimeout(() => {
     froze = `The speed test of ${place} froze: the browser didn't answer in ${Math.round(limit / 60_000)} minutes. Close other programs and run it again: npm run speed -- ${place}`;
+    below = descendants(p.pid);
     p.kill("SIGTERM");
-    hard = setTimeout(() => p.kill("SIGKILL"), grace);
-  }, limit);
-  const end = (r) => { clearTimeout(timer); clearTimeout(hard); done(r); };
+    timers.push(setTimeout(() => { hard(); finish(); }, grace));
+  }, limit));
   p.on("error", (e) => end({ ok: false, out: e.message }));
-  // A browser it started may still hold its output open, so a program that was stopped is over once it ends.
-  p.on("exit", (code) => { if (froze) end({ ok: false, code, out: `${out.trim()}\n✗ ${froze}`.trim(), problem: froze }); });
-  p.on("close", (code) => end({ ok: code === 0, code, out: out.trim() }));
+  // A browser it started may still hold its output open, so the program is over once it ends, and what it says a moment later still counts.
+  p.on("exit", (c) => {
+    code = c;
+    if (froze) { hard(); finish(); } else { clearTimeout(timers[0]); timers.push(setTimeout(finish, 2000)); }
+  });
+  p.on("close", finish);
 });
+/** Every process started by `pid`, and by those, on macOS and Linux. Windows has no `ps`, so there it finds none.
+ *  @param {number | undefined} pid */
+function descendants(pid) {
+  if (!pid || process.platform === "win32") return [];
+  try {
+    const rows = execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8" }).trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
+    const found = [pid];
+    for (let i = 0; i < found.length; i++) for (const [child, parent] of rows) if (parent === found[i] && !found.includes(child)) found.push(child);
+    return found.slice(1);
+  } catch { return []; }
+}
 /** The same, for a command that has to work.
  *  @param {Parameters<typeof run>} a */
 export async function must(...a) { const r = await run(...a); if (!r.ok) throw new Error(`${a[0]} ${a[1].join(" ")}\n${r.out}`); return r.said; }
@@ -486,9 +507,10 @@ export async function tour(site, place, stops, out, { launch = chromium, startup
   };
   try { page = await within(startup, open(), `The browser froze while the tour started: it didn't open a page in ${Math.round(startup / 60_000)} minutes. Close other programs and run it again`); } catch (e) {
     late = true;
+    // As before, a browser that can't start at all ends the review. One that started and then failed or froze ends only this tour.
+    if (!browser && !e.slow) throw e;
     if (browser) await shut(browser);
-    if (!e.slow) throw e;
-    return { ok: false, seen, problem: e.message.split("\n")[0] };
+    return { ok: false, seen, problem: e.slow ? e.message.split("\n")[0] : `The browser didn't open a page for the tour: ${e.message.split("\n")[0]}` };
   }
   try {
     await page.goto(`${site}/${place.split("/").at(-1)}`);
