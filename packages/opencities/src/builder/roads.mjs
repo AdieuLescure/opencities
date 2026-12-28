@@ -86,7 +86,7 @@ function crossingsOf(segs) {
  * and `known` lists bridges whose height over the water somebody has written down. One that is `whole` has no gaps, even where the map leaves out that a stretch is a bridge. `seen` gives a measured height near a point, also of a bridge closed to cars that crosses no road, null where there is none, or undefined outside the map, and is told what was expected. Where it is `sure`, every bridge is measured, also one that seemed to lie on the ground. With `doubt`, it comes from a scan that can also see a gap or the road above, so a height goes when no road could be that steep. With `every`, a bridge that crosses no road is measured too, such as a street over a railway in a cutting, which would dip into it with the ground.
  * `surveyed` gives a height on a specific way without replacing the estimated approaches outside its survey.
  * `told` gives the height of a deck that a contributed model measured. It counts even where a bridge between low banks was worked out to lie on the ground.
- * A way marked as `walked` is a walking street that `street.json` paves. It counts like any street here, so a bridge over it clears it, and `layOut` leaves it out of the roads on the ground.
+ * A way marked as `walked` is a walking street that `street.json` paves. It counts like any street here, so a bridge over it clears it, and `layOut` leaves it out of the roads on the ground. Only the builder's own `true` is that mark, never a tag of the same name on the map.
  */
 export function levels(ways, { to, ground = () => 0, wet = () => false, known = [], seen, told, surveyed, shown = ground, built = () => false }) {
   const V = [], ids = new Map(), all = [];
@@ -95,7 +95,7 @@ export function levels(ways, { to, ground = () => 0, wet = () => false, known = 
   for (const w of ways) {
     const t = w.tags, line = w.geometry ?? [], flow = flowOf(t), bridge = yes(t.bridge) || (line.length > 1 && line.every(Boolean) && known.some((b) => b.whole && line.every((q) => b.near(to(q))))), layer = Number.parseInt(t.layer ?? "", 10) || 0;
     // Part of a road can lie outside a downloaded map.
-    if (line.length > 1 && line.every(Boolean)) all.push({ id: w.id, kind: t.highway, surfaceKind: t.surfaceKind, piers: t.piers, width: widthOf(t), one: flow !== 0, bridge, loose: t.loose, walked: t.walked, layer: bridge ? Math.max(1, layer) : layer, points: ((l) => (flow < 0 ? l.reverse() : l))(line.map((q, i) => node(q, w.nodes?.[i] ?? `${q.lat},${q.lon}`))) });
+    if (line.length > 1 && line.every(Boolean)) all.push({ id: w.id, kind: t.highway, surfaceKind: t.surfaceKind, piers: t.piers, width: widthOf(t), one: flow !== 0, bridge, loose: t.loose, walked: t.walked === true, layer: bridge ? Math.max(1, layer) : layer, points: ((l) => (flow < 0 ? l.reverse() : l))(line.map((q, i) => node(q, w.nodes?.[i] ?? `${q.lat},${q.lon}`))) });
   }
   const link = (a, b, l) => { const d = Math.hypot(V[a].x - V[b].x, V[a].y - V[b].y); if (d < 1e-6) return; V[a].out.push([b, d, l]); V[b].out.push([a, d, l]); };
   const segs = all.flatMap((l) => (l.segs = l.points.slice(1).map((q, i) => ({ l, a: V[l.points[i]], b: V[q], cuts: [] })))), cuts = crossingsOf(segs), crossed = cuts.filter(([s, t]) => !s.l.loose && !t.l.loose); // A bridge closed to cars has no road leading up to it, so it meets the streets at its ends instead of passing over them.

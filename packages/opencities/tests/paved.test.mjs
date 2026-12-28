@@ -94,6 +94,8 @@ test("a bridge over a paved walking street stays as high as over any street, and
   assert.deepEqual(told(built([bridge])), [1, 0]);
   const plain = built([bridge, street(SETT)]);
   assert.deepEqual(told(plain), [1, 6.6]);
+  // Only the builder's own mark takes a street off the ground. A tag called `walked` on the map itself changes nothing, in any city.
+  for (const walked of ["yes", "no", "true"]) assert.deepEqual(told(built([bridge, street({ ...SETT, walked })])), [1, 6.6], walked);
   // A wide bridge of 200 m stands on two rows of posts, and here the street runs under it at a shallow angle.
   const wide = { ...bridge, tags: { ...bridge.tags, highway: "primary" }, geometry: [[-100, 0], [100, 0]].map(spot) }, slanted = { ...street(SETT), geometry: [[-120, -12], [120, 12]].map(spot) }, posts = built([wide, slanted]).posts;
   assert.ok(posts.length > 0);
