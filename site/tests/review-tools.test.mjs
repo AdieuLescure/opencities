@@ -5,8 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { bare, cleanUp, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, REPO, roomFor, stateOf, watch } from "../scripts/pull-request.mjs";
-import { ranOn } from "../scripts/auto-merge.mjs";
+import { bare, cleanUp, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, watch } from "../scripts/pull-request.mjs";
+import { ownRuns, ranOn } from "../scripts/auto-merge.mjs";
 import { mergeOnMain, thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
 
@@ -98,6 +98,15 @@ test("a train takes only a review where nothing ran, of exactly the commit that 
   assert.equal(await ranOn(31, "a", pr("b"), () => assert.fail()), "it has just changed");
   assert.equal(await ranOn(31, "a", pr("a"), async (p) => (seen.push(p.number), "its own checks haven't passed")), "its own checks haven't passed");
   assert.deepEqual(seen, [31]);
+  // A run that passed counts only when places, tests and build each ran and passed in it, on that very commit.
+  const full = { number: 31, createdAt: "2026-12-28T10:00:00Z", headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { filteredCount: 0 } };
+  const run = { id: 7, created_at: "2026-12-28T10:00:05Z", head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
+  const job = (name, conclusion = "success", status = "completed") => ({ name, status, conclusion }), ok = [job("places"), job("tests"), job("build")];
+  const jobsSay = (jobs, total = jobs.length) => ranOn(31, "a", async () => ({ pullRequest: full }), (p, read, _, j) => ownRuns(p, read, async () => ({ totalCount: 1, nodes: [{ number: 31, headRefOid: "a", updatedAt: full.createdAt, baseRefName: "main", headRepository: full.headRepository, timelineItems: { filteredCount: 0 } }] }), j),
+    async (path) => (path.startsWith("actions/runs/7/jobs") ? { total_count: total, jobs } : { total_count: 1, workflow_runs: [run] }));
+  assert.equal(await jobsSay(ok), null);
+  for (const jobs of [[job("places"), job("tests")], [job("places"), job("tests"), job("build", "skipped")], [job("places"), job("tests", null, "in_progress"), job("build")], [job("places"), job("tests"), job("build", "neutral")]]) assert.match(await jobsSay(jobs), /didn't run and pass/);
+  assert.match(await jobsSay(ok, 4), /too many/);
 });
 test("the merge on main is found, also when main moved after the review", async () => {
   const cwd = mkdtempSync(join(tmpdir(), "merge-of-")), git = (...a) => must("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", ...a], { cwd }), save = async (m) => { await git("commit", "-q", "--allow-empty", "-m", m); return git("rev-parse", "HEAD"); };
@@ -274,4 +283,39 @@ test("GitHub is asked every 30 seconds, and after a refusal only a minute later"
   const refused = look([], null);
   assert.equal(await refused.checks, null); assert.equal(await refused.deploy, null);
   assert.ok(refused.waits.every((s) => s === 60)); assert.equal(refused.words.length, 1);
+});
+
+test("a train is read from the pull request joined with main, never from what a review branch added", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "read-")), root = join(dir, "root"), tree = join(dir, "pr-7");
+  const git = (cwd, ...a) => { const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  const put = (at, f, text) => { mkdirSync(join(at, f, ".."), { recursive: true }); writeFileSync(join(at, f), text); };
+  try {
+    mkdirSync(root);
+    git(root, "init", "-q", "-b", "main");
+    put(root, "packages/opencities/src/builder/cities/a.mjs", "a\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "main");
+    git(root, "checkout", "-qb", "pr"); put(root, "places/th/nan/place.json", "{}\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "nan");
+    const sha = git(root, "rev-parse", "HEAD");
+    git(root, "checkout", "-q", "main"); put(root, "README.md", "new\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "main moves");
+    const joined = git(root, "merge-tree", "--write-tree", "main", sha), main = git(root, "rev-parse", "main");
+    // An earlier review left a fix of its own on the review branch.
+    git(root, "worktree", "add", "-q", "-b", "review-7", tree, sha); put(tree, "places/th/nan/place.json", '{"fixed":1}\n'); git(tree, "commit", "-qam", "fixed here");
+    assert.match((await readForTrain(root, tree, "7", sha, "main")).why, /commits that aren't in the pull request[\s\S]*fixed here/);
+    git(tree, "reset", "-q", "--hard", sha); put(tree, "places/th/nan/place.json", "{}\n{}\n");
+    assert.match((await readForTrain(root, tree, "7", sha, "main")).why, /changes that aren't in a commit/);
+    git(tree, "checkout", "-q", "--", ".");
+    const read = await readForTrain(root, tree, "7", sha, "main");
+    assert.deepEqual([read.tree, read.main], [joined, main]);
+    assert.equal(git(tree, "rev-parse", "HEAD^{tree}"), joined);
+    assert.equal(await stillRead(root, tree, { sha, ...read }), null);
+    // Reading it again finds only what git made, so it goes on.
+    assert.equal((await readForTrain(root, tree, "7", sha, "main")).tree, joined);
+    // Anything that changes after the reading means it wasn't read, and so does a record of other files.
+    assert.match(await stillRead(root, tree, { sha, main, tree: git(root, "rev-parse", `${sha}^{tree}`) }), /isn't the pull request joined with main/);
+    assert.match(await stillRead(root, tree, { sha, main }), /isn't the pull request joined with main/);
+    put(tree, "places/th/nan/place.json", '{"fixed":1}\n'); git(tree, "commit", "-qam", "fixed after");
+    assert.match(await stillRead(root, tree, { sha, ...read }), /isn't what was read/);
+    // A branch from before the file for each city must be brought up to date by its contributor first.
+    git(root, "checkout", "-q", "--orphan", "old"); git(root, "rm", "-rqf", "."); put(root, "x", "x\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "old");
+    assert.match((await readForTrain(root, join(dir, "pr-8"), "8", git(root, "rev-parse", "HEAD"), "main")).why, /one file for each city/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

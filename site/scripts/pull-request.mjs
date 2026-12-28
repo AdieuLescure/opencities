@@ -58,6 +58,30 @@ export async function onlyHere(cwd, tips, kept) {
   }
   return own;
 }
+/** The files a person reads for a train in `tree`: pull request `number`'s own commit `sha` joined with `base` by git alone, never a review's branch or what anybody added here.
+ *  Refuses a worktree with changes, or with commits that are neither the pull request's nor main's. Gives `{ main, tree, head }`, the files as a git tree, or `why` not. */
+export async function readForTrain(root, tree, number, sha, base) {
+  const at = { cwd: tree }, branch = `refs/heads/review-${number}`, other = `A train is read from the pull request itself. Remove ${tree}, or push what it has to the pull request's branch, then run this again.`;
+  if (existsSync(tree)) {
+    if (await must("git", ["status", "--porcelain"], at)) return { why: `${tree} has changes that aren't in a commit. ${other}` };
+    const mine = await run("git", ["rev-parse", "-q", "--verify", branch], { cwd: root }), own = await onlyHere(root, [await must("git", ["rev-parse", "HEAD"], at), ...(mine.ok ? [mine.said] : [])], [sha, base]).catch(() => null);
+    if (own === null || own.length) return { why: `${tree} has commits that aren't in the pull request${own?.length ? `:\n${own.map((c) => `  ${c}`).join("\n")}` : ""}\n${other}` };
+  }
+  if (!(await run("git", ["cat-file", "-e", `${sha}:packages/opencities/src/builder/cities`], { cwd: root })).ok) return { why: `#${number} still adds its city to the lists that are now one file for each city. A train never moves those lines. The contributor brings in the newest main first, with npm run split, and pushes.` };
+  const joined = await run("git", ["merge-tree", "--write-tree", base, sha], { cwd: root }), main = await must("git", ["rev-parse", base], { cwd: root });
+  if (!joined.ok) return { why: `#${number} doesn't join main cleanly. The contributor brings in the newest main first, and pushes.` };
+  const files = joined.said.split("\n")[0], head = await must("git", ["commit-tree", files, "-p", main, "-p", sha, "-m", `#${number} joined with main, as read for a train`], { cwd: root });
+  if (!existsSync(tree)) { if (!(await run("git", ["rev-parse", "-q", "--verify", branch], { cwd: root })).ok) await must("git", ["branch", `review-${number}`, sha], { cwd: root }); await must("git", ["worktree", "add", "-q", "--detach", tree, head], { cwd: root }); }
+  else await must("git", ["checkout", "-q", "--detach", head], at);
+  return { main, tree: files, head };
+}
+/** Why what `read` says a person read for a train isn't commit `read.sha` joined with `read.main` by git, or isn't what `tree` holds now, or null. */
+export async function stillRead(root, tree, read) {
+  const again = read.tree && read.main && (await run("git", ["merge-tree", "--write-tree", read.main, read.sha], { cwd: root }));
+  if (!again?.ok || again.said.split("\n")[0] !== read.tree) return "what was read isn't the pull request joined with main";
+  if (existsSync(tree) && ((await must("git", ["status", "--porcelain"], { cwd: tree })) || (await must("git", ["rev-parse", "HEAD^{tree}"], { cwd: tree })) !== read.tree)) return `${tree} isn't what was read any more`;
+  return null;
+}
 /** Ignored files that installing, building and checking make again by themselves. Git would remove every other ignored file with the folder, without asking, and those can be someone's own work. */
 const MADE = [/(^|\/)node_modules\//, /^packages\/opencities\/dist\//, /\.tsbuildinfo$/, /(^|\/)\.DS_Store$/, /^site\/\.next\//, /^site\/next-env\.d\.ts$/, /^site\/public\/(places|world|avatars|viewer)\//, /^site\/public\/opencities\.js$/];
 /** Removes the folder and the branch of a review, but only when all of it is safely in `kept`: main, and what GitHub merged. A train lands the pull request's own commits, so a merge of main that the review made never gets there, and it isn't missed. Gives what would be lost instead, also ignored files that nothing makes again. Never forces: git keeps a folder with other changes. */

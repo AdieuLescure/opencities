@@ -217,11 +217,12 @@ export async function readOne(number, read = readPull) {
   try { return await read(number); } catch (e) { return { number, why: `GitHub couldn't say enough about it: ${e.message.split("\n").at(-1)}` }; }
 }
 /** Whether the checks ran for this very pull request, and all of them passed. Another one can have the same version, and its checks would show here too, but they looked at another author. Those for another branch than main compared it with other files. */
-export async function ownRuns({ number, createdAt, headRefOid: sha, headRefName: branch, headRepository: from, timelineItems: moved }, read = get, others = sameBranch) {
+export async function ownRuns({ number, createdAt, headRefOid: sha, headRefName: branch, headRepository: from, timelineItems: moved }, read = get, others = sameBranch, jobs = false) {
   if (moved?.filteredCount !== 0) return "it was meant for another branch before";
   const { total_count: total, workflow_runs: runs } = await read(`actions/workflows/check.yml/runs?event=pull_request&head_sha=${sha}&per_page=100`);
   if (total !== runs.length) return "it has too many checks to read";
   const own = runs.filter((r) => r.head_sha === sha && r.head_branch === branch && from && r.head_repository?.full_name === from.nameWithOwner);
+  if (jobs) return jobsOf(own, read);
   // Checks from before it was opened were for an earlier one.
   if (!own.every((r) => Date.parse(r.created_at) >= Date.parse(createdAt))) return "its checks ran before it was opened, so it needs a new version";
   if (!own.length || !own.every((r) => r.status === "completed" && r.conclusion === "success")) return "its own checks haven't passed";
@@ -232,10 +233,21 @@ export async function ownRuns({ number, createdAt, headRefOid: sha, headRefName:
   if (since.some((p) => p.number !== number && p.headRefOid === sha && p.headRepository?.nameWithOwner === from.nameWithOwner)) return "another pull request had this version too, so it needs a new version";
   return since.every((p) => p.headRepository?.nameWithOwner !== from.nameWithOwner || (p.baseRefName === "main" && p.timelineItems?.filteredCount === 0)) ? null : "its branch is also meant for another branch, so its checks could be about that";
 }
-/** Why GitHub's own checks haven't all passed for pull request `number` at exactly `sha`, or null. A train that nobody ran on a computer has only those, and its own. */
-export async function ranOn(number, sha, asks = ask, runs = ownRuns) {
+/** Why one of the checks places, tests and build didn't run and pass in each of these runs, or null. A run can pass with a check that it skipped. */
+async function jobsOf(runs, read) {
+  if (!runs.length) return "its own checks haven't passed";
+  for (const r of runs) {
+    const { total_count: total, jobs } = await read(`actions/runs/${r.id}/jobs?filter=latest&per_page=100`);
+    if (total !== jobs?.length) return "it has too many checks to read";
+    const no = CHECKS.find((name) => { const all = jobs.filter((j) => j.name === name); return !all.length || all.some((j) => j.status !== "completed" || j.conclusion !== "success"); });
+    if (no) return `the check "${no}" didn't run and pass`;
+  }
+  return null;
+}
+/** Why GitHub's own checks haven't all passed for pull request `number` at exactly `sha`, or null. A train that nobody ran on a computer has only those, and its own, so places, tests and build each have to have run and passed. */
+export async function ranOn(number, sha, asks = ask, runs = ownRuns, read = get) {
   const { pullRequest: pr } = await asks(`pullRequest(number: ${number}) { number createdAt headRefOid headRefName headRepository { nameWithOwner } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount } }`);
-  return pr?.headRefOid !== sha ? "it has just changed" : runs(pr);
+  return pr?.headRefOid !== sha ? "it has just changed" : (await runs(pr, read)) ?? runs(pr, read, sameBranch, true);
 }
 /** The pull requests from branches of this name, in any copy of the repository, the last changed first. */
 const sameBranch = async (branch) => (await ask(`pullRequests(first: 100, headRefName: ${JSON.stringify(branch)}, orderBy: { field: UPDATED_AT, direction: DESC }) { totalCount nodes { number headRefOid updatedAt baseRefName headRepository { nameWithOwner } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount } } }`)).pullRequests;

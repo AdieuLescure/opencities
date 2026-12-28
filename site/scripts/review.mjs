@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { readPull, reviewBuildings } from "./buildings-lane.mjs";
 import { changesOf, privateIn, sharedOf } from "./findings.mjs";
-import { cell, checks, contributed, mainRemote, must, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
+import { cell, checks, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
 
 const train = process.argv.includes("--train"), asked = process.argv.slice(2).filter((a) => a !== "--train"), flag = asked.indexOf("--read"), read = flag < 0 ? null : asked[flag + 1], numbers = [...new Set(flag < 0 ? asked : asked.slice(0, flag))], number = numbers[0], all = asked.join() === "buildings", stop = (m) => { console.error(m); process.exit(1); };
@@ -37,23 +37,36 @@ const tree = resolve(root, `../opencities-pr-${number}`), out = join(root, ".cac
 const pr = JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "title,author,state,createdAt,headRefOid,headRefName,url"], { cwd: root })), sha = pr.headRefOid;
 console.log(`#${number} ${pr.title}, by ${pr.author.login} (${pr.state.toLowerCase()})`);
 await must("git", [...fetchMain, `refs/pull/${number}/head`], { cwd: root });
-if (!existsSync(tree)) await must("git", ["worktree", "add", "-q", "-b", `review-${number}`, tree, sha], { cwd: root });
-else if (!(await run("git", ["merge-base", "--is-ancestor", sha, "HEAD"], at)).ok) stop(`The pull request has newer commits than ${tree}. Merge ${sha.slice(0, 8)} there, or remove that worktree, then run this again.`);
-if (await must("git", ["status", "--porcelain"], at)) stop(`${tree} has changes that aren't in a commit, or a merge to finish. Commit them, then run this again.`);
-// Older pull requests add their city to lists that are now one file for each city.
-const sorted = await split(tree, base);
-if (sorted?.moved.length) console.log(`Moved its lines into ${sorted.moved.join(", ")}`);
-for (const l of sorted?.look ?? []) console.log(`Look at ${l}`);
-const merged = await run("git", ["merge", "--no-edit", base], at);
-if (!merged.ok) stop(`Main doesn't merge cleanly. Fix these in ${tree}, keep both sides' intent, commit, and run this again:\n${(await run("git", ["diff", "--name-only", "--diff-filter=U"], at)).out || merged.out}`);
+/** Whether git's changes in `range` add a symbolic link, which no place needs. */
+const linksIn = async (range, cwd) => (await must("git", ["diff", "--raw", "-z", ...range], { cwd })).split("\0").some((l) => /^:\d+ 120000 /.test(l));
+const LINK = "This pull request adds a symbolic link, which no place needs. Look at it by hand.";
+let readTree = null;
+if (train) {
+  // What a person reads for a train is the pull request's own commit joined with main by git, and nothing that a review or anybody added on this computer.
+  const r = await readForTrain(root, tree, number, sha, base);
+  if (r.why) stop(r.why);
+  readTree = r.tree;
+} else {
+  if (!existsSync(tree)) await must("git", ["worktree", "add", "-q", "-b", `review-${number}`, tree, sha], { cwd: root });
+  else if (!(await run("git", ["merge-base", "--is-ancestor", sha, "HEAD"], at)).ok) stop(`The pull request has newer commits than ${tree}. Merge ${sha.slice(0, 8)} there, or remove that worktree, then run this again.`);
+  if (await must("git", ["status", "--porcelain"], at)) stop(`${tree} has changes that aren't in a commit, or a merge to finish. Commit them, then run this again.`);
+  // A link is refused before anything writes files by what the pull request says.
+  if (await linksIn([`${base}...HEAD`], at)) stop(LINK);
+  // Older pull requests add their city to lists that are now one file for each city.
+  const sorted = await split(tree, base).catch((e) => stop(e.message));
+  if (sorted?.moved.length) console.log(`Moved its lines into ${sorted.moved.join(", ")}`);
+  for (const l of sorted?.look ?? []) console.log(`Look at ${l}`);
+  const merged = await run("git", ["merge", "--no-edit", base], at);
+  if (!merged.ok) stop(`Main doesn't merge cleanly. Fix these in ${tree}, keep both sides' intent, commit, and run this again:\n${(await run("git", ["diff", "--name-only", "--diff-filter=U"], at)).out || merged.out}`);
+}
 
 const main = await must("git", ["rev-parse", base], at), changed = (await must("git", ["diff", "--name-only", "-z", main, "HEAD"], at)).split("\0").filter(Boolean);
 // Data and words can't run. Everything else can, also a script or a symbolic link in a place's folder.
-const links = (await must("git", ["diff", "--raw", "-z", main, "HEAD"], at)).split("\0").some((l) => /^:\d+ 120000 /.test(l));
+const links = await linksIn([main, "HEAD"], at);
 const code = changed.filter((f) => !/^places\/[^/]+\/[^/]+\/.*\.(json|webp|jpg|bin)$/.test(f) && !/^(docs\/)?[^/]+\.md$/.test(f) && !/^docs\/contributing\/[^/]+\.md$/.test(f)), places = [...new Set(changed.map((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];
 const diff = (how) => must("git", ["diff", "--no-renames", how, "-z", main, "HEAD"], at), shared = sharedOf(changesOf(await diff("--name-status"), await diff("--numstat")));
 const sharedList = shared.map((c) => `${cell(c.file)} (+${c.added} -${c.removed})`);
-if (links) stop("This pull request adds a symbolic link, which no place needs. Look at it by hand.");
+if (links) stop(LINK);
 if (code.length && !(read?.length >= 7 && sha.startsWith(read))) {
   console.log(`\nCode lane: it changes ${code.length} files that can run on your computer. Nothing has run yet. Read them first:\n${code.map((f) => `  ${JSON.stringify(f).slice(1, -1)}`).join("\n")}${sharedList.length ? `\n\nThese can change every city, so the owner decides about them:\n${sharedList.map((f) => `  ${f}`).join("\n")}` : ""}\n\n  git -C ${tree} diff ${remote}/main HEAD -- . ':!places'\n\nThen run: npm run review -- ${number}${train ? " --train" : ""} --read ${sha.slice(0, 8)}`);
   process.exit(2);
@@ -122,8 +135,8 @@ When it is good: npm run finish -- ${number} --train --at ${sha}` : `- [ ] The l
 When it is good: npm run finish -- ${number}`}
 `);
 const bad = train ? 0 : results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
-// What passed, so that npm run finish merges exactly this. For a train, only which commit a person read: nothing passed here.
+// What passed, so that npm run finish merges exactly this. For a train, only which commit a person read, joined with which main into which files: nothing passed here.
 const head = await must("git", ["rev-parse", "HEAD"], at);
-writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, head, at: Date.now() } : { ok: !bad, sha, head, at: Date.now() }));
+writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, main, tree: readTree, head, at: Date.now() } : { ok: !bad, sha, head, at: Date.now() }));
 console.log(`\n${train ? "Nothing ran." : bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);
 process.exitCode = bad ? 1 : 0;
