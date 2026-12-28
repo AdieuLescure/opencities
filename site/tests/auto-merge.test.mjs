@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { backWhy, joinMain, minutesLeft, ownReview, ownRuns, readOne, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { backWhy, joinMain, minutesLeft, ownReview, ownRuns, readOne, reasonFor, broken, landed, onlyMissing, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -103,6 +103,9 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     git(here, "-c", "user.name=github-actions[bot]", "commit", "-q", "--allow-empty", "-m", "Merge pull request #1: again"); git(here, "push", "-q", "origin", "main");
     assert.deepEqual((await landed(here, "", { read: both })).map((p) => p.number), [3, 1]);
     assert.match(await broken(here, both), /^Stopped/);
+    // A number that no pull request has never stops it.
+    git(here, "-c", "user.name=github-actions[bot]", "commit", "-q", "--allow-empty", "-m", "Merge pull request #99999999 from a/b"); git(here, "push", "-q", "origin", "main");
+    assert.deepEqual((await landed(here, "", { read: (list) => list.map((n) => (n === 99999999 ? { number: n, state: "MISSING" } : both([n])[0])) })).map((p) => p.number), [3, 1]);
     // GitHub's time of the merge counts, and one it hasn't recorded yet stops everything.
     const left = (now, every = 60) => minutesLeft(here, now, every, say({})), soon = await left();
     assert.ok(soon >= 59 && soon <= 60); assert.equal(await left(undefined, 0), 0);
@@ -112,8 +115,8 @@ test("a batch goes in with one push, never forces, and leaves out another commit
 });
 
 test("checks count only when they ran for this very pull request", async () => {
-  const pr = { createdAt: "2026-12-28T10:00:00Z", headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { totalCount: 4, filteredCount: 0 } }, r = { created_at: "2026-12-28T10:00:05Z", head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
-  const use = (more) => ({ updatedAt: "2026-12-28T10:00:00Z", baseRefName: "main", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { filteredCount: 0 }, ...more });
+  const pr = { number: 1, createdAt: "2026-12-28T10:00:00Z", headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { totalCount: 4, filteredCount: 0 } }, r = { created_at: "2026-12-28T10:00:05Z", head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
+  const use = (more) => ({ number: 1, headRefOid: "a", updatedAt: "2026-12-28T10:00:00Z", baseRefName: "main", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { filteredCount: 0 }, ...more });
   const says = (runs, total = runs.length, from = pr, uses = [use()], count = uses.length) => ownRuns(from, async () => ({ total_count: total, workflow_runs: runs }), async () => ({ totalCount: count, nodes: uses }));
   assert.equal(await says([r]), null);
   for (const runs of [[], [{ ...r, head_branch: "c" }], [{ ...r, head_repository: { full_name: "bob/opencities" } }], [{ ...r, head_repository: null }], [r, { ...r, status: "in_progress", conclusion: null }], [r, { ...r, conclusion: "failure" }]]) assert.match(await says(runs), /own checks/);
@@ -121,6 +124,9 @@ test("checks count only when they ran for this very pull request", async () => {
   assert.match(await says([r], 1, { ...pr, headRepository: null }), /own checks/);
   // Against another branch the checks compare it with other files.
   for (const other of [use({ baseRefName: "next" }), use({ timelineItems: { filteredCount: 1 } }), use({ timelineItems: undefined })]) assert.match(await says([r], 1, pr, [use(), other]), /also meant for another/);
+  // A closed one with the same version may have had its checks in the same second.
+  assert.match(await says([r], 1, pr, [use(), use({ number: 2 })]), /had this version too/);
+  assert.equal(await says([r], 1, pr, [use(), use({ number: 2, headRefOid: "z" })]), null);
   const old = { baseRefName: "next", updatedAt: "2026-12-28T09:59:59Z" };
   for (const other of [use(old), use({ baseRefName: "next", headRepository: { nameWithOwner: "bob/opencities" } })]) assert.equal(await says([r], 1, pr, [use(), other]), null);
   assert.equal(await says([r], 1, pr, [use(), use(old)], 300), null);
@@ -160,4 +166,9 @@ test("a pull request that takes a change back lands by itself only as the job ma
     save("places/us/cambridge/scene.json", "{}");
     assert.match(await backWhy(pr(), here), /may build on it/);
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+test("only a number that doesn't exist is left out of an answer, never an error", () => {
+  const gone = { type: "NOT_FOUND", path: ["repository", "p9"] }, say = (errors, repository = { p1: { number: 1 }, p9: null }) => onlyMissing(JSON.stringify({ data: { repository }, errors }));
+  assert.deepEqual(say([gone]), { repository: { p1: { number: 1 }, p9: null } });
+  assert.deepEqual([say([]), say(undefined), say([gone, { type: "RATE_LIMITED" }]), say([{ ...gone, path: ["repository"] }]), say([gone], null), say([gone], { p9: { number: 9 } }), onlyMissing("<html>")], Array(7).fill(null));
 });

@@ -8,7 +8,7 @@ import { pathToFileURL } from "node:url";
 import { TRAIN, OWNER, ask, askAll, broken, label, minutesLeft, push, readOne, readPull, smallOnes, still, thankFor } from "./auto-merge.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank } from "./thank.mjs";
-import { confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
+import { alsoChanged, confirm, git, historyOf, joinCars, keyOf, makeTrain, nameOf, readTrain } from "./train.mjs";
 
 const HERE = process.env.GITHUB_RUN_ID ? `https://github.com/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : "", LAND = process.env.TRAINS?.toLowerCase() === "land";
 const EVERY = /^\d{1,4}$/.test(process.env.TRAIN_MINUTES ?? "") ? Number(process.env.TRAIN_MINUTES) : 60;
@@ -62,7 +62,7 @@ async function compose(cwd) {
   const before = await history();
   // A train that only reports lands nothing, so the same ones would be checked again and again.
   if (!LAND) ready = ready.filter((p) => { const seen = before.find((t) => t.cars.includes(keyOf(p)))?.result === "passed"; if (seen) say(`- #${p.number} passed in its last train, and trains only report for now`); return !seen; });
-  const { train, out } = await makeTrain(cwd, { base: await newest(cwd), ready: ready.map(({ number, sha, title, from }) => ({ number, sha, title, from })), history: before, at: Math.floor(Date.now() / 1000) });
+  const { train, out } = await makeTrain(cwd, { base: await newest(cwd), ready, history: before, at: Math.floor(Date.now() / 1000) });
   for (const [number, why] of out) say(`- #${number} stays out of this train: ${why}`);
   if (!train) return say("Nothing is left, so no train leaves.");
   say(`A train of ${train.cars.length} leaves from ${train.base.slice(0, 12)} as ${train.tip.slice(0, 12)}: ${train.cars.map((c) => `#${c.number}`).join(", ")}`);
@@ -71,6 +71,7 @@ async function compose(cwd) {
 
 /** Puts a checked train on main, or only says that it would. Every rule is asked again right before each push. One that no longer holds stops all of it, because what is left was never checked without it.
  *  When main moved, the same versions join the newest main and land if they still fit (Andy, December 28, 2026). That exact mix is checked on main afterwards, not before, and no train lands while those checks fail.
+ *  But when the same file changed on main too, nobody has checked those two edits together, so the next train checks it.
  *  Gives the merge of each number, or null when nothing went in. */
 export async function land(cwd, train, { go = false, why = still, warm = async () => {}, stops = mainStops, tell = say } = {}) {
   const first = await confirm(cwd, train);
@@ -86,6 +87,8 @@ export async function land(cwd, train, { go = false, why = still, warm = async (
     if (!left) return later("main kept moving during the push");
     const joined = main === train.base ? { train, out: new Map(), changed: first } : await joinCars(cwd, { ...train, base: main });
     if (joined.out.size) return later(`main moved, and ${[...joined.out].map(([n, r]) => `#${n} stays out because ${r}`).join(", ")}`);
+    const twice = main !== train.base && await alsoChanged(cwd, train.base, main, [...first.values(), ...joined.changed.values()].flat());
+    if (twice) return later(`main moved, and ${twice} changed there too`);
     const halt = await stops(cwd);
     if (halt) return later(halt);
     const reasons = (await Promise.all(train.cars.map(async (c) => [c.number, await why(c, joined.changed.get(c.number))]))).filter(([, r]) => r);
