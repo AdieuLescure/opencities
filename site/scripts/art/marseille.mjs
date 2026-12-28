@@ -29,10 +29,10 @@ function garde() {
   const hole = (u, w, y0, y1, o) => ({ u0: u - w / 2, u1: u + w / 2, y0, y1, deep: 0.35, ...o });
   /** Green and white courses on a flat strip that stands out from a side. */
   const courses = (f, u0, u1, y0, y1, d0, d1, step = 0.62) => { const n = Math.max(1, Math.round((y1 - y0) / step)), h = (y1 - y0) / n; for (let i = 0; i < n; i++) k.block(i % 2 ? GREEN : WHITE, f, u0, u1, y0 + i * h, y0 + (i + 1) * h, d0, d1); };
-  /** The stones of a round arch, green and white in turn. */
-  const arch = (f, u, y, r0, r1, d, n = 15, back = 0.25) => {
+  /** The stones of a round arch, green and white in turn, or all in one color. */
+  const arch = (f, u, y, r0, r1, d, n = 15, back = 0.25, only) => {
     const at = (r, i, e) => { const a = PI - (i / n) * PI; return f.at(u + r * cos(a), y + r * sin(a), e); };
-    for (let i = 0; i < n; i++) { const m = i % 2 ? GREEN : WHITE; s.quad(m, at(r0, i, d), at(r0, i + 1, d), at(r1, i + 1, d), at(r1, i, d)); s.quad(m, at(r1, i, d), at(r1, i + 1, d), at(r1, i + 1, d - back), at(r1, i, d - back)); s.quad(m, at(r0, i + 1, d), at(r0, i, d), at(r0, i, d - back), at(r0, i + 1, d - back)); }
+    for (let i = 0; i < n; i++) { const m = only ?? (i % 2 ? GREEN : WHITE); s.quad(m, at(r0, i, d), at(r0, i + 1, d), at(r1, i + 1, d), at(r1, i, d)); s.quad(m, at(r1, i, d), at(r1, i + 1, d), at(r1, i + 1, d - back), at(r1, i, d - back)); s.quad(m, at(r0, i + 1, d), at(r0, i, d), at(r0, i, d - back), at(r0, i + 1, d - back)); }
   };
   const glass = (f, bars = 1) => (h, d) => { k.pane(GLASS, f, h.u0, h.u1, h.y0, h.y1, d); for (let i = 1; i <= bars; i++) { const u = h.u0 + ((h.u1 - h.u0) * i) / (bars + 1); k.pane(DARK, f, u - 0.04, u + 0.04, h.y0, h.y1 - 0.15, d + 0.03); } for (let y = h.y0 + 1; y < h.y1 - 0.5; y += 1) k.pane(DARK, f, h.u0, h.u1, y - 0.03, y + 0.03, d + 0.03); };
   const column = (x, n, y0, y1, r, m = RED, sides = 8) => { k.turned(m, x, n, [[r, y0 + 0.3], [r * 0.9, y1 - 0.45]], sides); k.turned(TRIM, x, n, [[r * 1.5, y0], [r * 1.5, y0 + 0.18], [r, y0 + 0.3]], sides); k.turned(TRIM, x, n, [[r, y1 - 0.45], [r * 1.6, y1 - 0.12], [r * 1.6, y1]], sides); };
@@ -116,24 +116,35 @@ function garde() {
     k.turned(TRIM, cx, cn, [[0.75, top - 0.1], [0.8, top + 0.2], [0.4, top + 0.45], [0.32, top + 0.9], [0.55, top + 1.1], [0.6, top + 1.4], [0.45, top + 1.7], [0.1, top + 1.9]], 12);
     const c0 = top + 1.8; s.bar(GOLD, [cx, c0, -cn], [cx, c0 + 2.5, -cn], 0.12); s.bar(GOLD, [cx, c0 + 1.75, -cn - 0.75], [cx, c0 + 1.75, -cn + 0.75], 0.12);
   }
-  // The choir: a low block and a round apse.
+  // The choir: a low, plain block. Its south side has the door of the office and a barred window, each under a small arch and a stone grille. No photo shows the other two sides, so they stay plain.
   {
-    const p = box(CROSS + WIDE, 46.2, -8.2, 8.2), top = z(161.3);
-    for (const f of sides(p)) { const w = f.long / 2; k.wall(WHITE, f, -w, w, FLOOR - 0.5, top, 0, f.long > 8 ? [-0.55, 0, 0.55].map((q) => hole(q * w, 1, FLOOR + 1.6, FLOOR + 4.2, { arch: true, fill: glass(f) })) : []); for (const q of [-1, 1]) courses(f, q < 0 ? -w : w - 0.8, q < 0 ? -w + 0.8 : w, FLOOR, top - 0.6, 0, 0.15); }
-    cornice(p, top + 0.1); k.lid(ROOF, p, top + 0.1);
-    const half = (r, y) => Array.from({ length: 13 }, (_, i) => { const a = -PI / 2 + (i / 12) * PI; return [CROSS + WIDE - 0.2 + r * cos(a), y, -r * sin(a)]; });
-    const yt = z(167.9), rings = []; for (let y = top, i = 0; y < yt - 0.1; y += 0.72, i++) rings.push([y, min(yt, y + 0.72), i % 2 ? GREEN : WHITE]);
-    const skirt = (m, a, b) => { for (let i = 0; i < 12; i++) s.quad(m, a[i], a[i + 1], b[i + 1], b[i]); };
-    for (const [a, b, m] of rings) skirt(m, half(4.35, a), half(4.35, b));
-    skirt(TRIM, half(4.35, yt - 0.3), half(4.8, yt)); skirt(ROOF, half(4.8, yt), half(0.05, z(169.6)));
+    const p = box(CROSS + WIDE, 46.2, -8.2, 8.2), top = z(161.3), all = sides(p), WOOD = "paint #4b3527";
+    const low = [hole(-2.6, 0.95, FLOOR, FLOOR + 2.15, { fill: (h, d) => k.pane(WOOD, all[0], h.u0, h.u1, h.y0, h.y1, d) }), hole(0.3, 1.25, FLOOR + 0.7, FLOOR + 2.3, { fill: glass(all[0], 4) }), hole(-2.6, 0.75, FLOOR + 4.2, FLOOR + 4.75, { fill: (h, d) => k.pane(DARK, all[0], h.u0, h.u1, h.y0, h.y1, d) }), hole(0.3, 1.3, FLOOR + 4.2, FLOOR + 4.85, { fill: (h, d) => k.pane(DARK, all[0], h.u0, h.u1, h.y0, h.y1, d) })];
+    all.forEach((f, i) => { const w = f.long / 2; k.wall(WHITE, f, -w, w, FLOOR - 0.5, top, 0, i ? [] : low); });
+    for (const [u, r] of [[-2.6, 0.6], [0.3, 0.8]]) arch(all[0], u, FLOOR + 2.4, r, r + 0.26, 0.14, 11, 0.14, TRIM);
+    cornice(p, top + 0.1, 0.3); k.lid(ROOF, p, top + 0.1);
+    // The apse: seven blind arches on red columns, two green belts, a row of blocks and a crest of small points.
+    const cx = CROSS + WIDE - 0.2, R = 4.35, yt = z(167.3), half = Array.from({ length: 8 }, (_, i) => { const a = -PI / 2 + (i / 7) * PI; return [cx + R * cos(a), R * sin(a)]; }), a0 = top + 1.75, a1 = top + 4.35, spring = a1 - 0.56;
+    for (const f of sides(half).slice(0, 7)) {
+      const w = f.long / 2;
+      k.wall(WHITE, f, -w, w, top, yt, 0, [hole(0, 1.12, a0, a1, { arch: true, deep: 0.28, fill: (h, d) => k.pane(WHITE, f, h.u0, h.u1, h.y0, h.y1, d) })]);
+      arch(f, 0, spring, 0.56, 0.82, 0.12, 9, 0.12);
+      for (const q of [-1, 1]) { const [x, , n] = f.at(q * 0.68, 0, 0.08); column(x, -n, a0, spring, 0.1, RED, 6); }
+      for (const [y, tall] of [[top + 1.1, 0.4], [yt - 0.42, 0.32]]) k.block(GREEN, f, -w, w, y, y + tall, 0, 0.05);
+      k.row(TRIM, f, -w, w, 0.65, 0.26, yt - 0.95, yt - 0.55, 0, 0.26);
+      for (const u of [-2 / 3, 0, 2 / 3]) k.slab(TRIM, f, [[u * w - 0.27, yt + 0.12], [u * w + 0.27, yt + 0.12], [u * w + 0.2, yt + 0.42], [u * w, yt + 0.72], [u * w - 0.2, yt + 0.42]], 0.12, 0.3);
+    }
+    k.ledge(TRIM, half, [[0, yt - 0.12], [0.4, yt], [0.4, yt + 0.14], [-0.2, yt + 0.14]]);
+    const edge = half.map(([x, n]) => [x, yt + 0.1, -n]); for (let i = 0; i < 7; i++) s.tri(ROOF, edge[i], edge[i + 1], [cx, z(169.2), 0]);
   }
   // The bell tower.
   {
     const H = 4.35, plan = box(-H, H, -H, H), S1 = z(164.6), S2 = z(174.4), S3 = z(185.4), TOP = z(187);
     for (const f of sides(plan)) {
-      const front = f.out[0] < -0.9, inner = H - 1.45;
-      k.wall(WHITE, f, -H, H, FLOOR - 0.5, S1, 0, front ? [hole(0, 2.6, FLOOR, FLOOR + 5.4, { arch: true, deep: 0.8, fill: (h, d) => k.pane("copper #6b5637", f, h.u0, h.u1, h.y0, h.y1, d) })] : [hole(0, 1.2, FLOOR + 3, FLOOR + 6.4, { arch: true, fill: glass(f) })]);
-      if (front) arch(f, 0, FLOOR + 4.1, 1.3, 1.95, 0.14, 13);
+      const inner = H - 1.45, porch = f.out[0] < 0.9, spring = FLOOR + 4.5;
+      // The porch is open to the front and to both sides, under a wide arch in two rings of green and white. The fourth side stands against the church.
+      k.wall(WHITE, f, -H, H, FLOOR - 0.5, S1, 0, porch ? [hole(0, 3.4, FLOOR, spring + 1.7, { arch: true, deep: 1.3, fill: (h, d) => { k.pane(DARK, f, h.u0, h.u1, h.y0, h.y1, d); arch(f, 0, spring, 1.25, 1.7, d + 0.5, 13, 0.5); } })] : []);
+      if (porch) { arch(f, 0, spring, 1.75, 2.45, 0.16, 19); for (const q of [-1, 1]) k.block(TRIM, f, q < 0 ? -2.75 : 1.7, q < 0 ? -1.7 : 2.75, spring - 0.35, spring, 0, 0.24); }
       // Two storeys of five narrow arches. The middle one is a window with a balcony.
       for (const [a, b] of [[S1, S2]]) {
         const w = (inner * 2) / 5, hs = [-2, -1, 0, 1, 2].map((i) => hole(i * w, w * 0.68, a + 1.7, a + 6.1, { arch: true, deep: i ? 0.22 : 0.4, fill: i ? (h, d) => k.pane(TRIM, f, h.u0, h.u1, h.y0, h.y1, d) : glass(f, 0) }));
@@ -182,9 +193,15 @@ function garde() {
   };
   terrace(FORT, [[13.8, 29.9], [3.5, 17.7], [-1.0, 17.8], [-1.7, 11.3], [-12.1, 0.1], [-21.1, -1.5], [-30.9, -8.8], [-31.0, -11.8], [-10.1, -17.9], [-7.7, -20.0], [-7.8, -25.0], [-0.1, -32.8], [25.7, -55.4], [29.2, -55.5], [35.9, -47.8], [42.0, -47.4], [41.6, -27.9], [45.8, -20.1], [49.9, -18.2], [53.5, -13.8], [53.6, -10.8], [26.3, 13.5], [27.0, 17.6], [16.8, 29.7]], -6, z(152.3));
   terrace(FORT, [[-30.0, -9.1], [-30.0, -11.5], [-10.1, -17.3], [-7.2, -19.5], [-7.3, -24.4], [-0.3, -23.6], [24.0, -45.1], [35.0, -45.4], [41.5, -46.5], [40.5, -29.4], [44.9, -20.2], [39.9, -15.4], [38.1, -10.3], [29.8, -2.6], [21.6, 4.7], [17.6, 8.4], [8.4, 17.1], [3.9, 17.2], [3.5, 12.2], [-7.4, 5.5], [-11.8, -0.5], [-21.2, -2.1]], z(151), FLOOR);
-  for (const [plan, top] of [[[[16.4, 8.4], [25.0, 18.4], [15.4, 26.6], [6.9, 16.8]], z(159.6)], [[[31.9, -35.2], [31.6, -42.6], [39.7, -45.9], [41.0, -35.4], [37.1, -32.9]], z(158)]]) {
-    for (const f of sides(plan)) { const w = f.long / 2, n = Math.floor((f.long - 1) / 2.6); k.wall(WHITE, f, -w, w, z(151), top, 0, Array.from({ length: n }, (_, i) => hole((i - (n - 1) / 2) * 2.6, 0.95, top - 3.6, top - 1.5, { deep: 0.25, fill: glass(f) }))); }
-    cornice(plan, top + 0.1, 0.35); k.lid(PAVING, plan, top + 0.1); k.ledge(TRIM, plan, [[0.1, top], [0.1, top + 0.8], [-0.35, top + 0.8], [-0.35, top + 0.1]]);
+  // The low building beside the tower. Photos show narrow windows to the north-east and north-west, a wider one at the end of that side, and a large one to the south-east.
+  // No photo shows the walls of the second one behind the apse, so it stays a plain block.
+  const top0 = z(159.6), PALE = "stone #cfc6b5", slits = (f, n, from, to, top) => Array.from({ length: n }, (_, i) => hole(from + ((to - from) * (i + 0.5)) / n, 0.42, top - 2.3, top - 1.3, { deep: 0.25, fill: glass(f, 0) }));
+  for (const [plan, top, windows] of [
+    [[[16.4, 8.4], [25.0, 18.4], [15.4, 26.6], [6.9, 16.8]], top0, (f, i, w) => [[hole(-w + 2, 2.4, top0 - 2.9, top0 - 1.3, { deep: 0.25, fill: glass(f, 2) })], slits(f, 6, -w + 0.8, w - 0.8, top0), [...slits(f, 5, -w + 0.8, w - 2.4, top0), hole(w - 1.6, 1.2, top0 - 2.4, top0 - 1.2, { deep: 0.25, fill: glass(f, 1) })], []][i]],
+    [[[31.9, -35.2], [31.6, -42.6], [39.7, -45.9], [41.0, -35.4], [37.1, -32.9]], z(158), () => []],
+  ]) {
+    sides(plan).forEach((f, i) => { const w = f.long / 2; k.wall(PALE, f, -w, w, z(151), top, 0, windows(f, i, w)); });
+    cornice(plan, top + 0.1, 0.35, PALE); k.lid(PAVING, plan, top + 0.1); k.ledge(PALE, plan, [[0.1, top], [0.1, top + 0.8], [-0.35, top + 0.8], [-0.35, top + 0.1]]);
   }
   return k;
 }
