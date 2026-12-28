@@ -76,46 +76,11 @@
     "facing": 188
   },
   "landmarks": [
-    {
-      "id": "n2578808283",
-      "name": "Wat Mahathat Worawihan",
-      "wikidata": "Q13020799",
-      "names": {
-        "th": "วัดมหาธาตุวรวิหาร"
-      }
-    },
-    {
-      "id": "w973495580",
-      "name": "Chulalongkorn Bridge",
-      "wikidata": "Q16258271",
-      "names": {
-        "th": "สะพานจุฬาลงกรณ์"
-      }
-    },
-    {
-      "id": "r12906115",
-      "name": "Ratchaburi National Museum",
-      "wikidata": "Q1424264",
-      "names": {
-        "th": "พิพิธภัณฑสถานแห่งชาติ ราชบุรี"
-      }
-    },
-    {
-      "id": "w934122642",
-      "name": "Wat Si Suriyawong",
-      "wikidata": "Q13020842",
-      "names": {
-        "th": "วัดศรีสุริยวงศาราม"
-      }
-    },
-    {
-      "id": "n6222296485",
-      "name": "Wat Aranyikawat",
-      "wikidata": "Q101529289",
-      "names": {
-        "th": "วัดอรัญญิกาวาส"
-      }
-    }
+    {"id":"n2578808283","name":"Wat Mahathat Worawihan","wikidata":"Q13020799","names":{"zh":"瑪哈泰寺","de":"Wat Maha That Wora Wihan","th":"วัดมหาธาตุวรวิหาร"}},
+    {"id":"w973495580","name":"Chulalongkorn Bridge","wikidata":"Q16258271","names":{"vi":"Cầu Chulalongkorn","th":"สะพานจุฬาลงกรณ์"}},
+    {"id":"r12906115","name":"Ratchaburi National Museum","wikidata":"Q1424264","names":{"de":"Nationalmuseum Ratchaburi","th":"พิพิธภัณฑสถานแห่งชาติ ราชบุรี"}},
+    {"id":"w934122642","name":"Wat Si Suriyawong","wikidata":"Q13020842","names":{"de":"Wat Si Suriyawong","th":"วัดศรีสุริยวงศาราม"}},
+    {"id":"n6222296485","name":"Wat Aranyikawat","wikidata":"Q101529289","names":{"de":"Wat Aranyikawat","th":"วัดอรัญญิกาวาส"}}
   ],
   "sources": [
     {
