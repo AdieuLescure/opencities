@@ -76,10 +76,11 @@ after(() => { globalThis.fetch = real; process.chdir(before); rmSync(home, { rec
 
 test("certificates, the contributors and what they added never ask GitHub", async () => {
   github(refused);
-  assert.equal((await findCertificate("ada/7")).path, "ada/7");
+  const { path, day } = await findCertificate("ada/7");
+  assert.deepEqual([path, day], ["ada/7", "2026-12-17"]);
   assert.equal(await findCertificate("ada/turku"), undefined);
   const [ada] = await contributors();
-  assert.deepEqual([ada.user, ada.pulls], ["ada", [{ number: 7, title: "Add tower 7" }]]);
+  assert.deepEqual([ada.user, ada.pulls], ["ada", [{ number: 7, title: "Add tower 7", merged: "2026-12-17T00:00:00Z" }]]);
   await generalOf(ada);
   assert.deepEqual(asked, []);
 });
