@@ -21,9 +21,25 @@ const ground = async (...o) => { const at = await townGround(...o); return (lat,
 
 /** The Costanera's promenade stands on a wall beside the river, which the ground heights blur into a slope. Its height over the water is estimated from photos. */
 const QUAY = 3.7;
+/** The Costanera climbs north from the bridge Pedro de Valdivia. The ground heights slope across it there, so the street gets a level surface of its own: [latitude, longitude, meters above the sea], estimated from photos and from the ground around it. */
+const CLIMB = [[-39.811788, -73.247752, 4.7], [-39.811688, -73.247705, 4.7], [-39.811591, -73.247661, 5.2], [-39.811435, -73.247524, 6.2], [-39.81126, -73.247372, 7.0]], HALF = 13, FADE = 12;
+/** The street's height at a spot and how much it counts there, from 0 to 1. It fades out toward the upper end, where the ground takes over. */
+export function costanera(lat, lon) {
+  const kx = METERS * Math.cos((lat * Math.PI) / 180), line = CLIMB.map(([a, b, up]) => [(b - lon) * kx, (a - lat) * METERS, up]);
+  let best = { off: Infinity }, left = 0;
+  for (let i = line.length - 1; i > 0; i--) {
+    const [ax, ay, az] = line[i - 1], [bx, by, bz] = line[i], dx = bx - ax, dy = by - ay, long = Math.hypot(dx, dy), t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / long ** 2)), off = Math.hypot(ax + dx * t, ay + dy * t);
+    if (off < best.off) best = { off, up: az + (bz - az) * t, much: Math.min(1, (left + long * (1 - t)) / FADE) };
+    left += long;
+  }
+  return best.off < HALF ? best : { up: 0, much: 0 };
+}
 async function promenade([lat, lon], half) {
   const kx = METERS * Math.cos((lat * Math.PI) / 180), far = half + 60, at = await bareGround([lat - far / METERS, lon - far / kx, lat + far / METERS, lon + far / kx]);
-  return (x, y) => { const z = at(lat + y / METERS, lon + x / kx); return z === null ? undefined : Math.max(QUAY, z); };
+  return (x, y) => {
+    const here = [lat + y / METERS, lon + x / kx], z = at(...here), street = costanera(...here);
+    return z === null ? undefined : Math.max(QUAY, z + (street.up - z) * street.much);
+  };
 }
 
 // Valdivia, a low city between rivers and wetlands. No open laser scan covers it.
@@ -33,7 +49,7 @@ export default {
     // The river market's level floor, then the river beside the promenade, from OpenStreetMap's shore to the middle.
     basins: [{ up: 3.9, corners: [[-39.812492, -73.248118], [-39.813203, -73.248373], [-39.813168, -73.248536], [-39.812458, -73.248282]] }, { up: RIVER, corners: [[-39.818054, -73.249759], [-39.817542, -73.249619], [-39.81747, -73.249502], [-39.816868, -73.249256], [-39.81659, -73.249221], [-39.816104, -73.248976], [-39.816086, -73.249104], [-39.81561, -73.248976], [-39.815583, -73.249151], [-39.815188, -73.249104], [-39.815188, -73.249081], [-39.814631, -73.248976], [-39.81349, -73.248683], [-39.813158, -73.248578], [-39.811757, -73.248064], [-39.811577, -73.24783], [-39.811397, -73.247678], [-39.811182, -73.247514], [-39.811119, -73.247491], [-39.810607, -73.248531], [-39.811505, -73.249233], [-39.812853, -73.249584], [-39.814469, -73.249935], [-39.815997, -73.250286], [-39.818054, -73.25087]] },
       // The Costanera runs level under the first span of the bridge Pedro de Valdivia. Its height is estimated from photos.
-      { up: 4.7, corners: [[-39.811762, -73.248068], [-39.81164, -73.24791], [-39.8116, -73.247781], [-39.811564, -73.247699], [-39.811591, -73.247559], [-39.811771, -73.247647], [-39.811878, -73.247676], [-39.812166, -73.247804], [-39.812166, -73.247898], [-39.812013, -73.247956], [-39.811842, -73.247992]] }] },
+      { up: 4.7, corners: [[-39.811762, -73.248068], [-39.811658, -73.247933], [-39.811636, -73.247816], [-39.811681, -73.247705], [-39.811699, -73.247635], [-39.811789, -73.247635], [-39.811878, -73.247641], [-39.812166, -73.247746], [-39.812166, -73.247898], [-39.812013, -73.247956], [-39.811842, -73.247992]] }] },
   // Wetlands, meadows and gardens that nobody has mapped. December 3, 2026 had no clouds over any of it.
   greenery: { day: "S2B_MSIL2A_20261203T143649_R096_T18GXA_20261203T180636", cover: "ESA_WorldCover_10m_2021_v200_S42W075",
     source: { name: "Contains modified Copernicus Sentinel data 2026; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium", license: "CC BY 4.0", url: "https://esa-worldcover.org/en/data-access", used: "Where the ground is green, how close trees stand, and where there is farmland" } },
