@@ -215,6 +215,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       setEntering("idle");
       if (!made) return;
       room.current = made;
+      made.watch(setFloating);
       setFloating(false); setIndoors(true); setSaving("idle"); setView("behind"); viewNow.current = "behind";
       setTray(false); setEmoji(false); setCrowd(false); setShop(null); setBig(false); setShared(null); setHelp(false); onClose();
     } catch (error) { console.error(error); setEntering("failed"); }
@@ -524,8 +525,8 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)} />
       {indoors && !photo && <Stick onMove={(x, y) => mover()?.push(x, y)} />}
       {/* Above the credit in the corner, which stays. */}
-      {/* On a phone inside a building they stand in a column, clear of the stick. */}
-      <div className={`absolute right-3 bottom-12 z-30 flex gap-2 max-lg:bottom-16 ${indoors && !photo ? "max-lg:flex-col max-lg:items-end" : ""}`}>
+      {/* On a phone inside a building they stand in a column, clear of the stick. A finger beside them still turns the view. */}
+      <div className={`pointer-events-none absolute right-3 bottom-12 z-30 flex gap-2 *:pointer-events-auto max-lg:bottom-16 ${indoors && !photo ? "max-lg:flex-col max-lg:items-end" : ""}`}>
         {indoors && !photo && <button onClick={goOut} title="Esc" className={round}><Back />{t("walk.exit")}</button>}
         {photo ? <>
           <button onClick={takePhoto} title="Esc" className={round}><Icon path={CROSS} />{t("walk.close")}</button>
