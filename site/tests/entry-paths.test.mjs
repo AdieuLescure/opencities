@@ -1,15 +1,17 @@
-// `npm run review`, `finish` and `ready`, run as commands to their ends, offline.
+// `npm run review`, `finish`, `thank` and `ready`, run as commands to their ends, offline.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 import test from "node:test";
 
-const REPO = "william-wei-zhu/opencities", URL_ = `https://github.com/${REPO}.git`;
+const REPO = "william-wei-zhu/opencities", URL_ = `https://github.com/${REPO}.git`, SCRIPTS = JSON.parse(readFileSync(join(import.meta.dirname, "../../package.json"), "utf8")).scripts;
+// The real git, found once. Nothing below can find another command by its name.
+const GIT = (process.env.PATH ?? "").split(delimiter).map((d) => join(d, "git")).find((f) => existsSync(f)), GIT_PARTS = spawnSync(GIT, ["--exec-path"], { encoding: "utf8" }).stdout.trim();
 
 /** Stands in for `git`: what uses the network goes to the folder that plays GitHub, or doesn't run. */
-function fakeGit({ far, url, path }) {
+function fakeGit({ far, url, real }) {
   const a = process.argv.slice(2);
   let i = 0;
   while (/^-/.test(a[i])) i += a[i] === "-c" || a[i] === "-C" ? 2 : 1;
@@ -17,7 +19,7 @@ function fakeGit({ far, url, path }) {
     for (let k = i + 1; k < a.length; k++) if (a[k] === "origin" || a[k] === url) a[k] = far;
     if (!a.includes(far) || a.some((x) => /github\.com|:\/\/|^[\w.-]+@[\w.-]+:/.test(x))) { console.error(`refused: git ${a.join(" ")}`); process.exit(97); }
   }
-  process.exit(require("node:child_process").spawnSync("git", a, { stdio: "inherit", env: { ...process.env, PATH: path } }).status ?? 1);
+  process.exit(require("node:child_process").spawnSync(real, a, { stdio: "inherit" }).status ?? 1);
 }
 /** Stands in for `gh`. It knows pull request 31, which is merged once the folder's main holds it. */
 function fakeGitHub({ far, repo, sha, comments }) {
@@ -53,9 +55,9 @@ function liveSite(far) {
 function project(t) {
   const at = realpathSync(mkdtempSync(join(tmpdir(), "entry-"))), root = join(at, "main"), far = join(at, "far"), bin = join(at, "bin"), log = join(at, "npm.log"), fail = join(at, "fail"), comments = join(at, "comments");
   t.after(() => rmSync(at, { recursive: true, force: true }));
-  const env = { ...process.env, HOME: at, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_ALLOW_PROTOCOL: "file" };
-  delete env.GIT_CONFIG_COUNT;
-  const git = (...a) => { const r = spawnSync("git", a, { cwd: root, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  // Nothing else comes from whoever runs this: no token, no other git folder, and only the stand-ins as commands.
+  const env = { PATH: bin, HOME: at, TMPDIR: at, GIT_EXEC_PATH: GIT_PARTS, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1", GIT_ALLOW_PROTOCOL: "file" };
+  const git = (...a) => { const r = spawnSync(GIT, a, { cwd: root, env, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
   const write = (file, text) => { mkdirSync(dirname(join(root, file)), { recursive: true }); writeFileSync(join(root, file), text); };
   const save = (file, text) => { write(file, text); git("add", "-A"); git("commit", "-qm", file); return git("rev-parse", "HEAD"); };
   for (const f of ["site/scripts", "site/src/lib", "site/src/i18n", "docs/reviewing.md", ...["tour", "languages", "wikidata", "net"].map((n) => `packages/opencities/src/builder/${n}.mjs`)]) cpSync(join(import.meta.dirname, "../..", f), join(root, f), { recursive: true });
@@ -68,10 +70,10 @@ function project(t) {
   git("checkout", "-q", "main"); git("push", "-q", far, "main"); git("remote", "add", "origin", URL_);
   const fake = (name, fn, given) => { writeFileSync(join(bin, name), `#!${process.execPath}\n(${fn})(${JSON.stringify(given)});\n`); chmodSync(join(bin, name), 0o755); };
   writeFileSync(join(bin, "package.json"), '{ "type": "commonjs" }\n');
-  fake("git", fakeGit, { far, url: URL_, path: env.PATH }); fake("gh", fakeGitHub, { far, repo: REPO, sha, comments }); for (const n of ["npm", "npx"]) fake(n, fakeNpm, { log, fail });
+  fake("git", fakeGit, { far, url: URL_, real: GIT }); fake("gh", fakeGitHub, { far, repo: REPO, sha, comments }); for (const n of ["npm", "npx"]) fake(n, fakeNpm, { log, fail });
   writeFileSync(join(at, "live.mjs"), `(${liveSite})(${JSON.stringify(far)});\n`);
-  env.PATH = `${bin}:${env.PATH}`;
-  const command = (script, ...a) => spawnSync(process.execPath, ["--experimental-strip-types", "--import", join(at, "live.mjs"), join(root, `site/scripts/${script}.mjs`), ...a], { cwd: root, env, encoding: "utf8", timeout: 60_000 });
+  // Run as package.json says. Older versions of Node read TypeScript only when the command asks for it, so every version does here.
+  const command = (name, ...a) => { const [node, ...rest] = SCRIPTS[name].split(" "); assert.equal(node, "node"); return spawnSync(process.execPath, ["--no-experimental-strip-types", "--import", join(at, "live.mjs"), ...rest, ...a], { cwd: root, env, encoding: "utf8", timeout: 60_000 }); };
   const asked = () => (existsSync(log) ? readFileSync(log, "utf8").trim().split("\n") : []);
   return { at, root, far, tree: join(at, "opencities-pr-31"), sha, start, fail, comments, git, write, save, command, asked, main: () => git("-C", far, "rev-parse", "main") };
 }
@@ -105,6 +107,8 @@ test("a review that passes is recorded, and finish merges it, pushes, asks the l
   p.git("merge-base", "--is-ancestor", passed.head, second); p.git("merge-base", "--is-ancestor", p.sha, second);
   assert.equal(p.git("-C", p.far, "log", "-1", "--format=%B", merge), "Merge pull request #31 from ann/b\n\nA change\n\nKey: value");
   assert.match(readFileSync(p.comments, "utf8"), /Thank you, @ann![^]*contributors\/ann\/31/);
+  const thanks = p.command("thank", "31", "--show");
+  assert.equal(thanks.status, 0, thanks.stderr); assert.match(thanks.stdout, /^#31\nThank you, @ann![^]*contributors\/ann\/31/);
   assert.deepEqual([existsSync(p.tree), existsSync(cache), p.git("branch", "--list", "review-31")], [false, false, ""]);
 });
 test("a review with a failing check records the failure, and finish won't merge it", (t) => {
