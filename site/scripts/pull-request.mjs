@@ -39,12 +39,18 @@ export async function gently(cwd, what, ...a) {
   const into = what === "merge" && (await run("git", ["merge-tree", "--write-tree", "HEAD", a.at(-1)], { cwd })).said.split("\n")[0];
   if (into && /^[0-9a-f]{40,64}$/.test(into)) {
     // Also a file that would take the place of a folder holding one of them, or a folder that would take the place of one.
+    // Where the disk doesn't tell capitals apart, neither does this.
+    const fold = (await run("git", ["config", "--bool", "core.ignorecase"], { cwd })).said === "true" ? (s) => s.toLowerCase() : (s) => s;
     const mine = (await must("git", ["ls-files", "-z", "--others", "--ignored", "--exclude-standard"], { cwd })).split("\0").filter((p) => p && !p.startsWith("packages/opencities/dist/"));
-    const hit = (await must("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", into], { cwd })).split("\0").filter(Boolean).flatMap((w) => mine.filter((p) => p === w || p.startsWith(`${w}/`) || w.startsWith(`${p}/`)))[0];
+    const hit = (await must("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", into], { cwd })).split("\0").filter(Boolean).map(fold).flatMap((w) => mine.filter((m) => { const p = fold(m); return p === w || p.startsWith(`${w}/`) || w.startsWith(`${p}/`); }))[0];
     if (hit) return { ok: false, code: 1, out: `It would overwrite ${hit}, which git ignores here.`, said: "" };
   }
   return run("git", [what, "--no-overwrite-ignore", ...a], { cwd });
 }
+/** A word for a shell that keeps `s` exactly as it is, also a name that a stranger chose. */
+export const quote = (s) => (/[\0-\x1f\x7f]/.test(s) ? `$'${[...s].map((c) => (/[\0-\x1f\x7f'\\]/.test(c) ? `\\x${c.charCodeAt(0).toString(16).padStart(2, "0")}` : c)).join("")}'` : `'${s.replaceAll("'", `'\\''`)}'`);
+/** The command that shows exactly `files` as joining `head` to `main` changes them. */
+export const diffCommand = (tree, main, files) => `git -C ${quote(tree)} --literal-pathspecs diff --no-renames ${main} HEAD -- ${files.map(quote).join(" ")}`;
 /** Files that can run: everything but data in a place's folder and words. */
 export const isCode = (f) => !/^places\/[^/]+\/[^/]+\/.*\.(json|webp|jpg|bin)$/.test(f) && !/^(docs\/)?[^/]+\.md$/.test(f) && !/^docs\/contributing\/[^/]+\.md$/.test(f);
 /** A file that can run, or a symbolic link, that joining HEAD to `main` changes, and that is different from `reviewed`, the join someone reviewed. Null when there is none. */

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { backToPull, bare, cleanUp, gently, handedOver, newCode, isLive, mainRemote, memoryFor, mergeOf, must, mustGently, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, watch } from "../scripts/pull-request.mjs";
+import { backToPull, bare, cleanUp, diffCommand, gently, handedOver, newCode, isLive, mainRemote, memoryFor, mergeOf, must, mustGently, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, watch } from "../scripts/pull-request.mjs";
 import { ownRuns, ranOn } from "../scripts/auto-merge.mjs";
 import { mergeOnMain, thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
@@ -390,5 +390,29 @@ test("finish asks for a new review when code was added after a review of data al
     assert.equal(await newCode(dir, reviewed, main), null);
     writeFileSync(join(dir, "places/xx/yy/run.mjs"), "x\n"); git("add", "-A"); git("commit", "-qm", "code");
     assert.equal(await newCode(dir, reviewed, main), "places/xx/yy/run.mjs");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("the diff to read shows every file that can run, also one in a place's folder with a name a stranger chose", () => {
+  const dir = mkdtempSync(join(tmpdir(), "read-"));
+  const git = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: dir, encoding: "utf8" }).stdout.trim();
+  try {
+    git("init", "-q", "-b", "main"); writeFileSync(join(dir, "a"), "1\n"); git("add", "-A"); git("commit", "-qm", "a"); const main = git("rev-parse", "HEAD");
+    const odd = ["places/xx/yy/it's $(x) *.mjs", "places/xx/yy/line\nbreak.mjs"];
+    mkdirSync(join(dir, "places/xx/yy"), { recursive: true }); for (const f of odd) writeFileSync(join(dir, f), "secret\n"); git("add", "-A"); git("commit", "-qm", "code");
+    const shown = spawnSync("bash", ["-c", diffCommand(dir, main, odd)], { encoding: "utf8" }).stdout;
+    assert.ok(shown.includes(`+++ b/${odd[0]}`) && shown.includes('+++ "b/places/xx/yy/line\\nbreak.mjs"'), shown);
+    assert.equal(shown.split("+secret").length, 3);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("a merge stops before overwriting an ignored file that differs only in capitals, where git ignores capitals", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "gently-"));
+  const git = (...a) => spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: dir, encoding: "utf8" });
+  try {
+    git("init", "-q", "-b", "main"); writeFileSync(join(dir, "a"), "1\n"); git("add", "-A"); git("commit", "-qm", "a");
+    git("checkout", "-qb", "other"); mkdirSync(join(dir, "D")); writeFileSync(join(dir, "Notes.txt"), "theirs\n"); writeFileSync(join(dir, "D/x"), "theirs\n"); git("add", "-A"); git("commit", "-qm", "notes"); git("checkout", "-q", "main");
+    git("commit", "-q", "--allow-empty", "-m", "main moves");
+    writeFileSync(join(dir, ".git/info/exclude"), "notes.txt\nd\n"); writeFileSync(join(dir, "notes.txt"), "mine\n"); writeFileSync(join(dir, "d"), "mine\n");
+    git("config", "core.ignorecase", "true");
+    assert.match((await gently(dir, "merge", "-q", "--no-edit", "other")).out, /overwrite (notes\.txt|d),/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
