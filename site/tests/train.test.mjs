@@ -122,6 +122,10 @@ test("a train that passed goes again just as it was", () => {
   const three = [1, 2, 3].map(() => was("passed", 2, 3));
   assert.deepEqual(next([1, 2, 3, 4], ...three), [1, 4, 2, 3]);
   assert.deepEqual(next([1, 2, 3, 4], was("passed", 1, 4, 2, 3), ...three), [1, 2, 3, 4]);
+  // Nor do several of them, one after another.
+  const many = Array.from({ length: 21 }, (_, i) => ({ number: i + 1, sha: String(i + 1).padStart(40, "0") })), turns = [];
+  for (let i = 0; i < 12; i++) turns.unshift({ cars: nextTrain(many, turns, 0).cars.map(keyOf), result: "passed", at: 0 });
+  for (const p of many) assert.ok(turns.some((t) => t.cars.includes(keyOf(p))), `#${p.number} never got a turn`);
   assert.equal(passesOf([cars[1]], [was("passed", 2, 3), was("failed", 2), was("passed", 2)]), 2);
   assert.equal(passesOf([cars[1], cars[2]], [was("passed", 2, 3), was("passed", 2)]), 1);
 });

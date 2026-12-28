@@ -118,14 +118,15 @@ export function nextTrain(ready, history, now = Date.now()) {
   const again = history[0]?.cars.some((k) => { const before = history.slice(1).find((t) => t.cars.includes(k)); return before && before.result !== "passed"; });
   const turn = suspects.length && (!fresh.length || (!again && suspects.some((p) => !history[0]?.cars.includes(keyOf(p)))));
   // A train that passed but couldn't land yet goes again just as it was, so newcomers never send it back to the start.
-  // After three times something else is wrong with it, so the newcomers go first and it takes the places that are left.
-  const passed = fresh.map((p) => last.get(keyOf(p))).find(Boolean), same = fresh.filter((p) => !passed || last.get(keyOf(p)) === passed), rest = fresh.filter((p) => !same.includes(p));
-  if (!turn) return { cars: (passed && passesOf(same, history) >= 3 ? [...rest, ...same] : same).slice(0, MOST), out };
+  // After three times something else is wrong with it. Then whoever waited longest goes first, so everyone gets a turn.
+  const seen = (p) => history.indexOf(last.get(keyOf(p))), when = (p) => (seen(p) < 0 ? Infinity : seen(p));
+  const groups = [...new Set(fresh.map((p) => last.get(keyOf(p))).filter(Boolean))].map((t) => fresh.filter((p) => last.get(keyOf(p)) === t)), same = groups.find((g) => g.every((p) => passesOf([p], history) < 3));
+  if (!turn) return { cars: (same ?? [...fresh].sort((a, b) => (when(a) === when(b) ? 0 : when(b) - when(a)))).slice(0, MOST), out };
   const group = suspects.filter((p) => last.get(keyOf(p)) === last.get(keyOf(suspects[0])));
   return { cars: group.slice(0, Math.ceil(group.length / 2)), out };
 }
-/** How many trains these passed in together without landing. */
-export const passesOf = (cars, history) => history.filter((t) => t.result === "passed" && cars.every((c) => t.cars.includes(keyOf(c)))).length;
+/** How many trains each of these passed in without landing, at least. */
+export const passesOf = (cars, history) => Math.min(...cars.map((c) => history.filter((t) => t.result === "passed" && t.cars.includes(keyOf(c))).length));
 
 /** The next train on this main, or null. When none of a group fits, the others get their turn, so one that keeps conflicting never holds them up. */
 export async function makeTrain(cwd, { base, ready, history, at }) {
