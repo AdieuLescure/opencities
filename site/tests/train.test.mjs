@@ -118,6 +118,10 @@ test("new ones that fail never keep the suspects waiting", () => {
 });
 test("a train that passed goes again just as it was", () => {
   assert.deepEqual(next([1, 2, 3, 4], was("passed", 2, 3)), [2, 3]);
+  // One that never gets to land doesn't keep the newcomers waiting forever.
+  const three = [1, 2, 3].map(() => was("passed", 2, 3));
+  assert.deepEqual(next([1, 2, 3, 4], ...three), [1, 4, 2, 3]);
+  assert.deepEqual(next([1, 2, 3, 4], was("passed", 1, 4, 2, 3), ...three), [1, 2, 3, 4]);
   assert.equal(passesOf([cars[1]], [was("passed", 2, 3), was("failed", 2), was("passed", 2)]), 2);
   assert.equal(passesOf([cars[1], cars[2]], [was("passed", 2, 3), was("passed", 2)]), 1);
 });
