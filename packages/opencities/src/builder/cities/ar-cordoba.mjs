@@ -18,7 +18,7 @@ async function roofs(buildings, box, { say }) {
 export default {
   box: [-31.56, -64.35, -31.27, -64.02], roofs, lighter: { stray: 8, least: 50 }, step: 50, mountains: true, ground: townGround, groundSource: GEDTM,
   // Gardens, street trees and groves that nobody has mapped. April 16, 2026 had no clouds, at the end of the rainy season. By September the grass is dry and brown.
-  // The fields around the city are large. 150 by 90 m is typical, not measured. Squares of green of 300 m instead of 100 keep the page from freezing.
+  // The fields around the city are large. 150 by 90 m is typical, not measured. Squares of green of 300 m instead of 100 need far fewer outlines for the same land.
   greenery: { plot: [300, 180], tile: 15, day: "S2C_MSIL2A_20260416T142031_R010_T20JLL_20260416T192908", cover: "ESA_WorldCover_10m_2021_v200_S33W066",
     source: { name: "Contains modified Copernicus Sentinel data 2026; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium", license: "CC BY 4.0", url: "https://esa-worldcover.org/en/data-access", used: "Where the ground is green, how close trees stand, and where there is farmland" } },
   source: { name: "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings, with heights from Google Open Buildings 2.5D Temporal (2023)", license: "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)", url: "https://docs.overturemaps.org/attribution/", used: "Houses that OpenStreetMap doesn't have, and heights that nobody recorded" },
