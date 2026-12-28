@@ -14,6 +14,8 @@ const bridge = (highway, points, layer = 1, tags = {}) => way(highway, points, {
 const solve = (ways, more = {}) => levels(ways, { to: ({ x, y }) => [x, y], ...more });
 const scene = (r) => ({ reach: 2000, buildings: [], stadiums: [], green: [], water: [], islands: [], land: [], piers: [], inland: true, ...layOut(r, { wet: () => false, h: 4200, clip: clipLine, simplify }) });
 const heightNear = ({ V, h }, x, y) => { let best = 0; V.forEach((v, i) => { if (Math.hypot(v.x - x, v.y - y) < 8) best = Math.max(best, h[i]); }); return best; };
+/** Heights from a scan that can also see a gap, or the road above. */
+const unsure = (seen) => Object.assign((...at) => seen(...at), { doubt: true });
 const slopes = ({ V, h, lines }) => lines.flatMap((l) => l.path.slice(1).map((v, i) => { const a = l.path[i], d = Math.hypot(V[a].x - V[v].x, V[a].y - V[v].y); return d > 2 ? Math.abs(h[a] - h[v]) / d : 0; }));
 const overpass = [way("primary", [[-900, 0], [-20, 0]]), bridge("primary", [[-20, 0], [20, 0]]), way("primary", [[20, 0], [900, 0]]), way("motorway", [[0, -900], [0, 900]])];
 
@@ -87,6 +89,48 @@ test("where a scan sees only the upper of two bridges, the upper one stays and t
   const r = solve(ways, { seen: (x, y) => (Math.abs(y) < 10 ? 16 : 8) }), at = (n) => r.lines[n].path.map((v) => [Math.hypot(r.V[v].x, r.V[v].y), r.h[v]]).sort((a, b) => a[0] - b[0])[0][1];
   assert.ok(Math.abs(at(0) - 16) < 0.1, `${at(0)}`);
   assert.ok(Math.abs(at(1) - 8) < 0.5, `${at(1)}`);
+});
+
+test("a scan that saw a gap, the road above or only the end of a bridge doesn't make a road steep", () => {
+  const steepest = (r) => Math.max(...r.lines.flatMap((l) => l.path.slice(1).map((v, i) => { const u = l.path[i]; return Math.abs(r.h[v] - r.h[u]) / Math.hypot(r.V[v].x - r.V[u].x, r.V[v].y - r.V[u].y); })));
+  const line = [way("primary", [[-400, 0], [-200, 0]]), bridge("primary", [[-200, 0], [200, 0]]), way("primary", [[200, 0], [400, 0]])], under = way("primary", [[0, -200], [0, 200]]);
+  const faults = { gap: (x) => (Math.abs(x - 60) < 7 ? 3 : 10), above: (x) => (Math.abs(x + 60) < 20 ? 18 : 10), end: (x, _, expected) => (Math.abs(x) > 180 ? (expected > 4 ? null : 0) : 10) };
+  for (const [name, seen] of Object.entries(faults)) {
+    const ways = [...line, under], doubted = solve(ways, { seen: unsure(seen) });
+    assert.ok(steepest(solve(ways, { seen })) > 0.3 || name === "end", name);
+    assert.ok(steepest(doubted) < 0.16, `${name}: ${steepest(doubted)}`);
+    assert.ok(Math.abs(heightNear(doubted, 0, 0) - 10) < 0.5, name);
+    // A height that somebody measured by hand, such as the road of a model, always stays.
+    if (name === "gap") assert.ok(steepest(solve(ways, { seen: unsure(seen), told: seen })) > 0.3);
+  }
+});
+
+test("a path through a gatehouse isn't raised to the roof that a scan sees, nor one that crosses nothing to a tree", () => {
+  const up = (points, seen, more = {}) => heightNear(solve([bridge("pedestrian", points, 1, { loose: true })], { seen: unsure(() => seen), ...more }), 0, 0), short = [[-6, 0], [6, 0]];
+  assert.ok(up(short, 15, { wet: () => true }) < 6, "a roof");
+  assert.ok(up(short, 6) < 1, "a tree");
+  assert.ok(Math.abs(up(short, 4) - 4) < 0.3, "a footbridge over a railway that isn't drawn");
+  assert.ok(Math.abs(up(short, 6, { wet: () => true }) - 6) < 0.3, "a footbridge over a canal");
+});
+
+test("a measured footbridge clears the road under it, and people can walk onto it where there is room for stairs", () => {
+  const over = (reach, seen, more = {}) => solve([bridge("pedestrian", [[-reach, 0], [0, 0], [reach, 0]], 1, { loose: true }), way("primary", [[1, -200], [1, 200]])], { seen: unsure((x) => (Math.abs(x) <= reach + 1 ? seen : null)), ...more });
+  const low = over(40, 2.5), high = over(40, 6), tight = over(10, 5.5);
+  assert.ok(heightNear(low, 0, 0) >= 4.6, `${heightNear(low, 0, 0)}`);
+  assert.ok(Math.abs(heightNear(high, 0, 0) - 6) < 0.3, "one that is high enough stays");
+  for (const x of [-40, 40]) assert.ok(heightNear(high, x, 0) < 0.1, "its ends come down");
+  assert.ok(heightNear(tight, 0, 0) >= 4.6);
+  // The heights of a model or a survey stay exactly as they are, however low or high above the street.
+  for (const given of [{ told: () => 2.5 }, { surveyed: () => 2.5 }]) { const own = over(40, 6, given); for (const x of [-40, 0, 40]) assert.ok(Math.abs(heightNear(own, x, 0) - 2.5) < 0.01, `${x}: ${heightNear(own, x, 0)}`); }
+});
+
+test("stairs go on past the end of a footbridge that is too short, but never into a wall or onto a road", () => {
+  const up = (x, y, more, built) => { const r = solve([bridge("pedestrian", [[-10, 0], [0, 0], [10, 0]], 1, { loose: true }), way("primary", [[1, -200], [1, 200]]), ...(more ?? [])], { seen: unsure((a) => (Math.abs(a) <= 11 ? 5.5 : a > 14 && x ? 9 : 0)), built }); return r.lines.filter((l) => l.loose).flatMap((l) => l.path.map((v) => [r.V[v].x, r.V[v].y, r.h[v]])).filter(([a]) => (y ? a < 0 : a > 0)); };
+  const open = up(false), wall = up(true), street = up(false, true, [way("primary", [[-20, -200], [-20, 200]])]), newer = up(false, false, [], ([a]) => a > 14);
+  for (const l of [open, wall, street, newer]) assert.ok(Math.min(...l.map((q) => q[2])) < 0.1, "people get up from the ground");
+  assert.ok(Math.max(...open.map((q) => q[0])) > 19, "straight on");
+  for (const l of [wall, newer]) assert.ok(Math.max(...l.map((q) => q[0])) < 15, "beside the wall");
+  assert.ok(Math.min(...street.map((q) => q[0])) > -20 + 4, "clear of the street");
 });
 
 test("a survey sets a viaduct straight across the valley, even where half of it was being replaced or a tree hides it", () => {
