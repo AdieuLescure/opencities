@@ -94,8 +94,8 @@ The order matters: when two of them pull against each other, the higher one wins
 | Who | What they merge |
 | --- | --- |
 | **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Cities and parks, buildings that can't merge by themselves, and shared changes that come with them when the recommendation is very clear |
-| **Andy** (`andyszy`) | Everything, without asking William: their own pull requests, everybody else's, and changes to how the whole app looks. Andy's yes counts like William's (William, December 27, 2026), within [the line below](#where-andy-decides-and-where-william-does). The checks and every speed limit stay |
-| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him or Andy, and so do close calls that the six principles don't settle. He alone decides about licenses, privacy, secrets, costs, who may merge, and what speaks for OpenCities, as [below](#where-andy-decides-and-where-william-does) |
+| **Andy** (`andyszy`) | Everything, without asking William: their own pull requests, everybody else's, and changes to how the whole app looks. Andy decides everything that William does, and his yes counts the same, also where this page says to ask William (William, December 27, 2026). The checks and every speed limit stay |
+| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him or Andy, and so do close calls that the six principles don't settle. Only he and Andy decide about licenses, privacy, secrets, costs and who may merge |
 
 - **Ben, Boxuan, Rafael and AnushkCoder take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
 - **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
@@ -125,14 +125,6 @@ The order matters: when two of them pull against each other, the higher one wins
 - **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. If a merge breaks something, revert it on `main`, and the site goes back.
 
 GitHub can't tell these kinds of change apart, so it lets everyone in this table push to `main`. Keeping to this is up to us.
-
-### Where Andy decides, and where William does
-
-The line is whether we can undo it. A page can be put back in minutes, and an email that went out can't (William, December 27, 2026).
-
-- **Andy decides: the map and everything on it.** Light, water, trees, buildings, weather, movement and sound effects, and the buttons and menus on the map.
-- **Andy goes ahead: the other pages,** such as Home, Explore, About, contributors and certificates. Small improvements go live right away. For a new layout, Andy sends William a picture first.
-- **William decides: what speaks for OpenCities or makes a promise.** Emails, posts from the official accounts, the name, logo and tagline, what we ask people for, what the privacy page says, licenses, costs, and who may merge. Andy may suggest and design any of it.
 
 ## What you can decide yourself
 
