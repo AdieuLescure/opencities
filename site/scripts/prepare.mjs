@@ -87,7 +87,8 @@ const make = (id) => {
   const folder = folders.get(id), forest = join(folder, "trees.bin");
   return makePlace({ ...given(id), folder, sharp, ...(preview && { makeScenery: () => prepareScenery(join(to, id), existsSync(forest) ? readFileSync(forest) : null, json(join(folder, "place.json")).photos ? PHOTO_BANDS.map((n) => join(folder, `${n}.webp`)) : null) }) });
 };
-const machine = [createHash("sha256").update(maker.contents).digest("hex"), process.version, process.platform, process.arch, sharp.versions], keeper = preview ? null : keeperOf();
+// Small releases of Node keep the same engine, so GitHub's checks can use what Vercel made.
+const machine = [createHash("sha256").update(maker.contents).digest("hex"), process.versions.v8.split(".").slice(0, 2).join("."), process.platform, process.arch, sharp.versions], keeper = preview ? null : keeperOf();
 await keptOrMade(here.map(([id, folder]) => ({ id, fingerprint: keeper && fingerprintOf(folder, machine, given(id)) })), make, async (id, made) => {
   const target = join(to, id);
   cpSync(folders.get(id), target, { recursive: true, filter: (f) => !/\/(buildings|businesses|bridges|models|about\.json|border\.json|sites\.json|style\.json|SOURCES\.md|LESSONS\.md)$/.test(f) });
