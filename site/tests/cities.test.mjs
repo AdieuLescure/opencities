@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { hereOf } from "../scripts/cities.mjs";
+import { hereOf, sendCities } from "../scripts/cities.mjs";
 import { named } from "../src/lib/world.ts";
 import { isTown } from "../scripts/town-kinds.mjs";
 
@@ -21,15 +24,27 @@ test("a city is found by another name too, after the ones that have it as their 
   assert.deepEqual(named(list, new Map(), "Calcut", also), []);
 });
 test("cities of one name are told apart, and never by a country", () => {
-  const en = JSON.parse(readFileSync(new URL("../assets/cities/en.json", import.meta.url))), of = new Intl.DisplayNames("en", { type: "region" }), rows = new Map(en.map((r) => [r[0], r])), names = new Map(); let picks = 0;
+  // The list as visitors get it, which has less in it than ours.
+  const sent = mkdtempSync(join(tmpdir(), "cities-")); sendCities(fileURLToPath(new URL("../assets/cities", import.meta.url)), sent, []);
+  const en = JSON.parse(readFileSync(join(sent, "en.json"))), of = new Intl.DisplayNames("en", { type: "region" }), rows = new Map(en.map((r) => [r[0], r])), names = new Map(); let picks = 0;
   for (const [, name] of en) names.set(name, (names.get(name) ?? 0) + 1);
   for (const [name, n] of names) if (n > 1) {
     const found = named(en, new Map(), name); picks++;
     assert.equal(new Set(found.map((c) => c.label)).size, found.length, name);
     for (const c of found) { const land = rows.get(c.id)[3] && of.of(rows.get(c.id)[3]); assert.ok(!land || !new RegExp(`(, |\\()${land}\\)?$`).test(c.label), c.label); }
   }
+  assert.deepEqual(named(en, new Map(), "Mwanza").map((c) => c.label), ["Mwanza (Kampala)", "Mwanza (Blantyre)"]);
+  // In every other language too, also for cities that are only called the same there.
+  const sentRows = (f) => JSON.parse(readFileSync(join(sent, f))), also = sentRows("also.json"), nearIn = (rows) => new Map(rows.flatMap(([id, , near]) => (near ? [[id, near]] : [])));
+  for (const f of readdirSync(sent)) if (!["en.json", "also.json", "here.json"].includes(f)) {
+    const rows = sentRows(f), own = new Map(rows), near = nearIn(rows), count = new Map();
+    for (const [id, name] of en) { const n = own.get(id) ?? name; count.set(n, (count.get(n) ?? 0) + 1); }
+    for (const [name, n] of count) if (n > 1) { const labels = named(en, own, name, also, near).map((c) => c.label); assert.equal(new Set(labels).size, labels.length, `${f} ${name}`); }
+  }
+  const ja = sentRows("ja.json"); assert.deepEqual(named(en, new Map(ja), "Mwanza", also, nearIn(ja)).map((c) => c.label), ["ムワンザ (カンパラ)", "ムワンザ (ブランタイヤ)"]);
+  rmSync(sent, { recursive: true });
   assert.ok(picks > 100);
-  const list = [["Q1", "Lima", "Lima", "PE", -12, -77], ["Q2", "La Paz", "La Paz", "BO", -16.5, -68.1], ["Q3", "Panama City", "Panama", "PA", 9, -79.5], ["Q4", "Panama City", "Florida", "US", 30.2, -85.7]];
+  const list = [["Q3", "Panama City", "Panama", "PA"], ["Q4", "Panama City", "Florida", "US"]];
   assert.deepEqual(named(list, new Map(), "Panama City").map((c) => c.label), ["Panama City", "Panama City, Florida"]);
 });
 test("well-known cities are in the list, by their English and other names", () => {

@@ -7,7 +7,7 @@ import { useText } from "./text";
 const shape = "flex min-h-14 items-center justify-center gap-2.5 rounded-lg px-5 font-semibold", button = `${shape} border border-line hover:border-ink`;
 
 /** Shares a certificate. Phones send the picture and the link together. Elsewhere the link itself shows the picture. */
-export function ShareCertificate({ page, image, title, text, profile, onShare, children }: { page: string; image: string; title: string; text: string; /** The link that adds it to a LinkedIn profile. Only for certificates of a contribution. */ profile?: string; /** Someone pressed one of the ways to share. */ onShare?: () => void; /** What comes first in the row. */ children: ReactNode }) {
+export function ShareCertificate({ page, image, title, text, onShare, children }: { page: string; image: string; title: string; text: string; /** Someone pressed one of the ways to share. */ onShare?: () => void; /** What comes first in the row. */ children: ReactNode }) {
   const { t } = useText();
   const name = `opencities-${title.normalize("NFD").replace(/[^a-z\d]+/gi, "-").replace(/^-+|-+$/g, "").toLowerCase().slice(0, 60) || "certificate"}.jpg`;
   const [picture, setPicture] = useState<File | null>(null), [menu, setMenu] = useState(false), [said, setSaid] = useState("");
@@ -39,7 +39,6 @@ export function ShareCertificate({ page, image, title, text, profile, onShare, c
       {sites.map((x) => <a key={x.name} href={x.href} onClick={onShare} target="_blank" rel="noopener noreferrer" aria-label={x.says} className={`${shape} text-white ${x.color}`}><svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="currentColor" aria-hidden><path d={x.logo} /></svg>{x.name}</a>)}
       <a href={image} download={name} onClick={onShare} className={button}>{t("share.save")}</a>
       <button onClick={() => { onShare?.(); void copy(); }} className={button}><span aria-live="polite">{said || t("share.copy")}</span></button>
-      {profile && <a href={profile} target="_blank" rel="noopener noreferrer" className={`${button} max-sm:col-span-2`}>{t("share.profile")}</a>}
     </div>
   );
 }

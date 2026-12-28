@@ -123,6 +123,7 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
   let closed = false;
   return {
     mesh,
+    material,
     /** What the flat land under the shore needs to know where the beaches are, if there are any. */
     beaches: hasSand(paint) ? { uPaint: map, uHalf: material.uniforms.uHalf, uSandColor: material.uniforms.uSandColor } : null,
     follow: patches?.follow,
@@ -191,7 +192,7 @@ export function buildBeyond(beyond: Beyond, hills: Hills, ground: Ground, wild: 
 }
 
 /** By deck index. Only the striped road also carries cars. */
-export type DeckPaths = Partial<Record<number, "walk" | "cycle" | "orange" | "shared" | "circle" | "lanes">>;
+export type DeckPaths = Partial<Record<number, "walk" | "cycle" | "orange" | "shared" | "circle" | "model" | "lanes">>;
 type Raised = { paths?: DeckPaths; ground?: (x: number, z: number) => number; /** Which decks are earth ramps. */ banks?: number[]; /** Supports, each as [east, north, height of the road, direction, width of the road]. */ posts?: number[][]; /** Paved ground that a landmark's own model draws. A road beside it has no wall there. */ floors?: Deck[] };
 
 /** Bridges and raised roads: a road on top, a side you can see, and a soffit. Ramps reach the ground, and edges have a low wall except where another road or a paved floor joins. */
@@ -221,8 +222,8 @@ export function decksOf(decks: Deck[], road: string, colors?: string[], { ground
   for (const index of which) {
     const line = lines[index];
     const width = decks[index][0], kind = paths?.[index], half = width / 2 + (kind ? 0 : 0.8);
-    // The five round platforms supply their own visible deck and railings.
-    if (kind === "circle") continue;
+    // The five round platforms of the Circle Bridge supply their own visible deck and railings, and so do the models of small bridges.
+    if (kind === "circle" || kind === "model") continue;
     // The Golden Gate Bridge is orange. Everything else here is concrete or steel.
     const side = colors ? (colors[index] ? new THREE.Color(colors[index]).toArray() : concrete) : line.some((p) => p.x < -4400 && p.z < -1300 && p.z > -2700) ? new THREE.Color("#b5452f").toArray() : concrete;
     const cable = width < 2;
@@ -293,19 +294,38 @@ export function decksOf(decks: Deck[], road: string, colors?: string[], { ground
   };
 }
 
-/** Cuts the ground open over the pits, and draws their floors and walls in the same colors and light. */
-function pitsOf(hills: Hills, pits: Pit[], material: THREE.ShaderMaterial) {
-  const under = new THREE.ShaderMaterial({ defines: { ...material.defines }, vertexShader: material.vertexShader, fragmentShader: material.fragmentShader, uniforms: material.uniforms, side: THREE.DoubleSide });
+/** Reserve spare rectangles for nearby stairs so moving doesn't recompile the shader. */
+export function cutPits(material: THREE.ShaderMaterial, pits: Pit[], spare = 0) {
   // Each side of an edge, from one corner to the next. Together they say whether a spot is inside.
   const sides = pits.flatMap(({ edge }) => edge.map(([x, z], i) => { const [a, b] = edge[(i + 1) % edge.length]; return new THREE.Vector4(x, z, a, b); }));
   // Each pit has a box of its own, so only the ground right around it looks at its sides.
   let last = 0;
   const boxes = pits.map(({ edge }) => { const box = new THREE.Box2().setFromPoints(edge.map(([x, z]) => new THREE.Vector2(x, z))); return new THREE.Vector4(box.min.x, box.min.y, box.max.x, box.max.y); });
-  material.defines.PITS = sides.length;
-  material.defines.PIT_BOXES = boxes.length;
+  const ends = pits.map(({ edge }) => (last += edge.length));
+  for (let i = 0; i < spare; i++) {
+    boxes.push(new THREE.Vector4(1, 1, -1, -1));
+    ends.push(last);
+    for (let j = 0; j < 4; j++) sides.push(new THREE.Vector4());
+  }
+  if (material.defines.PITS !== (sides.length || undefined) || material.defines.PIT_BOXES !== (boxes.length || undefined)) {
+    if (sides.length) {
+      material.defines.PITS = sides.length;
+      material.defines.PIT_BOXES = boxes.length;
+    } else {
+      delete material.defines.PITS;
+      delete material.defines.PIT_BOXES;
+    }
+    material.needsUpdate = true;
+  }
   material.uniforms.uPit = { value: sides };
   material.uniforms.uPitBox = { value: boxes };
-  material.uniforms.uPitEnd = { value: pits.map(({ edge }) => (last += edge.length)) };
+  material.uniforms.uPitEnd = { value: ends };
+}
+
+/** Cuts the ground open over the pits, and draws their floors and walls in the same colors and light. */
+function pitsOf(hills: Hills, pits: Pit[], material: THREE.ShaderMaterial) {
+  const under = new THREE.ShaderMaterial({ defines: { ...material.defines }, vertexShader: material.vertexShader, fragmentShader: material.fragmentShader, uniforms: material.uniforms, side: THREE.DoubleSide });
+  cutPits(material, pits);
   const { position, normal } = pitWalls(pits, groundOf({ ...hills, pits: undefined }), (ring) => THREE.ShapeUtils.triangulateShape(ring.map(([x, z]) => new THREE.Vector2(x, z)), []));
   const mesh = new THREE.Mesh(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(position, 3)).setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3)), under);
   return mesh;
