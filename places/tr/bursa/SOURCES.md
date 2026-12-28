@@ -13,3 +13,4 @@ The three meshes were separated from the tile, aligned to the map, fitted to the
 
 - Ulu Cami follows its [mapped footprint](https://www.openstreetmap.org/way/26434413). The [municipal description](https://alanbaskanligi.bursa.bel.tr/ulu-cami/) documents the hall, 20 domes and two minarets.
 - The [two-storey inn](https://www.openstreetmap.org/relation/1018973) surrounds [Koza Han Mescidi](https://www.openstreetmap.org/way/1271698329). See the [local culture directorate's account of the inns](https://bursa.ktb.gov.tr/TR-70239/hanlar.html).
+- The shapes of all three are based on UrbanVoxel's own photographs. Nothing was copied or traced from Google, Apple, Bing, Yelp or Tripadvisor, as the author [confirmed on December 28, 2026](https://github.com/william-wei-zhu/opencities/pull/852).
