@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { canopyFor } from "../src/builder/canopy.mjs";
-import { COLOGNE_PHOTO, cologneRoof, readTree, slate } from "../src/builder/cologne.mjs";
+import sharp from "sharp";
+import { COLOGNE_PHOTO, cologneRoof, readTree, slate, treetopsBeside } from "../src/builder/cologne.mjs";
 import { photoKey, PHOTOS } from "../src/builder/ground.mjs";
 
 const tree = (properties, at = [356560, 5645300]) => readTree({ properties, geometry: at && { type: "Point", coordinates: at } });
@@ -21,17 +21,22 @@ test("only Cologne reads the city's photos, and the rest of the state keeps its 
   assert.equal(photoKey("de", [51.2254, 6.7763]), "nrw");
   assert.equal(photoKey("de", [51.826, 8.146]), "nrw");
 });
-test("treetops around Cologne come from its infrared photo, and those of other German places don't", async () => {
-  const before = globalThis.fetch, asked = [];
-  globalThis.fetch = async (url) => { asked.push(String(url)); return new Response("", { status: 404 }); };
+test("trees that the list lacks stand under the treetops of the city's infrared photo, away from the listed ones", async () => {
+  // Leaves in the west half, as rough bright dots, and a bare square in the east.
+  const n = 1024, pixels = Buffer.alloc(n * n * 3);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = (y * n + x) * 3; pixels[i] = x < n / 2 ? ((x + y) % 2 ? 230 : 120) : 90; pixels[i + 1] = x < n / 2 ? 40 : 90; pixels[i + 2] = 60; }
+  const photo = await sharp(pixels, { raw: { width: n, height: n, channels: 3 } }).png().toBuffer(), before = globalThis.fetch, asked = [];
+  globalThis.fetch = async (url) => { asked.push(String(url)); return new Response(photo); };
   try {
-    await canopyFor([50.9413, 6.9583], 100, [[-50, -50, 50, 50]], { country: "de" }).catch(() => null);
-    const first = asked.splice(0);
-    await canopyFor([54.58, 9.7], 100, [[-50, -50, 50, 50]], { country: "de" }).catch(() => null);
-    assert.ok(first.length && first.every((u) => u.includes("luftbild_ir_2020")), first.join("\n"));
-    assert.ok(asked.length && asked.every((u) => !u.includes("stadt-koeln")), asked.join("\n"));
+    const box = [50.9322, 6.9437, 50.9504, 6.9729], mine = { lat: 50.9413, lon: 6.95 }, found = await treetopsBeside(box, [mine], 500);
+    assert.ok(asked.every((u) => u.includes("luftbild_ir_2020")), asked.join("\n"));
+    assert.equal(found.length, 500);
+    assert.ok(found.every((t) => t.scanned && t.tall > 5 && t.tall < 17 && t.lon < 6.9585), "a tree stands on the bare square");
+    const far = (t) => Math.hypot((t.lon - mine.lon) * 70160, (t.lat - mine.lat) * 111320);
+    assert.ok((await treetopsBeside(box, [mine], Infinity)).every((t) => far(t) >= 6), "a tree stands inside a listed one");
   } finally { globalThis.fetch = before; }
 });
+
 /** A house of `wide` by `deep` meters, as [longitude, latitude] corners. */
 const house = (lat, lon, wide, deep) => [[0, 0], [wide, 0], [wide, deep], [0, deep], [0, 0]].map(([x, y]) => [lon + x / 70160, lat + y / 111320]);
 test("a narrow house in the old town keeps its outline and gets a slate gable on its measured walls", () => {
