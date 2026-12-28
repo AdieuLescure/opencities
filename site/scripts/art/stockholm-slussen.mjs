@@ -86,7 +86,7 @@ const paved = pieces(turned(UPPER), [], [...streets, STAIR, LANDING], 4); flat(P
     const foot = high(ring[0]), n = ring.length, order = ring.reduce((t, p, i) => t + p[0] * ring[(i + 1) % n][1] - ring[(i + 1) % n][0] * p[1], 0) > 0 ? ring.map((_, i) => i) : ring.map((_, i) => n - 1 - i);
     // One plane through three corners carries the roof, so it stays flat.
     const [a, b, c] = [0, 2, 4].map((i) => [...ring[i], foot + tops[i]]), u = b.map((v, i) => v - a[i]), w = c.map((v, i) => v - a[i]), m = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], roof = ([x, y]) => a[2] - (m[0] * (x - a[0]) + m[1] * (y - a[1])) / m[2], r = order.map((i) => ring[i]);
-    r.forEach((p, i) => { const q = r[(i + 1) % n], f = front(p, q), h = (e) => high(e) - 0.1; s.quad(GLASS, P(...p, h(p)), P(...q, h(q)), P(...q, roof(q)), P(...p, roof(p))); s.quad(RIM, P(...p, roof(p) - 0.45), P(...q, roof(q) - 0.45), P(...q, roof(q) + 0.12), P(...p, roof(p) + 0.12)); for (let t = 2; t < f.long - 0.5; t += 2.1) { const e = [p[0] + ((q[0] - p[0]) * t) / f.long, p[1] + ((q[1] - p[1]) * t) / f.long]; s.bar(RIM, P(...e, h(e)), P(...e, roof(e)), 0.12); } });
+    r.forEach((p, i) => { const q = r[(i + 1) % n], f = front(p, q), h = (e) => high(e) - 0.1; s.quad(GLASS, P(...p, h(p)), P(...q, h(q)), P(...q, roof(q) - 0.45), P(...p, roof(p) - 0.45)); s.quad(RIM, P(...p, roof(p) - 0.45), P(...q, roof(q) - 0.45), P(...q, roof(q) + 0.12), P(...p, roof(p) + 0.12)); for (let t = 2; t < f.long - 0.5; t += 2.1) { const e = [p[0] + ((q[0] - p[0]) * t) / f.long, p[1] + ((q[1] - p[1]) * t) / f.long]; s.bar(RIM, P(...e, h(e)), P(...e, roof(e)), 0.12); } });
     flat(ROOF, pieces(r), (q) => roof(q) + 0.1);
   }
 }

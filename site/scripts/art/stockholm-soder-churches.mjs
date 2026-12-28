@@ -193,7 +193,7 @@ async function andreas() {
   for (const [n, f] of Object.entries(x.box4(-16, 16, -9.3, 9.2))) { const m = f.long / 2; c.wall(f, E, { corner: 0.8 }); f.slab("paint #f1ede2", 0, f.long, 5.2, 5.6, 0, 0.25);
     if (n !== "E") { for (const t of spread(n === "W" ? 3 : 6, 0.8, f.long - 0.8)) { c.light(f, t, 1.8, 6.4, 10.2); f.panel("glass #3a4a55", t - 0.6, t + 0.6, 2, 4.2, 0.1); } continue; }
     // The front on Högbergsgatan: three doors, three wide windows, a gable in the middle and a small one at each side.
-    for (const j of [-1, 0, 1]) { c.door(f, m + j * 3.3, 1.5, 3.6); c.light(f, m + j * 3.3, 2, 6.4, 9.8); } for (const j of [-1, 1]) { c.light(f, m + j * 7.2, 1.8, 6.4, 10); x.gable(f, W, m + j * 7.2 - 2.1, m + j * 7.2 + 2.1, E, E + 1.3, -0.4, 0.35); f.panel("stone #b5ab9b", m + j * 7.2 - 1.2, m + j * 7.2 + 1.2, 3, 4.4, 0.1); }
+    for (const j of [-1, 0, 1]) { c.door(f, m + j * 3.3, 1.5, 3.6, { out: 0.1 }); c.light(f, m + j * 3.3, 2, 6.4, 9.8); } for (const j of [-1, 1]) { c.light(f, m + j * 7.2, 1.8, 6.4, 10); x.gable(f, W, m + j * 7.2 - 2.1, m + j * 7.2 + 2.1, E, E + 1.3, -0.4, 0.35); f.panel("stone #b5ab9b", m + j * 7.2 - 1.2, m + j * 7.2 + 1.2, 3, 4.4, 0.1); }
     f.box(W, m, 10.2, E, E + 1.6, -4, 0.2); x.gable(f, W, m - 5.1, m + 5.1, E + 1.6, E + 4.4, -4, 0.2); f.band(R, [[m - 5.5, E + 1.5], [m, E + 4.6], [m + 5.5, E + 1.5]], 0.18, -4, 0.6); c.rose(f, m, E + 2.1, 0.8, 0.2, 2); }
   c.pitched(-16.4, 15.4, -9.7, 9.6, E, 15.2); x.cross("stone #d8d3c6", 15.8, 0, E + 4.5, 1.7, 0.2);
   await c.save({ far: 200, id: "andreaskyrkan", name: "Andreaskyrkan", building: "w37079818", source: SELF, credit: CREDIT });
