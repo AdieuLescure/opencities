@@ -185,6 +185,7 @@
     "facing": 277,
     "rise": -0.15
   },
+  "private": ["w1092684265", "w1123805113"],
   "landmarks": [
     {"id":"w178169553","name":"Kansas City Missouri Temple","names":{"zh":"密蘇里堪薩斯城聖殿","es":"Templo de Kansas City","fr":"Temple mormon de Kansas City"}},
     {"id":"w466820799","name":"Liberty Memorial","names":{"zh":"第一次世界大戰國家紀念博物館","es":"Museo y Monumento Nacional de la Primera Guerra Mundial","fr":"Mémorial de la Liberté","ja":"国立第一次世界大戦記念博物館","de":"Liberty Memorial","it":"National World War I Museum and Memorial","fi":"Liberty Memorial","vi":"Đài tưởng niệm Đệ nhất Thế chiến Quốc gia"}},
