@@ -549,7 +549,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const wired = new Set(planted.some((t) => t.scanned) ? decks.filter(([w]) => w < 4).flatMap(([, ...l]) => { const out = []; for (let i = 0; i + 5 < l.length; i += 3) { const d = Math.hypot(l[i + 3] - l[i], l[i + 4] - l[i + 1]); for (let s = 0; s <= d; s += 6) for (const x of [-8, 0, 8]) for (const y of [-8, 0, 8]) out.push(spot(l[i] + ((l[i + 3] - l[i]) * s) / (d || 1) + x, l[i + 1] + ((l[i + 4] - l[i + 1]) * s) / (d || 1) + y)); } return out; }) : []);
   if (everyTree) for (const e of map.ground.filter((e) => e.tags?.railway === "rail" && e.tags.tunnel !== "yes")) line(e.geometry).forEach(([x, y], i, l) => { const [u, v] = l[i + 1] ?? [x, y], d = Math.hypot(u - x, v - y); for (let s = 0; s <= d; s += 6) for (const a of [-8, 0, 8]) for (const b of [-8, 0, 8]) wired.add(spot(x + ((u - x) * s) / (d || 1) + a, y + ((v - y) * s) / (d || 1) + b)); });
   // A tree that only a laser scan saw may be a glass roof, a mast or a crane, so none is planted on a building or in a dock.
-  const onRoof = planted.some((t) => t.scanned) ? withinAny([...found, ...blocks].map((b) => b.ring)) : () => false;
+  const underRoof = planted.some((t) => t.scanned) ? withinAny([...found, ...blocks].map((b) => b.ring)) : () => false, landmarks = planted.some((t) => t.scanned) ? models.map((m) => coverOf(m, center)) : [];
+  const onRoof = (q) => underRoof(q) || landmarks.some((on) => q[0] >= on.box[0] && q[0] <= on.box[2] && q[1] >= on.box[1] && q[1] <= on.box[3] && on(q));
   const survey = spreadsTrees(center) ? planted : [];
   if (survey.length) planted = [];
   // Some lists put a tree of the bank in the water, because the map draws the shore a little differently. It moves up to 3 m onto dry land, or goes. None leans over the edge of the map.
@@ -607,7 +608,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
       buildings: [...found, ...blocks], roll, limits: { canopy: CANOPY, forest: FOREST },
     });
   } else if (survey.length) counts.surveyed = survey.length;
-  else if (canopy) {
+  else if (canopy && !everyTree) {
     // Under every treetop in the photo, so lawns, ballfields and paths stay open.
     const APART = 15, spots = new Map();
     // A photo that shows single trees counts in streets and gardens too. Woods on the map stay woods there, also in the shade.
