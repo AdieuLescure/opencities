@@ -50,11 +50,13 @@ test("drafts, held ones and ones that a person started wait", () => {
 });
 test("only open ones for main go in", () => { assert.match(why({ state: "CLOSED" }), /open/); assert.match(why({ base: "other" }), /main/); });
 test("everything is asked again right before the push", async () => {
-  const pull = { number: 1, sha: "a" }, says = (now) => still(pull, async () => now);
+  const pull = { number: 1, sha: "a" }, says = (now, changed = [{ path: "a.json", mode: "100644" }]) => still(pull, changed, async () => ({ files: ["a.json"], ...now }));
   assert.equal(await says({ sha: "a", why: null }), null);
   assert.match(await says({ sha: "a", why: "Claude hasn't passed it" }), /Claude/);
   assert.match(await says({ sha: "b", why: null }), /changed/);
-  assert.match(await still(pull, async () => { throw new Error("HTTP 502"); }), /502/);
+  // What joining it changes has to be in the list that the rules looked at.
+  for (const more of [{ path: "b.json", mode: "100644" }, { path: "a.json", mode: "000000" }, { path: "a.json", mode: "120000" }]) assert.match(await says({ sha: "a", why: null }, [{ path: "a.json", mode: "100644" }, more]), /isn't among its files/);
+  assert.match(await still(pull, [], async () => { throw new Error("HTTP 502"); }), /502/);
 });
 test("two mistakes stop everything", () => {
   assert.equal(stopped([["taken-back"], [], ["merged-by-itself", "taken-back"]]), true);
@@ -110,25 +112,31 @@ test("a batch goes in with one push, never forces, and leaves out another commit
 });
 
 test("checks count only when they ran for this very pull request", async () => {
-  const pr = { headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { totalCount: 0 } }, r = { head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
-  const says = (runs, total = runs.length, from = pr, uses = ["main"]) => ownRuns(from, async (path) => (path.startsWith("pulls?") ? uses.map((ref) => ({ base: { ref } })) : { total_count: total, workflow_runs: runs }));
+  const pr = { createdAt: "2026-12-28T10:00:00Z", headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { totalCount: 4, filteredCount: 0 } }, r = { created_at: "2026-12-28T10:00:05Z", head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
+  const use = (more) => ({ updatedAt: "2026-12-28T10:00:00Z", baseRefName: "main", headRepository: { nameWithOwner: "ann/opencities" }, timelineItems: { filteredCount: 0 }, ...more });
+  const says = (runs, total = runs.length, from = pr, uses = [use()], count = uses.length) => ownRuns(from, async () => ({ total_count: total, workflow_runs: runs }), async () => ({ totalCount: count, nodes: uses }));
   assert.equal(await says([r]), null);
   for (const runs of [[], [{ ...r, head_branch: "c" }], [{ ...r, head_repository: { full_name: "bob/opencities" } }], [{ ...r, head_repository: null }], [r, { ...r, status: "in_progress", conclusion: null }], [r, { ...r, conclusion: "failure" }]]) assert.match(await says(runs), /own checks/);
   assert.match(await says([r], 101), /too many/);
   assert.match(await says([r], 1, { ...pr, headRepository: null }), /own checks/);
   // Against another branch the checks compare it with other files.
-  assert.match(await says([r], 1, pr, ["main", "next"]), /also meant for another/);
-  assert.match(await says([r], 1, pr, []), /doesn't say/);
-  for (const timelineItems of [{ totalCount: 1 }, undefined]) assert.match(await says([r], 1, { ...pr, timelineItems }), /another branch before/);
+  for (const other of [use({ baseRefName: "next" }), use({ timelineItems: { filteredCount: 1 } }), use({ timelineItems: undefined })]) assert.match(await says([r], 1, pr, [use(), other]), /also meant for another/);
+  const old = { baseRefName: "next", updatedAt: "2026-12-28T09:59:59Z" };
+  for (const other of [use(old), use({ baseRefName: "next", headRepository: { nameWithOwner: "bob/opencities" } })]) assert.equal(await says([r], 1, pr, [use(), other]), null);
+  assert.equal(await says([r], 1, pr, [use(), use(old)], 300), null);
+  for (const [uses, count] of [[[], 0], [[use()], 2]]) assert.match(await says([r], 1, pr, uses, count), /doesn't say/);
+  assert.match(await says([{ ...r, created_at: "2026-12-28T09:59:59Z" }]), /before it was opened/);
+  for (const timelineItems of [{ filteredCount: 1 }, { totalCount: 0 }, undefined]) assert.match(await says([r], 1, { ...pr, timelineItems }), /another branch before/);
 });
 test("Claude's yes counts only for this pull request, and when no other review overlapped", async () => {
-  const s = (state, minute, more) => ({ context: "claude-review", state, description: state === "pending" ? "Claude is reading it" : "x", creator: { login: "github-actions[bot]" }, target_url: "https://github.com/william-wei-zhu/opencities/pull/7", created_at: new Date(minute * 60_000).toISOString(), ...more });
+  const s = (state, minute, more) => ({ context: "claude-review", state, description: state === "pending" ? "Claude is reading it" : "x", creator: { login: "github-actions[bot]" }, target_url: "https://github.com/william-wei-zhu/opencities/pull/7#review-b", created_at: new Date(minute * 60_000).toISOString(), ...more });
   const says = (...list) => ownReview({ number: 7, headRefOid: "a" }, async () => list), yes = s("success", 60), start = s("pending", 58);
   assert.equal(await says(yes, start), null);
   assert.equal(await says({ ...yes, context: "Vercel", state: "failure" }, yes, start, s("failure", 40), s("pending", 38)), null);
   assert.equal(await says(yes, start, s("pending", 20)), null, "one that stopped long ago");
   for (const list of [[yes, start, s("pending", 57)], [yes, s("failure", 59), start], [yes]]) assert.match(await says(...list), /overlapped/);
-  for (const target_url of [null, "https://github.com/william-wei-zhu/opencities/pull/8"]) assert.match(await says({ ...yes, target_url }, start), /about this pull request/);
+  assert.match(await says(yes, { ...start, target_url: start.target_url.replace("-b", "-c") }), /overlapped/, "a late yes of an older review");
+  for (const target_url of [null, "https://github.com/william-wei-zhu/opencities/pull/7", "https://github.com/william-wei-zhu/opencities/pull/8#review-b", "https://github.com/william-wei-zhu/opencities/pull/70#review-b"]) assert.match(await says({ ...yes, target_url }, start), /about this pull request/);
   for (const list of [[], [start, yes], [{ ...yes, creator: { login: "ann" } }, start]]) assert.match(await says(...list), /hasn't passed/);
 });
 test("no answer about one pull request doesn't stop the others", async () => assert.deepEqual(await readOne(7, async () => { throw new Error("busy"); }), { number: 7, why: "GitHub couldn't say enough about it: busy" }));

@@ -34,7 +34,7 @@ export async function fetchCars(cwd, cars) {
 }
 
 /** What differs between two commits: every path with its new mode. */
-async function changes(cwd, from, to) {
+export async function changes(cwd, from, to) {
   const parts = (await git(cwd, "diff-tree", "-r", "-z", "--no-renames", from, to)).split("\0").filter(Boolean);
   return parts.flatMap((p, i) => (i % 2 ? [] : [{ mode: p.split(" ")[1], path: parts[i + 1] }]));
 }
@@ -47,7 +47,7 @@ export async function strays(cwd, base, tip, tree, sha) {
 
 /** Joins them to `base` in order, with one merge commit each, so the contributors page and the certificates find every one. One that doesn't fit stays out, and the rest go on. The same base, pull requests and time always give the same commit, so another job can build it again and compare. */
 export async function joinCars(cwd, { base, cars, at }) {
-  const joined = [], out = new Map(), files = new Set();
+  const joined = [], out = new Map(), changed = new Map();
   let tip = base;
   for (const car of cars) {
     const { number, sha, title, from } = car;
@@ -56,28 +56,28 @@ export async function joinCars(cwd, { base, cars, at }) {
     // Git also ends with 1 when a commit is missing. Only a real conflict comes with a tree.
     if (r.code === 1 && SHA.test(tree)) { out.set(number, "it doesn't join main and the others cleanly"); continue; }
     if (!r.ok || !SHA.test(tree)) throw new Error(`#${number} couldn't be joined: ${r.out.split("\n").at(-1)}`);
-    const changed = await changes(cwd, tip, tree);
-    if (!changed.length) { out.set(number, "it changes nothing on main"); continue; }
-    if (changed.some((c) => c.path.startsWith(".github/"))) { out.set(number, "it changes .github, so a person has to merge it"); continue; }
-    if (changed.some((c) => c.mode === "160000")) { out.set(number, "it adds another repository"); continue; }
+    const now = await changes(cwd, tip, tree);
+    if (!now.length) { out.set(number, "it changes nothing on main"); continue; }
+    if (now.some((c) => c.path.startsWith(".github/"))) { out.set(number, "it changes .github, so a person has to merge it"); continue; }
+    if (now.some((c) => c.mode === "160000")) { out.set(number, "it adds another repository"); continue; }
     const [stray] = await strays(cwd, base, tip, tree, sha);
     if (stray) { out.set(number, `it would also change ${stray}, which isn't among its files`); continue; }
     const date = `${at} +0000`, env = { ...PLAIN, GIT_AUTHOR_NAME: BOT, GIT_AUTHOR_EMAIL: EMAIL, GIT_AUTHOR_DATE: date, GIT_COMMITTER_NAME: BOT, GIT_COMMITTER_EMAIL: EMAIL, GIT_COMMITTER_DATE: date };
     tip = await must("git", args(["commit-tree", tree, "-p", tip, "-p", sha, "-m", `Merge pull request #${number} from ${from}`, "-m", title]), { cwd, env });
     joined.push(car);
-    for (const c of changed) files.add(c.path);
+    changed.set(number, now);
   }
-  return { train: joined.length ? { base, tip, at, cars: joined } : null, out, files: [...files] };
+  return { train: joined.length ? { base, tip, at, cars: joined } : null, out, changed };
 }
 
-/** Builds a train again from its pull requests, and refuses unless it is the very same commit. Gives the files that it changes. */
+/** Builds a train again from its pull requests, and refuses unless it is the very same commit. Gives what each one changes. */
 export async function confirm(cwd, train) {
   await git(cwd, "cat-file", "-e", `${train.base}^{commit}`);
   for (const [number, why] of await fetchCars(cwd, train.cars)) throw new Error(`#${number} left the train: ${why}`);
-  const { train: again, out, files } = await joinCars(cwd, train);
+  const { train: again, out, changed } = await joinCars(cwd, train);
   for (const [number, why] of out) throw new Error(`#${number} left the train: ${why}`);
   if (again.tip !== train.tip) throw new Error(`This isn't the same train: ${again.tip} instead of ${train.tip}`);
-  return files;
+  return changed;
 }
 
 /** A pull request at one version, short enough for the name of a check. A new version has a new key, so what happened to the old one no longer counts. */
@@ -127,8 +127,8 @@ export async function makeTrain(cwd, { base, ready, history, at }) {
     if (!next.cars.length) break;
     const changed = await fetchCars(cwd, next.cars), made = await joinCars(cwd, { base, at, cars: next.cars.filter((c) => !changed.has(c.number)) });
     for (const [number, why] of [...changed, ...made.out]) out.set(number, why);
-    if (made.train) return { train: made.train, files: made.files, out };
+    if (made.train) return { train: made.train, out };
     left = left.filter((p) => !out.has(p.number));
   }
-  return { train: null, files: [], out };
+  return { train: null, out };
 }

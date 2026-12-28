@@ -25,8 +25,8 @@ async function repo(work) {
 test("they are joined one by one, and one that doesn't fit stays out", () => repo(async ({ here, far, base, pull }) => {
   const cars = [pull(1, { b: "2\n" }), pull(2, { a: "3\n" }), pull(3, { a: "4\n" }), pull(4, { c: "5\n" }), pull(5, { ".github/workflows/x.yml": "x" }), pull(6, { b: "2\n", d: "" })];
   assert.equal((await fetchCars(here, cars)).size, 0);
-  const { train, out, files } = await joinCars(here, { base, cars, at });
-  assert.deepEqual([train.cars.map((c) => c.number), [...out.keys()], files.sort()], [[1, 2, 4, 6], [3, 5], ["a", "b", "c", "d"]]);
+  const { train, out, changed } = await joinCars(here, { base, cars, at }), files = (m) => [...new Set([...m.values()].flat().map((c) => c.path))].sort();
+  assert.deepEqual([train.cars.map((c) => c.number), [...out.keys()], files(changed)], [[1, 2, 4, 6], [3, 5], ["a", "b", "c", "d"]]);
   assert.match(out.get(3), /cleanly/); assert.match(out.get(5), /\.github/);
   const log = git(here, "log", "--first-parent", "--format=%P|%B|%ct", `${base}..${train.tip}`);
   assert.equal(log.split("\n")[0].split("|")[0].split(" ")[1], cars[5].sha);
@@ -34,7 +34,7 @@ test("they are joined one by one, and one that doesn't fit stays out", () => rep
   assert.equal(git(here, "status", "--porcelain"), "");
   assert.equal(git(here, "ls-remote", far, "refs/heads/main").split("\t")[0], base);
   assert.deepEqual((await joinCars(here, { base, cars, at })).train, train);
-  assert.deepEqual((await confirm(here, readTrain(JSON.stringify(train)))).sort(), files);
+  assert.deepEqual(files(await confirm(here, readTrain(JSON.stringify(train)))), files(changed));
 }));
 test("a change never follows a file that main has moved", () => repo(async ({ here, make, pull }) => {
   const car = pull(1, { a: "1\n2\n" });
@@ -192,8 +192,8 @@ test("when one no longer fits the newest main, nothing lands", () => checked(asy
 }));
 test("when main moves right before the push, everything is asked again", () => checked(async ({ here, main, onMain, go }) => {
   let asked = 0, moved;
-  const merged = await go({ why: () => { if (++asked === 3) moved = onMain({ "docs/a.md": "x" }); return null; } });
-  assert.equal(asked, 6);
+  const merged = await go({ why: () => { if (++asked === 1) moved = onMain({ "docs/a.md": "x" }); return null; } });
+  assert.equal(asked, 4);
   assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), moved);
   assert.equal(main(), merged.get(2));
 }));
@@ -220,7 +220,7 @@ test("when main moves to something inside the train, the push stops", () => chec
   const inside = git(here, "rev-parse", `${train.tip}^1`);
   let asked = 0;
   // Git alone would push here, because this version of main is already part of the train.
-  const merged = await go({ why: () => { if (++asked === 3) git(here, "push", "-q", far, `${inside}:refs/heads/main`); return null; } });
+  const merged = await go({ why: () => { if (++asked === 1) git(here, "push", "-q", far, `${inside}:refs/heads/main`); return null; } });
   assert.equal(merged, null);
   assert.equal(main(), inside);
   assert.match(said.at(-1), /main moved, and #1 stays out/);
