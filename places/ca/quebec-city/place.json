@@ -122,92 +122,11 @@
     "rise": 0.32
   },
   "landmarks": [
-    {
-      "id": "r32580",
-      "name": "Château Frontenac",
-      "names": {
-        "zh": "芳堤娜城堡",
-        "es": "Château Frontenac",
-        "fr": "Château Frontenac",
-        "ja": "シャトー・フロンテナック",
-        "de": "Château Frontenac",
-        "pt": "Château Frontenac",
-        "it": "Chateau Frontenac",
-        "ko": "샤토 프롱트낙",
-        "pl": "Château Frontenac",
-        "ru": "Шато-Фронтенак",
-        "he": "טירת פרונטנאק",
-        "fi": "Château Frontenac",
-        "ar": "قصر فرونتناك",
-        "tr": "Château Frontenac"
-      }
-    },
-    {
-      "id": "r196002",
-      "name": "Parliament Building",
-      "names": {
-        "zh": "魁北克省议会大厦",
-        "es": "Edificio del parlamento de Quebec",
-        "fr": "Hôtel du Parlement du Québec",
-        "ja": "ケベック州議会議事堂",
-        "de": "Hôtel du Parlement du Québec",
-        "it": "Palazzo del Parlamento del Québec",
-        "ru": "Здание парламента",
-        "he": "בניין הפרלמנט"
-      }
-    },
-    {
-      "id": "w1553473338",
-      "name": "Citadelle of Quebec",
-      "also": [
-        "w38947710",
-        "w38947711",
-        "w38947712",
-        "w38947717",
-        "w38947718",
-        "w38947721",
-        "w38947724"
-      ],
-      "wikidata": "Q1093313",
-      "names": {
-        "zh": "魁北克城堡",
-        "es": "Ciudadela de Quebec",
-        "fr": "Citadelle de Québec",
-        "ja": "シタデル",
-        "de": "Zitadelle von Québec",
-        "pt": "Citadelle de Quebec",
-        "ru": "Квебекская крепость",
-        "he": "מצודת קוויבק",
-        "ar": "قلعة كيبك"
-      }
-    },
-    {
-      "id": "w162042838",
-      "name": "Musée national des beaux-arts",
-      "also": [
-        "w162042839",
-        "w103860528"
-      ],
-      "names": {
-        "fr": "Pavillon Gérard-Morisset"
-      }
-    },
-    {
-      "id": "w103862161",
-      "name": "Notre-Dame de Québec",
-      "names": {
-        "zh": "魁北克圣母圣殿主教座堂",
-        "es": "Catedral Basílica de Notre-Dame de Québec",
-        "fr": "Basilique-cathédrale Notre-Dame de Québec",
-        "de": "Notre-Dame de Québec",
-        "pt": "Basílica-Catedral de Notre-Dame",
-        "it": "Basilica-cattedrale di Notre-Dame de Québec",
-        "hi": "नोत्र-दाम बैसिलिका-कैथेड्रल",
-        "ru": "Собор Нотр-Дам-де-Квебек",
-        "id": "Katedral Québec",
-        "vi": "Nhà thờ chính tòa Đức Bà Québec"
-      }
-    }
+    {"id":"r32580","name":"Château Frontenac","names":{"zh":"芳堤娜城堡","es":"Château Frontenac","fr":"Château Frontenac","ja":"シャトー・フロンテナック","de":"Château Frontenac","pt":"Château Frontenac","it":"Chateau Frontenac","ko":"샤토 프롱트낙","pl":"Château Frontenac","ru":"Шато-Фронтенак","he":"טירת פרונטנאק","fi":"Château Frontenac","ar":"قصر فرونتناك","tr":"Château Frontenac"}},
+    {"id":"r196002","name":"Parliament Building","names":{"zh":"魁北克省议会大厦","es":"Edificio del parlamento de Quebec","fr":"Hôtel du Parlement du Québec","ja":"ケベック州議会議事堂","de":"Hôtel du Parlement du Québec","it":"Palazzo del Parlamento del Québec","ru":"Здание парламента","he":"בניין הפרלמנט"}},
+    {"id":"w1553473338","name":"Citadelle of Quebec","also":["w38947710","w38947711","w38947712","w38947717","w38947718","w38947721","w38947724"],"wikidata":"Q1093313","names":{"zh":"魁北克城堡","es":"Ciudadela de Quebec","fr":"Citadelle de Québec","ja":"シタデル","de":"Zitadelle von Québec","pt":"Citadelle de Quebec","ru":"Квебекская крепость","he":"מצודת קוויבק","ar":"قلعة كيبك"}},
+    {"id":"w162042838","name":"Musée national des beaux-arts","also":["w162042839","w103860528"],"names":{"fr":"Pavillon Gérard-Morisset"}},
+    {"id":"w103862161","name":"Notre-Dame de Québec","names":{"zh":"魁北克圣母圣殿主教座堂","es":"Catedral Basílica de Notre-Dame de Québec","fr":"Basilique-cathédrale Notre-Dame de Québec","de":"Notre-Dame de Québec","pt":"Basílica-Catedral de Notre-Dame","it":"Basilica-cattedrale di Notre-Dame de Québec","hi":"नोत्र-दाम बैसिलिका-कैथेड्रल","ru":"Собор Нотр-Дам-де-Квебек","id":"Katedral Québec","vi":"Nhà thờ chính tòa Đức Bà Québec"}}
   ],
   "sources": [
     {
