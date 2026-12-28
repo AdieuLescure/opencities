@@ -170,6 +170,6 @@ if (!only || only.endsWith("-boats")) {
   for (const [id, name, building, o, how, moored, bare] of CLUBS) {
     if (only && only !== id) continue; const c = base(o), taken = [], own = [...of(moored), ...of(bare)]; let n = 0;
     own.forEach((l, i) => pier(c, l, i)); for (const l of of(moored)) n += moor(c, l, taken, own, how); console.log(`${name}: ${n} boats at ${of(moored).length} piers, and ${of(bare).length} piers without.`);
-    await c.save({ far: 40, id, name, building, notes: "The piers and marinas are on OpenStreetMap. The boats are examples, since boats come and go: their number, sizes and colors are like those in photos.", ...saved });
+    await c.save({ far: 40, id, name, building, open: true, hollow: true, notes: "The piers and marinas are on OpenStreetMap. The boats are examples, since boats come and go: their number, sizes and colors are like those in photos.", ...saved });
   }
 }

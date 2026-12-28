@@ -59,7 +59,7 @@ async function gardens(id, name, building, o, where) {
     // Small sheds that the map leaves out
     const r = h.ring, wall = `wood ${pick(WALLS, h.n, 1)}`, turnR = r.reduce((n, p, i) => { const q = r[(i + 1) % r.length]; return n + p[0] * q[1] - q[0] * p[1]; }, 0) > 0 ? r : [...r].reverse(); S.skin(wall, [-0.4, 2.2].map((z) => turnR.map((p) => P(h.m, z).map((w, i) => (i === 1 ? w : P(p, 0)[i])))), { cap: false }); const top = turnR.map((p) => P(h.m, 2.2).map((w, i) => (i === 1 ? w : P([h.m[0] + (p[0] - h.m[0]) * 1.15, h.m[1] + (p[1] - h.m[1]) * 1.15], 0)[i]))), peak = P(h.m, 2.9); top.forEach((p, i) => S.tri(`paint ${pick(ROOFS, h.n, 2)}`, p, top[(i + 1) % top.length], peak));
   }
-  await c.save({ far: 60, id, name, building, notes: "The outlines and the cottages are on OpenStreetMap. The hedges, fences, beds and bushes are typical ones, since no map has the plots.", source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm.mjs", credit: "Landmark drawings for OpenCities, by jgerell" });
+  await c.save({ far: 60, id, name, building, open: true, hollow: true, notes: "The outlines and the cottages are on OpenStreetMap. The hedges, fences, beds and bushes are typical ones, since no map has the plots.", source: "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm.mjs", credit: "Landmark drawings for OpenCities, by jgerell" });
   console.log(`${name}: ${all.length} plots.`);
 }
 await gardens("tanto-allotments", "Tantolunden allotments", "w23912754", [-1590, -1420], [[-2050, -1150], [-1150, -1150], [-1150, -1800], [-2050, -1800]]);

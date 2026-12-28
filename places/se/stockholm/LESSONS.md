@@ -25,3 +25,4 @@
 - **Allotments aren't asked for.** Outside Czechia the builder leaves `landuse=allotments` out, so their cottages stood on bare ground. `stockholm-allotments.mjs` adds the green.
 - **A tunnel shouldn't climb with the hill above it.** The tracks into Södermalm followed the ground over them, so trains rose through the square at Slussen. A tunnel now goes on at the height of its mouth.
 - **A pier that is a line on the map isn't drawn.** The builder keeps only piers with an outline, so moored boats seemed to float freely. `stockholm-ships.mjs` draws the lines as wooden piers, and puts boats only at those in a mapped marina.
+- **A model spread over a wide area needs `open` and `hollow`.** Otherwise the outline around all of its parts counts as one building: people can't walk in, and the small map paints the water there gray. The marinas and the allotments had this.
