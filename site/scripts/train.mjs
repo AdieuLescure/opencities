@@ -7,9 +7,10 @@ import { must, run } from "./pull-request.mjs";
 /** The most pull requests in one train. Their numbers and versions have to fit in the name of a check. */
 export const MOST = 10;
 const SHA = /^[0-9a-f]{40}$/, BOT = "github-actions[bot]", EMAIL = "41898282+github-actions[bot]@users.noreply.github.com";
+// Without renames a change lands only in the files that the pull request names. Otherwise git carries it along when main has moved the file, to a place that nobody looked at.
 // Settings from the machine could name a program to run, and hooks are programs, so git gets neither.
 const PLAIN = { GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null", GIT_ATTR_NOSYSTEM: "1", GIT_TERMINAL_PROMPT: "0" };
-const args = (a) => ["-c", "core.hooksPath=/dev/null", "-c", "submodule.recurse=false", ...a];
+const args = (a) => ["-c", "core.hooksPath=/dev/null", "-c", "submodule.recurse=false", "-c", "merge.renames=false", "-c", "merge.directoryRenames=false", ...a];
 export const git = (cwd, ...a) => must("git", args(a), { cwd, env: PLAIN });
 
 /** Reads a train that another job wrote, and refuses anything unusual. */

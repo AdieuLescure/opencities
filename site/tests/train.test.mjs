@@ -35,6 +35,13 @@ test("they are joined one by one, and one that doesn't fit stays out", () => rep
   assert.deepEqual((await joinCars(here, { base, cars, at })).train, train);
   assert.deepEqual((await confirm(here, readTrain(JSON.stringify(train)))).sort(), files);
 }));
+test("a change never follows a file that main has moved", () => repo(async ({ here, make, pull }) => {
+  const car = pull(1, { a: "1\n2\n" });
+  git(make, "checkout", "-q", "main"); mkdirSync(join(make, "scripts")); git(make, "mv", "a", "scripts/a"); git(make, "commit", "-qm", "x"); git(make, "push", "-q", "origin", "main"); git(here, "fetch", "-q", "origin", "main");
+  await fetchCars(here, [car]);
+  const { train, out } = await joinCars(here, { base: git(make, "rev-parse", "HEAD"), cars: [car], at });
+  assert.deepEqual([train, [...out.keys()]], [null, [1]]);
+}));
 test("only the very same train counts", () => repo(async ({ here, base, pull }) => {
   const cars = [pull(1, { b: "2\n" }), pull(2, { c: "3\n" })];
   await fetchCars(here, cars);
