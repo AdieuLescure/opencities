@@ -78,7 +78,8 @@ function lettering(style, t, country) {
   if (style === "brussels" && latin(tag("fr") ?? "") && latin(tag("nl") ?? "")) return [tag("fr"), tag("nl")];
   if (style === "wellington") return [name, roman("mi")];
   if (style === "mumbai" && latin(name) && /\p{Script=Devanagari}/u.test(tag("mr") ?? "")) {
-    return streetName(name, style, country) ? [tag("mr"), name] : [];
+    const [english] = plainNames(t, name, country);
+    return streetName(english, style, country) ? [tag("mr"), english] : [];
   }
   if (!mapped.has(style)) return plainNames(t, name, country);
   if (style === "tokyo") {
@@ -150,6 +151,45 @@ function bearing(arms) {
   return (Math.round(Math.atan2(east, north) * 900 / Math.PI) + 1800) % 1800 / 10;
 }
 
+// A name can recur across Dublin. Share spellings only along connected pieces of one street.
+function dublinStreets(ways) {
+  const streets = new Map(), groups = new Map(), spellings = new Map();
+  for (const way of ways) {
+    if (!publicStreet(way.tags ?? {}, "ie")) continue;
+    const [full, other] = lettering("dublin", way.tags, "ie");
+    if (!full) continue;
+    const name = other ?? full, nodes = streets.get(name) ?? new Map();
+    if (other) spellings.set(way, full);
+    streets.set(name, nodes);
+    for (const id of way.nodes) {
+      const pieces = nodes.get(id) ?? [];
+      pieces.push(way);
+      nodes.set(id, pieces);
+    }
+  }
+  for (const [name, nodes] of streets) for (const [id] of nodes) {
+    const street = { name, variants: new Map(), count: 0 }, pending = [id];
+    while (pending.length) {
+      const node = pending.pop(), pieces = nodes.get(node);
+      if (!pieces) continue;
+      nodes.delete(node);
+      for (const way of pieces) if (!groups.has(way)) {
+        groups.set(way, street);
+        pending.push(...way.nodes);
+      }
+      // Count in way ID order so ties don't depend on the traversal.
+      for (const [way, full] of spellings) {
+        const street = groups.get(way);
+        if (!street) continue;
+        const count = (street.variants.get(full) ?? 0) + 1;
+        street.variants.set(full, count);
+        if (count > street.count) { street.full = full; street.count = count; }
+      }
+    }
+  }
+  return groups;
+}
+
 /** Only a shared node counts. Lines that cross on the map can be on different levels. */
 export function cornersFrom(ways, place) {
   const { center: [lat, lon], reach } = place, style = signStyle(place);
@@ -157,8 +197,17 @@ export function cornersFrom(ways, place) {
   const wide = METERS * Math.cos(lat * Math.PI / 180), here = (a, b) => Math.abs(a - lat) * METERS <= reach && Math.abs(b - lon) * wide <= reach;
   const at = new Map(), country = place.id?.split("/")[0];
   const second = new Map([[style, new Map()], ["generic", new Map()]]);
-  const irish = new Map();
-  function label(t, look) {
+  const ordered = ways.slice().sort((a, b) => a.id - b.id);
+  const dublin = style === "dublin" && dublinStreets(ordered);
+  function label(way, look) {
+    if (look === "dublin") {
+      const street = dublin.get(way);
+      if (!street?.full) return street?.name;
+      const key = `${street.name}\0${street.full}`;
+      second.get(look).set(key, street);
+      return key;
+    }
+    const t = way.tags;
     const [full, other, rank = 0] = lettering(look, t, country);
     if (!streetName(full, look, country)) return;
     // A whole dedication can take four meters. Use a mapped short name or leave it out.
@@ -169,16 +218,6 @@ export function cornersFrom(ways, place) {
     }
     const translations = second.get(look);
     if (other !== full && streetName(other, look, country)) {
-      // Irish names can be shared by different streets or vary between pieces of one street.
-      // Group by English name and use the Irish spelling on the most mapped ways.
-      if (look === "dublin") {
-        const variants = irish.get(other) ?? new Map();
-        const count = (variants.get(full) ?? 0) + 1;
-        variants.set(full, count);
-        irish.set(other, variants);
-        if (count > (translations.get(other)?.count ?? 0)) translations.set(other, { full, name: other, count });
-        return other;
-      }
       const previous = translations.get(full);
       const companion = look === "jerusalem" && (/\p{Script=Hebrew}/u.test(full) ? t["name:ar"] : t["name:he"])?.trim();
       const third = companion && streetName(companion, look, country) &&
@@ -187,7 +226,8 @@ export function cornersFrom(ways, place) {
     }
     return full;
   }
-  for (const { nodes, geometry, tags: t = {} } of ways.slice().sort((a, b) => a.id - b.id)) {
+  for (const way of ordered) {
+    const { nodes, geometry, tags: t = {} } = way;
     if (!publicStreet(t, country)) continue;
     const labels = new Map();
     nodes.forEach((id, i) => {
@@ -198,7 +238,7 @@ export function cornersFrom(ways, place) {
         at.set(id, { ...p, look, roads: new Map() });
       }
       const { look, roads } = at.get(id);
-      if (!labels.has(look)) labels.set(look, label(t, look));
+      if (!labels.has(look)) labels.set(look, label(way, look));
       const name = labels.get(look);
       if (!name) return;
       for (const q of [geometry[i - 1], geometry[i + 1]]) {
@@ -245,7 +285,7 @@ export function cornersFrom(ways, place) {
   const names = [], indexes = new Map(), corners = [], nodes = [];
   const index = (name, look) => {
     const other = second.get(look).get(name);
-    const lines = other ? [other.full, other.name, ...(other.third ? [other.third] : [])] : [name];
+    const lines = other ? [other.full, other.name, ...(other.third ? [other.third] : [])] : [dublin ? second.get(style).get(name)?.name ?? name : name];
     const key = JSON.stringify(lines);
     if (!indexes.has(key)) { indexes.set(key, names.length); names.push(lines); }
     return indexes.get(key);

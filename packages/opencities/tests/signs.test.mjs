@@ -290,11 +290,27 @@ test("Irish spelling variants don't displace a cross street or change the sign d
   assert.deepEqual(data.names.filter(n => n.includes("Bride Street")), [["Sráid Bhríde", "Bride Street"]]);
 });
 
+test("disconnected Dublin streets keep their own Irish name or English alone", () => {
+  const place = { id: "ie/dublin", center: [53.34, -6.26], reach: 5000 };
+  const ways = ["Bóthar Ráth Luirc", "Bóthar Charleville", undefined].flatMap((irish, i) => {
+    const a = { lat: 53.32 + i * .02, lon: -6.26 }, id = 3 * i + 1;
+    return [
+      { id, tags: { highway: "residential", name: "Charleville Road", "name:ga": irish }, nodes: [id, id + 1], geometry: [a, { ...a, lat: a.lat + .001 }] },
+      { id: id + 1, tags: { highway: "residential", name: "Oak" }, nodes: [id, id + 2], geometry: [a, { ...a, lon: -6.259 }] },
+    ];
+  });
+  const data = cornersFrom(ways, place);
+  assert.deepEqual(data.corners.map(c => [data.names[c[2]], data.names[c[4]]].find(n => n.includes("Charleville Road"))),
+    [["Bóthar Ráth Luirc", "Charleville Road"], ["Bóthar Charleville", "Charleville Road"], ["Charleville Road"]]);
+});
+
 test("Mumbai filters bridge names before and after choosing Marathi lettering", () => {
   const place = { id: "in/mumbai", center: [18.95, 72.82], reach: 1000 };
-  for (const tags of [{ name: "Kennedy Bridge", "name:mr": "केनेडी सेतू" }, { name: "केनेडी पूल" }]) {
+  for (const tags of [{ name: "Kennedy Bridge", "name:mr": "केनेडी पूल" }, { name: "Kennedy Bridge", "name:mr": "केनेडी सेतू" }, { name: "केनेडी पूल" }]) {
     assert.deepEqual(crossing(place, tags, { name: "Oak" }).corners, []);
   }
+  const data = crossing(place, { name: "Gokhale Path (Borbhat galli)", "name:mr": "गोखले रस्ता" }, { name: "Khadilkar Marg" });
+  assert.deepEqual(data.names.find(n => n.includes("गोखले रस्ता")), ["गोखले रस्ता", "Gokhale Path"]);
 });
 
 test("Jerusalem keeps the mapped name first, its other script and the Latin line", () => {
