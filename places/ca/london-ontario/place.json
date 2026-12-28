@@ -130,52 +130,11 @@
     "rise": 0.32
   },
   "landmarks": [
-    {
-      "id": "w63013167",
-      "name": "Canada Life Place",
-      "names": {
-        "zh": "百威啤酒花园体育馆",
-        "fr": "Budweiser Gardens",
-        "ja": "ジョン・ラバット・センター",
-        "pt": "John Labatt Centre",
-        "ko": "버드와이저 가든"
-      }
-    },
-    {
-      "id": "w119805905",
-      "name": "St. Peter's Cathedral Basilica",
-      "names": {
-        "zh": "圣伯多禄圣殿主教座堂",
-        "es": "Catedral Basílica de San Pedro",
-        "fr": "Basilique-cathédrale Saint-Pierre de London",
-        "de": "Kathedralbasilika St. Peter",
-        "it": "Basilica cattedrale di Saint-Pierre de London",
-        "ru": "Собор Святого Петра",
-        "id": "Katedral London, Ontario"
-      }
-    },
-    {
-      "id": "w118764092",
-      "name": "University College",
-      "wikidata": "Q48782547",
-      "names": {}
-    },
-    {
-      "id": "w237319429",
-      "name": "Eldon House",
-      "names": {
-        "fr": "Maison Eldon",
-        "pl": "Eldon House"
-      }
-    },
-    {
-      "id": "w140996993",
-      "name": "Banting House",
-      "names": {
-        "es": "Casa Banting",
-        "fr": "Maison Banting"
-      }
-    }
+    {"id":"w63013167","name":"Canada Life Place","names":{"zh":"Canada Life Place","fr":"Canada Life Place","ja":"Canada Life Place","pt":"Canada Life Place","ko":"Canada Life Place"}},
+    {"id":"w119805905","name":"St. Peter's Cathedral Basilica","names":{"zh":"圣伯多禄圣殿主教座堂","es":"Catedral Basílica de San Pedro","fr":"Basilique-cathédrale Saint-Pierre de London","de":"Kathedralbasilika St. Peter","it":"Basilica cattedrale di Saint-Pierre de London","ru":"Собор Святого Петра","id":"Katedral London, Ontario"}},
+    {"id":"w118764092","name":"University College","wikidata":"Q48782547","names":{}},
+    {"id":"w237319429","name":"Eldon House","names":{"fr":"Maison Eldon","pl":"Eldon House"}},
+    {"id":"w140996993","name":"Banting House","names":{"es":"Casa Banting","fr":"Maison Banting"}}
   ],
   "sources": [
     {

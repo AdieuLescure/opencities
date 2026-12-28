@@ -10,6 +10,7 @@
 - **The courthouse isn't on the tour,** because it stands 162 m from the arena, and arriving at one could check off both. It has a model all the same.
 - **Tower tops are read from the scan for about 40 towers.** The builder had given several flat ones a sloped roof.
 - **Three new towers have no height that we may use.** Lists give One Richmond Row, Riverwalk and Clarence Square heights that were measured in Google Earth, so theirs are estimated from their floors.
+- **The arena changed its name.** Wikidata still had Budweiser Gardens and John Labatt Centre in five languages, so those say Canada Life Place now.
 - **Look again at these:** Centro North, 101 m, was still being built and is left out. Revo's middle tower and 400 Lyle Street were half built in the scan, so they take the height of the finished tower beside them. Which of the two SOHOSQ blocks has the tower of 23 floors is a guess.
 - **Two bridges sit 3 to 4 m too low,** near 43.0202, -81.3047 and 42.9806, -81.2563.
 - **The railway's banks have jagged green edges** near 42.978, -81.256. They come from the viewer that every city shares.
