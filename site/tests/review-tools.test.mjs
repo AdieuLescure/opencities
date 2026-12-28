@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -436,4 +436,31 @@ test("a merge stops before overwriting an ignored file that differs only in capi
     git("config", "core.ignorecase", "true");
     assert.match((await gently(dir, "merge", "-q", "--no-edit", "other")).out, /overwrite (notes\.txt|d),/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+test("a whole review runs up to the code that somebody has to read, for a train and for a merge, and refuses a link", async () => {
+  const at = mkdtempSync(join(tmpdir(), "whole-")), root = join(at, "main"), far = join(at, "far"), bin = join(at, "bin"), id = ["-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false"];
+  const git = (...a) => must("git", [...id, ...a], { cwd: root }), save = async (m) => { await git("add", "-A"); await git("commit", "-qm", m); return git("rev-parse", "HEAD"); };
+  try {
+    // The scripts work on the project they are in, so a small one gets its own copy of them. GitHub is a folder here, and `gh` a script that knows two pull requests.
+    mkdirSync(far); mkdirSync(bin); mkdirSync(join(root, "site"), { recursive: true }); mkdirSync(join(root, "docs")); mkdirSync(join(root, "packages/opencities/src/builder/cities"), { recursive: true }); writeFileSync(join(root, "packages/opencities/src/builder/cities/one.mjs"), "\n");
+    cpSync(join(import.meta.dirname, "../scripts"), join(root, "site/scripts"), { recursive: true });
+    writeFileSync(join(root, ".gitignore"), ".cache\n"); writeFileSync(join(root, "package.json"), '{ "type": "module" }\n');
+    await must("git", ["init", "-q", "--bare", "-b", "main", far]); await git("init", "-q", "-b", "main"); const main = await save("Start"), pulls = {};
+    for (const [n, make] of [[31, () => writeFileSync(join(root, "site/new.mjs"), "export {};\n")], [32, () => symlinkSync("/etc/hosts", join(root, "docs/link"))]]) {
+      await git("checkout", "-q", "--detach", main); make(); pulls[n] = await save(`Change ${n}`); await git("push", "-q", far, `HEAD:refs/pull/${n}/head`);
+    }
+    await git("checkout", "-q", "main"); await git("push", "-q", far, "main"); await git("remote", "add", "origin", `https://github.com/${REPO}.git`);
+    writeFileSync(join(bin, "gh"), `#!${process.execPath}\nconst n = process.argv[4], sha = ${JSON.stringify(pulls)}[n];\nif (process.argv[3] !== "view" || !sha) process.exit(1);\nconsole.log(JSON.stringify({ number: +n, title: "A change", author: { login: "ann" }, state: "OPEN", createdAt: "2026-12-28T10:00:00Z", headRefOid: sha, headRefName: "b", baseRefName: "main", url: "https://github.com/${REPO}/pull/" + n, files: [{ path: "site/new.mjs", additions: 1, deletions: 0, changeType: "ADDED" }], changedFiles: 1 }));\n`);
+    // Only fetching goes to the folder, so the project still knows its remote by GitHub's address.
+    writeFileSync(join(bin, "git"), `#!${process.execPath}\nconst { spawnSync } = require("node:child_process"), a = process.argv.slice(2), i = a.indexOf("fetch");\nif (i >= 0) a[a.indexOf("origin", i)] = ${JSON.stringify(far)};\nprocess.exit(spawnSync("git", a, { stdio: "inherit", env: { ...process.env, PATH: ${JSON.stringify(process.env.PATH)} } }).status ?? 1);\n`);
+    writeFileSync(join(bin, "package.json"), '{ "type": "commonjs" }\n'); for (const f of ["gh", "git"]) chmodSync(join(bin, f), 0o755);
+    const review = (...a) => spawnSync(process.execPath, [join(root, "site/scripts/review.mjs"), ...a], { encoding: "utf8", env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+    for (const how of [["--train"], []]) {
+      const code = review("31", ...how); assert.equal(code.status, 2, code.stderr); assert.match(code.stdout, /Nothing has run yet[^]*site\/new\.mjs[^]*--read /);
+      const link = review("32", ...how); assert.equal(link.status, 1, link.stdout); assert.match(link.stderr, /symbolic link/);
+      if (!how.length) continue;
+      const read = review("31", "--train", "--read", /--read (\S+)/.exec(code.stdout)[1]); assert.equal(read.status, 0, read.stderr); assert.match(read.stdout, /Nothing ran/);
+      assert.equal(handedOver(join(root, ".cache/review/31"), 31, pulls[31], true).sha, pulls[31]);
+    }
+  } finally { rmSync(at, { recursive: true, force: true }); }
 });
