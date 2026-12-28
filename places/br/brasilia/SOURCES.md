@@ -17,6 +17,6 @@ Their designers' work is still protected, so every shape is simple, drawn by gon
 | TV Tower | Lúcio Costa | Outline on OpenStreetMap. [Wikipedia](https://en.wikipedia.org/wiki/Bras%C3%ADlia_TV_Tower): 224 m in all, the base 25 m, the deck at 75 m. [Photo](https://commons.wikimedia.org/wiki/File:07_12_2023_-_-TBT_Bras%C3%ADlia,_h%C3%A1_36_anos_Patrim%C3%B4nio_Mundial_pela_Unesco_(53381483396).jpg) | The legs, and the width of the mast, which is a lattice in reality |
 | JK Memorial | Oscar Niemeyer | Outline and height on OpenStreetMap. [Wikipedia](https://pt.wikipedia.org/wiki/Memorial_JK): the pedestal is 28 m. [Photo](https://commons.wikimedia.org/wiki/File:07_12_2023_-_-TBT_Bras%C3%ADlia,_h%C3%A1_36_anos_Patrim%C3%B4nio_Mundial_pela_Unesco_(53380562302).jpg) | Where the pedestal stands, and its width. Its curved top and the statue by Honório Peçanha are left out |
 | Juscelino Kubitschek Bridge | Alexandre Chan | The road on OpenStreetMap. [Wikipedia](https://en.wikipedia.org/wiki/Juscelino_Kubitschek_bridge): three spans of 240 m, and 60 m for the arches | Where the arches stand along the road, which side each foot is on, and their thickness. The cables are left out |
-| Mané Garrincha Stadium | Not looked up | Sizes and height on [OpenStreetMap](https://www.openstreetmap.org/relation/3749555) | A plain ring, without its columns |
+| Mané Garrincha Stadium | Not found in the sources read | Sizes and height on [OpenStreetMap](https://www.openstreetmap.org/relation/3749555) | A plain ring, without its columns |
 
 Checked 28 December 2026.
