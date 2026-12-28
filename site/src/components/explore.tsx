@@ -1,16 +1,17 @@
 "use client";
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { type Listed, plain, search } from "@/lib/brand";
+import { type Listed, plain } from "@/lib/brand";
 import { addressIn } from "@/lib/language";
 import { LanguagePicker } from "./language";
 import { Back, useText } from "./text";
 import { PlaceCard } from "./card";
-import { nearPlaces } from "@/lib/find";
+import { destinations } from "@/lib/find";
 import { claimed, Claims, taken, useClaims } from "./claims";
 import { type Here, type Target, useFinds } from "./finds";
 import { Globe } from "./globe";
 import { Pages } from "./pages";
+import { AddCity } from "./wish";
 import { NearButton, type OnNear } from "./near";
 import { Handle, type Height, heights } from "./sheet";
 
@@ -25,8 +26,10 @@ const PassportIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill=
 export function Explore({ places, current, here, onPick, onFind, onNear, onAdd, onClose }: { places: Listed[]; current: Listed; /** The city behind this list. */ here: Here; onPick: (p: Listed) => void; /** Goes to a landmark, building, street or shop. */ onFind: (to: Target) => void; onNear: OnNear; onAdd: (name: string) => void; onClose: () => void }) {
   const { t, count, language } = useText();
   const [query, setQuery] = useState(""), [kind, setKind] = useState<(typeof KINDS)[number]>("all"), [hover, setHover] = useState<string | null>(null), [dive, setDive] = useState<Listed | null>(null), [lost, setLost] = useState(false), [height, setHeight] = useState<Height>("open");
-  const typed = useDeferredValue(query), box = useRef<HTMLDivElement>(null), claims = useClaims(places), finds = useFinds(typed, places, current, here), spots = [...finds.sure, ...finds.maybe];
-  const shown = useMemo(() => { const fit = search(places, typed); return (fit.length ? fit : nearPlaces(places, typed)).filter((p) => (kind === "all" || p.kind === kind)); }, [places, typed, kind]);
+  const typed = useDeferredValue(query), box = useRef<HTMLDivElement>(null), claims = useClaims(places);
+  const { cards, exact } = useMemo(() => destinations(places, typed), [places, typed]), shown = useMemo(() => cards.filter((p) => kind === "all" || p.kind === kind), [cards, kind]);
+  // People come here for a destination. Buildings, streets and shops are looked up only when none fits, and beside a guessed one only those that fit as typed.
+  const finds = useFinds(exact ? "" : typed, places, current, here), spots = cards.length ? finds.sure : [...finds.sure, ...finds.maybe];
   // A new search or filter starts at its first page.
   const looked = `${typed}|${kind}`, [turned, setTurned] = useState({ looked, page: 0 }), page = turned.looked === looked ? turned.page : 0, list = useRef<HTMLDivElement>(null);
   const turn = (to: number) => { setTurned({ looked, page: to }); list.current?.scrollTo(0, 0); };
@@ -75,7 +78,7 @@ export function Explore({ places, current, here, onPick, onFind, onNear, onAdd, 
           {page === 0 && kind === "all" && spots.length > 0 && <ul className="mb-4 divide-y divide-line rounded-lg border border-line">{spots.map((f) => (
             <li key={f.key}><button onClick={() => onFind(f.target)} className="ph-no-capture flex min-h-12 w-full items-center justify-between gap-4 px-4 py-1.5 text-start hover:bg-surface"><span className="min-w-0 truncate font-semibold">{f.name}</span><span className="label max-w-[55%] shrink-0 truncate text-muted">{f.note}</span></button></li>
           ))}</ul>}
-          {missing && <Missing name={typed.trim()} onAdd={onAdd} />}
+          {missing && <AddCity name={typed} onBuild={onAdd} className="mb-3 rounded-lg border border-line" />}
           <p className={shown.length === places.length || !shown.length ? "sr-only" : "label mb-3 text-muted"} role="status">{count("places", shown.length)}</p>
           <div className="grid grid-cols-2 gap-3 sm:max-lg:grid-cols-3">{shown.slice(page * PAGE, (page + 1) * PAGE).map((p) => <PlaceCard key={p.id} place={p} current={p.id === current.id} lit={p.id === hover} onPick={pick} onHover={setHover} />)}</div>
           <Pages page={page} count={Math.ceil(shown.length / PAGE)} onPage={turn} />
@@ -89,14 +92,3 @@ export function Explore({ places, current, here, onPick, onFind, onNear, onAdd, 
     </div>
   );
 }
-
-/** A failed search is an invitation. */
-export const Missing = ({ name, onAdd }: { name: string; onAdd: (name: string) => void }) => {
-  const { t } = useText(), title = name.replace(/(^|\s)\p{Ll}/gu, (c) => c.toUpperCase());
-  return (
-  <button onClick={() => onAdd(title)} className="ph-no-capture mb-3 flex min-h-14 w-full items-center justify-between gap-3 rounded-lg bg-[#0b5cad] px-5 py-2.5 text-start font-semibold text-white hover:brightness-110">
-    <span className="min-w-0 truncate text-lg first-letter:uppercase">{t("search.add", { name: title })}</span>
-    <span className="shrink-0">{t("search.build")}</span>
-  </button>
-  );
-};

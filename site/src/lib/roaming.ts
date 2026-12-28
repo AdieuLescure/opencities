@@ -3,6 +3,16 @@ export const wayTo = (id: string, { roaming, here, connected }: { roaming: boole
   !roaming ? "open" : id === here ? "stay" : connected ? "travel" : "open";
 
 /** What Escape closes in avatar mode, one thing at a time. The last one is full screen, and it never ends avatar mode: only "Back to map view" does. */
-export const LAYERS = ["avatars", "invitation", "emoji", "rides", "shop", "page", "map", "full"] as const;
+export const LAYERS = ["avatars", "invitation", "people", "emoji", "rides", "shop", "page", "map", "full"] as const;
 export type Layer = (typeof LAYERS)[number];
 export const closes = (open: Partial<Record<Layer, boolean>>): Layer | null => LAYERS.find((x) => open[x]) ?? null;
+
+/** Loads what someone picked under "Get around", while the menu shows it already. If that fails, `back` puts the menu on what they still have. Only the newest pick says anything: null means that they picked something else meanwhile. */
+export async function picked(latest: { current: number }, load: () => Promise<unknown>, back: () => void): Promise<"idle" | "failed" | null> {
+  const turn = ++latest.current;
+  try { await load(); return turn === latest.current ? "idle" : null; } catch {
+    if (turn !== latest.current) return null;
+    back();
+    return "failed";
+  }
+}

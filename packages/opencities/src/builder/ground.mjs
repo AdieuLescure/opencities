@@ -3,19 +3,27 @@ import { writeFileSync } from "node:fs";
 import sharp from "sharp";
 import { bareGround, levelWater } from "./bare.mjs";
 import { BAVARIA_PHOTO } from "./bavaria.mjs";
+import { MUNICH_PHOTO } from "./munich.mjs";
 import { SAO_PAULO_PHOTO } from "./cbers.mjs";
 import { DALLAS, DALLAS_DAY, DALLAS_PHOTO, dallasPhoto } from "./dallas.mjs";
 import { CANYON, CANYON_CURVE, CANYON_DAY, CANYON_PHOTO, canyonPhoto } from "./canyon.mjs";
 import { capePhoto } from "./capetown.mjs";
+import { BELFAST, BELFAST_PHOTO, belfastPhoto } from "./belfast.mjs";
+import { COLOGNE_PHOTO } from "./cologne.mjs";
 import { DUBLIN, DUBLIN_PHOTO, dublinPhoto } from "./dublin.mjs";
 import { METERS } from "./geo.mjs";
 import { FUJI, FUJI_PHOTO, fujiPhoto } from "./japan.mjs";
 import { KYOTO, KYOTO_PHOTO, kyotoPhoto } from "./kyoto.mjs";
+import { HACHIJO, HACHIJO_PHOTO, hachijoPhoto } from "./hachijo.mjs";
+import { SAINT_MARTIN, SAINT_MARTIN_PHOTO, saintMartinPhoto } from "./saintmartin.mjs";
 import { getBytes } from "./net.mjs";
 import { MILFORD, milfordPhoto, PHOTO } from "./newzealand.mjs";
+import { MUNNAR, MUNNAR_PHOTO, munnarPhoto } from "./munnar.mjs";
 import { NRW_PHOTO, nrwPaths } from "./nrw.mjs";
 import { DUTCH_PHOTO } from "./netherlands.mjs";
 import { PRAGUE_PHOTO } from "./prague.mjs";
+import { VIENNA_PHOTO } from "./austria.mjs";
+import { HESSEN_PHOTO } from "./hessen.mjs";
 import { HOLSTEIN_PHOTO } from "./schleswigholstein.mjs";
 import { TURKU_PHOTO } from "./turku.mjs";
 
@@ -89,14 +97,15 @@ export function raisePeaks(up, across, half, [lat0, lon0], peaks) {
   return Array.from(up, (v, k) => v + rise[k]);
 }
 
-/** Real ground heights on a square grid. `known` gives the bare ground where a city publishes it: null over water, and undefined where the world's heights should stay. It is also told the world's height, to blend the two. Flat places return null, which draws sharper streets, with the heights in `flat`, so the map can still say how high it is. `keep` keeps low hills, such as Mumbai's island; `forceFlat` levels a wide coastal plain whose coarse heights would blur the streets. With `survey`, the US survey is asked first. `peaks` are summits with a recorded height, for the world's heights only, unless `raise` is on. `level` says that the lowest ground is one even level, which is then drawn as sharply as a flat map. `settle` puts a few surveyed levels into the grid. */
-export async function hillsFor(center, half, step = 32, { survey = false, keep = false, forceFlat = false, known = null, tall = null, lakes = [], peaks = [], raise = false, level = false, settle = null, say = () => {} } = {}) {
+/** Real ground heights on a square grid. `known` gives the bare ground where a city publishes it: null over water, and undefined where the world's heights should stay. It is also told the world's height, to blend the two. Flat places return null, which draws sharper streets, with the heights in `flat`, so the map can still say how high it is. `keep` keeps low hills, such as Mumbai's island; `forceFlat` levels a wide coastal plain whose coarse heights would blur the streets. With `survey`, the US survey is asked first. With `islands`, the `lakes` are levelled around them. `peaks` are summits with a recorded height, for the world's heights only, unless `raise` is on. `level` says that the lowest ground is one even level, which is then drawn as sharply as a flat map. `settle` puts a few surveyed levels into the grid. */
+export async function hillsFor(center, half, step = 32, { survey = false, keep = false, forceFlat = false, known = null, tall = null, lakes = [], islands = null, peaks = [], raise = false, level = false, settle = null, say = () => {} } = {}) {
   const across = Math.round((2 * half) / step) + 1;
   let up = survey ? await surveyed(center, half, across).catch((e) => (say(`The US survey's ground heights couldn't be read, so coarser ones are used: ${e.message}`), null)) : null;
   const sharpest = Boolean(up);
   up = up ?? (await tiled(center, half, across));
   if (known) { const cell = (2 * half) / (across - 1), kx = METERS * Math.cos((center[0] * Math.PI) / 180); up = Array.from(up, (v, k) => { const z = known(center[0] - (Math.floor(k / across) * cell - half) / METERS, center[1] + ((k % across) * cell - half) / kx, v); return z === undefined ? v : z ?? Math.min(v, 2); }); }
   if (tall && !known) up = levelWater(bareGround(up, across, half, center, tall), across, half, center, lakes);
+  if (islands && !known) up = levelWater(up, across, half, center, lakes, islands);
   // Even a survey's bare ground can keep a ship that lay at the quay.
   if (known && lakes.length) up = levelWater(up, across, half, center, lakes);
   if (peaks.length && !sharpest && (!known || raise)) up = raisePeaks(up, across, half, center, peaks);
@@ -144,8 +153,8 @@ export function toneOf(small, n) {
   };
 }
 
-/** One day's pictures from the Sentinel-2 satellites, as kept by Microsoft's Planetary Computer: a layer for each of the satellite's own tiles. The curve keeps detail in both sunlit snow and dark rock, which the ready-made color picture burns out. */
-const satellite = (items, { range = "1000,12500", gamma = 1.9, bands = ["B04", "B03", "B02"] } = {}) => (box, size) => items.map((item) => `https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${size}x${size}.png?${new URLSearchParams([["collection", "sentinel-2-l2a"], ["item", item], ...bands.map((b) => ["assets", b]), ["rescale", range], ["nodata", "0"], ["resampling", "bilinear"], ["color_formula", `Gamma RGB ${gamma}`]])}`);
+/** One day's pictures from the Sentinel-2 satellites, as kept by Microsoft's Planetary Computer: a layer for each of the satellite's own tiles. The curve keeps detail in both sunlit snow and dark rock, which the ready-made color picture burns out. `reproject` blends the satellite's 10 m squares into each other, because without it they lie on the ground like tiles. */
+const satellite = (items, { range = "1000,12500", gamma = 1.9, bands = ["B04", "B03", "B02"] } = {}) => (box, size) => items.map((item) => `https://planetarycomputer.microsoft.com/api/data/v1/item/bbox/${box.map((v) => v.toFixed(6)).join(",")}/${size}x${size}.png?${new URLSearchParams([["collection", "sentinel-2-l2a"], ["item", item], ...bands.map((b) => ["assets", b]), ["rescale", range], ["nodata", "0"], ["resampling", "bilinear"], ["reproject", "bilinear"], ["color_formula", `Gamma RGB ${gamma}`]])}`);
 
 /** Where open aerial photos come from, by country. `box` is for a photo of one city only, `[south, west, north, east]`, `area` is the same for photos that need no filling or brightening, `leaves` is for photos that show treetops, by infrared light or by sharp ones taken in summer, and `snowy` keeps the photo's own light, because evening it out turns snow gray and its shade yellow. Each answers with the address of one square photo between two corners, [west, south, east, north], or with several to lay over each other. With `read` it makes the photo itself instead, also of the country past the map's edge. */
 export const PHOTOS = {
@@ -160,6 +169,8 @@ export const PHOTOS = {
   // Only around Las Vegas, where the survey's photo was taken through haze. Its darkest shade reads 62, 76 and 86 in red, green and blue, and its white roofs about 219 in all three.
   // Taking most of that veil off again brings the desert's own color back. `sharp` keeps more detail in the widest photo, because the streets of houses reach the edge.
   vegas: { country: "us", area: [35.9, -115.42, 36.36, -114.88], leaves: true, sharp: true, read: async (box, size) => clearHaze(await getBytes(PHOTOS.us.at(box, size), { timeout: 90_000 }), [50, 64, 75], 219), get source() { return PHOTOS.us.source; } },
+  // Only around Munnar, whose tea estates and forest no open photo shows in more detail. The satellite's own light stays, because evening it out turns dark forest gray.
+  munnar: { country: "in", area: MUNNAR, snowy: true, fine: true, read: munnarPhoto, source: MUNNAR_PHOTO },
   // Only around Dallas, where the photo above was taken in a drought.
   dallas: { country: "us", area: DALLAS, leaves: true, read: (box, size) => dallasPhoto(box, size, { space: satellite(DALLAS_DAY, { range: "1000,6000", gamma: 1, bands: ["B08", "B04", "B03"] }), air: PHOTOS.us.at }), source: DALLAS_PHOTO },
   // `year` picks an older photo, because the newest may show a building site or a passing event.
@@ -184,6 +195,11 @@ export const PHOTOS = {
   jp: { area: FUJI, snowy: true, read: fujiPhoto, source: FUJI_PHOTO },
   // Only around Kyoto.
   kyoto: { country: "jp", area: KYOTO, fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
+  // Osaka lies in the same satellite picture, and its aerial photos have the same kind of seams. They run just past the map's south and east edges.
+  osaka: { country: "jp", area: [34.58, 135.36, 34.78, 135.6], fine: true, read: kyotoPhoto, source: KYOTO_PHOTO },
+  // Only around Hachijō.
+  hachijo: { country: "jp", area: HACHIJO, fine: true, read: hachijoPhoto, source: HACHIJO_PHOTO },
+  saintMartin: { country: "mf", area: SAINT_MARTIN, fine: true, read: saintMartinPhoto, source: SAINT_MARTIN_PHOTO },
   // Only around Khao Yai National Park, for the rainforest and its grasslands. December 1, 2024 had no clouds, and the grass was still green after the rains. Forest is dark, so the curve is brighter than Everest's.
   th: {
     area: [14.2, 101.2, 14.56, 101.6],
@@ -192,6 +208,10 @@ export const PHOTOS = {
   },
   // Around Milford Sound.
   nz: { box: MILFORD, leaves: true, read: milfordPhoto, source: PHOTO },
+  // Only around Cologne, whose own photos were taken in summer.
+  cologne: COLOGNE_PHOTO,
+  // Only around Herborn and Dillenburg. It comes before North Rhine-Westphalia, because that state's box reaches across the border.
+  hessen: HESSEN_PHOTO,
   // North Rhine-Westphalia. Its server refuses connections from many data centers, so read the photos from a computer at home. The widest one gets more pixels, because villages and castles lie far from the middle of a country town.
   nrw: {
     country: "de", area: [50.32, 5.86, 52.54, 9.47], fine: true, roads: true,
@@ -212,6 +232,10 @@ export const PHOTOS = {
   fi: TURKU_PHOTO,
   // Only around Geisenfeld so far. Bavaria shares its photos for the whole state.
   de: BAVARIA_PHOTO,
+  // Only around Munich, from the same survey, one square of it at a time.
+  munich: MUNICH_PHOTO,
+  // Only Vienna's own.
+  at: VIENNA_PHOTO,
   // Only Prague's own.
   cz: PRAGUE_PHOTO,
   // Only around Wedel, near Hamburg.
@@ -234,6 +258,18 @@ export const PHOTOS = {
     at: satellite(["S2C_MSIL2A_20260109T142721_R053_T19GBQ_20260109T180225", "S2C_MSIL2A_20260109T142721_R053_T19GCQ_20260109T180225"], { range: "1000,5000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
+  // Only around Banff, for the forests and the bare limestone. August 23, 2024 had no clouds, the lakes were turquoise and almost no snow was left. The curve is darker than Bariloche's, because the rock is pale.
+  banff: {
+    country: "ca", area: [51.0, -115.85, 51.37, -115.24], snowy: true,
+    at: satellite(["S2B_MSIL2A_20240823T183919_R070_T11UNS_20240824T000559", "S2B_MSIL2A_20240823T183919_R070_T11UPS_20240824T000559"], { range: "1000,7000", gamma: 1.7 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2024", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Only around Lagos, for the color of the ground. May 5, 2023 had almost no clouds here and none of the dust that the dry season brings.
+  ng: {
+    area: [6.35, 3.28, 6.6, 3.55],
+    at: satellite(["S2B_MSIL2A_20230505T100029_R122_T31NEH_20240809T164143"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2023", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
   // Only around the central Lake District, where a satellite photo shows the fells well enough. July 12, 2025 had no clouds, and the bracken and grass were green. In May they were still brown.
   gb: {
     area: [54.25, -3.45, 54.56, -2.92],
@@ -245,6 +281,38 @@ export const PHOTOS = {
     country: "gb", area: [55.88, -3.33, 56.02, -3.05],
     at: satellite(["S2B_MSIL2A_20260625T113319_R080_T30UVG_20260625T141327", "S2B_MSIL2A_20260625T113319_R080_T30VVH_20260625T141327"], { range: "1000,4000", gamma: 1.6 }),
     source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Around Lincoln, for the fields and woods on the hill and in the fen below it. May 25, 2026 had no clouds over it, and the fields were green.
+  lincoln: {
+    country: "gb", area: [53.165, -0.66, 53.295, -0.42],
+    at: satellite(["S2C_MSIL2A_20260525T110621_R137_T30UXE_20260525T144513"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Around Durham, for the fields and woods along the Wear. May 13, 2025 had no clouds over it, and the fields were green. In a dry July they are brown.
+  durham: {
+    country: "gb", area: [54.7, -1.7, 54.86, -1.44],
+    at: satellite(["S2C_MSIL2A_20250513T112131_R037_T30UWF_20250513T135636"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2025", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Around Bath, for the fields and hanging woods on the hills around it. June 24, 2026 had no clouds over any of it.
+  bath: {
+    country: "gb", area: [51.33, -2.45, 51.44, -2.27],
+    at: satellite(["S2C_MSIL2A_20260624T110621_R137_T30UWC_20260624T144908", "S2C_MSIL2A_20260624T110621_R137_T30UWB_20260624T144908"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Belfast's river and docks from a plane, and the rest from a satellite. June 27, 2019 had no clouds, and the hills were green.
+  belfast: { country: "gb", area: BELFAST, read: belfastPhoto(satellite(["S2A_MSIL2A_20190627T113321_R080_T30UUF_20201006T065812"], { range: "1,3000", gamma: 1.6 })), source: BELFAST_PHOTO },
+  // Only around Marrakech, for the color of its gardens and palm groves. March 16, 2026 had no clouds, and the winter rains had turned the ground green.
+  ma: {
+    area: [31.55, -8.09, 31.7, -7.9],
+    at: satellite(["S2C_MSIL2A_20260316T110821_R137_T29SNR_20260316T143717"], { range: "1000,5000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2026", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
+  },
+  // Only around Kalpetta in Wayanad, for the tea estates, the forests and the grass on Chembra Peak. December 27, 2023 had no clouds, and the hills were green after the monsoon. Read places/in/wayanad/LESSONS.md before choosing a newer day.
+  wayanad: {
+    country: "in", area: [11.49, 76.0, 11.68, 76.19], roads: { strength: 1 },
+    at: satellite(["S2B_MSIL2A_20231227T052229_R062_T43PFN_20231227T091447", "S2B_MSIL2A_20231227T052229_R062_T43PFP_20231227T091307", "S2B_MSIL2A_20231227T052229_R062_T43PEN_20231227T091305", "S2B_MSIL2A_20231227T052229_R062_T43PEP_20231227T091449"], { range: "1000,4000", gamma: 1.6 }),
+    source: { name: "Contains modified Copernicus Sentinel data 2023", license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice" },
   },
   // Only around Exmoor. June 23, 2020 had no clouds, the fields were green and the heather was dark. In a dry August the fields are brown.
   exmoor: {
@@ -260,7 +328,7 @@ export async function clearHaze(photo, veil, white) {
   return sharp(photo).removeAlpha().linear(gain, veil.map((v, c) => -v * gain[c])).png({ compressionLevel: 1 }).toBuffer();
 }
 
-/** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. */
+/** Paints roads into a photo that spans `half` meters to each side of `middle`, so they stay clear under trees and where a pixel is as wide as a lane. Each road is its width in meters and then its points in half meters east and north of the map's center, as in `scene.json`. `paths` are areas, each a list of rings of such points, and go under the roads. A country asks for it with `roads` in `PHOTOS`: true, or its own `color` and `strength`. */
 export async function paintRoads(photo, roads, { half, middle: [mx, my] = [0, 0], color = "#6d6d6e", strength = 0.75, paths = [], pathColor = "#b8b0a2", pathStrength = 0.55 }) {
   const { width: size } = await sharp(photo).metadata(), k = size / (2 * half), n = (v) => Math.round(v * 10) / 10, lines = new Map();
   /** The line through some points, or nothing when all of it lies outside the photo. */
@@ -322,8 +390,8 @@ export async function fillGaps(photo, { onLand = () => false, wooded = () => fal
   return sharp(out, { raw: { width, height, channels: 3 } }).png({ compressionLevel: 1 }).toBuffer();
 }
 
-/** Aerial photos of the ground, where a country shares them openly. `at` can move the middle of the `near` and `mid` photos to another spot, as [lat, lon]. */
-export async function photosFor([lat0, lon0], reach, folder, { country = "us", year, beyond = null, onLand, wooded, at = {}, roads = [], paths = [] } = {}) {
+/** Aerial photos of the ground, where a country shares them openly. `at` can move the middle of the `near` and `mid` photos to another spot, as [lat, lon]. `closer` holds the sizes of a sharper `near` photo, for computers and phones. */
+export async function photosFor([lat0, lon0], reach, folder, { country = "us", year, beyond = null, onLand, wooded, at = {}, roads = [], paths = [], closer = null } = {}) {
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), widths = [reach * 0.2, reach * 0.46, reach * 1.05].map(Math.round);
   // Meters east and north of the map's center.
   const middles = ["near", "mid", "far"].map((name) => (at[name] ? [(at[name][1] - lon0) * kx, (at[name][0] - lat0) * METERS] : [0, 0]));
@@ -331,7 +399,7 @@ export async function photosFor([lat0, lon0], reach, folder, { country = "us", y
   let brighter = 1;
   const shots = await Promise.all(["near", "mid", "far"].map(async (name, k) => {
     // The widest photo of a large map needs more detail.
-    const wide = PHOTOS[country].fine || (name === "far" && (reach > 6000 || country === "fr" || fine)) || (name === "mid" && Boolean(beyond)), size = wide ? 4096 : 2048;
+    const wide = PHOTOS[country].fine || (name === "near" && Boolean(closer)) || (name === "far" && (reach > 6000 || country === "fr" || fine)) || (name === "mid" && Boolean(beyond)), size = wide ? 4096 : 2048;
     // x and y count pieces from the left and the top, when the photo is asked for in several.
     const w = widths[k], [mx, my] = middles[k], ask = (net, size, across = 1, x = 0, y = 0) => photoOf(country, [lon0 + (mx - w + (2 * w * x) / across) / kx, lat0 + (my + w - (2 * w * (y + 1)) / across) / METERS, lon0 + (mx - w + (2 * w * (x + 1)) / across) / kx, lat0 + (my + w - (2 * w * y) / across) / METERS], size, { year }, net);
     const get = (tries, ...what) => ask({ timeout: 45_000, tries }, ...what);
@@ -349,14 +417,14 @@ export async function photosFor([lat0, lon0], reach, folder, { country = "us", y
     if (name === "far") brighter = lift;
     const lit = own || snowy ? photo : photo.linear([lift * 1.03, lift, lift * 0.95], [4, 3, 0]);
     const plain = await lit.removeAlpha().png({ compressionLevel: 1 }).toBuffer();
-    return { name, wide, lit: PHOTOS[country].roads ? await paintRoads(plain, roads, { half: w, middle: [mx, my], paths }) : plain };
+    return { name, wide, lit: PHOTOS[country].roads ? await paintRoads(plain, roads, { half: w, middle: [mx, my], paths, ...PHOTOS[country].roads }) : plain };
   }));
   const EVEN = 40, raw = (b, size) => (size ? sharp(b).resize(size, size, { fit: "fill" }) : sharp(b)).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const tone = beyond && !snowy && toneOf((await raw(shots[2].lit, EVEN)).data, EVEN);
   const toned = async (png, across, even, off) => { const { data, info } = await raw(png); return sharp(even(data, info.width, across, off), { raw: { width: info.width, height: info.height, channels: 3 } }); };
   const saved = await Promise.all(shots.map(async ({ name, wide, lit: png }, k) => {
     const lit = tone ? await toned(png, widths[k] / widths[2], tone, [middles[k][0] / (2 * widths[2]), -middles[k][1] / (2 * widths[2])]) : sharp(png);
-    const [full, small] = (name === "far" && PHOTOS[country].farSize) || [3584, wide ? 2048 : 1024];
+    const [full, small] = (name === "far" && PHOTOS[country].farSize) || (name === "near" && closer) || [3584, wide ? 2048 : 1024];
     return [name, await lit.clone().resize({ width: full, withoutEnlargement: true }).webp({ quality: wide ? 60 : 68 }).toBuffer(), await lit.clone().resize({ width: small, withoutEnlargement: true }).webp({ quality: 66 }).toBuffer()];
   }));
   if (beyond && !endsAtBorder(PHOTOS[country])) {
