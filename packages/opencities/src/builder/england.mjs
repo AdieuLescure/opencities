@@ -203,13 +203,13 @@ export async function englandRoofs(buildings, box, { center, drawn = [], say = (
   return fitRoofs(buildings, { ...(areas ? await fromStreet(tall, center, half, scan) : tall), center, drawn, say, paint: () => "", whose: "laser scan", newer: true, stepped: true });
 }
 
-/** How high raised roads and railways stand, for `bridges` in a city's file. The answer takes a spot and the height that was expected there, both heights in meters above the sea. It is null where the scan shows no bridge, such as one that is newer. It can also see a gap between two bridges, or the road above, which `doubt` says. A city that checks the answers itself wraps them in its own function without it, as `gb-durham.mjs` does. Anything more than `tallest` meters above the ground is taken for a building, so a city with higher bridges says how high they are. */
-export async function englandDecks(box, say = () => {}, { scan = COMPOSITE, tallest } = {}) {
+/** How high raised roads and railways stand, for `bridges` in a city's file. The answer takes a spot and the height that was expected there, both heights in meters above the sea. It is null where the scan shows no bridge, such as one that is newer. It can also see a gap between two bridges, or the road above, which `doubt` says. A city that checks the answers itself wraps them in its own function without it, as `gb-durham.mjs` does. Anything more than `tallest` meters above the ground is taken for a building, so a city with higher bridges says how high they are. With `every`, streets that cross only a railway in a cutting are measured too. */
+export async function englandDecks(box, say = () => {}, { scan = COMPOSITE, tallest, every = false } = {}) {
   say("Reading the heights of raised roads from the Environment Agency's laser scan...");
   const { center, half } = around(box), [ground, last] = await Promise.all([once("ground", center, half, scan), once("last", center, half, scan)]), kx = METERS * Math.cos((center[0] * Math.PI) / 180), at = decksIn(ground, last, { half, low: 0, tallest });
   // Many points lie right on the edge between two spots of the grid, so tiny errors are rounded off.
   const even = (v) => Math.round(v * 1e5) / 1e5;
-  return Object.assign((lat, lon, expected) => at(even((lon - center[1]) * kx), even((lat - center[0]) * METERS), expected), { doubt: true });
+  return Object.assign((lat, lon, expected) => at(even((lon - center[1]) * kx), even((lat - center[0]) * METERS), expected), { doubt: true, every });
 }
 
 /** The same from two grids of a point every meter, in decimeters above the sea: the ground, and what the laser hit last. It takes meters east and north, and its heights are above `low`. */
