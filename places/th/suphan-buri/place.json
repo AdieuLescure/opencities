@@ -57,12 +57,12 @@
   "view": {
     "at": [
       14.48048,
-      100.11358
+      100.11345
     ],
-    "facing": 300,
-    "distance": 150,
-    "rise": 0.34,
-    "lookUp": 9
+    "facing": 218,
+    "distance": 140,
+    "rise": 0.36,
+    "lookUp": 3
   },
   "walk": {
     "at": [
