@@ -70,9 +70,13 @@ for (const { places } of spans) {
   if (!Array.isArray(places) || places.length !== 2 || places[0] === places[1] || (!preview && places.some((id) => !shaped.some((s) => s.id === id)))) throw new Error(`Invalid shared deck pair: ${places}`);
 }
 const touch = (a, b) => { const both = (a.reach + b.reach) / 111320; return Math.abs(a.center[0] - b.center[0]) < both && Math.abs(a.center[1] - b.center[1]) * Math.cos(a.center[0] * Math.PI / 180) < both; };
-// For measurements, `PREPARE_ONLY="fr/paris gb/london"` makes only these places. What they need from others is still read.
-// A place that is still being built has no place.json yet.
-const only = process.env.PREPARE_ONLY ? process.env.PREPARE_ONLY.split(" ") : null, here = source.filter(([id, folder]) => (!only || only.includes(id)) && existsSync(join(folder, "place.json")));
+const here = [];
+for (const [id, folder] of source) {
+  // For measurements, `PREPARE_ONLY="fr/paris gb/london"` makes only these places. What they need from others is still read.
+  if (process.env.PREPARE_ONLY && !process.env.PREPARE_ONLY.split(" ").includes(id)) continue;
+  // A place that is still being built has no place.json yet.
+  if (existsSync(join(folder, "place.json"))) here.push([id, folder]);
+}
 /** Everything that a place is made from besides its own folder. */
 const given = (id) => {
   const own = shaped.find((s) => s.id === id), beside = shaped.filter((s) => s.id !== id && touch(s, own));
