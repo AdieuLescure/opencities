@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, keyOf, makeTrain, movedSince, nameOf, nextTrain, passesOf, readTrain, spoils } from "../scripts/train.mjs";
+import { land, mainSays } from "../scripts/run-train.mjs";
 
 const at = 1_798_000_000, git = (cwd, ...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.org", "-c", "protocol.file.allow=always", ...a], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 /** Two repositories: `far` is GitHub's, and `here` is the job's. `pull` makes a pull request from the first commit. */
@@ -150,4 +151,56 @@ test("what earlier trains did is read from their checks", () => {
   assert.equal(result(run(ok, no, ok)), "failed");
   for (const r of [run(ok, ["CANCELLED", "CANCELLED"], ok), run(ok, ["TIMED_OUT", "FAILURE"], ok), run(ok, ["FAILURE", "SKIPPED"], ok), run(ok, ok, [null, null]), run(ok, ["SUCCESS", "SKIPPED"], ok), run(ok).map((c) => ({ ...c, steps: [] })), run(ok).slice(1), [...run(ok), run(ok)[0]]]) assert.equal(result(r), "unclear");
   assert.deepEqual(historyOf([{ checks: [{ name: "merge", conclusion: "SUCCESS", steps: [] }] }, { checks: [] }]), []);
+});
+
+/** A checked train of two buildings in two places, ready to land. */
+const checked = (work) => repo(async (r) => {
+  const cars = [r.pull(1, { "places/us/one/buildings/w1.json": "{}" }), r.pull(2, { "places/us/two/buildings/w2.json": "{}" })];
+  await fetchCars(r.here, cars);
+  const { train } = await joinCars(r.here, { base: r.base, cars, at }), said = [], main = () => git(r.here, "ls-remote", r.far, "refs/heads/main").split("\t")[0];
+  await work({ ...r, train, main, said, go: (more) => land(r.here, train, { go: true, why: () => null, tell: (l) => said.push(l), ...more }) });
+});
+test("a train that only reports pushes nothing", () => checked(async ({ base, main, said, go }) => {
+  assert.equal(await go({ go: false }), null);
+  assert.equal(main(), base);
+  assert.match(said.at(-1), /would land now.*#1, #2.*nothing was pushed/);
+}));
+test("a train lands with one push, exactly as it was checked", () => checked(async ({ here, train, main, go }) => {
+  const merged = await go();
+  assert.equal(main(), train.tip);
+  assert.deepEqual([...merged.keys()], [1, 2]);
+  for (const c of train.cars) assert.equal(git(here, "rev-parse", `${merged.get(c.number)}^2`), c.sha);
+  assert.equal(await go(), null);
+  assert.equal(main(), train.tip);
+}));
+test("nothing lands when one of them has to wait, or when the train isn't the same", () => checked(async ({ here, base, train, main, said, go }) => {
+  assert.equal(await go({ why: (c) => c.number === 2 ? "it has the label hold" : null }), null);
+  assert.match(said.at(-1), /#2 has to wait because it has the label hold/);
+  await assert.rejects(land(here, { ...train, tip: base }, { go: true, why: () => null }));
+  assert.equal(main(), base);
+}));
+test("a train joins a newer main only when that can't change the answer", () => checked(async ({ here, main, onMain, said, go }) => {
+  const other = onMain({ "places/us/three/buildings/w3.json": "{}" }), merged = await go();
+  assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), other);
+  assert.equal(main(), merged.get(2));
+  assert.match(said.at(-1), /still count/);
+}));
+test("a train is checked again when something that matters moved, but small files not forever", () => checked(async ({ main, onMain, said, go }) => {
+  const code = onMain({ "package.json": "{}" });
+  assert.equal(await go({ passes: 1 }), null);
+  assert.equal(main(), code);
+  assert.match(said.at(-1), /package\.json changed on main/);
+  assert.equal((await go({ passes: 2 })).size, 2);
+}));
+test("when main moves during the push, everything is asked again and nothing is forced", () => checked(async ({ here, main, onMain, go }) => {
+  let asked = 0, moved;
+  const merged = await go({ why: () => { if (++asked === 1) moved = onMain({ "places/us/three/buildings/w3.json": "{}" }); return null; } });
+  assert.equal(asked, 4);
+  assert.equal(git(here, "rev-parse", `${merged.get(1)}^1`), moved);
+  assert.equal(main(), merged.get(2));
+}));
+test("no answer about main is never a pass", () => {
+  const suite = (conclusion, event = "push", name = "Check") => ({ checkSuites: { nodes: [{ conclusion, workflowRun: { event, workflow: { name } } }] } });
+  assert.equal(mainSays([suite(null), suite("CANCELLED"), suite("FAILURE"), suite("SUCCESS")]), "FAILURE");
+  assert.equal(mainSays([suite("SUCCESS", "pull_request"), suite("SUCCESS", "push", "Other")]), undefined);
 });

@@ -222,7 +222,7 @@ Review several places from one contributor together, and put them live at once. 
 
 William decided this on December 27, 2026: single buildings, and small features that touch only one place, go in by themselves once GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub does it while the repository variable `AUTO_MERGE` is `on`.
 
-**They go in together, at most once an hour** (William, December 27, 2026). Every push to `main` builds the site, and builds cost money, so all that are ready share one push. The same goes by hand: collect approved pull requests that only add or change a single building, and push them together once an hour. The job looks every 20 minutes and whenever `main` changes, but it does nothing until an hour has passed since its last batch.
+**They go in together, at most once an hour** (William, December 27, 2026). Every push to `main` builds the site, and builds cost money, so all that are ready share one push. The same goes by hand: collect approved pull requests that only add or change a single building, and push them together once an hour. The job looks every 20 minutes, whenever `main` changes and whenever checks or a review finish, but it does nothing until an hour has passed since its last batch. This limit ends once [merge trains](#merge-trains) land (Andy, December 28, 2026): then a batch leaves as soon as the last one is done.
 
 **It goes in by itself** when all of this is true:
 
@@ -239,6 +239,22 @@ William decided this on December 27, 2026: single buildings, and small features 
 - **When somebody reports that something is wrong,** revert that one merge on `main`. Every pull request in a batch has its own merge commit, so the others stay. Then add the label `taken-back`, and tell the contributor kindly what to change
 - **Two taken back among the last ten** stop the job, until somebody has improved the rules
 - **The job thanks everyone right after the merge,** with a link to their certificate, before the change is live. The comment says that the links work soon, usually within the hour. When posting fails, a later round does it. It never thanks twice, and never for a change that was taken back. For every other merge, `npm run finish` or `npm run thank -- NUMBER` thanks people once it is live
+
+## Merge trains
+
+A merge train joins every small change that is ready, checks them together, and puts them on `main` with one push. It leaves as soon as the last one is done, with whatever is ready, even a single one (Andy, December 28, 2026). `site/scripts/train.mjs` holds the rules, and `site/scripts/run-train.mjs` runs them in three jobs of `.github/workflows/auto-merge.yml`:
+
+1. **Compose** joins them on the newest `main`, one merge commit each. It waits while the checks on `main` itself fail
+2. **Check** builds the same train again and runs the same three checks as a pull request. It is the only job that runs anything from a pull request, so it has no secrets
+3. **Land** asks GitHub again about every one of them, then pushes. If a check, a review, a label or a comment changed meanwhile, nothing lands, and the next train leaves without that one
+
+**The repository variable `TRAINS` decides what they do.** `land` lets them update `main`, `off` stops them, and without it they only report in the summary of each run what they would have landed. `AUTO_MERGE` stops them too. To try one, start "Merge small changes" by hand on GitHub: until trains land, that never pushes anything.
+
+- **When `main` moves during the checks,** the train joins the new `main` and still lands, if only documents or other places' own files changed. Otherwise it is checked again, at most twice, and then small changes land anyway
+- **When a train fails,** the others go on together, and the failed one is tried again by halves. Only one that fails alone twice stays out, until it has a new commit. A check that stopped or gave no answer never counts against anyone
+- **One that conflicts** stays out of this train, and the others go on
+- **A train never changes `.github/`.** A person merges that
+- **Every landed pull request gets a comment** that says a train landed it, and the label `merged-by-itself`. The rules above for changes that were taken back stay the same
 
 ## Claude reads every pull request
 

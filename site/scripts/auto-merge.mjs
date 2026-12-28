@@ -1,6 +1,7 @@
 // Merges small changes to one place by itself, once GitHub's checks have passed, and thanks people right after. All that are ready go in together, at most once an hour, because every push to main builds the site, and builds cost money. Nobody looks at them afterwards. `docs/reviewing.md` has the rules.
 //   node site/scripts/auto-merge.mjs          says what it would do with every open pull request
 //   node site/scripts/auto-merge.mjs --go     does it. Only the job in .github/workflows/auto-merge.yml runs this
+//   node site/scripts/auto-merge.mjs --thanks only adds labels and thank-yous that are missing. The job runs this once trains land everything. See run-train.mjs
 // It only reads the files of a pull request and never runs any of them.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -13,11 +14,13 @@ import { thank, thanked } from "./thank.mjs";
 
 /** Files with plain data that only one place uses. A place's map, facts and detailed models aren't here: those need a person. */
 export const SMALL = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(?:(?:buildings|bridges|businesses)\/[a-z0-9-]+\.json|postboxes\.json|SOURCES\.md|LESSONS\.md)$/;
-const OWNER = REPO.split("/")[0], MOST = 40, EVERY = 60, BYTES = 2_000_000, CHECKS = ["places", "tests", "build"];
+export const OWNER = REPO.split("/")[0], MOST = 40, EVERY = 60, BYTES = 2_000_000, CHECKS = ["places", "tests", "build"];
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 
 /** Why a person has to look at this pull request first, or null when it can go in by itself. `files` have a path, change, mode and text. */
-export function reasonFor({ draft, conflicts, labels, touched, checks, review, files }) {
+export function reasonFor({ state = "OPEN", base = "main", draft, conflicts, labels, touched, checks, review, files }) {
+  if (state !== "OPEN") return "it isn't open";
+  if (base !== "main") return "it isn't meant for main";
   if (draft) return "it is a draft";
   if (labels.includes("hold")) return "it has the label hold";
   if (touched) return `${touched} has started on it`;
@@ -45,16 +48,19 @@ export function reasonFor({ draft, conflicts, labels, touched, checks, review, f
 export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes("taken-back")).length >= 2;
 
 const names = (list) => (list?.nodes ?? []).map((l) => l.name);
-const FIELDS = `number title isDraft mergeable headRefOid author { login } labels(first: 20) { nodes { name } }
+const FIELDS = `number title state isDraft mergeable baseRefName headRefName headRefOid headRepositoryOwner { login } author { login } labels(first: 20) { nodes { name } }
   comments(last: 50) { nodes { author { login } authorAssociation } } reviews(last: 20) { nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 60) { nodes { ... on CheckRun { name conclusion checkSuite { app { slug } } } ... on StatusContext { context state creator { login } } } } } } } }`;
 /** Asks GitHub, up to three times, because a big question sometimes fails for a moment. */
-async function ask(inside) {
-  const [owner, name] = REPO.split("/"), question = `query={ repository(owner: "${owner}", name: "${name}") { ${inside} } }`;
+export async function ask(inside) {
+  const [owner, name] = REPO.split("/");
+  return (await askAll(`repository(owner: "${owner}", name: "${name}") { ${inside} }`)).repository;
+}
+export async function askAll(question) {
   for (let left = 2; ; left--) {
-    const r = await run("gh", ["api", "graphql", "-f", question]);
-    if (r.ok) return JSON.parse(r.said).data.repository;
+    const r = await run("gh", ["api", "graphql", "-f", `query={ ${question} }`]);
+    if (r.ok) return JSON.parse(r.said).data;
     if (!left) throw new Error(`GitHub didn't answer: ${r.out.split("\n").at(-1)}`);
     await new Promise((done) => setTimeout(done, 10_000));
   }
@@ -77,9 +83,42 @@ async function readFiles(pr) {
   } finally { rmSync(cwd, { recursive: true, force: true }); }
 }
 
+/** The open pull requests that change only small files, oldest first. Most need a person because of their files, so GitHub isn't asked anything more about those. */
+export async function smallOnes() {
+  const open = [];
+  for (let after = "null"; after;) {
+    const { pullRequests: p } = await ask(`pullRequests(first: 50, after: ${after}, states: OPEN, orderBy: { field: CREATED_AT, direction: ASC }) { nodes { number files(first: 60) { totalCount nodes { path } } } pageInfo { hasNextPage endCursor } }`);
+    open.push(...p.nodes);
+    after = p.pageInfo.hasNextPage ? JSON.stringify(p.pageInfo.endCursor) : null;
+  }
+  return open.filter((p) => p.files?.totalCount && p.files.totalCount <= MOST && p.files.nodes.every((f) => SMALL.test(f.path))).map((p) => p.number);
+}
+/** Everything about one pull request as it is now. `why` is the reason that a person has to look first, or null. */
+export async function readPull(number) {
+  const { pullRequest: pr } = await ask(`pullRequest(number: ${number}) { ${FIELDS} }`), login = pr.author?.login, commit = pr.commits.nodes[0]?.commit, list = pr.files?.nodes ?? [];
+  const plain = (s) => s.replace(/\p{Cc}+/gu, " ").trim(), found = { number: pr.number, sha: pr.headRefOid, title: plain(pr.title), login, from: plain(`${pr.headRepositoryOwner?.login ?? login}/${pr.headRefName}`) };
+  if (!login) return { ...found, why: "its author is gone" };
+  if (commit?.oid !== pr.headRefOid) return { ...found, why: "it has just changed" };
+  const other = list.find((f) => !SMALL.test(f.path));
+  if (!list.length || list.length !== pr.files.totalCount || other) return { ...found, why: `it changes ${other?.path ?? `${pr.files?.totalCount ?? 0} files`}` };
+  if (!(await run("git", ["cat-file", "-e", `HEAD:places/${SMALL.exec(list[0].path)[1]}/place.json`])).ok) return { ...found, why: "its place isn't on the map yet" };
+  const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login), said = commit.statusCheckRollup?.contexts.nodes ?? [];
+  return { ...found, why: reasonFor({
+    state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper && (helper.author?.login ?? "somebody"),
+    checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug })), files: await readFiles(pr),
+    // Only GitHub's own job may say so. See claude-review.mjs.
+    review: said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
+  }) };
+}
+/** Asks again right before a push, because a review, a comment or a label can come in at any moment. No answer counts as a reason too. */
+export async function still({ number, sha }, read = readPull) {
+  try { const now = await read(number); return now.sha === sha ? now.why : "it has just changed"; } catch (e) { return `GitHub couldn't say whether it still may: ${e.message.split("\n").at(-1)}`; }
+}
+
 /** Merges exactly the commits that were read, and pushes them all at once, so that they make one build. GitHub then closes the pull requests as merged by itself. Never forces: when main moved meanwhile, it joins them again. Gives the merge of each number, and the reason for each that stayed out. */
-export async function joinMain(cwd, pulls) {
-  const git = (...a) => must("git", a, { cwd }), out = new Map(), good = [];
+export async function joinMain(cwd, pulls, why = still) {
+  const git = (...a) => must("git", a, { cwd }), out = new Map();
+  let good = [];
   for (const p of pulls) {
     try {
       await git("fetch", "-q", "origin", `refs/pull/${p.number}/head`);
@@ -87,6 +126,8 @@ export async function joinMain(cwd, pulls) {
     } catch (e) { out.set(p.number, e.message.split("\n").at(-1)); }
   }
   for (let left = 2; ; left--) {
+    for (const [i, reason] of (await Promise.all(good.map((p) => why(p)))).entries()) if (reason) out.set(good[i].number, reason);
+    good = good.filter((p) => !out.has(p.number));
     await git("fetch", "-q", "origin", "main");
     const main = await git("rev-parse", "FETCH_HEAD"), merged = new Map(), clash = new Map();
     let tip = main;
@@ -110,9 +151,35 @@ export async function minutesLeft(cwd, now = Date.now()) {
 
 /** Which merged ones nobody has thanked for yet, without those that were taken back and the owner's own. */
 export const toThank = (merged) => merged.filter((p) => p.author && p.author.login !== OWNER && p.mergeCommit && !names(p.labels).includes("taken-back") && !thanked(p.comments.nodes, p.author.login, p.number, ""));
+export const TRAIN = "A merge train checked it together with everything else that was ready, and landed it.";
 /** Right after the merge, before the change is live. When it fails, a later round does it. */
-async function thankFor(number, user, commit, head) {
-  try { console.log(`#${number} ${await thank({ number: String(number), user, commit, head, cwd: process.cwd(), me: "github-actions", soon: true })}`); } catch (e) { console.log(`✗ #${number} not thanked yet: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
+export async function thankFor(number, user, commit, head, note) {
+  try {
+    // A train names the branch in its merges, so a later round knows it too.
+    note ??= (await must("git", ["log", "-1", "--format=%an %s", commit])).startsWith(`github-actions[bot] Merge pull request #${number} from `) ? TRAIN : undefined;
+    console.log(`#${number} ${await thank({ number: String(number), user, commit, head, cwd: process.cwd(), me: "github-actions", soon: true, note })}`);
+  } catch (e) { console.log(`✗ #${number} not thanked yet: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
+}
+export async function label(number) {
+  for (let left = 2; ; left--) {
+    const r = await run("gh", ["pr", "edit", String(number), "-R", REPO, "--add-label", "merged-by-itself"]);
+    if (r.ok) return;
+    if (!left) { console.log(`✗ #${number} has no label: ${r.out.split("\n").at(-1)}`); process.exitCode = 1; return; }
+    await new Promise((done) => setTimeout(done, 5000));
+  }
+}
+/** The pull requests that this job put on main within a day, newest first, from main itself. */
+export async function landed(cwd, now = Date.now()) {
+  await must("git", ["fetch", "-q", "origin", "main"], { cwd });
+  const said = await must("git", ["log", "--first-parent", `--since=${Math.floor(now / 1000) - 86_400}`, "-n", "60", "--format=%an %s", "FETCH_HEAD"], { cwd });
+  return [...new Set(said.split("\n").flatMap((l) => Number(/^github-actions\[bot\] Merge pull request #(\d+)\b/.exec(l)?.[1]) || []))];
+}
+/** A job can stop between the push and the label. Without it nobody is thanked, and what is taken back isn't counted. */
+async function labelRest() {
+  const numbers = await landed(process.cwd());
+  if (!numbers.length) return;
+  const found = await ask(numbers.map((n) => `p${n}: pullRequest(number: ${n}) { number state labels(first: 20) { nodes { name } } }`).join(" "));
+  for (const p of Object.values(found)) if (p?.state === "MERGED" && !names(p.labels).includes("merged-by-itself")) await label(p.number);
 }
 /** Everybody whom an earlier round didn't thank. `now` are the ones that this round has just merged and thanked, because GitHub may not show those comments yet. */
 async function thankRest(go, now) {
@@ -123,32 +190,21 @@ async function thankRest(go, now) {
   }
 }
 
-async function main(go, now) {
+/** Whether people took back so many that a person has to look at the rules. */
+export async function broken() {
   const { merged } = await ask(`merged: pullRequests(first: 50, states: MERGED, labels: ["merged-by-itself"], orderBy: { field: CREATED_AT, direction: DESC }) { nodes { labels(first: 20) { nodes { name } } } }`);
-  if (stopped(merged.nodes.map((p) => names(p.labels)))) return console.log("Stopped: two of the last ten were taken back. A person has to look at the rules first.");
+  return stopped(merged.nodes.map((p) => names(p.labels))) && "Stopped: two of the last ten were taken back. A person has to look at the rules first.";
+}
+
+async function main(go, now) {
+  const halt = await broken();
+  if (halt) return console.log(halt);
   const wait = await minutesLeft(process.cwd());
   if (wait && go) return console.log(`The next batch goes in ${wait} minutes from now at the earliest.`);
-  const open = [], ready = [];
-  for (let after = "null"; after;) {
-    const { pullRequests: p } = await ask(`pullRequests(first: 50, after: ${after}, states: OPEN) { nodes { number files(first: 60) { totalCount nodes { path } } } pageInfo { hasNextPage endCursor } }`);
-    open.push(...p.nodes);
-    after = p.pageInfo.hasNextPage ? JSON.stringify(p.pageInfo.endCursor) : null;
-  }
-  // Most need a person because of their files, so GitHub isn't asked anything more about those.
-  for (const { number } of open.filter((p) => p.files?.totalCount && p.files.totalCount <= MOST && p.files.nodes.every((f) => SMALL.test(f.path)))) {
-    const { pullRequest: pr } = await ask(`pullRequest(number: ${number}) { ${FIELDS} }`);
-    if (!pr.author || !pr.files?.totalCount || pr.files.nodes.some((f) => !SMALL.test(f.path))) continue;
-    const { login } = pr.author, commit = pr.commits.nodes[0]?.commit, place = SMALL.exec(pr.files.nodes[0].path)[1];
-    const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login);
-    const why = commit?.oid !== pr.headRefOid ? "it has just changed" : !(await run("git", ["cat-file", "-e", `HEAD:places/${place}/place.json`])).ok ? "its place isn't on the map yet" : reasonFor({
-      draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper?.author?.login,
-      checks: (commit.statusCheckRollup?.contexts.nodes ?? []).filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug })), files: await readFiles(pr),
-      // Only GitHub's own job may say so. See claude-review.mjs.
-      review: commit.statusCheckRollup?.contexts.nodes.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
-    });
-    if (why) { console.log(`- #${pr.number} waits for a person: ${why}`); continue; }
-    if (!go) { console.log(`✓ #${pr.number} would go in by itself`); continue; }
-    ready.push({ number: pr.number, sha: pr.headRefOid, title: pr.title, login });
+  const ready = [];
+  for (const number of await smallOnes()) {
+    const p = await readPull(number);
+    if (p.why) console.log(`- #${number} waits for a person: ${p.why}`); else if (go) ready.push(p); else console.log(`✓ #${number} would go in by itself`);
   }
   if (!ready.length) return;
   // GitHub often doesn't know yet whether they join main cleanly, because main changes all the time. Joining them here tells.
@@ -157,11 +213,12 @@ async function main(go, now) {
   for (const { number, sha, login } of ready.filter((p) => joined.has(p.number))) {
     console.log(`✓ #${number} merged`);
     now.add(number);
-    try { await must("gh", ["pr", "edit", String(number), "-R", REPO, "--add-label", "merged-by-itself"]); } catch (e) { console.log(`✗ #${number} has no label: ${e.message.split("\n").at(-1)}`); process.exitCode = 1; }
+    await label(number);
     if (login !== OWNER) await thankFor(number, login, joined.get(number), sha);
   }
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const go = process.argv.includes("--go"), now = new Set();
-  try { await main(go, now); } finally { await thankRest(go, now); }
+  if (process.argv.includes("--thanks")) { await labelRest(); await thankRest(true, now); }
+  else try { await main(go, now); } finally { await thankRest(go, now); }
 }

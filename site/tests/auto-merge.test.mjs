@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, reasonFor, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { joinMain, minutesLeft, reasonFor, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -45,6 +45,14 @@ test("drafts, held ones and ones that a person started wait", () => {
   assert.match(why({ touched: "Grimnoth" }), /Grimnoth/);
   assert.match(why({ conflicts: true }), /cleanly/);
 });
+test("only open ones for main go in", () => { assert.match(why({ state: "CLOSED" }), /open/); assert.match(why({ base: "other" }), /main/); });
+test("everything is asked again right before the push", async () => {
+  const pull = { number: 1, sha: "a" }, says = (now) => still(pull, async () => now);
+  assert.equal(await says({ sha: "a", why: null }), null);
+  assert.match(await says({ sha: "a", why: "Claude hasn't passed it" }), /Claude/);
+  assert.match(await says({ sha: "b", why: null }), /changed/);
+  assert.match(await still(pull, async () => { throw new Error("HTTP 502"); }), /502/);
+});
 test("two mistakes stop everything", () => {
   assert.equal(stopped([["taken-back"], [], ["merged-by-itself", "taken-back"]]), true);
   assert.equal(stopped([["taken-back"], ...Array(9).fill([]), ["taken-back"]]), false);
@@ -66,11 +74,13 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     git(here, "checkout", "-q", "-B", "main", first); const newer = save("a", "4"); git(here, "push", "-q", "origin", "main");
     git(here, "checkout", "-q", "-B", "main", first); const third = save("c", "5"); git(here, "push", "-q", "origin", `${third}:refs/pull/3/head`);
     assert.equal(await minutesLeft(here), 0);
-    const none = await joinMain(here, [{ number: 1, sha: first, title: "x" }, { number: 2, sha: clash, title: "x" }]);
+    const none = await joinMain(here, [{ number: 1, sha: first, title: "x" }, { number: 2, sha: clash, title: "x" }], () => null);
     assert.deepEqual([none.merged.size, none.out.get(1), none.out.get(2)], [0, "it has just changed", "it doesn't join main cleanly"]);
     assert.equal(git(far, "rev-parse", "main"), newer);
     writeFileSync(join(far, "hooks/post-receive"), "#!/bin/sh\necho push >> pushes\n", { mode: 0o755 });
-    const { merged, out } = await joinMain(here, [{ number: 1, sha: pull, title: "Add b" }, { number: 2, sha: clash, title: "x" }, { number: 3, sha: third, title: "Add c" }]);
+    const held = await joinMain(here, [{ number: 1, sha: pull, title: "x" }], () => "Claude hasn't passed it");
+    assert.deepEqual([held.merged.size, held.out.get(1)], [0, "Claude hasn't passed it"]);
+    const { merged, out } = await joinMain(here, [{ number: 1, sha: pull, title: "Add b" }, { number: 2, sha: clash, title: "x" }, { number: 3, sha: third, title: "Add c" }], () => null);
     assert.deepEqual([[...merged.keys()], [...out.keys()]], [[1, 3], [2]]);
     assert.equal(git(far, "rev-parse", "main"), merged.get(3));
     assert.equal(git(far, "log", "-1", "--format=%P|%s", "main"), `${merged.get(1)} ${third}|Merge pull request #3: Add c`);
