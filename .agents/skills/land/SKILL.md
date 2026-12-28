@@ -82,11 +82,11 @@ Everybody can read it, so leave out private words, paths on this computer, links
 
 In this order:
 
-1. **Look at the newest `train` status of this commit.** If it is a success and the pull request is still waiting for its train, leave it alone and add no comment, because a new one would take it back. If the train says that it no longer counts, because `main` changed or somebody wrote something, read again what that names and carry on here. If somebody took it back, stop and ask the maintainer.
+1. **Look at the newest `train` status of this commit.** If it is a success and the pull request is still waiting for its train, leave it alone and add no comment, because a new one would take it back. If the train says that it no longer counts because `main` changed, read that again and carry on here. If somebody took it back, or wrote anything on the pull request that asks to wait, objects or isn't clear, whenever that was, stop and ask the maintainer.
 2. **Post the comment, and wait 10 seconds.** A maintainer's comment takes a mark back when it was written or edited after the mark, or in the same second. A comment for this same commit still counts while everything in it is true, so don't post or edit it then.
 3. **Look at the pull request once more:** new or changed comments and reviews, the `hold` label, and the `train` status. If anybody stepped in, stop and ask the maintainer, because the standing yes doesn't cover that.
 4. **Clear it** with the command below. If it refuses, solve that first, and start again at 1.
-5. **Look once more right after it,** also at the `train` statuses before yours. These are separate steps, so the command doesn't notice what somebody wrote or took back since step 3. If anybody did, take the mark back with `npm run finish -- 31 --not`, and ask the maintainer.
+5. **Look once more right after it,** also at the `train` statuses before yours. These are separate steps, so the command doesn't notice what somebody wrote or took back since step 3. If anybody did, ask the maintainer, and first take your mark back with `npm run finish -- 31 --not`. Do that only while the pull request is still at your commit and your mark is still its newest `train` status, because it takes back whatever is newest.
 
 From the worktree of step 0, run it with that same commit:
 
