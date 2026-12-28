@@ -124,76 +124,11 @@
     "rise": 0.17
   },
   "landmarks": [
-    {
-      "id": "w25719793",
-      "name": "Calgary Tower",
-      "names": {
-        "zh": "卡加利塔",
-        "es": "Calgary Tower",
-        "fr": "Calgary Tower",
-        "ja": "カルガリータワー",
-        "de": "Calgary Tower",
-        "pt": "Calgary Tower",
-        "it": "Calgary Tower",
-        "ko": "캘거리 타워",
-        "ru": "Калгари-тауэр",
-        "th": "แคลกะรีทาวเวอร์"
-      }
-    },
-    {
-      "id": "w4397328",
-      "name": "Scotiabank Saddledome",
-      "names": {
-        "zh": "丰业银行马鞍体育馆",
-        "es": "Scotiabank Saddledome",
-        "fr": "Scotiabank Saddledome",
-        "ja": "スコシアバンク・サドルドーム",
-        "de": "Scotiabank Saddledome",
-        "pt": "Scotiabank Saddledome",
-        "it": "Scotiabank Saddledome",
-        "ko": "스코셔뱅크 새들돔",
-        "hi": "स्कॉटियाबैंक सैडलडोम",
-        "pl": "Scotiabank Saddledome",
-        "ru": "Скоушабэнк-Сэдлдоум",
-        "fi": "Scotiabank Saddledome",
-        "ar": "سكوتيابنك سادلدوم",
-        "id": "Scotiabank Saddledome",
-        "tr": "Scotiabank Saddledome"
-      }
-    },
-    {
-      "id": "w1313657677",
-      "name": "Peace Bridge",
-      "names": {
-        "zh": "和平桥",
-        "es": "Puente de la paz",
-        "fr": "Pont de la Paix",
-        "pt": "Ponte da Paz",
-        "it": "Ponte della Pace",
-        "ru": "Мост Мира"
-      }
-    },
-    {
-      "id": "w496824026",
-      "name": "Central Library",
-      "names": {
-        "zh": "卡加利中央圖書館",
-        "fr": "Bibliothèque Centrale",
-        "pt": "Biblioteca Central de Calgary",
-        "ru": "Центральная библиотека",
-        "he": "הספרייה המרכזית בקלגרי"
-      }
-    },
-    {
-      "id": "w171779909",
-      "name": "TELUS Spark",
-      "names": {
-        "zh": "泰勒斯星火",
-        "fr": "Telus Spark",
-        "de": "Calgary Science Centre",
-        "pt": "Mundo da Ciência Telus, Calgary"
-      }
-    }
+    {"id":"w25719793","name":"Calgary Tower","names":{"zh":"卡加利塔","es":"Calgary Tower","fr":"Calgary Tower","ja":"カルガリータワー","de":"Calgary Tower","pt":"Calgary Tower","it":"Calgary Tower","ko":"캘거리 타워","ru":"Калгари-тауэр","th":"แคลกะรีทาวเวอร์"}},
+    {"id":"w4397328","name":"Scotiabank Saddledome","names":{"zh":"丰业银行马鞍体育馆","es":"Scotiabank Saddledome","fr":"Scotiabank Saddledome","ja":"スコシアバンク・サドルドーム","de":"Scotiabank Saddledome","pt":"Scotiabank Saddledome","it":"Scotiabank Saddledome","ko":"스코셔뱅크 새들돔","hi":"स्कॉटियाबैंक सैडलडोम","pl":"Scotiabank Saddledome","ru":"Скоушабэнк-Сэдлдоум","fi":"Scotiabank Saddledome","ar":"سكوتيابنك سادلدوم","id":"Scotiabank Saddledome","tr":"Scotiabank Saddledome"}},
+    {"id":"w1313657677","name":"Peace Bridge","names":{"zh":"和平桥","es":"Puente de la paz","fr":"Pont de la Paix","pt":"Ponte da Paz","it":"Ponte della Pace","ru":"Мост Мира"}},
+    {"id":"w496824026","name":"Central Library","names":{"zh":"卡加利中央圖書館","fr":"Bibliothèque Centrale","pt":"Biblioteca Central de Calgary","ru":"Центральная библиотека","he":"הספרייה המרכזית בקלגרי"}},
+    {"id":"w171779909","name":"TELUS Spark","names":{"zh":"泰勒斯星火","fr":"Telus Spark","de":"Calgary Science Centre","pt":"Mundo da Ciência Telus, Calgary"}}
   ],
   "sources": [
     {
