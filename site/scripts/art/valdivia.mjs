@@ -222,6 +222,8 @@ await bridge("calle-2", { ends: [[-39.818972, -73.2298, 7.5], [-39.8175924, -73.
       for (let i = 0; i <= n; i++) { s.bar(steel, spot(q[i], -0.4, top - 0.4), spot(q[i], -0.4, top + 1.05), 0.08); if (i === n) break; for (const u of [0.4, 0.72, 1.05]) s.bar(steel, spot(q[i], -0.4, top + u), spot(q[i + 1], -0.4, top + u), 0.06); s.bar("concrete #a39f94", spot(q[i], -0.3, top - 1.55), spot(q[i + 1], -0.3, top - 1.55), 0.6, 3.1); }
       for (let y = a + 8; y < b; y += 26) { s.bar(dark, spot(y, -1.3, top - 0.4), spot(y, -1.3, top + 4.2), 0.13); s.bar("lamp #ffe2ad", spot(y, -1.3, top + 4.2), spot(y, -1.3, top + 4.6), 0.4); }
     }
+    // The dark wall under the market.
+    for (let i = 0; i < 28; i++) { const [a, b] = [i, i + 1].map((k) => frame(home, by(mix(112, 196, k / 28), -0.3), 0)(0, 0, 0.6)); s.bar("concrete #6f6a60", a, b, 0.6, 3.1); }
     await add("costanera", s, { id: "costanera-boats", building: "w1160924878", name: "Costanera de Valdivia", at: place(home), open: true, terrainFit: true, notes: "The shoreline and the pier are OpenStreetMap's. The boats are typical ones in the places where openly licensed photos show them moored, without names. The railing, the lamps and the wall's height are estimated." });
   }
 
