@@ -295,14 +295,14 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     // A landmark's own pieces go, because a joined block couldn't be taken away again.
     const gone = replacedBy(models);
     houses = houses.filter((b) => !gone.has(b.id));
-    // Houses from the city's own file that the map doesn't have. They have no map id, so they are always joined. One under a landmark's model would show through its walls.
-    const under = models.filter((m) => !m.road).map((m) => coverOf(m, center));
+    // Houses from the city's own file that the map doesn't have. They have no map id, so they are always joined. One under a landmark's model would show through its walls. A model of the land itself, such as Exmoor's Valley of Rocks, has houses standing on it.
+    const landmarks = models.filter((m) => !m.road && !m.land), under = landmarks.map((m) => coverOf(m, center));
     for (const [i, q] of more.entries()) {
       const ring = tidy(simplify(q.ring.map(([lon, lat]) => p.to({ lat, lon })), 0.7));
       if (ring && area(ring) >= 12 && Math.max(...middle(ring).map(Math.abs)) <= h * 0.985 && !under.some((on) => on(middle(ring)))) houses.push({ id: 0, n: i, t: q.m ? { height: String(q.m) } : {}, ring, size: area(ring), box: boxOf(ring) });
     }
     // A statue on a wide, low terrace covers little ground, so a house drawn around its spot goes too.
-    const spots = models.filter((m) => !m.road).map(({ at: [lat, lon] }) => p.to({ lat, lon }));
+    const spots = landmarks.map(({ at: [lat, lon] }) => p.to({ lat, lon }));
     houses = houses.filter((b) => b.id || !spots.some((q) => inside(q, b.ring)));
     const over = found.length + houses.length - most;
     if (more.length && over > 0 && over <= most * SPARE) {
