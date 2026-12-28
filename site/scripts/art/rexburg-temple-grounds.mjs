@@ -1,8 +1,8 @@
 // The grounds of the Rexburg Idaho Temple: white terraces and planters, the lower court with its stairs, the oval garden to the west, lawns, the plaza with the name stone, the fence, the drive and the parking.
-// Walks, stairs, lawns, garden beds, benches and parking follow OpenStreetMap. The height of every terrace and wall is the bare ground of the public 2018 laser scan, in rexburg-temple-grounds.json. The name stone, planters and fence look as they do in openly licensed photos.
+// Walks, stairs, lawns, garden beds, benches and parking follow OpenStreetMap. The height of every terrace and wall is the bare ground of the public 2018 laser scan, in rexburg-temple-grounds.json. The name stone, planters and fence look as they do in the openly licensed photos in places/us/rexburg/SOURCES.md.
 // Typical, not recorded: which flowers grow where, the shape of the gates, lamps, and which parking spaces are taken.
 //   node site/scripts/art/rexburg-temple-grounds.mjs OUT.glb   Once it is on the map, run rexburg-floors.mjs, so that people walk on its terraces.
-import { text } from "./letters.mjs";
+import { text } from "./temple-letters.mjs";
 import { lift, REXBURG, terraces } from "./rexburg.mjs";
 import { gon, inside, rect, roll, smooth } from "./temple-kit.mjs";
 import { grounds } from "./wasatch-grounds.mjs";

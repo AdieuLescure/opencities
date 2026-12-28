@@ -1,31 +1,30 @@
-// Flat letters for name stones and carved lines, from the outlines in an open font.
-//   import { text } from "./letters.mjs"; text(k, "paint #6b6357", "HOLINESS TO THE LORD", 0.2, (u, z) => w.p(4 + u, 9 + z, 0.02));
+// Solid letters for signs, from outlines saved in las-vegas-letters.json. The outlines come from Abril Fatface, Alfa Slab One, Kaushan Script, Libre Baskerville, Poppins, Ranchers and Yesteryear, all under the SIL Open Font License 1.1. See places/us/las-vegas/SOURCES.md.
 import { readFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
-import { inside } from "./temple-kit.mjs";
 
-const { min } = Math;
-let font;
-function glyphs() {
-  if (font) return font;
-  const b = readFileSync(new URL("../../../node_modules/@expo-google-fonts/noto-serif/500Medium/NotoSerif_500Medium.ttf", import.meta.url)), T = {}; for (let i = 0; i < b.readUInt16BE(4); i++) { const o = 12 + i * 16; T[b.toString("latin1", o, o + 4)] = b.readUInt32BE(o + 8); }
-  const em = b.readUInt16BE(T.head + 18), long = b.readInt16BE(T.head + 50), many = b.readUInt16BE(T.hhea + 34), subs = b.readUInt16BE(T.cmap + 2); let c4 = 0; for (let i = 0; i < subs; i++) { const o = T.cmap + b.readUInt32BE(T.cmap + 8 + i * 8); if (b.readUInt16BE(o) === 4) c4 = o; }
-  const seg = b.readUInt16BE(c4 + 6) / 2, glyphOf = (ch) => { for (let i = 0; i < seg; i++) if (ch <= b.readUInt16BE(c4 + 14 + i * 2)) { const s = b.readUInt16BE(c4 + 16 + seg * 2 + i * 2); if (ch < s) return 0; const d = b.readInt16BE(c4 + 16 + seg * 4 + i * 2), ro = c4 + 16 + seg * 6 + i * 2, r = b.readUInt16BE(ro); return r ? (b.readUInt16BE(ro + r + (ch - s) * 2) + d) & 65535 : (ch + d) & 65535; } return 0; };
-  const outline = (g) => {
-    const at = (i) => T.glyf + (long ? b.readUInt32BE(T.loca + i * 4) : b.readUInt16BE(T.loca + i * 2) * 2), o = at(g); if (at(g + 1) === o) return []; const n = b.readInt16BE(o); if (n < 0) return [];
-    const ends = Array.from({ length: n }, (_, i) => b.readUInt16BE(o + 10 + i * 2)), count = ends.at(-1) + 1; let p = o + 10 + n * 2; p += 2 + b.readUInt16BE(p); const flags = []; while (flags.length < count) { const f = b[p++]; flags.push(f); if (f & 8) for (let r = b[p++]; r--; ) flags.push(f); }
-    const axis = (short, same) => { let v = 0; return flags.map((f) => { if (f & short) v += f & same ? b[p++] : -b[p++]; else if (!(f & same)) { v += b.readInt16BE(p); p += 2; } return v / em; }); }, xs = axis(2, 16), ys = axis(4, 32); let s = 0;
-    return ends.map((e) => { const pts = []; for (let i = s; i <= e; i++) pts.push({ x: xs[i], y: ys[i], on: flags[i] & 1 }); s = e + 1; const full = []; pts.forEach((q, i) => { const r = pts[(i + 1) % pts.length]; full.push(q); if (!q.on && !r.on) full.push({ x: (q.x + r.x) / 2, y: (q.y + r.y) / 2, on: 1 }); }); while (!full[0].on) full.push(full.shift()); const out = []; for (let i = 0; i < full.length; i++) { const q = full[i]; if (q.on) { out.push(new Vector2(q.x, q.y)); continue; } const a = full[i - 1], c = full[(i + 1) % full.length]; for (const t of [0.33, 0.67]) out.push(new Vector2((1 - t) ** 2 * a.x + 2 * t * (1 - t) * q.x + t * t * c.x, (1 - t) ** 2 * a.y + 2 * t * (1 - t) * q.y + t * t * c.y)); } return out; });
-  };
-  return (font = { wide: (g) => b.readUInt16BE(T.hmtx + min(g, many - 1) * 4) / em, glyphOf, outline });
-}
-/** Flat letters. `put(u, z)` gives the spot of a point: u to the right of the text's middle, z up from its foot. `high` is how tall a capital is. */
-export function text(k, m, words, high, put, { gap = 0.06 } = {}) {
-  const f = glyphs(), q = high / 0.714, list = [...words].map((c) => f.glyphOf(c.codePointAt(0))), wide = list.reduce((t, g) => t + f.wide(g) + gap, -gap); let u = -wide / 2;
-  for (const g of list) {
-    const rings = f.outline(g), outer = rings.filter((r) => ShapeUtils.area(r) < 0), holes = rings.filter((r) => ShapeUtils.area(r) >= 0);
-    for (const r of outer) { const mine = holes.filter((h) => inside([h[0].x, h[0].y], r.map((p) => [p.x, p.y]))), all = [r, ...mine].flat(); for (const t of ShapeUtils.triangulateShape(r, mine)) { const [a, b, c] = t.map((i) => all[i]), turn = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); k.tri(m, ...(turn > 0 ? [a, b, c] : [a, c, b]).map((p) => put((u + p.x) * q, p.y * q))); } }
-    u += f.wide(g) + gap;
+const saved = JSON.parse(readFileSync(new URL("las-vegas-letters.json", import.meta.url), "utf8")), kept = new Map();
+/** The letters of a name as rings and triangles, one unit tall, with its left bottom at 0. */
+function drawn(name) {
+  if (kept.has(name)) return kept.get(name);
+  const rings = saved[name].map((r) => { const l = []; for (let i = 0; i < r.length; i += 2) { const p = new Vector2(r[i], -r[i + 1]); if (!l.length || l.at(-1).distanceTo(p) > 0.05) l.push(p); } if (l[0].distanceTo(l.at(-1)) < 0.05) l.pop(); return l; }).filter((l) => l.length > 2);
+  const xs = rings.flat().map((p) => p.x), ys = rings.flat().map((p) => p.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 1 / (Math.max(...ys) - y0);
+  for (const p of rings.flat()) p.set((p.x - x0) * k, (p.y - y0) * k);
+  // Fonts draw a hole the other way around than a letter. It is cut from the smallest letter around it. Letters of a script overlap, so lying inside another ring doesn't make a hole.
+  const within = (p, r) => r.reduce((odd, a, i) => { const b = r[(i + 1) % r.length]; return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !odd : odd; }, false), size = (r) => Math.abs(ShapeUtils.area(r));
+  const solid = Math.sign(ShapeUtils.area([...rings].sort((a, b) => size(b) - size(a))[0])), outer = rings.filter((r) => Math.sign(ShapeUtils.area(r)) === solid), holes = new Map(outer.map((r) => [r, []]));
+  for (const r of rings) if (!holes.has(r)) holes.get(outer.filter((o) => within(r[0], o)).sort((a, b) => size(a) - size(b))[0])?.push(r);
+  const faces = [], edges = [];
+  for (const [r, h] of holes) {
+    if (ShapeUtils.area(r) < 0) r.reverse(); for (const o of h) if (ShapeUtils.area(o) > 0) o.reverse();
+    const all = [r, ...h].flat(); for (const t of ShapeUtils.triangulateShape(r, h)) faces.push(t.map((i) => all[i]));
+    for (const o of [r, ...h]) o.forEach((a, i) => edges.push([a, o[(i + 1) % o.length]]));
   }
-  return wide * q;
+  const made = { faces, edges, wide: (Math.max(...xs) - x0) * k }; kept.set(name, made); return made;
+}
+export const widthOf = (name, high) => drawn(name).wide * high;
+/** Hangs a name. `place(x, up, out)` says where a spot of it goes: meters right of its middle, above its foot, and out from the wall. */
+export function sign(s, name, high, place, { face, side = face, deep = 0.35, back = false, squeeze = 1 }) {
+  const { faces, edges, wide } = drawn(name), at = (p, out) => place((p.x - wide / 2) * high * squeeze, p.y * high, out);
+  for (const t of faces) { s.tri(face, ...t.map((p) => at(p, deep))); if (back) s.tri(face, ...[...t].reverse().map((p) => at(p, 0))); }
+  if (deep > 0.02) for (const [a, b] of edges) s.quad(side, at(a, 0), at(b, 0), at(b, deep), at(a, deep));
 }
