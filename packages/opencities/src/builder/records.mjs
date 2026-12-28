@@ -162,6 +162,8 @@ export const drawsPaths = (center) => Boolean(cityAt(center)?.paths);
 export const isFlat = (center) => Boolean(cityAt(center)?.flat);
 /** Whether tall buildings must be taken out of the world's ground heights here. A number is how tall they must be, in meters, for a city with ordinary houses on a real slope. */
 export const needsBare = (center) => cityAt(center)?.bare ?? false;
+/** Whether lakes must be levelled here, all but their islands, because steep shores in the world's ground heights reach into the water. */
+export const levelsLakes = (center) => Boolean(cityAt(center)?.levelLakes);
 
 const lineOf = (b) => (b.geometry ?? b.members?.filter((m) => m.role === "outer").flatMap((m) => m.geometry ?? []) ?? []).filter(Boolean).map((q) => [q.lon, q.lat]);
 
