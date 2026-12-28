@@ -30,6 +30,27 @@ export function rulesFor(kind, page) {
   if (!parts.Everyone || !parts[MODELS[kind].rules]) throw new Error("A part of .github/claude-review.md is missing");
   return `${parts.Everyone}\n\n## This pull request: ${MODELS[kind].rules}\n\n${parts[MODELS[kind].rules]}`;
 }
+const numbers = (v) => (Array.isArray(v) ? v.every(numbers) : typeof v === "number");
+/** A data file without its long lists of numbers, such as outlines, which `npm run check` tests. Every word, height and color stays, and parts that are then the same are written once. */
+export function shorter(json) {
+  const short = (v) => {
+    if (!v || typeof v !== "object") return v;
+    if (!Array.isArray(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, short(x)]));
+    const many = v.flat(Infinity).length;
+    if (many > 4 && numbers(v)) return `(${many} numbers)`;
+    const seen = new Map();
+    for (const x of v) { const text = JSON.stringify(short(x)); seen.set(text, (seen.get(text) ?? 0) + 1); }
+    return [...seen].map(([text, times]) => (times > 1 ? { times, each: JSON.parse(text) } : JSON.parse(text)));
+  };
+  return JSON.stringify(short(JSON.parse(json)));
+}
+/** What Claude reads of a file. GitHub leaves out the changes of a large one, and then `whole` is the new version of all of it. Undefined when there is nothing to read. */
+function shown({ filename, patch, changes, whole }) {
+  if (patch !== undefined || !changes) return patch ?? "";
+  if (whole === undefined) return undefined;
+  if (!filename.endsWith(".json")) return `(GitHub doesn't show what changed, so this is the whole new file)\n${whole}`;
+  try { return `(GitHub doesn't show what changed, so this is the whole new file, with long lists of numbers left out)\n${shorter(whole)}`; } catch { return undefined; }
+}
 /** The pull request as text. `unread` lists the files that Claude should have seen and couldn't. */
 export function textOf({ title, body, files }) {
   const made = files.filter((f) => MADE.test(f.filename)), unread = [];
@@ -37,11 +58,11 @@ export function textOf({ title, body, files }) {
   // Code first, so data is what gets left out when it is too much.
   for (const f of [...files].sort((a, b) => a.filename.startsWith("places/") - b.filename.startsWith("places/"))) {
     if (made.includes(f)) continue;
-    const part = `\n\n=== ${f.status} ${JSON.stringify(f.filename)}\n${f.patch ?? ""}`;
-    if ((f.patch === undefined && f.changes > 0) || part.length > room) { unread.push(f.filename); continue; }
+    const words = shown(f), part = `\n\n=== ${f.status} ${JSON.stringify(f.filename)}\n${words}`;
+    if (words === undefined || part.length > room) { unread.push(f.filename); continue; }
     text += part; room -= part.length;
   }
-  if (made.length) text += `\n\n=== Not shown, because a command made them or they aren't text\n${made.map((f) => f.filename).join("\n").slice(0, 20_000)}`;
+  if (made.length) text += `\n\n=== Not shown, because a command made them from open map data or they aren't text. signs.json holds street names, never businesses. Other steps test the map data and scan it for private data, so a file in this list is no reason to be unsure\n${made.map((f) => f.filename).join("\n").slice(0, 20_000)}`;
   if (unread.length) text += `\n\n=== Not shown, because they are too large\n${unread.join("\n").slice(0, 20_000)}`;
   return { text, unread };
 }
@@ -115,6 +136,8 @@ async function main(number, look) {
   const pull = await api(`pulls/${number}`), sha = pull.head.sha;
   if (pull.state !== "open" || pull.draft) return console.log(`#${number} is ${pull.draft ? "a draft" : pull.state}, so there is nothing to review`);
   const files = (await api(`pulls/${number}/files?per_page=100`, "--paginate", "--slurp")).flat();
+  // As data only: the text is never run. A file that was deleted has nothing to read.
+  for (const f of files) if (f.patch === undefined && f.changes && f.status !== "removed" && !MADE.test(f.filename)) { const got = await run("gh", ["api", `repos/${REPO}/git/blobs/${f.sha}`, "-H", "Accept: application/vnd.github.raw+json"]); if (got.ok) f.whole = got.said; }
   const kind = kindOf(files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))), rules = rulesFor(kind, readFileSync(join(fileURLToPath(import.meta.url), "../../../.github/claude-review.md"), "utf8")), { text, unread } = textOf({ title: pull.title, body: pull.body, files });
   if (files.length < pull.changed_files) unread.push("more files than GitHub lists");
   if (look) return console.log(JSON.stringify({ number: pull.number, kind, model: MODELS[kind].model, files: files.length, characters: rules.length + text.length, unread }));
