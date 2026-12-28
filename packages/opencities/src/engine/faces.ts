@@ -38,7 +38,8 @@ export const facesShader = /* glsl */ `
     return mix(c, INK, d);
   }
   vec3 loveFace(vec2 p, float t) {
-    float s = fract(t * 0.6), beat = exp(-pow((s - 0.15) * 11.0, 2.0)) + 0.7 * exp(-pow((s - 0.38) * 11.0, 2.0)); vec3 c = blush(yellow(p), p, 0.6);
+    // One beat at a time, because a double beat flashes red too often.
+    float beat = exp(-pow((fract(t * 0.6) - 0.15) * 11.0, 2.0)); vec3 c = blush(yellow(p), p, 0.6);
     for (int i = 0; i < 9; i++) { float n = float(i), k = fract(t * 0.16 + rand(n)); vec2 at = vec2(rand(n + 3.0) * 1.8 - 0.9 + 0.07 * sin(t * 1.5 + n), -0.5 + 1.6 * k); c = mix(c, vec3(1.0, 0.25, 0.42), 0.55 * heartAt(p, at, 0.07 + 0.07 * rand(n + 9.0)) * sin(k * 3.1416)); }
     c = laugh(c, p, 0.12, 0.46, 0.44);
     for (int i = 0; i < 2; i++) { vec2 at = vec2(i == 0 ? -0.33 : 0.33, 0.45); float size = 0.40 * (1.0 + 0.16 * beat); c = mix(c, vec3(0.70, 0.02, 0.10), heartAt(p, at, size * 1.13)); c = mix(c, vec3(1.0, 0.12, 0.24), heartAt(p, at, size)); c = mix(c, vec3(1.0, 0.72, 0.76), 0.85 * ovalAt(spin(p - at, 0.6), vec2(-0.085, 0.085) * (1.0 + 0.16 * beat), vec2(0.055, 0.028))); }
