@@ -100,10 +100,10 @@ async function add(file, s, o, plain) {
 // Hotel Dreams: a plain slab on purpose, because the building is recent. Its leaning walls and the open ribs above its roof are left out.
 {
   const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", roof = 57, s = shape(), corner = [[11.5, -18], [11.5, 18], [-11, 18], [-11, -18]];
-  corner.forEach(([f, r], i) => { const [g, q] = corner[(i + 1) % 4]; s.quad(i ? white : glass, p(f, r, 0), p(g, q, 0), p(g, q, roof), p(f, r, roof)); });
+  corner.forEach(([f, r], i) => { const [g, q] = corner[(i + 1) % 4]; s.quad(glass, p(f, r, 0), p(g, q, 0), p(g, q, roof), p(f, r, roof)); });
   s.quad(white, ...corner.map(([f, r]) => p(f, r, roof)));
   // Plain bands stand for the floors.
-  for (let u = 13; u < roof; u += 7.2) s.bar(white, p(11.6, -18, u), p(11.6, 18, u), 0.4, 0.6);
+  for (let u = 4; u < roof; u += 3.8) corner.forEach(([f, r], i) => { const [g, q] = corner[(i + 1) % 4]; s.bar(white, p(f, r, u), p(g, q, u), 0.4, 1.3); });
   await add("dreams", s, { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A plain slab on purpose, because the building is recent. Its leaning walls and the open ribs above its roof are left out. The roof at 57 m is estimated from openly licensed photos and OpenStreetMap's 75.5 m, which is the height of the ribs. Google's Open Buildings 2.5D Temporal reads a roof of 48 m." });
 }
 
