@@ -458,7 +458,10 @@ test("a whole review and a clearing run as commands, for a train and for a merge
     mkdirSync(far); mkdirSync(bin); mkdirSync(join(root, "site"), { recursive: true }); mkdirSync(join(root, "docs")); cpSync(join(import.meta.dirname, "../../docs/reviewing.md"), join(root, "docs/reviewing.md")); mkdirSync(join(root, "packages/opencities/src/builder/cities"), { recursive: true }); writeFileSync(join(root, "packages/opencities/src/builder/cities/one.mjs"), "\n");
     cpSync(join(import.meta.dirname, "../scripts"), join(root, "site/scripts"), { recursive: true });
     writeFileSync(join(root, ".gitignore"), ".cache\n"); writeFileSync(join(root, "package.json"), '{ "type": "module" }\n');
-    await must("git", ["init", "-q", "--bare", "-b", "main", far]); await git("init", "-q", "-b", "main"); const start = await save("Start"), pulls = {};
+    await must("git", ["init", "-q", "--bare", "-b", "main", far]); await git("init", "-q", "-b", "main");
+    // The review joins main by itself, so the project needs a name of its own: GitHub's machines have none.
+    for (const [key, value] of [["user.name", "Test"], ["user.email", "test@example.com"], ["commit.gpgsign", "false"]]) await git("config", key, value);
+    const start = await save("Start"), pulls = {};
     for (const [n, make] of [[31, () => writeFileSync(join(root, "site/new.mjs"), "export {};\n")], [32, () => symlinkSync("/etc/hosts", join(root, "docs/link"))]]) {
       await git("checkout", "-q", "--detach", start); make(); pulls[n] = await save(`Change ${n}`); await git("push", "-q", far, `HEAD:refs/pull/${n}/head`);
     }
