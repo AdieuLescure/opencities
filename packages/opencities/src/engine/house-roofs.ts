@@ -4,10 +4,6 @@ import { rollOf } from "./facades.ts";
  * house roofs. Both travel intact in a prepared map or a local reader. */
 export type TilePalette = string[] | { colors: string[]; clay: string[] };
 
-/** Keep the usual choice of wall and windows. Only the sloping faces get
- * the texture coordinates of a fired clay roof. */
-export const CLAY = -1;
-
 /** Proportions adapted from the low houses of sampa.world. The outline,
  * wall height and eligibility for a roof still come from the same survey.
  * Use the map id where available so the choice of profile stays fixed. */

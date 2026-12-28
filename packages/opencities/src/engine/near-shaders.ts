@@ -1,4 +1,5 @@
-import { fog, sunlight } from "./shaders.ts";
+import { mirror } from "./mirror.ts";
+import { fog, skylight, sunlight } from "./shaders.ts";
 
 export const nearVertex = /* glsl */ `
   attribute vec4 aColor; attribute vec2 aPicture; attribute float aKind;
@@ -14,11 +15,13 @@ export const nearVertex = /* glsl */ `
   }
 `;
 
-/** 0 stone blocks, 1 smooth stone, 2 brick, 3 slate and lead, 4 paint, 5 metal, 6 gold, 7 dull things, 8 glass, 9 lamps, 10 a picture that is lit after dark, 11 any other picture. */
+/** 0 stone blocks, 1 smooth stone, 2 brick, 3 slate and lead, 4 paint, 5 metal, 6 gold, 7 dull things, 8 glass, 9 lamps, 10 a picture that is lit after dark, 11 any other picture, 12 neon, which glows in its own color. */
 export const nearFragment = /* glsl */ `
   ${fog}
   ${sunlight}
-  uniform vec3 uTone[4]; uniform float uHelp; uniform float uStorm; uniform vec3 uSky; uniform vec3 uMid;
+  ${skylight}
+  uniform vec3 uTone[4]; uniform float uHelp; uniform float uStorm; uniform vec3 uSky;
+  ${mirror}
   uniform sampler2D uSheet; uniform sampler2D uOwnMap; uniform mat4 uOwnView; uniform float uOwnCell; uniform float uFoot;
   varying vec3 vPos; varying vec3 vNear; varying vec3 vNormal2; varying vec4 vColor2; varying vec2 vPicture; varying float vDist; flat varying int vKind; flat varying int vSpot;
   uniform vec4 uSpots[16];
@@ -45,7 +48,7 @@ export const nearFragment = /* glsl */ `
     float open = clamp(vColor2.a * 255.0 / 248.0, 0.0, 1.0), px = max(length(dFdx(vNear)), length(dFdy(vNear))), rough = 0.9, shine = 0.0, lamp = 0.0, cover = 1.0;
     bool wall = abs(n.y) < 0.6;
     vec2 along = normalize(vec2(-n.z, n.x) + 1e-5), at = vec2(dot(vNear.xz, along), vNear.y);
-    if (vKind >= 10) {
+    if (vKind == 10 || vKind == 11) {
       // A picture can repeat. From far away it stays inside its own spot on the sheet.
       vec4 spot = uSpots[vSpot]; vec2 dx = dFdx(vPicture), dy = dFdy(vPicture); float wide = max(1.0, 8.0 * max(length(dx), length(dy)));
       vec4 c = textureGrad(uSheet, spot.xy + fract(vPicture) * spot.zw, dx * spot.zw / wide, dy * spot.zw / wide);
@@ -89,7 +92,7 @@ export const nearFragment = /* glsl */ `
     else if (vKind == 5) { rough = 0.4; shine = 0.4; }
     else if (vKind == 6) { rough = 0.3; shine = 0.55; paint *= 0.9 + 0.2 * noise(vNear * 1.3); }
     else if (vKind == 8) { rough = 0.08; shine = 0.5; vec3 room = floor(vNear * vec3(0.62, 0.3, 0.62) + n * 0.01); lamp = step(0.55, hash(room)) * (0.4 + 0.6 * hash(room + 7.0)); }
-    else lamp = 1.0;
+    else { lamp = 1.0; if (vKind == 12) paint = mix(min(paint * 1.65, vec3(1.0)), paint, uNight); }
     paint = mix(paint, vec3(dot(paint, vec3(0.3, 0.59, 0.11))), 0.12);
     if (n.y > 0.35) paint = mix(paint, vec3(1.1), uSnow * 0.9 * open * smoothstep(0.35, 0.7, n.y));
 
@@ -105,14 +108,18 @@ export const nearFragment = /* glsl */ `
       #endif
     }
     float sky = mix(0.5, 1.24, sqrt(open));
-    vec3 ambient = uShade * mix(vec3(0.50, 0.52, 0.57), vec3(0.62, 0.67, 0.76), 0.5 + 0.5 * n.y) * sky;
+    vec3 ambient = uShade * skylight(n) * sky;
     // Light the ground sends back up warms the underside of ledges.
     ambient += uBeam * vec3(0.10, 0.085, 0.06) * (0.5 - 0.5 * n.y) * open;
-    vec3 lit = paint * (ambient + uBeam * sun * 0.68);
+    vec3 lit = paint * (ambient + uBeam * sun * 0.74);
     // Pale stone in full sun keeps its joints and carving instead of turning white.
     lit = mix(lit, 0.72 + 0.3 * (1.0 - exp(-(lit - 0.72) / 0.3)), step(0.72, lit));
     if (shine > 0.0) {
-      vec3 r = reflect(-eye, n), seen = r.y > 0.0 ? mix(mix(uHorizon, uMid, smoothstep(0.0, 0.3, r.y)), uSky, smoothstep(0.25, 0.8, r.y) * (1.0 - uStorm)) : mix(uHorizon, uGround * 0.35, smoothstep(0.0, 0.25, -r.y));
+      vec3 r = reflect(-eye, n), seen = r.y > 0.0 ? skyIn(r) : streetIn(r);
+      #ifdef MIRROR
+      // A little way out, past the plain shape that the picture of the roofs holds.
+      if (vKind == 8 && vDist < 1500.0) seen = mirrored(vPos + n * 4.0, r, uFoot, 1.0 - smoothstep(180.0, 450.0, vDist));
+      #endif
       float graze = pow(1.0 - max(dot(n, eye), 0.0), 4.0), much = clamp(shine + (1.0 - shine) * graze * (1.0 - rough), 0.0, 1.0) * mix(0.4, 1.0, open);
       bool metal = vKind == 5 || vKind == 6;
       lit = mix(lit, seen * (metal ? paint * 1.35 : vec3(0.85)), much * (metal ? 0.8 : 0.7));
@@ -125,9 +132,10 @@ export const nearFragment = /* glsl */ `
       vec3 warm = vec3(1.0, 0.76, 0.46);
       if (vKind == 10) lit = mix(lit, paint * vec3(1.0, 0.95, 0.82), uNight * lamp);
       else if (vKind == 9) lit = mix(lit, mix(paint, warm, 0.42) * (0.78 + 0.37 * abs(n.x * 0.8 + n.z * 0.6)), uNight);
+      else if (vKind == 12) lit = mix(lit, paint * (0.80 + 0.22 * abs(n.x * 0.8 + n.z * 0.6) + 0.16 * n.y + 0.22 * exp(-max(over, 0.0) / 5.0)), uNight);
       else if (vKind == 8) lit += warm * lamp * uNight * 0.7;
       else lit += paint * vec3(1.0, 0.72, 0.42) * uNight * (0.22 + 0.5 * exp(-max(over, 0.0) / 22.0)) * mix(0.35, 1.0, open) * (0.65 - 0.35 * n.y);
     }
-    gl_FragColor = vec4(haze(lit, vDist), cover);
+    gl_FragColor = vec4(haze(lit, vDist, vPos), cover);
   }
 `;
