@@ -99,7 +99,7 @@ function temple(m, a, l, w, Z, eave, top, { nu, nv, gable, tile, rim, trim = GOL
 /** Little boundary shrines, white with a pointed roof. */
 const niche = (m, p, turn, z) => tower(m, p, 4, turn, [[z - 1.5, 1.25 * Q, WHITE], [z + 0.4, 1.05 * Q, WHITE], [z + 2.6, 0.95 * Q, S], [z + 2.61, 1.2 * Q, WHITE], [z + 3.3, 0.6 * Q, WHITE], [z + 4.4, 0.08, WHITE]]);
 
-// Wat Chaloem Phra Kiat of 1847 to 1858: the ordination hall, the two halls beside it and the white chedi behind.
+// Wat Chaloem Phra Kiat, finished in 1858: the ordination hall, the two halls beside it and the white chedi behind.
 {
   const m = model([13.84832, 100.484599]), a = axis(m, [0, 0], deg(63));
   a.box(-20.4, 20.4, -12.2, 12.2, -1, 1.5, WHITE, S); a.box(-19.6, 19.6, -11.5, 11.5, 1.5, 2.3, TEAL, S);
@@ -107,7 +107,7 @@ const niche = (m, p, turn, z) => tower(m, p, 4, turn, [[z - 1.5, 1.25 * Q, WHITE
   for (const v of [-11.8, 11.8]) niche(m, a.flat(0, v), a.turn, 1.6);
   for (const v of [-5.2, 5.2]) for (const s of [1, -1]) for (let i = 0; i < 5; i++) { const u = 20.3 + i * 0.7, x = s > 0 ? [u, u + 0.7] : [-u - 0.7, -u]; a.box(...x, v - 1.6, v + 1.6, -1, 2 - i * 0.42, RED); }
   temple(m, a, 17.2, 9.2, 3.2, 13.2, 22.5, { nu: 11, nv: 6, gable: GREEN, tile: ROOF, rim: RIM });
-  m.save("w658053753", "Wat Chaloem Phra Kiat", `The ordination hall. The outline is from OpenStreetMap. The temple was built from 1847 to 1858, according to https://en.wikipedia.org/wiki/Wat_Chaloem_Phra_Kiat_Worawihan. The columns, the roofs, the height of about 24 m and the colors are estimated from "พระอุโบสถวัดเฉลิมพระเกียรติวรวิหาร.jpg" and "วัดเฉลิมพระเกียรติวรวิหาร อ.เมือง จ.นนทบุรี (1).jpg" on Wikimedia Commons. The flowers on the gables are left out.`);
+  m.save("w658053753", "Wat Chaloem Phra Kiat", `The ordination hall. The outline is from OpenStreetMap. The temple was finished in 1858, according to https://en.wikipedia.org/wiki/Wat_Chaloem_Phra_Kiat_Worawihan. The columns, the roofs, the height of about 24 m and the colors are estimated from "พระอุโบสถวัดเฉลิมพระเกียรติวรวิหาร.jpg" and "วัดเฉลิมพระเกียรติวรวิหาร อ.เมือง จ.นนทบุรี (1).jpg" on Wikimedia Commons. The flowers on the gables are left out.`);
 }
 for (const [id, at, name] of [["w681113464", [13.848438, 100.484253], "Wihan Sila Khao of Wat Chaloem Phra Kiat"], ["w681113465", [13.84814, 100.484855], "Sermon Hall of Wat Chaloem Phra Kiat"]]) {
   const m = model(at), a = axis(m, [0, 0], deg(62)); a.box(-14.1, 14.1, -10.9, 10.9, -1, 0.7, S);
