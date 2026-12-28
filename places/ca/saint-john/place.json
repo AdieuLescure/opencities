@@ -1,0 +1,143 @@
+{
+  "id": "ca/saint-john",
+  "name": "Saint John",
+  "region": "New Brunswick",
+  "country": "Canada",
+  "names": {
+    "zh": {
+      "name": "圣约翰",
+      "region": "新不伦瑞克省"
+    },
+    "es": {
+      "name": "Saint John",
+      "region": "Nuevo Brunswick"
+    },
+    "fr": {
+      "name": "Saint John",
+      "region": "Nouveau-Brunswick"
+    },
+    "ja": {
+      "name": "セントジョン",
+      "region": "ニューブランズウィック州"
+    },
+    "de": {
+      "name": "Saint John",
+      "region": "Neubraunschweig"
+    },
+    "pt": {
+      "name": "Saint John",
+      "region": "Novo Brunsvique"
+    },
+    "it": {
+      "name": "Saint John",
+      "region": "Nuovo Brunswick"
+    },
+    "ko": {
+      "name": "세인트존",
+      "region": "뉴브런즈윅주"
+    },
+    "hi": {
+      "name": "सेंट जॉन",
+      "region": "New Brunswick / Nouveau-Brunswick"
+    },
+    "pl": {
+      "name": "Saint John",
+      "region": "Nowy Brunszwik"
+    },
+    "ru": {
+      "name": "Сент-Джон",
+      "region": "Нью-Брансуик"
+    },
+    "he": {
+      "name": "סנט ג'ון",
+      "region": "ניו ברנזוויק"
+    },
+    "fi": {
+      "name": "Saint John",
+      "region": "New Brunswick / Nouveau-Brunswick"
+    },
+    "ar": {
+      "name": "سانت جون",
+      "region": "نيو برانزويك"
+    },
+    "id": {
+      "name": "Saint John",
+      "region": "New Brunswick / Nouveau-Brunswick"
+    },
+    "tr": {
+      "name": "Saint John",
+      "region": "New Brunswick / Nouveau-Brunswick"
+    },
+    "vi": {
+      "name": "Saint John",
+      "region": "New Brunswick / Nouveau-Brunswick"
+    },
+    "ne": {
+      "name": "Saint John",
+      "region": "New Brunswick / Nouveau-Brunswick"
+    },
+    "th": {
+      "name": "เซนต์จอห์น",
+      "region": "รัฐนิวบรันสวิก"
+    }
+  },
+  "kind": "city",
+  "center": [
+    45.274,
+    -66.066
+  ],
+  "reach": 4000,
+  "population": 70063,
+  "populationSource": "https://www.openstreetmap.org/relation/9349818",
+  "qualifies": "Saint John has about 70,063 people.",
+  "osm": "relation/9349818",
+  "wikidata": "Q203403",
+  "style": "city",
+  "maintainers": [
+    "gdilla"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 13712,
+    "drawn": 13890,
+    "recorded": 13772,
+    "floors": 6,
+    "guessed": 112,
+    "sections": 3520,
+    "bridges": 136,
+    "trees": 52223,
+    "mappedTrees": 52223
+  },
+  "relief": 77,
+  "built": "2026-12-28",
+  "added": "2026-12-28",
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",
+      "license": "OGL-Canada-2.0",
+      "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "notice": "Contains information licensed under the Open Government Licence – Canada",
+      "used": "Bare ground, bridges, and heights and shapes of roofs, from the survey of 2025"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints",
+      "license": "ODbL-1.0",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Buildings that OpenStreetMap doesn't have"
+    },
+    {
+      "name": "Natural Resources Canada, High Resolution Digital Elevation Model Mosaic, edited by OpenCities",
+      "license": "OGL-Canada-2.0",
+      "url": "https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b",
+      "notice": "Contains information licensed under the Open Government Licence – Canada",
+      "used": "Positions and heights of trees"
+    }
+  ]
+}
