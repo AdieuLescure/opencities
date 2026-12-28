@@ -78,7 +78,7 @@ It takes only what `npm run review -- 31 --train` recorded for that same commit,
 
 - **"It still waits"** gives a reason. Solve that first.
 - **"main has changed FILE since someone read it":** the mark names the `main` that was read, and a change on `main` to one of its files means nobody read the two together. Fetch, run `npm run review -- 31 --train` again, read what changed, and clear it again.
-- **"#30 in this train also changes FILE":** an earlier one in the same train changes one of its files, so it waits for a later train. Once that one landed, read it again as above.
+- **"#30 in this train also changes FILE":** an earlier one in the same train changes one of its files, even if it changed it back, so it waits for a later train. Once that one landed, read it again as above.
 - **Trains only report for now,** or it changes `.github`: no train takes it. From the worktree of step 0, run `npm run review -- 31`, which runs its code and checks and puts the worktree back on the pull request's branch, and then `npm run finish -- 31` without `--train`, which merges it and pushes to `main` by itself. That is allowed. Then go to step 5.
 - **The worktree has more than the pull request:** push your fix to the pull request's own branch, wait for the checks and for Claude, and go back to step 2. A train can't see commits that are only on your computer.
 

@@ -82,7 +82,7 @@ if (pr.state === "OPEN") {
   if (!(await run("git", ["merge-base", "--is-ancestor", pr.headRefOid, "HEAD"], at)).ok) stop(`${tree} doesn't hold the pull request's newest commit.`);
   await must("git", fetchMain, at);
   // Code was read joined with one main. Once main changes one of its files, what would merge isn't what was read.
-  const since = passed.code && await sinceRead(root, passed.main?.slice(0, 12), await must("git", ["rev-parse", base], at), passed.sha);
+  const since = passed.code && (!passed.changed ? "the review is from before it recorded what joining it changes" : await sinceRead(root, passed.main?.slice(0, 12), await must("git", ["rev-parse", base], at), passed.sha, passed.changed.map((path) => ({ path }))));
   if (since) stop(`Nothing was merged: ${since}. Review it again: npm run review -- ${number}`);
   const merged = await gently(tree, "merge", "--no-edit", base);
   if (!merged.ok) stop(`Main moved, and doesn't merge cleanly any more. Fix it in ${tree}, keep both sides' intent, commit, and run this again:\n${merged.out}`);

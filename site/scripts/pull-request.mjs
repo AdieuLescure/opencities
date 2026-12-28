@@ -33,8 +33,17 @@ export const run = (command, args, { cwd, env, timeout, bare: strip } = {}) => n
 /** The same, for a command that has to work. */
 export async function must(...a) { const r = await run(...a); if (!r.ok) throw new Error(`${a[0]} ${a[1].join(" ")}\n${r.out}`); return r.said; }
 
-/** Runs git's `checkout` or `merge` in `cwd`, but stops rather than overwrite a file that git ignores, which can be somebody's own work. */
-export const gently = (cwd, what, ...a) => run("git", [what, "--no-overwrite-ignore", ...a], { cwd });
+/** Runs git's `checkout` or `merge` in `cwd`, but stops rather than overwrite a file that git ignores, which can be somebody's own work. Git's own flag misses a merge of two
+ *  lines of work, so for a merge the files it would write are compared first. Our own build output may go. */
+export async function gently(cwd, what, ...a) {
+  const into = what === "merge" && (await run("git", ["merge-tree", "--write-tree", "HEAD", a.at(-1)], { cwd })).said.split("\n")[0];
+  if (into && /^[0-9a-f]{40,64}$/.test(into)) {
+    const mine = new Set((await must("git", ["ls-files", "-z", "--others", "--ignored", "--exclude-standard"], { cwd })).split("\0"));
+    const hit = (await must("git", ["diff", "--no-renames", "--name-only", "-z", "HEAD", into], { cwd })).split("\0").find((p) => mine.has(p) && !p.startsWith("packages/opencities/dist/"));
+    if (hit) return { ok: false, code: 1, out: `It would overwrite ${hit}, which git ignores here.`, said: "" };
+  }
+  return run("git", [what, "--no-overwrite-ignore", ...a], { cwd });
+}
 /** The same, for one that has to work. */
 export const mustGently = async (cwd, what, ...a) => { const r = await gently(cwd, what, ...a); if (!r.ok) throw new Error(`git ${what} stopped in ${cwd}, maybe so as not to overwrite a file that git ignores. Move it, then run this again.\n${r.out}`); return r.said; };
 

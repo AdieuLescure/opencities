@@ -359,7 +359,10 @@ test("an ordinary review or finish never overwrites a file that git ignores", as
     for (const what of ["merge", "checkout"]) assert.equal((await gently(dir, what, "-q", "other")).ok, false, what);
     await assert.rejects(mustGently(dir, "checkout", "-q", "other"), /ignores/);
     assert.equal(readFileSync(join(dir, "notes.txt"), "utf8"), "mine\n");
-    assert.equal(git("merge", "-q", "other").status, 0);
+    git("commit", "-q", "--allow-empty", "-m", "main moves");
+    assert.match((await gently(dir, "merge", "-q", "--no-edit", "other")).out, /overwrite notes\.txt/);
+    assert.equal(readFileSync(join(dir, "notes.txt"), "utf8"), "mine\n");
+    assert.equal(git("merge", "-q", "--no-edit", "--no-overwrite-ignore", "other").status, 0);
     assert.equal(readFileSync(join(dir, "notes.txt"), "utf8"), "main's\n");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

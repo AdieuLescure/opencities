@@ -63,7 +63,7 @@ if (train) {
   if (!merged.ok) stop(`Main doesn't merge cleanly. Fix these in ${tree}, keep both sides' intent, commit, and run this again:\n${(await run("git", ["diff", "--name-only", "--diff-filter=U"], at)).out || merged.out}`);
 }
 
-const main = await must("git", ["rev-parse", base], at), changed = (await must("git", ["diff", "--name-only", "-z", main, "HEAD"], at)).split("\0").filter(Boolean);
+const main = await must("git", ["rev-parse", base], at), changed = (await must("git", ["diff", "--no-renames", "--name-only", "-z", main, "HEAD"], at)).split("\0").filter(Boolean);
 // Data and words can't run. Everything else can, also a script or a symbolic link in a place's folder.
 const links = await linksIn([main, "HEAD"], at);
 const code = changed.filter((f) => !/^places\/[^/]+\/[^/]+\/.*\.(json|webp|jpg|bin)$/.test(f) && !/^(docs\/)?[^/]+\.md$/.test(f) && !/^docs\/contributing\/[^/]+\.md$/.test(f)), places = [...new Set(changed.map((f) => /^places\/([^/]+\/[^/]+)\//.exec(f)?.[1]).filter((p) => p && existsSync(join(tree, "places", p, "place.json"))))];
@@ -71,7 +71,7 @@ const diff = (how) => must("git", ["diff", "--no-renames", how, "-z", main, "HEA
 const sharedList = shared.map((c) => `${cell(c.file)} (+${c.added} -${c.removed})`);
 if (links) stop(LINK);
 // What was read is the pull request joined with one main. Once main changes one of its files, that is shown again.
-const unread = code.length && await readAs(root, read, sha, main);
+const unread = code.length && await readAs(root, read, sha, main, changed.map((path) => ({ path })));
 if (unread) {
   if (read) console.log(`\nShown again: ${unread}.`);
   console.log(`\nCode lane: it changes ${code.length} files that can run on your computer. Nothing has run yet. Read them first:\n${code.map((f) => `  ${JSON.stringify(f).slice(1, -1)}`).join("\n")}${sharedList.length ? `\n\nThese can change every city, so the owner decides about them:\n${sharedList.map((f) => `  ${f}`).join("\n")}` : ""}\n\n  git -C ${tree} diff ${main.slice(0, 12)} HEAD -- . ':!places'\n\nThen run: npm run review -- ${number}${train ? " --train" : ""} --read ${readWord(sha, main)}`);
@@ -143,6 +143,6 @@ When it is good: npm run finish -- ${number}`}
 const bad = train ? 0 : results.filter((r) => !r.ok).length + Object.values(speeds).filter((s) => !s.ok).length + places.filter((p) => !tours[p]?.ok && placeAt(tree, p).landmarks?.length).length;
 // What passed, so that npm run finish merges exactly this. For a train, only which commit a person read, joined with which main into which files: nothing passed here.
 const head = await must("git", ["rev-parse", "HEAD"], at);
-writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, main, tree: readTree, head, at: Date.now() } : { ok: !bad, sha, head, main, code: code.length > 0, at: Date.now() }));
+writeFileSync(join(out, train ? "read.json" : "passed.json"), JSON.stringify(train ? { train, sha, main, tree: readTree, head, at: Date.now() } : { ok: !bad, sha, head, main, code: code.length > 0, changed, at: Date.now() }));
 console.log(`\n${train ? "Nothing ran." : bad ? `${bad} to fix.` : "Every check passes."} Report: ${file}\nWorktree: ${tree}`);
 process.exitCode = bad ? 1 : 0;

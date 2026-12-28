@@ -75,6 +75,26 @@ test("one that a person read waits when an earlier one in the train changes the 
   assert.equal(before.get(1), base); assert.equal(git(here, "rev-parse", `${before.get(2)}^2`), one.sha);
   assert.equal(await sinceRead(here, base.slice(0, 12), before.get(2), two.sha), "main has changed c since someone read it");
 }));
+test("an edit that git carries to where main renamed the file asks again once main changes it there", () => repo(async ({ here, make, base, onMain }) => {
+  const lines = Array.from({ length: 20 }, (_, i) => `${i}\n`).join(""), start = onMain({ a: lines });
+  git(make, "checkout", "-q", "-b", "pr", start); writeFileSync(join(make, "a"), lines.replace("5\n", "five\n")); git(make, "commit", "-qam", "edit a"); const sha = git(make, "rev-parse", "HEAD");
+  git(make, "checkout", "-q", "main"); git(make, "mv", "a", "b"); git(make, "commit", "-qm", "rename"); const shown = git(make, "rev-parse", "HEAD");
+  git(make, "checkout", "-q", "--detach", sha); git(make, "merge", "-q", "--no-edit", shown); const merged = git(make, "rev-parse", "HEAD");
+  const changed = git(make, "diff", "--no-renames", "--name-only", shown, merged).split("\n").map((path) => ({ path }));
+  assert.deepEqual(changed, [{ path: "b" }]);
+  git(make, "checkout", "-q", "main"); writeFileSync(join(make, "b"), lines.replace("15\n", "fifteen\n")); git(make, "commit", "-qam", "edit b"); const main = git(make, "rev-parse", "HEAD");
+  assert.equal(await readAs(make, readWord(sha, shown), sha, main), null);
+  assert.equal(await readAs(make, readWord(sha, shown), sha, main, changed), "main has changed b since someone read it");
+}));
+test("one that someone read waits behind an earlier one that changed its file and took it back", () => repo(async ({ here, make, base, pull }) => {
+  git(make, "checkout", "-q", "--detach", base); writeFileSync(join(make, "c"), "x\n"); git(make, "add", "c"); git(make, "commit", "-qm", "c");
+  git(make, "rm", "-q", "c"); writeFileSync(join(make, "d"), "y\n"); git(make, "add", "d"); git(make, "commit", "-qm", "back");
+  const one = { number: 1, sha: git(make, "rev-parse", "HEAD"), title: "x", from: "ann/b1" }; git(make, "push", "-qf", "origin", `${one.sha}:refs/pull/1/head`);
+  const two = pull(2, { c: "z\n" });
+  await fetchCars(here, [one, two]);
+  const { train, out } = await joinCars(here, { base, cars: [one, { ...two, cleared: true }], at });
+  assert.deepEqual(train.cars.map((c) => c.number), [1]); assert.match(out.get(2), /#1 in this train also changes c/);
+}));
 test("a change never follows a file that main has moved", () => repo(async ({ here, make, pull }) => {
   const car = pull(1, { a: "1\n2\n" });
   git(make, "checkout", "-q", "main"); mkdirSync(join(make, "scripts")); git(make, "mv", "a", "scripts/a"); git(make, "commit", "-qm", "x"); git(make, "push", "-q", "origin", "main"); git(here, "fetch", "-q", "origin", "main");
