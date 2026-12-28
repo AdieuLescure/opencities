@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { fromTheSky } from "./mirror.ts";
 import { aside } from "./aside.ts";
 import type { Blossoms } from "./data.ts";
+import { caughtUp } from "./prepare.ts";
 import { sender } from "./send.ts";
 import type { Ground } from "./hills.ts";
 import { sceneryStream, type Scenery } from "./scenery.ts";
@@ -354,17 +355,23 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
 
   /** Which photos are the sharp ones by now, so a small one that comes late never takes their place. */
   const sharp = new Set<string>();
+  /** Photos go to the graphics chip one at a time, and each waits until it is free. */
+  let turn = Promise.resolve();
   const photosFrom = (renderer: THREE.WebGLRenderer, tiny = false) => (photos ? (["far", "mid", "near"] as const) : []).map(async (name) => {
-    const t = await picture(`${base}/${name}${tiny ? "-first" : small ? "-small" : ""}.webp`), own = `uPhoto${name[0].toUpperCase()}${name.slice(1)}`, before = uniforms[own].value;
+    const t = await picture(`${base}/${name}${tiny ? "-first" : small ? "-small" : ""}.webp`), own = `uPhoto${name[0].toUpperCase()}${name.slice(1)}`;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    if (gone || (tiny && sharp.has(name))) return t.dispose();
-    if (!tiny) sharp.add(name);
-    renderer.initTexture(t);
-    // The graphics chip has it now, and the unpacked picture is large.
-    if (typeof ImageBitmap === "function" && t.image instanceof ImageBitmap) t.image.close();
-    if (before !== blank) before.dispose();
-    owned.push(t);
-    uniforms[own].value = t;
+    await (turn = turn.then(async () => {
+      if (!gone) await caughtUp(renderer.getContext() as WebGL2RenderingContext);
+      if (gone || (tiny && sharp.has(name))) return t.dispose();
+      if (!tiny) sharp.add(name);
+      const before = uniforms[own].value;
+      renderer.initTexture(t);
+      // The graphics chip has it now, and the unpacked picture is large.
+      if (typeof ImageBitmap === "function" && t.image instanceof ImageBitmap) t.image.close();
+      if (before !== blank) before.dispose();
+      owned.push(t);
+      uniforms[own].value = t;
+    }));
   });
 
   const shade = () => {

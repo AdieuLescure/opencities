@@ -30,19 +30,47 @@ export function rulesFor(kind, page) {
   if (!parts.Everyone || !parts[MODELS[kind].rules]) throw new Error("A part of .github/claude-review.md is missing");
   return `${parts.Everyone}\n\n## This pull request: ${MODELS[kind].rules}\n\n${parts[MODELS[kind].rules]}`;
 }
+/** Marks every line from a pull request with "| ", so that nothing in it can pass for a heading or a note of this script, or for the end of the pull request. */
+const theirs = (s) => s.split(/\r\n|[\n\r\v\f\x1c-\x1e\u0085\u2028\u2029]/).map((line) => `| ${line.replace(/<(?=\W*pull_request)/gi, "&lt;")}`).join("\n");
+/** Only this script writes these two in a data file. A file that has one itself goes to a person. */
+const NOTE = /[\u27e6\u27e7]/;
+const numbers = (v) => (Array.isArray(v) ? v.every(numbers) : typeof v === "number");
+/** A data file without its long lists of numbers, such as outlines, which `npm run check` tests. Every word, height and color stays, and parts that are then the same are written once. */
+export function shorter(json) {
+  const short = (v) => {
+    if (typeof v === "string" && NOTE.test(v)) throw new Error("It has a mark of this script");
+    if (!v || typeof v !== "object") return v;
+    if (!Array.isArray(v) && NOTE.test(Object.keys(v).join())) throw new Error("It has a mark of this script");
+    if (!Array.isArray(v)) return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, short(x)]));
+    const many = v.flat(Infinity).length;
+    if (many > 4 && numbers(v)) return `⟦${many} numbers⟧`;
+    const seen = new Map();
+    for (const x of v) { const text = JSON.stringify(short(x)); seen.set(text, (seen.get(text) ?? 0) + 1); }
+    return [...seen].map(([text, times]) => (times > 1 ? { "⟦times⟧": times, "⟦each⟧": JSON.parse(text) } : JSON.parse(text)));
+  };
+  return JSON.stringify(short(JSON.parse(json)));
+}
+/** What Claude reads of a file, after a note of ours where it needs one. GitHub leaves out the changes of a large one, and then `whole` is the new version of all of it. Undefined when there is nothing to read. */
+function shown({ filename, patch, changes, whole }) {
+  if (patch !== undefined || !changes) return theirs(patch ?? "");
+  if (whole === undefined) return undefined;
+  if (!filename.endsWith(".json")) return `(GitHub doesn't show what changed, so this is the whole new file)\n${theirs(whole)}`;
+  try { return `(GitHub doesn't show what changed, so this is the whole new file, with long lists of numbers left out. Only our notes are in ⟦ ⟧)\n${theirs(shorter(whole))}`; } catch { return undefined; }
+}
 /** The pull request as text. `unread` lists the files that Claude should have seen and couldn't. */
 export function textOf({ title, body, files }) {
   const made = files.filter((f) => MADE.test(f.filename)), unread = [];
-  let text = JSON.stringify({ title, description: body ?? "" }), room = MOST - text.length;
+  const names = (list) => theirs(list.map((f) => JSON.stringify(f)).join("\n").slice(0, 20_000));
+  let text = `=== Title and description\n${theirs(JSON.stringify({ title, description: body ?? "" }))}`, room = MOST - text.length;
   // Code first, so data is what gets left out when it is too much.
   for (const f of [...files].sort((a, b) => a.filename.startsWith("places/") - b.filename.startsWith("places/"))) {
     if (made.includes(f)) continue;
-    const part = `\n\n=== ${f.status} ${JSON.stringify(f.filename)}\n${f.patch ?? ""}`;
-    if ((f.patch === undefined && f.changes > 0) || part.length > room) { unread.push(f.filename); continue; }
+    const words = shown(f), part = `\n\n=== A file, ${f.status}: its name, then what is in it\n${theirs(JSON.stringify(f.filename))}\n${words}`;
+    if (words === undefined || part.length > room) { unread.push(f.filename); continue; }
     text += part; room -= part.length;
   }
-  if (made.length) text += `\n\n=== Not shown, because a command made them or they aren't text\n${made.map((f) => f.filename).join("\n").slice(0, 20_000)}`;
-  if (unread.length) text += `\n\n=== Not shown, because they are too large\n${unread.join("\n").slice(0, 20_000)}`;
+  if (made.length) text += `\n\n=== Not shown, because a command made them from open map data or they aren't text. signs.json holds street names, never businesses. Other steps test the map data and scan it for private data, so a file in this list is no reason to be unsure\n${names(made.map((f) => f.filename))}`;
+  if (unread.length) text += `\n\n=== Not shown, because they are too large\n${names(unread)}`;
   return { text, unread };
 }
 /** Words from Claude may repeat words from a pull request, so they can't call anyone, link anywhere or hide anything. */
@@ -109,14 +137,24 @@ export async function askClaude(kind, rules, text) {
   return JSON.parse(reply.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
 }
 
+/** The files a pull request changes, compared with the newest main. GitHub's list of a pull request can be old: after a join with main it still had main's own changes in it, and Claude took them for the contributor's. The comparison names 300 files at most, so a larger pull request still gets that list. `all` says whether any are missing. */
+export async function filesOf(pull, api) {
+  const { files } = await api(`compare/${encodeURIComponent(pull.base.ref)}...${pull.head.sha}`).catch(() => ({}));
+  if (files && files.length < 300) return { files, all: true };
+  const listed = (await api(`pulls/${pull.number}/files?per_page=100`, "--paginate", "--slurp")).flat();
+  return { files: listed, all: listed.length >= pull.changed_files };
+}
+
 async function main(number, look) {
   if (!/^[1-9]\d{0,6}$/.test(number ?? "")) throw new Error("Say which pull request, such as 663");
   const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
   const pull = await api(`pulls/${number}`), sha = pull.head.sha;
   if (pull.state !== "open" || pull.draft) return console.log(`#${number} is ${pull.draft ? "a draft" : pull.state}, so there is nothing to review`);
-  const files = (await api(`pulls/${number}/files?per_page=100`, "--paginate", "--slurp")).flat();
+  const { files, all } = await filesOf(pull, api);
+  // As data only: the text is never run. A file that was deleted has nothing to read.
+  for (const f of files) if (f.patch === undefined && f.changes && f.status !== "removed" && !MADE.test(f.filename)) { const got = await run("gh", ["api", `repos/${REPO}/git/blobs/${f.sha}`, "-H", "Accept: application/vnd.github.raw+json"]); if (got.ok) f.whole = got.said; }
   const kind = kindOf(files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))), rules = rulesFor(kind, readFileSync(join(fileURLToPath(import.meta.url), "../../../.github/claude-review.md"), "utf8")), { text, unread } = textOf({ title: pull.title, body: pull.body, files });
-  if (files.length < pull.changed_files) unread.push("more files than GitHub lists");
+  if (!all) unread.push("more files than GitHub lists");
   if (look) return console.log(JSON.stringify({ number: pull.number, kind, model: MODELS[kind].model, files: files.length, characters: rules.length + text.length, unread }));
   const status = (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${CONTEXT}`, "-f", `description=${description.slice(0, 140)}`);
   await status("pending", "Claude is reading it");

@@ -34,6 +34,14 @@ test("cities of one name are told apart, and never by a country", () => {
     for (const c of found) { const land = rows.get(c.id)[3] && of.of(rows.get(c.id)[3]); assert.ok(!land || !new RegExp(`(, |\\()${land}\\)?$`).test(c.label), c.label); }
   }
   assert.deepEqual(named(en, new Map(), "Mwanza").map((c) => c.label), ["Mwanza (Kampala)", "Mwanza (Blantyre)"]);
+  // In every other language too, also for cities that are only called the same there.
+  const sentRows = (f) => JSON.parse(readFileSync(join(sent, f))), also = sentRows("also.json"), nearIn = (rows) => new Map(rows.flatMap(([id, , near]) => (near ? [[id, near]] : [])));
+  for (const f of readdirSync(sent)) if (!["en.json", "also.json", "here.json"].includes(f)) {
+    const rows = sentRows(f), own = new Map(rows), near = nearIn(rows), count = new Map();
+    for (const [id, name] of en) { const n = own.get(id) ?? name; count.set(n, (count.get(n) ?? 0) + 1); }
+    for (const [name, n] of count) if (n > 1) { const labels = named(en, own, name, also, near).map((c) => c.label); assert.equal(new Set(labels).size, labels.length, `${f} ${name}`); }
+  }
+  const ja = sentRows("ja.json"); assert.deepEqual(named(en, new Map(ja), "Mwanza", also, nearIn(ja)).map((c) => c.label), ["ムワンザ (カンパラ)", "ムワンザ (ブランタイヤ)"]);
   rmSync(sent, { recursive: true });
   assert.ok(picks > 100);
   const list = [["Q3", "Panama City", "Panama", "PA"], ["Q4", "Panama City", "Florida", "US"]];
