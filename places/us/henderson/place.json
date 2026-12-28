@@ -88,7 +88,7 @@
   "qualifies": "Henderson has about 310,390 people.",
   "osm": "relation/170116",
   "wikidata": "Q49267",
-  "style": "las-vegas",
+  "style": "henderson",
   "maintainers": [
     "tbrecheisen"
   ],
@@ -135,11 +135,55 @@
     "rise": -0.1
   },
   "landmarks": [
-    {"id":"r23150239","name":"Green Valley Ranch","wikidata":"Q5603390","also":["w341326765","w341326766","w341326770"],"names":{"fr":"Green Valley Ranch","pl":"Green Valley Ranch Resort, Spa & Casino","vi":"Green Valley Ranch"}},
-    {"id":"w100499178","name":"Ethel M Chocolate Factory","wikidata":"Q2964298","names":{"zh":"埃塞爾M巧克力工廠","es":"Ethel M Chocolate Factory","fr":"Chocolaterie Ethel M","tr":"Ethel M"}},
-    {"id":"w27738460","name":"Sunset Station","wikidata":"Q7641354","names":{"pl":"Sunset Station"}},
-    {"id":"w1068868023","name":"Lee's Family Forum","wikidata":"Q96380515","names":{"zh":"Dollar貸款中心","de":"Dollar Loan Center","ko":"달러 로운 센터","fi":"Lee's Family Forum"}},
-    {"id":"w1171476221","name":"America First Center"}
+    {
+      "id": "r23150239",
+      "name": "Green Valley Ranch",
+      "wikidata": "Q5603390",
+      "also": [
+        "w341326765",
+        "w341326766",
+        "w341326770"
+      ],
+      "names": {
+        "fr": "Green Valley Ranch",
+        "pl": "Green Valley Ranch Resort, Spa & Casino",
+        "vi": "Green Valley Ranch"
+      }
+    },
+    {
+      "id": "w100499178",
+      "name": "Ethel M Chocolate Factory",
+      "wikidata": "Q2964298",
+      "names": {
+        "zh": "埃塞爾M巧克力工廠",
+        "es": "Ethel M Chocolate Factory",
+        "fr": "Chocolaterie Ethel M",
+        "tr": "Ethel M"
+      }
+    },
+    {
+      "id": "w27738460",
+      "name": "Sunset Station",
+      "wikidata": "Q7641354",
+      "names": {
+        "pl": "Sunset Station"
+      }
+    },
+    {
+      "id": "w1068868023",
+      "name": "Lee's Family Forum",
+      "wikidata": "Q96380515",
+      "names": {
+        "zh": "Dollar貸款中心",
+        "de": "Dollar Loan Center",
+        "ko": "달러 로운 센터",
+        "fi": "Lee's Family Forum"
+      }
+    },
+    {
+      "id": "w1171476221",
+      "name": "America First Center"
+    }
   ],
   "sources": [
     {
@@ -171,6 +215,12 @@
       "license": "Public domain",
       "url": "https://www.usgs.gov/3d-elevation-program",
       "used": "Building heights, ground heights and trees from the 2022 laser scan"
+    },
+    {
+      "name": "tbrecheisen",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/henderson-trumpet.mjs",
+      "used": "Shape of Trumpet on the field"
     }
   ],
   "measured": "2026-12-26",

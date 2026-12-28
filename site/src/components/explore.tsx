@@ -4,11 +4,14 @@ import Link from "next/link";
 import { type Listed, plain, search } from "@/lib/brand";
 import { addressIn } from "@/lib/language";
 import { LanguagePicker } from "./language";
-import { Back, useText, useWhere } from "./text";
+import { Back, useText } from "./text";
 import { PlaceCard } from "./card";
+import { nearPlaces } from "@/lib/find";
 import { claimed, Claims, taken, useClaims } from "./claims";
+import { type Here, type Target, useFinds } from "./finds";
 import { Globe } from "./globe";
 import { Pages } from "./pages";
+import { AddCity } from "./wish";
 import { NearButton, type OnNear } from "./near";
 import { Handle, type Height, heights } from "./sheet";
 
@@ -20,14 +23,13 @@ const MIDDLE: [number, number] = [26, 0.6], HEIGHTS = heights(MIDDLE);
 const PassportIcon = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f3c56b" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4.500" y="2.500" width="15" height="19" rx="2.200" /><circle cx="12" cy="10" r="4" /><path d="M8 10h8M12 6c-2 2.400-2 5.600 0 8M12 6c2 2.400 2 5.600 0 8M9 18h6" /></svg>;
 
 /** Every place, on a globe and as pictures. On a phone the pictures are in a panel that pulls up over the globe. */
-export function Explore({ places, current, onPick, onNear, onAdd, onClose }: { places: Listed[]; current: Listed; onPick: (p: Listed) => void; onNear: OnNear; onAdd: (name: string) => void; onClose: () => void }) {
-  const { t, count, language } = useText(), { country: named } = useWhere();
-  const [query, setQuery] = useState(""), [kind, setKind] = useState<(typeof KINDS)[number]>("all"), [country, setCountry] = useState(""), [hover, setHover] = useState<string | null>(null), [dive, setDive] = useState<Listed | null>(null), [lost, setLost] = useState(false), [height, setHeight] = useState<Height>("open");
-  const typed = useDeferredValue(query), box = useRef<HTMLDivElement>(null), claims = useClaims(places);
-  const countries = useMemo(() => [...new Map(places.map((p) => [p.country, named(p)]))].sort((a, b) => a[1].localeCompare(b[1], language)), [places, named, language]);
-  const shown = useMemo(() => search(places, typed).filter((p) => (kind === "all" || p.kind === kind) && (!country || p.country === country)), [places, typed, kind, country]);
+export function Explore({ places, current, here, onPick, onFind, onNear, onAdd, onClose }: { places: Listed[]; current: Listed; /** The city behind this list. */ here: Here; onPick: (p: Listed) => void; /** Goes to a landmark, building, street or shop. */ onFind: (to: Target) => void; onNear: OnNear; onAdd: (name: string) => void; onClose: () => void }) {
+  const { t, count, language } = useText();
+  const [query, setQuery] = useState(""), [kind, setKind] = useState<(typeof KINDS)[number]>("all"), [hover, setHover] = useState<string | null>(null), [dive, setDive] = useState<Listed | null>(null), [lost, setLost] = useState(false), [height, setHeight] = useState<Height>("open");
+  const typed = useDeferredValue(query), box = useRef<HTMLDivElement>(null), claims = useClaims(places), finds = useFinds(typed, places, current, here), spots = [...finds.sure, ...finds.maybe];
+  const shown = useMemo(() => { const fit = search(places, typed); return (fit.length ? fit : nearPlaces(places, typed)).filter((p) => (kind === "all" || p.kind === kind)); }, [places, typed, kind]);
   // A new search or filter starts at its first page.
-  const looked = `${typed}|${kind}|${country}`, [turned, setTurned] = useState({ looked, page: 0 }), page = turned.looked === looked ? turned.page : 0, list = useRef<HTMLDivElement>(null);
+  const looked = `${typed}|${kind}`, [turned, setTurned] = useState({ looked, page: 0 }), page = turned.looked === looked ? turned.page : 0, list = useRef<HTMLDivElement>(null);
   const turn = (to: number) => { setTurned({ looked, page: to }); list.current?.scrollTo(0, 0); };
   useEffect(() => {
     const key = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -35,7 +37,7 @@ export function Explore({ places, current, onPick, onNear, onAdd, onClose }: { p
     if (matchMedia("(pointer: fine)").matches) box.current?.querySelector("input")?.focus();
     return () => removeEventListener("keydown", key);
   }, [onClose]);
-  const missing = Boolean(typed.trim()) && !taken(claims, typed) && !shown.some((p) => [p.name, p.english ?? ""].some((n) => plain(n) === plain(typed)));
+  const missing = Boolean(typed.trim()) && !taken(claims, typed) && !shown.some((p) => [p.name, p.english ?? ""].some((n) => plain(n) === plain(typed))) && !spots.some((f) => plain(f.name) === plain(typed));
   const pick = (p: Listed) => { if (p.id === current.id) return onClose(); setHeight("closed"); /* so a phone shows the dive */ setDive(p); };
   const hidden = height === "closed" ? "max-lg:invisible" : "";
   const back = <><Back /> {t("back", { place: current.name })}</>, title = count("explore.title", places.length);
@@ -56,8 +58,8 @@ export function Explore({ places, current, onPick, onNear, onAdd, onClose }: { p
         <Handle title={title} height={height} onHeight={setHeight} middle={MIDDLE} />
         <div className={`grid gap-2.5 border-b border-line px-4 pt-1 pb-3 lg:gap-3 lg:p-5 landscape:max-lg:grid-cols-2 ${hidden}`}>
           <div className="flex items-center justify-between gap-3 max-lg:hidden"><button onClick={onClose} className="-ms-2 min-h-11 rounded-lg px-2 text-start font-medium text-link">{back}</button><LanguagePicker /></div>
-          <div className="flex items-end justify-between gap-3 max-lg:hidden">
-            <h2 className="text-[2.75rem] leading-none">{title}</h2>
+          <div className="flex items-center justify-between gap-3 max-lg:hidden">
+            <h2 className="text-[1.625rem] leading-none whitespace-nowrap">{title}</h2>
             <Link href={addressIn(language, "/passport")} className="flex min-h-11 shrink-0 items-center gap-2 rounded-lg bg-[#1d6b4c] px-4 font-semibold text-white hover:brightness-110"><PassportIcon />{t("passport")}</Link>
           </div>
           <div className="flex gap-2">
@@ -67,17 +69,14 @@ export function Explore({ places, current, onPick, onNear, onAdd, onClose }: { p
           {lost && <p role="alert" className="text-base landscape:max-lg:col-span-2">{t("near.failed")}</p>}
           <div className="flex items-center gap-2 max-lg:gap-1.5 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:[scrollbar-width:none] lg:flex-wrap">
             {KINDS.map((id) => <button key={id} aria-pressed={kind === id} onClick={() => setKind(id)} className={`min-h-10 shrink-0 rounded-lg border px-3 font-medium max-lg:px-2.5 ${kind === id ? "border-ink bg-ink text-page" : "border-line hover:border-ink"}`}>{t(`kind.${id}`)}</button>)}
-            {countries.length > 1 && (
-              <select value={country} onChange={(e) => setCountry(e.target.value)} aria-label={t("country")} className="min-h-10 w-40 rounded-lg border border-line bg-page px-3 font-medium max-lg:min-w-32 max-lg:flex-1 max-lg:px-2">
-                <option value="">{t("country.all")}</option>
-                {countries.map((c) => <option key={c[0]} value={c[0]}>{c[1]}</option>)}
-              </select>
-            )}
           </div>
         </div>
         <div ref={list} onScroll={(e) => { if (height === "open" && e.currentTarget.scrollTop > 8) setHeight("tall"); }} className={`min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 [scrollbar-width:thin] sm:p-5 ${hidden}`}>
-          {page === 0 && kind === "all" && !country && <div className="mb-4 empty:hidden"><Claims claims={typed.trim() ? claimed(claims, typed) : claims} /></div>}
-          {missing && <Missing name={typed.trim()} onAdd={onAdd} />}
+          {page === 0 && kind === "all" && <div className="mb-4 empty:hidden"><Claims claims={typed.trim() ? claimed(claims, typed) : claims} /></div>}
+          {page === 0 && kind === "all" && spots.length > 0 && <ul className="mb-4 divide-y divide-line rounded-lg border border-line">{spots.map((f) => (
+            <li key={f.key}><button onClick={() => onFind(f.target)} className="ph-no-capture flex min-h-12 w-full items-center justify-between gap-4 px-4 py-1.5 text-start hover:bg-surface"><span className="min-w-0 truncate font-semibold">{f.name}</span><span className="label max-w-[55%] shrink-0 truncate text-muted">{f.note}</span></button></li>
+          ))}</ul>}
+          {missing && <AddCity name={typed} onBuild={onAdd} className="mb-3 rounded-lg border border-line" />}
           <p className={shown.length === places.length || !shown.length ? "sr-only" : "label mb-3 text-muted"} role="status">{count("places", shown.length)}</p>
           <div className="grid grid-cols-2 gap-3 sm:max-lg:grid-cols-3">{shown.slice(page * PAGE, (page + 1) * PAGE).map((p) => <PlaceCard key={p.id} place={p} current={p.id === current.id} lit={p.id === hover} onPick={pick} onHover={setHover} />)}</div>
           <Pages page={page} count={Math.ceil(shown.length / PAGE)} onPage={turn} />
@@ -91,14 +90,3 @@ export function Explore({ places, current, onPick, onNear, onAdd, onClose }: { p
     </div>
   );
 }
-
-/** A failed search is an invitation. */
-export const Missing = ({ name, onAdd }: { name: string; onAdd: (name: string) => void }) => {
-  const { t } = useText(), title = name.replace(/(^|\s)\p{Ll}/gu, (c) => c.toUpperCase());
-  return (
-  <button onClick={() => onAdd(title)} className="ph-no-capture mb-3 flex min-h-14 w-full items-center justify-between gap-3 rounded-lg bg-[#0b5cad] px-5 py-2.5 text-start font-semibold text-white hover:brightness-110">
-    <span className="min-w-0 truncate text-lg first-letter:uppercase">{t("search.add", { name: title })}</span>
-    <span className="shrink-0">{t("search.build")}</span>
-  </button>
-  );
-};

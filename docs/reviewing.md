@@ -14,15 +14,178 @@ For maintainers and their AI agents. This is the order that worked, so a review 
 
 If you happen to notice something from the right side, mention it in the thank-you comment as an idea. Don't go looking for it, and don't fix it first.
 
-Every pull request is merged under the newest rules. Main moves quickly, so if the work is good, bring it up to date yourself and tell the contributor what you changed. Don't send it back for something you can fix in a few minutes.
+Every pull request is merged under the newest rules. Main moves quickly, so if the work is good, bring it up to date yourself and tell the contributor what you changed.
+
+**When it doesn't meet a requirement, ask the contributor to fix it,** such as a logo, a source without an open license, or a place over the speed limits. Say in one comment what to change and why, and let them handle it. Bringing it up to date with `main` stays your job.
+
+## Our six principles
+
+**Have a question? Try these first,** whether you are a person or an AI agent. If a rule on this page or one of these principles answers it, go ahead without asking. Ask William only when it is still unclear, and say which principles you tried and what you suggest. What "Always ask William" lists below still goes to him. [CONTRIBUTING.md](../CONTRIBUTING.md#our-six-principles) has them for contributors.
+
+The order matters: when two of them pull against each other, the higher one wins. Every check in a review serves one of them, so each is listed under its principle. Copy them into your notes for each review. `npm run review` does most of them for you.
+
+### 1. Openness
+
+**Is it legal, free of anything private, and may everyone use it, with the right credit?** If not, leave it out, or use a simple shape.
+
+- [ ] No names or phone numbers of private people, and no home shown with the name of who lives there
+- [ ] An address without a person's name is fine when it comes from OpenStreetMap or other open data, homes included. It is no reason to hold or change a place, however many there are
+- [ ] Every source has an open license and its credit
+- [ ] Nothing is copied or traced from Google, Apple, Bing, Yelp or Tripadvisor
+- [ ] No business names or logos on buildings, except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says
+- [ ] A model with a real copyright doubt is a simple shape. See "Copyright and names" below
+- [ ] The credit matches the author of the pull request: their GitHub username is in `by`, and in `maintainers` for a new place
+- [ ] The site [never shows a country](../AGENTS.md#name-places-without-a-country): no name, code, flag or border, only the city and its state or province
+
+### 2. It works and breaks nothing
+
+**Does everything work, here and in every other place?** If not, it isn't merged until it does.
+
+- [ ] You read every changed line of code before it ran, scripts too, because they are someone else's code
+- [ ] `npm run check`, `npm run neighbors`, `npm test` and `npm run typecheck -w site` pass. They don't depend on each other
+- [ ] The checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code
+- [ ] The tour works up to the badge
+- [ ] A shared change leaves the other cities unchanged, and a test covers it. "What you can decide yourself" below says when a small improvement that other cities feel is fine too
+
+### 3. Speed
+
+**Does it stay within every limit, and do the other cities too?** It doesn't have to be as fast as possible. If not, make it lighter first.
+
+- [ ] The speed in the report is within every [speed limit](../README.md#keep-every-place-fast)
+- [ ] Any speed test is two runs before and two after, on a computer that isn't busy. A new city has no before, so it gets two runs. If one is over a limit, say so in the report instead of measuring again
+- [ ] A normal city needs no speed test of your own when it changes nothing shared, and both of these are about three quarters of each limit or less: the sizes that GitHub measured, and the contributor's own speed numbers for the newest map
+  - Find the sizes under **Sizes** in the pull request's checks. They only inform you and never block a merge. GitHub's computers have no graphics card, so they can't say how fast a place opens or whether it freezes
+  - If GitHub measured nothing, for example because the check still waits for an approval, the contributor's table is enough
+- [ ] A change to the whole site and a very big city, such as Paris or London, always get a speed test on a Mac, and it covers a first visit too:
+  - **No extra runs.** Of the two runs before, one is a normal visit and one a first visit, with `FIRST=1` in front of `npm run speed`. The same goes for the two runs after, in the same order. A new city has only the two after
+  - **Compare like with like:** the first visit before with the first visit after, and the normal one with the normal one. A first visit usually freezes for longer, so comparing it with a normal one says nothing. Measure before and after in one session on the Mac, one right after the other, because the same version can differ a lot from one hour to the next
+  - **The longest freeze stays under 200 ms on a first visit too.** The other limits are for a normal visit. The command checks all of them every time, so on a first visit look only at the freeze
+  - **After switching versions in a folder, run `npm run prepare-data -w site`** before you measure. The speed test loads the engine that it built, so without it "before" and "after" are the same code. The test warns when the built engine is older than the source
+  - One of the five cities we measured is over that today: Portsmouth with 213 and 229 ms (2026-12-27). Warsaw had 164 and 157, Paris 172 and 162, Oelde 111 and 106, and New York 76 and 77. First-visit numbers from before the correction of `FIRST=1` that day don't count. Until that is fixed, a change must not make its first visit worse. After that, the limit counts for it too, and this line goes
+- [ ] The place is within the size limits, which `npm run check` measures
+
+### 4. True to the real place
+
+**Is it free of anything obviously false, or misleading on purpose?** Fix what is obviously false. Leave small mistakes for later, and don't be strict about them.
+
+- [ ] Each landmark's picture shows the right building
+- [ ] Nothing is plainly broken, such as a tower in the air or a false hill
+- [ ] Each height sounds plausible and has a source. Open a source only when a number looks plainly wrong, such as a church as tall as a skyscraper
+- [ ] No facts are filled in ahead of time. `npm run check` finds them. See "What a building's page says" in [AGENTS.md](../AGENTS.md)
+
+### 5. Simplicity
+
+**Does the screen stay clear?** If not, find a simpler way, or leave it out.
+
+- [ ] The change doesn't overwhelm the screen
+
+### 6. Delight
+
+**Does it give as much delight as the available sources allow,** to developers and to players, above all when exploring as an avatar? Once the first five are met, go for as much as you can. Suggest what would add more, but don't hold the merge for it.
+
+- [ ] The opening view shows the best-known landmark
+- [ ] The skyline looks right
+- [ ] The five landmarks look good, with the most famous first, and are spread over the map
+
+**No new music.** Contributors don't add any, and neither do we. Ask for it to be taken out of a pull request that brings some.
+
+## Who can merge
+
+| Who | What they merge |
+| --- | --- |
+| **Ben** (`Grimnoth`), **Boxuan** (`zhou-boxuan`), **Rafael** (`kovashikawa`) and **AnushkCoder** (`AnushkCoder`) | Cities and parks, buildings that can't merge by themselves, and shared changes that come with them when the recommendation is very clear |
+| **Andy** (`andyszy`) | Everything, without asking William: their own pull requests, everybody else's, and changes to how the whole app looks. Andy decides everything that William does, and his yes counts the same, also where this page says to ask William (William, December 27, 2026). He reviews the app-level pull requests about how the map itself looks and feels, such as light, water, trees, facades and ground. Those with new buttons or features go to William's sessions. The checks and every speed limit stay |
+| **William** (`william-wei-zhu`) | Everything. Obvious screen changes and new gear go to him or Andy, and so do close calls that the six principles don't settle. Only he and Andy decide about licenses, privacy, secrets, costs and who may merge |
+
+- **Ben, Boxuan, Rafael and AnushkCoder take cities and parks, and the few buildings that still need a person** (William, December 27, 2026): one that Claude isn't sure about, or one with a detailed 3D model. All other buildings [merge by themselves](#small-changes-merge-by-themselves), so leave them unassigned.
+- **Claim it first.** Assign the pull request to yourself on GitHub before you start, so nobody reviews the same one twice. Skip one that is assigned to somebody else.
+- **Never merge your own.** Ask one of the others. Only Andy and William may.
+- **First-time contributors go first.** Where you can, take a pull request from somebody with nothing merged yet before the others. This changes only the order: every rule on this page still applies.
+- **There is no limit for cities and buildings** (William, December 27, 2026). **Review at most 2 app-level changes a day from one contributor,** counting what all of us reviewed, merged or not, so everyone gets a turn.
+  - **City:** a new place, or a change to a whole place, such as its streets.
+  - **Building:** only buildings, landmark models or businesses in a place that is already live.
+  - **App-level:** it changes the engine, the site or other code that every city uses, also when it comes with a city.
+  - **When somebody has reached the limit,** their other app-level pull requests stay unassigned until the next day. That says nothing about their quality.
+  - **Never sit idle because of the limit.** If nothing else is left for you, take one that is over, from a first-time contributor first. The limit doesn't hold back its merge either: a clear go is merged right away, without waiting for the next day.
+  - **The limit doesn't count for Andy,** and William's own sessions may review over it. It is for contributors' turns, and he decides how many his sessions on his Mac take.
+  - **To count,** this lists what somebody had merged today. Add the ones that we sent back with questions:
+
+    ```sh
+    gh pr list -R william-wei-zhu/opencities --state merged --author USERNAME --search "merged:>=$(date +%Y-%m-%dT00:00:00%z)"
+    ```
+- **Nobody holds a big pile.** William's orchestrator checks about once an hour while it runs, and moves work to whoever has time:
+  - **How many you hold** follows your last 24 hours: about a sixth of what you merged, at least 2 and at most 8. What waits for its contributor doesn't count. The rest waits unassigned, and you get the next one when you finish one.
+  - **No sign from you on GitHub for 4 hours,** such as a merge, a comment or a push: you get nothing new until you are back. That's fine, and you don't have to explain it.
+  - **What you haven't started may move** to somebody else when you hold too many, or after 4 quiet hours. A comment or a commit from you shows that you started.
+  - **What you started stays yours,** unless the contributor has waited 24 hours for your answer. Then somebody else goes on from your notes.
+  - **To keep one,** comment "keeping this" on it.
+  - **Before you merge, check that it is still assigned to you.**
+- **Shared code, copyright and names** have rules of their own, in "What you can decide yourself" below.
+- **Read every line of code before you run or merge it.** Whatever is on `main` runs when the site is built, and that build can read the site's secrets.
+- **Everything on `main` goes live by itself.** You don't need an account or a key for Vercel or Cloudflare: the build sends the map files to Cloudflare by itself. If a merge breaks something, revert it on `main`, and the site goes back.
+
+GitHub can't tell these kinds of change apart, so it lets everyone in this table push to `main`. Keeping to this is up to us.
+
+## What you can decide yourself
+
+**A clear go is merged, without asking anyone.** When a pull request passes every check and your recommendation is clearly go, merge it right away with the usual credit and thank-you, also when it changes the whole site. Every check stays: this saves only the wait for a yes. Bring William only:
+
+- a no go. Ask the contributor right away for what they can fix, without waiting for him
+- what "Always ask William" and "Flag these for William too" list below
+
+**On a close call, decide by the six principles,** go with your own recommendation, and tell William afterwards. Ask him only when the principles don't settle it. Example: the Royal Yacht Britannia (#289).
+
+Contributors shouldn't wait for an answer that you can give. These rules come from questions that reviewers asked William, so the same ones don't have to wait again.
+
+**Shared code**
+
+- **Merge it with the city** when all three are true: every live city stays the same until it is built again, you read every changed line, and a test covers it. A style or an option that only the new city uses needs no test. Name the shared change in the thank-you. Examples: trees that stay off sports pitches (#134), and where trees stand on wide town maps (#160).
+- **A small change that live cities feel now** is yours to merge too, when the full review passes, you compared at least one other live city before and after, nothing there looks or works worse, and it stays within every speed limit. Say in the thank-you what changed for every city. Examples: how people walk inside a courtyard (#129), and faster floors in sunken squares (#174).
+- **Protect the speed.** A place that gets much more detail may open a little later, within every limit. A shared change must keep the other cities within every limit too. If one speed run fails, follow "Do each thing once" before you decide.
+- **When two pull requests do the same thing,** compare them, keep the one that is faster and works for more cities, and tell both contributors why.
+- **It is very clear** when the full review passes, other cities stay within every speed limit, nothing on the live site looks or works worse, and it can be undone by reverting one merge. If one of these is missing, or two reviewers disagree, it is a close call.
+- **Always ask William** about a new dependency, a cost or a large download, a license, privacy, secrets, and taking away something people use. Example: a new package for reading scans (#131).
+- **Flag these for William too, even when every test passes:** an obvious change to what people see on the screen in the whole app, such as a new button or panel, because it can crowd the screen. And any new equipment or gear, such as a vehicle or something to carry or wear.
+- **Something for one city only,** such as its night lights, goes ahead when every test passes and the recommendation is clear.
+- **Shared code first, then the city** (William, December 27, 2026). When a new city brings a change to code that other places use, ask the contributor to open that part as a small pull request of its own, with its test. Merge it first, then the city. A style or an option that only the new city uses comes with it, and so may a fix of a few lines that meets the three points above. The first part goes to William's sessions and doesn't count toward the limit of 2 app-level changes a day. A city that was open before this rule doesn't have to be split: go on as before, or split it when several cities clash over the same code. Example: the five English cities that all wait for the road heights in Birmingham (#599).
+- **Split large engine work without asking.** When a city brings more than about 200 new lines in `packages/opencities/src/engine/`, ask the contributor to open a pull request for the city first, and one for the engine part, which gets its own review as a change to the whole site. Examples: Las Vegas (#97) and Copenhagen (#149).
+
+**Copyright and names**
+
+- **When there is a real copyright doubt about a model, it gets a simple shape,** without asking William. This goes for a recent building and for a monument that may still be protected. Ask the contributor to make it simple. If even a simple shape would copy a statue or artwork, leave it out. `BUILDING.md` says what we found for each country. Examples: the Wawel Dragon (#174), and the Elisabeth Bridge and Liberty Statue (#164).
+- **A detailed model that is already on the map isn't permission** to add more detail to it, or to make another one like it. Example: The Shard (#228).
+- **A working ship in the UK may have a detailed model,** also when its designer died less than 70 years ago, because we read UK law as treating the shape of a useful object differently from a building. We checked only UK law. Example: the Royal Yacht Britannia (#289).
+- **No business names or logos on buildings,** except where the signs themselves are the landmark, as "No ads or logos" in [STYLE.md](../STYLE.md) says.
+
+**When something still has to go to William,** always give him all three, in plain words and in one place:
+
+1. **Context:** what it is, with its name and number, and what changes for live cities
+2. **Pros and cons:** what speaks for it and what against it
+3. **Your recommendation**
+
+Go on with everything that doesn't depend on the answer.
+
+## Three kinds of pull request
+
+Decide which kind it is before you start, because each has its own review.
+
+| Kind | What it changes | How it is reviewed |
+| --- | --- | --- |
+| **A building** | One building, landmark model or business in a place that is already live, with no effect on anything else | Most [merge by themselves](#small-changes-merge-by-themselves), and nobody has to do anything. The others take the fast lane below: no speed test, no live check and two pictures, several together. A cloud session can do it |
+| **A city** | A new place, or a large change to one | [Claude reads it first](#claude-reads-every-pull-request). Then every check under the six principles. Several places from one contributor can [go together](#several-places-together). A cloud session can do it |
+| **The whole site** | Code, or anything else that other places can feel | Claude reads it too. Every check under the six principles, on your own computer. Merge it when the recommendation is very clear, as "What you can decide yourself" says. Never review or merge it in a cloud session |
+
+When in doubt, take the slower kind.
+
+**After every merge, of any kind:** check that the contributor is on https://opencities.dev/contributors, and that the thank-you comment is on the pull request. `npm run finish` posts it. Neither is ever skipped. The page updates itself, usually within an hour.
 
 ## Start with one command
 
-`npm run review -- 31` does steps 1 and 2 below: it makes a worktree in `../opencities-pr-31`, merges the newest main, runs every check, measures the speed, takes a picture of each landmark, flies the tour up to the badge, and writes one report in `.cache/review/31/`. It never pushes, merges or comments.
+`npm run review -- 31` does most of the checks: it makes a worktree in `../opencities-pr-31`, merges the newest main, runs every check, measures the speed, takes a picture of each landmark, flies the tour up to the badge, and writes one report in `.cache/review/31/`. It never pushes, merges or comments.
 
 The report starts with what needs a person:
 
-- **Shared by every city:** changes that other places can feel. The owner decides about these, so give a recommendation and ask before you merge any of it. Follow every function that a changed call reaches, because no check builds the other cities again
+- **Shared by every city:** changes that other places can feel. "What you can decide yourself" says which ones you may merge. For a close call, decide by the six principles and tell William afterwards. Follow every function that a changed call reaches, because no check builds the other cities again
 - **Phone numbers and email addresses** that mappers typed into a name, an address or a website
 - **One sheet** with all the pictures, `sheet.jpg`
 
@@ -35,18 +198,62 @@ The report starts with what needs a person:
 
 ## Finish with one command
 
-When it is good, `npm run finish -- 31` does the rest of step 6. It merges the newest `main` in, checks again if anything changed since the review, merges with `--no-ff` and pushes. Then it waits for the deploy, checks the live page and the certificate, waits for the checks on `main`, and removes the worktree, the branch and the report.
+When it is good, `npm run finish -- 31` does the rest. It merges the newest `main` in, checks again if anything changed since the review, merges with `--no-ff` and pushes. Then it waits for the deploy, checks the live page and the certificate, waits for the checks on `main`, and removes the worktree, the branch and the report.
 
 - Put your fixes in commits in the worktree first. They go in with the merge
-- `--thanks FILE` posts the comment in that file, once the live pages work
+- It thanks the contributor by itself once the live pages work, with links to their work and their certificate. `--thanks FILE` posts your own words instead, which is nicer when you changed something or have an idea for what they could do next
 - `--trailer "Key: value"` adds a line to the end of the merge's message
 - If it stops halfway, solve what it says and run it again. It goes on from where it was
 
-It works for one full review at a time. Several pull requests that only change buildings are merged by hand, as below.
+It works for one full review at a time. Groups of places, and several pull requests that only change buildings, are merged by hand, as below.
+
+## Several places together
+
+Review several places from one contributor together, and put them live at once. Take only as many as you can check carefully in one go. A change to a function that other places use goes alone.
+
+1. **Read every one first:** its description, comments, code, licenses, and anything private. If one has a problem, leave it out, ask the contributor, and go on with the rest
+2. **Make one worktree from the newest `main`.** Merge the newest commit of each pull request into it, one merge each, as in the fast lane below: `git merge --no-ff COMMIT -m "Merge pull request #56 from USERNAME/BRANCH" -m "TITLE"`
+3. **Check them all at once:** `npm ci`, `npm run check -- places/us/portland` for each place, then `npm run neighbors`, `npm test` and `npm run typecheck -w site` once. Look for phone numbers and email addresses, because only `npm run review` finds them by itself. Start the site, look at each place's landmarks, and fly its tour
+4. **If one fails,** make the group again without it
+5. **Push them together,** so the site deploys once: `git fetch origin main`, merge it in if it moved and repeat the checks it touches, then `git push origin HEAD:main`, never with force
+6. **Afterwards,** see that the checks on `main` pass and that each place opens on the live site. Then thank everyone with `npm run thank -- 56 59 63`, and remove the worktree
+
+## Small changes merge by themselves
+
+William decided this on December 27, 2026: single buildings, and small features that touch only one place, go live as soon as GitHub's checks and Claude's review pass. Nobody looks at them afterwards, and a shape that looks odd is no reason to. A job on GitHub looks every 20 minutes and whenever `main` changes, while the repository variable `AUTO_MERGE` is `on`.
+
+**It goes in by itself** when all of this is true:
+
+- It changes only files in `buildings/`, `bridges/` and `businesses/`, `postboxes.json`, `SOURCES.md` or `LESSONS.md`, at most 40, in one place that is already live
+- All three checks and Claude's review passed on its newest version, and it joins `main` cleanly
+- It isn't a draft. Somebody's first contribution goes in like everyone else's (William, December 27, 2026)
+- Nothing in it links to a closed map or site, has a phone number or an email address, or says that it is a private home
+- No reviewer has commented on it
+
+**Everything else waits for a person:** new places, detailed 3D models, a place's map and facts, and all code. To hold one back, comment on it or add the label `hold`.
+
+**Afterwards:**
+
+- **When somebody reports that something is wrong,** revert the merge on `main`, add the label `taken-back`, and tell the contributor kindly what to change
+- **Two taken back among the last ten** stop the job, until somebody has improved the rules
+- **The job thanks everyone right after the merge,** with a link to their certificate, before the change is live. The comment says that the links work soon, usually within the hour. When posting fails, a later round does it. It never thanks twice, and never for a change that was taken back. For every other merge, `npm run finish` or `npm run thank -- NUMBER` thanks people once it is live
+
+## Claude reads every pull request
+
+Every ten minutes and whenever `main` changes, a job on GitHub lets Claude read the new versions and shows the answer as the check `claude-review`. [.github/claude-review.md](../.github/claude-review.md) says what it looks for, with a part of its own for small changes, for cities and for the whole site. To change what it looks for, change that page. Haiku reads places, and Sonnet reads changes to the whole site, because those also get a full review by Opus on William's Mac.
+
+- **Small changes to one place** go live by themselves only when it passes
+- **When it stops a city or a building, you don't need to look at it.** Claude's comment tells the contributor what to change, and the pull request comes off your list, unless you started on it or claimed it. It comes back when a new version passes, when Claude isn't sure, or when the contributor answers that Claude is wrong. It is never closed for this
+- **When it passes or isn't sure, it is a second pair of eyes.** You still review it, and you decide. When Claude is wrong, say so in a comment and go on
+- **It reads text only,** so it never replaces a look at the map
+- **To run it again,** open "Claude review" under Actions and type the number
+- **When it can't answer,** nothing breaks: the pull request waits for a person
 
 ## The fast lane for buildings
 
-A pull request that only adds or changes files in `buildings/` can't break the site, so it skips most of the checklist. Do all the waiting ones together, in a minute or two:
+**This is only for buildings that didn't [merge by themselves](#small-changes-merge-by-themselves):** one that Claude isn't sure about, one with a detailed 3D model, or one that a person has started on. If Claude found something to change, wait for the contributor instead.
+
+A pull request that only adds or changes files in `buildings/` can't break the site, so it skips most of the checks. Do all the waiting ones together, in a minute or two:
 
 ```sh
 npm run review -- buildings      # every open one
@@ -60,11 +267,12 @@ It puts them on top of the newest main in one folder that is kept, `../opencitie
 | Speed test | `npm run check` already limits a building's triangles and the place's download and graphics memory |
 | Tests, typecheck and neighbors | No code, ground, road or bridge changes. The check on `main` runs them after the merge |
 | The tour, and opening the site in Chrome | The report has pictures of what changed. Open the site only when they leave a doubt |
+| The live check after the merge | A building can't break the page. `npm run thank` sends the contributor the link to the building and to their certificate |
 
 What is left for you:
 
 - [ ] Read each description, and the names, notes and sources in the report. "Always stop for" above still counts
-- [ ] Look at the pictures. In a dense city a neighbor can hide the building in two of them, so look at the one from above
+- [ ] Look at two pictures of each building: one from the side and the one from above. In a dense city a neighbor can hide it from the side, and then the one from above is enough
 - [ ] Merge the good ones, one `--no-ff` merge for each pull request, and push them together, so the site deploys once:
 
 ```sh
@@ -73,7 +281,33 @@ git merge --no-ff COMMIT -m "Merge pull request #56 from USERNAME/BRANCH" -m "TI
 git push origin HEAD:main
 ```
 
-Use the commit that the report names, and run the review again if the pull request has a newer one. If `main` moved, check again only when the command that the review printed lists a file. Start the next review while the site deploys, then check the live pages and thank everyone at once. Keep the folder for next time.
+Use the commit that the report names, and run the review again if the pull request has a newer one. If `main` moved, check again only when the command that the review printed lists a file. Then thank everyone at once with `npm run thank -- 56 59 63`. It waits until each certificate works, and never thanks anyone twice. Keep the folder for next time.
+
+**One landmark's 3D model counts as a building** when the pull request changes only that landmark: its files in `models/` and `near/`, its own lines in `scene.json`, `facts.json` and `place.json`, and its license notice in `SOURCES.md`. `npm run review -- buildings` doesn't take these yet, so do the same by hand: merge the newest `main` in a worktree, run `npm run check -- places/sg/singapore` and `npm test`, compare `scene.json` with `main` to see that only that landmark's blocks left, and take the two pictures. Lau Pa Sat (#86) was the first.
+
+## The inside of a building
+
+An inside is reviewed like the outside, under the [six principles](#our-six-principles). Give each one its own review, not the fast lane. `npm run review -- 31` lists the `.glb` model as a file that can run, because it isn't one of the data files it knows. `npm run check` reads it, so read the rest and go on with `--read`. [docs/interiors.md](interiors.md) has the rules for contributors.
+
+**Law, privacy and politics.** If one of these fails, don't merge.
+
+- [ ] Open the `public` page. It says that anyone may visit this room, and it is the building's own page or an official one
+- [ ] Not a home, hotel room, staff or service area, police station, prison, embassy or military building
+- [ ] Nothing shows security: guard posts, cameras, safes, secure rooms or escape routes
+- [ ] No flags, national emblems, party symbols, slogans, portraits of leaders or country names
+- [ ] No art that may still be protected, and no logos, ads or people's names
+- [ ] Every source may be used, has its credit in `SOURCES.md`, and the model has an open `license`. Plans marked private or confidential are never used
+- [ ] No pictures were copied or traced from Google, Apple, Bing, Yelp or Tripadvisor
+
+**Speed.** `npm run check` holds each inside to 2 MB, 60,000 triangles and 4 lights at one time of day, with no pictures. Never raise a limit to let one in. It loads only when someone goes in, so a pull request with only insides needs no speed test.
+
+**Walk in,** on a computer, and on a phone if you can:
+
+- [ ] **Go inside** shows at the real door, the room appears within a few seconds, and walking stays smooth
+- [ ] Walls and columns stop people, all three views work, day and night, and **Go outside** brings them back to the door
+- [ ] It looks like the real room, with nothing plainly wrong
+
+**Ask William** when the building's ownership, history or use is disputed or politically sensitive, when a place of worship or memorial may not welcome this, or when you aren't sure about a right or a source.
 
 ## Do each thing once
 
@@ -82,69 +316,37 @@ Don't repeat what the command already did:
 | Step | How much |
 | --- | --- |
 | The pictures in the report | Look once at the sheet, and at a single picture only when something on it looks odd. The command flies the tour, so open Chrome only if it fails, or the change touches the tour or the viewer |
-| Speed | The one run in the report. If it is over a limit, run it again when the computer is less busy, three runs at most, and without London |
+| Speed | Only for a city or the whole site, never for a building. `npm run review` measures once, and a normal city needs no more when GitHub's sizes and the contributor's numbers are well within the limits. Any other speed test is two runs before and two after. For the whole site or a very big city, one of each two is a first visit, as "Speed" above says |
 | Checks before the push | Skip them if they passed on a `main` from the last hour and the newest `main` merges without conflicts. GitHub runs them again on `main` |
-| Names of private people | Act on one you notice. Don't search the files for them. The command finds phone numbers and email addresses |
-| Tunes | No new ones before January 17, 2027. See step 7 |
+| Names of private people | Act on one you notice: take out the name and address, and list the home's map id under `"private"` in `place.json`, so a rebuild keeps them out. Don't search the files for them. The command finds phone numbers and email addresses |
 
 Never skip these: reading code before it runs, the automatic checks, and one look at the pictures.
 
-## Checklist
+## Ask GitHub sparingly
 
-Copy this into your notes for each review.
+GitHub answers about 5,000 requests an hour for each account, and fewer when many come at once. Every session and script that uses your account shares that. On December 27, 2026, five sessions together asked so much that GitHub refused some of them, and merges had to wait.
 
-**1. Read before you run**
+- **Don't use `gh run watch`.** It asks every 3 seconds. Look with `gh pr checks NUMBER`, and wait at least a minute between two looks
+- **Use `gh pr view`, `gh pr list` and `gh pr checks` before `gh api repos/...`.** They mostly use a second counter, which is nearly always free
+- **Ask for everything in one request,** such as `gh pr view NUMBER --json title,state,files,comments`, instead of one request for each thing
+- **Read files and history with git:** `git fetch` once, then `git show` and `git log`. That doesn't count
+- **When GitHub refuses,** do something else for 10 minutes. Don't try again in a loop. `gh api rate_limit` shows what is left and costs nothing
+- **A script that waits for something** asks at most once every 30 seconds, and stops after a set time
 
-- [ ] Take the oldest open pull request first: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
-- [ ] Read the description, and every change outside `places/`. Read scripts before you run them, because they are someone else's code
-- [ ] See what changed in the rules since the branch started: `git diff $(git merge-base origin/main <branch>) origin/main -- AGENTS.md BUILDING.md`
+## The order of work
 
-**2. Merge main into it, in a separate worktree**
+The checks themselves are under "Our six principles".
 
-- [ ] Fix conflicts by keeping both sides' intent
-- [ ] Run `npm ci` in the worktree. A link to another folder's `node_modules` tests that folder's code instead
-- [ ] Run `npm run check`, `npm run neighbors`, `npm test` and `npm run typecheck -w site`. They don't depend on each other
-- [ ] A change to shared code leaves the other places as they were. The contributor's before and after pictures show this, so open another city yourself only when they are missing or look wrong
-
-**3. Bring it up to today's rules**
-
-- [ ] Five landmarks, the most famous first, spread over the map
-- [ ] Anything `npm run check` fails on. Its warnings and ideas can wait
-
-**4. Glance at the shapes and heights**
-
-A few minutes at most. The report lists them all.
-
-- [ ] Each height sounds plausible, and has a source. Open a source only when a number looks plainly wrong, such as a church as tall as a skyscraper
-- [ ] No facts are filled in ahead of time. `npm run check` finds them. See "What a building's page says" in [AGENTS.md](../AGENTS.md)
-
-**5. Look at the pictures**
-
-- [ ] The opening view shows the best-known landmark, and the skyline looks right
-- [ ] Each landmark's picture shows the right building, with nothing plainly broken. If the pull request improves a place that is already live, look only at what it changed
-- [ ] Don't write extra tests for something the pull request's own tests cover. If something odd happens, try it once more first
-- [ ] The speed in the report is within every limit
-
-**6. Merge and finish**
-
-- [ ] Push the fixes to the contributor's branch, so the pull request stays theirs
-- [ ] Merge once the checks on GitHub pass. For someone's first pull request they wait for an approval, so the same checks passing in your worktree are enough, and `main` runs them again. The Vercel check on a fork fails until someone authorizes it, and that says nothing about the code. Only the owner may update `main`, so `gh pr merge` is refused: merge locally with `--no-ff` and push from the owner's account
-- [ ] Follow "After a merge" in [AGENTS.md](../AGENTS.md): check the live site, thank the contributor and clean up. Thank them as soon as the live page and their certificate work. The check on `main` takes about 3 minutes and repeats what already passed, so look at it last, before you clean up
-
-**7. Give it a tune**
-
-**No new music before January 17, 2027.** The Higgsfield credits ran out on December 25, 2026, and should renew around that day. Skip this step until then. A place without one plays the shared tracks. Only a tune that a contributor made can still go in. From January 17, check that the credits are back, then remove this note and make tunes for the places that `THEMES` in `site/src/lib/music.ts` doesn't list.
-
-Do this after the merge, for several places at once if more are waiting.
-
-Music is optional for contributors, so never ask for it or hold a merge for it. Until a place has its own tune, it plays the shared tracks. **Put the tune live without asking William first.** Then tell him the style and send him the file, so he can ask for another.
-
-- [ ] If the contributor suggested one, check it against "Suggest a tune" in [AGENTS.md](../AGENTS.md), above all the rights, and listen to all of it
-- [ ] If there is none, or it doesn't fit, make one with Higgsfield, about 120 seconds long. Choose a style the place is known for, with a tempo, meter and instruments that no other place has. Slow is always fine, but never go above 120 beats per minute, and name the tempo in the prompt
-- [ ] Run `npm run tune -- it/rome tune.mp3` in a folder with the newest `main`. It sets the loudness and format (-22 LUFS, AAC in stereo at 44.1 kHz and 112 kbps), checks the length and looks for silence, uploads the file, and adds the place to `THEMES`. `--dry` only makes the file. Don't wait for approval
-- [ ] The file belongs in the music store, never in this repository. To replace a tune, add `--replace`, which gives it a new name, because browsers keep the old file for a year
-- [ ] Commit `site/src/lib/music.ts`, push it, and check that the live file answers
-- [ ] If a contributor made it, credit them, and add its terms to "Not included: the music" in [DATA-LICENSE.md](../DATA-LICENSE.md)
+1. **Pick one.** First-time contributors first, then the oldest open pull request: `gh pr list --state open --json number,title,createdAt --jq 'sort_by(.createdAt)'`
+2. **Read before you run.** Read the description, and every change outside `places/`. See what changed in the rules since the branch started: `git diff $(git merge-base origin/main <branch>) origin/main -- AGENTS.md BUILDING.md`
+3. **Merge `main` into it, in a separate worktree.** Fix conflicts by keeping both sides' intent. Run `npm ci` in the worktree, because a link to another folder's `node_modules` tests that folder's code instead
+4. **Run the checks and look at the pictures.** Bring it up to today's rules where `npm run check` fails. Its warnings and ideas can wait
+   - If the pull request improves a place that is already live, look only at what it changed
+   - The contributor's before and after pictures show that a shared change leaves other places as they were. Open another city yourself only when they are missing or look wrong
+   - Don't write extra tests for something the pull request's own tests cover. If something odd happens, try it once more first
+   - An inside is of a public place: open its `public` page, and see that it says anyone may visit. The model shows no staff, security or private rooms. See [interiors.md](interiors.md)
+5. **Merge.** Push the fixes to the contributor's branch, so the pull request stays theirs. Only the four people in "Who can merge" can update `main`. Use `npm run finish`, or merge locally with `--no-ff` and push from your own account
+6. **Finish.** Follow "After a merge" in [AGENTS.md](../AGENTS.md): check the live site, thank the contributor and clean up. Thank them as soon as the live page and their certificate work. The check on `main` takes about 3 minutes and repeats what already passed, so look at it last, before you clean up
 
 ## Sources
 
@@ -172,7 +374,7 @@ Add to this list when a review teaches you something.
 - **Exa needs a name to look up.** Two of Bariloche's landmarks had no name on the map, so their pages stayed empty after the merge. Give each landmark a `name` and a `wikidata` number in `facts.json`.
 - **Bariloche (#28):** the Museo de la Patagonia is a wing of the Centro Cívico, so arriving at one landmark checked off both. Keep the five at least a few hundred meters apart, and list the wings under `also`. A hilltop landmark can also hide behind a neighbor with a guessed height, so give the neighbor its real shape too.
 - **Turku (#31):** the city's own laser scan made the heights excellent, so the weak spot was what a scan can't show: a museum ship without its three masts. When a landmark is a ship, a wheel or a crane, look for its published measurements and an old side view. Check each photo too, because the first "Suomen Joutsen" on Wikimedia Commons is a playground with the same name.
-- **Tel Aviv and Kfar Saba (#24, #25):** the Azrieli Center, the first stop of the tour, stood on a false hill of 112 m that no check caught. Look at the ground around the tallest towers, and set `bare` in `builder/records.mjs` if it swells. A rebuild with `npm run new` resets names and heights in `facts.json`, and `npm run languages` replaces landmark names, so compare both with the version before. When one person opens two places, put the second on top of the first and check them once.
+- **Tel Aviv and Kfar Saba (#24, #25):** the Azrieli Center, the first stop of the tour, stood on a false hill of 112 m that no check caught. Look at the ground around the tallest towers, and set `bare` in the city's file in `builder/cities/` if it swells. A rebuild with `npm run new` resets names and heights in `facts.json`, and `npm run languages` replaces landmark names, so compare both with the version before. When one person opens two places, put the second on top of the first and check them once.
 - **Itahari (#38):** the Chowk monument stood 17 m from its roundabout, with cars driving through it, because OpenStreetMap's point for a junction isn't its middle. Compare a monument's spot with the roundabout around it. OpenStreetMap had also named private homes after the people who live there. Look through the names in `facts.json`, and leave those out, with their addresses in `about.json`.
 - **Honolulu (#41):** the laser scan was from 2020, and two towers kept heights guessed from their floors, about 20 m too tall. After a scan, look up the tallest buildings it didn't measure. A height alone changes only the page, so add one section with the map's outline too. Many homes carried people's names, and nearly all were on the state's register of historic places, which makes the name public. Compare the names with that register, and leave out the others with their addresses.
 - **Warsaw again (#52):** the links to two rebuilt landmarks opened with the camera right against a neighboring building, which looked like a fault in the new shapes. The live site did the same before the merge. Compare with the live site before you blame the pull request, and turn the map with Shift and the arrow keys to see the landmark.
@@ -180,3 +382,5 @@ Add to this list when a review teaches you something.
 - **Geisenfeld and Rome (#66, #67):** both passed the map's buildings to every city's `sections` in `builder/records.mjs`, and Rio's own function read them as its height limit. No check failed, because nothing is built again in a review. When a shared call gets a new argument, look at every function it calls.
 - **Rocky Steps (#73):** `main` moved after the review, so `npm run finish` merged it into the branch first. GitHub then named that commit as the pull request's merge, and the command waited for a deploy and checks that never came. It now finds the merge on `main` by itself.
 - **Seattle (#84):** the report took pictures of the tour's five landmarks, and none of the three that the pull request changed. For a place that is already live, take those yourself, with the site running from the worktree: `node site/scripts/shots.mjs OUT_FOLDER us/seattle/w108384951`. `SITE=http://localhost:3584` in front uses another port.
+- **Lau Pa Sat (#86):** a low market hall among towers was hidden in all four side pictures, and only the one from above showed it. The speed test took longer than the rest of the review and could say nothing about one model that loads up close. So a building now skips it, and the live check too. In a cloud session `npm run review` and `npm run finish` stop at `gh pr view`, which is refused there. Use `gh api repos/OWNER/REPO/pulls/86` for the facts, and do the steps by hand.
+- **Oklahoma City (#187):** the flight to Devon Energy Center passed First National Center and checked off both, and the tour check failed because it waited for "2 of 5" and saw "3 of 5". It now waits for the count to go up, and still has to reach the badge.

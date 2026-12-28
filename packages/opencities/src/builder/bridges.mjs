@@ -1,4 +1,5 @@
 // The towers, cables and trusses of famous bridges. How high every road is comes from roads.mjs.
+import { finerOf } from "../engine/fine.ts";
 import { project } from "./geo.mjs";
 
 /** The ground's height in meters at a point in half meters. Matches how the viewer reads the same grid. */
@@ -6,14 +7,22 @@ export function groundFrom(hills) {
   if (!hills) return () => 0;
   const { half, across, steps } = hills, up = new Float32Array(steps.length), cell = (2 * half) / (across - 1);
   steps.reduce((s, v, i) => { up[i] = (s + v) / 10; return s + v; }, 0);
+  const finer = finerOf(hills, up), n = hills.fine?.across ?? 1, mix = (list, k, row, u, v) => (list[k] * (1 - u) + list[k + 1] * u) * (1 - v) + (list[k + row] * (1 - u) + list[k + row + 1] * u) * v;
   return ([x, y]) => {
     const c = Math.min(across - 1.001, Math.max(0, (x / 2 + half) / cell)), r = Math.min(across - 1.001, Math.max(0, (half - y / 2) / cell)), i = Math.floor(c), j = Math.floor(r), u = c - i, v = r - j, k = j * across + i;
-    return (up[k] * (1 - u) + up[k + 1] * u) * (1 - v) + (up[k + across] * (1 - u) + up[k + across + 1] * u) * v;
+    const own = finer.get(k);
+    if (!own) return mix(up, k, across, u, v);
+    const a = Math.min(n - 1, Math.floor(u * n)), b = Math.min(n - 1, Math.floor(v * n));
+    return mix(own, b * (n + 1) + a, n + 1, u * n - a, v * n - b);
   };
 }
 
 /** Where somebody has written down a road's height over the water, for points in meters. */
 export const knownBridges = (bridges, p) => bridges.map((b) => {
+  if (b.along) {
+    const line = b.along.map(([lat, lon]) => p.to({ lat, lon }));
+    return { height: b.deck, whole: b.whole, near: ([u, v]) => line.slice(1).some(([c, d], i) => { const [a, e] = line[i], dx = c - a, dy = d - e, t = Math.max(0, Math.min(1, ((u * 2 - a) * dx + (v * 2 - e) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(a + dx * t - u * 2, e + dy * t - v * 2) < b.width + 20; }) };
+  }
   const spots = b.towers.map((t) => p.to({ lat: t.at[0], lon: t.at[1] })), [q, r] = [spots[0], spots.at(-1)], long = Math.hypot(r[0] - q[0], r[1] - q[1]) || 1;
   return { height: b.deck, whole: b.whole, near: ([u, v]) => { const x = u * 2, y = v * 2, t = ((x - q[0]) * (r[0] - q[0]) + (y - q[1]) * (r[1] - q[1])) / long ** 2; return t >= 0 && t <= 1 && Math.abs((x - q[0]) * (r[1] - q[1]) - (y - q[1]) * (r[0] - q[0])) / long < b.width + 20; } };
 });

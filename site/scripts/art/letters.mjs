@@ -1,4 +1,4 @@
-// Solid letters for signs, from outlines saved in las-vegas-letters.json. The outlines come from ordinary fonts.
+// Solid letters for signs, from outlines saved in las-vegas-letters.json. The outlines come from Abril Fatface, Alfa Slab One, Kaushan Script, Libre Baskerville, Poppins, Ranchers and Yesteryear, all under the SIL Open Font License 1.1. See places/us/las-vegas/SOURCES.md.
 import { readFileSync } from "node:fs";
 import { ShapeUtils, Vector2 } from "three";
 
@@ -9,10 +9,10 @@ function drawn(name) {
   const rings = saved[name].map((r) => { const l = []; for (let i = 0; i < r.length; i += 2) { const p = new Vector2(r[i], -r[i + 1]); if (!l.length || l.at(-1).distanceTo(p) > 0.05) l.push(p); } if (l[0].distanceTo(l.at(-1)) < 0.05) l.pop(); return l; }).filter((l) => l.length > 2);
   const xs = rings.flat().map((p) => p.x), ys = rings.flat().map((p) => p.y), x0 = Math.min(...xs), y0 = Math.min(...ys), k = 1 / (Math.max(...ys) - y0);
   for (const p of rings.flat()) p.set((p.x - x0) * k, (p.y - y0) * k);
-  // A ring inside an odd number of others is a hole in the smallest one around it.
+  // Fonts draw a hole the other way around than a letter. It is cut from the smallest letter around it. Letters of a script overlap, so lying inside another ring doesn't make a hole.
   const within = (p, r) => r.reduce((odd, a, i) => { const b = r[(i + 1) % r.length]; return a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x ? !odd : odd; }, false), size = (r) => Math.abs(ShapeUtils.area(r));
-  const around = rings.map((r) => rings.filter((o) => o !== r && within(r[0], o))), outer = rings.filter((_, i) => around[i].length % 2 === 0), holes = new Map(outer.map((r) => [r, []]));
-  rings.forEach((r, i) => { if (around[i].length % 2) holes.get(around[i].filter((o) => holes.has(o)).sort((a, b) => size(a) - size(b))[0])?.push(r); });
+  const solid = Math.sign(ShapeUtils.area([...rings].sort((a, b) => size(b) - size(a))[0])), outer = rings.filter((r) => Math.sign(ShapeUtils.area(r)) === solid), holes = new Map(outer.map((r) => [r, []]));
+  for (const r of rings) if (!holes.has(r)) holes.get(outer.filter((o) => within(r[0], o)).sort((a, b) => size(a) - size(b))[0])?.push(r);
   const faces = [], edges = [];
   for (const [r, h] of holes) {
     if (ShapeUtils.area(r) < 0) r.reverse(); for (const o of h) if (ShapeUtils.area(o) > 0) o.reverse();
