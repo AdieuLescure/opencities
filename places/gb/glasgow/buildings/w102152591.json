@@ -7,7 +7,7 @@
   "https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dsm",
   "https://commons.wikimedia.org/wiki/File:Glasgow_-_aerial_-_panorama_-_2025-04-17_01.jpg"
  ],
- "notes": "Made by site/scripts/art/glasgow.mjs. Walls, roofs and towers are measured from Scotland's laser scan of 2020 and 2021. The ground falls about 7 m from the west door to the east end. Windows, buttresses and colors are estimated from photos.",
+ "notes": "Made by site/scripts/art/glasgow.mjs. Walls, roofs and towers are measured from LiDAR for Scotland Phase 5, a laser scan of 2020 and 2021. The ground falls about 7 m from the west door to the east end. Windows, buttresses and colors are estimated from photos.",
  "sections": [
   {
    "outline": [

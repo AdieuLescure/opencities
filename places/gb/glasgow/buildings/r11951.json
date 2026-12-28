@@ -7,7 +7,7 @@
   "https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dsm",
   "https://commons.wikimedia.org/wiki/File:Kelvingrove_Art_Gallery_and_Museum_%26_Glasgow_University_-_aerial_-_2025-04-17.jpg"
  ],
- "notes": "Made by site/scripts/art/glasgow.mjs. Walls, roofs and towers are measured from Scotland's laser scan of 2020 and 2021. The spire's open tracery is drawn solid. Windows, dormers, turrets and colors are estimated from photos.",
+ "notes": "Made by site/scripts/art/glasgow.mjs. Walls, roofs and towers are measured from LiDAR for Scotland Phase 5, a laser scan of 2020 and 2021. The spire's open tracery is drawn solid. Windows, dormers, turrets and colors are estimated from photos.",
  "sections": [
   {
    "outline": [

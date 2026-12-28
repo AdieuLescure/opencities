@@ -7,7 +7,7 @@
   "https://www.data.gov.uk/dataset/lidar-for-scotland-phase-5-dsm",
   "https://www.openstreetmap.org/way/102149573"
  ],
- "notes": "Made by site/scripts/art/glasgow.mjs. Walls, roofs and towers are measured from Scotland's laser scan of 2020 and 2021. Only its height is measured, and the column's shape is estimated.",
+ "notes": "Made by site/scripts/art/glasgow.mjs. Walls, roofs and towers are measured from LiDAR for Scotland Phase 5, a laser scan of 2020 and 2021. Only its height is measured, and the column's shape is estimated.",
  "sections": [
   {
    "outline": [
