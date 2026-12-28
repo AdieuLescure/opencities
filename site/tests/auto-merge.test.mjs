@@ -85,6 +85,9 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     writeFileSync(join(far, "hooks/post-receive"), "#!/bin/sh\necho push >> pushes\n", { mode: 0o755 });
     const held = await joinMain(here, [{ number: 1, sha: pull, title: "x" }], () => "Claude hasn't passed it");
     assert.deepEqual([held.merged.size, held.out.get(1)], [0, "Claude hasn't passed it"]);
+    // A pull request that takes a change back lands only with a train, which asks first whether main still needs it.
+    const back = await joinMain(here, [{ number: 1, sha: pull, title: "Take back #9", back: true }], () => null);
+    assert.deepEqual([back.merged.size, back.out.get(1)], [0, "it takes a change back, and only a merge train lands that"]);
     const { merged, out } = await joinMain(here, [{ number: 1, sha: pull, title: "Add b" }, { number: 2, sha: clash, title: "x" }, { number: 3, sha: third, title: "Add c" }], () => null);
     assert.deepEqual([[...merged.keys()], [...out.keys()]], [[1, 3], [2]]);
     assert.equal(git(far, "rev-parse", "main"), merged.get(3));

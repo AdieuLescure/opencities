@@ -2,7 +2,9 @@
 //   node site/scripts/take-back.mjs          says what it would do next
 //   node site/scripts/take-back.mjs --go     does it. Only the job in .github/workflows/take-back.yml runs this
 // It keeps no notes. Each round reads GitHub, does one step (start a check again, ask for the check of one version, or open the pull request) and ends. It never runs the code that it judges: the workflow "Check one version" in .github/workflows/probe.yml does that, without any key.
-import { appendFileSync } from "node:fs";
+import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { must, REPO, run } from "./pull-request.mjs";
 import { touch } from "./check-neighbors.mjs";
@@ -135,11 +137,16 @@ export async function landed(cwd, t, pull, main = "refs/remotes/origin/main") {
   const squash = pull.merge_commit_sha;
   return squash && await on(squash) && (await parentsOf(cwd, squash)).length === 1 ? squash : null;
 }
-/** The same as `git revert -m 1` on top of `tip`, without touching any files here. Gives the new commit, or null when it doesn't apply cleanly or changes nothing. */
+/** The same as `git revert -m 1` on top of `tip`, without touching any files here. Gives the new commit, or null when it doesn't apply cleanly or changes nothing.
+ *  Only whole files are merged, never lines inside one, so every version of git gives the same answer: the checks run git 2.39, which has no `merge-tree --merge-base`. */
 export async function undo(cwd, { sha, before, number }, tip) {
-  const made = await run("git", ["merge-tree", "--write-tree", `--merge-base=${sha}`, tip, before], { cwd }), tree = made.said.split("\n")[0];
-  if (!made.ok && !/CONFLICT/.test(made.out)) throw new Error(made.out.split("\n")[0]);
-  if (!made.ok || tree === await git(cwd, "rev-parse", `${tip}^{tree}`)) return null;
+  const dir = mkdtempSync(join(tmpdir(), "take-back-")), env = { GIT_INDEX_FILE: join(dir, "index") };
+  let tree;
+  try {
+    await must("git", ["read-tree", "-m", "-i", "--aggressive", sha, tip, before], { cwd, env });
+    tree = (await run("git", ["write-tree"], { cwd, env })).said;
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+  if (!/^[0-9a-f]{40}$/.test(tree) || tree === await git(cwd, "rev-parse", `${tip}^{tree}`)) return null;
   return git(cwd, "-c", `user.name=${ME}`, "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", tree, "-p", tip, "-m", `Take back #${number}`, "-m", `This reverts commit ${sha}, reversing\nchanges made to ${before}.`);
 }
 

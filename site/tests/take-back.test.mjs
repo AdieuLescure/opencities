@@ -127,6 +127,22 @@ test("its own pull requests are known by their first line, and the comment is ki
   for (const part of [/^<!-- take-back #9 -->/, /@ann, thank you/, /\[tests: npm test\]\(https:\/\/x\)/, /git revert abc/]) assert.match(said, part);
 });
 
+test("undoing a merge restores changed and removed files, drops added ones, and refuses when later work changed one of them", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "take-back-"));
+  const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+  try {
+    git("init", "-q", "-b", "main"); writeFileSync(join(dir, "a"), "1\n2\n3\n4\n5\n"); writeFileSync(join(dir, "x"), "1\n"); git("add", "."); git("commit", "-q", "-m", "a"); const a = git("rev-parse", "HEAD");
+    git("checkout", "-q", "-b", "side"); writeFileSync(join(dir, "a"), "0\n2\n3\n4\n5\n"); writeFileSync(join(dir, "y"), "1\n"); git("rm", "-q", "x"); git("add", "."); git("commit", "-q", "-m", "side"); git("checkout", "-q", "main");
+    git("merge", "-q", "--no-ff", "-m", "Merge", "side"); const b = git("rev-parse", "HEAD");
+    writeFileSync(join(dir, "z"), "1\n"); git("add", "."); git("commit", "-q", "-m", "z"); const c = git("rev-parse", "HEAD");
+    const back = await undo(dir, { sha: b, before: a, number: 7 }, c);
+    assert.deepEqual([git("ls-tree", "--name-only", back).split("\n"), git("show", `${back}:a`)], [["a", "x", "z"], "1\n2\n3\n4\n5"]);
+    // Another line of the same file: newer git would merge it, the git the checks run wouldn't always, so a person decides.
+    writeFileSync(join(dir, "a"), "0\n2\n3\n4\n6\n"); git("add", "."); git("commit", "-q", "-m", "a again");
+    assert.equal(await undo(dir, { sha: b, before: a, number: 7 }, git("rev-parse", "HEAD")), null);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 test("git finds the way between two versions, and undoes a whole merge without touching later work", async () => {
   const dir = mkdtempSync(join(tmpdir(), "take-back-"));
   const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();

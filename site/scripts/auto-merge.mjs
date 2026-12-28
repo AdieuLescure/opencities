@@ -115,7 +115,7 @@ export async function smallOnes() {
 /** Everything about one pull request as it is now. `why` is the reason that a person has to look first, or null. With `quick` it only reads the files ahead, and doesn't ask whose checks and review those are. */
 export async function readPull(number, { quick } = {}) {
   const { pullRequest: pr } = await ask(`pullRequest(number: ${number}) { ${FIELDS} }`), login = pr.author?.login, commit = pr.commits.nodes[0]?.commit, list = pr.files?.nodes ?? [];
-  const plain = (s) => s.replace(/\p{Cc}+/gu, " ").trim(), found = { number: pr.number, sha: pr.headRefOid, title: plain(pr.title), login, bot: pr.author?.__typename === "Bot", from: plain(`${pr.headRepositoryOwner?.login ?? login}/${pr.headRefName}`), files: list.map((f) => f.path) };
+  const plain = (s) => s.replace(/\p{Cc}+/gu, " ").trim(), found = { number: pr.number, sha: pr.headRefOid, title: plain(pr.title), login, bot: pr.author?.__typename === "Bot", from: plain(`${pr.headRepositoryOwner?.login ?? login}/${pr.headRefName}`), files: list.map((f) => f.path), back: !!noteOf(pr.body ?? "") || !!pr.headRefName?.startsWith("take-back/") };
   if (!login) return { ...found, why: "its author is gone" };
   if (commit?.oid !== pr.headRefOid) return { ...found, why: "it has just changed" };
   // What isn't shown could be the label hold, or a person who said no.
@@ -204,7 +204,9 @@ export async function joinMain(cwd, pulls, why = still) {
   for (const p of pulls) {
     try {
       await git("fetch", "-q", "origin", `refs/pull/${p.number}/head`);
-      if (await git("rev-parse", "FETCH_HEAD") === p.sha) good.push(p); else out.set(p.number, "it has just changed");
+      // Only a merge train asks whether main still needs a change taken back.
+      if (p.back) out.set(p.number, "it takes a change back, and only a merge train lands that");
+      else if (await git("rev-parse", "FETCH_HEAD") === p.sha) good.push(p); else out.set(p.number, "it has just changed");
     } catch (e) { out.set(p.number, e.message.split("\n").at(-1)); }
   }
   for (let left = 2; ; left--) {
