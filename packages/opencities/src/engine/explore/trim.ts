@@ -5,7 +5,7 @@ import { holds, type Solid } from "../pick.ts";
 import { FACADE, type Look } from "../shaders.ts";
 import type { World } from "./collide.ts";
 import type { Roads } from "./roads.ts";
-import { reach } from "./shops.ts";
+import { reach } from "./fronts.ts";
 
 const FADE = 96, STEP = 10;
 const vertex = /* glsl */ `
