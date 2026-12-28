@@ -16,7 +16,7 @@ import { loadRide, type Ride } from "./rides/index.ts";
 import { pavedOn, worldOf } from "./collide.ts";
 import { roofsNear } from "./roofs.ts";
 import { driveOf } from "./drive.ts";
-import { ceilingOf, CITY, diveOf, FALL, HIGH, hoverOf, launch, liftOf, steerOf } from "./jump.ts";
+import { ceilingOf, CITY, diveOf, FALL, HIGH, hoverOf, launch, liftOf, RUN, steerOf, WALK } from "./jump.ts";
 import { clearSight } from "./sight.ts";
 import { PLATED } from "./plate-styles.ts";
 import { outsideOf, platesOf } from "./plates.ts";
@@ -49,7 +49,7 @@ export type Start = { x: number; z: number; facing: number; /** Stands right the
 export type Route = { x: number; z: number; high: number; cx: number; cz: number; cy: number; over: number; peak: number; left: number };
 /** Where someone with a headset can put themselves down. */
 export type Landing = { x: number; y: number; z: number };
-const RADIUS = 0.35, TALL = 1.8, WALK = 16, RUN = 45, HAND = 1.5;
+const RADIUS = 0.35, TALL = 1.8, HAND = 1.5;
 /** What someone is doing, for the buttons on the screen. */
 export type Doing = { driving: boolean; hovering: boolean; /** Well above the ground. */ high: boolean; /** Coming down fast. */ diving: boolean };
 
@@ -267,8 +267,9 @@ export async function explorer({ furniture, signs, tunnels = [], pits, city, ren
     if (!closed()) items = streetFurniture(city.scene, walls, net, things, f, spot, surface, city.closeUp.small, furniture, city.country, street?.shops ?? [], paths);
   }).catch((e) => { if (!closed()) console.warn("Street furniture:", e); });
   let names: ReturnType<typeof streetSigns> | undefined;
-  if (!plated && signs) void Promise.all([import("./street-signs.ts"), signs.read(), paths]).then(([{ streetSigns }, f, paths]) => {
-    if (!closed() && f.corners.length) names = streetSigns(city.scene, walls, net, things, f, spot, surface, city.closeUp.small, signs.fonts, paths);
+  if (signs) void Promise.all([import("./street-signs.ts"), signs.read(), paths]).then(([{ streetSigns }, f, paths]) => {
+    if (!closed() && ((!plated && f.corners.length) || f.stations?.length)) names = streetSigns(city.scene, walls, net, things, plated ? { ...f, corners: [] } : f, spot, surface, city.closeUp.small, signs.fonts, paths,
+      city.terrain && { terrain: city.terrain, paving: streets.materials(), pits: pits ?? [] });
   }).catch((e) => { if (!closed()) console.warn("Street signs:", e); });
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {

@@ -124,7 +124,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
   const [view, setView] = useState<View>("behind"), viewNow = useRef(view), photo = view === "orbit";
   viewNow.current = view;
   /** Inside a building. `room` moves them there, and `door` is the one they are near in the city. */
-  const [indoors, setIndoors] = useState(false), room = useRef<Awaited<ReturnType<CityView["enter"]>>>(null);
+  const [floating, setFloating] = useState(false), [indoors, setIndoors] = useState(false), room = useRef<Awaited<ReturnType<CityView["enter"]>>>(null);
   const [door, setDoor] = useState<ReturnType<CityView["door"]>>(null), [entering, setEntering] = useState<"idle" | "loading" | "failed">("idle");
   /** Whoever the keys and fingers move: the person inside, or the one in the city. */
   const mover = () => room.current ?? me.current;
@@ -215,7 +215,8 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       setEntering("idle");
       if (!made) return;
       room.current = made;
-      setIndoors(true); setSaving("idle"); setView("behind"); viewNow.current = "behind";
+      made.watch(setFloating);
+      setFloating(false); setIndoors(true); setSaving("idle"); setView("behind"); viewNow.current = "behind";
       setTray(false); setEmoji(false); setCrowd(false); setShop(null); setBig(false); setShared(null); setHelp(false); onClose();
     } catch (error) { console.error(error); setEntering("failed"); }
   };
@@ -386,7 +387,12 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       if (e.code === "KeyP") { e.preventDefault(); if (!e.repeat) camera.current(); return; }
       // While the camera circles them, nothing moves them.
       if (viewNow.current === "orbit") return;
-      if (room.current) { if (KEYS[e.code]) { e.preventDefault(); room.current.held.add(KEYS[e.code]); } return; }
+      if (room.current) {
+        const once = { Space: () => room.current!.jump(), KeyH: () => room.current!.hover(), KeyG: () => room.current!.hover() }[e.code];
+        if (once) { e.preventDefault(); if (!e.repeat) setFloating(once()); }
+        if (KEYS[e.code]) { e.preventDefault(); room.current.held.add(KEYS[e.code]); if (KEYS[e.code] === "fast" && !e.repeat) room.current.dive(true); }
+        return;
+      }
       // A focused button already answers to Enter.
       if (e.code === "Enter" && inside.current.can && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); if (!e.repeat) inside.current.goIn(); return; }
       const once = { Space: jump, KeyH: () => me.current?.hover(), /* Its key before it was called Hover. */ KeyG: () => me.current?.hover(), KeyF: () => { setEmoji(false); setTray((o) => !o); }, ...(live.current && { KeyE: () => { setTray(false); setEmoji((o) => !o); } }) }[e.code];
@@ -395,7 +401,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
       if (once) { e.preventDefault(); if (!e.repeat) once(); }
       if (KEYS[e.code]) { e.preventDefault(); me.current?.held.add(KEYS[e.code]); if (KEYS[e.code] === "fast" && !e.repeat) me.current?.dive(true); setHelp(false); }
     };
-    const up = (e: KeyboardEvent) => { if (KEYS[e.code]) mover()?.held.delete(KEYS[e.code]); if (KEYS[e.code] === "fast") me.current?.dive(false); }, stop = () => { mover()?.held.clear(); me.current?.dive(false); };
+    const up = (e: KeyboardEvent) => { if (KEYS[e.code]) mover()?.held.delete(KEYS[e.code]); if (KEYS[e.code] === "fast") mover()?.dive(false); }, stop = () => { mover()?.held.clear(); mover()?.dive(false); };
     addEventListener("keydown", down); addEventListener("keyup", up); addEventListener("blur", stop);
     return () => { removeEventListener("keydown", leave); removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", stop); };
   }, [step]);
@@ -506,7 +512,7 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
   const round = "flex min-h-12 touch-manipulation items-center gap-2 glass rounded-lg px-4 text-[15px] font-medium disabled:opacity-60";
   if (photo || indoors) return (
     <>
-      <div ref={area} tabIndex={-1} role="application" aria-label={t(photo ? "walk.photo.keys" : "walk.inside.keys")} className="absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing"
+      <div ref={area} tabIndex={-1} role="application" aria-label={photo ? t("walk.photo.keys") : `${t("walk.inside.keys")} ${t("walk.jump")}: ${t("walk.space")}. ${t("walk.hover")}: H.`} className="absolute inset-0 cursor-grab touch-none outline-none active:cursor-grabbing"
         onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); fingers.current.set(e.pointerId, [e.clientX, e.clientY]); }}
         onPointerMove={(e) => {
           const was = fingers.current.get(e.pointerId);
@@ -519,15 +525,17 @@ export function Walk({ onPhoto, places, found, area: areaId, box, layer, listen,
         onPointerUp={(e) => fingers.current.delete(e.pointerId)} onPointerCancel={(e) => fingers.current.delete(e.pointerId)} />
       {indoors && !photo && <Stick onMove={(x, y) => mover()?.push(x, y)} />}
       {/* Above the credit in the corner, which stays. */}
-      {/* On a phone inside a building they stand in a column, clear of the stick. */}
-      <div className={`absolute right-3 bottom-12 z-30 flex gap-2 max-lg:bottom-16 ${indoors && !photo ? "max-lg:flex-col max-lg:items-end" : ""}`}>
-        {indoors && !photo && <button onClick={goOut} title="Esc" className={round}><Back />{t("walk.exit")}</button>}
+      {/* On a phone inside a building they stand in a column, clear of the stick. A finger beside them still turns the view. All of this shows only inside a building or in photo mode, never while walking outside. On a phone the five inside show only their pictures, so the room stays in sight, and a screen reader still says their names. */}
+      <div className={`pointer-events-none absolute right-3 bottom-12 z-30 flex gap-2 *:pointer-events-auto max-lg:bottom-16 ${indoors && !photo ? "max-lg:flex-col max-lg:*:justify-center" : ""}`}>
+        {indoors && !photo && <button onClick={goOut} title="Esc" className={round}><Back /><span className="max-lg:sr-only">{t("walk.exit")}</span></button>}
         {photo ? <>
           <button onClick={takePhoto} title="Esc" className={round}><Icon path={CROSS} />{t("walk.close")}</button>
           <button onClick={() => void save()} disabled={saving === "busy"} className={`${round} bg-[#f3c56b]! text-black`}><Icon path={CAMERA} />{t("walk.photo.save")}</button>
         </> : <>
-          <button onClick={turnView} aria-pressed={view === "first"} title="V" className={`${round} ${view === "first" ? "text-[#f3c56b]" : ""}`}><Icon path={EYE} />{t("walk.view.first")}</button>
-          <button onClick={takePhoto} title="P" className={round}><Icon path={CAMERA} />{t("walk.view.photo")}</button>
+          <button onClick={() => setFloating(room.current!.hover())} onMouseDown={(e) => e.preventDefault()} aria-pressed={floating} title="H" className={`${round} ${floating ? "text-[#f3c56b]" : ""}`}><Icon path={HOVER} /><span className="max-lg:sr-only">{t("walk.hover")}</span></button>
+          <button onClick={() => setFloating(room.current!.jump())} onMouseDown={(e) => e.preventDefault()} title={t("walk.space")} className={round}><Icon path="M12 19V5M5.500 11.500 12 5l6.500 6.500" /><span className="max-lg:sr-only">{t("walk.jump")}</span></button>
+          <button onClick={turnView} aria-pressed={view === "first"} title="V" className={`${round} ${view === "first" ? "text-[#f3c56b]" : ""}`}><Icon path={EYE} /><span className="max-lg:sr-only">{t("walk.view.first")}</span></button>
+          <button onClick={takePhoto} title="P" className={round}><Icon path={CAMERA} /><span className="max-lg:sr-only">{t("walk.view.photo")}</span></button>
         </>}
       </div>
       {saving === "failed" && <p role="alert" className="absolute inset-x-6 top-1/3 mx-auto w-fit glass rounded-lg px-4 py-2 text-[15px]">{t("walk.failed")}</p>}
