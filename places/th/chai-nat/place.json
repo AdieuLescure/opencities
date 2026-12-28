@@ -70,43 +70,11 @@
     "rise": -0.02
   },
   "landmarks": [
-    {
-      "id": "w1530757211",
-      "name": "Wat Phra Borommathat Worawihan",
-      "wikidata": "Q13020769",
-      "names": {
-        "th": "วัดพระบรมธาตุวรวิหาร"
-      }
-    },
-    {
-      "id": "w1011733970",
-      "name": "Chai Nat Bird Park",
-      "wikidata": "Q2530020",
-      "names": {
-        "de": "Vogelpark Chainat"
-      }
-    },
-    {
-      "id": "n13957840863",
-      "name": "Wat Pathommathetsana Aranyawasi",
-      "names": {
-        "th": "วัดปฐมเทศนาอรัญวาสี"
-      }
-    },
-    {
-      "id": "r13610841",
-      "name": "Chai Nat Provincial Hall",
-      "names": {
-        "th": "ศาลากลางจังหวัดชัยนาท"
-      }
-    },
-    {
-      "id": "n13957012305",
-      "name": "Chai Nat City Pillar Shrine",
-      "names": {
-        "th": "ศาลหลักเมืองชัยนาท"
-      }
-    }
+    {"id":"w1530757211","name":"Wat Phra Borommathat Worawihan","wikidata":"Q13020769","names":{"th":"วัดพระบรมธาตุวรวิหาร"}},
+    {"id":"w1011733970","name":"Chai Nat Bird Park","wikidata":"Q2530020","names":{"de":"Vogelpark Chainat"}},
+    {"id":"n13957840863","name":"Wat Pathommathetsana Aranyawasi","names":{"th":"วัดปฐมเทศนาอรัญวาสี"}},
+    {"id":"r13610841","name":"Chai Nat Provincial Hall","names":{"th":"ศาลากลางจังหวัดชัยนาท"}},
+    {"id":"n13957012305","name":"Chai Nat City Pillar Shrine","names":{"th":"ศาลหลักเมืองชัยนาท"}}
   ],
   "sources": [
     {
