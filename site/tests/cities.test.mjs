@@ -11,13 +11,25 @@ test("a city is found by its whole name, in English or the visitor's language", 
   assert.deepEqual(named(world, own, "lisboa").map((c) => c.id), ["Q2"]);
   assert.deepEqual(named(world, own, " LISBON ").map((c) => c.name), ["Lisboa"]);
   assert.deepEqual(named(world, own, "大阪市").map((c) => c.id), ["Q4"]);
-  assert.deepEqual(named(world, own, "Springfield").map((c) => c.region), ["Illinois", "Missouri"]);
+  assert.deepEqual(named(world, own, "Springfield").map((c) => c.label), ["Springfield, Illinois", "Springfield, Missouri"]);
   for (const x of ["", "L", "Lisb", "Gotham"]) assert.deepEqual(named(world, own, x), []);
 });
 test("a city is found by another name too, after the ones that have it as their own", () => {
   const list = [["Q5", "Kolkata", "", "IN"], ["Q6", "Calcutta", "Ohio", "US"]], also = [["Q5", "Calcutta", "Kalikata"]];
   assert.deepEqual(named(list, new Map(), "calcutta", also).map((c) => c.id), ["Q6", "Q5"]);
   assert.deepEqual(named(list, new Map(), "Calcut", also), []);
+});
+test("cities of one name are told apart, and never by a country", () => {
+  const en = JSON.parse(readFileSync(new URL("../assets/cities/en.json", import.meta.url))), of = new Intl.DisplayNames("en", { type: "region" }), rows = new Map(en.map((r) => [r[0], r])), names = new Map(); let picks = 0;
+  for (const [, name] of en) names.set(name, (names.get(name) ?? 0) + 1);
+  for (const [name, n] of names) if (n > 1) {
+    const found = named(en, new Map(), name); picks++;
+    assert.equal(new Set(found.map((c) => c.label)).size, found.length, name);
+    for (const c of found) { const land = rows.get(c.id)[3] && of.of(rows.get(c.id)[3]); assert.ok(!land || !new RegExp(`(, |\\()${land}\\)?$`).test(c.label), c.label); }
+  }
+  assert.ok(picks > 100);
+  const list = [["Q1", "Lima", "Lima", "PE", -12, -77], ["Q2", "La Paz", "La Paz", "BO", -16.5, -68.1], ["Q3", "Panama City", "Panama", "PA", 9, -79.5], ["Q4", "Panama City", "Florida", "US", 30.2, -85.7]];
+  assert.deepEqual(named(list, new Map(), "Panama City").map((c) => c.label), ["Panama City", "Panama City, Florida"]);
 });
 test("well-known cities are in the list, by their English and other names", () => {
   const read = (f) => JSON.parse(readFileSync(new URL(`../assets/cities/${f}.json`, import.meta.url))), en = read("en"), also = read("also"), find = (typed, own = []) => named(en, new Map(own), typed, also).map((c) => c.id);
