@@ -51,7 +51,7 @@ export const stopped = (labels) => labels.slice(0, 10).filter((l) => l.includes(
 const names = (list) => (list?.nodes ?? []).map((l) => l.name);
 /** Where the checks of a pull request come from. Another workflow could have jobs of the same names. */
 const FROM = `pull_request /${REPO}/actions/workflows/check.yml`;
-const FIELDS = `number title state isDraft mergeable baseRefName headRefName headRefOid headRepositoryOwner { login } author { login } labels(first: 100) { totalCount nodes { name } }
+const FIELDS = `number title state isDraft mergeable baseRefName headRefName headRefOid headRepository { nameWithOwner } headRepositoryOwner { login } author { login } labels(first: 100) { totalCount nodes { name } }
   comments(last: 100) { totalCount nodes { author { login } authorAssociation } } reviews(last: 100) { totalCount nodes { author { login } } }
   files(first: 60) { totalCount nodes { path changeType } }
   commits(last: 1) { nodes { commit { oid statusCheckRollup { contexts(first: 100) { totalCount nodes { ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state creator { login } } } } } } } }`;
@@ -115,12 +115,20 @@ export async function readPull(number) {
   if (!list.length || list.length !== pr.files.totalCount || other) return { ...found, why: `it changes ${other?.path ?? `${pr.files?.totalCount ?? 0} files`}` };
   if (!(await run("git", ["cat-file", "-e", `HEAD:places/${SMALL.exec(list[0].path)[1]}/place.json`])).ok) return { ...found, why: "its place isn't on the map yet" };
   const helper = pr.comments.nodes.find((c) => /^(OWNER|MEMBER|COLLABORATOR)$/.test(c.authorAssociation) && c.author?.login !== login && c.author?.login !== "github-actions") ?? pr.reviews.nodes.find((r) => r.author?.login !== login), said = commit.statusCheckRollup?.contexts.nodes ?? [];
-  return { ...found, why: reasonFor({
+  const why = reasonFor({
     state: pr.state, base: pr.baseRefName, draft: pr.isDraft, conflicts: pr.mergeable === "CONFLICTING", labels: names(pr.labels), touched: helper && (helper.author?.login ?? "somebody"),
     checks: said.filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow.resourcePath}` })), files: await readFiles(pr),
     // Only GitHub's own job may say so. See claude-review.mjs.
     review: said.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions")?.state,
-  }) };
+  });
+  return { ...found, why: why ?? await ownRuns(pr) };
+}
+/** Whether the checks ran for this very pull request, and all of them passed. Another one can have the same version, and its checks would show here too, but they looked at another author. */
+export async function ownRuns({ headRefOid: sha, headRefName: branch, headRepository: from }, read = async (path) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`]))) {
+  const { total_count: total, workflow_runs: runs } = await read(`actions/workflows/check.yml/runs?event=pull_request&head_sha=${sha}&per_page=100`);
+  if (total !== runs.length) return "it has too many checks to read";
+  const own = runs.filter((r) => r.head_sha === sha && r.head_branch === branch && from && r.head_repository?.full_name === from.nameWithOwner);
+  return own.length && own.every((r) => r.status === "completed" && r.conclusion === "success") ? null : "its own checks haven't passed";
 }
 /** Asks again right before a push, because a review, a comment or a label can come in at any moment. No answer counts as a reason too. */
 export async function still({ number, sha }, read = readPull) {
@@ -153,8 +161,9 @@ export async function joinMain(cwd, pulls, why = still) {
     good = good.filter((p) => !out.has(p.number));
     const merged = new Map(), clash = new Map();
     let tip = main;
+    // Without renames, because a change must not follow a file that main has moved out of the small ones.
     for (const { number, sha, title } of good) {
-      const joined = await run("git", ["merge-tree", "--write-tree", tip, sha], { cwd });
+      const joined = await run("git", ["-c", "merge.renames=false", "-c", "merge.directoryRenames=false", "merge-tree", "--write-tree", tip, sha], { cwd });
       if (!joined.ok) { clash.set(number, /CONFLICT/.test(joined.out) ? "it doesn't join main cleanly" : joined.out.split("\n").at(-1)); continue; }
       tip = await git("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit-tree", joined.said.split("\n")[0], "-p", tip, "-p", sha, "-m", `Merge pull request #${number}: ${title}`);
       merged.set(number, tip);
@@ -250,6 +259,8 @@ async function main(go, now) {
 }
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const go = process.argv.includes("--go"), now = new Set();
-  if (process.argv.includes("--thanks")) { for (const { number } of await unlabeled(process.cwd())) await label(number); await noteRest(process.cwd()); await thankRest(true, now); }
+  // Also when trains are off again, because the last one can have stopped halfway.
+  if (go || process.argv.includes("--thanks")) { for (const { number } of await unlabeled(process.cwd())) await label(number); await noteRest(process.cwd()); }
+  if (process.argv.includes("--thanks")) await thankRest(true, now);
   else try { await main(go, now); } finally { await thankRest(go, now); }
 }

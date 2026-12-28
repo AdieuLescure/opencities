@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { joinMain, minutesLeft, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
+import { joinMain, minutesLeft, ownRuns, reasonFor, broken, landed, still, stopped, toThank } from "../scripts/auto-merge.mjs";
 
 const file = (path, more) => ({ path, change: "ADDED", mode: "100644", text: "{}", ...more });
 const good = { draft: false, conflicts: false, labels: [], touched: undefined, review: "SUCCESS", checks: ["places", "tests", "build"].map((name) => ({ name, app: "github-actions", from: "pull_request /william-wei-zhu/opencities/actions/workflows/check.yml", result: "SUCCESS" })), files: [file("places/pl/krakow/buildings/w1.json"), file("places/pl/krakow/SOURCES.md", { change: "MODIFIED", text: "Sources" })] };
@@ -107,4 +107,13 @@ test("a batch goes in with one push, never forces, and leaves out another commit
     await assert.rejects(broken(here, (list) => say({})(list).map((p) => (p.number === 3 ? { ...p, state: "OPEN", mergeCommit: null } : p))), /hasn't recorded/);
     assert.equal(await left(Date.now() + 61 * 60_000), 0);
   } finally { rmSync(at, { recursive: true, force: true }); }
+});
+
+test("checks count only when they ran for this very pull request", async () => {
+  const pr = { headRefOid: "a", headRefName: "b", headRepository: { nameWithOwner: "ann/opencities" } }, r = { head_sha: "a", head_branch: "b", head_repository: { full_name: "ann/opencities" }, status: "completed", conclusion: "success" };
+  const says = (runs, total = runs.length, from = pr) => ownRuns(from, async () => ({ total_count: total, workflow_runs: runs }));
+  assert.equal(await says([r]), null);
+  for (const runs of [[], [{ ...r, head_branch: "c" }], [{ ...r, head_repository: { full_name: "bob/opencities" } }], [{ ...r, head_repository: null }], [r, { ...r, status: "in_progress", conclusion: null }], [r, { ...r, conclusion: "failure" }]]) assert.match(await says(runs), /own checks/);
+  assert.match(await says([r], 101), /too many/);
+  assert.match(await says([r], 1, { ...pr, headRepository: null }), /own checks/);
 });

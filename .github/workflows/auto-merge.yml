@@ -23,6 +23,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+      actions: read # Which checks ran for which pull request
       pull-requests: write # The labels and the thank-you
       issues: write # The labels
     steps:

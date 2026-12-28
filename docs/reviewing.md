@@ -227,10 +227,11 @@ William decided this on December 27, 2026: single buildings, and small features 
 **It goes in by itself** when all of this is true:
 
 - It changes only files in `buildings/`, `bridges/` and `businesses/`, `postboxes.json`, `SOURCES.md` or `LESSONS.md`, at most 40, in one place that is already live
-- All three checks and Claude's review passed on its newest version, and it joins `main` cleanly
+- All three checks and Claude's review passed on its newest version, and it joins `main` cleanly. Another run of the same check that failed or isn't finished holds it back, and checks that ran for another pull request don't count
+- `main` hasn't moved or renamed a file that it changes
 - It isn't a draft. Somebody's first contribution goes in like everyone else's (William, December 27, 2026)
 - Nothing in it links to a closed map or site, has a phone number or an email address, or says that it is a private home
-- No reviewer has commented on it
+- No reviewer has commented on it, and it has at most 100 comments, so that the job can read them all
 
 **Everything else waits for a person:** new places, detailed 3D models, a place's map and facts, and all code. To hold one back, comment on it or add the label `hold`.
 
@@ -248,7 +249,7 @@ A merge train joins every small change that is ready, checks them together, and 
 2. **Check** builds the same train again and runs the same three checks as a pull request, except whose name is in `by`, because each pull request's own checks have said that. It is the only job that runs anything from a pull request, so it has no secrets
 3. **Land** asks GitHub again about every one of them, then pushes. If a check, a review, a label or a comment changed meanwhile, nothing lands, and the next train leaves without that one. It never forces, and it pushes only when `main` is still where it was while it asked
 
-**The repository variable `TRAINS` decides what they do.** `land` lets them update `main`, `off` stops them, and without it they only report in the summary of each run what they would have landed. `AUTO_MERGE` stops them too. To try one, start "Merge small changes" by hand on GitHub: until trains land, that never pushes anything.
+**The repository variable `TRAINS` decides what they do.** `land` lets them update `main`, `off` stops them, and without it they only report in the summary of each run what they would have landed. Until trains land, small changes still go in as described above, without a train. `AUTO_MERGE` stops both. To try one, start "Merge small changes" by hand on GitHub: until trains land, that never pushes anything.
 
 - **When `main` moves during the checks,** the same pull requests join the new `main` and still land, if they fit and every rule still holds (Andy, December 28, 2026). That exact mix is then checked on `main` afterwards, not before, just as when the job merged without trains. A bad mix could be live until somebody fixes it
 - **While the checks on `main` fail,** no train leaves or lands. The newest clear answer counts, because the newest commit is usually still being checked
