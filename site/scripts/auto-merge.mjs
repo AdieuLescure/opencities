@@ -12,7 +12,7 @@ import { READING, UNSURE } from "./claude-review.mjs";
 import { privateIn } from "./findings.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 import { thank, thanked } from "./thank.mjs";
-import { changes, everChanged, odd, strays } from "./train.mjs";
+import { changes, everChanged, odd, sinceRead, strays } from "./train.mjs";
 
 /** Files with plain data that only one place uses. A place's map, facts and detailed models aren't here: those need a person. */
 export const SMALL = /^places\/([a-z]{2}\/[a-z0-9-]+)\/(?:(?:buildings|bridges|businesses)\/[a-z0-9-]+\.json|postboxes\.json|SOURCES\.md|LESSONS\.md)$/;
@@ -39,11 +39,12 @@ export const mayClear = (people, login, author, files) => {
 };
 /** Where a mark points and what it says. Both name the pull request, so a mark for one never counts for another with the same commit. */
 export const pullUrl = (number) => `https://github.com/${REPO}/pull/${number}`;
-export const clearWords = (number, login) => `#${number} cleared by ${login} for the next merge train`;
-/** Who cleared pull request `number` and when, or null. GitHub gives only the newest mark of a commit, so a later one takes an earlier one back. Whatever is missing or odd doesn't count. */
+/** `main` is the first 12 characters of the main that the person read, so that a train can tell whether main has changed its files since. */
+export const clearWords = (number, login, main) => `#${number} cleared by ${login} for the next merge train, read on main ${main}`;
+/** Who cleared pull request `number`, when, and on which main they `read` it, or null. GitHub gives only the newest mark of a commit, so a later one takes an earlier one back. Whatever is missing or odd doesn't count. */
 export function clearedBy(mark, { number, author, files }, people) {
-  const at = Date.parse(mark?.createdAt), by = mark?.creator;
-  return mark?.context === MARK && mark.state === "SUCCESS" && by?.__typename === "User" && mark.targetUrl === pullUrl(number) && mark.description === clearWords(number, by.login) && mayClear(people, by.login, author, files) && Number.isFinite(at) ? { login: by.login, at } : null;
+  const at = Date.parse(mark?.createdAt), by = mark?.creator, read = /, read on main ([0-9a-f]{12,40})$/.exec(mark?.description ?? "")?.[1];
+  return mark?.context === MARK && mark.state === "SUCCESS" && by?.__typename === "User" && mark.targetUrl === pullUrl(number) && read && mark.description === clearWords(number, by.login, read) && mayClear(people, by.login, author, files) && Number.isFinite(at) ? { login: by.login, at, read } : null;
 }
 /** Every open pull request with its newest commit, from one complete list. GitHub doesn't name a pull request from another copy of the repository as one of its commit's, so only this list tells. */
 export async function openHeads(asks = ask) {
@@ -183,7 +184,7 @@ export async function smallOnes({ trains = false, asks = ask } = {}) {
 /** Everything about one pull request as it is now. `why` is the reason that a person has to look first, or null. With `quick` it only reads the files ahead, and doesn't ask whose checks and review those are.
  *  Only `trains` look at the mark, so nothing else ever merges a pull request because of it. `table` gives the people in "Who can merge" on the main that a train goes onto. Without it nobody has cleared anything.
  *  `changed` is what joining it changes on main, from git without renames. GitHub's list leaves out where a renamed file was, so without `changed` a rename makes its files unknown. */
-export async function readPull(number, { quick = false, trains = false, table = async () => new Map(), changed = null, asks = ask, heads = openHeads } = {}) {
+export async function readPull(number, { quick = false, trains = false, table = async () => new Map(), changed = null, main = null, cwd = ".", since = sinceRead, asks = ask, heads = openHeads } = {}) {
   const { pullRequest: pr } = await asks(`pullRequest(number: ${number}) { ${FIELDS} }`), login = pr.author?.login, commit = pr.commits.nodes[0]?.commit, list = pr.files?.nodes ?? [];
   const plain = (s) => s.replace(/\p{Cc}+/gu, " ").trim(), found = { number: pr.number, sha: pr.headRefOid, title: plain(pr.title), login, from: plain(`${pr.headRepositoryOwner?.login ?? login}/${pr.headRefName}`), files: list.map((f) => f.path) };
   if (!login) return { ...found, why: "its author is gone" };
@@ -204,7 +205,8 @@ export async function readPull(number, { quick = false, trains = false, table = 
     // Only GitHub's own job may say so. See claude-review.mjs.
     review: claude?.state, answer: claude && { text: claude.description, at: claude.createdAt }, ...more,
   });
-  if (cleared) return { ...found, cleared: true, files: paths, why: await own(objection({ author: login, comments: pr.comments.nodes, reviews: pr.reviews.nodes }, cleared) ?? judge({ files: [] })) };
+  // What a person read stops counting once main changes one of its files, because nobody read the two together.
+  if (cleared) return { ...found, cleared: true, files: paths, why: await since(cwd, cleared.read, main, pr.headRefOid, changed ?? []) ?? await own(objection({ author: login, comments: pr.comments.nodes, reviews: pr.reviews.nodes }, cleared) ?? judge({ files: [] })) };
   const other = list.find((f) => !SMALL.test(f.path));
   if (!list.length || list.length !== pr.files.totalCount || other) return { ...found, why: `it changes ${other?.path ?? `${pr.files?.totalCount ?? 0} files`}` };
   if (!(await run("git", ["cat-file", "-e", `HEAD:places/${SMALL.exec(list[0].path)[1]}/place.json`])).ok) return { ...found, why: "its place isn't on the map yet" };
@@ -278,8 +280,8 @@ export async function twinsNow(number, sha, asks = ask) {
   const commit = (await asks(`pullRequest(number: ${number}) { commits(last: 1) { nodes { commit { oid } } } }`)).pullRequest?.commits.nodes[0]?.commit;
   return commit?.oid !== sha ? "it has just changed" : twinsFor(Number(number), sha, asks);
 }
-/** The same for a train, which also takes what a maintainer cleared. `table` reads "Who can merge" from the main that the train goes onto, and `changed` is what joining it changes there. */
-export const forTrain = (number, table, changed = null) => readPull(number, { trains: true, table, changed });
+/** The same for a train, which also takes what a maintainer cleared. `table` reads "Who can merge" from the main that the train goes onto, `main`, in the clone `cwd`, and `changed` is what joining it changes there. */
+export const forTrain = (number, table, changed = null, { main, cwd } = {}) => readPull(number, { trains: true, table, changed, main, cwd });
 
 /** Pushes only if main is still at `base`. Git alone would also go on when main moved to a version that is already inside what goes up, and then nobody would have asked about that main. It never forces: a hook compares what GitHub says main is, and GitHub refuses when it moves after that. */
 export async function push(cwd, base, tip) {

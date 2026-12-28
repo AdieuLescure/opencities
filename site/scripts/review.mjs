@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { dirname, join, resolve } from "node:path";
 import { readPull, reviewBuildings } from "./buildings-lane.mjs";
 import { changesOf, privateIn, sharedOf } from "./findings.mjs";
-import { cell, checks, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
+import { backToPull, cell, checks, contributed, mainRemote, must, readForTrain, pictures, placeAt, REPO, run, sheet, tour, withSite } from "./pull-request.mjs";
 import { split } from "./split.mjs";
 
 const train = process.argv.includes("--train"), asked = process.argv.slice(2).filter((a) => a !== "--train"), flag = asked.indexOf("--read"), read = flag < 0 ? null : asked[flag + 1], numbers = [...new Set(flag < 0 ? asked : asked.slice(0, flag))], number = numbers[0], all = asked.join() === "buildings", stop = (m) => { console.error(m); process.exit(1); };
@@ -40,14 +40,16 @@ await must("git", [...fetchMain, `refs/pull/${number}/head`], { cwd: root });
 /** Whether git's changes in `range` add a symbolic link, which no place needs. */
 const linksIn = async (range, cwd) => (await must("git", ["diff", "--raw", "-z", ...range], { cwd })).split("\0").some((l) => /^:\d+ 120000 /.test(l));
 const LINK = "This pull request adds a symbolic link, which no place needs. Look at it by hand.";
-let readTree = null;
+let readTree = null, r;
 if (train) {
   // What a person reads for a train is the pull request's own commit joined with main by git, and nothing that a review or anybody added on this computer.
-  const r = await readForTrain(root, tree, number, sha, base);
+  r = await readForTrain(root, tree, number, sha, base);
   if (r.why) stop(r.why);
   readTree = r.tree;
 } else {
   if (!existsSync(tree)) await must("git", ["worktree", "add", "-q", "-b", `review-${number}`, tree, sha], { cwd: root });
+  // A review for a train leaves the worktree on what it read, without a branch.
+  else if ((r = await backToPull(root, tree, number, sha, base))) stop(r);
   else if (!(await run("git", ["merge-base", "--is-ancestor", sha, "HEAD"], at)).ok) stop(`The pull request has newer commits than ${tree}. Merge ${sha.slice(0, 8)} there, or remove that worktree, then run this again.`);
   if (await must("git", ["status", "--porcelain"], at)) stop(`${tree} has changes that aren't in a commit, or a merge to finish. Commit them, then run this again.`);
   // A link is refused before anything writes files by what the pull request says.

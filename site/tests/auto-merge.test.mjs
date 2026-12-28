@@ -62,13 +62,13 @@ test("everything is asked again right before the push", async () => {
 /** What GitHub says about a pull request that changes code, cleared by ann. */
 const PAGE = "# Rules\n\n## Who can merge\n\n| Who | What they merge |\n| --- | --- |\n| **Ann** (`ann`) and **Ben** (`Ben-B`) | Cities and parks. Everything else goes to **Zed** (`zed`) |\n| **Cy** (`cy`) | Buildings |\n| **Bo** (`bo`) | Everything, also their own |\n\n## Next\n\n| **Eve** (`eve`) | Everything |\n";
 const people = mergersOf(PAGE), list = (...nodes) => ({ totalCount: nodes.length, nodes }), day = (n) => `2026-12-${n}T10:00:00Z`;
-const cleared = ({ creator = { login: "bo", __typename: "User" }, ...more } = {}) => ({ context: "train", state: "SUCCESS", createdAt: day(20), creator, targetUrl: pullUrl(7), description: clearWords(7, creator?.login), ...more });
+const cleared = ({ creator = { login: "bo", __typename: "User" }, ...more } = {}) => ({ context: "train", state: "SUCCESS", createdAt: day(20), creator, targetUrl: pullUrl(7), description: clearWords(7, creator?.login, "0123456789ab"), ...more });
 const pair = (...more) => list({ number: 7, headRefOid: "a" }, ...more);
 /** GitHub's answer to the list of open pull requests, one page at a time, or to anything else. */
 const pages = (twins, other) => async (q) => q.startsWith("pullRequests(") ? { pullRequests: twins && { ...twins, pageInfo: {} } } : other;
 const claude = (state, description, createdAt = day(19)) => ({ context: "claude-review", state, description, createdAt, creator: { login: "github-actions" } });
 const checkRuns = good.checks.map((c) => ({ name: c.name, conclusion: "SUCCESS", checkSuite: { app: { slug: c.app }, workflowRun: { event: "pull_request", workflow: { resourcePath: c.from.slice(13) } } } }));
-const reads = async (mark, { says: answer = claude("SUCCESS", "Claude passed it"), oid = "a", trains = true, table = async () => people, checks = checkRuns, twins = pair(), changed = null, ...more } = {}) => (await readPull(7, { quick: true, trains, changed, table: table ?? undefined, asks: pages(twins, { pullRequest: {
+const reads = async (mark, { says: answer = claude("SUCCESS", "Claude passed it"), oid = "a", trains = true, table = async () => people, checks = checkRuns, twins = pair(), changed = null, since = async () => null, ...more } = {}) => (await readPull(7, { quick: true, trains, changed, since, table: table ?? undefined, asks: pages(twins, { pullRequest: {
   number: 7, title: "New code", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", baseRefName: "main", headRefName: "x", headRefOid: "a", author: { login: "cat" }, labels: list(), comments: list(), reviews: list(), files: list({ path: "site/x.mjs", changeType: "ADDED" }),
   commits: { nodes: [{ commit: { oid, status: mark && { context: mark }, statusCheckRollup: { contexts: list(...checks, answer) } } }] }, ...more,
 } }) }));
@@ -84,6 +84,12 @@ test("a maintainer clears one commit for a train, also when it is code", async (
   assert.equal(await says(cleared()), null);
   for (const mark of [null, undefined]) assert.match(await says(mark), /it changes site/);
   assert.match(await says(cleared(), { oid: "older" }), /just changed/);
+});
+test("a mark names the main that was read, and stops counting once main changed one of its files", async () => {
+  for (const read of ["", "0123456789a", "0123456789AB", "0123456789ab "]) assert.match(await says(cleared({ description: `#7 cleared by bo for the next merge train${read && `, read on main ${read}`}` })), /it changes site/, read);
+  const asked = [], since = async (...a) => { asked.push(a); return "main has changed site/x.mjs since someone read it"; };
+  assert.match(await says(cleared(), { since, changed: [{ path: "site/x.mjs", mode: "100644" }] }), /main has changed site\/x\.mjs since someone read it/);
+  assert.deepEqual(asked[0].slice(1, 3), ["0123456789ab", null]);
 });
 test("only a train looks at the mark", async () => {
   assert.match(await says(cleared(), { trains: false }), /it changes site/);
@@ -117,7 +123,7 @@ test("those who merge only cities and parks clear only files of places, all of t
   assert.ok(ok(null, "bo", "bo") && ok(["site/x.mjs"], "BO"));
 });
 test("a mark counts only for the pull request that it names, and never on a commit that another open one has", async () => {
-  for (const more of [{ targetUrl: pullUrl(8) }, { targetUrl: undefined }, { description: clearWords(8, "bo") }, { description: clearWords(7, "ann") }, { description: "Cleared by bo for the next merge train" }]) assert.match(await says(cleared(more)), /it changes site/);
+  for (const more of [{ targetUrl: pullUrl(8) }, { targetUrl: undefined }, { description: clearWords(8, "bo", "0123456789ab") }, { description: clearWords(7, "ann", "0123456789ab") }, { description: "Cleared by bo for the next merge train" }]) assert.match(await says(cleared(more)), /it changes site/);
   // A pull request from another copy of the repository shows only in the list of open ones, so an incomplete list counts as no answer.
   for (const twins of [pair({ number: 9, headRefOid: "a" }), { totalCount: 21, nodes: pair().nodes }, list({ number: 9, headRefOid: "b" }), null]) assert.match(await says(cleared(), { twins }), /can't count/);
   assert.equal(await says(cleared(), { twins: pair({ number: 9, headRefOid: "b" }) }), null);

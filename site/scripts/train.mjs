@@ -61,6 +61,16 @@ export async function everChanged(cwd, sha, main, changed) {
   for (const { path } of changed) if (await git(cwd, "--literal-pathspecs", "rev-list", "--full-history", "-n", "1", `${sha}..${main}`, "--", path)) return path;
 }
 
+/** Why a pull request that a person read on main `read`, as its mark names it, can't go on `main`, or null. `read` must name exactly one commit that `main` holds. Main mustn't have changed a file
+ *  that pull request `sha` changes since then, by history, also not when that change was taken back. Those are `changed`, what joining it changes now, and what its own commits change. */
+export async function sinceRead(cwd, read, main, sha, changed = []) {
+  try {
+    const at = /^[0-9a-f]{12,40}$/.test(read ?? "") && main ? await run("git", args(["rev-parse", "-q", "--verify", `${read}^{commit}`]), { cwd, env: PLAIN }) : null;
+    if (!at?.ok || !SHA.test(at.said) || !at.said.startsWith(read) || !(await run("git", args(["merge-base", "--is-ancestor", at.said, main]), { cwd, env: PLAIN })).ok) return "the main that someone read isn't on main";
+    const own = await changes(cwd, await git(cwd, "merge-base", at.said, sha), sha), path = await everChanged(cwd, at.said, main, [...changed, ...own]);
+    return path ? `main has changed ${path} since someone read it` : null;
+  } catch { return "git couldn't compare it with the main that someone read"; }
+}
 /** What joining a pull request would change that isn't its own, or an empty list. `base` is main before anything was joined. A change that it made and took back shows in no list, and once another pull request brought that change along, it could undo the same change on main. */
 export async function strays(cwd, base, tip, tree, sha) {
   const own = new Set((await changes(cwd, await git(cwd, "merge-base", base, sha), sha)).map((c) => c.path));

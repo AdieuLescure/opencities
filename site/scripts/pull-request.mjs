@@ -72,8 +72,19 @@ export async function readForTrain(root, tree, number, sha, base) {
   if (!joined.ok) return { why: `#${number} doesn't join main cleanly. The contributor brings in the newest main first, and pushes.` };
   const files = joined.said.split("\n")[0], head = await must("git", ["commit-tree", files, "-p", main, "-p", sha, "-m", `#${number} joined with main, as read for a train`], { cwd: root });
   if (!existsSync(tree)) { if (!(await run("git", ["rev-parse", "-q", "--verify", branch], { cwd: root })).ok) await must("git", ["branch", `review-${number}`, sha], { cwd: root }); await must("git", ["worktree", "add", "-q", "--detach", tree, head], { cwd: root }); }
-  else await must("git", ["checkout", "-q", "--detach", head], at);
+  else if (!(await run("git", ["checkout", "-q", "--no-overwrite-ignore", "--detach", head], at)).ok) return { why: `Git wouldn't put what is read in ${tree} without overwriting files that it ignores. ${other}` };
   return { main, tree: files, head };
+}
+/** Puts a review's worktree `tree` that a train review left without a branch back on `review-NUMBER` at the pull request's commit `sha`, so that an ordinary review and finish go on there.
+ *  Only when it holds nothing of its own: no changes, and no commits that are neither the pull request's nor `base`'s. Gives why not, or null. A worktree on a branch stays as it is. */
+export async function backToPull(root, tree, number, sha, base) {
+  const at = { cwd: tree };
+  if (!existsSync(tree) || (await run("git", ["symbolic-ref", "-q", "HEAD"], at)).ok) return null;
+  const why = `${tree} isn't on a branch and holds work of its own. Put it on the pull request's branch, or remove that worktree, then run this again.`;
+  if (await must("git", ["status", "--porcelain"], at)) return why;
+  const mine = await run("git", ["rev-parse", "-q", "--verify", `refs/heads/review-${number}`], { cwd: root }), own = await onlyHere(root, [await must("git", ["rev-parse", "HEAD"], at), ...(mine.ok ? [mine.said] : [])], [sha, base]).catch(() => null);
+  if (own === null || own.length) return why;
+  return (await run("git", ["checkout", "-q", "--no-overwrite-ignore", "-B", `review-${number}`, sha], at)).ok ? null : `Git wouldn't put ${tree} back on review-${number} without overwriting files that it ignores. Remove that worktree, then run this again.`;
 }
 /** Why what `read` says a person read for a train isn't commit `read.sha` joined with `read.main` by git, or isn't what `tree` holds now, or null. */
 export async function stillRead(root, tree, read) {

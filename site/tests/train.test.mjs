@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync 
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
-import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readTrain } from "../scripts/train.mjs";
+import { MOST, PARTS, STEP, confirm, fetchCars, historyOf, joinCars, joinsAs, keyOf, makeTrain, nameOf, nextTrain, readTrain, sinceRead } from "../scripts/train.mjs";
 import { joinMain } from "../scripts/auto-merge.mjs";
 import { land, mainSays, ours } from "../scripts/run-train.mjs";
 
@@ -46,6 +46,15 @@ test("what a person cleared is read from git in full, and may only become ordina
   await fetchCars(here, [link, program]);
   const { train, out } = await joinCars(here, { base, cars: [link, program], at });
   assert.deepEqual(train.cars.map((c) => c.number), [4]); assert.match(out.get(3), /also change l,/);
+}));
+test("what a person read on main stops counting once main changes one of its files", () => repo(async ({ here, base, pull, onMain }) => {
+  const car = pull(1, { b: "2\n" }), read = base.slice(0, 12), since = (r, main) => sinceRead(here, r, main, car.sha);
+  await fetchCars(here, [car]);
+  assert.equal(await since(read, onMain({ c: "3\n" })), null);
+  for (const r of [base.slice(0, 11), "ffffffffffff", car.sha.slice(0, 12), undefined]) assert.match(await since(r, git(here, "rev-parse", "FETCH_HEAD")), /isn't on main/, String(r));
+  const main = onMain({ b: "9\n" });
+  assert.equal(await since(read, main), "main has changed b since someone read it");
+  assert.equal(await since(main.slice(0, 12), main), null);
 }));
 test("a change never follows a file that main has moved", () => repo(async ({ here, make, pull }) => {
   const car = pull(1, { a: "1\n2\n" });

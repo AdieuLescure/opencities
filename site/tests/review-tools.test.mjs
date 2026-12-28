@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { changesOf, privateIn, sharedOf } from "../scripts/findings.mjs";
-import { bare, cleanUp, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, watch } from "../scripts/pull-request.mjs";
+import { backToPull, bare, cleanUp, handedOver, isLive, mainRemote, memoryFor, mergeOf, must, onlyHere, pool, readForTrain, REPO, roomFor, stateOf, stillRead, watch } from "../scripts/pull-request.mjs";
 import { ownRuns, ranOn } from "../scripts/auto-merge.mjs";
 import { mergeOnMain, thank, thanked, thanksOf, wordsFor } from "../scripts/thank.mjs";
 import { nameOf, withTune } from "../scripts/tune-list.mjs";
@@ -317,5 +317,35 @@ test("a train is read from the pull request joined with main, never from what a 
     // A branch from before the file for each city must be brought up to date by its contributor first.
     git(root, "checkout", "-q", "--orphan", "old"); git(root, "rm", "-rqf", "."); put(root, "x", "x\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "old");
     assert.match((await readForTrain(root, join(dir, "pr-8"), "8", git(root, "rev-parse", "HEAD"), "main")).why, /one file for each city/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("after a review for a train, an ordinary review goes back to the pull request's branch, and git never overwrites an ignored file", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "back-")), root = join(dir, "root"), tree = join(dir, "pr-7");
+  const git = (cwd, ...a) => { const r = spawnSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd, encoding: "utf8" }); assert.equal(r.status, 0, r.stderr); return r.stdout.trim(); };
+  const put = (at, f, text) => { mkdirSync(join(at, f, ".."), { recursive: true }); writeFileSync(join(at, f), text); };
+  try {
+    mkdirSync(root);
+    git(root, "init", "-q", "-b", "main");
+    put(root, "packages/opencities/src/builder/cities/a.mjs", "a\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "main");
+    git(root, "checkout", "-qb", "pr"); put(root, "places/th/nan/place.json", "{}\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "nan");
+    const sha = git(root, "rev-parse", "HEAD");
+    git(root, "checkout", "-q", "main"); put(root, "notes.txt", "main's\n"); git(root, "add", "-A"); git(root, "commit", "-qm", "main moves");
+    writeFileSync(join(root, ".git/info/exclude"), "notes.txt\n");
+    // Someone's own notes, which git ignores, where main has a file of that name.
+    git(root, "worktree", "add", "-q", "-b", "review-7", tree, sha); put(tree, "notes.txt", "mine\n");
+    assert.match((await readForTrain(root, tree, "7", sha, "main")).why, /overwriting files that it ignores/);
+    assert.equal(readFileSync(join(tree, "notes.txt"), "utf8"), "mine\n");
+    rmSync(join(tree, "notes.txt"));
+    assert.equal(await backToPull(root, tree, "7", sha, "main"), null);
+    assert.ok((await readForTrain(root, tree, "7", sha, "main")).tree);
+    put(tree, "places/th/nan/place.json", '{"x":1}\n');
+    assert.match(await backToPull(root, tree, "7", sha, "main"), /work of its own/);
+    git(tree, "commit", "-qam", "fixed here");
+    assert.match(await backToPull(root, tree, "7", sha, "main"), /work of its own/);
+    git(tree, "reset", "-q", "--hard", "HEAD~1");
+    assert.equal(await backToPull(root, tree, "7", sha, "main"), null);
+    assert.deepEqual([git(tree, "symbolic-ref", "HEAD"), git(tree, "rev-parse", "HEAD")], ["refs/heads/review-7", sha]);
+    assert.equal(await backToPull(root, tree, "7", sha, "main"), null);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });

@@ -56,7 +56,7 @@ async function compose(cwd) {
   const base = await newest(cwd), table = () => mergers(base, cwd);
   for (const number of await smallOnes({ trains: true })) {
     // Who cleared it may clear exactly what joining it changes, from git, as landing asks. GitHub lists at most 60 files, and never where a renamed one was.
-    const p = await readOne(number, async (n) => { const { sha, changed } = await joinsAs(cwd, base, n), r = await forTrain(n, table, changed); return r.sha === sha ? r : { ...r, why: "it has just changed" }; });
+    const p = await readOne(number, async (n) => { const { sha, changed } = await joinsAs(cwd, base, n), r = await forTrain(n, table, changed, { main: base, cwd }); return r.sha === sha ? r : { ...r, why: "it has just changed" }; });
     if (p.why) say(`- #${number} waits for a person: ${p.why}`); else ready.push(p);
   }
   if (!ready.length) return say("Nothing is ready, so no train leaves.");
@@ -78,7 +78,7 @@ async function compose(cwd) {
  *  But when the same file changed on main too, nobody has checked those two edits together, so the next train checks it.
  *  `why` asks about one car, with what joining it changes on main and "Who can merge" as it is on the main that the push goes onto.
  *  Gives the merge of each number, or null when nothing went in. */
-export async function land(cwd, train, { go = false, why = (c, changed, main) => still(c, changed, (n, files) => forTrain(n, () => mergers(main, cwd), files)), warm = async () => {}, stops = mainStops, tell = say } = {}) {
+export async function land(cwd, train, { go = false, why = (c, changed, main) => still(c, changed, (n, files) => forTrain(n, () => mergers(main, cwd), files, { main, cwd })), warm = async () => {}, stops = mainStops, tell = say } = {}) {
   const first = await confirm(cwd, train);
   const list = train.cars.map((c) => `#${c.number}`).join(", "), later = (reason) => { tell(`Nothing landed: ${reason}. The next train tries again.`); return null; };
   // The files are read first, so that the questions right before the push take a moment.

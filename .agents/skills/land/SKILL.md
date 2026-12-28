@@ -77,7 +77,8 @@ npm run finish -- 31 --train --at 3f2a9d0c4b1e8f7a6d5c4b3a2918f7e6d5c4b3a2
 It takes only what `npm run review -- 31 --train` recorded for that same commit, and runs none of the pull request's code. It refuses until the jobs places, tests and build of GitHub's own checks each ran and passed on that commit, and when the worktree no longer holds exactly the files that were read. If the pull request has moved to another commit, it refuses, and you go back to step 2. It marks that commit as cleared, and the next train merges it. Tell the maintainer "cleared, waiting for the train", because it isn't merged yet. Read what it prints:
 
 - **"It still waits"** gives a reason. Solve that first.
-- **Trains only report for now,** or it changes `.github`: no train takes it. From the worktree of step 0, run `npm run review -- 31`, which runs its code and checks, and then `npm run finish -- 31` without `--train`, which merges it and pushes to `main` by itself. That is allowed. Then go to step 5.
+- **"main has changed FILE since someone read it":** the mark names the `main` that was read, and a change on `main` to one of its files means nobody read the two together. Fetch, run `npm run review -- 31 --train` again, read what changed, and clear it again.
+- **Trains only report for now,** or it changes `.github`: no train takes it. From the worktree of step 0, run `npm run review -- 31`, which runs its code and checks and puts the worktree back on the pull request's branch, and then `npm run finish -- 31` without `--train`, which merges it and pushes to `main` by itself. That is allowed. Then go to step 5.
 - **The worktree has more than the pull request:** push your fix to the pull request's own branch, wait for the checks and for Claude, and go back to step 2. A train can't see commits that are only on your computer.
 
 To take it back, run `npm run finish -- 31 --not`.
