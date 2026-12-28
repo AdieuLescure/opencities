@@ -2,17 +2,16 @@
 
 The viewer serves these local WOFF2 files alongside its scripts. Sizes are in bytes.
 The street plates use [SheetMetalSigns](https://github.com/andyszy/sheetmetalsigns/tree/d7c8915b0a8895505eab24f74e8c627bb9e90984)
-layouts and fonts. Sydney uses
+layouts and fonts alongside the existing city and station faces. Sydney uses
 local Gill Sans Regular when available and Cabin Regular otherwise. Bengali, Chinese and Japanese
 street lettering uses device fonts.
-
-[Roboto Slab](https://github.com/google/fonts/blob/main/apache/robotoslab/METADATA.pb):
-Copyright 2018 The Roboto Slab Project Authors (https://github.com/googlefonts/robotoslab).
 
 | Family / weight | Version | Source | License | Reserved font name | Changes | Size |
 | --- | --- | --- | --- | --- | --- | ---: |
 | Archivo Narrow 700 | Version 3.002 | [@fontsource/archivo-narrow 5.3.1](https://www.npmjs.com/package/@fontsource/archivo-narrow/v/5.3.1) | [OFL 1.1](fonts/archivo-narrow-OFL.txt) | None | latin, unchanged | 11,776 |
 | Archivo Narrow 700 | Version 3.002 | [@fontsource/archivo-narrow 5.3.1](https://www.npmjs.com/package/@fontsource/archivo-narrow/v/5.3.1) | [OFL 1.1](fonts/archivo-narrow-OFL.txt) | None | latin-ext, unchanged | 10,852 |
+| Barlow 600 | Version 1.408 | [@fontsource/barlow 5.3.1](https://www.npmjs.com/package/@fontsource/barlow/v/5.3.1) | [OFL 1.1](fonts/barlow-OFL.txt) | None | latin, unchanged | 22,772 |
+| Barlow 600 | Version 1.408 | [@fontsource/barlow 5.3.1](https://www.npmjs.com/package/@fontsource/barlow/v/5.3.1) | [OFL 1.1](fonts/barlow-OFL.txt) | None | latin-ext, unchanged | 14,968 |
 | Barlow Condensed 600 | Version 1.408 | [@fontsource/barlow-condensed 5.3.1](https://www.npmjs.com/package/@fontsource/barlow-condensed/v/5.3.1) | [OFL 1.1](fonts/barlow-condensed-OFL.txt) | None | latin, unchanged | 22,308 |
 | Barlow Condensed 600 | Version 1.408 | [@fontsource/barlow-condensed 5.3.1](https://www.npmjs.com/package/@fontsource/barlow-condensed/v/5.3.1) | [OFL 1.1](fonts/barlow-condensed-OFL.txt) | None | latin-ext, unchanged | 14,516 |
 | Cabin 400 | Version 3.001 | [@fontsource/cabin 5.3.1](https://www.npmjs.com/package/@fontsource/cabin/v/5.3.1) | [OFL 1.1](fonts/cabin-OFL.txt) | None | latin, unchanged | 16,776 |
@@ -32,3 +31,5 @@ Copyright 2018 The Roboto Slab Project Authors (https://github.com/googlefonts/r
 | Stardos Stencil 400 | Version 1.001 | [@fontsource/stardos-stencil 5.3.1](https://www.npmjs.com/package/@fontsource/stardos-stencil/v/5.3.1) | [OFL 1.1](fonts/stardos-stencil-OFL.txt) | Stardos | latin, unchanged | 14,840 |
 | Tinos 400 | Version 1.340 | [@fontsource/tinos 5.3.1](https://www.npmjs.com/package/@fontsource/tinos/v/5.3.1) | [OFL 1.1](fonts/tinos-OFL.txt) | None | latin, unchanged | 17,848 |
 | Tinos 400 | Version 1.340 | [@fontsource/tinos 5.3.1](https://www.npmjs.com/package/@fontsource/tinos/v/5.3.1) | [OFL 1.1](fonts/tinos-OFL.txt) | None | latin-ext, unchanged | 76,348 |
+| Daikonic Transit Sans 250–600 | Release 1.5.12 | [Daikonic](https://github.com/daikonic-org/transit-typeface/tree/e6b207f7d5293cecdfa1f0994ee2da0b1b779454/releases/1.5.12/sans/WOFF2) | [OFL 1.1](fonts/DaikonicTransitSans-OFL.txt), [NOTICE](fonts/DaikonicTransitSans-NOTICE.txt) | Railway | upright variable, unchanged | 70,416 |
+| MetroSong TC 600 | 2.003-H1 | [MetroSong](https://github.com/hekuo5310/MetroSong/blob/557149fe6073bdefd5ac8997a66ca115c5635016/fonts/MetroSongTC-Medium.ttf) | [OFL 1.1](fonts/MetroSong-OFL.txt) | None | Han characters in Hong Kong station names, WOFF2 | 18,896 |
