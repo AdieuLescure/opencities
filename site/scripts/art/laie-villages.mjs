@@ -1,6 +1,7 @@
 // The island villages of the Polynesian Cultural Center: the thatched houses of Samoa, Aotearoa, Fiji, Tonga, Tahiti and Hawaiʻi around their lagoon, the moai of Rapa Nui, bridges and canoes.
 // The place, size, turn and ridge of every house are measured in the public 2020 laser scan. Walks, bridges, lawns and the lagoon's shore come from OpenStreetMap. Roofs, walls, carvings and canoes follow openly licensed photos on Wikimedia Commons.
-// Typical, not recorded: houses that stand under trees in the scan, which bridges are of stone, the planting, the carved patterns, and the people.
+// Typical, not recorded: houses that stand under trees in the scan, which bridges are of stone, the planting and the carved patterns.
+// The canoe house is newer than December 1990, so it is a plain roof on posts.
 //   node site/scripts/art/laie-villages.mjs OUT.glb
 import { readFileSync } from "node:fs";
 import { strokes } from "./deco-letters.mjs";
@@ -34,12 +35,10 @@ const sign = (x, y, turn, word) => { const f = F(x, y, turn), L = word.length * 
 { const f = F(61, 64, 118); p.fale(f.at(0, 0, 0, 0.3), 15.4, 9.2, 3.6, 10.2, { swell: 0.6, posts: 1.9 }); p.rocks([[-1, 0]].flatMap(() => [f(-7.5, -4.9), f(7.5, -4.9)].map((q) => q.slice(0, 2))), { high: 0.4 }); garden(f, 16, 10, 7); }
 { const f = F(14.6, 41, 33); p.fale(f.at(0, 0, 0, 0.2), 15.2, 8.7, 2.9, 7, { swell: 0.55, posts: 1.9 }); garden(f, 16, 9.5, 9); }
 { const f = F(78, 24, 80); p.hut(f, 11, 5.6, 2.6, { doors: [2], m: REED }); p.roof(f, 11, 5.6, 2.6, 6, { hip: 1.6 }); garden(f, 12, 7, 11, { gap: [2] }); }
-sign(22, 52, 200, "SAMOA");
-for (const [i, [x, y]] of [[44, 38], [46, 36.5], [47.5, 38.5], [41, 41]].entries()) p.person(F(x, y, 200 + i * 60), { seed: 40 + i, shirt: i ? undefined : "paint #b98260", pants: i ? undefined : "paint #c2302b" });
 
 // ---- Aotearoa ----
 
-/** The front of a Māori house: a deep porch between carved boards of red, with a figure at its peak. */
+/** The front of a Māori house: a deep porch between carved boards of red. */
 function carvedHouse(f, L, W, eave, ridge, { porch = 3.4, figure = true, back = OLD } = {}) {
   const w = W / 2, l = L / 2, slope = (ridge - eave) / w; p.roof(f, L, W, eave, ridge, { m: back, over: 0.8, ends: 0.1, course: 0.7, piece: 1.3 });
   p.reeds(f(-l + 0.2, -w + 0.3, 0), f(l - porch, -w + 0.3, 0), eave, { m: ["dull #40302a", "dull #4a3830", "dull #372924"], step: 0.6 }); p.reeds(f(l - porch, w - 0.3, 0), f(-l + 0.2, w - 0.3, 0), eave, { m: ["dull #40302a", "dull #4a3830", "dull #372924"], step: 0.6 });
@@ -48,7 +47,7 @@ function carvedHouse(f, L, W, eave, ridge, { porch = 3.4, figure = true, back = 
   f.box("stone #b9ad98", l - porch / 2, 0, porch, W - 0.4, -0.3, 0.16); for (const v of [-1, 1]) { f.box(CARVED, l - 0.1, v * (w * 0.55 + 0.6), 0.3, w * 0.9 - 1.2, 0.1, 0.75); f.box(CURL, l + 0.06, v * (w * 0.55 + 0.6), 0.03, w * 0.9 - 1.5, 0.3, 0.5); }
   // The boards along the gable, the posts that carry them, and curls of cream on both.
   for (const s of [-1, 1]) { const q = (t, o, h) => [l + 0.25 + o, s * (w + 0.75) * (1 - t), eave - 0.75 * slope + (w + 0.75) * slope * t + h], n = 16; for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n, v = [q(a, 0, -0.35), q(b, 0, -0.35), q(b, 0, 0.35), q(a, 0, 0.35)]; f.quad(CARVED, ...(s < 0 ? v : v.reverse())); f.bar(i % 2 ? CURL : "paint #5d1c17", q(a + 0.01, 0.03, 0.18), q(b - 0.015, 0.03, -0.16), 0.09, 0.03); } f.bar(CARVED, q(0, -0.12, 0.35), q(1, -0.12, 0.35), 0.35, 0.12); f.box(CARVED, l + 0.2, s * (w - 0.1), 0.32, 0.75, -0.2, eave + 0.1); for (let i = 0; i < 6; i++) f.box(i % 2 ? CURL : "paint #5d1c17", l + 0.38, s * (w - 0.1), 0.05, 0.4, 0.2 + i * 0.4, 0.42 + i * 0.4); }
-  f.box(CARVED, l + 0.3, 0, 0.3, 0.7, ridge - 0.5, ridge + 0.75); f.box(CURL, l + 0.47, 0, 0.03, 0.35, ridge - 0.1, ridge + 0.1); for (let i = 1; i < 7; i++) { const v = -w + (W * i) / 7, h = eave + (w - abs(v)) * slope - 0.2; f.bar(i % 2 ? CREAM : CARVED, [l - porch, v, h], [l + 0.1, v, h], 0.12); } if (figure) p.person(f.at(l + 0.3, 0, 0, ridge + 0.72), { tall: 1.5, shirt: "paint #a8714c", pants: "paint #cbb589", skin: "paint #a8714c", skirt: "paint #d8c49a", seed: 3 });
+  f.box(CARVED, l + 0.3, 0, 0.3, 0.7, ridge - 0.5, ridge + 0.75); f.box(CURL, l + 0.47, 0, 0.03, 0.35, ridge - 0.1, ridge + 0.1); for (let i = 1; i < 7; i++) { const v = -w + (W * i) / 7, h = eave + (w - abs(v)) * slope - 0.2; f.bar(i % 2 ? CREAM : CARVED, [l - porch, v, h], [l + 0.1, v, h], 0.12); } if (figure) f.box(CARVED, l + 0.3, 0, 0.26, 0.4, ridge + 0.7, ridge + 1.7);
 }
 carvedHouse(F(-1.2, 155, -50), 26.5, 15, 3.4, 8.2); carvedHouse(F(29, 147.4, 228.7), 14, 11, 2.9, 6.5, { porch: 2.4, figure: false });
 { const f = F(-25, 171, 46); p.hut(f, 15, 6.6, 2.7, { doors: [0], m: ["dull #4d3a30", "dull #57443a", "dull #433229"] }); p.roof(f, 16, 7.4, 2.7, 5.6, { m: OLD }); garden(f, 16, 7.5, 13, { gap: [0] }); }
@@ -58,7 +57,6 @@ carvedHouse(F(-1.2, 155, -50), 26.5, 15, 3.4, 8.2); carvedHouse(F(29, 147.4, 228
 // Storehouses on legs, carved all over.
 for (const [x, y, t, L, W, h] of [[6.6, 114.4, 131.4, 3.6, 2.6, 1.3], [11, 117, 140, 1.5, 1.2, 2.1], [2.4, 111, 125, 1.3, 1.3, 1.9]]) { const f = F(x, y, t - 90); for (const u of [-1, 1]) for (const v of [-1, 1]) f.lathe(CARVED, (u * L) / 2.6, (v * W) / 2.6, [[0.13, -0.3], [0.1, h]], 7); f.box(CARVED, 0, 0, L, W, h, h + 0.22); f.box("paint #8f342a", 0, 0, L * 0.84, W * 0.84, h + 0.22, h + 1.5); p.roof(f.at(0, 0, 0, h), L, W, 1.4, 1.4 + W * 0.42, { m: ["paint #8a3a2d", "paint #7a3026"], over: 0.3, ends: 0.3, ragged: 0, cap: false }); for (const s of [-1, 1]) for (const q of [-1, 1]) f.bar(CURL, [(s * L) / 2 + s * 0.32, q * W * 0.55, h + 1.3], [(s * L) / 2 + s * 0.32, 0, h + 1.5 + W * 0.44], 0.1, 0.16); for (let i = 0; i < 4; i++) f.box(CURL, L / 2 - 0.25 - i * 0.55, -W * 0.43, 0.25, 0.03, h + 0.5, h + 1.2); }
 { const f = F(36, 120.5, 0); p.posts(f, 5, 5, 2.6, { m: WOOD }); p.fale(f, 7, 6.9, 2.6, 4.6, { swell: 0.2, m: OLD }); } { const f = F(35.5, 165.5, 107); f.box("dull #57463a", 0, 0, 13, 5, -0.3, 2.9); p.roof(f, 13.4, 5.4, 2.9, 4, { m: DARKROOF, ragged: 0 }); }
-sign(18, 138, 210, "AOTEAROA");
 
 // ---- Fiji ----
 
@@ -68,16 +66,14 @@ bure(F(-61.3, 220.3, 46.5), 12.4, 8, 3.2, 8.6, 3.6, 17); bure(F(-72.6, 208.6, 13
 // The spirit house: a steep tower of thatch on a high stone platform.
 { const f = F(-48.6, 212.6, 20), r = (e) => [f(-e, -e), f(e, -e), f(e, e), f(-e, e)].map((q) => q.slice(0, 2)); p.wall(r(4.6), f.z - 0.4, f.z + 0.95, { closed: true, thick: 0.9 }); k.flat("stone #7f7669", r(4.6), f.z + 0.96); p.wall(r(3.5), f.z + 0.9, f.z + 1.85, { closed: true, thick: 0.9 }); k.flat("stone #7f7669", r(3.5), f.z + 1.86); for (let i = 0; i < 6; i++) f.box("stone #857b6c", 0, -5.9 + i * 0.42, 1.6, 0.5, -0.2, 0.3 * (i + 1)); const g = f.at(0, 0, 0, 1.86); p.hut(g, 4.6, 4.6, 2.3, { doors: [0], m: ["dull #a08f70", "dull #917f61"], lattice: 0.5, pole: "dull #55483b" });
   const line = [[2.95, 2.1], [2.5, 4.2], [2.05, 6.4], [1.6, 8.6], [1.2, 10.7]]; for (let i = 0; i + 1 < line.length; i++) { const [[a, z0], [b, z1]] = [line[i], line[i + 1]], q = (s, z) => [[-s, -s * 0.94, z], [s, -s * 0.94, z], [s, s * 0.94, z], [-s, s * 0.94, z]], A = q(a, z0), B = q(b, z1); for (let j = 0; j < 4; j++) p.sheet(THATCH, g(...A[j]), g(...A[(j + 1) % 4]), g(...B[(j + 1) % 4]), g(...B[j]), { course: 0.45, piece: 0.7, under: i ? undefined : DARK }); } g.box(THATCH[1], 0, 0, 2.3, 2.1, 10.6, 10.9); g.bar(DARK, [-2.2, 0, 10.98], [2.2, 0, 10.98], 0.2); for (const u of [-2.2, 2.2]) g.lathe("paint #e9e4d6", u, 0, [[0.12, 10.86], [0.16, 10.98], [0.02, 11.12]], 7); garden(f, 10, 10, 29, { gap: [0] }); }
-sign(-52, 226, 135, "FIJI");
 
 // ---- Tonga ----
 
 { const f = F(-100.7, 142.3, 157); p.fale(f, 24.4, 12, 3.3, 10.6, { swell: 0.28, m: OLD, posts: 2.6, wall: ["dull #8a6a4c", "dull #7a5c41", "dull #96755a"] }); garden(f, 26, 13.5, 31); } for (const [x, y, t] of [[-107, 179, 52], [-109, 163, 98]]) { const f = F(x, y, t); p.fale(f, 14.6, 8.2, 2.8, 7, { swell: 0.25, m: OLD, posts: 2.2, wall: ["dull #8a5a42", "dull #7a4d38"] }); p.rocks([f(-7.8, -5), f(7.8, -5)].map((q) => q.slice(0, 2)), { high: 0.6 }); garden(f, 15.5, 9.5, x); }
 { const f = F(-72.6, 144.6, 82); p.posts(f, 11, 7.2, 2.8); p.roof(f, 11.4, 7.8, 2.8, 6, { hip: 2.2, m: OLD }); for (let i = 0; i < 4; i++) f.box(WOOD, -4 + i * 2.6, 0, 0.45, 5, 0.42, 0.5); }
 // The drum stage, with its two great drums, and benches for those who watch.
-{ const f = F(-84, 121.5, 80); f.box("paint #4c7d4a", 0.5, 0, 9.5, 8.4, -0.3, 0.5); p.posts(f.at(0, 0, 0, 0.5), 6.6, 6.6, 3, { m: BAMBOO, every: 6.6 }); p.roof(f.at(0, 0, 0, 0.5), 7.6, 7.6, 3, 5.6, { hip: 3, m: THATCH }); for (const v of [-1.6, 1.4]) { f.lathe("paint #d9c9a4", 2, v, [[0.5, 1], [0.6, 1.4], [0.55, 1.95]], 12); f.lathe("paint #efe6cf", 2, v, [[0.55, 1.95], [0.02, 1.96]], 12); for (let i = 0; i < 6; i++) f.bar("paint #7c2a22", [2 + 0.61 * cos(i * 1.05), v + 0.61 * sin(i * 1.05), 1.05], [2 + 0.58 * cos(i * 1.05 + 0.5), v + 0.58 * sin(i * 1.05 + 0.5), 1.9], 0.06); f.box(RED, 2, v, 0.9, 0.9, 0.5, 1); } p.person(f.at(1.2, 1.4, 0, 0.5), { seed: 5, shirt: "paint #4f7d3c", skirt: "paint #d8c79c" }); p.person(f.at(1.2, -1.6, 0, 0.5), { seed: 6, shirt: "paint #4f7d3c", skirt: "paint #b7a06a" }); for (let r = 0; r < 4; r++) for (const v of [-2.6, 2.6]) { f.box(WOOD, 8 + r * 1.5, v, 0.5, 4.4, 0.4, 0.48); for (let i = 0; i < 3; i++) if (roll(r * 5 + i + v) < 0.75) p.person(f.at(8 + r * 1.5, v - 1.5 + i * 1.5, 180, -0.08), { sit: true, seed: r * 7 + i + v * 3 }); } }
+{ const f = F(-84, 121.5, 80); f.box("paint #4c7d4a", 0.5, 0, 9.5, 8.4, -0.3, 0.5); p.posts(f.at(0, 0, 0, 0.5), 6.6, 6.6, 3, { m: BAMBOO, every: 6.6 }); p.roof(f.at(0, 0, 0, 0.5), 7.6, 7.6, 3, 5.6, { hip: 3, m: THATCH }); for (const v of [-1.6, 1.4]) { f.lathe("paint #d9c9a4", 2, v, [[0.5, 1], [0.6, 1.4], [0.55, 1.95]], 12); f.lathe("paint #efe6cf", 2, v, [[0.55, 1.95], [0.02, 1.96]], 12); for (let i = 0; i < 6; i++) f.bar("paint #7c2a22", [2 + 0.61 * cos(i * 1.05), v + 0.61 * sin(i * 1.05), 1.05], [2 + 0.58 * cos(i * 1.05 + 0.5), v + 0.58 * sin(i * 1.05 + 0.5), 1.9], 0.06); f.box(RED, 2, v, 0.9, 0.9, 0.5, 1); } for (let r = 0; r < 4; r++) for (const v of [-2.6, 2.6]) { f.box(WOOD, 8 + r * 1.5, v, 0.5, 4.4, 0.4, 0.48); } }
 { const f = F(-75, 117, 40); p.posts(f, 10, 7, 2.7); p.roof(f, 10.4, 7.4, 2.7, 5.4, { hip: 2, m: OLD }); const g = F(-62.7, 116.2); g.lathe(WOOD, 0, 0, [[0.12, -0.3], [0.1, 2.6]], 7); p.fale(g, 4.2, 4.1, 2.4, 3.6, { swell: 0.1 }); }
-sign(-92, 150, 0, "TONGA");
 
 // ---- Tahiti ----
 
@@ -94,7 +90,7 @@ hale(F(-13, 277, 60), 11.5, 6.2, 1.5, 7.5, { seed: 43, stone: 1.4 }); hale(F(-14
 { const f = F(-88, 307, 127); p.posts(f, 7.6, 7, 2.2, { every: 3.8 }); p.roof(f, 8.4, 8, 2.2, 4.6, { hip: 3.6 }); } { const f = F(-34, 53, 92); p.posts(f, 14, 10.4, 2.9); p.roof(f, 14.6, 11.2, 2.9, 7.6, { hip: 2.6 }); for (let i = 0; i < 6; i++) for (const v of [-2.4, 2.4]) { f.box(WOOD, -5 + i * 1.7, v, 0.45, 3.8, 0.42, 0.5); f.box(WOOD, -5.2 + i * 1.7, v, 0.08, 3.8, 0.5, 0.9); } garden(f, 15, 12, 61, { gap: [0, 2] }); }
 { const f = F(-67, 84.6, 0); p.hut(f, 13, 8.4, 2.8, { doors: [0], m: WOVEN, lattice: 1 }); p.roof(f, 14, 9.6, 2.8, 6.2, { hip: 2, m: OLD }); garden(f, 15, 10.6, 67, { gap: [0] }); }
 // The canoe house, with a voyaging canoe under its great roof.
-{ const f = F(-24, 363.2, 16.3); p.posts(f, 25, 12, 3.4, { every: 4.2, r: 0.2 }); p.roof(f, 26.5, 14, 3.4, 12.2, { over: 0.9, ends: 1.2, m: THATCH, course: 0.75, piece: 1.4 }); const g = f.at(0, 0, 0, 0.6); for (const v of [-1.7, 1.7]) p.hull(g, 17.5, 1.3, 1.2, { v, m: "paint #6b3a22", trim: "paint #d8b06a" }); g.box("dull #a87f52", 0, 0, 9.5, 4.8, 1.15, 1.3); g.box("dull #8a6640", -1.5, 0, 3.4, 2.4, 1.3, 2.5); for (const u of [2.8, -3.6]) g.lathe(WOOD, u, 0, [[0.12, 1.3], [0.08, 8]], 7); for (const u of [-6, 0, 6]) for (const v of [-1.7, 1.7]) f.box(WOOD, u, v, 0.4, 1.4, -0.2, 0.62); }
+{ const f = F(-24, 363.2, 16.3); p.posts(f, 25, 12, 3.4, { every: 8.4, r: 0.2 }); p.roof(f, 26.5, 14, 3.4, 12.2, { over: 0.3, ends: 0.3, m: [THATCH[0]], course: 99, piece: 999, ragged: 0, lift: 0, cap: false }); const g = f.at(0, 0, 0, 0.6); for (const v of [-1.7, 1.7]) p.hull(g, 17.5, 1.3, 1.2, { v, m: "paint #6b3a22", trim: "paint #d8b06a" }); g.box("dull #a87f52", 0, 0, 9.5, 4.8, 1.15, 1.3); g.box("dull #8a6640", -1.5, 0, 3.4, 2.4, 1.3, 2.5); for (const u of [2.8, -3.6]) g.lathe(WOOD, u, 0, [[0.12, 1.3], [0.08, 8]], 7); for (const u of [-6, 0, 6]) for (const v of [-1.7, 1.7]) f.box(WOOD, u, v, 0.4, 1.4, -0.2, 0.62); }
 { const f = F(-11.8, 349, 93); f.box("dull #6b5136", 0, 0, 12, 6.4, -0.3, 3.1); f.box(OLD[1], 0, 0, 13.4, 7.6, 3.1, 3.35); } { const f = F(-77, 332, 11); p.posts(f, 13, 8.4, 2.9); p.roof(f, 13.8, 9.4, 2.9, 5, { hip: 2.4 }); }
 sign(-24, 291, 60, "HAWAII");
 
@@ -104,7 +100,6 @@ sign(-24, 291, 60, "HAWAII");
 
 // ---- On the water ----
 
-for (const [i, [x, y, t, n]] of [[-15, 30, 88, 8], [-55, 172, 60, 7], [-77, 262, 95, 8], [-20, 118, 145, 6], [-8, -12, 100, 0], [-13, 4, 92, 0], [-61, 345, 80, 0], [-64.5, 351, 85, 6]].entries()) p.canoe(F(x, y, t, k.ground(x, y) - 0.05), { crew: n, seed: i + 2 });
-{ const f = F(-46, 160, 70, k.ground(-46, 160) - 0.05); p.canoe(f, { L: 12, deck: true, crew: 0 }); for (const [i, [u, v]] of [[-2.6, -0.8], [-2.6, 0.8], [0, 0], [2.4, -0.8], [2.4, 0.8]].entries()) p.person(f.at(u, v, 90 * (i % 3) - 60, 0.69), { seed: 80 + i, shirt: "paint #e2a02d", skirt: "paint #e8b03c" }); }
-for (const [i, [x, y, t]] of [[-30, 150, 200], [4, 138, 40], [8, 140, 210], [18, 142, 120], [-47, 124, 20], [-60, 122, 100], [-38, 62, 0], [-41, 40, 90], [2, 60, 80], [6.5, 36, 260], [-95, 200, 60], [-55, 206, 0], [-20, 262, 170], [-31, 250, 90], [-24, 300, 150], [-19, 312, 260], [-90, 262, 0], [-92, 270, 80], [34, 80, 160], [22, 98, 90]].entries()) for (let j = 0; j < 1 + (i % 3); j++) { const q = [x + j * 0.9, y + 0.5 * (j % 2)]; if (!wet(q)) p.person(F(...q, t + j * 70), { seed: i * 3 + j }); }
+for (const [i, [x, y, t, n]] of [[-15, 30, 88, 8], [-55, 172, 60, 7], [-77, 262, 95, 8], [-20, 118, 145, 6], [-8, -12, 100, 0], [-13, 4, 92, 0], [-61, 345, 80, 0], [-64.5, 351, 85, 6]].entries()) p.canoe(F(x, y, t, k.ground(x, y) - 0.05), { seed: i + 2 });
+{ const f = F(-46, 160, 70, k.ground(-46, 160) - 0.05); p.canoe(f, { L: 12, deck: true }); }
 void max; void min; k.save(out);
