@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import test, { after } from "node:test";
 import sharp from "sharp";
-import { COLOGNE_PHOTO, cologneRoof, readTree, slate, treetopsBeside } from "../src/builder/cologne.mjs";
-import { photoKey, PHOTOS } from "../src/builder/ground.mjs";
+
+// The made-up photo below stays out of the real cache, or the next build would plant its trees.
+const cache = process.env.OPENCITIES_CACHE = mkdtempSync(join(tmpdir(), "cologne-"));
+after(() => rmSync(cache, { recursive: true }));
+const { COLOGNE_PHOTO, cologneRoof, readTree, slate, treetopsBeside } = await import("../src/builder/cologne.mjs"), { photoKey, PHOTOS } = await import("../src/builder/ground.mjs");
 
 const tree = (properties, at = [356560, 5645300]) => readTree({ properties, geometry: at && { type: "Point", coordinates: at } });
 
