@@ -1,9 +1,9 @@
-// The Alberta Legislature, the Hotel Macdonald and the High Level Bridge in some detail, and the Muttart Conservatory, Rogers Place and the Art Gallery of Alberta as simple shapes on purpose, because their architects are living or died less than 70 years ago.
+// The Alberta Legislature, the Hotel Macdonald and the High Level Bridge in some detail, the Muttart Conservatory as four pyramids, and Rogers Place and the Art Gallery of Alberta as plain masses without any detail, on purpose, because their architects are living or died less than 70 years ago.
 // Every size was read from the City of Edmonton's laser scan of June 2025, 20 cm to a step. Windows, columns and colors are estimated from openly licensed photos.
 //   node site/scripts/art/edmonton.mjs FOLDER
 // Then put each on the map with npm run landmark. LESSONS.md in places/ca/edmonton has the commands.
 import { writeFileSync } from "node:fs";
-import { along, cross, glb, mix, plus, round, shape, sub, unit } from "./tools.mjs";
+import { along, glb, mix, round, shape } from "./tools.mjs";
 
 const folder = process.argv[2] ?? ".", { PI, cos, sin, hypot, floor, max } = Math;
 // Plans are lists of [east, north] in meters, counterclockwise. `flat` lays one at a height.
@@ -21,8 +21,6 @@ function windows(s, plan, floors, { every = 3.6, wide = 1.3, glass = "glass #384
     }
   });
 }
-/** A thin sheet that is seen from both sides. */
-const sheet = (s, m, a, b, c, d) => { const n = unit(cross(sub(c, a), sub(d, b))); s.quad(m, a, b, c, d); s.quad(m, ...[d, c, b, a].map((p) => plus(p, n, -0.25))); };
 /** A roof over a four-cornered plan with its ridge along the middle, from the first side to the third. `hip` is how far the ridge stops short of each end. */
 function roof(s, m, plan, eaves, ridge, [from, to] = [0, 0], wall = m) {
   const [a, b, c, d] = plan, middle = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2], e = middle(a, b), f = middle(c, d), long = hypot(f[0] - e[0], f[1] - e[1]), on = (t) => [mix(e[0], f[0], t), ridge, -mix(e[1], f[1], t)], [A, B, C, D] = flat(plan, eaves), E = on(from / long), F = on(1 - to / long);
@@ -103,69 +101,21 @@ const SAND = "ashlar #c8b288", BASE = "ashlar #b9b3a6", LEDGE = "stone #d3c19c",
   writeFileSync(`${folder}/hotel-macdonald.glb`, glb(s));
 }
 
-// --- Rogers Place: one smooth outline, from the map, around the point 53.5467, -113.4978. The roof's height was read from the scan every 17 m.
+// --- Rogers Place, as one plain mass on purpose: the outline from the map around the point 53.5467, -113.4978, and a plain roof that climbs from the south to its full height in the scan.
 {
-  const s = shape(), SKIN = "metal #b4bcc4", DARK = "glass #2f3d49", LID = "paint #c9ced1", RED = "neon #c8202f";
-  const plan = [[14.2, -38.8], [24.2, -44.6], [31, -53], [34.6, -64], [37, -75.1], [38.6, -86.6], [40.6, -98.2], [45, -107.4], [53.5, -110.6], [63.4, -110], [70.3, -103], [72.8, -92.8], [74.9, -81.3], [76.6, -69.9], [77.8, -58.4], [79.1, -46.8], [80.3, -35.3], [81.1, -23.8], [81.9, -12.2], [82, -0.6], [82.1, 11], [82.1, 22.6], [82.1, 34.2], [82, 45.8], [80, 57.1], [75.4, 67.7], [68.7, 77.2], [60, 84.8], [49.7, 89.9], [38.4, 92.4], [26.8, 92.8], [15.2, 92.9], [3.6, 92.9], [-8, 93], [-19.6, 93], [-31.1, 92], [-42.2, 88.7], [-52.5, 83.4], [-61.7, 76.5], [-69.4, 67.8], [-75.6, 58.1], [-79.4, 47.2], [-81.1, 35.7], [-81.4, 24.1], [-80.4, 12.5], [-78, 1.5], [-73.6, -9.5], [-67, -19.5], [-58.5, -28], [-48, -34], [-37, -37], [-26, -37.4], [-14.4, -37.4], [-3, -37], [6, -36.6]];
-  const middle = [35, 0], height = ([x, n]) => along([[-112, 18.5], [-92, 23.5], [-75, 27], [-58, 30.5], [-41, 34.5], [-24, 39], [-7, 42], [10, 43.6], [35, 44.4], [61, 43], [93, 40]], n) - 4.6 * (x / 80) ** 2 * along([[-50, 0], [-7, 1]], n);
-  // `out` is the distance from the wall in meters, and `t` how far up the wall.
-  const ring = (out, y) => plan.map(([x, n], i) => { const l = hypot(x - middle[0], n - middle[1]), k = (l + out) / l, p = [middle[0] + (x - middle[0]) * k, middle[1] + (n - middle[1]) * k]; return [p[0], y(p, i), -p[1]]; }), edge = (p) => height(p) - 1.5, share = (t) => (p) => mix(5.5, edge(p), t), wave = (i) => 0.42 + 0.2 * sin((i / plan.length) * 6 * PI);
-  s.skin(DARK, [ring(-4, () => -4), ring(-4, () => 5.6)], { cap: false });
-  s.skin(SKIN, [ring(-4, () => 5.5), ring(-1.2, (p) => share(0.08)(p)), ring(0, (p, i) => share(wave(i) - 0.09)(p))], { cap: false });
-  s.skin(DARK, [ring(0, (p, i) => share(wave(i) - 0.09)(p)), ring(0, (p, i) => share(wave(i) + 0.09)(p))], { cap: false });
-  s.skin(SKIN, [ring(0, (p, i) => share(wave(i) + 0.09)(p)), ring(-0.5, share(0.85)), ring(-2, edge), ring(-5, (p) => height(p) + 0.2)], { cap: false });
-  const part = (k) => plan.map(([x, n]) => { const p = [mix(middle[0], x, k), mix(middle[1], n, k)]; return [p[0], height(p), -p[1]]; });
-  s.skin(LID, [ring(-5, (p) => height(p) + 0.2), part(0.85), part(0.65), part(0.45), part(0.25), part(0.08)]);
-  // The red line where its sign is, without letters.
-  s.bar(RED, [34.6, 25, 60.5], [36.8, 24.6, 71], 0.4, 1.6);
+  const s = shape(), plan = [[14.2, -38.8], [24.2, -44.6], [31, -53], [34.6, -64], [37, -75.1], [38.6, -86.6], [40.6, -98.2], [45, -107.4], [53.5, -110.6], [63.4, -110], [70.3, -103], [72.8, -92.8], [74.9, -81.3], [76.6, -69.9], [77.8, -58.4], [79.1, -46.8], [80.3, -35.3], [81.1, -23.8], [81.9, -12.2], [82, -0.6], [82.1, 11], [82.1, 22.6], [82.1, 34.2], [82, 45.8], [80, 57.1], [75.4, 67.7], [68.7, 77.2], [60, 84.8], [49.7, 89.9], [38.4, 92.4], [26.8, 92.8], [15.2, 92.9], [3.6, 92.9], [-8, 93], [-19.6, 93], [-31.1, 92], [-42.2, 88.7], [-52.5, 83.4], [-61.7, 76.5], [-69.4, 67.8], [-75.6, 58.1], [-79.4, 47.2], [-81.1, 35.7], [-81.4, 24.1], [-80.4, 12.5], [-78, 1.5], [-73.6, -9.5], [-67, -19.5], [-58.5, -28], [-48, -34], [-37, -37], [-26, -37.4], [-14.4, -37.4], [-3, -37], [6, -36.6]];
+  s.skin("metal #b4bcc4", [flat(plan, -4), plan.map(([x, n]) => [x, along([[-112, 20], [0, 44.4]], n), -n])]);
   writeFileSync(`${folder}/rogers-place.glb`, glb(s));
 }
 
-// --- The Art Gallery of Alberta, around 53.54498, -113.48853. Each row of a shell: how far north it lies, its west and east ends, and nine heights between them, all from the scan.
-const WEST = [
-  [-21.2, -21.4, -19.5, [22.8, 22.8, 22.8, 22.7, 22.6, 22.6, 22.5, 22.2, 22.4]],
-  [-19.3, -27.4, -17.8, [23.3, 23.2, 23.3, 23.2, 23.1, 22.8, 22.5, 22.2, 23.3]],
-  [-17.4, -28.7, -18.5, [23.2, 23.3, 23.5, 23.6, 23.7, 23.5, 23.2, 23.1, 23.6]],
-  [-15.5, -29.9, -20.4, [22.9, 23.4, 23.8, 24.1, 24.3, 24.2, 24.1, 24, 27.8]],
-  [-13.6, -31.1, -25, [22.6, 23.1, 23.2, 23.7, 24.1, 24.3, 24.4, 24.5, 24.5]],
-  [-11.8, -31.7, -24.8, [22.7, 23.2, 23.7, 24.1, 24.5, 24.7, 24.9, 24.9, 25.2]],
-  [-9.9, -31.9, -24.7, [22.8, 23.6, 24.4, 24.7, 25, 25.3, 25.4, 25.5, 27.8]],
-  [-8, -32.2, -24.5, [23.5, 24.2, 24.9, 25.3, 25.6, 25.8, 25.9, 26, 26]],
-  [-6.1, -32.5, -25, [24.2, 24.7, 25.3, 25.8, 26, 26.2, 26.3, 26.3, 26.3]],
-  [-4.2, -32.8, -25.5, [22.7, 25, 25.9, 26.2, 26.5, 26.7, 26.8, 26.8, 26.7]],
-  [-2.3, -30.2, -25.9, [26.5, 26.6, 26.8, 27, 27.1, 27.2, 27.3, 27.1, 27.1]],
-], EAST = [
-  [-24.7, -16.6, -15.9, [21.2, 21.2, 21.2, 21.4, 21.4, 21.4, 21.4, 21.6, 21.6]],
-  [-22.6, -17.9, -15, [21.9, 21.9, 22.1, 22.4, 22.6, 22.8, 22.5, 22.7, 22.4]],
-  [-20.5, -17.7, -14.2, [23.5, 23.9, 24.1, 24.3, 24.4, 24.4, 24.4, 24.4, 24.4]],
-  [-18.4, -17.5, -13.2, [25.3, 25.7, 25.8, 25.7, 25.5, 25.4, 25.2, 25.1, 25]],
-  [-16.3, -18.9, -12.2, [27.3, 27.1, 26.9, 26.7, 26.3, 26.1, 25.8, 25.6, 25.3]],
-  [-14.3, -23.4, -8.5, [28.8, 28.4, 27.6, 27.1, 26.5, 26.1, 25.5, 25, 24.3]],
-  [-12.2, -24.7, 4.1, [29.7, 28, 26.4, 25.3, 24.4, 23.5, 22.4, 21.2, 20.1]],
-  [-10.1, -24.8, 5.8, [29.9, 28.1, 26.1, 24.7, 23.6, 22.9, 21.9, 20.8, 19.8]],
-  [-8, -25, 5.3, [29.8, 28.2, 26.3, 24.5, 23.2, 22.2, 21.4, 20.6, 19.8]],
-  [-5.9, -23.1, -7.7, [29.3, 28.6, 27.4, 26.4, 25.5, 24.6, 23.6, 23, 22.7]],
-  [-3.8, -21.3, -16.8, [25.3, 26.9, 27.6, 27.4, 27.2, 26.6, 26.4, 26.2, 25.8]],
-];
+// --- The Art Gallery of Alberta, as five plain boxes on purpose, around 53.54498, -113.48853. Their heights are from the scan.
 {
-  const s = shape(), STEEL = "metal #c3c5c4", ZINC = "slate #5d656b", PALE = "concrete #cfcabd", PANE = "glass #45545d";
-  block(s, ZINC, [[-35.2, -1.5], [12, -5.5], [13.6, 6.9], [13.3, 14], [9.8, 13.7], [-34.7, 15.9]], -2, 22.3);
-  block(s, ZINC, [[-28, 1.5], [7.5, -1.5], [8, 7.5], [-27.4, 10.6]], 22, 23.2);
-  block(s, PALE, [[-17.7, 15], [9.6, 13.4], [9, 19.6], [3.2, 19.1], [2.7, 21.9], [-17.7, 19.8]], -2, 17.8);
-  block(s, ZINC, [[13, -21], [18.5, -20.6], [28.2, -19.7], [25.1, 9.4], [13.6, 6.9]], -2, 8.3);
-  block(s, PALE, [[-12.5, -25.6], [13.2, -23], [13.4, -5.6], [-12.5, -5]], -2, 11);
-  // The glass hall under the shells.
-  s.skin(PANE, [flat([[-33.5, -4], [-30.6, -22], [-24, -25.2], [-12.4, -25.6], [-6, -13], [4, -11.5], [4, -6], [-20, -3]], -2), flat([[-31.5, -4], [-28.5, -19], [-22, -20], [-14.5, -20.5], [-8, -12], [4, -11], [4, -6], [-20, -3]], 19.8)]);
-  const shell = (rows, thick) => {
-    const at = ([n, a, b, h], k, d) => [mix(a, b, k / 8), h[k] - d, -n], both = (a, b, c, d) => sheet(s, STEEL, a, b, c, d);
-    for (let r = 1; r < rows.length; r++) for (let k = 1; k < 9; k++) { const p = rows[r - 1], q = rows[r]; both(at(p, k - 1, 0), at(p, k, 0), at(q, k, 0), at(q, k - 1, 0)); }
-    for (let r = 1; r < rows.length; r++) for (const k of [0, 8]) both(at(rows[r - 1], k, 0), at(rows[r], k, 0), at(rows[r], k, thick), at(rows[r - 1], k, thick));
-    for (const p of [rows[0], rows.at(-1)]) for (let k = 1; k < 9; k++) both(at(p, k - 1, 0), at(p, k, 0), at(p, k, thick), at(p, k - 1, thick));
-  };
-  shell(WEST, 4); shell(EAST, 3.2);
-  // The lower ribbon that swings around the corner over the doors: each point has its height, and the ribbon hangs below it.
-  const ribbon = [[-34.5, -3, 19], [-34.6, -9, 14.5], [-33.6, -15, 11.5], [-31.8, -20, 11], [-28.8, -24.4, 12.4], [-24.5, -28, 13], [-20, -31, 10.4], [-16.4, -33, 11.6], [-13.4, -31.5, 13.2], [-12, -26.5, 13], [-11.6, -21, 15], [-11.4, -15, 20]], inner = ribbon.map(([x, n, y]) => { const l = hypot(x + 18, n + 12); return [x - ((x + 18) / l) * 4.4, n - ((n + 12) / l) * 4.4, y + 1.2]; });
-  for (let i = 1; i < ribbon.length; i++) { const p = ([x, n, y], d = 0) => [x, y - d, -n], [a, b, c, d] = [ribbon[i - 1], ribbon[i], inner[i], inner[i - 1]]; for (const q of [[p(a), p(b), p(c), p(d)], [p(a, 1.6), p(b, 1.6), p(b), p(a)]]) sheet(s, STEEL, ...q); }
+  const s = shape(), ZINC = "slate #5d656b", PALE = "concrete #cfcabd", STEEL = "metal #c3c5c4";
+  block(s, ZINC, box(-34, 12, -4, 14), -2, 22.3);
+  block(s, PALE, box(-17, 9, 14, 20), -2, 17.8);
+  block(s, ZINC, box(12, 26, -20, 8), -2, 8.3);
+  block(s, PALE, box(-12, 12, -24, -4), -2, 11);
+  block(s, STEEL, box(-32, -12, -21, -4), -2, 29.9);
   writeFileSync(`${folder}/art-gallery.glb`, glb(s));
 }
 

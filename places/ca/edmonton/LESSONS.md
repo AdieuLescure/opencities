@@ -12,7 +12,7 @@
 - **Some roads that the map calls bridges lie on solid ground,** such as Emily Murphy Park Road. `onGround` keeps them there.
 - **River Valley Road rises 3 to 6 m on both sides of the Groat Road bridge, and shouldn't.** It passes under that bridge on solid ground. But one of its two sides has `layer=1` on the map without being a bridge, so `levels` in `builder/roads.mjs` lifts it over the other side. Counting a layer above 0 only for bridges puts it back on the ground, and four more overpasses then clear the road beneath. That changes every city, so it needs its own pull request.
 - **The river valley needs many trees.** With 60,000 it looked thin, and with 88,000 allowed the woods close. A fifth of the trees without a species are drawn as spruces, and that share is a guess.
-- **All five stops of the tour were open in December 2026.** The Muttart Conservatory, Rogers Place and the Art Gallery are simple shapes on purpose, because their architects are living or died less than 70 years ago.
+- **All five stops of the tour were open in December 2026.** The Muttart Conservatory is four pyramids, and Rogers Place and the Art Gallery are plain masses, because their architects are living or died less than 70 years ago. **A model made from a scan can hold too much of a recent design,** even without windows: the review asked us to take the gallery's curved roofs and the arena's bands out.
 
 The landmarks are in `buildings/` and `models/`, so they stay when the map is built again:
 
