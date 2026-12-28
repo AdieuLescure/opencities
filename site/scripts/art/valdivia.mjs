@@ -1,10 +1,12 @@
-// Three landmarks of Valdivia, in code: the submarine O'Brien, Torreón Los Canelos and the roofs of the river market.
-// node site/scripts/art/valdivia.mjs OUT_FOLDER
+// Landmarks of Valdivia, in code: the submarine O'Brien, Torreón Los Canelos, the roofs of the river market, the tower of Hotel Dreams, and the bridges Pedro de Valdivia and Calle-Calle.
+// node site/scripts/art/valdivia.mjs OUT_FOLDER [places/cl/valdivia]
+// With the place's folder it also puts the hotel and the bridges on the map. Then run: npm run roads -- places/cl/valdivia
 // Outlines are OpenStreetMap's. Shapes and colors come from openly licensed photos, listed in places/cl/valdivia/SOURCES.md. Heights are estimated.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { along, glb, round, shape } from "./tools.mjs";
+import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
+import { along, glb, mix, round, shape } from "./tools.mjs";
 
-const out = process.argv[2];
+const [out, folder] = process.argv.slice(2), SOURCE = "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia.mjs";
 if (!out) throw new Error("Usage: node site/scripts/art/valdivia.mjs OUT_FOLDER");
 mkdirSync(out, { recursive: true });
 const { PI, cos, sin, sign, abs } = Math, rad = (d) => (d * PI) / 180;
@@ -87,3 +89,86 @@ const facing = (degrees) => { const c = cos(rad(degrees)), s = sin(rad(degrees))
   s.bar(floor, p(-long / 2, 0, -0.45), p(long / 2, 0, -0.45), 13.4, 1);
   writeFileSync(`${out}/feria.glb`, glb(s));
 }
+
+/** Saves a model, and puts it on the map when the place's folder is given. */
+async function add(file, s, o, plain) {
+  writeFileSync(`${out}/${file}.glb`, glb(s));
+  if (plain) writeFileSync(`${out}/${file}-plain.glb`, glb(plain));
+  if (folder) await addLandmark(folder, `${out}/${file}.glb`, { by: "luisns", source: SOURCE, license: "MIT", ...(plain && { plain: `${out}/${file}-plain.glb` }), ...o }, console.log);
+}
+
+// Hotel Dreams: a slab whose river side leans back like two sails. White ribs run up it and stand free above the roof.
+{
+  const p = facing(151), white = "paint #e6e6df", glass = "glass #2f5f5a", dark = "glass #3a4a4c", steel = "metal #d9dad5", roof = 57, tip = 75.5, ribs = 5;
+  // How far a rib has moved in and back at a height, from its foot to its tip.
+  const lean = (u) => (u / tip) ** 2, front = (u) => 13 - 7 * lean(u), side = (k, f, u) => k * (1.7 + (f - 1.7) * (1 - 0.26 * lean(u)));
+  const levels = [0, 7, 13, 16.6, 20.2, 23.8, 27.4, 31, 34.6, 38.2, 41.8, 45.4, 49, roof];
+  const draw = (near) => {
+    // The far version stands a little inside the near one, so its shadow doesn't show on the walls.
+    const s = shape(), tuck = near ? 0 : 0.4, L = (u) => side(-1, 20, u) + tuck, R = (u) => side(1, 20, u) - tuck, f = (u) => front(u) - 1.5 - tuck, rows = near ? levels : [0, 13, 23.8, 34.6, 45.4, roof], back = -11 + tuck;
+    for (let i = 0; i + 1 < rows.length; i++) {
+      const [a, b] = [rows[i], rows[i + 1]];
+      s.quad(glass, p(L(a), f(a), a), p(R(a), f(a), a), p(R(b), f(b), b), p(L(b), f(b), b));
+      s.quad(white, p(L(a), back, a), p(L(a), f(a), a), p(L(b), f(b), b), p(L(b), back, b));
+      s.quad(white, p(R(a), f(a), a), p(R(a), back, a), p(R(b), back, b), p(R(b), f(b), b));
+      s.quad(white, p(R(a), back, a), p(L(a), back, a), p(L(b), back, b), p(R(b), back, b));
+      if (!near) continue;
+      // Windows on the side toward the city, in strips.
+      s.quad(dark, p(R(b) - 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, a + 1.1), p(L(b) + 1.5, back - 0.08, b - 0.5), p(R(b) - 1.5, back - 0.08, b - 0.5));
+      // Balconies between the ribs, on the floors with rooms.
+      if (i >= 2) for (const k of [-1, 1]) { s.bar(white, p(side(k, 2.2, a), front(a) - 0.8, a), p(side(k, 19.8, a), front(a) - 0.8, a), 1.4, 0.35); s.bar(steel, p(side(k, 2.2, a), front(a) - 0.15, a + 1.05), p(side(k, 19.8, a), front(a) - 0.15, a + 1.05), 0.08); }
+    }
+    if (!near) for (const u of [13, 20.2, 27.4, 34.6, 41.8, 49]) s.bar(white, p(L(u), front(u) - 0.9, u), p(R(u), front(u) - 0.9, u), 1.4, 0.8);
+    s.quad(white, p(L(roof), f(roof), roof), p(R(roof), f(roof), roof), p(R(roof), back, roof), p(L(roof), back, roof));
+    for (const k of [-1, 1]) {
+      for (let i = 0; i < ribs; i++) {
+        const at = mix(2, 20, i / (ribs - 1)), us = near ? [0, 10, 20, 30, 40, 50, roof, 63, 69, tip] : [0, 30, roof, tip];
+        for (let j = 0; j + 1 < us.length; j++) s.bar(white, p(side(k, at, us[j]), front(us[j]), us[j]), p(side(k, at, us[j + 1]), front(us[j + 1]), us[j + 1]), near ? 0.8 : 1.1, near && us[j] >= 69 ? 0.9 : 1.4);
+        if (near) s.bar(white, p(side(k, at, 66), front(66), 66), p(side(k, at, roof), front(roof) - 7, roof), 0.4);
+      }
+      for (const u of near ? [61, 65.5, 70] : [65.5]) s.bar(white, p(side(k, 2, u), front(u) - 0.3, u), p(side(k, 20, u), front(u) - 0.3, u), near ? 0.4 : 0.8);
+    }
+    // The canopy over the entrance.
+    s.bar(white, p(-11, 18.5, 7.5), p(11, 18.5, 7.5), 11, 0.9);
+    for (const at of [-9.5, -3.2, 3.2, 9.5]) s.bar(white, p(at, 22.5, 0), p(at, 22.5, 7.2), 0.6);
+    return s;
+  };
+  await add("dreams", draw(true), { building: "w1054267102", name: "Hotel Dreams Pedro de Valdivia", at: [-39.811474, -73.246613], notes: "A simple shape, estimated from openly licensed photos. Its 75.5 m to the tips of the ribs is OpenStreetMap's height, and the roof at 57 m is their share in the photos. Google's Open Buildings 2.5D Temporal reads a roof of 48 m, so the real tips may be lower. The side toward the city isn't in the photos and is made up." }, draw(false));
+}
+
+// The bridges. Each is a girder that is deep over its two river piers and thin in the middle of its spans, between two thick piers near the banks.
+/** `ends` are OpenStreetMap's, with the road's height above the map's zero. `s` runs from the first to the second, and `m` to the right. */
+async function bridge(file, { ends, rise, piers, left, right, face, soffit, stone, water, walks, lamps, ...o }) {
+  const s = shape(), KY = 111320, KX = KY * cos(rad(ends[0][0])), [A, B] = ends, dx = (B[1] - A[1]) * KX, dy = (B[0] - A[0]) * KY, long = Math.hypot(dx, dy), e = dx / long, n = dy / long;
+  const road = (t) => mix(A[2], B[2], t / long) + rise * 4 * (t / long) * (1 - t / long), base = Math.round(road(long / 2) * 10) / 10;
+  const p = (t, m, h) => { const k = t - long / 2; return [k * e + m * n, h - base, -(k * n - m * e)]; };
+  // How far the girder reaches under the road.
+  const [a, b, c, d] = piers, thin = 1.7, deep = 6.8, bow = (x) => thin + (deep - thin) * (1 - Math.min(1, x)) ** 2;
+  const depth = (t) => (t <= a || t >= d ? 1.6 : t < b ? bow((b - t) / (b - a)) : t > c ? bow((t - c) / (d - c)) : bow(Math.min(t - b, c - t) / ((c - b) / 2)));
+  const stops = [...new Set([0, a / 2, a, ...[[a, b], [b, c], [c, d]].flatMap(([x, y]) => Array.from({ length: 16 }, (_, i) => mix(x, y, (i + 1) / 16))), (d + long) / 2, long])];
+  /** A long solid between two sides, from `top` down to `low`. */
+  const run = (m, l, r, top, low, under = m) => {
+    const rows = stops.map((t) => [p(t, l, low(t)), p(t, r, low(t)), p(t, r, top(t)), p(t, l, top(t))]);
+    for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < 4; k++) s.quad(k ? m : under, rows[i][(k + 1) % 4], rows[i][k], rows[i + 1][k], rows[i + 1][(k + 1) % 4]);
+    s.quad(m, ...rows[0]); s.quad(m, ...rows.at(-1).toReversed());
+  };
+  run(soffit, left + 0.3, right - 0.3, (t) => road(t) - 0.35, (t) => road(t) - 0.9);
+  for (const [l, r] of [[left + 0.9, left + 1.7], [right - 1.7, right - 0.9]]) run(face, l, r, (t) => road(t) - 0.6, (t) => road(t) - depth(t), soffit);
+  for (const [l, r] of walks) run("concrete #a9a79f", l, r, (t) => road(t) + 0.1, (t) => road(t) - 0.8);
+  const block = (t, thick, l, r, top) => s.skin(stone, [water - 3, top].map((h) => [p(t - thick / 2, l, h), p(t - thick / 2, r, h), p(t + thick / 2, r, h), p(t + thick / 2, l, h)].toReversed()));
+  for (const t of [a, d]) block(t, 4.5, left + 0.3, right - 0.3, road(t) - 0.6);
+  for (const t of [b, c]) block(t, 6.5, left - 0.2, right + 0.2, road(t) - deep + 0.3);
+  // Railings, with a post every 4 m, and lamps.
+  for (const m of [left + 0.12, right - 0.12]) {
+    for (let t = 1; t < long; t += 4) s.bar("metal #4a5356", p(t, m, road(t)), p(t, m, road(t) + 1.15), 0.1);
+    for (const u of [0.4, 0.75, 1.12]) for (let i = 0; i + 1 < stops.length; i++) s.bar("metal #4a5356", p(stops[i], m, road(stops[i]) + u), p(stops[i + 1], m, road(stops[i + 1]) + u), 0.08);
+  }
+  for (let t = 14; t < long; t += 28) for (const m of lamps) { const h = road(t), k = m > 0 ? -1 : 1; s.bar("metal #b9bdbb", p(t, m, h), p(t, m, h + 8.5), 0.16); s.bar("metal #b9bdbb", p(t, m, h + 8.5), p(t, m + k * 1.8, h + 8.8), 0.12); s.bar("lamp #ffe2ad", p(t, m + k * 1.4, h + 8.72), p(t, m + k * 2.1, h + 8.82), 0.3, 0.14); }
+  const six = (v) => Math.round(v * 1e6) / 1e6, spot = (t) => [six(mix(A[0], B[0], t / long)), six(mix(A[1], B[1], t / long))];
+  await add(file, s, { ...o, at: spot(long / 2), road: { height: base, width: o.width, ends: [spot(0), spot(long)], along: Array.from({ length: 9 }, (_, i) => [...spot((i / 8) * long), Math.round(road((i / 8) * long) * 10) / 10]) } });
+}
+const guess = "The spots of the piers, the depths, the colors and the road's height over the water are estimated from openly licensed photos.";
+const concrete = { face: "concrete #b7b1a2", soffit: "concrete #a39c8b", stone: "concrete #8f897b" };
+await bridge("pedro", { ends: [[-39.811238, -73.25046, 16.85], [-39.8117886, -73.2474653, 19.6]], rise: 2.6, piers: [42, 102, 172, 226], left: -6, right: 6, walks: [[-6, -4.4], [4.4, 6]], lamps: [-5.7, 5.7], water: 8, width: 12, ...concrete, building: "w434943015", name: "Puente Pedro de Valdivia", notes: `The ends and the 12 m width are OpenStreetMap's. ${guess}` });
+await bridge("calle-1", { ends: [[-39.8175496, -73.227932, 15.85], [-39.8188907, -73.229873, 17.95]], rise: 2.6, piers: [22, 78, 148, 202], left: -3.7, right: 4.9, walks: [[-3.7, -3.4], [3.3, 4.9]], lamps: [4.6], water: 7.2, width: 7.4, face: "concrete #d3d1c8", soffit: "concrete #b5b2a8", stone: "concrete #958f82", building: "w38063073", name: "Puente Calle-Calle 1", notes: `The bridge of 1945. Its ends are OpenStreetMap's. ${guess}` });
+await bridge("calle-2", { ends: [[-39.818972, -73.2298, 17.95], [-39.8175924, -73.2278634, 15.65]], rise: 2.7, piers: [23, 78, 148, 203], left: -3.7, right: 4.9, walks: [[-3.7, -3.4], [3.3, 4.9]], lamps: [4.6], water: 7.2, width: 7.4, face: "metal #7f97ae", soffit: "metal #c9ced0", stone: "concrete #958f82", building: "w103424341", name: "Puente Calle-Calle 2", notes: `The steel and concrete bridge of 1997, beside the older one. Its ends are OpenStreetMap's. ${guess}` });

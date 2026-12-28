@@ -713,7 +713,7 @@
 "w1052917189":{"name":"Buses San Sebastián","use":"bus_station"},
 "w1052917193":{"name":"Arevalos Matos"},
 "w1052917194":{"name":"JJVV n° 43 Nueva Ecuador","use":"social_centre"},
-"w1054267102":{"name":"Hotel & Spa Pedro de Valdivia","height":75.5,"use":"hotel","website":"https://valdivia.dreams.cl/hotel-y-spa/"},
+"w1054267102":{"name":"Hotel Dreams Pedro de Valdivia","height":75.5,"use":"hotel","website":"https://valdivia.dreams.cl/hotel-y-spa/"},
 "w1054883030":{"name":"Los Ríos","use":"guest_house"},
 "w1057521587":{"name":"JJVV Villa Pilmaiquen","use":"social_centre"},
 "w1059302432":{"name":"Farmacias Ahumada","use":"pharmacy"},
@@ -847,5 +847,8 @@
 "r13553899":{"name":"Forestal Valdivia - Arauco"},
 "r14606289":{"name":"Condominio Los Ríos"},
 "w123276955":{"name":"Mercado Fluvial"},
-"w775787255":{"name":"Torreón Los Canelos"}
+"w775787255":{"name":"Torreón Los Canelos"},
+"w434943015":{"name":"Puente Pedro de Valdivia"},
+"w38063073":{"name":"Puente Calle-Calle 1"},
+"w103424341":{"name":"Puente Calle-Calle 2"}
 }
