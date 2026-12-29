@@ -241,7 +241,7 @@ export function towers(tags, line, m) {
 /** Adds the city's height to buildings without one. Returns the city's credit line, or null if nothing was added. */
 export async function addRecords(buildings, center, box, country, say, drawn = [], ground = []) {
   const city = cityAt(center);
-  if (country === "fr") { const got = await addFrance(buildings, center, box); city?.houseRoofs?.(buildings); return got; }
+  if (country === "fr") { const got = await addFrance(buildings, center, box), more = await city?.houseRoofs?.(buildings, { box, center, drawn, say }); return got && more ? { ...got, sections: more.sections, also: more.also } : got; }
   if (!city) return null;
   if (city.clay) for (const b of buildings) b.clay = city.clay(b.tags ?? {}, lineOf(b), b.id);
   // Heights measured inside each outline on the map.

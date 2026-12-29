@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors and Wikidata","license":"ODbL","read":"2026-12-27",
+{"source":"OpenStreetMap contributors and Wikidata","license":"ODbL","read":"2026-12-29",
 "buildings":{
 "r2089347":{"hours":"Mo-Sa 08:30-19:30; Su 09:00-12:45"},
 "w1078555153":{"hours":"Mo-Th 11:00-22:30; Fr-Su 11:00-23:00"},
@@ -11,7 +11,9 @@
 "w155662417":{"hours":"Sa 08:30-19:30; Su 09:00-12:30"},
 "w155682325":{"hours":"Mo-Sa 08:30-20:00; Su 09:00-12:30"},
 "w155682329":{"address":"10 Avenue François Mitterrand","hours":"Mo-Sa 08:30-20:00; Su 08:30-12:15"},
+"w155682636":{"hours":"Tu-We 08:30-12:15,13:30-17:35; Th 08:30-12:15,14:30-17:35, Fr 08:30-12:15,13:30-17:35, Sa 08:30-12:30, Su off, Mo off"},
 "w155683641":{"address":"5 Rue de Girouflat"},
+"w155683794":{"hours":"Mo-Fr 09:30-12:30,14:00-19:30; Sa 09:30-19:30"},
 "w155683891":{"hours":"Mo-Sa 09:00-19:00"},
 "w155684667":{"hours":"Mo-Sa 09:00-19:00"},
 "w155684803":{"hours":"24/7"},

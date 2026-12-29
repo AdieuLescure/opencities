@@ -1,0 +1,13 @@
+{
+  "about": "Marmande: pale stone, lime plaster and some brick in the old town, cream render on the newer houses, all under low roofs of canal tile between green gardens.",
+  "walls": ["#e2d5ba", "#ebe0c9", "#d2c09b", "#e6d5b5", "#dbc9a6", "#eee7d9", "#d6c3a3"],
+  "roofs": ["#8b8d8e", "#a5a5a1", "#b9b6ae"],
+  "ground": "#a49d8b",
+  "road": "#68686a",
+  "green": "#64804a",
+  "wild": "#74844f",
+  "tiles": ["#ab7f63", "#a07458", "#b5845f", "#956c52", "#bb9270"],
+  "glass": 0.15,
+  "photo": 0.8,
+  "close": 1500
+}

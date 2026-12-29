@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { addLandmark } from "../../../packages/opencities/src/builder/landmark.mjs";
-import { lambert93 } from "../../../packages/opencities/src/builder/france.mjs";
+import { east, north, south, turnOnto, walls } from "./marmande-tools.mjs";
+import { square } from "./marmande-parvis.mjs";
 import { box, grow, lift, masonry } from "./masonry.mjs";
 
 const folder = process.argv[2], BY = process.env.BY;
@@ -15,12 +16,6 @@ const PLACE = fileURLToPath(new URL("../../../places/fr/marmande", import.meta.u
 const { PI, cos, sin, sqrt, max, min, round } = Math;
 const WHITE = "stone #e4ddcd", TRIM = "stone #efe9dc", FOOT = "ashlar #9c978c", BRICK = "brick #b2664a", SLATE = "slate #4d5259", ZINC = "metal #9aa2a6", IRON = "metal #43474a", WOOD = "wood #5d423b", GLASS = "glass #3d484f", BLIND = "paint #d9d3c2", PANES = "glass #8fa3a6";
 const k = masonry(), { s } = k;
-
-// ---------- The four ways a wall can face. `u` runs to the right for whoever stands in front of it. ----------
-const south = (v) => ({ at: (u, y, d = 0) => [u, y, -(v - d)] }), north = (v) => ({ at: (u, y, d = 0) => [-u, y, -(v + d)] });
-const east = (u) => ({ at: (v, y, d = 0) => [u + d, y, -v] }), west = (u) => ({ at: (v, y, d = 0) => [u - d, y, v] });
-/** The walls of a box with the ends of each, counterclockwise from the south. */
-const walls = (u0, u1, v0, v1) => [[south(v0), u0, u1], [east(u1), v0, v1], [north(v1), -u1, -u0], [west(u0), -v1, -v0]];
 
 /** A thin frame around a rectangle on a wall. */
 const frame = (m, f, u0, u1, y0, y1, w, out, d = 0) => { k.block(m, f, u0 - w, u1 + w, y1, y1 + w, d, d + out); k.block(m, f, u0 - w, u1 + w, y0 - w, y0, d, d + out); k.block(m, f, u0 - w, u0, y0, y1, d, d + out); k.block(m, f, u1, u1 + w, y0, y1, d, d + out); };
@@ -149,11 +144,9 @@ canopy(hall.f, -14.4, 9.2, 3.92, 3, Array.from({ length: 6 }, (_, i) => -12.05 +
 // Small chimneys, where the photo shows them.
 for (const [u, v, h] of [[13.6, 1.4, 9.1], [21.4, 4.2, 9], [-22.5, 4, 9]]) { s.box(ZINC, u, -v, 0.42, 0.42, 7.4, h); s.box(ZINC, u, -v, 0.62, 0.62, h, h + 0.12); }
 
-// From the building's own directions to the map's.
-const D = 1e-4, [X, Y] = lambert93(...AT), [ax, ay] = lambert93(AT[0] + D, AT[1]), [bx, by] = lambert93(AT[0], AT[1] + D), n = [(ax - X) / D, (ay - Y) / D], e = [(bx - X) / D, (by - Y) / D], det = e[0] * n[1] - e[1] * n[0], t = (-42.5 * PI) / 180;
-const lat = (e[0] * sin(t) - e[1] * cos(t)) / det, lon = (cos(t) * n[1] - sin(t) * n[0]) / det;
-k.turn((Math.atan2(lat * 111320, lon * 111320 * cos((AT[0] * PI) / 180)) * 180) / PI);
+square(k);
 
+turnOnto(k, AT, -42.5);
 const file = join(folder, "gare-de-marmande.glb"), plain = join(PLACE, "buildings", `${ID}.json`);
 writeFileSync(file, k.save());
 if (existsSync(plain)) rmSync(plain);
