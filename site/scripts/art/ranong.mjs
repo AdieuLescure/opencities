@@ -97,8 +97,9 @@ const rail = (a, u0, u1, v, low, high, n, color, h = 1) => { for (let i = 0; i <
 // The three round pools of the Raksawarin Hot Springs. The largest stands on a round stone terrace with two white pillars.
 {
   const m = model([9.9584, 98.651324]), R = "#8f8d86", Y = "#a9a05c", O = "#7a4a35", H = "#7fa9a6", P = "#ecebe6", K = "#4b4a49";
-  const pool = (c, r, h, terrace) => { tower(m, c, 20, 0, [[-0.6, terrace, R], [0.15, terrace, R]]); tower(m, c, 20, 0, [[0.1, r * 1.12, Y], [h - 0.14, r * 0.98, Y]]); tower(m, c, 20, 0, [[h - 0.16, r * 1.04, O], [h, r * 1.04, O]]); tower(m, c, 20, 0, [[h - 0.2, r * 0.93, H], [h + 0.1, r * 0.93, H]]); };
-  pool([0, 0], 1.4, 0.95, 9); pool([24.8, 12], 0.75, 1, 4.6); pool([29.7, 27.6], 1, 1.05, 3.6);
-  for (const v of [-3.6, 3.6]) tower(m, [v * 0.94, -5.6 + v * 0.1], 4, deg(6), [[0.1, 1, K], [0.6, 0.95, K], [0.65, 0.75, P], [3, 0.38, P], [3.05, 0.4, SHADE], [3.35, 0.38, SHADE]]);
+  // `up` is each terrace's own height, because the ground climbs about 3 m from the first pool to the last. Each terrace clears the highest ground at its edge and reaches below the lowest.
+  const pool = (c, r, h, terrace, up, deep) => { const ring = (low, high, wide, color) => tower(m, c, 20, 0, [[up + low, wide, color], [up + high, wide, color]]); tower(m, c, 20, 0, [[up - deep, terrace, R], [up, terrace, R]]); tower(m, c, 20, 0, [[up - 0.05, r * 1.12, Y], [up + h - 0.14, r * 0.98, Y]]); ring(h - 0.16, h, r * 1.04, O); ring(h - 0.2, h + 0.1, r * 0.93, H); };
+  const first = 0.8; pool([0, 0], 1.4, 0.8, 9, first, 1.8); pool([24.8, 12], 0.75, 0.85, 3.2, 2.5, 1.1); pool([29.7, 27.6], 1, 0.9, 3.6, 3.45, 1.2);
+  for (const v of [-3.6, 3.6]) tower(m, [v * 0.94, -5.6 + v * 0.1], 4, deg(6), [[0, 1, K], [0.5, 0.95, K], [0.55, 0.75, P], [2.9, 0.38, P], [2.95, 0.4, SHADE], [3.25, 0.38, SHADE]].map(([z, ...more]) => [z + first, ...more]));
   m.save("w1582227715", "Raksawarin Hot Springs", "The three pools, called Father, Mother and Daughter. Their widths and heights, 2.8 m and 0.8 m for the largest, are from https://ranong.mots.go.th/news/337. Their spots are from OpenStreetMap. The colors, the terrace and the two pillars are estimated from \"\u0e1a\u0e48\u0e2d\u0e19\u0e49\u0e33\u0e1e\u0e38(\u0e1a\u0e48\u0e2d\u0e1e\u0e48\u0e2d) - panoramio.jpg\" on Wikimedia Commons. The pattern on the pillars is left out.");
 }
