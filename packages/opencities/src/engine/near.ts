@@ -12,7 +12,7 @@ export type Spot = { index: number; name: string; /** Its own spot in the scene.
 export type Cost = { triangles: number; bytes: number };
 type Head = { corners: number; faces: number; low: number[]; step: number; palette: string; drawn: number; picture: number; /** Where each picture is on the sheet. */ spots?: number[][] };
 type Shown = { spot: Spot; cost: Cost; away: () => void; own?: Own };
-type Patch = { bounds: THREE.Box3; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost) => void };
+type Patch = { rank: (feet: THREE.Vector3) => number; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost) => void };
 type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3; grass?: Patch };
 
 /** Meters from a landmark where its detail starts to load, and where it is let go. */
@@ -138,7 +138,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         const clear = () => { blades?.dispose(); blades = undefined; };
         if (!grass.isEmpty()) {
           grass.applyMatrix4(mesh.matrixWorld);
-          const { cost } = patches[device];
+          const { cost, radius } = patches[device];
           const follow: Patch["follow"] = (feet, dt, left) => {
             const distance = feet ? grass.distanceToPoint(feet) : Infinity;
             if (distance > 24 || material.uniforms.uSnow.value >= 0.8 || cost.triangles > left.triangles || cost.bytes > left.bytes) return clear();
@@ -165,7 +165,11 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
             }
             if (blades.mesh.parent) blades.follow(close ? feet : undefined, dt);
           };
-          own.grass = { bounds: grass, follow };
+          own.grass = { follow, rank(feet) {
+            const distance = grass.distanceToPoint(feet);
+            // Small steps along a seam shouldn't rebuild the patch on every crossing.
+            return blades?.mesh.visible && distance < radius ? distance - 2 : distance;
+          } };
         }
         shown.set(spot.index, { spot, cost: costOf(spot), own, away() { clear(); host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
       } finally {
@@ -223,7 +227,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         if (own.grass) lawns.push(own.grass);
       }
       // The jump margin can overlap the next lawn. Rank the original surfaces instead.
-      if (feet && lawns.length > 1) lawns.sort((a, b) => a.bounds.distanceToPoint(feet) - b.bounds.distanceToPoint(feet));
+      if (feet && lawns.length > 1) lawns.sort((a, b) => a.rank(feet) - b.rank(feet));
       for (const patch of lawns) patch.follow(feet, dt, left);
       lawns.length = 0;
     },

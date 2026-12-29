@@ -147,6 +147,12 @@ test("one phone patch follows the walker across Mesa's two lawns in either loadi
       assert.equal(visible.length, 1, `${order[0]} first, z=${z}`);
       assert.equal(scene.children.length, 3);
     }
+    const current = scene.children.find((m) => m.material.defines.BLADES);
+    for (let i = 0; i < 20; i++) {
+      close.step(renderer, camera, new THREE.Vector3(-20, -1, i % 2 ? -64 : -65.2));
+      assert.equal(current.parent, scene);
+      assert.ok(current.visible && current.geometry.instanceCount > 0);
+    }
     close.dispose();
   }
 });
