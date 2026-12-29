@@ -101,26 +101,19 @@ async function take(browser, plan, { isStill, isBlank }) {
 /** The commit that the site runs now, or null. */
 const deployed = () => fetch(`${site}/api/version`, { cache: "no-store", signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.json() : null)).then((v) => (/^[0-9a-f]{40}$/.test(v?.commit ?? "") ? v.commit : null), () => null);
 
-/** The files whose change after the merge would put something else in the picture: for one work, its own file, the 3D models that stand for it with their detailed versions,
- * and the place's map, which holds its block; for a place, its whole folder. Nothing for a picture of no place. `models` names the place's models that stand for a building. */
-export function picturedFiles(shows, models = []) {
+/** Files of a place that no picture shows: what the building panel says, notes and the card's own still. */
+const UNSEEN = ["facts.json", "about.json", "road-facts.json", "LESSONS.md", "SOURCES.md", "preview.jpg", "preview-small.webp"];
+/** The files whose change after the merge could put something else in the picture: the whole place's folder, except what no picture shows.
+ * So a later change to the work itself, a model of it or beside it, its neighbours, the map, its ground, trees or aerial photos, all count. Nothing for a picture of no place.
+ * This misses some postcards when a place changes soon after the merge, and never pictures a later change by mistake. */
+export function picturedFiles(shows) {
   if (!shows || !("place" in shows)) return [];
-  if (!shows.work) return [`places/${shows.place}/`];
-  const near = (id) => [`places/${shows.place}/near/${id}.bin`, `places/${shows.place}/near/${id}-small.bin`];
-  return [`places/${shows.work}.json`, ...near(shows.work.split("/").at(-1)), ...models.flatMap((m) => [`places/${shows.place}/models/${m}.json`, ...near(m)]), `places/${shows.place}/scene.json`];
+  const at = `places/${shows.place}/`;
+  return shows.work ? [at, ...UNSEEN.map((f) => `:(exclude)${at}${f}`)] : [at];
 }
-/** The models that name a building, as `building` or in `replaces`, at one commit. Null when git can't say. */
-export async function modelsOf(shows, commit, helpers) {
-  if (!shows?.work || shows.work.split("/").at(-2) !== "buildings") return [];
-  const id = shows.work.split("/").at(-1), r = await helpers.run("git", ["grep", "-l", "-F", "-e", `"${id}"`, commit, "--", `places/${shows.place}/models/`], { cwd: root, timeout: 30_000 });
-  if (r.code === 1) return [];
-  return r.code === 0 ? r.said.split("\n").filter(Boolean).map((f) => f.split("/").at(-1).replace(/\.json$/, "")) : null;
-}
-/** 0 when none of them changed between the merge and the commit the site runs, 1 when one did, else git's own code. A model that stands for the building at either commit counts. */
+/** 0 when none of them changed between the merge and the commit the site runs, 1 when one did, else git's own code. */
 async function keptOf(shows, merge, live, helpers) {
-  const models = await Promise.all([merge, live].map((c) => modelsOf(shows, c, helpers)));
-  if (models.includes(null)) return 128;
-  const files = picturedFiles(shows, [...new Set(models.flat())]);
+  const files = picturedFiles(shows);
   return files.length ? (await helpers.run("git", ["diff", "--quiet", merge, live, "--", ...files], { cwd: root, timeout: 30_000 })).code : 0;
 }
 

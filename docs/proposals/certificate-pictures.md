@@ -37,6 +37,10 @@ flowchart LR
   whether that commit is in what is deployed, with `isLive()` from `site/scripts/pull-request.mjs`. If not, or if it
   can't tell, it takes nothing and says why. The hourly run tries again. It notes the deployed commit before and
   after the picture, and drops the picture if they differ, as after a new deploy or a rollback.
+- **Only while the picture still shows that change.** If anything in the place's folder that a picture can show
+  changed after the merge (another building or model, the map, the aerial photo, a new place's later fix), it takes
+  nothing, because the picture would show the later work too. Only the files the picture can't show are left out:
+  `facts.json`, `about.json`, `road-facts.json`, `LESSONS.md`, `SOURCES.md` and the preview pictures.
 - **The words first, then the camera.** It reads the certificate's headline and what it should show from
   `/certificates/USER/NUMBER.json`, which this pull request adds. Until that is deployed, it works them out with the
   site's own `tell()`, from GitHub's list of files and the live `works.json` and `index.json`.
@@ -93,17 +97,27 @@ the maps' bucket. Without the key, the postcards stay as an artifact of the run.
   is gone, can't be read, or the words changed since.
 - **The credit is on every card with a map,** in a band at the bottom right. A card can't be clicked, so it starts
   with the line that `ATTRIBUTION.md` gives for media without links: OpenCities, OpenStreetMap's copyright address and
-  the ODbL. Then every other source that isn't in the public domain, exactly as it wrote its name. The band wraps,
-  breaks a word longer than a line, and shrinks its letters for a long credit (down to 7 px at full size) so that it
-  covers about a third of the card at most. A credit that is longer still makes the band taller, over the picture,
-  and is never cut: the longest a postcard may have stays within the card even if every letter were a square wide
-  and every line half empty, and a line break in a credit becomes a space. A credit in Greek, Cyrillic, Chinese, Japanese, Korean, Hebrew, Arabic,
-  Devanagari or Thai letters gets the Noto font for them, already in the repository. The logo card has no map, so
-  no credit.
+  the ODbL. Then the same sources as the viewer's own credit in the corner, exactly as each wrote its name: the viewer
+  leaves out sources in the public domain (`packages/opencities/src/engine/view.ts:263`) and names a source once
+  (`cite`, `view.ts:251–253`), and so does the band. A line break in a credit becomes a space. A credit in Greek,
+  Cyrillic, Chinese, Japanese, Korean, Hebrew, Arabic, Devanagari or Thai letters gets the Noto font for them,
+  already in the repository. The logo card has no map, so no credit.
+- **The band takes at most a third of the card,** the bottom 210 of 630 units, so the headline, the upper two thirds
+  of the picture and the contributor's face stay clear. It wraps, breaks a word longer than a line, and shrinks its
+  letters for a long credit, down to 7 units (14 pixels at full size). Its height is measured, not guessed: it is
+  drawn on its own, and its pixels say how tall it came out. A credit that doesn't fit even at 7 units keeps the
+  notice and as much after it as fits, cut at a word, and ends in "…". No place's credit comes near that: the
+  longest, Vagamon's 540 letters, fits at the full size.
 - **Today's card never gets more fragile than before.** If the place's `place.json` can't be read, isn't JSON or lists
-  its sources wrongly, the band names OpenCities and OpenStreetMap alone. If a Noto font can't be read, the card is drawn without it, and those letters
-  show as boxes. If drawing with the band fails, it is drawn without the band, as before this change. Only reading a
-  postcard is tried again, never drawing.
+  its sources wrongly, the band names OpenCities and OpenStreetMap alone. If a Noto font can't be read, the band is
+  drawn without it, and those letters show as boxes. If the band can't be drawn at all, the card has none, as before
+  this change. The card itself is drawn once, as before; only reading a postcard is tried again. The 20-megapixel
+  limit on a picture applies to postcards only, so a preview that worked before still works.
+- **What the band costs.** Drawn on Linux in this sandbox, eight times each with the GitHub picture left out, a card
+  without a postcard took 672 → 733 ms for Honolulu, 713 → 807 ms for Vagamon and 691 → 871 ms for Fengyuan, whose
+  Chinese font is large: 9 to 26% more than `main`. A made-up credit eight times longer than any place's, which has
+  to be cut, takes about 3 s, because the band is drawn about twelve times to find the last word that fits. Each card is drawn once an
+  hour at most.
 - Nothing loads the 3D viewer. The card is drawn as before, with `next/og` and `sharp`.
 - `/certificates/USER/NUMBER.json` gives the headline, the sentence and what to show, for the taker.
 
@@ -124,11 +138,11 @@ looks as in the five cards after this table.
 | [#736](https://opencities.dev/contributors/andyszy/736), 29 places | ![](certificate-pictures/today-736.jpg) | The same: nothing to picture | |
 
 The band at its limits, drawn by `certificate()` on Linux: the longest credit among the places (Vagamon, 540
-letters, today's card), a made-up 1,185-letter credit with a 126-letter word on a postcard, 1,346 letters of the
-widest kind, which grow the band rather than be cut, credits in Chinese, Japanese and Korean, and Fengyuan's card
-with its Chinese font missing, which still draws.
+letters, today's card), a made-up credit of 120 sources and about 5,000 letters on a postcard, which stops at a third
+of the card with "…" after the notice, 1,400 letters of the widest kind, credits in Chinese, Japanese, Korean and
+Greek, and Fengyuan's card with its Chinese font missing, which still draws, with boxes for those letters.
 
-| Longest place credit | 1,185 letters | Widest letters | Other scripts | A font missing |
+| Longest place credit | 120 sources, cut | Widest letters | Other scripts | A font missing |
 | --- | --- | --- | --- | --- |
 | ![](certificate-pictures/band-longest.jpg) | ![](certificate-pictures/band-long.jpg) | ![](certificate-pictures/band-wide.jpg) | ![](certificate-pictures/band-scripts.jpg) | ![](certificate-pictures/band-nofont.jpg) |
 
@@ -154,8 +168,8 @@ certificate is a later step, and it would also require the headline to name what
 | Nothing to picture | Today's card |
 | The change isn't live yet | Nothing yet. The hourly run tries again |
 | The view never stands still, or is empty | No postcard. The next run tries again |
-| R2 doesn't answer, refuses (403) or is slow | Storage is read with Node's own client, outside Next.js's fetch cache, so the time and size limits hold, and up to three redirects are followed. The page waits at most 1.5 seconds for the `.json`, then names today's card. A postcard's own address asks twice, both within 6 seconds, then fails with an error that isn't kept, so the next visitor asks again. Only a postcard that is gone, or whose words changed, keeps today's card at its address |
-| R2 sends something too large or not a postcard | A `.json` over 16 KB or a picture over 3 MB is not read to its end, and counts as no postcard. So does one for another place than the certificate's, or one whose credit doesn't name OpenStreetMap |
+| R2 doesn't answer, refuses (403) or is slow | Storage is read with Node's own client, outside Next.js's fetch cache, so the time and size limits hold, and up to three redirects are followed, only within the configured address's own origin (scheme, host and port). The page waits at most 1.5 seconds for the `.json`, then names today's card. A postcard's own address asks twice, both within 6 seconds, then fails with an error that isn't kept, so the next visitor asks again. Only a postcard that is gone, or whose words changed, keeps today's card at its address |
+| R2 sends something too large or not a postcard | A `.json` over 16 KB or a picture over 3 MB is not read to its end. On the page it counts as no postcard. At a postcard's own address it is an error that isn't kept, like a slow answer, and so is a `.json` that isn't a postcard or names another time than its address, or a picture that can't be read or isn't 1200 x 1260, so today's card is never kept under a postcard's address for these. The page reads only the `.json`, so if storage held a broken picture, the page would name an address that fails until the `.json` is gone; the taker sends a picture only after it reads in full at 1200 x 1260, and sends it before the `.json`. A postcard for another place than the certificate's, or whose credit doesn't name OpenStreetMap, counts as none |
 | The change was reverted, or what it pictures changed again, before the picture | Today's card: nothing to picture. For a building, bridge or model: its own file, the 3D models that stand for it with their detailed versions in `near/`, at the merge or now, or the place's map. For a new place it is anything in the place's folder |
 | An older run is sent again | Its files are stored, but the newer postcard stays the one named |
 | The picture can't be read | Today's card |

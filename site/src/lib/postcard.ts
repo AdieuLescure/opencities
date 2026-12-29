@@ -29,9 +29,9 @@ export const versionOf = (taken: string) => taken.replace(/\D/g, "").slice(0, 14
 
 /** The most a postcard's files may weigh. A larger one isn't a postcard. */
 const MOST = { json: 16_000, jpg: 3_000_000 };
-class TooLarge extends Error {}
+class TooLarge extends Error { constructor() { super("the file is too large"); } }
 /** One file from storage, read with Node's own client rather than fetch, so that Next.js keeps no copy of its own: the time limit and the size limit hold to the last byte, and a larger file is never read to its end.
- * Follows up to three redirects to http or https, within the same limits. The body only for 200; any other answer is given with its status. */
+ * Follows up to three redirects, within the same limits, and only on storage's own origin, so a redirect can't lead to another server, plain http or a private address. The body only for 200; any other answer is given with its status. */
 function get(url: string, most: number, signal: AbortSignal, hops = 3): Promise<{ status: number; body: Buffer | null }> {
   return new Promise((done, fail) => {
     const ask = (url.startsWith("https:") ? secure : plain)(url, { signal, headers: { "accept-encoding": "identity" } }, (r) => {
@@ -40,7 +40,7 @@ function get(url: string, most: number, signal: AbortSignal, hops = 3): Promise<
         r.destroy();
         let next: URL;
         try { next = new URL(to, url); } catch { return done({ status, body: null }); }
-        if (next.protocol !== "http:" && next.protocol !== "https:") return done({ status, body: null });
+        if (next.origin !== new URL(url).origin) return done({ status, body: null });
         return get(next.href, most, signal, hops - 1).then(done, fail);
       }
       if (status !== 200) { r.destroy(); return done({ status, body: null }); }
@@ -58,19 +58,23 @@ function get(url: string, most: number, signal: AbortSignal, hops = 3): Promise<
 }
 
 /** Where postcards are: file storage when POSTCARDS_URL is set, else `public/postcards`, which is empty in the repository. So forks and local copies need no keys and show what they showed before.
- * Null when the file isn't there (404) or is too large. When storage answers anything else, fails, or is slower than `wait`, `strict` throws, so that what is drawn instead isn't kept under a postcard's address. */
+ * Null when the file isn't there (404). When it is too large, or storage answers anything else, fails, or is slower than `wait`, `strict` throws, so that what is drawn instead isn't kept under a postcard's address; without `strict` that is null too. */
 async function read(name: string, { strict = false, wait = 1500, signal }: { strict?: boolean; wait?: number; signal?: AbortSignal } = {}): Promise<Buffer | null> {
   const from = process.env.POSTCARDS_URL, most = name.endsWith(".jpg") ? MOST.jpg : MOST.json;
   try {
     if (!from) {
       const at = join(/*turbopackIgnore: true*/ process.cwd(), "public/postcards", name), size = await stat(at).then((s) => s.size, () => null);
-      return size === null || size > most ? null : await readFile(at).catch(() => null);
+      if (size === null) return null;
+      const body = size > most ? null : await readFile(at).catch(() => null);
+      if (body && body.length <= most) return body;
+      if (strict) throw new TooLarge();
+      return null;
     }
     const r = await get(`${from.replace(/\/$/, "")}/${name}`, most, signal ? AbortSignal.any([AbortSignal.timeout(wait), signal]) : AbortSignal.timeout(wait));
     if (r.status === 404) return null;
     if (r.status !== 200) throw new Error(`storage answered ${r.status} for ${name}`);
     return r.body;
-  } catch (e) { if (e instanceof TooLarge || !strict) return null; throw e; }
+  } catch (e) { if (!strict) return null; throw e; }
 }
 
 const numberOf = (path: string) => path.match(/^[^/]+\/(\d{1,7})$/)?.[1];
@@ -83,8 +87,12 @@ export async function postcardOf(work: Words, version: string | null = null, str
   const said = await read(version ? `${number}.${version}.json` : `${number}.json`, { strict, ...how });
   let about: About | null = null;
   try { about = aboutOf(JSON.parse(said?.toString("utf8") ?? "null")); } catch { /* Not a postcard. */ }
-  if (!about || about.place !== place || about.title !== work.title || about.made !== work.made || about.subject !== subject) return null;
-  const found = versionOf(about.taken);
+  // At a postcard's own address, a file that is there but isn't a postcard is an error, not a postcard that is gone.
+  if (said && !about && strict) throw new Error(`${number}.${version}.json isn't a postcard`);
+  const found = about && versionOf(about.taken);
+  // A file that says it was taken at another time than its name says is broken, not gone.
+  if (about && version && found !== version && strict) throw new Error(`${number}.${version}.json says it was taken at ${found}`);
+  if (!about || !found || about.place !== place || about.title !== work.title || about.made !== work.made || about.subject !== subject) return null;
   return version && found !== version ? null : { ...about, version: found };
 }
 
@@ -113,16 +121,23 @@ export function readCardPath(file: string): { path: string; version: string | nu
 }
 
 /** The credit for a place's own pictures, as the map shows it in its corner: OpenCities, then every source that isn't in the public domain. */
-export function creditOf(sources: { name: string; license?: string }[] = []) {
+export const creditOf = (sources: { name: string; license?: string }[] = []) => creditParts(sources).join(" | ");
+/** The same, one part for each source, so that a source whose name holds " | " stays one source. */
+export function creditParts(sources: { name: string; license?: string }[] = []) {
   const parts = ["OpenCities"];
   for (const s of sources) if (!/public domain/i.test(s.license ?? "") && !parts.includes(`© ${s.name}`)) parts.push(`© ${s.name}`);
-  return parts.join(" | ");
+  return parts;
 }
 
 /** Where links don't work, the map's credit in full, as ATTRIBUTION.md asks: OpenCities and OpenStreetMap with their addresses and the ODbL, then every other source as it wrote its own name. */
 export const NOTICE = "Map: OpenCities (opencities.dev), © OpenStreetMap contributors (openstreetmap.org/copyright), data under the ODbL (opendatacommons.org/licenses/odbl)";
-export function bandOf(credit: string | null) {
+/** A postcard keeps the credit as the map printed it, so it is read in parts at " | " as the map joined them. A place's own credit comes in parts already. */
+export function bandOf(credit: string | string[] | null) {
   // A line break, of any kind, would make the band taller than it was measured to be.
-  const rest = (credit ?? "").replace(/[\n\r\v\f\u0085\u2028\u2029]+/g, " ").split(" | ").filter((part) => part && part !== "OpenCities" && part !== OSM);
-  return [NOTICE, ...new Set(rest)].join(" | ");
+  // Only the map's own first part and OpenStreetMap's are taken out, as the notice names them, so a source whose name ends in " | OpenCities" keeps it.
+  const parts = (typeof credit === "string" ? credit.split(" | ") : [...(credit ?? [])]).map((part) => part.replace(/[\n\r\v\f\u0085\u2028\u2029]+/g, " "));
+  if (parts[0] === "OpenCities") parts.shift();
+  const osm = parts.indexOf(OSM);
+  if (osm >= 0) parts.splice(osm, 1);
+  return [NOTICE, ...new Set(parts.filter(Boolean))].join(" | ");
 }

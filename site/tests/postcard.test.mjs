@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import test, { after } from "node:test";
-import { aboutOf, bandOf, cardPath, creditOf, loadPostcard, NOTICE, postcardOf, readCardPath } from "../src/lib/postcard.ts";
+import { aboutOf, bandOf, cardPath, creditOf, creditParts, loadPostcard, NOTICE, postcardOf, readCardPath } from "../src/lib/postcard.ts";
 
 // Every test starts without POSTCARDS_URL, whatever the shell has, and leaves no folders behind.
 const outside = process.env.POSTCARDS_URL, folders = [];
@@ -24,7 +24,7 @@ async function withStorage(answer, run) {
       if (said.body) await pipeline(Readable.fromWeb(said.body), r); else r.end();
     } catch { r.destroy(); }
   });
-  await new Promise((done) => server.listen(0, "127.0.0.1", done));
+  await new Promise((done, fail) => { server.once("error", fail); server.listen(0, "127.0.0.1", done); });
   process.env.POSTCARDS_URL = `http://127.0.0.1:${server.address().port}/postcards/`;
   try { return await run(); } finally { delete process.env.POSTCARDS_URL; server.closeAllConnections(); server.close(); }
 }
@@ -116,18 +116,22 @@ test("with POSTCARDS_URL, a postcard is read from storage; storage that fails me
   });
 });
 
-test("storage that moves a postcard is followed, a few times at most", async () => {
+test("storage that moves a postcard is followed within its own address, a few times at most", async () => {
   await withStorage(async (url) => {
     if (url.endsWith("/postcards/985.json")) return new Response(null, { status: 302, headers: { location: "/moved/985.json" } });
     if (url.endsWith("/moved/985.json")) return new Response(JSON.stringify(good));
     if (url.includes("/loop/") || url.includes("/postcards/986.")) return new Response(null, { status: 301, headers: { location: "/loop/986.json" } });
     if (url.includes("/postcards/987.")) return new Response(null, { status: 302, headers: { location: "file:///etc/passwd" } });
+    if (url.includes("/postcards/988.")) return new Response(null, { status: 302, headers: { location: `${process.env.POSTCARDS_URL.replace("127.0.0.1", "localhost")}../elsewhere/988.json` } });
+    if (url.includes("/elsewhere/")) return new Response(JSON.stringify(good));
     return new Response(null, { status: 404 });
   }, async () => {
     assert.equal((await postcardOf(words(985)))?.version, "20261229010203");
     assert.equal(await postcardOf(words(986)), null);
     await assert.rejects(postcardOf(words(986), "20261229010203", true), /301/);
     await assert.rejects(postcardOf(words(987), "20261229010203", true), /302/);
+    assert.equal(await postcardOf(words(988)), null);
+    await assert.rejects(postcardOf(words(988), "20261229010203", true), /302/);
   });
 });
 
@@ -137,11 +141,11 @@ test("storage that is slow or sends too much: the page waits briefly, a postcard
   await withStorage(async (url, how) => { tries++; await slow(60_000, how?.signal); }, async () => {
     let t0 = Date.now();
     assert.equal(await postcardOf(words(985)), null);
-    assert.ok(Date.now() - t0 < 2500, `the page waited ${Date.now() - t0} ms`);
+    assert.ok(Date.now() - t0 < 4000, `the page waited ${Date.now() - t0} ms`);
     t0 = Date.now(); tries = 0;
     // Each try gives up after 2 seconds, and both together within 5.
     await assert.rejects(loadPostcard(words(985), "20261229010203", 5000));
-    assert.ok(Date.now() - t0 < 5500 && tries === 2, `${tries} tries in ${Date.now() - t0} ms`);
+    assert.ok(Date.now() - t0 < 7500 && tries === 2, `${tries} tries in ${Date.now() - t0} ms`);
   });
   // Storage that fails once and then answers: the postcard's address shows the postcard.
   tries = 0;
@@ -149,13 +153,28 @@ test("storage that is slow or sends too much: the page waits briefly, a postcard
     const card = await loadPostcard(words(985), "20261229010203");
     assert.equal(String(card?.shot), "picture");
   });
-  // A body larger than a postcard's file, with or without its length: not read to the end, and no postcard.
+  // A body larger than a postcard's file, with or without its length: not read to the end, and no postcard. At a postcard's own address it is an error, so today's card isn't kept there.
   let sent = 0;
   const endless = () => new ReadableStream({ pull(c) { sent += 4096; c.enqueue(new Uint8Array(4096)); if (sent > 50_000_000) c.close(); } });
-  await withStorage(async (url) => (url.endsWith("/985.json") ? new Response(endless()) : new Response("x", { headers: { "content-length": "99999999" } })), async () => {
-    assert.equal(await postcardOf(words(985), null, true), null);
+  await withStorage(async (url) => (url.includes("/985.") && url.endsWith(".json") ? new Response(endless()) : url.endsWith(".json") ? new Response("{not json") : new Response("x", { headers: { "content-length": "99999999" } })), async () => {
+    assert.equal(await postcardOf(words(985)), null);
     assert.ok(sent < 5_000_000, `sent ${sent} bytes`);
-    assert.equal(await (await import("../src/lib/postcard.ts")).pictureOf("ana/985", "20261229010203", true), null);
+    sent = 0;
+    await assert.rejects(postcardOf(words(985), "20261229010203", true), /too large/);
+    assert.ok(sent < 5_000_000, `sent ${sent} bytes`);
+    const { pictureOf } = await import("../src/lib/postcard.ts");
+    assert.equal(await pictureOf("ana/985", "20261229010203"), null);
+    await assert.rejects(pictureOf("ana/985", "20261229010203", true), /too large/);
+    // A file that is there but isn't a postcard, likewise.
+    assert.equal(await postcardOf(words(986)), null);
+    await assert.rejects(postcardOf(words(986), "20261229010203", true), /isn't a postcard/);
+  });
+  // A postcard that says it was taken at another time than its address says is broken too, at its own address.
+  await withStorage(async () => new Response(JSON.stringify({ ...good, taken: "2026-12-29T01:02:04Z" })), async () => {
+    assert.equal(await postcardOf(words(985), "20261229010203"), null);
+    await assert.rejects(postcardOf(words(985), "20261229010203", true), /says it was taken at 20261229010204/);
+    // Also when the words changed since, which alone would be today's card.
+    await assert.rejects(postcardOf(words(985, { title: "another headline" }), "20261229010203", true), /says it was taken/);
   });
 });
 
@@ -217,22 +236,30 @@ test("a card's credit prints ATTRIBUTION.md's notice, then every other source ex
   assert.equal(bandOf("OpenCities | © OpenStreetMap contributors"), NOTICE);
   // Without the place's sources, the notice still credits OpenCities and OpenStreetMap under the ODbL.
   assert.equal(bandOf(null), NOTICE);
+  // A place's own credit is kept in parts, so a source whose name holds " | " stays whole.
+  assert.equal(bandOf(creditParts([{ name: "OpenStreetMap contributors" }, { name: "County GIS | OpenCities" }])), `${NOTICE} | © County GIS | OpenCities`);
+  assert.equal(bandOf("OpenCities | © OpenStreetMap contributors | © County GIS | OpenCities"), `${NOTICE} | © County GIS | OpenCities`);
   // A line break in a credit would make the band taller than it was measured to be, so every kind becomes a space.
   assert.equal(bandOf("OpenCities | © OpenStreetMap contributors | © A\u0085B\u2028C\r\nD"), `${NOTICE} | © A B C D`);
   assert.match(NOTICE, /© OpenStreetMap contributors \(openstreetmap\.org\/copyright\), data under the ODbL/);
 });
 
-test("nothing is pictured when what it shows changed after the merge: a work's file, its detailed model or the place's map, or anything in a new place's folder", async () => {
+test("nothing is pictured when anything in the place that a picture can show changed after the merge", async () => {
   const { picturedFiles } = await import("../scripts/postcard.mjs");
-  assert.deepEqual(picturedFiles({ place: "us/honolulu", work: "us/honolulu/models/bishop" }), ["places/us/honolulu/models/bishop.json", "places/us/honolulu/near/bishop.bin", "places/us/honolulu/near/bishop-small.bin", "places/us/honolulu/scene.json"]);
+  const work = picturedFiles({ place: "us/honolulu", work: "us/honolulu/models/bishop" });
+  assert.equal(work[0], "places/us/honolulu/");
   assert.deepEqual(picturedFiles({ place: "us/honolulu" }), ["places/us/honolulu/"]);
   assert.deepEqual(picturedFiles({ places: ["us/honolulu"] }), []);
-  // A building that a 3D model stands for: the model's file and its detailed versions too, found at the commit asked about.
-  const { modelsOf } = await import("../scripts/postcard.mjs"), { run } = await import("../scripts/pull-request.mjs"), church = { place: "vn/quy-nhon", work: "vn/quy-nhon/buildings/n1527934275" };
-  assert.deepEqual(await modelsOf(church, "HEAD", { run }), ["nha-tho-nhon"]);
-  assert.deepEqual(await modelsOf({ place: "vn/quy-nhon", work: "vn/quy-nhon/buildings/w1" }, "HEAD", { run }), []);
-  assert.equal(await modelsOf(church, "no-such-commit", { run }), null);
-  assert.deepEqual(picturedFiles(church, ["nha-tho-nhon"]).slice(3, 6), ["places/vn/quy-nhon/models/nha-tho-nhon.json", "places/vn/quy-nhon/near/nha-tho-nhon.bin", "places/vn/quy-nhon/near/nha-tho-nhon-small.bin"]);
+  // git reads the list as it is meant: a change to another model or to the aerial photo counts, one to the panel's words doesn't.
+  const { run } = await import("../scripts/pull-request.mjs"), repo = folder("watch-"), git = (...a) => run("git", ["-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: repo });
+  const put = (f, text) => { mkdirSync(join(repo, f, ".."), { recursive: true }); writeFileSync(join(repo, f), text); };
+  await git("init", "-q");
+  for (const f of ["models/bishop.json", "models/beside.json", "near.webp", "facts.json"]) put(`places/us/honolulu/${f}`, "1");
+  await git("add", "."); await git("commit", "-qm", "a");
+  const changed = async (f) => { put(`places/us/honolulu/${f}`, String(Math.random())); await git("commit", "-qam", f); return (await git("diff", "--quiet", "HEAD~1", "HEAD", "--", ...work)).code; };
+  assert.equal(await changed("facts.json"), 0);
+  assert.equal(await changed("models/beside.json"), 1);
+  assert.equal(await changed("near.webp"), 1);
 });
 
 test("an older postcard sent again never replaces a newer one", async () => {

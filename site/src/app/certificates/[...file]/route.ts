@@ -16,8 +16,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ file: stri
   if (json) return Response.json({ title: work.title, made: work.made, picture: work.picture, shows: work.shows ?? null, subject: subjectOf(work.shows) });
   // An address without a version is today's card, as before. One with a version shows that postcard, whose files never change,
   // or today's card when it is gone or the words changed since. Nothing redirects, so no address can lead in a circle.
-  // When storage fails or is slow, it asks once more and then fails, so that today's card isn't kept under the postcard's address and the next visitor asks again.
-  // Drawing itself never retries: it falls back to a plainer card by itself.
+  // When storage fails, is slow, or sends too much or something that isn't that postcard, it asks once more and then fails, so that today's card isn't kept under the postcard's address and the next visitor asks again.
+  // Drawing itself is never tried again: a credit band that can't be drawn is left off.
   const jpg = await certificate(work, card!.version ? await loadPostcard(work, card!.version) : null);
   return new Response(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg" } });
 }
