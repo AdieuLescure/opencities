@@ -490,6 +490,8 @@
   "open.pick": "Wybierz za mnie",
   "open.none": "Nie ma go na tej liście. Na mapę może trafić każda miejscowość od 5000 mieszkańców.",
   "open.lit": "{seen} z {all} na mapie",
+  "open.checking": "Sprawdzamy, kto już buduje…",
+  "open.unsure": "W tej chwili nie widzimy, kto już buduje. Najpierw sprawdź otwarte zgłoszenia (issues) na GitHubie.",
   "open.free": "Nie ma jeszcze na mapie: {name}. Zbuduj to miasto, a będzie nosić Twoje imię.",
   "part.africa": "Afryka",
   "part.asia": "Azja",

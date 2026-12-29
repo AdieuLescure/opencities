@@ -476,6 +476,8 @@
   "open.pick": "Chọn giúp tôi",
   "open.none": "Không có trong danh sách này. Mọi thị trấn từ 5.000 dân trở lên đều có thể lên bản đồ.",
   "open.lit": "{seen} trên {all} đã có trên bản đồ",
+  "open.checking": "Đang kiểm tra xem ai đã bắt đầu xây dựng…",
+  "open.unsure": "Hiện chúng tôi chưa xem được ai đang xây dựng. Trước tiên hãy xem các issue đang mở trên GitHub.",
   "open.free": "{name} chưa có trên bản đồ. Hãy dựng nó, và nó sẽ mang tên bạn.",
   "part.africa": "Châu Phi",
   "part.asia": "Châu Á",

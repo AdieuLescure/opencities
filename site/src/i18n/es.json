@@ -476,6 +476,8 @@
   "open.pick": "Elige una por mí",
   "open.none": "No está en esta lista. Cualquier localidad de 5.000 habitantes o más puede entrar en el mapa.",
   "open.lit": "{seen} de {all} en el mapa",
+  "open.checking": "Comprobando quién construye ya…",
+  "open.unsure": "Ahora mismo no podemos ver quién está construyendo ya. Mira primero los issues abiertos en GitHub.",
   "open.free": "{name} aún no está en el mapa. Constrúyela y llevará tu nombre.",
   "part.africa": "África",
   "part.asia": "Asia",

@@ -476,6 +476,8 @@
   "open.pick": "Valitse puolestani",
   "open.none": "Se ei ole tällä listalla. Kartalle pääsee mikä tahansa vähintään 5 000 asukkaan paikkakunta.",
   "open.lit": "Kartalla {seen}/{all}",
+  "open.checking": "Tarkistetaan, kuka jo rakentaa…",
+  "open.unsure": "Juuri nyt emme näe, kuka jo rakentaa. Katso ensin avoimet issuet GitHubissa.",
   "open.free": "Vielä puuttuu kartalta: {name}. Rakenna se, niin se kantaa nimeäsi.",
   "part.africa": "Afrikka",
   "part.asia": "Aasia",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { leaders, ranked } from "../src/lib/leaders.ts";
+import { leaders, onMap, ranked } from "../src/lib/leaders.ts";
 
 const place = (id, more = {}) => ({ id, added: "2026-12-01", center: [0, 0], ...more });
 const adds = (user, places, founder = false) => ({ user, founder, places: places.map((p) => ({ place: p, did: { added: 1 } })) });
@@ -21,4 +21,8 @@ test("improving a place is not adding one, and still counts as custom buildings"
 test("each place knows how much somebody did there, so the globe can show it", () => {
   const [ana] = leaders([{ user: "ana", founder: false, places: [{ place: place("a"), did: { added: 1, buildings: 2 } }, { place: place("b"), did: { bridges: 1 } }, { place: place("c"), did: { businesses: 4 } }] }]);
   assert.deepEqual(ana.made, { places: { a: 1 }, custom: { a: 2, b: 1 } });
+});
+test("a place without a date is on the map from the start", () => {
+  assert.deepEqual([null, undefined, "1970-01-03", "1970-01-05"].map((d) => onMap(d, 3)), [true, true, true, false]);
+  assert.equal(onMap("1970-01-05", null), true);
 });

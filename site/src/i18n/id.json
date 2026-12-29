@@ -476,6 +476,8 @@
   "open.pick": "Pilihkan untukku",
   "open.none": "Tidak ada di daftar ini. Kota mana pun dengan 5.000 penduduk atau lebih bisa masuk peta.",
   "open.lit": "{seen} dari {all} ada di peta",
+  "open.checking": "Memeriksa siapa yang sudah membangun…",
+  "open.unsure": "Saat ini kami tidak bisa melihat siapa yang sudah membangun. Lihat dulu issue yang terbuka di GitHub.",
   "open.free": "{name} belum ada di peta. Bangunlah, dan kota itu akan membawa namamu.",
   "part.africa": "Afrika",
   "part.asia": "Asia",

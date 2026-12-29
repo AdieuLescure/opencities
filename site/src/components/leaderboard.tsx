@@ -6,7 +6,7 @@ import type { Listed } from "@/lib/brand";
 import type { Columns } from "@/lib/columns";
 import type { Change } from "@/lib/contributors";
 import { localeOf, pathOf } from "@/lib/language";
-import { type Leader, type Ranking, RANKINGS, ranked } from "@/lib/leaders";
+import { type Leader, onMap, type Ranking, RANKINGS, ranked } from "@/lib/leaders";
 import { pagesIn } from "@/lib/paging";
 import { useDid } from "./did";
 import { Footer, Header } from "./header";
@@ -75,7 +75,7 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
 
   useEffect(() => {
     const own: Record<string, number> | null = work ? JSON.parse(work) : null, number = new Intl.NumberFormat(locale);
-    const there = (id: string) => { const added = byId.get(id)?.added; return day === null || (added != null && Date.parse(added) / 864e5 <= day); };
+    const there = (id: string) => onMap(byId.get(id)?.added, day);
     // Only custom buildings differ from place to place, so only they stand up as pins.
     const values = new Map(Object.entries(tab === "custom" && !one ? own ?? leaders.reduce<Record<string, number>>((sum, l) => { for (const [id, n] of Object.entries(l.made.custom)) sum[id] = (sum[id] ?? 0) + n; return sum; }, {}) : own ?? {}).filter(([id]) => there(id)));
     globe.current?.show(values, tab === "custom" && !one ? (id) => number.format(values.get(id)!) : undefined, there, !!own);
@@ -94,7 +94,7 @@ export function Leaderboard({ changes, leaders, places: listed }: { changes: Cha
   const visit = (user: string) => { history.pushState(null, "", `${location.pathname}${location.search}#${user}`); setWho(user.toLowerCase()); setPage(0); setOpen(null); setGrowing(false); setDay(null); top.current?.scrollIntoView(); };
   const leave = () => { address(tab); setWho(""); setPage(0); setOpen(null); };
   const pick = (r: Row) => { if (r.rank) return visit(r.user); setGrowing(false); setDay(null); setOpen(open === r.key ? null : r.key); };
-  const shown = day === null ? places.length : places.filter((p) => p.added && Date.parse(p.added) / 864e5 <= day).length;
+  const shown = places.filter((p) => onMap(p.added, day)).length;
   return (
     <>
       <div className="z-20 min-[900px]:sticky min-[900px]:top-0"><Header /></div>

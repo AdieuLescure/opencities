@@ -476,6 +476,8 @@
   "open.pick": "Benim için seç",
   "open.none": "Bu listede yok. Nüfusu 5.000 veya üzeri olan her yer haritaya girebilir.",
   "open.lit": "Haritada: {seen}/{all}",
+  "open.checking": "Kimin yapmakta olduğuna bakılıyor…",
+  "open.unsure": "Şu anda kimin yapmakta olduğunu göremiyoruz. Önce GitHub'daki açık issue'lara bak.",
   "open.free": "Henüz haritada değil: {name}. İnşa et, senin adını taşısın.",
   "part.africa": "Afrika",
   "part.asia": "Asya",
