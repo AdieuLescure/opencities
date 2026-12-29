@@ -44,6 +44,10 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
     assert.ok(Math.abs(roots.getY(i) - x * 0.1) < 1e-6);
   }
   const first = roots.array.slice(0, geometry.instanceCount * 4);
+  assert.ok(grass.hasBlades());
+  grass.follow(new THREE.Vector3(0, 5, 0), 0.016);
+  assert.ok(geometry.instanceCount > 0 && !grass.hasBlades());
+  grass.follow(at, 0);
   grass.follow(at.set(1, 0, 0), 0.016);
   assert.deepEqual(roots.array.slice(0, geometry.instanceCount * 4), first);
   const trail = material.uniforms.uTrail.value;
@@ -154,6 +158,48 @@ test("Warsaw keeps blades beside loaded landmarks with little room to spare", as
     assert.ok(g.instanceCount > 0 && g.instanceCount <= roots.count);
     assert.ok(Array.from({ length: g.instanceCount }, (_, i) => new THREE.Vector3().fromBufferAttribute(roots, i))
       .some((p) => p.distanceTo(feet) < mesh.material.uniforms.uRadius.value));
+    close.dispose();
+  }
+});
+
+test("a stationary walker gets Saxon grass inside the rotunda's empty lawn bounds in either order", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/pl/warsaw${url}`, import.meta.url))));
+  const feet = new THREE.Vector3(-281.6, 39.86, -166.7), camera = new THREE.PerspectiveCamera();
+  camera.position.copy(feet);
+  const box = new THREE.Box3().setFromCenterAndSize(feet, new THREE.Vector3(500, 60, 500));
+  const models = [
+    { index: 0, name: "wodozbior-saxon-garden", at: new THREE.Vector3(-253.6, 40.1, -138.7), box },
+    { index: 1, name: "saxon-garden", at: new THREE.Vector3(-52.6, 40.2, -88.2), box },
+  ];
+  for (const spare of [662, 106622, 6000]) for (const spots of [[...models], [...models].reverse()]) {
+    const small = spare === 6000, scene = new THREE.Scene(), compiled = [];
+    const renderer = { info: {}, async compileAsync(mesh) { if (mesh.material.defines.BLADES) compiled.push(mesh); } };
+    let ready;
+    const close = nearby(spots, "/near", {
+      scene, small, skin: { defines: {}, uniforms: { uSun: { value: new THREE.Vector3() }, uSnow: { value: 0 } } },
+      swap() {}, sections: () => () => {},
+    }, () => ready.resolve());
+    for (let i = 0; i < 3; i++) {
+      if (i === 2) {
+        const used = scene.children.reduce((sum, m) => sum + m.geometry.index.count / 3, 0);
+        const triangles = ROOM[small ? "small" : "large"].triangles - used - spare;
+        spots.push({ index: 2, name: "neighbor", at: feet, box, sections: { triangles, known: 0, get: async () => [] } });
+      }
+      ready = Promise.withResolvers();
+      close.step(renderer, camera);
+      await ready.promise;
+    }
+    close.step(renderer, camera, feet, 0.016);
+    await new Promise(setImmediate);
+    for (let i = 0; i < 20; i++) {
+      close.step(renderer, camera, feet, 0.016);
+      await new Promise(setImmediate);
+      assert.equal(compiled.length, 1);
+      const [mesh] = compiled;
+      assert.equal(mesh.parent, scene);
+      assert.ok(mesh.visible && mesh.geometry.instanceCount > 0);
+      assert.ok(mesh.geometry.getAttribute("root").count * mesh.geometry.index.count / 3 <= spare);
+    }
     close.dispose();
   }
 });

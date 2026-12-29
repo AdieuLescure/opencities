@@ -12,7 +12,7 @@ export type Spot = { index: number; name: string; /** Its own spot in the scene.
 export type Cost = { triangles: number; bytes: number };
 type Head = { corners: number; faces: number; low: number[]; step: number; palette: string; drawn: number; picture: number; /** Where each picture is on the sheet. */ spots?: number[][] };
 type Shown = { spot: Spot; cost: Cost; away: () => void; own?: Own };
-type Patch = { rank: (feet: THREE.Vector3) => number; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost, first: boolean) => void };
+type Patch = { rank: (feet: THREE.Vector3) => number; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost, first: boolean, overlap: boolean) => void };
 type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3; grass?: Patch };
 
 /** Meters from a landmark where its detail starts to load, and where it is let go. */
@@ -135,22 +135,35 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         host.scene.add(mesh);
         let blades: ReturnType<typeof lawn>;
         const own: Own = { mesh, shadow, sun: new THREE.Vector3() };
-        const clear = () => { blades?.dispose(); blades = undefined; };
+        let admitted = false;
+        const clear = () => { blades?.dispose(); blades = undefined; admitted = false; };
         if (!grass.isEmpty()) {
           grass.applyMatrix4(mesh.matrixWorld);
-          const follow: Patch["follow"] = (feet, dt, left, first) => {
+          const follow: Patch["follow"] = (feet, dt, left, first, overlap) => {
             const distance = feet ? grass.distanceToPoint(feet) : Infinity;
             if (distance > 24 || material.uniforms.uSnow.value >= 0.8) return clear();
             const size = patchFor(host.small, left, first);
             if (!size) return clear();
             if (blades && blades.size !== size) clear();
             const close = distance <= 6;
-            if (!close && !blades) return;
-            left.triangles -= size.cost.triangles;
-            left.bytes -= size.cost.bytes;
+            if (!close && !admitted) return clear();
             if (!blades) {
               blades = lawn(index, place, normal, color, mesh.position, head.step, size, material.uniforms, host.skin.defines);
               if (!blades) { own.grass = undefined; return; }
+            }
+            if (overlap && close && feet) {
+              blades.follow(feet, dt);
+              if (!blades.hasBlades()) {
+                // Keep an empty grid on the CPU, but give the next lawn the GPU budget.
+                if (admitted) clear();
+                else blades.mesh.visible = false;
+                return;
+              }
+            } else if (blades.mesh.parent) blades.follow(close ? feet : undefined, dt);
+            left.triangles -= size.cost.triangles;
+            left.bytes -= size.cost.bytes;
+            if (!admitted) {
+              admitted = true;
               const patch = blades;
               const stale = () => cancelled() || blades !== patch;
               teach?.(patch.mesh);
@@ -165,7 +178,6 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
                 console.error(`Could not prepare grass for ${spot.name}`, error);
               });
             }
-            if (blades.mesh.parent) blades.follow(close ? feet : undefined, dt);
           };
           own.grass = { follow, rank(feet) {
             const distance = grass.distanceToPoint(feet);
@@ -230,7 +242,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       }
       // The jump margin can overlap the next lawn. Rank the original surfaces instead.
       if (feet && lawns.length > 1) lawns.sort((a, b) => a.rank(feet) - b.rank(feet));
-      for (const patch of lawns) patch.follow(feet, dt, left, patch === lawns[0]);
+      const available = left.triangles, overlap = !!feet && lawns.length > 1 && lawns[1].rank(feet) <= 6;
+      for (const patch of lawns) patch.follow(feet, dt, left, left.triangles === available, overlap);
       lawns.length = 0;
     },
     dispose() { gone = true; loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },

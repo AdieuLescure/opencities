@@ -97,7 +97,9 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   mesh.visible = false;
   mesh.renderOrder = 11;
   const cells = new Int32Array(width * width);
-  let lastX = Infinity, lastZ = Infinity;
+  let lastX = Infinity, lastZ = Infinity, witness = 0;
+  const point = new THREE.Vector3();
+  const inRange = (i: number) => point.fromBufferAttribute(roots, i).distanceToSquared(feet) < radius * radius;
   function fill(centerX: number, centerZ: number) {
     cells.fill(-1);
     let count = 0;
@@ -150,6 +152,12 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   }
   return {
     mesh, size,
+    // The padded grid can contain roots that the vertex shader fades out completely.
+    hasBlades() {
+      if (witness < geometry.instanceCount && inRange(witness)) return true;
+      for (witness = 0; witness < geometry.instanceCount; witness++) if (inRange(witness)) return true;
+      return false;
+    },
     follow(at: THREE.Vector3 | undefined, dt: number) {
       if (!at || uniforms.uSnow.value >= 0.8) { mesh.visible = false; return; }
       time.value += dt;
