@@ -63,6 +63,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   let loading: { spot: Spot; stop: AbortController } | null = null, gone = false;
   const away = (s: Spot) => s.box.distanceToPoint(eye);
   const size = new THREE.Vector3(), projection = new THREE.Matrix4(), corner = new THREE.Vector4(), ranks = new Map<Spot, number>();
+  const facing = new THREE.Quaternion();
+  let settling: ReturnType<typeof setTimeout> | undefined;
   const reach = (s: Spot) => {
     s.box.getSize(size);
     return NEAR + Math.max(size.x, size.y, size.z) * 0.25;
@@ -98,6 +100,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   /** Closes lower-priority ones until this one fits. */
   const fits = (spot: Spot) => {
     const out = makeRoom([...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) })), { cost: costOf(spot), far: order(spot) }, ROOM[device]);
+    if (settling !== undefined && out?.length) return false;
     out?.forEach(({ s }) => drop(s));
     return Boolean(out);
   };
@@ -187,6 +190,13 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       camera.updateMatrixWorld();
       view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       ranks.clear();
+      // While turning, fill spare room but don't replace detail for a view that only flashes past.
+      if (!shown.size) facing.copy(camera.quaternion);
+      else if (facing.angleTo(camera.quaternion) > Math.PI / 180) {
+        facing.copy(camera.quaternion);
+        clearTimeout(settling);
+        settling = setTimeout(() => { settling = undefined; wake(); }, 350);
+      }
       for (const s of [...shown.values()]) if (away(s.spot) > GONE) drop(s);
       if (loading && away(loading.spot) > GONE) { loading.stop.abort(); loading = null; }
       if (!loading) {
@@ -196,6 +206,6 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const sun = host.skin.uniforms.uSun.value as THREE.Vector3;
       for (const { spot, own } of shown.values()) if (own && !own.sun.equals(sun)) cast(renderer, spot, own, sun);
     },
-    dispose() { gone = true; loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
+    dispose() { gone = true; clearTimeout(settling); loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
   };
 }

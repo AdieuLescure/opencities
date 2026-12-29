@@ -9,7 +9,8 @@ import { nearby, readNear } from "../src/engine/near.ts";
 const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));
 const buffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 
-test("the landmark filling the view gets detail first and keeps it until the camera turns", async () => {
+test("a landmark keeps its detail through a quick turn but yields when the view settles", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
   const camera = new THREE.PerspectiveCamera(55, 1.5, 0.3, 2000), shown = new Set(), requests = [];
   const spot = (index, x, z, width, height) => {
     const at = new THREE.Vector3(x, 0, z), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(width, height, 10));
@@ -27,12 +28,21 @@ test("the landmark filling the view gets detail first and keeps it until the cam
   await step();
   assert.deepEqual(requests, [palace.index]);
   assert.deepEqual([...shown], [palace.index]);
+  for (let i = 1; i <= 24; i++) {
+    camera.rotation.y = i * Math.PI / 6;
+    await step();
+    t.mock.timers.tick(100);
+  }
+  assert.deepEqual(requests, [palace.index]);
   camera.rotation.y = Math.PI;
   await step();
+  t.mock.timers.tick(400);
   await step();
   assert.deepEqual(requests, [palace.index, behind.index]);
   assert.deepEqual([...shown], [behind.index]);
   camera.rotation.y = 0;
+  await step();
+  t.mock.timers.tick(400);
   await step();
   assert.deepEqual([...shown], [palace.index]);
   loader.dispose();
