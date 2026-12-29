@@ -299,6 +299,8 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   // Whoever comes to someone else arrives a step to their right, so they see each other.
   const step = start.beside ? 1.6 : 0;
   if (!await go(start.x + Math.cos(start.facing) * step, start.z - Math.sin(start.facing) * step, start.exact)) { avatar.dispose(); return null; }
+  // A link with only a spot often names a building. From deep inside a large one the walls can lead to another blank corner, so begin on its street.
+  if (start.hold && start.high === undefined && Math.hypot(at.x - start.x, at.z - start.z) > step + 2 && !await go(start.x, start.z)) { avatar.dispose(); return null; }
   pitch = start.rise ?? pitch;
   if (start.hold) {
     // On the ground they stand where the other person walked, and look the same way.
