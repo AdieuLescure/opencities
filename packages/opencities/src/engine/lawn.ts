@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { nearFragment, nearVaryings } from "./near-shaders.ts";
 
-/** A tuft of three tapered ribbons. The roots stay put while the tips catch the wind. */
+/** Curved blades above a shorter layer. The roots stay put while the tips catch the wind. */
 const vertex = /* glsl */ `
   attribute vec4 root;
   attribute vec4 tint;
@@ -14,17 +14,19 @@ const vertex = /* glsl */ `
     vec3 away = delta - path * behind;
     float press = (1.0 - smoothstep(0.12, 0.51, length(away))) * (1.0 - 0.78 * behind);
     float fade = (1.0 - smoothstep(uRadius * 0.6, uRadius, length(delta))) * (1.0 - smoothstep(0.1, 0.8, uSnow));
-    float angle = root.w * 6.283185 + position.z * 2.4;
+    float seed = fract(root.w * (position.z + 1.0) + position.z * 0.38197);
+    float angle = root.w * 6.283185 + position.z * 2.4 + seed * 1.4;
     vec2 axis = vec2(cos(angle), sin(angle)), side = vec2(-axis.y, axis.x);
-    float t = position.y, h = (0.052 + root.w * 0.046 - position.z * 0.009) * fade;
+    float t = position.y, h = (0.055 + seed * 0.034 - step(2.5, position.z) * 0.019) * fade;
     float gust = sin(dot(root.xz, vec2(1.6, 0.9)) - uTime * 2.7);
     float flutter = sin(uTime * 9.0 + angle + dot(root.xz, vec2(8.0, 5.0)));
-    vec2 bend = axis * 0.44 + vec2(0.85, 0.35) * (0.14 + gust * 0.19 + flutter * 0.06);
+    vec2 bend = axis * 0.32 + vec2(0.85, 0.35) * (0.14 + gust * 0.19 + flutter * 0.06);
     bend += press * (away.xz / max(length(away.xz), 0.07) + side * flutter * 0.25);
-    vec2 offset = side * position.x * fade + h * (axis * (0.09 + 0.15 * t) + bend * t * t);
+    vec2 spread = vec2(cos(angle + seed * 4.0), sin(angle + seed * 4.0)) * (0.008 + 0.004 * position.z);
+    vec2 offset = spread + side * position.x * fade + h * (axis * 0.15 * t + bend * t * t);
     vPos = root.xyz + vec3(offset.x, h * t * (1.0 - press * 0.74) - 0.002, offset.y);
     vNormal2 = normalize(vec3(bend.x, 1.0, bend.y));
-    vColor2 = vec4(tint.rgb * mix(0.56, 1.29, t) * (0.91 + 0.18 * root.w), tint.a);
+    vColor2 = vec4(tint.rgb * mix(vec3(0.63, 0.70, 0.58), vec3(1.43, 1.32, 1.07), t) * (0.9 + 0.2 * seed), tint.a);
     vKind = 14; vSpot = 0; vPicture = vec2(0.0); vNear = vPos;
     vec4 mv = viewMatrix * vec4(vPos, 1.0);
     vDist = -mv.z;
@@ -46,13 +48,18 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   if (!lawns) return;
   faces.copyWithin(lawns, covers);
   const end = lawns + faces.length - covers;
-  const radius = small ? 3 : 5, density = small ? 8 : 11, pad = (radius + 1) * density, width = pad * 2;
+  const radius = small ? 3 : 4, density = small ? 8 : 10, pad = (radius + 1) * density, width = pad * 2;
   const feet = new THREE.Vector3(), trail = new THREE.Vector3(), time = { value: 0 };
   const geometry = new THREE.InstancedBufferGeometry(), points: number[] = [], triangles: number[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (small ? 2 : 3); i++) {
     const k = points.length / 3;
     points.push(-0.006, 0, i, 0.006, 0, i, -0.004, 0.55, i, 0.004, 0.55, i, 0, 1, i);
     triangles.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
+  }
+  for (let i = 3; i < (small ? 6 : 12); i++) {
+    const k = points.length / 3;
+    points.push(-0.005, 0, i, 0.005, 0, i, 0, 1, i);
+    triangles.push(k, k + 1, k + 2);
   }
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
   geometry.setIndex(triangles);
