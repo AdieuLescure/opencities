@@ -32,6 +32,16 @@ export const nearFragment = /* glsl */ `
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }
+  // A folded leaf over a darker layer. Keep its tip inside the cell even when turned.
+  float leafLayer(vec2 p, float below, float blur) {
+    p.x += 0.5 * floor(p.y);
+    float seed = hash(vec3(floor(p), 7.0));
+    vec2 axis = vec2(cos(seed * 6.283185), sin(seed * 6.283185));
+    vec2 q = (fract(p) - 0.5 - 0.07 * axis) * mat2(axis, vec2(-axis.y, axis.x));
+    float edge = q.x * q.x + abs(q.y) * 0.94;
+    return mix(below, 1.16 + 0.4 * (seed - 0.5) + 0.12 * smoothstep(-blur, blur, q.y),
+               1.0 - smoothstep(0.16 - blur, 0.16 + blur, edge));
+  }
   float own(vec3 p, vec3 n) {
     vec3 s = (uOwnView * vec4(p + n * uOwnCell * 1.6, 1.0)).xyz * 0.5 + 0.5;
     // Paving can reach far beyond the light shape that the shadow picture covers. Nothing there is in the landmark's own shadow.
@@ -52,7 +62,15 @@ export const nearFragment = /* glsl */ `
     vec2 along = normalize(vec2(-n.z, n.x) + 1e-5), at = vec2(dot(vNear.xz, along), vNear.y);
     float clump = 0.5;
     if (vKind == 14) {
-      if (vDist < 160.0 && !wall) paint *= 1.0 + grassDetail(vPos.xz, vDist);
+      if (vDist < 160.0 && !wall) {
+        paint *= 1.0 + grassDetail(vPos.xz, vDist);
+        // Two crossing directions of fine blades, only while a pixel is smaller than a tuft.
+        if (px < 0.018) {
+          vec2 p = vNear.xz * mat2(0.8, 0.6, -0.6, 0.8);
+          float grain = soft(p * vec2(94.0, 29.0)) + soft(vNear.xz * vec2(26.0, 87.0)) - 1.0;
+          paint *= 1.0 + 0.32 * grain * (1.0 - smoothstep(0.004, 0.018, px));
+        }
+      }
     } else if (vKind == 15) {
       // Keep the local plants' own colors. Smaller sprays break up the sides as well as the top.
       if (vDist < 160.0) {
@@ -60,6 +78,13 @@ export const nearFragment = /* glsl */ `
         clump = mix(0.5, noise(vPos * 5.3), close);
         paint *= leafShade(clump, 1.0);
         if (px < 0.12) paint *= leafShade(noise(vPos * 17.0), close * (1.0 - smoothstep(0.03, 0.12, px)));
+        if (px < 0.03) {
+          vec2 p = abs(n.y) > 0.6 ? vNear.xz : abs(n.x) > abs(n.z) ? vNear.zy : vNear.xy;
+          float blur = clamp(px * 5.0, 0.012, 0.09);
+          float low = leafLayer(p * 16.0, 0.89, blur);
+          float high = leafLayer(p * mat2(0.8, 0.6, -0.6, 0.8) * 12.0 + 0.37, low, blur);
+          paint *= mix(1.0, high, close * (1.0 - smoothstep(0.006, 0.03, px)));
+        }
       }
     } else if (vKind == 10 || vKind == 11) {
       // A picture can repeat. From far away it stays inside its own spot on the sheet.
