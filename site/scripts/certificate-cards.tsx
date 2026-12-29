@@ -23,8 +23,8 @@ for (const path of paths) {
   const [user, n] = path.split("/"), pull = await fetch(`https://api.github.com/repos/william-wei-zhu/opencities/pulls/${n}`).then((r) => r.json()), said = await wordsOf(user, n, pull);
   // Today's card shows the place's own picture, which a copy of the repository has only once the site is prepared.
   if (said.picture && !existsSync(`public/places/${said.picture}/preview.jpg`)) for (const f of ["preview.jpg", "place.json"]) await cp(`../places/${said.picture}/${f}`, `public/places/${said.picture}/${f}`);
-  const work: Certificate = { user, path, name: user, title: said.title, made: said.made, told: said.made, link: "", place: null, picture: said.picture };
-  const postcard = await postcardOf(path, work.title);
+  const work: Certificate = { user, path, name: user, title: said.title, made: said.made, told: said.made, link: "", place: null, picture: said.picture, shows: said.shows };
+  const postcard = await postcardOf(work);
   console.log(`${path}: ${work.title} | ${work.made} | ${postcard ? `postcard of ${postcard.place}` : "no postcard"}`);
   if (postcard) await save(`card-${n}`, await certificate(work, postcard));
   await save(`today-${n}`, await certificate(work, null));

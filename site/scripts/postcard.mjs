@@ -4,9 +4,12 @@
 //   node site/scripts/postcard.mjs OUT_FOLDER due         pull requests merged in the last three days that have no postcard at POSTCARDS_URL
 //   node site/scripts/postcard.mjs --due                  only prints those numbers. It needs no browser and no npm install
 //   node site/scripts/postcard.mjs --send OUT_FOLDER      sends what OUT_FOLDER holds to R2 under postcards/, with the same R2_* keys as maps.mjs
-// For each pull request it writes <number>.jpg, the picture, and <number>.json, which the site reads beside it: the place,
-// the credit that the map showed, the headline it was taken for and when. It also writes <number>.log.json, which says why
-// there is no picture when there is none. When there is nothing to picture, it writes <number>.none.json, so it isn't tried again. The site shows a postcard only while its headline is still the certificate's.
+// For each pull request it writes <number>.<version>.jpg, the picture, and <number>.<version>.json, which the site reads beside it:
+// the place, the credit that the map showed, the headline, subtitle and subject it was taken for, and when. Neither ever changes.
+// <number>.json, a copy of the newest, is sent last and names it. It also writes <number>.log.json, which says why there is no
+// picture when there is none. When the words name nothing that one picture can show, it writes <number>.none.json, so it isn't
+// tried again. Anything that may pass, such as a site that isn't up to date yet, is tried again in the next run.
+// The site shows a postcard only while the certificate's headline, subtitle and subject are still the ones it was taken for.
 // It runs nothing from the pull request: it reads what the live certificate says the picture should show, and the place
 // from the live site. A pull request that isn't live yet gets no postcard, so the picture never shows the map before it.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -35,8 +38,11 @@ export async function wordsOf(user, number, pull) {
     if (page.length < 100) break;
   }
   const [works, places] = await Promise.all([get(`${site}/places/works.json`), get(`${site}/places/index.json`)]), t = tell(user, pull.title, files, works, places);
-  return { title: t.title, made: t.made, picture: places.find((p) => p.id === t.place)?.picture ? t.place : null, shows: t.shows, from: "here" };
+  return { title: t.title, made: t.made, picture: places.find((p) => p.id === t.place)?.picture ? t.place : null, shows: t.shows, subject: subjectOf(t.shows), from: "here" };
 }
+
+/** What a certificate's picture is of, as the site's `subjectOf()` says it: one work's file, or one place. */
+export const subjectOf = (shows) => (shows && "place" in shows ? (shows.work ?? shows.place) : null);
 
 /** Where the camera goes, from what the certificate says its picture should show. Null, with the reason, when nothing can show it. */
 export async function planFor(shows, { works, place: placeOf }) {
@@ -46,7 +52,7 @@ export async function planFor(shows, { works, place: placeOf }) {
   const place = await placeOf(shows.place);
   if (!shows.work) return { kind: "place", place: shows.place, camera: place.view ?? { at: place.center, facing: 0, distance: 900, rise: 0.35 } };
   const work = works[shows.work], kind = shows.work.split("/")[2];
-  if (!work) return { why: `${shows.work} isn't on the live site yet` };
+  if (!work) return { why: `${shows.work} isn't on the live site yet`, later: true };
   if (kind === "buildings" || kind === "models") return { kind: "building", place: shows.place, id: work.id };
   // A bridge can be framed only when the map can open it, as a landmark with a shape.
   if (kind === "bridges" && place.landmarks?.some((l) => l.id === work.id && l.shape)) return { kind: "building", place: shows.place, id: work.id };
@@ -100,20 +106,26 @@ async function postcard(number, out, browser, helpers) {
   if (live !== "live") return { why: `it isn't on ${site} yet (${live})`, later: true };
   const told = await wordsOf(pull.user.login, number, pull), placeOf = (id) => get(`${site}/places/${id}/place.json`);
   const plan = await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
+  if (plan.later) return { title: told.title, words: told.from, ...plan };
   if (plan.why) {
     writeFileSync(join(out, `${number}.none.json`), JSON.stringify({ title: told.title, why: plan.why, taken: new Date().toISOString().replace(/\.\d+Z$/, "Z") }));
     return { title: told.title, words: told.from, ...plan };
   }
   const shot = await take(browser, plan, helpers);
   if (!shot.png) return { title: told.title, plan, ...shot, later: true };
-  const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z");
-  await sharp(shot.png).jpeg({ quality: 82, mozjpeg: true }).toFile(join(out, `${number}.jpg`));
-  const about = { place: plan.place, credit: shot.credit, title: told.title, taken };
+  // The site may have changed while the picture was taken. If the change is no longer live, as after a rollback, the picture is dropped.
+  const still = await helpers.isLive(pull.merge_commit_sha, root, { site });
+  if (still !== "live") return { why: `it left ${site} while the picture was taken (${still})`, later: true };
+  const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z"), version = taken.replace(/\D/g, "").slice(0, 14);
+  await sharp(shot.png).jpeg({ quality: 82, mozjpeg: true }).toFile(join(out, `${number}.${version}.jpg`));
+  const about = { place: plan.place, credit: shot.credit, title: told.title, made: told.made, subject: told.subject ?? subjectOf(told.shows), taken };
+  writeFileSync(join(out, `${number}.${version}.json`), JSON.stringify(about));
   writeFileSync(join(out, `${number}.json`), JSON.stringify(about));
   return { ...about, words: told.from, plan, merge: pull.merge_commit_sha, seconds: shot.seconds };
 }
 
-/** The newest pull requests merged in the last three days with neither a postcard nor a note that there is nothing to picture. Without POSTCARDS_URL, all of them. */
+/** The newest pull requests merged in the last three days with neither a postcard nor a note that there is nothing to picture. Without POSTCARDS_URL, all of them.
+ * A postcard counts only once `<number>.json` is there, which is sent last, so one that was only half sent is taken again. */
 export async function due(now = Date.now(), most = 20) {
   const since = new Date(now - 3 * 86_400_000).toISOString().slice(0, 10), from = process.env.POSTCARDS_URL?.replace(/\/$/, "");
   const found = await get(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${REPO} is:pr is:merged merged:>=${since}`)}&per_page=100`);
@@ -126,8 +138,8 @@ export async function due(now = Date.now(), most = 20) {
   return numbers.filter((_, i) => !there[i]).slice(0, most);
 }
 
-/** Sends each postcard to R2: the picture first, then what it shows, which is what makes the site use it, and each note that there
- * is nothing to picture. Only this needs a key. */
+/** Sends each postcard to R2: the picture first, then what it shows, which never change, and last the copy that names the newest,
+ * which is what makes the site use it. Then each note that there is nothing to picture. Only this needs a key. */
 export async function send(out, bucket) {
   const sent = [];
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.none\.json$/.test(f))) {
@@ -135,9 +147,12 @@ export async function send(out, bucket) {
     sent.push(f.slice(0, -10) + " (nothing to picture)");
   }
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.json$/.test(f))) {
-    const n = f.slice(0, -5);
-    if (!existsSync(join(out, `${n}.jpg`))) continue;
-    await bucket.put(`postcards/${n}.jpg`, readFileSync(join(out, `${n}.jpg`)), "image/jpeg", "public, max-age=300");
+    const n = f.slice(0, -5), version = JSON.parse(readFileSync(join(out, f), "utf8")).taken?.replace(/\D/g, "").slice(0, 14) ?? "", picture = join(out, `${n}.${version}.jpg`);
+    // Only a whole JPEG, which starts with FF D8 and ends with FF D9.
+    const jpg = /^\d{14}$/.test(version) && existsSync(picture) ? readFileSync(picture) : null;
+    if (!jpg || jpg[0] !== 0xff || jpg[1] !== 0xd8 || jpg.at(-2) !== 0xff || jpg.at(-1) !== 0xd9) continue;
+    await bucket.put(`postcards/${n}.${version}.jpg`, jpg, "image/jpeg", "public, max-age=31536000, immutable");
+    await bucket.put(`postcards/${n}.${version}.json`, readFileSync(join(out, `${n}.${version}.json`)), "application/json", "public, max-age=31536000, immutable");
     await bucket.put(`postcards/${n}.json`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
     sent.push(n);
   }

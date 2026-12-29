@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Footer, Header } from "@/components/header";
@@ -7,7 +8,7 @@ import { ShareCertificate } from "@/components/share";
 import { Back, T } from "@/components/text";
 import { NAME, ON_X, SITE } from "@/lib/brand";
 import { findCertificate } from "@/lib/contributors";
-import { cardPath, postcardOf } from "@/lib/postcard";
+import { cardPath, postcardOf, type Words } from "@/lib/postcard";
 
 type Props = { params: Promise<{ path: string[] }> };
 // Only a pull request newer than this version of the site asks GitHub, so "soon" and "not found" don't stay for long.
@@ -15,7 +16,8 @@ export const revalidate = 300;
 export const generateStaticParams = () => [];
 const find = async ({ params }: Props) => { return (await findCertificate((await params).path.join("/"))) ?? notFound(); };
 /** The card's address, with the postcard's version when there is one, so the page, its link preview and its share button show the same picture. */
-const cardOf = async (w: { path: string; title: string }) => `/certificates/${cardPath(w.path, await postcardOf(w.path, w.title))}`;
+const cardFor = cache(async (path: string, title: string, made: string, shows: string) => `/certificates/${cardPath(path, await postcardOf({ path, title, made, shows: JSON.parse(shows) }))}`);
+const cardOf = (w: Words) => cardFor(w.path, w.title, w.made, JSON.stringify(w.shows ?? null));
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const w = await find(props);

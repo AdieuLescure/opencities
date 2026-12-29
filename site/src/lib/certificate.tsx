@@ -44,8 +44,9 @@ export async function picture({ picture: p }: Pick<Certificate, "picture">) {
 
 /** The map on the card and its credit, which the data licence requires wherever the map is shown: the postcard with the credit that the map showed when it was taken, else the place's opening view with the place's credit. Null for the logo. */
 async function artOf(work: Certificate, card: Postcard | null) {
-  const shot = card && (await pictureOf(work.path));
-  if (card && shot) return { art: await melt(shot, false), credit: card.credit };
+  const shot = card && (await pictureOf(work.path, card.version));
+  // A picture that can't be read gets today's card, not a broken one.
+  if (card && shot) try { return { art: await melt(shot, false), credit: card.credit }; } catch (e) { console.warn(`Postcard ${work.path}.${card.version} can't be read: ${(e as Error).message}`); }
   if (!work.picture) return null;
   const [view, place] = await Promise.all([file("public/places", work.picture, "preview.jpg"), file("public/places", work.picture, "place.json").then((b) => JSON.parse(b.toString("utf8")))]);
   return { art: await melt(view), credit: creditOf(place.sources) };
