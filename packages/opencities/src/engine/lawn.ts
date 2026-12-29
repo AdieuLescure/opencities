@@ -34,20 +34,28 @@ const vertex = /* glsl */ `
   }
 `;
 
-function patchSize(small: boolean) {
-  const radius = small ? 3 : 4, density = small ? 8 : 10, pad = (radius + 1) * density;
+function patchSize(radius: number, density: number, curved: number, straight: number) {
+  const pad = Math.ceil((radius + 1) * density);
   // One root per cell. Count every cell whose nearest corner touches the padded circle.
   const reach = (radius + 0.71) * density;
   let capacity = 0;
   for (let i = 0; i <= reach; i++) capacity += 4 * (1 + Math.floor(Math.sqrt(reach * reach - i * i)));
   // 20 bytes per instance, plus at most 1 KiB of shared vertices and indices.
-  const cost = { triangles: capacity * (small ? 9 : 18), bytes: capacity * 20 + 1024 };
-  return { radius, density, pad, capacity, cost };
+  const cost = { triangles: capacity * (curved * 3 + straight), bytes: capacity * 20 + 1024 };
+  return { radius, density, pad, capacity, curved, straight, cost };
 }
-export const patches = { small: patchSize(true), large: patchSize(false) };
+export const patches = { small: patchSize(3, 8, 2, 3), large: patchSize(4, 10, 3, 9) };
+const spare = [patchSize(4, 9, 3, 9), patches.small, patchSize(3, 5, 1, 2), patchSize(2.5, 4, 0, 1)];
+export function patchFor(small: boolean, left: { triangles: number; bytes: number }, first: boolean) {
+  const full = small ? patches.small : patches.large;
+  const fits = ({ cost }: typeof full) => cost.triangles <= left.triangles && cost.bytes <= left.bytes;
+  if (fits(full)) return full;
+  // Only shrink the closest patch. Otherwise a second, sparse patch can churn at a seam.
+  if (first) return spare.find(fits);
+}
 
 /** Rasterize into a jittered world grid, so crossing a cell or a triangle seam never moves a tuft. */
-export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, color: Uint8Array, origin: THREE.Vector3, step: number, small: boolean, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) {
+export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, color: Uint8Array, origin: THREE.Vector3, step: number, size: typeof patches.small, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) {
   // Keep only offsets into the model. Fill from opposite ends so paths are checked last.
   const faces = new Uint32Array(index.length / 3);
   let lawns = 0, covers = faces.length;
@@ -60,17 +68,18 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   if (!lawns) return;
   faces.copyWithin(lawns, covers);
   const end = lawns + faces.length - covers;
-  const { radius, density, pad, capacity } = patches[small ? "small" : "large"], width = pad * 2;
+  const { radius, density, pad, capacity, curved, straight } = size, width = pad * 2;
   const feet = new THREE.Vector3(), trail = new THREE.Vector3(), time = { value: 0 };
   const geometry = new THREE.InstancedBufferGeometry(), points: number[] = [], triangles: number[] = [];
-  for (let i = 0; i < (small ? 2 : 3); i++) {
+  for (let i = 0; i < curved; i++) {
     const k = points.length / 3;
     points.push(-0.006, 0, i, 0.006, 0, i, -0.004, 0.55, i, 0.004, 0.55, i, 0, 1, i);
     triangles.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
   }
-  for (let i = 3; i < (small ? 6 : 12); i++) {
+  for (let i = 3; i < 3 + straight; i++) {
     const k = points.length / 3;
-    points.push(-0.005, 0, i, 0.005, 0, i, 0, 1, i);
+    const half = curved ? 0.005 : 0.012;
+    points.push(-half, 0, i, half, 0, i, 0, 1, i);
     triangles.push(k, k + 1, k + 2);
   }
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
@@ -140,7 +149,7 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
     roots.needsUpdate = colors.needsUpdate = true;
   }
   return {
-    mesh,
+    mesh, size,
     follow(at: THREE.Vector3 | undefined, dt: number) {
       if (!at || uniforms.uSnow.value >= 0.8) { mesh.visible = false; return; }
       time.value += dt;

@@ -10,7 +10,7 @@ import { lawn, patches } from "../src/engine/lawn.ts";
 test("the phone patch stays bounded even on a park-sized triangle, and never grows on a planting bed", () => {
   const place = new Uint16Array([0, 0, 0, 14, 50000, 0, 0, 14, 0, 0, 50000, 14]);
   const normal = new Int8Array(12).fill(124);
-  const make = () => lawn(new Uint32Array([0, 1, 2]), place, normal, new Uint8Array(12), new THREE.Vector3(), 0.01, true, { uSnow: { value: 0 } });
+  const make = () => lawn(new Uint32Array([0, 1, 2]), place, normal, new Uint8Array(12), new THREE.Vector3(), 0.01, patches.small, { uSnow: { value: 0 } });
   const grass = make();
   grass.follow(new THREE.Vector3(100, 0, 100), 0.016);
   const g = grass.mesh.geometry;
@@ -34,7 +34,7 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
   ]);
   const index = new Uint32Array([0, 1, 2, 3, 4, 5]), normal = new Int8Array(24).fill(124);
   const snow = { value: 0 }, at = new THREE.Vector3();
-  const grass = lawn(index, place, normal, new Uint8Array(24), at.clone(), 0.01, false, { uSnow: snow });
+  const grass = lawn(index, place, normal, new Uint8Array(24), at.clone(), 0.01, patches.large, { uSnow: snow });
   const { geometry, material } = grass.mesh, roots = geometry.getAttribute("root");
   grass.follow(at, 0.016);
   assert.ok(geometry.instanceCount > 700);
@@ -106,7 +106,7 @@ test("a phone lawn survives jumps, cancels on drop and yields to neighboring det
   assert.equal(patches.length, 2);
   assert.equal(patches[1].visible, true);
   const get = t.mock.fn(async () => []);
-  spots.push({ index: 1, name: "neighbor", at, box: box.clone().translate(new THREE.Vector3(200, 0, 0)), sections: { triangles: 40000, known: 0, get } });
+  spots.push({ index: 1, name: "neighbor", at, box: box.clone().translate(new THREE.Vector3(200, 0, 0)), sections: { triangles: 52000, known: 0, get } });
   close.step(renderer, camera, feet);
   await new Promise(setImmediate);
   close.step(renderer, camera, feet);
@@ -116,6 +116,46 @@ test("a phone lawn survives jumps, cancels on drop and yields to neighboring det
   assert.equal(remove.mock.callCount(), 0);
   assert.equal(get.mock.callCount(), 1);
   assert.equal(untaught.length, 0);
+});
+
+test("Warsaw keeps blades beside loaded landmarks with little room to spare", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/pl/warsaw${url}`, import.meta.url))));
+  const renderer = { info: {}, async compileAsync() {} };
+  for (const [name, feet, spare] of [
+    ["saxon-garden", new THREE.Vector3(0, 0.13, 11.8), 662],
+    ["lazienki-chopin", new THREE.Vector3(-79, 11.5, 23), 106622],
+  ]) for (const small of [false, true]) {
+    const scene = new THREE.Scene(), at = new THREE.Vector3(), camera = new THREE.PerspectiveCamera();
+    const box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(500, 60, 500));
+    const spots = [{ index: 0, name, at, box }];
+    const ready = Promise.withResolvers(), remove = t.mock.fn();
+    const close = nearby(spots, "/near", {
+      scene, small, skin: { defines: {}, uniforms: { uSun: { value: at }, uSnow: { value: 0 } } },
+      swap() {}, sections: () => remove,
+    }, ready.resolve);
+    close.step(renderer, camera);
+    await ready.promise;
+    const landmark = scene.children[0], room = ROOM[small ? "small" : "large"];
+    const left = small ? 662 : spare;
+    const triangles = room.triangles - landmark.geometry.index.count / 3 - left;
+    const get = t.mock.fn(async () => []);
+    spots.push({ index: 1, name: "neighbor", at, box, sections: { triangles, known: 0, get } });
+    for (let i = 0; i < 3; i++) {
+      close.step(renderer, camera, feet);
+      await new Promise(setImmediate);
+    }
+    assert.equal(landmark.parent, scene);
+    assert.equal(get.mock.callCount(), 1);
+    assert.equal(remove.mock.callCount(), 0);
+    const mesh = scene.children.find((m) => m.material.defines.BLADES);
+    assert.ok(mesh?.visible, `${name}, small=${small}`);
+    const g = mesh.geometry, roots = g.getAttribute("root");
+    assert.ok(roots.count * g.index.count / 3 <= left);
+    assert.ok(g.instanceCount > 0 && g.instanceCount <= roots.count);
+    assert.ok(Array.from({ length: g.instanceCount }, (_, i) => new THREE.Vector3().fromBufferAttribute(roots, i))
+      .some((p) => p.distanceTo(feet) < mesh.material.uniforms.uRadius.value));
+    close.dispose();
+  }
 });
 
 test("one phone patch follows the walker across Mesa's two lawns in either loading order", async (t) => {

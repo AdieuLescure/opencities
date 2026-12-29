@@ -3,7 +3,7 @@ import { aside } from "./aside.ts";
 import { prepare } from "./prepare.ts";
 import type { Part } from "./parts.ts";
 import { nearFragment, nearVertex } from "./near-shaders.ts";
-import { lawn, patches } from "./lawn.ts";
+import { lawn, patchFor } from "./lawn.ts";
 
 /** What the city offers a detailed landmark: its light, and a way to put the plain shape away while the detailed one shows. */
 export type Host = { scene: THREE.Scene; small: boolean; skin: { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> }; swap: (index: number, detailed: boolean) => void; /** Shows a building's sections in place of its simple version, and returns how to put that back. */ sections: (index: number, parts: Part[], known: number) => () => void };
@@ -12,7 +12,7 @@ export type Spot = { index: number; name: string; /** Its own spot in the scene.
 export type Cost = { triangles: number; bytes: number };
 type Head = { corners: number; faces: number; low: number[]; step: number; palette: string; drawn: number; picture: number; /** Where each picture is on the sheet. */ spots?: number[][] };
 type Shown = { spot: Spot; cost: Cost; away: () => void; own?: Own };
-type Patch = { rank: (feet: THREE.Vector3) => number; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost) => void };
+type Patch = { rank: (feet: THREE.Vector3) => number; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost, first: boolean) => void };
 type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3; grass?: Patch };
 
 /** Meters from a landmark where its detail starts to load, and where it is let go. */
@@ -138,16 +138,18 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         const clear = () => { blades?.dispose(); blades = undefined; };
         if (!grass.isEmpty()) {
           grass.applyMatrix4(mesh.matrixWorld);
-          const { cost, radius } = patches[device];
-          const follow: Patch["follow"] = (feet, dt, left) => {
+          const follow: Patch["follow"] = (feet, dt, left, first) => {
             const distance = feet ? grass.distanceToPoint(feet) : Infinity;
-            if (distance > 24 || material.uniforms.uSnow.value >= 0.8 || cost.triangles > left.triangles || cost.bytes > left.bytes) return clear();
+            if (distance > 24 || material.uniforms.uSnow.value >= 0.8) return clear();
+            const size = patchFor(host.small, left, first);
+            if (!size) return clear();
+            if (blades && blades.size !== size) clear();
             const close = distance <= 6;
             if (!close && !blades) return;
-            left.triangles -= cost.triangles;
-            left.bytes -= cost.bytes;
+            left.triangles -= size.cost.triangles;
+            left.bytes -= size.cost.bytes;
             if (!blades) {
-              blades = lawn(index, place, normal, color, mesh.position, head.step, host.small, material.uniforms, host.skin.defines);
+              blades = lawn(index, place, normal, color, mesh.position, head.step, size, material.uniforms, host.skin.defines);
               if (!blades) { own.grass = undefined; return; }
               const patch = blades;
               const stale = () => cancelled() || blades !== patch;
@@ -168,7 +170,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
           own.grass = { follow, rank(feet) {
             const distance = grass.distanceToPoint(feet);
             // Small steps along a seam shouldn't rebuild the patch on every crossing.
-            return blades?.mesh.visible && distance < radius ? distance - 2 : distance;
+            return blades?.mesh.visible && distance < blades.size.radius ? distance - 2 : distance;
           } };
         }
         shown.set(spot.index, { spot, cost: costOf(spot), own, away() { clear(); host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
@@ -228,7 +230,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       }
       // The jump margin can overlap the next lawn. Rank the original surfaces instead.
       if (feet && lawns.length > 1) lawns.sort((a, b) => a.rank(feet) - b.rank(feet));
-      for (const patch of lawns) patch.follow(feet, dt, left);
+      for (const patch of lawns) patch.follow(feet, dt, left, patch === lawns[0]);
       lawns.length = 0;
     },
     dispose() { gone = true; loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
