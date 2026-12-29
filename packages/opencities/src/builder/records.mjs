@@ -49,6 +49,8 @@ export const palmsIn = (center) => cityAt(center)?.palms ?? null;
 
 /** The streets whose shops stand back under the floors above them. */
 export const arcadesIn = (center) => cityAt(center)?.arcades ?? [];
+/** A city's own list of its litter bins, in place of the map's. */
+export const binsIn = (center) => cityAt(center)?.bins ?? null;
 /** Whether lawns that the map draws as a relation, with gaps for roads and buildings, are read too. */
 export const lawnsIn = (center) => Boolean(cityAt(center)?.lawns);
 
@@ -96,6 +98,8 @@ export const roofedIn = (center) => cityAt(center)?.roofed ?? [];
 export const joinsHouses = (center) => Boolean(cityAt(center)?.joins);
 /** Whether the smallest of those blocks keep four corners. Without it, some come out as thin triangles. */
 export const squareBlocks = (center) => Boolean(cityAt(center)?.square);
+/** How far those blocks may be made plainer, for a wide city that would take too much graphics memory. */
+export const lighterBlocks = (center) => cityAt(center)?.lighter;
 
 /** How many mapped trees are drawn, where that is more than usual. */
 export const mostTreesIn = (center) => cityAt(center)?.mostTrees;
@@ -223,8 +227,8 @@ export function towers(tags, line, m) {
 
 /** Adds the city's height to buildings without one. Returns the city's credit line, or null if nothing was added. */
 export async function addRecords(buildings, center, box, country, say, drawn = [], ground = []) {
-  if (country === "fr") return addFrance(buildings, center, box);
   const city = cityAt(center);
+  if (country === "fr") { const got = await addFrance(buildings, center, box); city?.houseRoofs?.(buildings); return got; }
   if (!city) return null;
   if (city.clay) for (const b of buildings) b.clay = city.clay(b.tags ?? {}, lineOf(b), b.id);
   // Heights measured inside each outline on the map.
