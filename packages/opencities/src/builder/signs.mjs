@@ -115,9 +115,6 @@ function lettering(style, t, country) {
 
 // A bridge or tunnel approach sometimes has the same name without the map tag.
 const approaches = {
-  br: /^(?:ponte|viaduto|túnel|passarela|alça|acesso|saída) /iu,
-  ca: /^(?:pont|passerelle|tunnel) /iu,
-  kr: /(?:교량|터널|지하차도|고가차도|나들목|분기점|교)$/u,
   fr: /^(?:Pont|Petit-Pont|Entrée|Sortie|Souterrain|Résidence|Rampe|Tunnel) /i,
   pl: /^(?:most|tunel|wiadukt|estakada|łącznica) /iu,
   cz: /^(?:most|tunel|nájezd|sjezd) | (?:most|tunel)$/iu,
@@ -133,13 +130,22 @@ const approaches = {
   jp: /(?:橋|隧道|線(?:支線\d+)?|[0-9]号|[0-9]番|交差点|レーン|降車場|地下道|散歩道|遊歩道路?|商栄会)$/u,
 };
 export const english = new Set(["us", "gb", "ca", "au", "nz", "ie", "in", "sg", "hk", "za"]);
-const countryLabel = /(?:^|[ -])(?:Brasil|Canada|Polska)(?:$|[ -])/iu;
+// Some older street queries included named approaches and country labels.
+// Omit the whole crossing rather than inventing a shorter inscription.
+const brazil = /^(?:ponte|viaduto|túnel|passarela|alça|acesso|saída) |^(?:(?:avenida|rua|praça|alameda|travessa|largo) )?(?:república d[oa] )?(?:Brasil|Peru|Portugal|Uruguai|México|Venezuela|Chile|Argentina|Estados Unidos|Colômbia|Bolívia|Japão|Alemanha|Itália)$/iu;
+const exclusions = {
+  brasilia: brazil, "sao-paulo": brazil, "rio-de-janeiro": brazil,
+  ottawa: /^(?:pont|passerelle|tunnel) /iu,
+  toronto: /^(?:Canada Boulevard|Portugal Square)$/iu,
+  warsaw: /^Polska$/iu,
+  seoul: /(?:교량|터널|지하차도|고가차도|나들목|분기점|교)$/u,
+};
 function streetName(s, style, country) {
   if (!s || s.length > 60 || !/\p{L}/u.test(s) || /[()[\]{}（）【】;<>!！\p{C}]/u.test(s.replace(/[\u200c\u200d]/g, ""))) return false;
   if (/(?<!\p{N})\/|\/(?!\p{N})/u.test(s)) return false;
   // Keep 42nd Street, Avenue 26 and dates, but not a route reference.
   if (/^(?:[A-Za-z]{1,2}|[A-Z]{2}[- ]?[A-Z]|Route|Highway|US Route|Interstate)[- .]*\p{N}+\p{L}?$/u.test(s)) return false;
-  if (approaches[country]?.test(s) || countryLabel.test(s)) return false;
+  if (approaches[country]?.test(s) || exclusions[style]?.test(s)) return false;
   if (!english.has(country)) return true;
   if (/^(?:pier|fort|building|lot|gate|alley)\b.*\d+\s*[a-z]?$/i.test(s)) return false;
   if (/^(?:unnamed road|private (?:road|drive)|parking lot)$|\b(?:private|driveway|parking garage|access road|service road|turnaround|entrance|exit|ramp)$/i.test(s)) return false;
@@ -332,9 +338,8 @@ export function restyle({ green, ...file }, place) {
   const style = signStyle(place) ?? file.style;
   // Older queries retained the names of bridge approaches. Drop the pair, not
   // just one arm, keeping OSM node IDs aligned and street indices compact.
-  const approach = approaches[place.id.split("/")[0]];
-  const skip = ([name]) => approach?.test(name) || countryLabel.test(name);
-  if (file.names.some(skip)) {
+  const skip = ([name]) => exclusions[style]?.test(name);
+  if (exclusions[style] && file.names.some(skip)) {
     const used = new Set(), nodes = [];
     file.corners = file.corners.filter((c, i) => {
       if (skip(file.names[c[2]]) || skip(file.names[c[4]])) return false;

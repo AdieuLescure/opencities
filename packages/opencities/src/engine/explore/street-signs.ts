@@ -7,7 +7,7 @@ import type { World } from "./collide.ts";
 import { lettering, nycRatio, pylon, type Station, surround, tubeRatio } from "./entrances.ts";
 import { transitFont } from "./signs/transit.js";
 import { free as disposeShape } from "./shapes.ts";
-import type { Roads } from "./roads.ts";
+import { onMedian, type Roads } from "./roads.ts";
 import { signFragment, signVertex } from "./shops.ts";
 import { draw, fontsFor, measure, type Sign, type StyleId } from "./signs/index.js";
 import { districtSign } from "./signs/districts.js";
@@ -81,7 +81,7 @@ function standing(world: World, roads: Roads, px: number, pz: number, a: Street,
   for (const { x, z, side } of sidewalks(roads, px, pz, a, b, paths)) {
     if (found[side] || (keep?.post && side !== 3 - keep.post.side) || !clear(x, z)) continue;
     const edge = roads.edge(x, z), path = paths?.net.edge(x, z) ?? Infinity, y = world.ground(x, z);
-    if (edge < 0.5 || path < 0.3 || Math.min(edge, path) > 3.5 || world.bridge(x, Infinity, z) > y || world.push({ x, y, z }, 0.15, tall)) continue;
+    if (edge < 0.5 || path < 0.3 || Math.min(edge, path) > 3.5 || onMedian(roads, x, z) || world.bridge(x, Infinity, z) > y || world.push({ x, y, z }, 0.15, tall)) continue;
     const plates: Plate[] = [];
     let bottom = y + 2.9;
     for (const { index, style, name2, dx, dz, wide, tall } of [a, b]) {

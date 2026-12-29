@@ -192,6 +192,8 @@ export function abbreviate(style, input) {
     if (style === 'honolulu-chinatown')
         return abbreviate('honolulu', input);
     let name = input.normalize('NFC').trim().replace(/\s+/g, ' ');
+    if (style === 'new-york')
+        name = name.replace(/ \(.*\)$/, '');
     let prefix = '', suffix = '';
     if (['san-francisco', 'new-york', 'los-angeles', 'los-angeles-historic', 'chicago', 'waikiki', 'honolulu', 'new-orleans', 'beverly-hills', 'boston', 'santa-fe'].includes(style)) {
         const words = name.split(' ');
@@ -213,7 +215,7 @@ export function abbreviate(style, input) {
             break;
         case 'new-york':
         case 'chicago': {
-            name = name.toUpperCase().replace(/^(NORTH|SOUTH|EAST|WEST)(?= )/, d => directions[d]);
+            name = name.toUpperCase().replace(/^(NORTH|SOUTH|EAST|WEST)(?= )/, d => style === 'new-york' && /^(?:North|South|East|West) (?:End|Side)\b/i.test(name) ? d : directions[d]);
             if (style === 'new-york') {
                 name = name.replace(/\b(\d+)(ST|ND|RD|TH)\b/g, '$1');
                 if (suffix === 'AVE')
