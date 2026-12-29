@@ -709,7 +709,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       // The lights show which way a car is going.
       const way = Math.sign(c.speed);
       seat.rotation.set(-Math.atan(climb) * way, Math.atan2(dx * way, -dy * way), 0, "YXZ");
-      // Enlarge cars from afar, but keep the 3.8 m boxes inside their lanes.
+      // Map boxes are already oversized. Narrow them only where 3.8 m would crowd the lane edges.
       seat.scale.set(Math.min(1, c.offset / 2), 1, 1);
       seat.updateMatrix();
       traffic.setMatrixAt(i, seat.matrix);

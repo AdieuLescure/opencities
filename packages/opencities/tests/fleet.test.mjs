@@ -38,7 +38,9 @@ test("the same roads get the same fleet, and the original draws still put every 
     traffic.getMatrixAt(i, matrix);
     assert.equal(matrix.elements[12], Math.fround(c.total - c.at));
     assert.equal(matrix.elements[14], Math.fround(-c.points[0].y - way * (c.route === 1 ? 2.75 : 1.75)));
-    assert.ok(new THREE.Vector3().setFromMatrixScale(matrix).x * 1.9 < Math.abs(matrix.elements[14] + c.points[0].y));
+    const widthScale = new THREE.Vector3().setFromMatrixScale(matrix).x;
+    if (c.route === 1) assert.equal(widthScale, 1);
+    else assert.ok(widthScale * 1.9 < 1.75 && widthScale * 1.9 > KINDS[c.kind].wide);
     assert.equal(matrix.getMaxScaleOnAxis(), 1);
   }
   const rain = city.scene.children.find((m) => m.isLineSegments && m.geometry.attributes.aEnd);
