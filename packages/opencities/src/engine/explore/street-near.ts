@@ -1,4 +1,5 @@
 import type { Deck } from "../hills.ts";
+import { laneCenter } from "../traffic.ts";
 
 /** The spot beside the closest street, or for a car, in the lane for the way it faces. On a bridge it is on the road itself, with its height. */
 export function streetNear(roads: number[][], decks: Deck[], px: number, pz: number, lane?: { left: boolean; facing: number }, walk?: number[][]) {
@@ -9,7 +10,7 @@ export function streetNear(roads: number[][], decks: Deck[], px: number, pz: num
       if (d >= near) continue;
       near = d;
       // The other lane, for someone who faces the other way or drives on the left.
-      const other = lane && Math.cos(Math.atan2(-dx, -dz) - lane.facing) < 0 !== lane.left ? -1 : 1, k = (pedestrian ? 0 : lane ? (other * width) / 4 : step === 2 ? width / 2 + 1.6 : Math.max(0, width / 2 - 0.8)) / Math.sqrt(long);
+      const other = lane && Math.cos(Math.atan2(-dx, -dz) - lane.facing) < 0 !== lane.left ? -1 : 1, k = (pedestrian ? 0 : lane ? other * laneCenter(width) : step === 2 ? width / 2 + 1.6 : Math.max(0, width / 2 - 0.8)) / Math.sqrt(long);
       best = { x: x - dz * k, z: z + dx * k, y: step === 3 ? (l[i + 2] + (l[i + 5] - l[i + 2]) * t) / 2 : undefined, along: Math.atan2(-dx, -dz), far: d };
     }
   };
