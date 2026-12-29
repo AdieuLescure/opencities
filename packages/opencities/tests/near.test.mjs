@@ -233,6 +233,24 @@ test("a sliver crossing the edge of the screen repeatedly doesn't displace stead
   assert.deepEqual(requests, [5]);
 });
 
+test("lingering at the screen edge doesn't swap a narrow sliver with a visible landmark", async (t) => {
+  const { camera, requests, spots, step } = phone(t, [edge, [5, 0, -500, 10, 10], behind]);
+  spots[0].sections.triangles = 85_000;
+  spots[1].sections.triangles = 65_000;
+  camera.position.x = 10;
+  await step();
+  for (let i = 0; i < 10; i++) {
+    camera.position.x = i % 2 ? -1.95 : -2.05;
+    await step(100);
+    await step(400);
+  }
+  assert.deepEqual(requests, [4, 5]);
+  camera.position.x = 10;
+  await step();
+  await step(400);
+  assert.deepEqual(requests, [4, 5, 4]);
+});
+
 test("looking down the length of an enclosing landmark counts more than its distant end", async (t) => {
   const { requests, step } = phone(t, [palace, [6, 0, -49.5, 2, 4, 101]]);
   await step();

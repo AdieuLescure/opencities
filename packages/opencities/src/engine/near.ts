@@ -74,14 +74,16 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     s.box.getSize(size);
     return NEAR + Math.max(size.x, size.y, size.z) * 0.25;
   };
-  /** Approximate the visible fraction of the screen, clipping edges before projecting them. */
-  const coverage = (box: THREE.Box3) => {
-    if (!view.intersectsBox(box)) return 0;
+  /** Express projected screen size as a distance bonus for both loading and eviction. */
+  const projectedRank = (box: THREE.Box3, distance: number) => {
+    const hidden = distance + 2000;
+    if (!view.intersectsBox(box)) return hidden;
     // Inside a loose box we may be looking straight out of it (County Hall beside
     // Westminster Bridge). Give full weight when looking at least as far as its center.
     if (box.containsPoint(eye)) {
       const center = box.getCenter(point).distanceToSquared(eye);
-      return center && sight.intersectBox(box, point) ? Math.min(1, point.distanceToSquared(eye) / center) : 1;
+      const area = center && sight.intersectBox(box, point) ? Math.min(1, point.distanceToSquared(eye) / center) : 1;
+      return area ? -GONE * Math.sqrt(area) : hidden;
     }
     let left = 1, right = -1, bottom = 1, top = -1;
     const include = (corner: THREE.Vector4) => {
@@ -101,13 +103,16 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const a = corners[i], b = corners[i | bit], da = a.z + a.w, db = b.z + b.w;
       if ((da < 0) !== (db < 0)) include(cut.lerpVectors(a, b, da / (da - db)));
     }
-    return Math.max(0, right - left) * Math.max(0, top - bottom) / 4;
+    const area = Math.max(0, right - left) * Math.max(0, top - bottom) / 4;
+    // Fade in over the outer 2% of the view, so a sliver doesn't get the
+    // whole visibility bonus. A thin landmark near the center still counts.
+    const inward = Math.min(1 - left, 1 + right, 1 - bottom, 1 + top);
+    return THREE.MathUtils.lerp(hidden, distance * 0.25 - GONE * Math.sqrt(area), THREE.MathUtils.smoothstep(inward, 0, 0.04));
   };
-  // Express screen size as a distance bonus so the same margin stabilizes loading and eviction.
   const order = (s: Spot) => {
     const previous = ranks.get(s);
     if (previous !== undefined) return previous;
-    const area = coverage(s.box), rank = area ? away(s) * 0.25 - GONE * Math.sqrt(area) : away(s) + 2000;
+    const rank = projectedRank(s.box, away(s));
     ranks.set(s, rank);
     return rank;
   };
