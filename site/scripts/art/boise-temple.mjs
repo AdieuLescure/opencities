@@ -1,5 +1,6 @@
 // The Boise Idaho Temple: a long six-sided hall of light granite under one steep slate roof, its arcade on corbels, the two tall prows, five stepped towers with white spires and the tallest one before the east front, the flat annex, and the entrance with its slate hip roof and wide canopy.
 // Outlines are OpenStreetMap's. Every eave, ridge, step and tower top is measured in the public domain USGS 3DEP laser scan of 2024. The published height is 112 feet.
+// The temple was dedicated in 1984, so its design is from before December 1, 1990, and it may have a detailed model (BUILDING.md). The renovation of 2012 replaced its marble tiles with granite, and its windows.
 // The arcade, ribs, windows, cornices and spires follow these photos on Wikimedia Commons:
 //   "Boise Idaho Temple at front", "side view", "entrance view", "flowers view" (2022), "roof construction", "roof repair" (2020): CC BY-SA 4.0
 //   "Boise, ID, USA - panoramio (11)", "(12)", "(13)" and "Downtown, Boise, ID 83702, USA - panoramio (24)", "(25)": CC BY-SA 3.0
