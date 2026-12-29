@@ -10,7 +10,7 @@ const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, 
 const buffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 
 function phone(t, boxes) {
-  t.mock.timers.enable({ apis: ["setTimeout"] });
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
   const camera = new THREE.PerspectiveCamera(55, 1.5, 0.3, 2000), shown = new Set(), requests = [];
   const spots = boxes.map(([index, x, z, width, height, depth = 10]) => {
     const at = new THREE.Vector3(x, 0, z), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(width, height, depth));
@@ -26,7 +26,7 @@ function phone(t, boxes) {
   t.after(() => loader.dispose());
   const step = async (ms = 0) => { t.mock.timers.tick(ms); loader.step(renderer, camera); await Promise.resolve(); };
   const awakened = () => new Promise((resolve) => { wake = resolve; });
-  return { camera, shown, requests, spots, step, awakened };
+  return { camera, shown, requests, spots, step, awakened, loader };
 }
 
 const palace = [2, 0, -300, 280, 100], behind = [3, 0, 50, 60, 40], edge = [4, 180, -100, 200, 120];
@@ -52,14 +52,45 @@ test("a landmark keeps its detail through a quick turn but yields when the view 
   assert.deepEqual([...shown], [2]);
 });
 
-test("a steady five-degree-per-second pan can replace detail without stopping", async (t) => {
+for (const speed of [5, 20]) test(`a steady ${speed} degree per second pan can replace detail without stopping`, async (t) => {
   const { camera, shown, step } = phone(t, [palace, behind]);
   await step();
-  for (let i = 1; i <= 360; i++) {
-    camera.rotation.y = i * Math.PI / 360;
+  for (let i = 1; i <= 1800 / speed; i++) {
+    camera.rotation.y = i * speed * Math.PI / 1800;
     await step(100);
   }
   assert.deepEqual([...shown], [3]);
+});
+
+test("two landmarks trading the lead can't keep a losing resident forever", async (t) => {
+  const { camera, shown, step } = phone(t, [behind, [8, -40, -100, 20, 30], [9, 40, -100, 20, 30]]);
+  camera.rotation.y = Math.PI;
+  await step();
+  assert.deepEqual([...shown], [3]);
+  camera.rotation.y = 0;
+  for (let i = 0; i < 100; i++) {
+    camera.position.x = i % 2 ? -0.05 : 0.05;
+    await step(100);
+  }
+  assert.ok(shown.has(8) || shown.has(9));
+});
+
+test("a discarded download wakes a still viewer to load the new winner", async (t) => {
+  const { camera, spots, step, shown, awakened } = phone(t, [palace, behind, [9, -50, 0, 30, 40]]);
+  const pending = Promise.withResolvers();
+  spots[1].sections.get = () => pending.promise;
+  await step();
+  camera.rotation.y = Math.PI;
+  await step();
+  await step(400);
+  camera.rotation.y = Math.PI / 2;
+  await step();
+  const finished = awakened();
+  pending.resolve([]);
+  await finished;
+  assert.deepEqual([...shown], [2]);
+  await step(400);
+  assert.deepEqual([...shown], [9]);
 });
 
 test("a lighter landmark can use spare room while the leading replacement waits", async (t) => {
@@ -73,8 +104,8 @@ test("a lighter landmark can use spare room while the leading replacement waits"
   assert.deepEqual([...shown].sort(), [3, 9]);
 });
 
-test("a model that only seemed to fit waits before eviction without downloading twice", async (t) => {
-  const { shown, step, spots, awakened } = phone(t, [palace]);
+async function underestimated(t) {
+  const state = phone(t, [palace]), { shown, step, spots, awakened } = state;
   spots[0].sections.triangles = 90_000;
   await step();
   const at = new THREE.Vector3(0, 0, -50);
@@ -84,6 +115,11 @@ test("a model that only seemed to fit waits before eviction without downloading 
   await step();
   await decoded;
   assert.deepEqual([...shown], [2]);
+  return { ...state, fetch };
+}
+
+test("a model that only seemed to fit waits before eviction without downloading twice", async (t) => {
+  const { shown, step, awakened, fetch } = await underestimated(t);
   await step(100);
   assert.deepEqual([...shown], [2]);
   t.mock.timers.tick(400);
@@ -92,6 +128,42 @@ test("a model that only seemed to fit waits before eviction without downloading 
   await mounted;
   assert.deepEqual([...shown], [10]);
   assert.equal(fetch.mock.callCount(), 1);
+});
+
+test("parking keeps resident detail but releases the pending model and restarts its wait", async (t) => {
+  const { loader, step, shown, awakened, fetch } = await underestimated(t);
+  await step();
+  loader.park();
+  await step(500);
+  assert.deepEqual([...shown], [2]);
+  assert.equal(fetch.mock.callCount(), 1);
+  t.mock.timers.tick(400);
+  const mounted = awakened();
+  await step();
+  await mounted;
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.deepEqual([...shown], [10]);
+});
+
+test("losing the lead during a spare download cancels the pending model and its wait", async (t) => {
+  const { camera, spots, step, shown, awakened, fetch } = await underestimated(t);
+  const spare = Promise.withResolvers();
+  spots.push({ index: 9, box: spots[0].box, sections: { triangles: 40_000, get: () => spare.promise } });
+  await step();
+  camera.position.x = 700;
+  await step(100);
+  camera.position.x = 0;
+  await step(400);
+  spare.resolve([]);
+  await step();
+  await step();
+  assert.deepEqual([...shown], [2, 9]);
+  t.mock.timers.tick(400);
+  const mounted = awakened();
+  await step();
+  await mounted;
+  assert.equal(fetch.mock.callCount(), 2);
+  assert.ok(shown.has(10));
 });
 
 test("a sliver crossing the edge of the screen repeatedly doesn't displace steady detail", async (t) => {
