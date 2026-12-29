@@ -262,6 +262,17 @@ for (const [id, name, building, at, areas, seed] of [
 // ---- The seaport ----
 /** The quay runs from northwest to southeast. `f` counts along it from its northwest end, and `r` toward the sea. */
 const QUAY = [8.37139, 76.99428], BEARING = 140.6;
+/** The spot `f` meters along the quay and `r` toward the sea from its edge. */
+const onQuay = (f, r) => { const a = (BEARING * PI) / 180; return [QUAY[0] + (f * cos(a) - r * sin(a)) / METERS, QUAY[1] + (f * sin(a) + r * cos(a)) / (METERS * cos((QUAY[0] * PI) / 180))]; };
+/** The top of the quay above the sea, just above the yard's ground of 4.5 m. The cranes' waterside rail is 2 m from the edge, and the other 35 m behind it. */
+const TOP = 4.6, RAIL = -2;
+{
+  // The quay's outline is OpenStreetMap way 820930057. Its back reaches 18 m farther, over the slope at the edge of the yard's ground.
+  const mid = 417, at = onQuay(mid, -34), p = site(at), s = shape(), c = facing(BEARING, [0, 0], -p.foot), STONE = "stone #aaa69c", block = (m, f0, f1, r0, r1, u0, u1) => crate(s, m, c, f0 - mid, f1 - mid, r0 + 34, r1 + 34, u0, u1);
+  block(STONE, 0, 815, -68, 0, -1.5, TOP); block(STONE, 815, 834, -50, 0, -1.5, TOP);
+  for (const rail of [RAIL, RAIL - 35]) block("metal #5d5f61", 4, 811, rail - 0.2, rail + 0.2, TOP, TOP + 0.06);
+  await put("vizhinjam-port-quay", "Vizhinjam International Seaport", "w1126744103", at, s, "Drawn in code by site/scripts/art/kovalam.mjs. The quay's edge and its two ends are OpenStreetMap's. Its height of 4.6 m above the sea is an estimate, and its walls are plain. The two rails lie 35 m apart, as the cranes' maker gives.", { partly: true });
+}
 /** A square beam between two spots given in a crane's own directions. */
 function strut(s, m, c, a, b, w) {
   const p = c(-a[0], a[1], a[2]), q = c(-b[0], b[1], b[2]), mid = shape(); mid.bar(m, p, q, w);
@@ -305,16 +316,16 @@ const stack = (s, c, f, r, tiers, roll) => { const start = floor(roll() * BOXES.
 // Last, because the seaport takes the name of its cranes and not of its yard.
 {
   const names = [["vizhinjam-port-cranes-north", "Vizhinjam International Seaport", "w1126744103", [0, 1, 2, 3]], ["vizhinjam-port-cranes-south", "Quay cranes of Vizhinjam seaport", "w1415461135", [4, 5, 6, 7]]];
-  // The seaward tip of each crane on OpenStreetMap, ways 1415461131 to 1415461138.
-  const ways = [[8.37022, 76.99421], [8.36618, 76.99751]];
+  // Where each crane stands along the quay, in meters from its northwest end, from OpenStreetMap ways 1415461131 to 1415461138.
+  const spots = [95.5, 139.2, 168.5, 322, 397.1, 440.7, 476.8, 674.2];
   const LEG = "metal #8c9db4", LIMB = "metal #a3b1c4", HOUSE = "paint #e8e6de", RED = "paint #b8453a";
   for (const [id, name, building, list] of names) {
-    const mid = list.reduce((t, i) => t + i, 0) / list.length, at = [0, 1].map((k) => mix(ways[0][k], ways[1][k], mid / 7) + (k ? 0.00055 : 0.00041)), p = site(at), s = shape();
+    const mid = list.reduce((t, i) => t + spots[i], 0) / list.length, at = onQuay(mid, -20), p = site(at), s = shape();
     for (const i of list) {
-      const tip = p.to([0, 1].map((k) => mix(ways[0][k], ways[1][k], i / 7))), c = facing(BEARING - 180 + 90 + 180 - 90 + 90, tip, -p.foot + 4.5), box = (m, f0, f1, r0, r1, u0, u1) => crate(s, m, (f, r, u) => c(-f, -r, u), f0, f1, r0, r1, u0, u1, true);
+      const tip = p.to(onQuay(spots[i], 92 + RAIL)), c = facing(BEARING + 90, tip, TOP - p.foot), box = (m, f0, f1, r0, r1, u0, u1) => crate(s, m, (f, r, u) => c(-f, -r, u), f0, f1, r0, r1, u0, u1, true);
       // From the tip: the boom over the water, the waterside legs at 92 m, the landside legs 35 m behind them, and the back reach.
       const A = 92, B = 127, E = 150, DECK = 54;
-      for (const f of [A, B]) for (const r of [-13, 13]) { box(LEG, f - 0.9, f + 0.9, r - 0.8, r + 0.8, 1.6, DECK + 3); box(LEG, f - 1.2, f + 1.2, r - 4, r + 4, 0, 1.6); }
+      for (const f of [A, B]) for (const r of [-13, 13]) { box(LEG, f - 0.9, f + 0.9, r - 0.8, r + 0.8, 1.6, DECK + 3); box(LEG, f - 1.2, f + 1.2, r - 1.3, r + 1.3, 0, 1.6); }
       for (const f of [A, B]) { box(LEG, f - 0.8, f + 0.8, -13, 13, 15, 17); box(LEG, f - 0.8, f + 0.8, -13, 13, DECK + 1, DECK + 3); }
       for (const r of [-13, 13]) { box(LEG, A, B, r - 0.6, r + 0.6, 15, 16.8); box(LEG, A, B, r - 0.6, r + 0.6, DECK + 1, DECK + 2.8); strut(s, LEG, c, [A, r, 17], [B, r, DECK + 1], 1.1); }
       for (const r of [-3.4, 3.4]) box(LIMB, 0, E, r - 0.5, r + 0.5, DECK, DECK + 2.6);
@@ -327,6 +338,6 @@ const stack = (s, c, f, r, tiers, roll) => { const start = floor(roll() * BOXES.
       // The machine house, the trolley with its cabin, and the spreader.
       box(HOUSE, B - 6, B + 12, -4.5, 4.5, DECK + 2.7, DECK + 8.5); const t = 40 + 14 * (i % 4); box(RED, t, t + 5, -3, 3, DECK - 1.4, DECK); box(HOUSE, t + 5.4, t + 7.6, -1.2, 1.2, DECK - 3.2, DECK - 0.6); const low = 40; for (const r of [-2.6, 2.6]) box("metal #3c4146", t + 2.4, t + 2.6, r, r + 0.12, low, DECK - 1.4); box("paint #d9a52f", t + 1.6, t + 3.4, -6.1, 6.1, low - 0.7, low);
     }
-    await put(id, name, building, at, s, "Drawn in code by site/scripts/art/kovalam.mjs, as a typical shape. Where the eight cranes stand and how far they reach is OpenStreetMap's. The maker, ZPMC, gives 35 m between the rails. The heights of about 54 m under the boom and 92 m in all, the frames and the colors are estimates, as no openly licensed photo was found. The cranes move along the quay in real life.", { open: true });
+    await put(id, name, building, at, s, "Drawn in code by site/scripts/art/kovalam.mjs, as a typical shape. Where the eight cranes stand along the quay and how far they reach is OpenStreetMap's. The maker, ZPMC, gives 35 m between the rails. The heights of about 54 m under the boom and 92 m in all, the frames and the colors are estimates, as no openly licensed photo was found. The cranes move along the quay in real life.", { open: true, partly: true });
   }
 }

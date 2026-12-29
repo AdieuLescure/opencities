@@ -26,11 +26,12 @@ No published size was found, so the boulder's 5.5 by 4 by 3 m are estimated from
 - `File:Vizhinjam fishing harbor 1.JPG`, 2 and 3 by Dr Ajay Balachandran, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Vizhinjam_fishing_harbor_1.JPG
 - `File:Natural harbor in Vizhinjam 930218630 a6a5d892d0 o.jpg` by arun... from Malmö, Skåne, Sweden, CC BY-SA 2.0: https://commons.wikimedia.org/wiki/File:Natural_harbor_in_Vizhinjam_930218630_a6a5d892d0_o.jpg
 - `File:Vizhinjam Tilt Shift (3946966415).jpg` by Koshy Koshy from Faridabad, Haryana, India, CC BY 2.0: https://commons.wikimedia.org/wiki/File:Vizhinjam_Tilt_Shift_(3946966415).jpg
+- Where the boats lie: Sentinel-2 pictures of 11 February 2025 and 23 December 2026. Contains modified Copernicus Sentinel data 2025 and 2026.
 
 **The seaport** (`w1126744103`, `w1415461135`, `w820930057`)
 
 No openly licensed photo of the finished port was found, so its shapes are typical ones.
 
-- The cranes' places and reach: OpenStreetMap ways 1415461131 to 1415461138. The 35 m between their rails: ZPMC, their maker.
-- The blocks of containers and the ship at the quay: Sentinel-2 pictures of February 2025 and December 2026. Contains modified Copernicus Sentinel data 2025 and 2026.
-- Estimated: the cranes' heights and frames, the quay's height of 4.5 m, and every container.
+- The quay's outline: OpenStreetMap way 820930057. The cranes' places along it and their reach: ways 1415461131 to 1415461138. The 35 m between their rails: ZPMC, their maker.
+- The blocks of containers and the ship at the quay: Sentinel-2 pictures of 11 February 2025 and 23 December 2026. Contains modified Copernicus Sentinel data 2025 and 2026.
+- Estimated: the cranes' heights and frames, the quay's height of 4.6 m, and every container.
