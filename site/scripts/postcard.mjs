@@ -110,7 +110,10 @@ async function postcard(number, out, browser, helpers) {
   if (live !== "live") return { why: `it isn't on ${site} yet (${live})`, later: true };
   const same = async () => { const after = await deployed(); return after === before ? null : { why: `${site} changed from ${before} to ${after} meanwhile`, later: true }; };
   const told = await wordsOf(pull.user.login, number, pull), placeOf = (id) => get(`${site}/places/${id}/place.json`);
-  const plan = await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
+  // What it pictures must be on the site as this pull request left it. A revert, or a later change to the same thing, would show something else.
+  const work = told.shows && "place" in told.shows ? told.shows.work : undefined, kept = work ? (await helpers.run("git", ["diff", "--quiet", pull.merge_commit_sha, before, "--", `places/${work}.json`], { cwd: root, timeout: 30_000 })).code : 0;
+  if (kept !== 0 && kept !== 1) return { title: told.title, why: "git couldn't compare the merge with the site", later: true };
+  const plan = kept === 1 ? { why: `${work} changed again after this pull request` } : await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
   if (plan.later) return { title: told.title, words: told.from, ...plan };
   if (plan.why) {
     const moved = await same();
@@ -145,6 +148,17 @@ export async function due(now = Date.now(), most = 20) {
   return numbers.filter((_, i) => !there[i]).slice(0, most);
 }
 
+/** When the postcard that the site names now was taken, or null. */
+async function taken(n) {
+  const from = process.env.POSTCARDS_URL?.replace(/\/$/, "");
+  if (!from) return null;
+  const r = await fetch(`${from}/${n}.json`, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+  if (r.status === 404 || r.status === 403) return null;
+  if (!r.ok) throw new Error(`storage answered ${r.status} for ${n}.json`);
+  const t = (await r.json())?.taken;
+  return typeof t === "string" ? t : null;
+}
+
 /** Whether a picture reads in full, at 1200 x 1260. */
 async function whole(jpg) {
   try {
@@ -155,7 +169,7 @@ async function whole(jpg) {
 
 /** Sends each postcard to R2: the picture first, then what it shows, which never change, and last the copy that names the newest,
  * which is what makes the site use it. Then each note that there is nothing to picture. Only this needs a key. */
-export async function send(out, bucket) {
+export async function send(out, bucket, newest = taken) {
   const sent = [], { aboutOf } = await import("../src/lib/postcard.ts");
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.none\.json$/.test(f))) {
     await bucket.put(`postcards/${f}`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
@@ -170,6 +184,9 @@ export async function send(out, bucket) {
     if (!jpg || !(await whole(jpg))) { console.log(`Not sending ${n}: its picture or description isn't whole`); continue; }
     await bucket.put(`postcards/${n}.${version}.jpg`, jpg, "image/jpeg", "public, max-age=31536000, immutable");
     await bucket.put(`postcards/${n}.${version}.json`, readFileSync(join(out, `${n}.${version}.json`)), "application/json", "public, max-age=31536000, immutable");
+    // An older run sent again never replaces a newer postcard.
+    const now = await newest(n);
+    if (now && now >= about.taken) { console.log(`Not naming ${n}.${version}: ${now} is there already`); continue; }
     await bucket.put(`postcards/${n}.json`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
     sent.push(n);
   }

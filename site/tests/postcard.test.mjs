@@ -116,7 +116,7 @@ test("a postcard is sent picture first and its name last, so the site never name
   for (const n of [101]) { writeFileSync(join(out, `${n}.20261229010203.jpg`), jpg); for (const f of [`${n}.json`, `${n}.20261229010203.json`]) writeFileSync(join(out, f), JSON.stringify({ ...good, credit: "© someone" })); }
   for (const n of [987, 988, 989, 990]) { writeFileSync(join(out, `${n}.20261229010203.json`), JSON.stringify(good)); writeFileSync(join(out, `${n}.json`), JSON.stringify(n === 990 ? { ...good, title: "other" } : good)); }
   writeFileSync(join(out, "736.none.json"), "{}");
-  assert.deepEqual(await send(out, { put: async (key, _, __, cache) => { put.push(`${key} ${cache}`); } }), ["736 (nothing to picture)", "985"]);
+  assert.deepEqual(await send(out, { put: async (key, _, __, cache) => { put.push(`${key} ${cache}`); } }, async () => null), ["736 (nothing to picture)", "985"]);
   assert.deepEqual(put, ["postcards/736.none.json public, max-age=300", "postcards/985.20261229010203.jpg public, max-age=31536000, immutable", "postcards/985.20261229010203.json public, max-age=31536000, immutable", "postcards/985.json public, max-age=300"]);
 });
 
@@ -144,4 +144,14 @@ test("a card's credit keeps every source's name, without a country beside it", a
   const { creditWithoutCountry } = await import("../src/lib/countries.ts");
   assert.equal(creditWithoutCountry("OpenCities | © Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism (Japan), edited by OpenCities | © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021)"), "OpenCities | © Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism, edited by OpenCities | © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021)");
   assert.equal(creditWithoutCountry("OpenCities | © City of Turku, Finland | © Natural Resources Canada"), "OpenCities | © City of Turku | © Natural Resources Canada");
+});
+
+test("an older postcard sent again never replaces a newer one", async () => {
+  const { send } = await import("../scripts/postcard.mjs"), { default: sharp } = await import("sharp"), out = mkdtempSync(join(tmpdir(), "again-")), put = [];
+  writeFileSync(join(out, "985.20261229010203.jpg"), await sharp({ create: { width: 1200, height: 1260, channels: 3, background: "#7a9" } }).jpeg().toBuffer());
+  for (const f of ["985.json", "985.20261229010203.json"]) writeFileSync(join(out, f), JSON.stringify(good));
+  const bucket = { put: async (key) => { put.push(key); } };
+  assert.deepEqual(await send(out, bucket, async () => "2026-12-30T00:00:00Z"), []);
+  assert.ok(!put.includes("postcards/985.json"));
+  assert.deepEqual(await send(out, bucket, async () => "2026-12-28T00:00:00Z"), ["985"]);
 });

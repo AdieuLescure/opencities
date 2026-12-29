@@ -134,7 +134,9 @@ certificate is a later step, and it would also require the headline to name what
 | Nothing to picture | Today's card |
 | The change isn't live yet | Nothing yet. The hourly run tries again |
 | The view never stands still, or is empty | No postcard. The next run tries again |
-| R2 doesn't answer | After 5 seconds, today's card. A postcard's own address asks twice first; if it then draws today's card, that may be kept for up to an hour |
+| R2 doesn't answer | After 5 seconds, today's card. A postcard's own address asks twice first; if it then draws today's card, the site may keep that for an hour or so, and a social network that fetched it then may keep it longer |
+| The change was reverted, or the same thing changed again, before the picture | Today's card: nothing to picture |
+| An older run is sent again | Its files are stored, but the newer postcard stays the one named |
 | The picture can't be read | Today's card |
 | The headline changed after the postcard | Today's card, until a new postcard |
 | A bad picture | A maintainer deletes `postcards/NUMBER.json` and the files of its version. The page shows today's card within 5 minutes, and a shared card within an hour |

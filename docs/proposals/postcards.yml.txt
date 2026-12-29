@@ -81,4 +81,5 @@ jobs:
           R2_ENDPOINT: ${{ secrets.POSTCARDS_R2_ENDPOINT }}
           R2_ACCESS_KEY_ID: ${{ secrets.POSTCARDS_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.POSTCARDS_R2_SECRET_ACCESS_KEY }}
+          POSTCARDS_URL: https://postcards.opencities.dev/postcards
         run: if [ -d "$RUNNER_TEMP/postcards" ]; then node site/scripts/postcard.mjs --send "$RUNNER_TEMP/postcards"; else echo "Nothing to send."; fi
