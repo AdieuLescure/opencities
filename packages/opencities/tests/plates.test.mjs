@@ -102,11 +102,13 @@ test("a wall reserves the exact district plate before its font loads", (t) => {
   globalThis.document = { createElement: () => ({ getContext: () => ({}) }) };
   t.after(() => { delete globalThis.document; });
   const plates = platesOf(new Scene(), world, roads, (i) => ["Gerrard Street", "Other Street"][i], () => true,
-    (_, name) => name === "Gerrard Street" ? local : LONDON, LONDON, roadsOf(roads), {}, true, "/fonts");
+    (_, name) => name === "Gerrard Street" ? { ...local } : LONDON, LONDON, roadsOf(roads), {}, true, "/fonts");
   t.after(() => plates.dispose());
   const plate = plates.around(0, 0).find((p) => p.name === "Gerrard Street");
-  assert.equal(plate.style, local);
+  assert.deepEqual(plate.style, local);
   assert.equal(plate.wide, lettering.measure(local.blade, { name: plate.name, name2: local.name2 }).width);
+  plates.follow({}, 500, 500, []);
+  assert.equal(plates.around(0, 0).find((p) => p.name === plate.name), plate, "a wall refresh reuses the district face");
 });
 test("plates at a corner are as close to it, and as high", () => {
   // Two streets of 6 m that cross, with a house of 20 m in the corner 5 m from both, on a slope.

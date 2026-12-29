@@ -156,9 +156,9 @@ export function platesOf(scene: THREE.Scene, world: World, roads: Road[], nameOf
 
   const placed = (c: Corner) => {
     if (!found.has(c)) {
-      const own = styleAt(c.line[0], c.name);
-      const p = c.post ? onPost(world, net, c, own) : mount(world, c, own), old = before.get(c);
-      found.set(c, p && old && old.style === own && Math.hypot(p.x - old.x, p.y - old.y, p.z - old.z) < 0.01 ? old : p);
+      const old = before.get(c), own = old?.style ?? styleAt(c.line[0], c.name);
+      const p = c.post ? onPost(world, net, c, own) : mount(world, c, own);
+      found.set(c, p && old && Math.hypot(p.x - old.x, p.y - old.y, p.z - old.z) < 0.01 ? old : p);
     }
     return found.get(c)!;
   };
