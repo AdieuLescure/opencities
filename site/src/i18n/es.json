@@ -570,6 +570,7 @@
   "dev.behind_other": "La rama release va {count} commits por detrás de main.",
   "dev.merged": "Fusionados en el último día",
   "dev.newest": "Solo se muestran los {count} más recientes.",
+  "dev.partial": "Hay más pull requests abiertas de las que lee esta página. Solo se muestran las {count} más antiguas.",
   "dev.queue.note": "Solo se muestran títulos y nombres de usuario públicos, como en GitHub. El lugar de un pull request en esta lista se lee de sus etiquetas, comprobaciones y revisiones, y no dice nada sobre cuándo se fusionará.",
   "dev.decisions": "Decisiones",
   "dev.decisions.about": "Pull requests que esperan la decisión de un mantenedor: los que están en espera, los que la revisión automática dejó a una persona y aquellos para los que el agente de un mantenedor escribió una ficha. Elige en cada uno, luego copia tus decisiones y pégalas en tu propio agente.",
@@ -671,5 +672,7 @@
   "dev.flow.opened": "Pull requests abiertos",
   "dev.flow.people": "Nuevos colaboradores",
   "dev.flow.far": "Solo se consultan los últimos {days} días en GitHub, así que este periodo muestra los días que figuran abajo.",
-  "dev.open.now": "{n} pull requests abiertos ahora"
+  "dev.flow.from": "Había demasiado en GitHub para leerlo de una vez, así que aquí falta parte de lo que ocurrió hasta el {when}.",
+  "dev.open.now": "{n} pull requests abiertos ahora",
+  "dev.open.more": "Al menos {n} pull requests abiertas ahora"
 }
