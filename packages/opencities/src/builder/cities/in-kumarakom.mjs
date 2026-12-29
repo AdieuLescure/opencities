@@ -5,8 +5,24 @@ import { METERS } from "../geo.mjs";
 import { overturePieces } from "../overture.mjs";
 import { unmapped } from "../rio.mjs";
 
-/** Canals and streams that OpenStreetMap has only as a line without a width, so the builder would leave them out. 8 m for a canal and 6 m for a stream are estimates. */
+/** Canals and streams that OpenStreetMap has only as a line without a width, so the builder would leave them out. 8 m for a canal and 6 m for a stream are estimates. Where a canal of that width would lie under the road beside it, it is 6 m wide and moved to the road's edge, by 9 m at most. */
 const canals = JSON.parse(readFileSync(new URL("./data/in-kumarakom-canals.json", import.meta.url)));
+
+/** Water that OpenStreetMap's outline of the lake leaves out at the bund: under its road between the banks and the two islets, and in the northern half of the boat lock, which is mapped as a line. */
+const UNDER_BUND = [
+  [20, [[9.676395, 76.394071], [9.676099, 76.394883], [9.675732, 76.395911], [9.67507, 76.397703]]],
+  [20, [[9.674928, 76.398092], [9.674282, 76.399876], [9.673654, 76.401612]]],
+  [20, [[9.673539, 76.401928], [9.673033, 76.403293], [9.672144, 76.40569]]],
+  // From the lake towards the road, because the builder leaves out a line whose last point is already water.
+  [12, [[9.674742, 76.400013], [9.674321, 76.399855]]],
+].map(([width, line]) => ({ width, line }));
+
+/** The middles of satellite outlines that stand in water or on a road, as [latitude, longitude]: their middle, or more than a third of them, lies there on the finished map. Made from Overture's release of December 2026. Make the list again when the canals, the roads or the release change. */
+const MISPLACED = JSON.parse(readFileSync(new URL("./data/in-kumarakom-misplaced.json", import.meta.url))), CELL = 1e-4, cellOf = (lat, lon) => `${Math.floor(lat / CELL)},${Math.floor(lon / CELL)}`;
+const wrong = new Map();
+for (const q of MISPLACED) { const k = cellOf(...q); wrong.set(k, [...(wrong.get(k) ?? []), q]); }
+/** Whether an outline with this middle is on that list, to about half a meter. */
+const misplaced = ([lat, lon]) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => wrong.get(cellOf(lat + i * CELL, lon + j * CELL))?.some(([a, b]) => Math.abs(a - lat) < 5e-6 && Math.abs(b - lon) < 5e-6)));
 
 /** Where people look from: the bird sanctuary, Pathiramanal, the boat jetty, the village, the resorts on the shore and the bund. Trees are fullest there and thin out from there. */
 const EYES = [[9.6275, 76.427], [9.6185, 76.3845], [9.5964, 76.4305], [9.606, 76.432], [9.584, 76.427], [9.6745, 76.4]];
@@ -51,7 +67,7 @@ export default {
   flat: true,
   calm: true,
   rivers: {
-    lines: canals,
+    lines: [...canals, ...UNDER_BUND],
     source: {
       name: "OpenStreetMap contributors",
       license: "ODbL-1.0",
@@ -60,8 +76,8 @@ export default {
     },
   },
   outlines: overturePieces,
-  // Satellites also saw the bund's gates and the lock wall as houses, and three in the yards of a church and a temple.
-  houses: (pieces, taken) => unmapped(pieces.filter((q) => !onBund(middle(q.ring), 50) && !inYard(middle(q.ring))), taken),
+  // Satellites also saw the bund's gates and the lock wall as houses, three in the yards of a church and a temple, and several hundred in water or on roads.
+  houses: (pieces, taken) => unmapped(pieces.filter((q) => { const at = middle(q.ring); return !onBund(at, 50) && !inYard(at) && !misplaced(at); }), taken),
   joins: true,
   square: true,
   // Coconut palms line nearly every canal and garden. The share of the typical trees is a guess, because no open survey counts them here.

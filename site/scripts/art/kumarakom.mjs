@@ -22,21 +22,27 @@ function drawing() {
 const WEST = [9.6764605, 76.3938916], EAST = [9.6720085, 76.4060803], LONG = hypot(...flat(EAST, WEST));
 const [e, n] = flat(EAST, WEST).map((v) => v / LONG);
 const spot = (s) => [WEST[0] + (n * s) / KY, WEST[1] + (e * s) / (KY * cos((WEST[0] * PI) / 180))].map((v) => round(v * 1e6) / 1e6);
+/** How far the road's middle, as on OpenStreetMap, lies to the north of the straight line between the banks. The bund follows it. */
+const BEND = [[0, 0], [55.7, 0.07], [115.8, 0.07], [236.1, 0.92], [474, 0.13], [930, 1.48], [1383.2, -0.71], [LONG, 0]], bend = (s) => along(BEND, s);
+/** A spot in the middle of the road. */
+const onRoad = (s) => { const [lat, lon] = spot(s), v = bend(s); return [lat + (e * v) / KY, lon - (n * v) / (KY * cos((WEST[0] * PI) / 180))].map((v) => round(v * 1e6) / 1e6); };
 // A bridge's model counts its heights from its road, here from the highest point.
 const TOP = 4.6, LOCK = 696, NEW = [500, 905], CUTS = [470, 940], PIER = 12;
 /** The road rises from both banks, and once more over the boat lock in the middle. */
 const HEIGHTS = [[0, 0.3], [45, 2.6], [560, 2.6], [650, 4.6], [742, 4.6], [835, 2.6], [LONG - 45, 2.6], [LONG, 0.3]], deck = (s) => along(HEIGHTS, s);
-const isNew = (s) => s > NEW[0] && s < NEW[1], onIsland = (s) => (s > 440 && s < 492) || (s > 912 && s < 962);
+const isNew = (s) => s > NEW[0] && s < NEW[1], onIsland = (s) => (s > 440 && s < 492) || (s > 902 && s < 941);
 const old = "concrete #8d8272", worn = "concrete #a59b89", white = "paint #d9d6cd", rust = "metal #5e4a3b", steel = "metal #35363a", gray = "paint #6d737c", pole = "concrete #77736a", stone = "ashlar #6f675b", light = "lamp #f4e7c5";
 
 /** One stretch of the bund, from `from` to `to`, counted from its own middle. A model may reach 500 m at most, so the bund is three of them. */
 function bund(from, to) {
-  const half = (from + to) / 2, p = (s, v, h) => [e * (s - half) - n * v, h - TOP, -(n * (s - half) + e * v)], here = (s) => s >= from && s < to;
+  const half = (from + to) / 2, p = (s, v, h) => { const w = v + bend(s); return [e * (s - half) - n * w, h - TOP, -(n * (s - half) + e * w)]; }, here = (s) => s >= from && s < to;
   const g = drawing(), bar = (m, a, b, w, h) => g.bar(m, p(...a), p(...b), w, h);
   /** A block along the bund whose top and bottom follow the road. */
   const beam = (m, s, t, v0, v1, lo, hi, up = deck) => { const r = (q) => [[v0, lo], [v1, lo], [v1, hi], [v0, hi]].map(([v, h]) => p(q, v, up(q) + h)), a = r(s), b = r(t); for (let k = 0; k < 4; k++) { const j = (k + 1) % 4; g.quad(m, a[k], a[j], b[j], b[k]); } g.quad(m, ...b); g.quad(m, ...a.toReversed()); };
   const post = (m, s, v, lo, hi, w) => bar(m, [s, v, deck(s) + lo], [s, v, deck(s) + hi], w);
-  const bays = Math.round(LONG / PIER), step = LONG / bays;
+  const bays = Math.round(LONG / PIER), step = LONG / bays, rise = (q) => deck(q) + min(1, (q - 24) / 40, (LONG - 24 - q) / 40) * 4.6;
+  /** Whether the old part's walkway passes here, which it doesn't on the banks and the islets. */
+  const walkway = (q) => { const s = Math.floor(q / step) * step, m = s + step / 2; return !isNew(m) && s >= 24 && s + step <= LONG - 24 && !onIsland(m); };
   for (let i = 0; i < bays; i++) {
     const s = i * step, t = s + step, m = (s + t) / 2, fresh = isNew(m), south = fresh ? -6 : -4.8, north = fresh ? 6 : 4.6, bank = s < 24 || t > LONG - 24, solid = bank || onIsland(m);
     if (!here(m)) continue;
@@ -47,9 +53,10 @@ function bund(from, to) {
     if (fresh) for (const [a, b] of [[south + 0.3, south + 1.5], [north - 1.5, north - 0.3]]) beam(worn, s, t, a, b, -0.4, 0.12);
     if (solid) { g.quad(stone, p(s, south, -0.5), p(t, south, -0.5), p(t, south, deck(t) - 0.7), p(s, south, deck(s) - 0.7)); g.quad(stone, p(t, north, -0.5), p(s, north, -0.5), p(s, north, deck(s) - 0.7), p(t, north, deck(t) - 0.7)); }
     if (bank) continue;
-    // Piers under the road, with a gate between each two on the north side.
-    if (!onIsland(s)) { const r = (h, w) => [p(s - w, south + 0.5, h), p(s + w, south + 0.5, h), p(s + w, 9.2, h), p(s - w, 9.2, h)]; g.skin(old, [r(-1.5, 0.75), r(deck(s) - 0.75, 0.75)]); }
-    if (solid) continue;
+    // Piers under the road, with a gate between each two on the north side. The boat lock stays open: no pier and no gates between its two arms.
+    const lock = s < LOCK + 9.5 && t > LOCK - 9.5;
+    if (!onIsland(s) && abs(s - LOCK) > 9.5) { const r = (h, w) => [p(s - w, south + 0.5, h), p(s + w, south + 0.5, h), p(s + w, 9.2, h), p(s - w, 9.2, h)]; g.skin(old, [r(-1.5, 0.75), r(deck(s) - 0.75, 0.75)]); }
+    if (solid || lock) continue;
     beam(rust, s + 0.75, t - 0.75, 7.1, 7.3, -1, 0.7, () => 0.9);
     for (const q of [s + step / 3, s + (2 * step) / 3]) bar(rust, [q, 7.0, 0], [q, 7.0, deck(q) - 0.2], 0.22);
     if (fresh) {
@@ -63,14 +70,13 @@ function bund(from, to) {
     // The old gates hang from a steel walkway, above two long concrete beams.
     beam(worn, s, t, 5.3, 5.7, 1.15, 2.35); beam(old, s, t, 8.3, 8.7, 1.5, 3.1);
     for (const v of [5.5, 8.5]) post(old, s, v, -0.85, 1.6, 0.9);
-    const rise = (q) => deck(q) + min(1, (q - 24) / 40, (LONG - 24 - q) / 40) * 4.6;
     for (const v of [6.1, 7.9]) { beam(steel, s, t, v - 0.12, v + 0.12, -0.1, 0.85, rise); for (const h of [1.35, 1.85]) beam(steel, s, t, v - 0.03, v + 0.03, h - 0.03, h + 0.03, rise); for (let k = 0; k < 6; k++) { const q = s + (k * step) / 6; bar(steel, [q, v, rise(q) + 0.8], [q, v, rise(q) + 1.88], 0.07); } }
     beam(steel, s, t, 6.1, 7.9, 0.78, 0.84, rise);
     for (const v of [6.1, 7.9]) bar(steel, [s, v, deck(s) + 1.4], [s, v, rise(s)], 0.35, 0.5);
     bar(steel, [m, 6.4, rise(m) + 1.2], [m, 7.6, rise(m) + 1.2], 0.8, 0.8);
   }
-  // Lamps reach over the road, and poles carry the power line along the south side.
-  for (let s = 40; s < LONG - 20; s += 36) if (here(s)) { const foot = isNew(s) ? 5.8 : 6.1, base = isNew(s) ? deck(s) : deck(s) + 5.4, top = isNew(s) ? 7.5 : 3; bar(pole, [s, foot, base], [s, foot, base + top], 0.14); bar(pole, [s, foot, base + top], [s, foot - 1.8, base + top + 0.25], 0.09); bar(light, [s, foot - 1.4, base + top + 0.18], [s, foot - 2.1, base + top + 0.28], 0.22, 0.1); }
+  // Lamps reach over the road, from the old part's walkway or else from the road's edge. Poles carry the power line along the south side.
+  for (let s = 40; s < LONG - 20; s += 36) if (here(s)) { const high = walkway(s), foot = high ? 6.1 : isNew(s) ? 5.8 : 4.45, base = high ? rise(s) + 0.8 : deck(s) - 0.2, top = high ? 3 : 7.7; bar(pole, [s, foot, base], [s, foot, base + top], 0.14); bar(pole, [s, foot, base + top], [s, foot - 1.8, base + top + 0.25], 0.09); bar(light, [s, foot - 1.4, base + top + 0.18], [s, foot - 2.1, base + top + 0.28], 0.22, 0.1); }
   for (let s = 60; s < LONG - 30; s += 48) if (here(s) && !isNew(s)) { bar(pole, [s, -5.4, -0.5], [s, -5.4, deck(s) + 8.2], 0.28); bar(steel, [s, -6.4, deck(s) + 7.8], [s, -4.4, deck(s) + 7.8], 0.12); }
   // The stone arms of the boat lock, with round heads.
   if (here(LOCK)) for (const side of [-1, 1]) {
@@ -137,7 +143,7 @@ try {
   for (const [id, from, to] of [["west", 0, CUTS[0]], ["middle", ...CUTS], ["east", CUTS[1], LONG]]) await add(bund(from, to), {
     id: `thanneermukkom-bund-${id}`, name: "Thanneermukkom Bund", building: "w1232494269", partly: true, at: spot((from + to) / 2), source: "https://www.openstreetmap.org/way/1232494269",
     // Each part has the whole road, because the map's road is one line from bank to bank.
-    road: { height: TOP, width: 9, ends: [spot(20), spot(LONG - 20)], raised: true, along: HEIGHTS.map(([s, h]) => [...spot(s), h]) },
+    road: { height: TOP, width: 9, ends: [onRoad(20), onRoad(LONG - 20)], raised: true, along: [...new Set([...HEIGHTS, ...BEND].map(([s]) => s))].sort((a, b) => a - b).map((s) => [...onRoad(s), deck(s)]) },
     notes: "Drawn in code by site/scripts/art/kumarakom.mjs. The line, the length, the two islets and the boat lock are from OpenStreetMap. The road's height, the spacing of the piers, the gates, the steel walkway and the railings are estimated from street photos taken in December 2023 and photos on Wikimedia Commons, listed in SOURCES.md. No published measurements were found.",
   });
   for (const [k, { at, list }] of Object.entries(BOATS)) {
