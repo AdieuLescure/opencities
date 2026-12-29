@@ -536,7 +536,7 @@
 "w302852197":{"name":"Austrian House","use":"museum"},
 "w302852198":{"name":"キャセリンハウス"},
 "w302852200":{"name":"サッスーン邸","height":9.5,"use":"attraction","wikidata":"Q11510887"},
-"w302852201":{"name":"シュウエケ邸","height":9.4,"wikidata":"Q11307947"},
+"w302852201":{"height":9.4},
 "w302852202":{"name":"パラスティン邸","height":8.4,"use":"attraction","wikidata":"Q125869065"},
 "w302852203":{"name":"Freundlieb","use":"retail"},
 "w302852204":{"name":"Ben's House","height":8.8,"use":"attraction","wikidata":"Q11337211"},
