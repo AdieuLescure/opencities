@@ -3,6 +3,7 @@ import { aside } from "./aside.ts";
 import { prepare } from "./prepare.ts";
 import type { Part } from "./parts.ts";
 import { nearFragment, nearVertex } from "./near-shaders.ts";
+import { lawn } from "./lawn.ts";
 
 /** What the city offers a detailed landmark: its light, and a way to put the plain shape away while the detailed one shows. */
 export type Host = { scene: THREE.Scene; small: boolean; skin: { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> }; swap: (index: number, detailed: boolean) => void; /** Shows a building's sections in place of its simple version, and returns how to put that back. */ sections: (index: number, parts: Part[], known: number) => () => void };
@@ -11,7 +12,7 @@ export type Spot = { index: number; name: string; /** Its own spot in the scene.
 export type Cost = { triangles: number; bytes: number };
 type Head = { corners: number; faces: number; low: number[]; step: number; palette: string; drawn: number; picture: number; /** Where each picture is on the sheet. */ spots?: number[][] };
 type Shown = { spot: Spot; cost: Cost; away: () => void; own?: Own };
-type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3 };
+type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3; grass?: (feet: THREE.Vector3 | undefined, dt: number) => void };
 
 /** Meters from a landmark where its detail starts to load, and where it is let go. */
 const NEAR = 560, GONE = 1000;
@@ -49,13 +50,15 @@ export function readNear(file: ArrayBuffer) {
   for (const j of [0, 1, 2]) { const change = triple(n); for (let i = 0, v = 0; i < n; i++) { const z = change(i); v += (z >>> 1) ^ -(z & 1); place[i * 4 + j] = v; } }
   for (const j of [0, 1, 2]) { const p = plane(n); for (let i = 0; i < n; i++) normal[i * 4 + j] = ((p[i] << 24) >> 24) * 4; }
   const kind = plane(n), paint = plane(n), open = plane(n), colors = Array.from({ length: head.palette.length / 6 }, (_, i) => parseInt(head.palette.slice(i * 6, i * 6 + 6), 16)), spots = plane(head.drawn * 4);
+  const grass = new THREE.Box3(), point = new THREE.Vector3();
   for (let i = 0, d = 0; i < n; i++) {
     const c = colors[paint[i]];
     color.set([c >> 16, (c >> 8) & 255, c & 255, open[i] * 8], i * 4);
     place[i * 4 + 3] = kind[i];
+    if ((kind[i] & 15) === 14) grass.expandByPoint(point.fromArray(place, i * 4));
     if ((kind[i] & 15) === 10 || (kind[i] & 15) === 11) { picture[i * 2] = spots[d] | (spots[d + 1] << 8); picture[i * 2 + 1] = spots[d + 2] | (spots[d + 3] << 8); d += 4; }
   }
-  return { head, index, place, normal, color, picture, image: head.picture ? all.slice(at) : null };
+  return { head, index, place, normal, color, picture, grass, image: head.picture ? all.slice(at) : null };
 }
 
 /** Swaps a landmark's plain shape for its detailed one while the view is close, one download at a time. `spots` may grow as more of the map arrives. */
@@ -94,7 +97,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       }
       const r = await fetch(`${folder}/${spot.name}${host.small ? "-small" : ""}.bin`, { signal: stop.signal });
       if (!r.ok) throw new Error(`${spot.name}: ${r.status}`);
-      const { head, index, place, normal, color, picture, image } = readNear(await unpack(r)), g = new THREE.BufferGeometry(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+      const { head, index, place, normal, color, picture, image, grass } = readNear(await unpack(r)), g = new THREE.BufferGeometry(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
       let sheet: THREE.Texture = blank;
       blank.needsUpdate = true;
       if (image) {
@@ -127,7 +130,21 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         await prepare(renderer, mesh, camera, host.scene, cancelled);
         if (cancelled() || !fits(spot)) return;
         host.scene.add(mesh);
-        shown.set(spot.index, { spot, cost: costOf(spot), own: { mesh, shadow, sun: new THREE.Vector3() }, away() { host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
+        let blades: ReturnType<typeof lawn>;
+        const own: Own = { mesh, shadow, sun: new THREE.Vector3() };
+        if (!grass.isEmpty()) {
+          grass.applyMatrix4(mesh.matrixWorld).expandByScalar(6);
+          own.grass = (feet, dt) => {
+            if (!feet || !grass.containsPoint(feet)) { blades?.follow(undefined, dt); return; }
+            if (!blades) {
+              blades = lawn(index, place, normal, color, mesh.position, head.step, host.small, material.uniforms, host.skin.defines);
+              if (!blades) { own.grass = undefined; return; }
+              host.scene.add(blades.mesh);
+            }
+            blades.follow(feet, dt);
+          };
+        }
+        shown.set(spot.index, { spot, cost: costOf(spot), own, away() { blades?.dispose(); host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
       } finally {
         if (!mesh.parent) release();
       }
@@ -161,7 +178,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
 
   return {
     /** Looks at what is close, before each picture is drawn. */
-    step(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
+    step(renderer: THREE.WebGLRenderer, camera: THREE.Camera, feet?: THREE.Vector3, dt = 0) {
       eye.copy(camera.position);
       camera.updateMatrixWorld();
       view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
@@ -172,7 +189,10 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         for (const next of spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b))) if (fits(next)) { void load(next, renderer, camera); break; }
       }
       const sun = host.skin.uniforms.uSun.value as THREE.Vector3;
-      for (const { spot, own } of shown.values()) if (own && !own.sun.equals(sun)) cast(renderer, spot, own, sun);
+      for (const { spot, own } of shown.values()) if (own) {
+        if (!own.sun.equals(sun)) cast(renderer, spot, own, sun);
+        own.grass?.(feet, dt);
+      }
     },
     dispose() { gone = true; loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
   };

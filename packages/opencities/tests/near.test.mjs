@@ -5,6 +5,56 @@ import { gunzipSync, gzipSync } from "node:zlib";
 import * as THREE from "three";
 import { checkNear } from "../src/check.mjs";
 import { readNear } from "../src/engine/near.ts";
+import { lawn } from "../src/engine/lawn.ts";
+
+test("the phone patch stays bounded even on a park-sized triangle, and never grows on a planting bed", () => {
+  const place = new Uint16Array([0, 0, 0, 14, 50000, 0, 0, 14, 0, 0, 50000, 14]);
+  const normal = new Int8Array(12).fill(124);
+  const make = () => lawn(new Uint32Array([0, 1, 2]), place, normal, new Uint8Array(12), new THREE.Vector3(), 0.01, true, { uSnow: { value: 0 } });
+  const grass = make();
+  grass.follow(new THREE.Vector3(100, 0, 100), 0.016);
+  const g = grass.mesh.geometry;
+  assert.ok(g.instanceCount > 0 && g.instanceCount * g.index.count / 3 < 26000);
+  grass.follow(new THREE.Vector3(300, 0, 300), 0.016);
+  assert.equal(grass.mesh.visible, false);
+  grass.dispose();
+  place[3] = place[7] = place[11] = 15;
+  assert.equal(make(), undefined);
+  place[3] = place[7] = place[11] = 14;
+  normal.fill(0);
+  assert.equal(make(), undefined);
+});
+
+test("walking over a sloping lawn keeps roots fixed and leaves the raised path clear", () => {
+  const place = new Uint16Array([
+    0, 0, 0, 14, 400, 40, 0, 14, 0, 0, 400, 14,
+    0, 3, 0, 1, 100, 13, 0, 1, 0, 3, 100, 1,
+  ]);
+  const index = new Uint32Array([0, 1, 2, 3, 4, 5]), normal = new Int8Array(24).fill(124);
+  const snow = { value: 0 }, at = new THREE.Vector3();
+  const grass = lawn(index, place, normal, new Uint8Array(24), at.clone(), 0.01, false, { uSnow: snow });
+  const { geometry, material } = grass.mesh, roots = geometry.getAttribute("root");
+  grass.follow(at, 0.016);
+  assert.ok(geometry.instanceCount > 700);
+  for (let i = 0; i < geometry.instanceCount; i++) {
+    const x = roots.getX(i), z = roots.getZ(i);
+    assert.ok(x >= 0 && z >= 0 && x + z >= 0.99999 && x + z <= 4.00001);
+    assert.ok(Math.abs(roots.getY(i) - x * 0.1) < 1e-6);
+  }
+  const first = roots.array.slice(0, geometry.instanceCount * 4);
+  grass.follow(at.set(1, 0, 0), 0.016);
+  assert.deepEqual(roots.array.slice(0, geometry.instanceCount * 4), first);
+  const trail = material.uniforms.uTrail.value;
+  assert.ok(trail.x > 0 && trail.x < 1);
+  grass.follow(at, 1);
+  assert.ok(trail.x > 0.99);
+  grass.follow(undefined, 0);
+  assert.equal(grass.mesh.visible, false);
+  snow.value = 1;
+  grass.follow(at, 0.1);
+  assert.equal(grass.mesh.visible, false);
+  grass.dispose();
+});
 
 const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));
 const buffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);

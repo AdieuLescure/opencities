@@ -1,9 +1,13 @@
 import { mirror } from "./mirror.ts";
 import { fog, foliage, grass, skylight, sunlight } from "./shaders.ts";
 
+export const nearVaryings = /* glsl */ `
+  varying vec3 vPos; varying vec3 vNear; varying vec3 vNormal2; varying vec4 vColor2; varying vec2 vPicture; varying float vDist; flat varying int vKind; flat varying int vSpot;
+`;
+
 export const nearVertex = /* glsl */ `
   attribute vec4 aColor; attribute vec2 aPicture; attribute float aKind;
-  varying vec3 vPos; varying vec3 vNear; varying vec3 vNormal2; varying vec4 vColor2; varying vec2 vPicture; varying float vDist; flat varying int vKind; flat varying int vSpot;
+  ${nearVaryings}
   void main() {
     vec4 at = modelMatrix * vec4(position, 1.0);
     vPos = at.xyz; vNear = position * modelMatrix[0][0]; vNormal2 = normal; vColor2 = aColor; vPicture = aPicture * 32.0;
@@ -25,7 +29,7 @@ export const nearFragment = /* glsl */ `
   uniform vec3 uTone[4]; uniform float uHelp; uniform float uStorm; uniform vec3 uSky;
   ${mirror}
   uniform sampler2D uSheet; uniform sampler2D uOwnMap; uniform mat4 uOwnView; uniform float uOwnCell; uniform float uFoot;
-  varying vec3 vPos; varying vec3 vNear; varying vec3 vNormal2; varying vec4 vColor2; varying vec2 vPicture; varying float vDist; flat varying int vKind; flat varying int vSpot;
+  ${nearVaryings}
   uniform vec4 uSpots[16];
   float hash(vec3 p) { p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   float noise(vec3 p) {
@@ -56,11 +60,16 @@ export const nearFragment = /* glsl */ `
     // Which way the triangle itself faces decides which side is seen.
     vec3 flat2 = normalize(cross(dFdx(vPos), dFdy(vPos)));
     if (dot(flat2, eye) < 0.0) flat2 = -flat2;
+    #ifdef BLADES
+    flat2 = vec3(0.0, 1.0, 0.0);
+    #else
     if (dot(n, flat2) < 0.0) n = -n;
+    #endif
     float open = clamp(vColor2.a * 255.0 / 248.0, 0.0, 1.0), px = max(length(dFdx(vNear)), length(dFdy(vNear))), rough = 0.9, shine = 0.0, lamp = 0.0, cover = 1.0;
     bool wall = abs(n.y) < 0.6;
     vec2 along = normalize(vec2(-n.z, n.x) + 1e-5), at = vec2(dot(vNear.xz, along), vNear.y);
     float clump = 0.5;
+    #ifndef BLADES
     if (vKind == 14) {
       if (vDist < 160.0 && !wall) {
         paint *= 1.0 + grassDetail(vPos.xz, vDist);
@@ -131,6 +140,7 @@ export const nearFragment = /* glsl */ `
     else if (vKind == 6) { rough = 0.3; shine = 0.55; paint *= 0.9 + 0.2 * noise(vNear * 1.3); }
     else if (vKind == 8) { rough = 0.08; shine = 0.5; vec3 room = floor(vNear * vec3(0.62, 0.3, 0.62) + n * 0.01); lamp = step(0.55, hash(room)) * (0.4 + 0.6 * hash(room + 7.0)); }
     else { lamp = 1.0; if (vKind == 12) paint = mix(min(paint * 1.65, vec3(1.0)), paint, uNight); }
+    #endif
     paint = mix(paint, vec3(dot(paint, vec3(0.3, 0.59, 0.11))), 0.12);
     if (vKind == 15) paint = leafSnow(paint, n.y, clump);
     else if (n.y > 0.35) paint = mix(paint, vec3(1.1), uSnow * 0.9 * open * smoothstep(0.35, 0.7, n.y));

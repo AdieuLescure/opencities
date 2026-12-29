@@ -1,0 +1,137 @@
+import * as THREE from "three";
+import { nearFragment, nearVaryings } from "./near-shaders.ts";
+
+/** A tuft of three tapered ribbons. The roots stay put while the tips catch the wind. */
+const vertex = /* glsl */ `
+  attribute vec4 root;
+  attribute vec4 tint;
+  uniform vec3 uFeet, uTrail;
+  uniform float uRadius, uTime, uSnow;
+  ${nearVaryings}
+  void main() {
+    vec3 delta = root.xyz - uFeet, path = uTrail - uFeet;
+    float behind = clamp(dot(delta, path) / max(dot(path, path), 0.0001), 0.0, 1.0);
+    vec3 away = delta - path * behind;
+    float press = (1.0 - smoothstep(0.12, 0.51, length(away))) * (1.0 - 0.78 * behind);
+    float fade = (1.0 - smoothstep(uRadius * 0.6, uRadius, length(delta))) * (1.0 - smoothstep(0.1, 0.8, uSnow));
+    float angle = root.w * 6.283185 + position.z * 2.4;
+    vec2 axis = vec2(cos(angle), sin(angle)), side = vec2(-axis.y, axis.x);
+    float t = position.y, h = (0.052 + root.w * 0.046 - position.z * 0.009) * fade;
+    float gust = sin(dot(root.xz, vec2(1.6, 0.9)) - uTime * 2.7);
+    float flutter = sin(uTime * 9.0 + angle + dot(root.xz, vec2(8.0, 5.0)));
+    vec2 bend = axis * 0.44 + vec2(0.85, 0.35) * (0.14 + gust * 0.19 + flutter * 0.06);
+    bend += press * (away.xz / max(length(away.xz), 0.07) + side * flutter * 0.25);
+    vec2 offset = side * position.x * fade + h * (axis * (0.09 + 0.15 * t) + bend * t * t);
+    vPos = root.xyz + vec3(offset.x, h * t * (1.0 - press * 0.74) - 0.002, offset.y);
+    vNormal2 = normalize(vec3(bend.x, 1.0, bend.y));
+    vColor2 = vec4(tint.rgb * mix(0.56, 1.29, t) * (0.91 + 0.18 * root.w), tint.a);
+    vKind = 14; vSpot = 0; vPicture = vec2(0.0); vNear = vPos;
+    vec4 mv = viewMatrix * vec4(vPos, 1.0);
+    vDist = -mv.z;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+/** Rasterize into a jittered world grid, so crossing a cell or a triangle seam never moves a tuft. */
+export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, color: Uint8Array, origin: THREE.Vector3, step: number, small: boolean, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) {
+  // Keep only offsets into the model. Fill from opposite ends so paths are checked last.
+  const faces = new Uint32Array(index.length / 3);
+  let lawns = 0, covers = faces.length;
+  for (let i = 0; i < index.length; i += 3) {
+    const a = index[i] * 4;
+    if (normal[a + 1] <= 76) continue;
+    if ((place[a + 3] & 15) === 14) faces[lawns++] = i;
+    else faces[--covers] = i;
+  }
+  if (!lawns) return;
+  faces.copyWithin(lawns, covers);
+  const end = lawns + faces.length - covers;
+  const radius = small ? 3 : 5, density = small ? 8 : 11, pad = (radius + 1) * density, width = pad * 2;
+  const feet = new THREE.Vector3(), trail = new THREE.Vector3(), time = { value: 0 };
+  const geometry = new THREE.InstancedBufferGeometry(), points: number[] = [], triangles: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    const k = points.length / 3;
+    points.push(-0.006, 0, i, 0.006, 0, i, -0.004, 0.55, i, 0.004, 0.55, i, 0, 1, i);
+    triangles.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
+  }
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  geometry.setIndex(triangles);
+  const roots = new THREE.InstancedBufferAttribute(new Float32Array(width * width * 4), 4);
+  const colors = new THREE.InstancedBufferAttribute(new Uint8Array(width * width * 4), 4, true);
+  geometry.setAttribute("root", roots);
+  geometry.setAttribute("tint", colors);
+  const material = new THREE.ShaderMaterial({
+    vertexShader: vertex, fragmentShader: nearFragment, side: THREE.DoubleSide, defines: { ...defines, BLADES: 1 },
+    uniforms: { ...uniforms, uFeet: { value: feet }, uTrail: { value: trail }, uRadius: { value: radius }, uTime: time },
+  });
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.frustumCulled = false;
+  mesh.visible = false;
+  mesh.renderOrder = 11;
+  const cells = new Int32Array(width * width);
+  let lastX = Infinity, lastZ = Infinity;
+  function fill(centerX: number, centerZ: number) {
+    cells.fill(-1);
+    let count = 0;
+    const x0 = centerX * density - pad, z0 = centerZ * density - pad;
+    for (let face = 0; face < end; face++) {
+      if (face === lawns && !count) break;
+      const i = faces[face];
+      const a = index[i] * 4, b = index[i + 1] * 4, c = index[i + 2] * 4;
+      const ax = origin.x + step * place[a], az = origin.z + step * place[a + 2];
+      const bx = origin.x + step * place[b], bz = origin.z + step * place[b + 2];
+      const cx = origin.x + step * place[c], cz = origin.z + step * place[c + 2];
+      const left = Math.max(x0, Math.floor(Math.min(ax, bx, cx) * density)), right = Math.min(x0 + width - 1, Math.floor(Math.max(ax, bx, cx) * density));
+      if (left > right) continue;
+      const top = Math.max(z0, Math.floor(Math.min(az, bz, cz) * density)), bottom = Math.min(z0 + width - 1, Math.floor(Math.max(az, bz, cz) * density));
+      const det = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
+      if (!det || top > bottom) continue;
+      for (let j = top; j <= bottom; j++) for (let k = left; k <= right; k++) {
+        let seed = Math.imul(k, 73856093) ^ Math.imul(j, 19349663);
+        seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
+        seed ^= seed >>> 16;
+        const x = (k + (seed & 1023) / 1024) / density, z = (j + ((seed >>> 10) & 1023) / 1024) / density;
+        if ((x - centerX) ** 2 + (z - centerZ) ** 2 > (radius + 0.71) ** 2) continue;
+        const u = ((x - ax) * (cz - az) - (z - az) * (cx - ax)) / det;
+        const v = ((z - az) * (bx - ax) - (x - ax) * (bz - az)) / det;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        const y = origin.y + step * ((1 - u - v) * place[a + 1] + u * place[b + 1] + v * place[c + 1]);
+        const cell = (j - z0) * width + k - x0;
+        if (face >= lawns) {
+          // A path or bed can be draped just above the grass.
+          const n = cells[cell];
+          if (n >= 0 && y >= roots.getY(n) - 0.001 && y < roots.getY(n) + 0.2) roots.setW(n, -1);
+          continue;
+        }
+        if (cells[cell] < 0) cells[cell] = count++;
+        else if (roots.getY(cells[cell]) >= y) continue;
+        const n = cells[cell];
+        roots.setXYZW(n, x, y, z, (seed >>> 20) / 4096);
+        for (let t = 0; t < 4; t++) colors.array[4 * n + t] = color[a + t];
+      }
+    }
+    // Compact in place: the first unclaimed slot can only precede the next live root.
+    let live = 0;
+    for (let n = 0; n < count; n++) {
+      if (roots.getW(n) < 0) continue;
+      if (live !== n) { roots.copyAt(live, roots, n); colors.copyAt(live, colors, n); }
+      live++;
+    }
+    geometry.instanceCount = live;
+    roots.needsUpdate = colors.needsUpdate = true;
+  }
+  return {
+    mesh,
+    follow(at: THREE.Vector3 | undefined, dt: number) {
+      if (!at || uniforms.uSnow.value >= 0.8) { mesh.visible = false; return; }
+      time.value += dt;
+      if (!mesh.visible || at.distanceToSquared(feet) > 4) trail.copy(at);
+      else trail.lerp(at, 1 - Math.exp(-dt * 6));
+      feet.copy(at);
+      const x = Math.round(at.x), z = Math.round(at.z);
+      if (x !== lastX || z !== lastZ) { fill(x, z); lastX = x; lastZ = z; }
+      mesh.visible = geometry.instanceCount > 0;
+    },
+    dispose() { mesh.removeFromParent(); geometry.dispose(); material.dispose(); },
+  };
+}
