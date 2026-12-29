@@ -2,10 +2,11 @@
 //   node site/scripts/postcard.mjs OUT_FOLDER 985 987
 //   SITE=http://localhost:3517 node site/scripts/postcard.mjs OUT_FOLDER 985
 //   node site/scripts/postcard.mjs OUT_FOLDER due         pull requests merged in the last three days that have no postcard at POSTCARDS_URL
+//   node site/scripts/postcard.mjs --due                  only prints those numbers. It needs no browser and no npm install
 //   node site/scripts/postcard.mjs --send OUT_FOLDER      sends what OUT_FOLDER holds to R2 under postcards/, with the same R2_* keys as maps.mjs
 // For each pull request it writes <number>.jpg, the picture, and <number>.json, which the site reads beside it: the place,
 // the credit that the map showed, the headline it was taken for and when. It also writes <number>.log.json, which says why
-// there is no picture when there is none. The site shows a postcard only while its headline is still the certificate's.
+// there is no picture when there is none. When there is nothing to picture, it writes <number>.none.json, so it isn't tried again. The site shows a postcard only while its headline is still the certificate's.
 // It runs nothing from the pull request: it reads what the live certificate says the picture should show, and the place
 // from the live site. A pull request that isn't live yet gets no postcard, so the picture never shows the map before it.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -99,7 +100,10 @@ async function postcard(number, out, browser, helpers) {
   if (live !== "live") return { why: `it isn't on ${site} yet (${live})`, later: true };
   const told = await wordsOf(pull.user.login, number, pull), placeOf = (id) => get(`${site}/places/${id}/place.json`);
   const plan = await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
-  if (plan.why) return { title: told.title, words: told.from, ...plan };
+  if (plan.why) {
+    writeFileSync(join(out, `${number}.none.json`), JSON.stringify({ title: told.title, why: plan.why, taken: new Date().toISOString().replace(/\.\d+Z$/, "Z") }));
+    return { title: told.title, words: told.from, ...plan };
+  }
   const shot = await take(browser, plan, helpers);
   if (!shot.png) return { title: told.title, plan, ...shot, later: true };
   const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z");
@@ -109,19 +113,27 @@ async function postcard(number, out, browser, helpers) {
   return { ...about, words: told.from, plan, merge: pull.merge_commit_sha, seconds: shot.seconds };
 }
 
-/** Pull requests merged in the last three days whose postcard isn't there yet. Without POSTCARDS_URL, all of them. */
-export async function due(now = Date.now()) {
+/** The newest pull requests merged in the last three days with neither a postcard nor a note that there is nothing to picture. Without POSTCARDS_URL, all of them. */
+export async function due(now = Date.now(), most = 20) {
   const since = new Date(now - 3 * 86_400_000).toISOString().slice(0, 10), from = process.env.POSTCARDS_URL?.replace(/\/$/, "");
   const found = await get(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${REPO} is:pr is:merged merged:>=${since}`)}&per_page=100`);
-  const numbers = found.items.map((i) => String(i.number));
-  if (!from) return numbers;
-  const there = await Promise.all(numbers.map((n) => fetch(`${from}/${n}.json`, { method: "HEAD", signal: AbortSignal.timeout(10_000) }).then((r) => r.ok, () => false)));
-  return numbers.filter((_, i) => !there[i]);
+  // A merged pull request closed when it merged.
+  const numbers = found.items.sort((a, b) => String(b.closed_at).localeCompare(String(a.closed_at))).map((i) => String(i.number));
+  if (!from) return numbers.slice(0, most);
+  const has = (file) => fetch(`${from}/${file}`, { method: "HEAD", signal: AbortSignal.timeout(10_000) }).then((r) => r.ok, () => false);
+  const there = await Promise.all(numbers.map(async (n) => (await has(`${n}.json`)) || has(`${n}.none.json`)));
+  // The newest first, and at most this many in one run, so a busy day can't outlast the job. The next hour takes the rest.
+  return numbers.filter((_, i) => !there[i]).slice(0, most);
 }
 
-/** Sends each postcard to R2: the picture first, then what it shows, which is what makes the site use it. Only this needs a key. */
+/** Sends each postcard to R2: the picture first, then what it shows, which is what makes the site use it, and each note that there
+ * is nothing to picture. Only this needs a key. */
 export async function send(out, bucket) {
   const sent = [];
+  for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.none\.json$/.test(f))) {
+    await bucket.put(`postcards/${f}`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
+    sent.push(f.slice(0, -10) + " (nothing to picture)");
+  }
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.json$/.test(f))) {
     const n = f.slice(0, -5);
     if (!existsSync(join(out, `${n}.jpg`))) continue;
@@ -132,7 +144,9 @@ export async function send(out, bucket) {
   return sent;
 }
 
-if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--send") {
+if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--due") {
+  console.log((await due()).join(" "));
+} else if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--send") {
   const { bucketOf } = await import("./maps.mjs"), bucket = bucketOf();
   if (!bucket) { console.log("No R2 key, so the postcards stay in the folder."); process.exit(0); }
   console.log(`Sent postcards: ${(await send(process.argv[3], bucket)).join(" ") || "none"}`);
