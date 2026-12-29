@@ -97,6 +97,42 @@ test("a delayed download can finish when two winners keep trading the lead", asy
   assert.equal(downloads, 1);
 });
 
+test("different-sized winners share a deadline while one resident keeps losing", async (t) => {
+  const { camera, shown, spots, step } = phone(t, [behind, [6, 0, 150, 30, 30], [8, -40, -100, 20, 30], [9, 40, -100, 20, 30]]);
+  spots[0].sections.triangles = spots[1].sections.triangles = 60_000;
+  spots[2].sections.triangles = 70_000;
+  spots[3].sections.triangles = 90_000;
+  camera.rotation.y = Math.PI;
+  await step();
+  await step();
+  assert.deepEqual([...shown].sort(), [3, 6]);
+  camera.rotation.y = 0;
+  for (let i = 0; i < 34; i++) {
+    camera.position.x = i % 2 ? -0.05 : 0.05;
+    await step(250);
+  }
+  assert.ok(!shown.has(6));
+  assert.ok(shown.has(8) || shown.has(9));
+});
+
+test("a committed download outside reach stays closed even when the resident leaves", async (t) => {
+  const { camera, shown, spots, step, awakened } = phone(t, [behind, palace]);
+  const pending = Promise.withResolvers();
+  spots[1].sections.get = () => pending.promise;
+  camera.rotation.y = Math.PI;
+  await step();
+  assert.deepEqual([...shown], [3]);
+  camera.rotation.y = 0;
+  await step();
+  await step(8000);
+  camera.position.z = -970;
+  await step();
+  const finished = awakened();
+  pending.resolve([]);
+  await finished;
+  assert.equal(shown.size, 0);
+});
+
 test("a discarded download wakes a still viewer to load the new winner", async (t) => {
   const { camera, spots, step, shown, awakened } = phone(t, [palace, behind, [9, -50, 0, 30, 40]]);
   const pending = Promise.withResolvers();

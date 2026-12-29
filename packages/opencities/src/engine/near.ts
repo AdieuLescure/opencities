@@ -130,14 +130,16 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       if (!out.length) { spare = spot; break; }
       if (!replacement) { replacement = spot; evictions = out; }
     }
-    // Ignore passing glimpses, but don't let a pan or two contenders trading the
-    // lead keep the same losing residents indefinitely, regardless of their order.
-    const changed = (evictions?.length ?? 0) !== losing.size || evictions?.some(({ s }) => !losing.has(s));
-    if (changed || replacement !== challenger || (replacement && facing.angleTo(camera.quaternion) > Math.PI / 18)) {
+    // Different-sized contenders can trade the lead. Keep the deadline while
+    // at least one resident has lost to every contender since the wait began.
+    for (const resident of losing) {
+      if (!evictions?.some(({ s }) => s === resident)) losing.delete(resident);
+    }
+    const newWait = replacement && !losing.size;
+    if (newWait || replacement !== challenger || (replacement && facing.angleTo(camera.quaternion) > Math.PI / 18)) {
       const now = Date.now();
-      if (changed) {
+      if (newWait) {
         deadline = now + 8000;
-        losing.clear();
         evictions?.forEach(({ s }) => losing.add(s));
       }
       challenger = replacement;
@@ -155,10 +157,10 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     // overtakes it. roomFor still checks the current margin and actual cost.
     const committed = spot === challenger && Date.now() >= deadline;
     const fits = () => {
+      if (away(spot) >= reach(spot)) return false;
       const out = roomFor(spot);
       if (!out) return false;
       if (!out.length) return true;
-      if (away(spot) >= reach(spot)) return false;
       if (!committed && (spot !== challenger || settling !== undefined)) return false;
       out.forEach(({ s }) => drop(s));
       return true;
