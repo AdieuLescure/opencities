@@ -100,7 +100,7 @@ Each model also told one pair apart that a person can't see from the air. claude
 | gpt-6-sol | 36 of 226 pictures (16%) | 42 (19%) |
 | claude-sonnet-5.6 | 20 of 226 (9%) | 29 (13%) |
 
-A single reading is noisy enough that a majority of three, or two models agreeing, is worth its cost. In the loose count, requiring both models cut flags on fine targets from 20% to 11%, and lost one faulty target. In the strict count, the flags fell to 1 of 44.
+A single reading is noisy enough that a majority of three, or two models agreeing, is worth its cost. In the loose count, requiring both models cut flags on fine targets from 20% to 11%, and caught one faulty target fewer than gpt-6-sol alone and four fewer than claude-sonnet-5.6 alone. In the strict count, the flags fell to 1 of 44.
 
 ## What a picture judge can't carry
 
@@ -108,7 +108,7 @@ A single reading is noisy enough that a majority of three, or two models agreein
 - **Whether a view shows the right landmark.** Without being told what should be there, a wrong but tidy view looks fine.
 - **Signs, logos and drawn people.** In the Las Vegas cases, the judges flagged the fixed pictures as often as the faulty ones, because real signs and the drawn people look much the same at this size.
 - **Subtle colour, a seam at a border, and anything that shows only at night or on foot.**
-- **Clearing anything.** Even the loose count misses more than two thirds of faulty targets, so its silence says nothing.
+- **Clearing anything.** When both models must agree, even the loose count misses 30 of 41 faulty targets (73%), and each model alone misses 26 to 29. So its silence says nothing.
 
 ## A proposal: a doubt on the pull request
 
