@@ -106,25 +106,49 @@ const words = (description) => ({ type: "string", description });
 /** The same answer with a few words more, for the card on /dev/decisions. They come last, so Claude has given its verdict before it writes them. */
 export const WITH_CARD = {
   ...SCHEMA, required: [...SCHEMA.required, "card"],
-  properties: { ...SCHEMA.properties, card: { type: "object", additionalProperties: false, required: ["does", "decide", "risk", "recommend", "why"], properties: { does: words("What changes when it goes in"), decide: words("The question for the person who decides"), risk: words("What could go wrong"), recommend: { type: "string", enum: ["Go", "Not yet", "No"] }, why: words("Why you recommend that") } } },
+  properties: { ...SCHEMA.properties, card: { type: "object", additionalProperties: false, required: ["does", "questions", "risk", "recommend", "why", "draft"], properties: { does: words("What changes when it goes in"), questions: { type: "array", items: words("One question for the person who decides") }, risk: words("What could go wrong"), recommend: { type: "string", enum: ["Go", "Not yet", "No"] }, why: words("Why you recommend that"), draft: words("A draft of a comment to the author, or nothing") } } },
 };
+/**
+ * The answer to a question with a card in it. The card comes last, so when it was cut off or is broken, the review before it is whole, and counts as it would without cards.
+ * Null when the review itself isn't whole.
+ */
+export function answerIn(text) {
+  const whole = (a) => Array.isArray(a?.findings) && typeof a.summary === "string" && SCHEMA.properties.verdict.enum.includes(a.verdict);
+  const parsed = (json) => { try { const a = JSON.parse(json); return whole(a) ? a : null; } catch { return null; } };
+  const all = parsed(text);
+  if (all) return all;
+  // The end of the verdict among the answer's own keys. Words that look like it inside a finding or a sentence are part of one string here, so they don't count.
+  let depth = 0, last = "";
+  for (const { 0: part, index } of text.matchAll(/"(?:[^"\\]|\\.)*"|[{}[\]]/gs)) {
+    if (part === "{" || part === "[") depth++;
+    else if (part === "}" || part === "]") depth--;
+    else if (depth === 1) {
+      const answer = last === '"verdict"' ? parsed(`${text.slice(0, index + part.length)}}`) : null;
+      if (answer) return answer;
+      last = part;
+    }
+  }
+  return null;
+}
 /** The start of Claude's card inside its comment. site/src/lib/decisions.ts looks for the same words. A maintainer's card has another marker, so the two can't be mistaken for each other. */
 const CARD = "<!-- opencities:claude-card v1\n";
 /**
  * Claude's card for /dev/decisions, at the end of its comment, where GitHub doesn't show it. Empty when a part is missing: a card never changes or stops a review.
  * It names the commit and the review it belongs to. What Claude found and couldn't read comes from the review, not from more questions.
+ * Every line of Claude's starts with "Claude found", so none can pass for one that the page adds from GitHub. The draft is for a person to send: nothing here does.
  */
 export function cardIn(answer, { unread, sha, review, number }) {
   const c = answer.card ?? {}, cut = (v, most) => String(v).trim().slice(0, most);
-  if (!["does", "decide", "risk", "why"].every((k) => typeof c[k] === "string" && c[k].trim())) return "";
+  if (!["does", "risk", "why"].every((k) => typeof c[k] === "string" && c[k].trim())) return "";
   const stopped = answer.verdict === "stop";
   const card = {
-    sha, review, summary: `${cut(c.does, 280)} You decide: ${cut(c.decide, 280)}`,
-    evidence: [...(unread.length ? [cut(`Claude couldn't read: ${unread.join(", ")}`, 300)] : []), ...answer.findings.slice(0, 5).map((f) => cut(`${f.file}: ${f.problem}`, 300))],
+    sha, review, summary: cut(c.does, 600),
+    evidence: answer.findings.slice(0, 5).map((f) => cut(`Claude found in ${f.file}: ${f.problem}`, 300)),
+    questions: [...(unread.length ? [cut(`Is what Claude couldn't read all right? ${unread.join(", ")}`, 300)] : []), ...(Array.isArray(c.questions) ? c.questions : []).filter((q) => typeof q === "string" && q.trim()).slice(0, 3).map((q) => cut(q, 300))],
     risk: cut(c.risk, 400),
-    first: [stopped && "Go means that Claude is wrong here, so say why in a comment.", unread.length && "Look at what Claude couldn't read.", (stopped || unread.length) && `No train takes it, so a person merges it with npm run finish -- ${number}.`].filter(Boolean).join(" "),
+    first: [stopped && "Go means that Claude is wrong here, so say why in a comment.", (stopped || unread.length) && `No train takes it, so a person merges it with npm run finish -- ${number}.`].filter(Boolean).join(" "),
     // It can't be for what it stopped or hasn't read in full.
-    recommendation: c.recommend === "Go" && (stopped || unread.length) ? "" : c.recommend, why: cut(c.why, 400),
+    recommendation: c.recommend === "Go" && (stopped || unread.length) ? "" : c.recommend, why: cut(c.why, 400), draft: typeof c.draft === "string" ? cut(c.draft, 800) : "",
   };
   // These letters as codes, so no word of a pull request can end the hidden part, call anyone or name another pull request.
   return `${CARD}${JSON.stringify(card).replace(/[<>&@#`]/g, (x) => `\\u00${x.charCodeAt(0).toString(16)}`)}\n-->`;
@@ -179,8 +203,10 @@ export async function askClaude(kind, rules, text, card = false) {
   });
   const reply = await stream.finalMessage();
   console.log(`${reply.model}: ${reply.stop_reason}, ${JSON.stringify(reply.usage)}`);
+  const said = reply.content.filter((b) => b.type === "text").map((b) => b.text).join(""), answer = card ? answerIn(said) : null;
+  if (answer) { if (!answer.card) console.log("The review is whole, but its card isn't, so there is no card"); return answer; }
   if (reply.stop_reason !== "end_turn") throw new Error(`Claude gave no usable answer: ${reply.stop_reason}`);
-  return JSON.parse(reply.content.filter((b) => b.type === "text").map((b) => b.text).join(""));
+  return JSON.parse(said);
 }
 
 /** The files a pull request changes, compared with the newest main. GitHub's list of a pull request can be old: after a join with main it still had main's own changes in it, and Claude took them for the contributor's. The comparison names 300 files at most, so a larger pull request still gets that list. `all` says whether any are missing. */
@@ -201,7 +227,7 @@ export async function answerOnce({ status, last }, mine, state, says) {
 }
 
 async function main(number, look, dry = false) {
-  if (!/^[1-9]\d{0,6}$/.test(number ?? "")) throw new Error("Say which pull request, such as 663");
+  if (!/^[1-9]\d{0,6}$/.test(number ?? "")) throw new Error(`${dry ? "A card is printed for one pull request only. " : ""}Say which pull request, such as 663`);
   const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
   const pull = await api(`pulls/${number}`), sha = pull.head.sha;
   if (pull.state !== "open" || pull.draft) return console.log(`#${number} is ${pull.draft ? "a draft" : pull.state}, so there is nothing to review`);
@@ -223,7 +249,8 @@ async function main(number, look, dry = false) {
     if (!dry) await say("error", "Claude couldn't review it, so a person decides");
     throw e;
   }
-  const hidden = card ? cardIn(answer, { unread, sha, review: id, number }) : "";
+  let hidden = "";
+  try { if (card) hidden = cardIn(answer, { unread, sha, review: id, number }); } catch (e) { console.error(`No card: ${e.message}`); }
   if (dry) {
     const now = (await api(`commits/${sha}/statuses?per_page=100`)).find((s) => s.context === CONTEXT)?.description ?? null;
     // GitHub reads "##[" in a job's log as a command.

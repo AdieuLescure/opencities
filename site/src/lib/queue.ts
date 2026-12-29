@@ -17,7 +17,7 @@ export type Result = "pass" | "fail" | "wait" | "none";
 export type Claude = "pass" | "unsure" | "reading" | "fail" | "none";
 /** Why it is in its state, for the words beside it. */
 export type Why = { k: "draft" | "conflicts" | "claude" | "small" } | { k: "check"; name: string } | { k: "changes" | "approved" | "train"; who: string };
-export type QueuePull = { number: number; title: string; author: string | null; created: string; kind: Kind; state: State; why: Why[]; checks: { name: string; result: Result }[]; claude: Claude; labels: string[]; assigned: string[] };
+export type QueuePull = { number: number; head: string; title: string; author: string | null; created: string; kind: Kind; state: State; why: Why[]; checks: { name: string; result: Result }[]; claude: Claude; labels: string[]; assigned: string[] };
 export type Queue = { at: string; pulls: QueuePull[]; merged: { number: number; title: string; author: string | null; at: string }[]; mergedCount: number; main: { result: Result; sha: string } | null; running: boolean; behind: number | null };
 
 /** The checks that must pass before a merge, from the workflow Check, and the one that only informs, from Sizes. */
@@ -42,7 +42,7 @@ type File = { path: string; changeType?: string };
 type Node<T> = { nodes: T[] | null; totalCount?: number } | null;
 type Context = { __typename?: string; name?: string; conclusion?: string | null; checkSuite?: { app?: { slug: string } | null; workflowRun?: { workflow: { name: string } } | null } | null; context?: string; state?: string; description?: string | null; targetUrl?: string | null; creator?: { login: string } | null };
 export type PullNode = {
-  number: number; title: string; isDraft: boolean; mergeable: string; createdAt: string; baseRefName: string; author: { login: string } | null;
+  number: number; headRefOid: string; title: string; isDraft: boolean; mergeable: string; createdAt: string; baseRefName: string; author: { login: string } | null;
   labels: Node<{ name: string }>; assignees: Node<{ login: string }>; reviewRequests: Node<{ requestedReviewer: { login?: string } | null }>;
   files: (Node<File> & { pageInfo?: { hasNextPage: boolean; endCursor: string | null } }) | null; reviews: Node<{ state: string; authorAssociation: string; author: { login: string } | null }>;
   commits: Node<{ commit: { status: { context: { state: string; creator: { login: string } | null } | null } | null; statusCheckRollup: { contexts: Node<Context> } | null } }>;
@@ -114,7 +114,7 @@ export function pullOf(pr: PullNode, live: (id: string) => boolean): QueuePull {
   else if (passed && small && claude === "pass") { state = "ready"; why = [{ k: "small" }]; }
   else state = "reviewer";
   const assigned = [...new Set([...list(pr.assignees).map((a) => a.login), ...list(pr.reviewRequests).map((r) => r.requestedReviewer?.login).filter((l): l is string => !!l)])];
-  return { number: pr.number, title: titled(pr.title), author: pr.author?.login ?? null, created: pr.createdAt, kind: kindOf(list(pr.files), total, live), state, why, checks, claude, labels, assigned };
+  return { number: pr.number, head: pr.headRefOid, title: titled(pr.title), author: pr.author?.login ?? null, created: pr.createdAt, kind: kindOf(list(pr.files), total, live), state, why, checks, claude, labels, assigned };
 }
 
 /** main's newest finished run of Check, and whether a newer one is still running. */
@@ -140,7 +140,7 @@ export function shapeQueue(pages: Answer[], live: (id: string) => boolean, at: s
 
 const [owner, name] = REPO.split("/").slice(3);
 const CONTEXTS = `contexts(first: 100) { nodes { __typename ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { workflow { name } } } } ... on StatusContext { context state description targetUrl creator { login } } } }`;
-const PULLS = `number title isDraft mergeable createdAt baseRefName author { login } labels(first: 20) { nodes { name } } assignees(first: 10) { nodes { login } }
+const PULLS = `number headRefOid title isDraft mergeable createdAt baseRefName author { login } labels(first: 20) { nodes { name } } assignees(first: 10) { nodes { login } }
   reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } files(first: 100) { totalCount nodes { path changeType } pageInfo { hasNextPage endCursor } } reviews(last: 30) { nodes { state authorAssociation author { login } } }
   commits(last: 1) { nodes { commit { status { context(name: "train") { state creator { login } } } statusCheckRollup { ${CONTEXTS} } } } }`;
 /** The question for one page. The first also asks for main's checks, how far release is behind, and what merged since `since`. */
