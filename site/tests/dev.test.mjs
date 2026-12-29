@@ -6,14 +6,14 @@ import { kindOf, pullOf, readQueue, shapeQueue } from "../src/lib/queue.ts";
 // Answers as GitHub gives them, cut down to what the pages read.
 const live = (id) => id === "us/boston";
 const run = (name, conclusion, workflow = "Check") => ({ __typename: "CheckRun", name, conclusion, checkSuite: { app: { slug: "github-actions" }, workflowRun: { workflow: { name: workflow } } } });
-const claude = (state, description = null, login = "github-actions") => ({ __typename: "StatusContext", context: "claude-review", state, description, creator: { login } });
+const claude = (state, description = null, login = "github-actions", targetUrl = "https://github.com/william-wei-zhu/opencities/pull/1#review-1") => ({ __typename: "StatusContext", context: "claude-review", state, description, targetUrl, creator: { login } });
 const PASSED = [run("places", "SUCCESS"), run("tests", "SUCCESS"), run("build", "SUCCESS")];
 const node = (more = {}) => ({
   number: 1, title: "Add a building", isDraft: false, mergeable: "MERGEABLE", createdAt: "2026-05-01T00:00:00Z", baseRefName: "main", author: { login: "ana" },
   labels: { nodes: [] }, assignees: { nodes: [] }, reviewRequests: { nodes: [] }, reviews: { nodes: [] },
-  files: { totalCount: 1, nodes: [{ path: "places/us/boston/buildings/w1.json" }] },
+  files: { totalCount: 1, nodes: [{ path: "places/us/boston/buildings/w1.json", changeType: "MODIFIED" }] },
   ...more,
-  commits: { nodes: [{ commit: { status: more.mark ? { context: more.mark } : null, statusCheckRollup: { contexts: { nodes: more.contexts ?? [...PASSED, claude("SUCCESS")] } } } }] },
+  commits: { nodes: [{ commit: { status: more.mark ? { context: more.mark } : null, statusCheckRollup: { contexts: { nodes: more.contexts ?? [...PASSED, claude("SUCCESS", null, "github-actions", `https://github.com/william-wei-zhu/opencities/pull/${more.number ?? 1}#review-1`)] } } } }] },
 });
 const said = (state, login = "will", authorAssociation = "OWNER") => ({ state, authorAssociation, author: { login } });
 const stateOf = (more) => { const p = pullOf(node(more), live); return [p.state, p.why]; };
@@ -37,7 +37,7 @@ test("each pull request waits for whoever has to act next", () => {
   assert.deepEqual(stateOf({ contexts: [...PASSED, claude("FAILURE")] }), ["author", [{ k: "claude" }]]);
   assert.deepEqual(stateOf({ reviews: { nodes: [said("APPROVED"), said("CHANGES_REQUESTED", "andyszy", "MEMBER")] } }), ["author", [{ k: "changes", who: "andyszy" }]]);
   assert.deepEqual(stateOf({ reviews: { nodes: [said("CHANGES_REQUESTED"), said("APPROVED")] } }), ["ready", [{ k: "approved", who: "will" }]], "the latest say counts");
-  assert.deepEqual(stateOf({ reviews: { nodes: [said("CHANGES_REQUESTED"), said("DISMISSED")] } }), ["ready", [{ k: "small" }]], "a dismissed review asks nothing");
+  assert.deepEqual(stateOf({ reviews: { nodes: [said("CHANGES_REQUESTED"), said("DISMISSED")] } }), ["reviewer", []], "a dismissed review asks nothing, but the job for small changes leaves one that a person started on to that person");
   assert.deepEqual(stateOf({ reviews: { nodes: [said("APPROVED", "ana")] }, files: { totalCount: 1, nodes: [{ path: "site/src/app/page.tsx" }] } }), ["reviewer", []], "nobody approves their own");
   assert.deepEqual(stateOf({ reviews: { nodes: [said("APPROVED", "bob", "CONTRIBUTOR")] }, files: { totalCount: 1, nodes: [{ path: "site/src/app/page.tsx" }] } }), ["reviewer", []], "only a maintainer's review counts");
   assert.deepEqual(stateOf({}), ["ready", [{ k: "small" }]], "a small change with everything passed");
@@ -46,6 +46,13 @@ test("each pull request waits for whoever has to act next", () => {
   assert.equal(stateOf({ contexts: [...PASSED, claude("SUCCESS", null, "someone")] })[0], "reviewer", "only GitHub's own job speaks for Claude");
   assert.equal(stateOf({ contexts: [run("places", "SUCCESS"), run("tests", null), run("build", "SUCCESS"), claude("SUCCESS")] })[0], "reviewer", "a check still running");
   assert.equal(stateOf({ files: { totalCount: 1, nodes: [{ path: "places/us/boston/models/w1.json" }] } })[0], "reviewer", "a model is no small change");
+  assert.equal(stateOf({ files: { totalCount: 1, nodes: [{ path: "places/us/boston/buildings/w1.json", changeType: "DELETED" }] } })[0], "reviewer", "a deletion is no small change");
+  assert.equal(stateOf({ files: { totalCount: 1, nodes: [{ path: "places/us/portland/buildings/w1.json", changeType: "ADDED" }] } })[0], "reviewer", "nor a building in a place that isn't on the map yet");
+  assert.deepEqual(stateOf({ mark: { state: "SUCCESS", creator: { login: "andyszy" } }, contexts: [...PASSED, claude("FAILURE")] }), ["author", [{ k: "claude" }]], "a train mark doesn't hide what the author has to do");
+  assert.deepEqual(stateOf({ contexts: [run("places", "SKIPPED"), run("tests", "SUCCESS"), run("build", "NEUTRAL"), claude("SUCCESS")] }), ["author", [{ k: "check", name: "places" }, { k: "check", name: "build" }]], "only a success passes");
+  const error = pullOf(node({ contexts: [...PASSED, claude("ERROR", "Claude couldn't review it, so a person decides")] }), live);
+  assert.deepEqual([error.state, error.claude], ["reviewer", "unsure"], "an error leaves it to a person, it isn't a no");
+  assert.equal(pullOf(node({ contexts: [...PASSED, claude("FAILURE", null, "github-actions", "https://github.com/william-wei-zhu/opencities/pull/7#review-1")] }), live).claude, "none", "an answer about another pull request doesn't count");
 });
 
 test("checks, Claude and who is asked are read as they are", () => {
@@ -58,6 +65,7 @@ test("checks, Claude and who is asked are read as they are", () => {
 
 test("titles are shown without a country, as on the contributors page", () => {
   assert.equal(pullOf(node({ title: "feat: Add Portland, Maine, United States" }), live).title, "Add Portland, Maine");
+  assert.equal(pullOf(node({ title: "Add Kyoto 🇯🇵 landmarks" }), live).title, "Add Kyoto landmarks", "nor a flag");
 });
 
 const page = (pulls, more = {}) => ({ repository: { pullRequests: { nodes: pulls, pageInfo: { hasNextPage: false, endCursor: null } }, ...more.repository }, ...more.top });
@@ -113,6 +121,7 @@ test("the pulse counts each day, and people only once", () => {
   assert.deepEqual(day("2026-05-02"), { day: "2026-05-02", opened: 1, merged: 1, places: 2, people: 1 });
   assert.deepEqual(day("2026-05-03"), { day: "2026-05-03", opened: 1, merged: 2, places: 0, people: 1 });
   assert.equal(pulseOf([], [], [], [], now).hours, null);
+  assert.equal(pulseOf(open, closed, null, [], now).people, null, "without the saved list nobody can tell who is new");
 });
 
 test("the pulse reads closed pull requests only until the pulse began", async () => {

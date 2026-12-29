@@ -131,13 +131,13 @@ export function PulseView({ pulse, at }: { pulse: Pulse; at: string }) {
           <Stat>{count("dev.mergedIn", pulse.merged)}{pulse.byItself > 0 && <span className="block text-base text-muted">{count("dev.byItself", pulse.byItself)}</span>}</Stat>
           <Stat>{count("dev.closed", pulse.closed)}</Stat>
           {pulse.hours !== null && <Stat>{count("dev.median", Number(pulse.hours.toFixed(pulse.hours < 10 ? 1 : 0)))}</Stat>}
-          <Stat>{count("dev.people", pulse.people)}</Stat>
+          {pulse.people !== null && <Stat>{count("dev.people", pulse.people)}</Stat>}
         </ul>
         <div className="grid gap-6 md:grid-cols-2">
           <Bars days={pulse.days} of={(i) => pulse.days[i].opened} title="dev.chart.opened" />
           <Bars days={pulse.days} of={(i) => pulse.days[i].merged} title="dev.chart.merged" />
         </div>
-        <Bars days={pulse.days} of={(i) => pulse.days[i].people} title="dev.chart.people" />
+        {pulse.people !== null && <Bars days={pulse.days} of={(i) => pulse.days[i].people} title="dev.chart.people" />}
       </section>
       <section className="grid gap-3">
         <h2 className="text-2xl font-semibold">{count("dev.open", pulse.open)}</h2>

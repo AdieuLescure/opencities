@@ -2,14 +2,14 @@ import { REPO } from "./brand.ts";
 import { withoutCountry } from "./countries.ts";
 import { plain } from "./pull.ts";
 
-/** A title as the contributors page shows it: without a prefix for programmers, and without a country. */
-const titled = (t: string) => withoutCountry(plain(t));
+/** A title as the contributors page shows it: without a prefix for programmers, and without a country or its flag. */
+const titled = (t: string) => withoutCountry(plain(t).replace(/\p{Regional_Indicator}{2}/gu, "").replace(/\s+/g, " ").trim());
 
 // The review queue at /dev/queue: every open pull request and where it stands, read from GitHub in one question of two pages.
 // It shows only what GitHub shows anyone: numbers, titles, public usernames, labels and the results of checks. Never the text of a pull request, a comment or a review.
 
 /** Where a pull request stands. The first that fits wins, in this order. */
-export const STATES = ["hold", "train", "author", "ready", "reviewer"] as const;
+export const STATES = ["hold", "author", "train", "ready", "reviewer"] as const;
 export type State = (typeof STATES)[number];
 /** The kinds of docs/reviewing.md, from the names of the files alone. When in doubt, the slower one. */
 export type Kind = "building" | "place" | "site";
@@ -31,11 +31,11 @@ const MAINTAINER = /^(OWNER|MEMBER|COLLABORATOR)$/;
 const UNSURE = "Claude isn't sure, so a person decides";
 
 type Node<T> = { nodes: T[] | null; totalCount?: number } | null;
-type Context = { __typename?: string; name?: string; conclusion?: string | null; checkSuite?: { app?: { slug: string } | null; workflowRun?: { workflow: { name: string } } | null } | null; context?: string; state?: string; description?: string | null; creator?: { login: string } | null };
+type Context = { __typename?: string; name?: string; conclusion?: string | null; checkSuite?: { app?: { slug: string } | null; workflowRun?: { workflow: { name: string } } | null } | null; context?: string; state?: string; description?: string | null; targetUrl?: string | null; creator?: { login: string } | null };
 export type PullNode = {
   number: number; title: string; isDraft: boolean; mergeable: string; createdAt: string; baseRefName: string; author: { login: string } | null;
   labels: Node<{ name: string }>; assignees: Node<{ login: string }>; reviewRequests: Node<{ requestedReviewer: { login?: string } | null }>;
-  files: Node<{ path: string }>; reviews: Node<{ state: string; authorAssociation: string; author: { login: string } | null }>;
+  files: Node<{ path: string; changeType?: string }>; reviews: Node<{ state: string; authorAssociation: string; author: { login: string } | null }>;
   commits: Node<{ commit: { status: { context: { state: string; creator: { login: string } | null } | null } | null; statusCheckRollup: { contexts: Node<Context> } | null } }>;
 };
 type Commit = { oid: string; statusCheckRollup: { contexts: Node<Context> } | null };
@@ -46,19 +46,23 @@ export type Answer = { repository: {
 }; search?: { nodes: ({ number?: number; title?: string; mergedAt?: string; author: { login: string } | null } | null)[] } };
 
 const list = <T>(n: Node<T> | undefined) => n?.nodes ?? [];
-const resultOf = (conclusion: string | null | undefined): Result => conclusion == null ? "wait" : /^(SUCCESS|NEUTRAL|SKIPPED)$/.test(conclusion) ? "pass" : "fail";
+/** Only a success passes, as in auto-merge.mjs: a check that was skipped, stopped or gave no answer hasn't passed. */
+const resultOf = (conclusion: string | null | undefined): Result => conclusion == null ? "wait" : conclusion === "SUCCESS" ? "pass" : "fail";
 /** The result of one job of one workflow. Two runs of the same job, as when two pull requests share a version, must both pass. */
 function checkOf(contexts: Context[], name: string, workflow: string): Result {
   const all = contexts.filter((c) => c.name === name && c.checkSuite?.app?.slug === "github-actions" && c.checkSuite.workflowRun?.workflow.name === workflow).map((c) => resultOf(c.conclusion));
   return !all.length ? "none" : all.includes("fail") ? "fail" : all.includes("wait") ? "wait" : "pass";
 }
-/** What Claude said. Only GitHub's own job may say it, as in auto-merge.mjs. */
-function claudeOf(contexts: Context[]): Claude {
+/** What Claude said about pull request `number`. Only GitHub's own job may say it, and only with a link to this pull request, as in auto-merge.mjs.
+ *  An error means Claude couldn't finish, so a person decides, as when it isn't sure. Only a failure is a no. */
+function claudeOf(contexts: Context[], number: number): Claude {
   const c = contexts.find((c) => c.context === "claude-review" && c.creator?.login === "github-actions");
   if (!c) return "none";
-  if (c.state === "SUCCESS") return "pass";
+  const ours = c.targetUrl?.startsWith(`${REPO}/pull/${number}#review-`);
+  if (c.targetUrl && !ours) return "none";
+  if (c.state === "SUCCESS") return ours ? "pass" : "none";
   if (c.state === "PENDING") return c.description === UNSURE ? "unsure" : "reading";
-  return "fail";
+  return c.state === "FAILURE" ? "fail" : "unsure";
 }
 /** The kind of pull request, from its files. `live` says whether main has a place already. A list GitHub cut short is the whole site, because nobody knows what else it changes. */
 export function kindOf(files: string[], total: number, live: (id: string) => boolean): Kind {
@@ -73,10 +77,11 @@ export function pullOf(pr: PullNode, live: (id: string) => boolean): QueuePull {
   const commit = list(pr.commits)[0]?.commit, contexts = list(commit?.statusCheckRollup?.contexts), labels = list(pr.labels).map((l) => l.name);
   const files = list(pr.files).map((f) => f.path), total = pr.files?.totalCount ?? files.length;
   const checks = CHECKS.map(([name, workflow]) => ({ name, result: checkOf(contexts, name, workflow) })).filter((c) => c.name !== "sizes" || c.result !== "none");
-  const claude = claudeOf(contexts), mark = commit?.status?.context;
+  const claude = claudeOf(contexts, pr.number), mark = commit?.status?.context;
   // The latest say of each maintainer who isn't the author, as auto-merge.mjs reads it.
   const said = new Map<string, string>();
-  for (const r of list(pr.reviews)) if (MAINTAINER.test(r.authorAssociation) && r.author && r.author.login !== pr.author?.login && /^(APPROVED|CHANGES_REQUESTED|DISMISSED)$/.test(r.state)) said.set(r.author.login, r.state);
+  const reviews = list(pr.reviews);
+  for (const r of reviews) if (MAINTAINER.test(r.authorAssociation) && r.author && r.author.login !== pr.author?.login && /^(APPROVED|CHANGES_REQUESTED|DISMISSED)$/.test(r.state)) said.set(r.author.login, r.state);
   const asked = [...said].filter(([, s]) => s === "CHANGES_REQUESTED").map(([who]) => who), approved = [...said].filter(([, s]) => s === "APPROVED").map(([who]) => who);
   const passed = REQUIRED.every((name) => checks.find((c) => c.name === name)?.result === "pass");
   const author: Why[] = [
@@ -86,11 +91,14 @@ export function pullOf(pr: PullNode, live: (id: string) => boolean): QueuePull {
     ...(claude === "fail" ? [{ k: "claude" } as const] : []),
     ...asked.map((who) => ({ k: "changes", who } as const)),
   ];
-  const small = files.length > 0 && files.length === total && files.length <= MOST && files.every((f) => SMALL.test(f)) && new Set(files.map((f) => SMALL.exec(f)![1])).size === 1;
+  // What the page can see of the job's rules: small files of one place that is on the map, only added or changed, and nobody else has reviewed it. The job reads more before it lands one.
+  const ids = new Set(files.map((f) => SMALL.exec(f)?.[1]));
+  const small = files.length > 0 && files.length === total && files.length <= MOST && ids.size === 1 && !ids.has(undefined) && live([...ids][0]!)
+    && list(pr.files).every((f) => f.changeType === "ADDED" || f.changeType === "MODIFIED") && !reviews.some((r) => r.author?.login !== pr.author?.login);
   let state: State, why: Why[] = [];
   if (labels.includes("hold")) state = "hold";
-  else if (mark?.state === "SUCCESS") { state = "train"; why = [{ k: "train", who: mark.creator?.login ?? "?" }]; }
   else if (author.length) { state = "author"; why = author; }
+  else if (mark?.state === "SUCCESS") { state = "train"; why = [{ k: "train", who: mark.creator?.login ?? "?" }]; }
   else if (passed && approved.length) { state = "ready"; why = approved.map((who) => ({ k: "approved", who })); }
   else if (passed && small && claude === "pass") { state = "ready"; why = [{ k: "small" }]; }
   else state = "reviewer";
@@ -120,9 +128,9 @@ export function shapeQueue(pages: Answer[], live: (id: string) => boolean, at: s
 }
 
 const [owner, name] = REPO.split("/").slice(3);
-const CONTEXTS = `contexts(first: 100) { nodes { __typename ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { workflow { name } } } } ... on StatusContext { context state description creator { login } } } }`;
+const CONTEXTS = `contexts(first: 100) { nodes { __typename ... on CheckRun { name conclusion checkSuite { app { slug } workflowRun { workflow { name } } } } ... on StatusContext { context state description targetUrl creator { login } } } }`;
 const PULLS = `number title isDraft mergeable createdAt baseRefName author { login } labels(first: 20) { nodes { name } } assignees(first: 10) { nodes { login } }
-  reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } files(first: 100) { totalCount nodes { path } } reviews(last: 30) { nodes { state authorAssociation author { login } } }
+  reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } files(first: 100) { totalCount nodes { path changeType } } reviews(last: 30) { nodes { state authorAssociation author { login } } }
   commits(last: 1) { nodes { commit { status { context(name: "train") { state creator { login } } } statusCheckRollup { ${CONTEXTS} } } } }`;
 /** The question for one page. The first also asks for main's checks, how far release is behind, and what merged since `since`. */
 export function questionFor(after: string | null, since: string) {

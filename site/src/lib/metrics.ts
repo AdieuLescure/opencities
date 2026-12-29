@@ -10,7 +10,7 @@ export const DAYS = 14;
 /** A pull request as GitHub's REST list gives it, with only what is used here. */
 export type RestPull = { number: number; created_at: string; merged_at: string | null; closed_at: string | null; updated_at: string; user: { login: string; type: string } | null; labels: { name: string }[] };
 export type Day = { day: string; opened: number; merged: number; places: number; people: number };
-export type Pulse = { days: Day[]; opened: number; merged: number; closed: number; byItself: number; hours: number | null; people: number; open: number; ages: [number, number, number, number]; oldest: { number: number; created: string } | null };
+export type Pulse = { days: Day[]; opened: number; merged: number; closed: number; byItself: number; hours: number | null; people: number | null; open: number; ages: [number, number, number, number]; oldest: { number: number; created: string } | null };
 export type Ground = { cities: number; parks: number; buildings: number; km2: number };
 
 const dayOf = (iso: string) => iso.slice(0, 10), H = 3600_000;
@@ -18,14 +18,14 @@ const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs
 /** The last `DAYS` days in UTC, oldest first. */
 export const daysTo = (now: Date) => Array.from({ length: DAYS }, (_, i) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - (DAYS - 1 - i))).toISOString().slice(0, 10));
 
-/** The pulse of the last `DAYS` days: pull requests opened and merged each day, how long a merge took, people whose first pull request merged, and the open ones by age. `saved` is every pull request merged before this version of the site was built, to tell who is new. Only people count, not bots. */
-export function pulseOf(open: RestPull[], closed: RestPull[], saved: Pull[], places: { added?: string | null }[], now: Date): Pulse {
+/** The pulse of the last `DAYS` days: pull requests opened and merged each day, how long a merge took, people whose first pull request merged, and the open ones by age. `saved` is every pull request merged before this version of the site was built, to tell who is new. Without it nobody can tell, so `people` is null. Only people count, not bots. */
+export function pulseOf(open: RestPull[], closed: RestPull[], saved: Pull[] | null, places: { added?: string | null }[], now: Date): Pulse {
   const days = daysTo(now), from = days[0], people = (p: RestPull) => p.user?.type === "User";
   const all = [...new Map([...open, ...closed].filter(people).map((p) => [p.number, p])).values()];
   const merged = all.filter((p) => p.merged_at && dayOf(p.merged_at) >= from), closedOnly = all.filter((p) => !p.merged_at && p.closed_at && dayOf(p.closed_at) >= from);
   // Someone is new on the day of their first merge, by the saved list and what merged since.
   const first = new Map<string, string>();
-  for (const p of [...saved.map((s) => ({ login: s.user.login, at: s.merged_at })), ...all.filter((p) => p.merged_at).map((p) => ({ login: p.user!.login, at: p.merged_at! }))]) {
+  for (const p of [...(saved ?? []).map((s) => ({ login: s.user.login, at: s.merged_at })), ...all.filter((p) => p.merged_at).map((p) => ({ login: p.user!.login, at: p.merged_at! }))]) {
     const k = p.login.toLowerCase(), was = first.get(k);
     if (!was || p.at < was) first.set(k, p.at);
   }
@@ -37,7 +37,7 @@ export function pulseOf(open: RestPull[], closed: RestPull[], saved: Pull[], pla
     days: days.map((day) => ({ day, opened: all.filter((p) => dayOf(p.created_at) === day).length, merged: merged.filter((p) => dayOf(p.merged_at!) === day).length, places: places.filter((p) => p.added === day).length, people: newPeople.filter((at) => dayOf(at) === day).length })),
     opened: all.filter((p) => dayOf(p.created_at) >= from).length, merged: merged.length, closed: closedOnly.length,
     byItself: merged.filter((p) => p.labels.some((l) => l.name === "merged-by-itself")).length,
-    hours: median(merged.map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / H)), people: newPeople.length,
+    hours: median(merged.map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / H)), people: saved ? newPeople.length : null,
     open: waiting.length, ages, oldest: oldest ? { number: oldest.number, created: oldest.created_at } : null,
   };
 }
@@ -88,7 +88,7 @@ export async function readPulls(get: <T>(path: string) => Promise<T>, now: Date)
 
 /** The pulse from GitHub. It fails when GitHub refuses, so the page says so and the next visit asks again. */
 export async function readPulse(get: <T>(path: string) => Promise<T>, now = new Date()): Promise<Pulse> {
-  const [places, saved, { open, closed }] = await Promise.all([built("index.json") as Promise<Listed[]>, built("merged.json").catch(() => []) as Promise<Pull[]>, readPulls(get, now)]);
+  const [places, saved, { open, closed }] = await Promise.all([built("index.json") as Promise<Listed[]>, (built("merged.json") as Promise<Pull[]>).catch(() => null), readPulls(get, now)]);
   return pulseOf(open, closed, saved, places, now);
 }
 /** What is on the map in this version of the site, and the places added each day of the pulse. Needs nothing from GitHub. */
