@@ -6,6 +6,7 @@
 //   node site/scripts/scene-check.mjs --head <commit> --main <commit> [--place in/kovalam]
 //
 // It reads files from git as data. It never runs or checks out anything from the pull request, and it changes nothing on GitHub or in this folder.
+// An `error` is most likely a fault and a `warning` is worth a look. `info` is as common in places that were merged, so it says little by itself.
 // What it finds is advice for a reviewer, so it ends well however much there is. It only fails when it couldn't look.
 import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -189,7 +190,8 @@ function footingsIn({ now, head, fresh }) {
     const [t] = list, made = Boolean(head.buildings[t.id]?.sections?.length), hanging = list.every((x) => x.kind === "part") ? hangingIn(list) : [];
     if (hanging.length) {
       const base = Math.min(...hanging.map((x) => x.base)), spots = hanging.flatMap((x) => spotsIn(x.ring, 36)), held = spots.filter((q) => now.near(q).some((n) => { const o = now.things[n]; return !list.includes(o) && o.tall >= base - LIMITS.floating && inside(q, o.ring); }) || now.models.some((m) => m.over(q) !== undefined)).length / spots.length;
-      if (held < LIMITS.lost) out.push({ kind: "floating", severity: made ? "warning" : "info", ...nameOf(t), spot: middleOf(hanging), numbers: { base: round(base), parts: hanging.length, of: list.length, area: round(sizeOf(hanging), 0) }, text: `has ${hanging.length} of its ${list.length} parts in the air, ${round(base)} m up with nothing under them${made ? "" : ". OpenStreetMap maps many roofs that way"}` });
+      const gap = round(Math.min(...hanging.map((x) => x.base - Math.max(0, ...spotsIn(x.ring, 36).flatMap((q) => now.near(q).map((n) => now.things[n]).filter((o) => o !== x && o.tall <= x.base && inside(q, o.ring)).map((o) => o.tall)))).filter((g) => g > 0)));
+      if (held < LIMITS.lost) out.push({ kind: "floating", severity: made ? "warning" : "info", ...nameOf(t), spot: middleOf(hanging), numbers: { gap, base: round(base), parts: hanging.length, of: list.length, area: round(sizeOf(hanging), 0) }, text: `has ${hanging.length} of its ${list.length} parts in the air, with ${gap} m of nothing under them${made ? "" : ". OpenStreetMap maps many roofs that way"}` });
     }
     const under = list.map((x) => { const spots = spotsIn(x.ring, 36); return spots.filter(([a, b]) => now.ground(a / 2, -b / 2) > x.high).length / spots.length; });
     if (under.every((u) => u > 0.5)) { const tall = Math.max(...list.map((x) => x.tall)); out.push({ kind: "buried", severity: tall >= 1 ? "warning" : "info", ...nameOf(t), spot: middleOf(list), numbers: { share: round(Math.min(...under), 2), height: tall }, text: `is ${tall} m tall, and the ground is over the top of most of it` }); }
