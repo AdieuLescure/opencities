@@ -98,21 +98,29 @@ Save what you copied as a file outside the project, such as `~/decisions.json`. 
 
 ```sh
 npm run decided -- ~/decisions.json        # only says what it would do
-npm run decided -- ~/decisions.json --go   # clears those for the next merge train
+npm run decided -- ~/decisions.json --go   # comments on those, and clears them for the next merge train
 ```
 
 1. **Run it without `--go`.** It lists every decision: would be cleared, has to be read first, left alone, or needs nothing, each with its reason.
-2. **Read the ones it names,** with the `npm run review -- 31 --train` it prints. A Go doesn't replace that: the card is somebody's summary, and the file can't show that anybody read the change. The command never says for you that you read it.
+2. **Read the ones it names,** with the `npm run review -- 31 --train` it prints. A Go doesn't replace that: the card is somebody's summary, and the file can't show that anybody read the change. The command never says for you that you read it. Read the older comments too: it only looks for words written after the board was read.
 3. **Run it again.** An agent then tells its maintainer the numbers and whole commits that would be cleared, with anything it found that the card didn't say, and adds `--go` only after their yes. When you run it yourself, `--go` is that yes.
 
-For each one it runs `npm run finish -- 31 --train --at COMMIT` with the commit from the file, so all rules in ["Clear one for a train"](reviewing.md#clear-one-for-a-train) hold. It never merges, pushes, comments or changes a label. To take one back, run `npm run finish -- 31 --not`.
+With `--go` it follows the order of the [`land` skill](../.agents/skills/land/SKILL.md), one pull request at a time:
+
+1. It checks everything again, and does nothing about one that has to wait.
+2. It posts a comment with your login: whose Go it was, the whole commit, and how each condition holds. Then it waits 10 seconds, because a comment that is as new as the mark takes the mark back. If the same comment is there from an earlier try, it posts none.
+3. It looks once more. Its comment has to be there unchanged, and nobody may have stepped in.
+4. It runs `npm run finish -- 31 --train --at COMMIT` with the commit from the file, so all rules in ["Clear one for a train"](reviewing.md#clear-one-for-a-train) hold.
+5. It looks a last time. If somebody wrote something, put on `hold` or took the mark back while it worked, it takes its own mark back, says so and ends with an error. It never touches a mark by somebody else, or one on a newer commit.
+
+It never merges, pushes or changes a label. To take one back later, run `npm run finish -- 31 --not`.
 
 **It leaves these alone,** and says why:
 
 - anything but a plain Go: Not yet, No, or a choice in the card's own words
 - a Go with a note, because a note can change what it means. Read it, and do that one by hand
 - a pull request with a newer commit than the one on the card, or a card that is new, changed or gone since the board was read
-- a card that says something has to happen `first`
+- a card that says something has to happen `first`, that is about another commit, or that has no plain Go among its choices
 - everything that stops a train: `hold`, a draft, a conflict, a check or a review by Claude that didn't pass, somebody who asked for changes, a change to `.github/`, or a mark that somebody took back
 - one where a maintainer wrote something, or anyone but its author wrote a review, after the board was read. Your own words count too
 - one that is assigned only to others, or that your login may not clear
