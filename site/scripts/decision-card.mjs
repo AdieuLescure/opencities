@@ -2,7 +2,7 @@
 //   node site/scripts/decision-card.mjs 1090 card.json             post it, or update your own card on that pull request
 //   node site/scripts/decision-card.mjs 1090 card.json --dry-run   only print what it would post
 //   --repo owner/name   another repository, for a trial; --old   allow a card about a commit that isn't the head any more
-// It uses your `gh` login. The page shows the card only if you are in "Who can merge" in docs/reviewing.md.
+// card.json says which commit it describes, in "sha". It uses your `gh` login. The page shows the card only if you are in "Who can merge" in docs/reviewing.md.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { cardOf, FIND, MARKER } from "../src/lib/decisions.ts";
@@ -20,7 +20,8 @@ const api = (path, method, body) => execFileSync("gh", ["api", "-X", method, pat
 const pull = JSON.parse(gh(`repos/${repo}/pulls/${number}`));
 if (pull.state !== "open") throw new Error(`#${number} is ${pull.state}, so it waits on nobody.`);
 const card = JSON.parse(readFileSync(file, "utf8"));
-card.sha ??= pull.head.sha;
+// The card says which commit its agent looked at. Taking the head now could call an older look current.
+if (typeof card.sha !== "string" || !/^[0-9a-f]{40}$/.test(card.sha)) throw new Error(`The card needs "sha": the whole commit you looked at. #${number} is now at ${pull.head.sha}.`);
 if (card.sha !== pull.head.sha && !old) throw new Error(`The card is about ${card.sha}, and #${number} is now at ${pull.head.sha}. Look at the new commits and describe those, or add --old.`);
 
 const body = `${MARKER}\n**${FIND}** for /dev/decisions, about commit ${card.sha.slice(0, 7)}. The format is in docs/decision-cards.md.\n\n\`\`\`json\n${JSON.stringify(card, null, 2)}\n\`\`\`\n`;

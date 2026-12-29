@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { T, useText } from "@/components/text";
 import { REPO } from "@/lib/brand";
-import { copied, optionsOf, PLAIN, restore, shaOf, type Board, type Choice, type Group, type Item } from "@/lib/decisions";
+import { answers, cardKeyOf, copied, optionsOf, PLAIN, restore, shaOf, type Board, type Choice, type Group, type Item } from "@/lib/decisions";
 import type { Key } from "@/lib/language";
 
 // The cards of /dev/decisions. Everything a card says came from a comment on GitHub, so it is shown as plain text, never as Markdown or HTML, and in the language its agent wrote it in.
@@ -18,9 +18,10 @@ const keep = (key: string, value: unknown) => { try { localStorage.setItem(key, 
 const short = (sha: string) => <code dir="ltr">{sha.slice(0, 9)}</code>;
 
 function Card({ i, c, set }: { i: Item; c: Choice | undefined; set: (c: Choice) => void }) {
-  const { t } = useText(), card = i.card, sha = shaOf(i), options = optionsOf(i), chosen = c?.sha === sha ? c : undefined;
-  const choose = (choice: string) => set({ sha, choice, note: chosen?.note ?? "" });
-  const label = (o: string) => (!card && o in WORD ? t(WORD[o as keyof typeof WORD]) : o);
+  const { t } = useText(), card = i.card, sha = shaOf(i), key = cardKeyOf(i), options = optionsOf(i), chosen = answers(c, i) ? c : undefined;
+  const choose = (choice: string) => set({ sha, card: key, choice, note: chosen?.note ?? "" });
+  // The plain choices are the site's own words, so they are translated, on a card too. A card's own choices are shown as its agent wrote them.
+  const label = (o: string) => (Object.hasOwn(WORD, o) ? t(WORD[o as keyof typeof WORD]) : o);
   return (
     <section id={`pr-${i.number}`} className={`grid scroll-mt-20 gap-3 rounded-xl border border-line bg-surface p-5 ${i.group === "stale" ? "opacity-90" : ""}`}>
       <header className="grid gap-1">
@@ -39,7 +40,7 @@ function Card({ i, c, set }: { i: Item; c: Choice | undefined; set: (c: Choice) 
           {i.assigned.length > 0 && <span>{t("dev.assigned")} <span dir="ltr">{i.assigned.join(", ")}</span></span>}
         </p>
       </header>
-      {i.group === "stale" && card && <p className="rounded-lg border border-[#9a6700] p-3 text-base"><T k="dev.decisions.stale" values={{ card: card.sha.slice(0, 9), head: i.head.slice(0, 9) }} /></p>}
+      {i.group === "stale" && card && <p className="rounded-lg border border-[#9a6700] p-3 text-base"><T k="dev.decisions.stale" values={{ card: `\u2066${card.sha.slice(0, 9)}\u2069`, head: `\u2066${i.head.slice(0, 9)}\u2069` }} /></p>}
       {card ? <p dir="auto">{card.summary}</p> : <p className="text-base text-muted"><T k="dev.decisions.nocard" /></p>}
       {i.pictures.length > 0 ? (
         <div className={`grid gap-3 ${i.pictures.length >= 3 ? "sm:grid-cols-3" : i.pictures.length === 2 ? "sm:grid-cols-2" : ""}`}>
@@ -65,7 +66,7 @@ function Card({ i, c, set }: { i: Item; c: Choice | undefined; set: (c: Choice) 
         ))}
       </div>
       <textarea className="ph-no-capture w-full resize-y rounded-lg border border-line bg-transparent px-3 py-2 text-base" rows={2} dir="auto" maxLength={4000}
-        placeholder={t("dev.decisions.note")} value={chosen?.note ?? ""} onChange={(e) => set({ sha, choice: chosen?.choice ?? "", note: e.target.value })} />
+        placeholder={t("dev.decisions.note")} value={chosen?.note ?? ""} onChange={(e) => set({ sha, card: key, choice: chosen?.choice ?? "", note: e.target.value })} />
     </section>
   );
 }
@@ -77,15 +78,15 @@ export function DecisionBoard({ b }: { b: Board }) {
   useEffect(() => { setChoices(restore(b.items, read(KEY, {}))); setWho(String(read(WHO, ""))); }, [b.items]);
   const change = (number: number, c: Choice) => setChoices((all) => { const next = { ...all, [number]: c }; keep(KEY, next); return next; });
   const shown = useMemo(() => b.items.filter((i) => !who || i.assigned.some((a) => a.toLowerCase() === who)), [b.items, who]);
-  const done = b.items.filter((i) => choices[i.number]?.choice && choices[i.number].sha === shaOf(i)).length;
+  const done = shown.filter((i) => answers(choices[i.number], i) && choices[i.number].choice).length;
   const take = () => setChoices((all) => {
     const next = { ...all };
-    for (const i of shown) if (i.card?.recommendation && i.group === "decide" && !next[i.number]?.choice) next[i.number] = { sha: shaOf(i), choice: i.card.recommendation, note: next[i.number]?.sha === shaOf(i) ? next[i.number].note : "" };
+    for (const i of shown) if (i.card?.recommendation && i.group === "decide" && !(answers(next[i.number], i) && next[i.number].choice)) next[i.number] = { sha: shaOf(i), card: cardKeyOf(i), choice: i.card.recommendation, note: answers(next[i.number], i) ? next[i.number].note : "" };
     keep(KEY, next);
     return next;
   });
   const copy = async () => {
-    const json = JSON.stringify(copied(b, choices, who || null, new Date()), null, 2);
+    const json = JSON.stringify(copied(b, shown, choices, who || null, new Date()), null, 2);
     setText(json);
     try { await navigator.clipboard.writeText(json); setSaid("copied"); } catch { setSaid("manual"); }
   };
@@ -114,7 +115,7 @@ export function DecisionBoard({ b }: { b: Board }) {
       })}
       {said === "manual" && <textarea readOnly dir="ltr" className="h-64 w-full rounded-lg border border-line bg-surface p-3 font-mono text-sm" value={text} onFocus={(e) => e.target.select()} aria-label={t("dev.decisions.manual")} />}
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap items-center justify-center gap-3 border-t border-line bg-surface px-4 py-3 text-base">
-        <span className="min-w-36 text-muted">{t("dev.decisions.decided", { done, all: b.items.length })}</span>
+        <span className="min-w-36 text-muted">{t("dev.decisions.decided", { done, all: shown.length })}</span>
         <button type="button" className="rounded-lg border border-line px-4 py-2 font-semibold text-link" onClick={take}><T k="dev.decisions.take" /></button>
         <button type="button" className="rounded-lg bg-ink px-4 py-2 font-semibold text-page" onClick={copy}><T k="dev.decisions.copy" /></button>
         <button type="button" className="px-2 py-2 text-muted underline" onClick={forget}><T k="dev.decisions.forget" /></button>

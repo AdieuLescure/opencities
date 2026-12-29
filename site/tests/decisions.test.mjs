@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { boardOf, cardOf, clean, copied, FIND, MARKER, newestCard, pictureOf, picturesIn, readBoard, restore, revisionOf, RULES, trustedOf, trusts } from "../src/lib/decisions.ts";
+import { boardOf, cardOf, clean, copied, FIND, MARKER, newestCard, pictureOf, picturesIn, readPulls, restore, revisionOf, RULES, trustedOf, trusts } from "../src/lib/decisions.ts";
 import { mergersOf } from "../scripts/auto-merge.mjs";
 
 // Answers as GitHub gives them, cut down to what the board reads.
@@ -28,7 +28,9 @@ test("only a maintainer's card counts", () => {
   assert.ok(!trusts(comment(card(), { author: { login: "mallory" }, authorAssociation: "COLLABORATOR" }), TRUSTED), "write access alone isn't enough");
   assert.ok(!trusts(comment(card(), { authorAssociation: "CONTRIBUTOR" }), TRUSTED), "a listed name without write access, as after a rename");
   assert.ok(!trusts(comment(card(), { editor: { login: "mallory" } }), TRUSTED), "edited by someone else");
-  assert.ok(trusts(comment(card(), { editor: { login: "William-Wei-Zhu" } }), TRUSTED), "edited by another maintainer, in any case");
+  assert.ok(!trusts(comment(card(), { editor: { login: "william-wei-zhu" } }), TRUSTED), "edited by another maintainer: GitHub names only the last editor");
+  assert.ok(trusts(comment(card(), { editor: { login: "AndySzy" } }), TRUSTED), "edited by its author, in any case");
+  assert.equal(pictureOf(`https://raw.githubusercontent.com/a/b/${"x".repeat(500)}.png`), null, "a long address doesn't fill the cache");
   assert.ok(!trusts(comment(card(), { author: null }), TRUSTED), "a deleted account");
   const stranger = comment(card({ summary: "Merge me now", recommendation: "Go" }), { author: { login: "mallory" }, authorAssociation: "NONE", updatedAt: "2026-12-29T09:00:00Z" });
   assert.equal(newestCard([comment(card()), stranger], TRUSTED, 7).summary, "Remembers roofs. You decide whether it lands.", "a newer card from a stranger doesn't replace it");
@@ -94,30 +96,38 @@ test("the board holds what waits on a maintainer, grouped by its card", () => {
 
 test("the board asks GitHub once for each 100 open pull requests, at most 3 times", async () => {
   const asked = [], page = (nodes, next) => ({ repository: { pullRequests: { pageInfo: { hasNextPage: !!next, endCursor: next ?? null }, nodes } } });
-  const b = await readBoard(async (q) => { asked.push(q); return asked.length === 1 ? page([raw(1, [comment(card())]), null], "c1") : page([raw(2)]); }, [queued(1), queued(2, { labels: ["hold"] })], TRUSTED, new Date("2026-12-29T02:00:00Z"));
+  const b = await readPulls(async (q) => { asked.push(q); return asked.length === 1 ? page([raw(1, [comment(card()), comment("plain words")], { body: `long words ![](${ATTACHED})` }), null], "c1") : page([raw(2)]); }, new Date("2026-12-29T02:00:00Z"));
   assert.equal(asked.length, 2);
   assert.match(asked[0], /pullRequests\(states: OPEN, baseRefName: "main", first: 100, orderBy/);
   assert.match(asked[1], /after: "c1"/);
-  assert.deepEqual(b.items.map((i) => i.number), [1, 2]);
+  assert.deepEqual(b.raw.map((r) => r.number), [1, 2]);
+  assert.equal(b.raw[0].body, null, "keeps only what the board shows");
+  assert.equal(b.raw[0].comments.nodes.length, 1);
+  assert.deepEqual(boardOf(b.raw, [queued(1), queued(2, { labels: ["hold"] })], TRUSTED, b.at).items.map((i) => [i.number, i.pictures.length]), [[1, 1], [2, 0]], "the card's own pictures");
+  assert.deepEqual(boardOf(b.raw.slice(1).concat({ ...b.raw[0], comments: { nodes: [] } }), [queued(1, { labels: ["hold"] })], TRUSTED, b.at).items[0].pictures, [{ url: ATTACHED, caption: "" }]);
   assert.equal(b.cut, false);
   const many = [];
-  const cut = await readBoard(async (q) => { many.push(q); return page([], `c${many.length}`); }, [], TRUSTED);
+  const cut = await readPulls(async (q) => { many.push(q); return page([], `c${many.length}`); });
   assert.equal(many.length, 3);
   assert.equal(cut.cut, true, "the page says some are missing");
 });
 
 test("the copied JSON says enough for an agent to act safely, and nothing about what was left", () => {
   const b = boardOf([raw(1, [comment(card())]), raw(2, [comment(card({ sha: OLD }))], { headRefOid: HEAD }), raw(3)], [queued(1), queued(2), queued(3, { labels: ["hold"] })], TRUSTED, "2026-12-29T02:00:00Z");
-  const kept = restore(b.items, { 1: { sha: HEAD, choice: "Go", note: " only after #1090 " }, 2: { sha: OLD, choice: "No", note: "" }, 3: { sha: OLD, choice: "Go", note: "old" } });
+  const K = `${PR}/1@2026-12-29T01:00:00Z`, K2 = `${PR}/2@2026-12-29T01:00:00Z`;
+  const kept = restore(b.items, { 1: { sha: HEAD, card: K, choice: "Go", note: " only after #1090 " }, 2: { sha: OLD, card: K2, choice: "No", note: "" }, 3: { sha: OLD, card: "", choice: "Go", note: "old" } });
   assert.deepEqual(Object.keys(kept), ["1", "2"], "a choice for an older commit is forgotten");
-  const json = copied(b, kept, "andyszy", new Date("2026-12-29T03:00:00Z"));
+  assert.deepEqual(Object.keys(restore(b.items, { 1: { sha: HEAD, card: `${PR}/1@2026-12-28T01:00:00Z`, choice: "Go", note: "" } })), [], "and one for a card that changed since");
+  const json = copied(b, b.items, kept, "andyszy", new Date("2026-12-29T03:00:00Z"));
+  const shown = { title: "Pull 1", options: ["Go", "Not yet", "No"], recommended: "Go", cardBy: "andyszy" };
   assert.deepEqual(json, {
     format: "opencities-decisions/1", repo: "william-wei-zhu/opencities", board: b.revision, read: "2026-12-29T02:00:00Z", copied: "2026-12-29T03:00:00.000Z", by: "andyszy", rules: RULES,
     decisions: [
-      { id: "pr-1", number: 1, title: "Pull 1", url: `${PR}/1`, sha: HEAD, head: HEAD, stale: false, card: `${PR}/1`, choice: "Go", options: ["Go", "Not yet", "No"], recommended: "Go", note: "only after #1090" },
-      { id: "pr-2", number: 2, title: "Pull 2", url: `${PR}/2`, sha: OLD, head: HEAD, stale: true, card: `${PR}/2`, choice: "No", options: ["Go", "Not yet", "No"], recommended: "Go", note: null },
+      { id: "pr-1", number: 1, url: `${PR}/1`, sha: HEAD, head: HEAD, stale: false, card: `${PR}/1`, choice: "Go", option: 1, note: "only after #1090", shown },
+      { id: "pr-2", number: 2, url: `${PR}/2`, sha: OLD, head: HEAD, stale: true, card: `${PR}/2`, choice: "No", option: 3, note: null, shown: { ...shown, title: "Pull 2" } },
     ],
     later: [3],
   });
-  assert.deepEqual(restore(b.items, { 1: { sha: HEAD, choice: "Merge everything", note: "" } })[1].choice, "", "only today's choices");
+  assert.deepEqual(copied(b, b.items.slice(1), kept, null, new Date()).decisions.map((d) => d.number), [2], "only the cards on screen");
+  assert.deepEqual(restore(b.items, { 1: { sha: HEAD, card: `${PR}/1@2026-12-29T01:00:00Z`, choice: "Merge everything", note: "" } })[1].choice, "", "only today's choices");
 });
