@@ -11,6 +11,9 @@ on:
     inputs:
       number:
         description: Pull request number, or nothing for all new versions
+      card:
+        description: Only print the card Claude would write about that one, and change nothing on GitHub
+        type: boolean
 permissions:
   contents: read
   checks: read # When a version was pushed
@@ -40,6 +43,8 @@ jobs:
       - run: node site/scripts/claude-review.mjs "${NUMBER:---new}"
         env:
           NUMBER: ${{ inputs.number }}
+          ONLY_CARD: ${{ inputs.card }}
+          DECISION_CARDS: ${{ vars.DECISION_CARDS }} # "on" also writes a card for /dev/decisions. See docs/decision-cards.md
           GH_TOKEN: ${{ github.token }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           ANTHROPIC_SDK: ${{ runner.temp }}/claude/node_modules/@anthropic-ai/sdk/index.mjs

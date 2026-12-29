@@ -1,6 +1,7 @@
 // Lets Claude read a pull request, and writes what it found as a check named "claude-review" and as one comment. The rules are in .github/claude-review.md.
 //   node site/scripts/claude-review.mjs 663 --look   says which kind it is and what it would send, without asking Claude
 //   node site/scripts/claude-review.mjs --new --look  lists the versions that no review has read yet
+//   node site/scripts/claude-review.mjs 663 --card   asks Claude, prints its answer with the card for /dev/decisions, and writes nothing on GitHub
 //   node site/scripts/claude-review.mjs 663          does it, and --new does it for all of those. Only the job in .github/workflows/claude-review.yml runs this
 // Claude gets no tools and nothing from a pull request ever runs here, so a trick in a pull request can at most change this one answer.
 import { randomUUID } from "node:crypto";
@@ -25,11 +26,11 @@ const APP = [/^packages\/opencities\/src\/engine\/(?!styles\.ts$)/, /^packages\/
 const MADE = /^places\/[^/]+\/[^/]+\/((scene|facts|street|about|road-facts|rails|sights|postboxes|christmas|signs|furniture)\.json|(models|near|interiors)\/.*)$|\.(bin|webp|jpe?g|png|glb|gif|ico|woff2?|pbf)$|(^|\/)package-lock\.json$/;
 
 export const kindOf = (paths) => (paths.some((f) => APP.some((r) => r.test(f))) ? "app" : paths.length && paths.every((f) => SMALL.test(f)) && new Set(paths.map((f) => f.split("/").slice(0, 3).join("/"))).size === 1 ? "small" : "city");
-/** The part for everyone and the part for this kind. */
-export function rulesFor(kind, page) {
+/** The part for everyone and the part for this kind, and with `card` also the one about the card. */
+export function rulesFor(kind, page, card = false) {
   const parts = Object.fromEntries(page.split(/^## /m).slice(1).map((p) => [p.slice(0, p.indexOf("\n")).trim(), p.slice(p.indexOf("\n")).trim()]));
-  if (!parts.Everyone || !parts[MODELS[kind].rules]) throw new Error("A part of .github/claude-review.md is missing");
-  return `${parts.Everyone}\n\n## This pull request: ${MODELS[kind].rules}\n\n${parts[MODELS[kind].rules]}`;
+  if (!parts.Everyone || !parts[MODELS[kind].rules] || (card && !parts["The card"])) throw new Error("A part of .github/claude-review.md is missing");
+  return `${parts.Everyone}\n\n## This pull request: ${MODELS[kind].rules}\n\n${parts[MODELS[kind].rules]}${card ? `\n\n## The card\n\n${parts["The card"]}` : ""}`;
 }
 /** Marks every line from a pull request with "| ", so that nothing in it can pass for a heading or a note of this script, or for the end of the pull request. */
 const theirs = (s) => s.split(/\r\n|[\n\r\v\f\x1c-\x1e\u0085\u2028\u2029]/).map((line) => `| ${line.replace(/<(?=\W*pull_request)/gi, "&lt;")}`).join("\n");
@@ -101,6 +102,33 @@ const SCHEMA = {
     verdict: { type: "string", enum: ["pass", "stop", "unsure"] },
   },
 };
+const words = (description) => ({ type: "string", description });
+/** The same answer with a few words more, for the card on /dev/decisions. They come last, so Claude has given its verdict before it writes them. */
+export const WITH_CARD = {
+  ...SCHEMA, required: [...SCHEMA.required, "card"],
+  properties: { ...SCHEMA.properties, card: { type: "object", additionalProperties: false, required: ["does", "decide", "risk", "recommend", "why"], properties: { does: words("What changes when it goes in"), decide: words("The question for the person who decides"), risk: words("What could go wrong"), recommend: { type: "string", enum: ["Go", "Not yet", "No"] }, why: words("Why you recommend that") } } },
+};
+/** The start of Claude's card inside its comment. site/src/lib/decisions.ts looks for the same words. A maintainer's card has another marker, so the two can't be mistaken for each other. */
+const CARD = "<!-- opencities:claude-card v1\n";
+/**
+ * Claude's card for /dev/decisions, at the end of its comment, where GitHub doesn't show it. Empty when a part is missing: a card never changes or stops a review.
+ * It names the commit and the review it belongs to. What Claude found and couldn't read comes from the review, not from more questions.
+ */
+export function cardIn(answer, { unread, sha, review, number }) {
+  const c = answer.card ?? {}, cut = (v, most) => String(v).trim().slice(0, most);
+  if (!["does", "decide", "risk", "why"].every((k) => typeof c[k] === "string" && c[k].trim())) return "";
+  const stopped = answer.verdict === "stop";
+  const card = {
+    sha, review, summary: `${cut(c.does, 280)} You decide: ${cut(c.decide, 280)}`,
+    evidence: [...(unread.length ? [cut(`Claude couldn't read: ${unread.join(", ")}`, 300)] : []), ...answer.findings.slice(0, 5).map((f) => cut(`${f.file}: ${f.problem}`, 300))],
+    risk: cut(c.risk, 400),
+    first: [stopped && "Go means that Claude is wrong here, so say why in a comment.", unread.length && "Look at what Claude couldn't read.", (stopped || unread.length) && `No train takes it, so a person merges it with npm run finish -- ${number}.`].filter(Boolean).join(" "),
+    // It can't be for what it stopped or hasn't read in full.
+    recommendation: c.recommend === "Go" && (stopped || unread.length) ? "" : c.recommend, why: cut(c.why, 400),
+  };
+  // These letters as codes, so no word of a pull request can end the hidden part, call anyone or name another pull request.
+  return `${CARD}${JSON.stringify(card).replace(/[<>&@#`]/g, (x) => `\\u00${x.charCodeAt(0).toString(16)}`)}\n-->`;
+}
 /** A pending check is either still being read, which this says, or waits for a person. */
 export const READING = "Claude is reading it", UNSURE = "Claude isn't sure, so a person decides";
 /** What GitHub shows. Only a clear pass counts as one: a doubt, or a file that Claude couldn't read, goes to a person. A doubt shows as waiting, because nothing has failed. */
@@ -141,11 +169,11 @@ async function everyNew(look) {
   for (let i = 0; i < Math.min(numbers.length, ROUND); i += TOGETHER) await Promise.all(numbers.slice(i, Math.min(i + TOGETHER, ROUND)).map(read));
 }
 
-export async function askClaude(kind, rules, text) {
+export async function askClaude(kind, rules, text, card = false) {
   const { default: Anthropic } = await import(process.env.ANTHROPIC_SDK ? pathToFileURL(process.env.ANTHROPIC_SDK).href : "@anthropic-ai/sdk");
   const { model, effort } = MODELS[kind];
   const stream = new Anthropic().beta.messages.stream({
-    model, max_tokens: 32_000, thinking: { type: "adaptive" }, output_config: { effort, format: { type: "json_schema", schema: SCHEMA } },
+    model, max_tokens: 32_000, thinking: { type: "adaptive" }, output_config: { effort, format: { type: "json_schema", schema: card ? WITH_CARD : SCHEMA } },
     system: [{ type: "text", text: rules, cache_control: { type: "ephemeral" } }],
     messages: [{ role: "user", content: `<pull_request>\n${text}\n</pull_request>\n\nReview the pull request above by your rules.` }],
   });
@@ -172,7 +200,7 @@ export async function answerOnce({ status, last }, mine, state, says) {
   return false;
 }
 
-async function main(number, look) {
+async function main(number, look, dry = false) {
   if (!/^[1-9]\d{0,6}$/.test(number ?? "")) throw new Error("Say which pull request, such as 663");
   const api = async (path, ...more) => JSON.parse(await must("gh", ["api", `repos/${REPO}/${path}`, ...more]));
   const pull = await api(`pulls/${number}`), sha = pull.head.sha;
@@ -180,20 +208,26 @@ async function main(number, look) {
   // Both answers of one review have the same link, so that auto-merge.mjs can tell them from another review's.
   const id = randomUUID(), status = (state, description) => api(`statuses/${sha}`, "-X", "POST", "-f", `state=${state}`, "-f", `context=${CONTEXT}`, "-f", `description=${description.slice(0, 140)}`, "-f", `target_url=https://github.com/${REPO}/pull/${number}#review-${id}`);
   // An older answer stops counting before anything else, so nothing merges on it while Claude reads this version again.
-  const mine = look ? null : (await status("pending", READING)).id;
+  const mine = look || dry ? null : (await status("pending", READING)).id;
   /** Whether any other review of this version has said something since this one's `id`. */
   const last = async (id, nth = 0) => (await api(`commits/${sha}/statuses?per_page=100`)).filter((s) => s.context === CONTEXT)[nth]?.id === id;
   const say = (state, says) => answerOnce({ status, last }, mine, state, says);
   const { files, all } = await filesOf(pull, api);
   // As data only: the text is never run. A file that was deleted has nothing to read.
   for (const f of files) if (f.patch === undefined && f.changes && f.status !== "removed" && !MADE.test(f.filename)) { const got = await run("gh", ["api", `repos/${REPO}/git/blobs/${f.sha}`, "-H", "Accept: application/vnd.github.raw+json"]); if (got.ok) f.whole = got.said; }
-  const kind = kindOf(files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))), rules = rulesFor(kind, readFileSync(join(fileURLToPath(import.meta.url), "../../../.github/claude-review.md"), "utf8")), { text, unread } = textOf({ title: pull.title, body: pull.body, files });
+  const kind = kindOf(files.flatMap((f) => [f.filename, f.previous_filename].filter(Boolean))), card = dry || process.env.DECISION_CARDS === "on", rules = rulesFor(kind, readFileSync(join(fileURLToPath(import.meta.url), "../../../.github/claude-review.md"), "utf8"), card), { text, unread } = textOf({ title: pull.title, body: pull.body, files });
   if (!all) unread.push("more files than GitHub lists");
   if (look) return console.log(JSON.stringify({ number: pull.number, kind, model: MODELS[kind].model, files: files.length, characters: rules.length + text.length, unread }));
   let answer;
-  try { answer = await askClaude(kind, rules, text); } catch (e) {
-    await say("error", "Claude couldn't review it, so a person decides");
+  try { answer = await askClaude(kind, rules, text, card); } catch (e) {
+    if (!dry) await say("error", "Claude couldn't review it, so a person decides");
     throw e;
+  }
+  const hidden = card ? cardIn(answer, { unread, sha, review: id, number }) : "";
+  if (dry) {
+    const now = (await api(`commits/${sha}/statuses?per_page=100`)).find((s) => s.context === CONTEXT)?.description ?? null;
+    // GitHub reads "##[" in a job's log as a command.
+    return console.log(JSON.stringify({ number: pull.number, kind, now, says: resultOf(answer, unread).says, card: hidden ? JSON.parse(hidden.slice(CARD.length, -4)) : null }, null, 2).replaceAll("##[", "# #["));
   }
   // Somebody pushed meanwhile: that version gets a review of its own.
   if ((await api(`pulls/${number}`)).head.sha !== sha) { await say("error", "There is a newer version"); return console.log("There is a newer version, so this answer doesn't count"); }
@@ -201,11 +235,14 @@ async function main(number, look) {
   if (!await last(mine)) return console.log("Another review of this version started later, so this answer doesn't count");
   const { state, says } = resultOf(answer, unread);
   const findings = answer.findings.slice(0, 5).map((f) => `- **${plain(f.file)}:** ${plain(f.problem)} ${plain(f.change)}`);
-  const body = [MARK, `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._"].filter(Boolean).join("\n\n");
+  const body = [MARK, `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._", hidden].filter(Boolean).join("\n\n");
   const old = (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat().find((c) => c.user?.login === "github-actions[bot]" && c.body?.startsWith(MARK));
   // Also when all is well, so everybody sees that Claude was here (William, December 27, 2026). A newer version changes the same comment, which sends no new email.
   if (old) await api(`issues/comments/${old.id}`, "-X", "PATCH", "-f", `body=${body}`);
   else await api(`issues/${number}/comments`, "-X", "POST", "-f", `body=${body}`);
   console.log(await say(state, says) ? `#${number} ${kind}: ${says}` : "Another review of this version started later, so this answer doesn't count");
 }
-if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) await (process.argv.includes("--new") ? everyNew(process.argv.includes("--look")) : main(process.argv[2], process.argv.includes("--look")));
+if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
+  const look = process.argv.includes("--look"), dry = process.argv.includes("--card") || process.env.ONLY_CARD === "true";
+  await (process.argv.includes("--new") && !dry ? everyNew(look) : main(process.argv[2], look, dry));
+}
