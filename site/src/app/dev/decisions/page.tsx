@@ -20,7 +20,7 @@ export default async function Decisions() {
         <h1 className="text-[clamp(2.25rem,5vw,3.5rem)] leading-none"><T k="dev.decisions" /></h1>
         <p className="max-w-3xl"><T k="dev.decisions.about" /></p>
         <p className="max-w-3xl text-base text-muted"><T k="dev.decisions.private" /></p>
-        <p className="max-w-3xl text-base text-muted"><T k="dev.decisions.trusted" values={{ people: people.length ? people.join(", ") : "–" }} /> <T k="dev.decisions.format" links={{ a: "https://github.com/william-wei-zhu/opencities/blob/main/docs/decision-cards.md" }} /></p>
+        <p className="max-w-3xl text-base text-muted"><T k="dev.decisions.trusted" values={{ people: people.length ? `\u2066${people.join(", ")}\u2069` : "–" }} /> <T k="dev.decisions.format" links={{ a: "https://github.com/william-wei-zhu/opencities/blob/main/docs/decision-cards.md" }} /></p>
         {b ? <DecisionBoard b={b} /> : <p className="rounded-xl border border-line bg-surface p-5"><T k={process.env.GITHUB_TOKEN ? "dev.down" : "dev.decisions.token"} /></p>}
         <Footer />
       </main>
