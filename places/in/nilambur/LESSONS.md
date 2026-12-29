@@ -8,6 +8,7 @@
 - **Never hang a landscape over the ground.** The first rock was a sheet above a lowered valley, marked `open`, and people walked underneath it. Now it isn't `open`, so people stand on it, and its rim goes into the grass on every side.
 - **People walk on the light shape, not on the detailed one.** The script draws the falls twice, and the simple drawing keeps the same heights with fewer than 5,000 triangles, so nothing is dropped from it.
 - **`calm` puts a whole river at one height.** The rivers here fall 10 m across the map, so that cut trenches up to 12 m deep. Without it, and with `bareGround` instead of `townGround`, the ground follows its source.
+- **Some houses found by computer stand on streets.** Of the 51,149 outlines here that only Overture has, 707 stand on a street or in water. `data/in-nilambur-misplaced.json` beside the city's file lists them, and they are left out before the map is built. The list covers all outlines, not only the drawn ones, because each house that goes lets another one in.
 - **`groundOf` counts from the lowest ground, not from the sea.** Add `hills.low` when a model's heights are from sea level.
 
 ## Estimated

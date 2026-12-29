@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { ROUND } from "../../engine/tree-shapes.mjs";
 import { crownsIn, SAO_PAULO_CROWNS } from "../crowns.mjs";
 import { bareGround, GEDTM } from "../gedtm.mjs";
@@ -60,6 +61,12 @@ const bedded = (ground) => (lat, lon) => {
 };
 let bed;
 
+/** Houses whose outline, guessed by a computer from satellite photos, stands on a street or in a river. The list holds the middle of each, as [latitude, longitude]. */
+const misplaced = (pieces) => {
+  const listed = new Set(JSON.parse(readFileSync(new URL("./data/in-nilambur-misplaced.json", import.meta.url), "utf8")).map(String));
+  return pieces.filter(({ ring }) => !listed.has(String([1, 0].map((k) => Number((ring.reduce((sum, q) => sum + q[k], 0) / ring.length).toFixed(6))))));
+};
+
 // Nilambur on the Chaliyar, between teak plantations and the foot of the Western Ghats.
 export default {
   box: [11.2, 76.1, 11.42, 76.35],
@@ -67,7 +74,7 @@ export default {
   ground: async (box, say = () => {}) => (say("Reading bare ground from GEDTM30..."), (bed = bedded(await bareGround(box)))), groundSource: GEDTM,
   finer: { spots: [[11.35458, 76.20315, 125]], read: async ([lat, lon]) => (x, y) => bed(lat + y / METERS, lon + x / (METERS * Math.cos((lat * Math.PI) / 180))) ?? undefined },
   mountains: true, step: 20, hilly: true,
-  outlines: overturePieces, houses: unmapped, joins: true, square: true,
+  outlines: overturePieces, houses: (pieces, taken) => unmapped(misplaced(pieces), taken), joins: true, square: true,
   source: {
     name: "Overture Maps Foundation, from Google Open Buildings",
     license: "CC BY 4.0, also offered under ODbL-1.0",
