@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { change, coverageOf, gainHighlights, placeHighlights, realismOf, speedOf, windowOf, wider } from "../src/lib/dashboard.ts";
+import { readFileSync } from "node:fs";
+import { change, coverageOf, gainHighlights, joinedAt, placeHighlights, realismOf, speedOf, windowOf, wider } from "../src/lib/dashboard.ts";
 
 const NOW = new Date("2026-12-30T12:00:00Z");
 
@@ -115,4 +116,34 @@ test("gains show merged pull requests only, the largest first, and mark those wi
   const day = gainHighlights(gains, "1d", NOW);
   assert.deepEqual(day.map((x) => [x.pr, x.noise]), [[1, false], [2, true]]);
   assert.deepEqual(gainHighlights(gains, "all", NOW).map((x) => x.pr), [1, 2, 4]);
+});
+
+test("a change over a window won't measure from a value older than the window", () => {
+  const old = [{ day: "2026-12-01", value: 60 }, { day: "2026-12-30", value: 71 }];
+  assert.deepEqual(change(old, "7d", NOW, true), { kind: "none" }, "a month-old score is not last week's");
+  assert.equal(change([{ day: "2026-12-20", value: 60 }, { day: "2026-12-30", value: 71 }], "7d", NOW, true).diff, 11, "ten days back is within twice the week");
+  assert.equal(change(old, "all", NOW, true).diff, 11);
+});
+
+test("a place joins when the list of places says, written the same way as every other moment", () => {
+  const at = joinedAt([{ id: "a/b", added: "2026-12-20" }, { id: "c/d", added: "2026-12-20", joined: "2026-12-29T08:00:00Z" }], [{ number: 1, merged_at: "2026-12-21T09:00:00Z", user: { login: "x" }, files: ["+places/a/b/place.json"] }]);
+  assert.equal(at({ id: "c/d", added: "2026-12-20", joined: "2026-12-29T08:00:00Z" }), "2026-12-29T08:00:00.000Z");
+  assert.equal(at({ id: "a/b", added: "2026-12-20" }), "2026-12-21T09:00:00.000Z");
+  assert.equal(at({ id: "e/f", added: "2026-12-22" }), "2026-12-22T12:00:00.000Z", "a day alone is its middle");
+  assert.ok(at({ id: "c/d", joined: "2026-12-29T08:00:00Z" }) > new Date("2026-12-29T07:59:59Z").toISOString());
+});
+
+test("speed keeps each place's last timing, and a place without a freeze isn't within both limits", () => {
+  const t = (place, metric, value, date) => ({ place, metric, value, machine: "m", date, commit: "c", runs: 9 });
+  const s = speedOf([t("pl/warsaw", "open", 1012, "2026-12-29"), t("pl/warsaw", "freeze", 107, "2026-12-29"), t("fr/paris", "open", 605, "2026-12-30")]);
+  assert.equal(s.timed, 2, "Warsaw still counts on the day Paris is timed");
+  assert.deepEqual(s.slowest, [{ day: "2026-12-29", value: 1012 }, { day: "2026-12-30", value: 1012 }]);
+  assert.equal(s.within, 1, "Paris has no freeze measured");
+});
+
+test("the list of big cities holds millions of people, as the page shows them", () => {
+  const { cities } = JSON.parse(readFileSync(new URL("../src/data/million.json", import.meta.url)));
+  const tokyo = cities.find((c) => c[0] === "Tokyo");
+  assert.ok(tokyo[3] > 10 && tokyo[3] < 100);
+  assert.ok(cities.every((c) => c[3] >= 1 && c[3] < 100));
 });

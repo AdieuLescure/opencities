@@ -3,47 +3,13 @@ import { groundOf } from "./metrics.ts";
 // The three numbers at the top of /dev/metrics, coverage, speed and realism, and how each changed over a window of time.
 // Everything here is worked out from files in this version of the site, so the page asks nobody for them.
 
-export const WINDOWS = ["1d", "7d", "30d", "all"] as const;
-export type Window = (typeof WINDOWS)[number];
-/** The window in the address, or a day when there is none. */
-export const windowOf = (w: unknown): Window => (WINDOWS as readonly unknown[]).includes(w) ? (w as Window) : "1d";
-export const DAYS_IN: Record<Window, number> = { "1d": 1, "7d": 7, "30d": 30, all: Infinity };
-/** The window after this one, to offer when this one has nothing in it. */
-export const wider = (w: Window): Window | null => WINDOWS[WINDOWS.indexOf(w) + 1] ?? null;
-
-/** A measurement: when, as a day or a moment in UTC, and its value. A day counts from its start. */
-export type Point = { day: string; value: number };
-/** How a number changed over a window. `none`: nothing was measured before the window began. `same`: nothing was measured since `since`. */
-export type Change = { kind: "none" } | { kind: "same"; since: string } | { kind: "diff"; since: string; from: number; diff: number; pct: number | null; better: boolean | null };
-
-const DAY = 86_400_000;
-export const dayOf = (iso: string) => iso.slice(0, 10);
-export const addDays = (day: string, n: number) => new Date(Date.parse(`${day.slice(0, 10)}T00:00:00Z`) + n * DAY).toISOString().slice(0, 10);
-const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
-/** When a window began. */
-export const startOf = (w: Window, now: Date) => w === "all" ? "" : new Date(now.getTime() - DAYS_IN[w] * DAY).toISOString();
-
-/**
- * The change of a series over a window: from the latest measurement made before the window began to the latest one.
- * `higher` says which way is better, or null when neither is.
- * `count` is for a count that grows with every place added: it was 0 before its first point, and with no new point it simply didn't change.
- * Other series are measurements, so without one before the window there is no change to show, and without a newer one nothing new was measured.
- */
-export function change(series: Point[], w: Window, now: Date, higher: boolean | null, count = false): Change {
-  if (!series.length) return { kind: "none" };
-  const last = series.at(-1)!, until = startOf(w, now);
-  let base: Point | undefined = w === "all" ? (count ? undefined : series[0]) : series.findLast((p) => p.day <= until);
-  if (!base && count) base = { day: series[0].day, value: 0 };
-  if (!base) return { kind: "none" };
-  if (base === last && !count) return series.length === 1 ? { kind: "none" } : { kind: "same", since: last.day };
-  const diff = last.value - base.value;
-  return { kind: "diff", since: base.day, from: base.value, diff, pct: base.value > 0 ? (diff / base.value) * 100 : null, better: higher === null || diff === 0 ? null : diff > 0 === higher };
-}
+export * from "./window.ts";
+import { addDays, dayOf, FREEZES_UNDER, median, NOISE, OPENS_WITHIN, startOf, timeOf, WINDOWS, type Point, type Window } from "./window.ts";
 
 // --- Coverage ---
 
 /** A place as the list of places gives it, with only what is used here. */
-export type Place = { id: string; name: string; region: string | null; country: string; kind: "city" | "park"; center: [number, number]; buildings: number | null; picture?: boolean; added?: string };
+export type Place = { id: string; name: string; region: string | null; country: string; kind: "city" | "park"; center: [number, number]; buildings: number | null; picture?: boolean; added?: string; /** The moment it went live, where the list of places knows it. */ joined?: string };
 export type Region = { id: string; center: [number, number]; reach: number; link?: boolean };
 /** A city of a million people or more: name, latitude, longitude and millions of people. */
 export type Million = [string, number, number, number];
@@ -60,7 +26,9 @@ export const covers = (p: Pick<Place, "name" | "center">, [name, lat, lon]: Mill
 export function joinedAt(places: Place[], merged: Merged[]): (p: Place) => string {
   const by = new Map<string, string>(), first = places.map((p) => p.added).filter(Boolean).sort()[0] ?? "2026-01-01";
   for (const m of merged) for (const f of m.files) { const id = /^\+places\/([^/]+\/[^/]+)\/place\.json$/.exec(f)?.[1]; if (id && (!by.has(id) || m.merged_at < by.get(id)!)) by.set(id, m.merged_at); }
-  return (p) => by.get(p.id) ?? `${p.added ?? first}T12:00:00Z`;
+  // One way of writing every moment, so that comparing them as text compares the times.
+  const iso = (s: string) => new Date(Date.parse(s.length > 10 ? s : `${s}T12:00:00Z`)).toISOString();
+  return (p) => iso(p.joined ?? by.get(p.id) ?? p.added ?? first);
 }
 
 export type Measure = "cities" | "places" | "parks" | "buildings" | "km2";
@@ -114,21 +82,26 @@ export function placeHighlights(places: Place[], regions: Region[], million: Mil
 // --- Speed ---
 
 export type Timing = { place: string; metric: "open" | "freeze"; value: number; machine: string; date: string; commit: string; runs: number };
-/** The limits in "Speed" in BUILDING.md that a timing is held to, in milliseconds. */
-export const OPENS_WITHIN = 2000, FREEZES_UNDER = 200;
 export type Speed = { slowest: Point[]; latest: { place: string; open: number; freeze: number | null }[]; timed: number; within: number; machine: string | null; date: string | null; runs: number | null };
 /** The slowest opening among the places timed on each day, and the latest timing of each place. Lower is better. */
 export function speedOf(timings: Timing[]): Speed {
-  const days = [...new Set(timings.map((t) => t.date))].sort(), latest = new Map<string, { place: string; open: number; freeze: number | null; date: string }>();
-  for (const t of [...timings].sort((a, b) => a.date.localeCompare(b.date))) {
-    const was = latest.get(t.place) ?? { place: t.place, open: NaN, freeze: null, date: t.date };
-    latest.set(t.place, { ...was, date: t.date, ...(t.metric === "open" ? { open: t.value } : { freeze: t.value }) });
-  }
-  const now = [...latest.values()].filter((t) => Number.isFinite(t.open)).sort((a, b) => b.open - a.open), last = timings.filter((t) => t.date === days.at(-1));
+  const days = [...new Set(timings.map((t) => t.date))].sort();
+  type Latest = { place: string; open: number; freeze: number | null; date: string };
+  // Each place's newest opening time and longest freeze as of a day, so a day's slowest compares the same places as the number at the top.
+  const asOf = (day: string) => {
+    const latest = new Map<string, Latest>();
+    for (const t of [...timings].filter((t) => t.date <= day).sort((a, b) => a.date.localeCompare(b.date))) {
+      const was = latest.get(t.place) ?? { place: t.place, open: NaN, freeze: null, date: t.date };
+      latest.set(t.place, { ...was, date: t.date, ...(t.metric === "open" ? { open: t.value } : { freeze: t.value }) });
+    }
+    return [...latest.values()].filter((t) => Number.isFinite(t.open)).sort((a, b) => b.open - a.open);
+  };
+  const now = asOf(days.at(-1) ?? ""), last = timings.filter((t) => t.date === days.at(-1));
   return {
-    slowest: days.map((day) => ({ day, value: Math.max(...timings.filter((t) => t.date === day && t.metric === "open").map((t) => t.value)) })).filter((p) => Number.isFinite(p.value)),
+    slowest: days.map((day) => ({ day, value: asOf(day)[0]?.open ?? NaN })).filter((p) => Number.isFinite(p.value)),
     latest: now.map(({ place, open, freeze }) => ({ place, open, freeze })), timed: now.length,
-    within: now.filter((t) => t.open <= OPENS_WITHIN && (t.freeze ?? 0) < FREEZES_UNDER).length,
+    // Only a place whose freeze was measured too can be said to be within both limits.
+    within: now.filter((t) => t.freeze !== null && t.open <= OPENS_WITHIN && t.freeze < FREEZES_UNDER).length,
     machine: last[0]?.machine ?? null, date: days.at(-1) ?? null, runs: last[0]?.runs ?? null,
   };
 }
@@ -138,8 +111,6 @@ export function speedOf(timings: Timing[]): Speed {
 export type Scored = { place: string; id: string; name: string; score: number; commit: string };
 export type Snapshot = { date: string; judge: string; method: string; note: string; landmarks: Scored[] };
 export type Gain = { pr: number; place: string; id: string; name: string; before: number; after: number; date: string; merged: string | null; by: string | null };
-/** How far apart two readings of the same landmark can be from the judge alone. A smaller gain may be noise. */
-export const NOISE = 15;
 export type Realism = { median: Point[]; snapshot: Snapshot | null; places: number; low: number; high: number; lowest: { place: string; score: number; n: number }[]; highest: { place: string; score: number; n: number }[]; worst: Scored[] };
 /** The median score of each snapshot, and the latest one's places and landmarks from worst to best. Higher is better. */
 export function realismOf(snapshots: Snapshot[], n = 3): Realism {
@@ -154,6 +125,6 @@ export function realismOf(snapshots: Snapshot[], n = 3): Realism {
 }
 /** The landmarks whose likeness rose most in a window, by when their pull request merged. Open pull requests aren't shown. */
 export const gainHighlights = (gains: Gain[], w: Window, now: Date, n = 3) => {
-  const from = startOf(w, now), time = now.toISOString();
-  return gains.filter((g) => g.merged && g.merged > from && g.merged <= time).sort((a, b) => b.after - b.before - (a.after - a.before) || a.id.localeCompare(b.id)).slice(0, n).map((g) => ({ ...g, noise: g.after - g.before < NOISE }));
+  const from = startOf(w, now);
+  return gains.filter((g) => g.merged && timeOf(g.merged) > (from ? timeOf(from) : -Infinity) && timeOf(g.merged) <= now.getTime()).sort((a, b) => b.after - b.before - (a.after - a.before) || a.id.localeCompare(b.id)).slice(0, n).map((g) => ({ ...g, noise: g.after - g.before < NOISE }));
 };

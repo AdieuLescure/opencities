@@ -1,9 +1,13 @@
 "use client";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { Down, Read } from "@/components/dev";
 import { T, useText } from "@/components/text";
 import { fullName, placeIn, REPO, type Listed } from "@/lib/brand";
 import { localeOf, type Key, type Language } from "@/lib/language";
-import { type Change, change, type Measure, type Point, type Window, NOISE, OPENS_WITHIN, FREEZES_UNDER, WINDOWS, wider } from "@/lib/dashboard";
+import { type Change, change, type Point, type Window, NOISE, OPENS_WITHIN, FREEZES_UNDER, WINDOWS, wider, windowOf } from "@/lib/window";
+import type { Measure } from "@/lib/dashboard";
 import type { dashboard } from "@/lib/dev";
 import type { Flow, Flows, Pulse } from "@/lib/metrics";
 
@@ -28,13 +32,13 @@ function usePlace(slugs: Board["slugs"]) {
   return (id: string) => { const p = slugs[id]; return p ? { name: fullName(placeIn(p, language)), href: `/${p.slug}` } : { name: id.split("/")[1], href: null }; };
 }
 
-/** One switch for the whole page. Plain links, so the window is in the address and nothing loads. */
+/** One switch for the whole page. Links, so the window is in the address, and every window is already in the page, so nothing loads. */
 export function Switch({ w }: { w: Window }) {
   const { t } = useText();
   return (
     <nav aria-label={t("dev.window")} className="flex flex-wrap items-center gap-2 text-base">
       <span className="text-muted">{t("dev.window")}</span>
-      {WINDOWS.map((x) => <a key={x} href={`?w=${x}`} aria-current={x === w ? "page" : undefined} className={`rounded-full border px-3 py-1 ${x === w ? "border-ink bg-ink text-paper" : "border-line hover:border-ink"}`}>{t(`dev.window.${x}`)}</a>)}
+      {WINDOWS.map((x) => <Link key={x} href={`?w=${x}`} replace scroll={false} prefetch={false} aria-current={x === w ? "page" : undefined} className={`rounded-full border px-3 py-1 ${x === w ? "border-ink bg-ink text-paper" : "border-line hover:border-ink"}`}>{t(`dev.window.${x}`)}</Link>)}
     </nav>
   );
 }
@@ -58,7 +62,7 @@ function Delta({ c, digits = 0, unit = "", percent = true }: { c: Change; digits
 function Spark({ points, from, to, digits = 0, tall = 40 }: { points: Point[]; from: string; to: string; digits?: number; tall?: number }) {
   const { language } = useText();
   if (points.length < 2) return null;
-  const t0 = Date.parse(`${from.slice(0, 10)}T00:00:00Z`), t1 = Math.max(Date.parse(to), t0 + 1), xs = points.map((p) => ((Date.parse(p.day.length > 10 ? p.day : `${p.day}T23:59:59Z`) - t0) / (t1 - t0)) * 100);
+  const t0 = Date.parse(`${from.slice(0, 10)}T00:00:00Z`), t1 = Math.max(Date.parse(to), t0 + 1), xs = points.map((p) => ((Math.min(Date.parse(p.day.length > 10 ? p.day : `${p.day}T23:59:59Z`), t1) - t0) / (t1 - t0)) * 100);
   const vs = points.map((p) => p.value), lo = Math.min(...vs), hi = Math.max(...vs), y = (v: number) => (hi === lo ? 50 : 92 - ((v - lo) / (hi - lo)) * 84);
   const d = points.map((p, i) => `${i ? "L" : "M"}${xs[i].toFixed(2)},${y(p.value).toFixed(2)}`).join("");
   return (
@@ -117,7 +121,7 @@ export function Heroes({ d, w }: { d: Board; w: Window }) {
 /** When a window has nothing, say so and offer the next wider one. */
 function Nothing({ w }: { w: Window }) {
   const { t } = useText(), next = wider(w);
-  return <p className="text-base text-muted">{t("dev.nothing")}{next && <> <a className={LINK} href={`?w=${next}`}>{t("dev.wider", { window: t(`dev.window.${next}`) })}</a></>}</p>;
+  return <p className="text-base text-muted">{t("dev.nothing")}{next && <> <Link className={LINK} href={`?w=${next}`} replace scroll={false} prefetch={false}>{t("dev.wider", { window: t(`dev.window.${next}`) })}</Link></>}</p>;
 }
 
 const Cards = ({ children }: { children: ReactNode }) => <ul className="grid gap-4 sm:grid-cols-3">{children}</ul>;
@@ -137,7 +141,7 @@ export function Coverage({ d, w }: { d: Board; w: Window }) {
             {h.picture && <img src={h.picture} alt="" loading="lazy" className="aspect-[16/10] w-full object-cover" />}
             <div className="grid gap-1 px-4 pb-4 text-base">
               {p.href ? <a className={LINK} href={p.href}>{p.name}</a> : <span className="font-medium">{p.name}</span>}
-              <span>{h.big ? t("dev.highlight.big", { city: iso(h.big[0]), people: number(language, h.big[1] / 1e6, 1) }) : t("dev.highlight.place", { buildings: number(language, h.buildings), km2: number(language, h.km2, h.km2 < 10 ? 1 : 0) })}</span>
+              <span>{h.big ? t("dev.highlight.big", { city: iso(h.big[0]), people: number(language, h.big[1], 1) }) : t("dev.highlight.place", { buildings: number(language, h.buildings), km2: number(language, h.km2, h.km2 < 10 ? 1 : 0) })}</span>
               <span className="text-sm text-muted">{h.by && user(h.by)}{h.by && h.pr && " · "}{h.pr && pull(h.pr)}</span>
             </div>
           </Card>
@@ -304,4 +308,23 @@ export function Landing({ p, w, since }: { p: PulseNow; w: Window; since: string
       </div>
     </section>
   );
+}
+
+/** Everything under the page's title, for one window. */
+export function Sections({ d, p, w }: { d: Board; p: (PulseNow & { at: string }) | null; w: Window }) {
+  return (
+    <>
+      <Switch w={w} />
+      <Heroes d={d} w={w} />
+      <Coverage d={d} w={w} />
+      <Speed d={d} />
+      <Realism d={d} w={w} />
+      {p ? <div className="grid gap-2"><Landing p={p} w={w} since={d.coverage.since} /><Read at={p.at} /></div> : <Down k="dev.down" />}
+    </>
+  );
+}
+
+/** The window chosen in the address. The page itself is the same for everyone, so it can be kept and shared. */
+export function Windowed({ d, p }: { d: Board; p: (PulseNow & { at: string }) | null }) {
+  return <Sections d={d} p={p} w={windowOf(useSearchParams().get("w") ?? undefined)} />;
 }
