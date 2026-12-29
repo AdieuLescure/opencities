@@ -13,3 +13,4 @@
 - **A hospital is not one slab.** The map has one outline for blocks from 3 to 18 m high. `levelsOf` in `france-roofs.mjs` cuts an outline where its roof jumps, along its own walls, and leaves its yards open.
 - **The national map measured every street.** `largeur_de_chaussee` in BD TOPO is the width between the curbs. A usual width per kind of street pushed the boulevard's trees into the houses.
 - **Lay a square on the ground that the map draws.** On the finer ground of the scan, the station's square let the grass come through its asphalt.
+- **Old land registers keep houses that are gone.** Hundreds of outlines lay on lawns and fields. Where neither the scan nor BD TOPO has a building, the outline is left out, unless it was mapped lately.

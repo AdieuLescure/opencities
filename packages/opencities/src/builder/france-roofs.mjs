@@ -11,6 +11,10 @@ export const SURFACE = { name: "IGN, LiDAR HD", license: "Licence Ouverte 2.0", 
 const TILE = 1000, GRID = "ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93";
 const layer = (name, format, [x, y]) => getBytes(`https://data.geopf.fr/wms-r?${new URLSearchParams({ SERVICE: "WMS", VERSION: "1.3.0", REQUEST: "GetMap", LAYERS: name, STYLES: "", CRS: "EPSG:2154", BBOX: [x, y, x + TILE, y + TILE].join(","), WIDTH: TILE, HEIGHT: TILE, FORMAT: format })}`, { timeout: 120_000 });
 
+/** Outlines with a number from here on were mapped in 2022 or later, so they may be newer than the scan. */
+const RECENT = 1e9;
+/** Whether an outline without a roof is a house that is gone. `size` is its area and `open` how many of its cells the scan saw as open ground, so a roof under trees stays. */
+export const vanished = (id, size, open) => id < RECENT && open >= 12 && open * 4 > size * 3;
 /** Takes the blue haze off the photo. It also pales every color, so tiles get theirs back below. */
 const HAZE = [1.07, 1, 0.9];
 
@@ -183,6 +187,8 @@ export async function franceRoofs(buildings, { box, center, drawn = [], say = ()
   const fitted = fitRoofs(buildings, { up, n, half, center, drawn, say, paint, whose: "scan", newer: true }), counts = { sloped: 0, winged: 0, level: 0, unseen: 0, stepped: 0 }, warm = new Set(clay), sections = [...fitted.sections];
   // A building that the map already draws in sections keeps those.
   const middles = [...drawn, ...fitted.sections].flatMap((p) => linesOf(p, "outer")).map((l) => l.filter(Boolean).map(to)).filter((l) => l.length).map((l) => [0, 1].map((k) => l.reduce((s, q) => s + q[k], 0) / l.length)), drawnIn = (ring) => !middles.some((q) => inside(q, ring));
+  // An outline from an old land register, where the scan sees only open ground and the national map has no building either, is a house that is gone.
+  const gone = new Set();
   for (const b of buildings) {
     const t = (b.tags ??= {}), rings = linesOf(b, "outer").map((l) => tidy(l.filter(Boolean).map(to))).filter(Boolean).sort((p, q) => area(q) - area(p)), ring = rings[0], was = known.get(b);
     if (!ring) continue;
@@ -208,6 +214,8 @@ export async function franceRoofs(buildings, { box, center, drawn = [], say = ()
       }
     }
     if (seen.length < 4) counts.unseen++;
+    if (seen.length < 4 && !was && !holy) { let open = 0; cells(ring, half, n, (k) => { if (up[k] !== EMPTY) open++; }); if (vanished(b.id, area(ring), open)) gone.add(b); }
+    if (seen.length < 4) { /* Nothing to measure. */ }
     else if (pieces) { /* Its parts have their roofs already. */ }
     else if (!holy && !yard && !mapped && area(ring) >= 20 && (o ? o.shape !== 1 : isTiled || area(ring) < 400)) {
       const spots = seen.map(([c, r, m]) => [(c + 0.5 - half) * 2, (half - r - 0.5) * 2, m]), alone = drawnIn(ring), wings = alone ? wingsOf(ring) : [ring];
@@ -232,6 +240,7 @@ export async function franceRoofs(buildings, { box, center, drawn = [], say = ()
       sections.push({ type: "way", id: b.id * 100 + 40 + k, tags: { "building:part": "yes", height: Math.max(2.4, top).toFixed(1), ...(roof && { "roof:shape": roof.shape === 3 ? "gabled" : "skillion", "roof:height": Math.min(roof.rise, Math.max(2.4, top) - 2).toFixed(1), ...(roof.shape === 4 ? { "roof:direction": String(roof.across) } : roof.across && { "roof:orientation": "across" }) }), ...(t["building:colour"] && { "building:colour": t["building:colour"] }), ...(shade && { "roof:colour": shade }) }, geometry: [...w, w[0]].map(from) });
     });
   }
+  if (gone.size) { const kept = buildings.filter((b) => !gone.has(b)); buildings.splice(0, buildings.length, ...kept); say(`${gone.size} outlines are left out, because neither the scan nor the national map has a building there.`); }
   say(`Roofs: ${counts.sloped} pitched, ${counts.winged} with wings, ${counts.stepped} in steps, ${counts.level} level, ${counts.unseen} not seen by the scan.`);
   return { added: fitted.added, sections, also: [SURFACE] };
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cutRing, levelsOf, nearest, rollOf, slopesOf, wingsOf } from "../src/builder/france-roofs.mjs";
+import { cutRing, levelsOf, nearest, rollOf, slopesOf, vanished, wingsOf } from "../src/builder/france-roofs.mjs";
 import { area } from "../src/builder/geo.mjs";
 
 // Outlines are in half meters, so this one is 20 by 10 meters.
@@ -47,4 +47,11 @@ test("a tower and its low wing are two pieces, and a slope stays one", () => {
   const two = levelsOf(ring, spots((x) => (x < 30 ? 180 : 40)));
   assert.deepEqual(two.map((p) => [Math.round(area(p.ring)), p.own[0][2]]).sort((a, b) => a[0] - b[0]), [[225, 180], [375, 40]]);
   assert.equal(levelsOf(ring, spots((x, y) => 40 + (y < 15 ? y : 30 - y) * 2)).length, 1);
+});
+
+test("an old outline on open ground is left out, and one under trees or mapped lately stays", () => {
+  assert.equal(vanished(65355322, 40, 38), true);
+  assert.equal(vanished(65355322, 40, 20), false);
+  assert.equal(vanished(1200000000, 40, 38), false);
+  assert.equal(vanished(65355322, 8, 8), false);
 });

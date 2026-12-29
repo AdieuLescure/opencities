@@ -14,6 +14,7 @@ function walls({ tags, wall, year, size, clay, roll }) {
   if (/^(church|chapel|cathedral|monastery)$/.test(tags.building ?? "") || tags.amenity === "place_of_worship") return "";
   const pick = (list) => list[Math.floor(roll(" wall") * list.length)], fresh = year >= 1945;
   if (/^(industrial|warehouse|retail|supermarket|hangar|farm_auxiliary|greenhouse)$/.test(tags.building ?? "") || (size > 700 && !clay && (fresh || !year))) return pick(METAL);
+  if (tags.amenity === "hospital" || tags.building === "hospital") return pick(CONCRETE);
   // Records count hollow blocks as brick too, and those are always under render. Only some of the old brick shows.
   if (wall === "brick" && year < 1945) return pick(roll(" kind") < 0.35 ? BRICK : LIME);
   if (wall === "brick") return pick(roll(" kind") < 0.04 ? BRICK : RENDER);
