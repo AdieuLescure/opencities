@@ -179,6 +179,28 @@ test("a flat bridge between two banks holds what stands on it", async () => {
   assert.deepEqual([await kiosk(5), await kiosk(8)], [[], ["warning floating w1"]]);
 });
 
+/** A model with a bottom, a top and all four walls. */
+const solid = (...a) => ({ ...model(...a), faces: [["#cccccc", "plain", 4, 5, 6, 4, 6, 7, 0, 1, 2, 0, 2, 3, ...[0, 1, 2, 3].flatMap((i) => { const j = (i + 1) % 4; return [i, j, j + 4, i, j + 4, i + 4]; })]] });
+
+test("what is fixed to the wall of a model tower isn't in the air", async () => {
+  const on = async (thing, high = 100, more = {}) => brief(await found({ scene: { models: [solid("west", 0, 0, high, 0, 0, 20), solid("east", 0, 0, high, 50, 0, 20), ...(thing ? [solid(...thing)] : [])] }, ...more }));
+  const bridge = (x, wide) => ["bridge", 0, 40, 44, x, 8, wide, 4], hangs = ["error floating bridge"];
+  assert.deepEqual([await on(bridge(19, 32)), await on(bridge(20, 30)), await on(["clock", 0, 60, 64, 19.8, 8, 0.4, 4])], [[], [], []]);
+  // Beside the towers, inside one without touching it, and over towers that end where it starts or lower.
+  assert.deepEqual([await on(bridge(22, 26)), await on(bridge(2, 10)), await on(bridge(20.2, 29.6), 40), await on(bridge(20.2, 29.6), 30)], [hangs, hangs, hangs, hangs]);
+  const section = (x, wide) => ({ buildings: { w1: { id: "w1", sections: [{ outline: outline(x, 8, wide, 4), base: 40, top: 44 }] } } });
+  assert.deepEqual([await on(null, 100, section(20, 30)), await on(null, 100, section(22, 26)), await on(null, 40, section(20.2, 29.6))], [[], ["warning floating w1"], ["warning floating w1"]]);
+});
+
+test("a wall that leans holds what is beside it only where both are at the same height, and a roof doesn't", async () => {
+  // It rises from the ground at x = 0 to its top at x = 20, so it is halfway up at x = 10. At 35 m it is just steep enough for a wall. The lamp is 0.2 m beside its edge.
+  const lean = (top) => ({ name: "lean", id: 0, foot: 0, corners: [0, 0, 0, 0, 0, 200, 200, top * 10, 0, 0, 0, -200], faces: [["#cccccc", "plain", 0, 1, 2, 0, 2, 3]] }), at = async (x, top = 35) => brief(await found({ scene: { models: [lean(top), model("lamp", 0, top / 2, top / 2 + 2, x, 20.2, 1)] } }));
+  assert.deepEqual([await at(10), await at(14), await at(6), await at(10, 34)], [[], ["error floating lamp"], ["error floating lamp"], ["error floating lamp"]]);
+  // A strip along the sloping top of a wall, on its face and 3 m above it. Both reach the heights of the wall, and only one touches it.
+  const strip = async (up) => brief(await found({ scene: { models: [solid("shed", 0, 0, [10, 10, 30, 30], -10, 0, 10, 20), solid("strip", 0, [up, up, up + 20, up + 20], [up + 0.5, up + 0.5, up + 20.5, up + 20.5], 0.1, 0, 0.2, 20)] } }));
+  assert.deepEqual([await strip(9), await strip(13)], [[], ["error floating strip"]]);
+});
+
 test("a section that stands on something doesn't hide one that hangs elsewhere", async () => {
   const section = (base, top, ...at) => ({ outline: outline(...at), base, top }), buildings = { w1: { id: "w1", sections: [section(5, 9, 0, 0, 2), section(20, 30, 40, 0, 20)] } };
   const [f, ...rest] = await found({ scene: { buildings: [block(0, 5, 0, 0, 4)] }, buildings });
