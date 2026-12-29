@@ -244,6 +244,7 @@ test("a card's credit prints ATTRIBUTION.md's notice, then every other source ex
   // A place's own credit is kept in parts, so a source whose name holds " | " stays whole.
   assert.equal(bandOf(creditParts([{ name: "OpenStreetMap contributors" }, { name: "County GIS | OpenCities" }])), `${NOTICE} | © County GIS | OpenCities`);
   assert.equal(bandOf("OpenCities | © OpenStreetMap contributors | © County GIS | OpenCities"), `${NOTICE} | © County GIS | OpenCities`);
+  assert.equal(bandOf("OpenCities | © OpenStreetMap contributors | © Historic England | © Ed's ^E Survey"), `${NOTICE} | © Historic England | © Ed's ^E Survey`);
   // A line break in a credit would make the band taller than it was measured to be, so every kind becomes a space.
   assert.equal(bandOf("OpenCities | © OpenStreetMap contributors | © A\u0085B\u2028C\r\nD"), `${NOTICE} | © A B C D`);
   assert.match(NOTICE, /© OpenStreetMap contributors \(openstreetmap\.org\/copyright\), data under the ODbL/);

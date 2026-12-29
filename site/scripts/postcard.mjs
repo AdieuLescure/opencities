@@ -88,7 +88,7 @@ async function take(browser, plan, { isStill, isBlank }) {
     while (Date.now() - t0 < 120_000) {
       await wait(1500);
       looks.push(await small(await page.screenshot({ type: "png" })));
-      if (!isStill(looks) || isBlank(looks.at(-1), looks.at(-1), 60)) continue;
+      if (!isStill(looks) || isBlank(looks.at(-1), undefined, 60)) continue;
       // The card prints the credit itself, in full, so it is read from the map and then hidden from the picture.
       const credit = await page.evaluate(() => { const box = document.querySelector("#city a")?.parentElement; const said = box?.textContent?.replace(/\s+/g, " ").trim(); if (box) box.style.visibility = "hidden"; return said; });
       if (!credit?.startsWith("OpenCities")) return { why: "the map showed no credit" };

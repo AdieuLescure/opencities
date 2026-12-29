@@ -135,7 +135,7 @@ export const NOTICE = "Map: OpenCities (opencities.dev), © OpenStreetMap contri
 export function bandOf(credit: string | string[] | null) {
   // A line break, of any kind, would make the band taller than it was measured to be.
   // Only the map's own first part and OpenStreetMap's are taken out, as the notice names them, so a source whose name ends in " | OpenCities" keeps it.
-  const parts = (typeof credit === "string" ? credit.split(" | ") : [...(credit ?? [])]).map((part) => part.replace(/[\n\r\v\f\u0085\u2028\u2029]+/g, " "));
+  const parts = (typeof credit === "string" ? credit.split(" | ") : [...(credit ?? [])]).map((part) => part.replace(/[\n\r\v\f\x85\u2028\u2029]+/g, " "));
   if (parts[0] === "OpenCities") parts.shift();
   const osm = parts.indexOf(OSM);
   if (osm >= 0) parts.splice(osm, 1);
