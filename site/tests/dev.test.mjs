@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { daysTo, groundOf, pulseOf, readPulls } from "../src/lib/metrics.ts";
+import { daysTo, flowsOf, groundOf, pulseOf, readPulls } from "../src/lib/metrics.ts";
 import { filesFor, kindOf, pullOf, readQueue, shapeQueue } from "../src/lib/queue.ts";
+import { titled } from "../src/lib/titled.ts";
 
 // Answers as GitHub gives them, cut down to what the pages read.
 const live = (id) => id === "us/boston";
@@ -170,3 +171,43 @@ test("ground that two maps share counts once", () => {
   assert.equal(groundOf([]), 0);
 });
 
+
+test("the newest that merged are listed, from every page of GitHub's search", async () => {
+  const at = (n) => new Date(Date.UTC(2026, 4, 4, 1) + n * 60_000).toISOString(), hit = (n) => ({ number: n, title: `Fix ${n}`, mergedAt: at(n), author: null, files: { nodes: [] } });
+  // GitHub gives them in an order of its own, so the newest of all is on the last page.
+  const all = [...Array.from({ length: 229 }, (_, i) => hit(i + 1)), hit(230)], asked = [];
+  const found = (i) => ({ issueCount: 230, pageInfo: { hasNextPage: i < 2, endCursor: `s${i}` }, nodes: all.slice(i * 100, i * 100 + 100) });
+  const q = await readQueue(async (question) => { asked.push(question); const i = asked.length - 1; return i ? { search: found(i) } : page([node()], { top: { search: found(0) } }); }, live, new Date("2026-05-05T00:00:00Z"));
+  assert.deepEqual([q.merged.length, q.merged[0].number, q.merged.at(-1).number, q.mergedCount, asked.length], [100, 230, 131, 230, 3]);
+  assert.match(asked[1], /after: "s0"/);
+  assert.match(asked[2], /after: "s1"/);
+});
+const KYOTO = { id: "jp/kyoto", name: "Kyoto", region: "Kyoto Prefecture", country: "Japan" }, PLACES = [KYOTO, { id: "sg/singapore", name: "Singapore", region: null, country: "Singapore" }, { id: "pl/krakow", name: "Kraków", region: null, country: "Poland" }];
+test("a country leaves a title wherever it stands, and the place's own name takes over", () => {
+  for (const [title, ids, says] of [
+    ["Add Kyoto in Japan", ["jp/kyoto"], "Add Kyoto, Kyoto Prefecture"], ["Add Kyoto (Japan)", ["jp/kyoto"], "Add Kyoto, Kyoto Prefecture"], ["Add Kyoto, Japan: temples", ["jp/kyoto"], "Add Kyoto, Kyoto Prefecture: temples"],
+    ["Shape Kinkaku-ji in Japan", ["jp/kyoto"], "Shape Kinkaku-ji in Kyoto, Kyoto Prefecture"], ["Japan: add Kyoto temples", ["jp/kyoto"], "Add Kyoto temples"], ["Add Kyoto, Japan", ["jp/kyoto"], "Add Kyoto, Kyoto Prefecture"], ["Add Kyoto (JP)", ["jp/kyoto"], "Add Kyoto, Kyoto Prefecture"], ["Improve maps in Japan and France", [], "Improve maps"], ["Improve maps (Japan and France)", [], "Improve maps"], ["Add Kyoto (Japan, JP)", ["jp/kyoto"], "Add Kyoto, Kyoto Prefecture"], ["Fix the roads in Indonesia and 12 more places", [], "Fix the roads in 12 more places"], ["Add Kraków Poland", ["pl/krakow"], "Add Kraków"],
+    // A place that isn't on the map yet has no name here, so only the country goes.
+    ["Add Osaka in Japan", ["jp/osaka"], "Add Osaka"], ["Add Osaka in the Netherlands with five landmarks", [], "Add Osaka with five landmarks"], ["Add Tbilisi in Georgia", ["ge/tbilisi"], "Add Tbilisi"],
+  ]) assert.equal(titled(title, ids, PLACES), says, title);
+  const open = pullOf(node({ title: "Add Kyoto in Japan", files: { totalCount: 1, nodes: [{ path: "places/jp/kyoto/place.json" }] } }), live, PLACES);
+  const { merged } = shapeQueue([page([], { top: { search: { nodes: [{ number: 1, title: "Add Kyoto in Japan", mergedAt: "2026-05-04T00:00:00Z", author: null, files: { nodes: [{ path: "places/jp/kyoto/place.json" }] } }] } } })], live, "2026-05-05T00:00:00Z", PLACES);
+  assert.deepEqual([open.title, merged[0].title], ["Add Kyoto, Kyoto Prefecture", "Add Kyoto, Kyoto Prefecture"]);
+});
+test("a name that only holds a country's stays whole", () => {
+  for (const [title, ...ids] of [["Add benches, litter bins and fire hydrants to Singapore", "sg/singapore"], ["Add benches, Singapore", "sg/singapore"], ["Add Portland, OR", "us/portland"], ["Add a 3D model of Raffles Hotel in Singapore", "sg/singapore"], ["Shape Chapultepec Castle in Mexico City", "mx/mexico-city"], ["Add Albuquerque, New Mexico", "us/albuquerque"], ["Add Delft, South Holland", "nl/delft"], ["Add Atlanta, Georgia", "us/atlanta"], ["Add a bridge in Atlanta, Georgia", "us/atlanta"],
+    ["Give Fort Louis in Saint Martin its walls", "mf/saint-martin"], ["Shape FIESP and Japan House on Avenida Paulista in São Paulo", "br/sao-paulo"], ["Put a garden in Japan House", "br/sao-paulo"], ["Detail Faisal Mosque, Pakistan Monument Museum and the skyline", "pk/islamabad"], ["Let people walk in us", "us/boston"]]) assert.equal(titled(title, ids, PLACES), title);
+});
+test("a window is compared with the one before it, with or without pull request 1", () => {
+  const now = new Date("2026-05-31T00:00:00Z"), read = new Date("2026-05-16T00:00:00Z"), merge = (n, day) => rest(n, `2026-05-${day}T00:00:00Z`, { merged_at: `2026-05-${day}T06:00:00Z` });
+  const closed = [merge(50, 30), merge(49, 29), merge(48, 29), merge(47, 20)], saved = [{ number: 1, merged_at: "2026-03-01T00:00:00Z", user: { login: "ana", type: "User" } }, { number: 30, merged_at: "2026-05-05T00:00:00Z", user: { login: "bo", type: "User" } }, { number: 47, merged_at: "2026-05-20T06:00:00Z", user: { login: "ana", type: "User" } }];
+  const day = flowsOf([], closed, saved, 1, now, read), week = flowsOf([], closed, null, 7, now, read);
+  assert.deepEqual([day.now.merged, day.before.merged, day.since], [1, 2, "2026-05-29T00:00:00.000Z"]);
+  assert.deepEqual([week.now.merged, week.before.merged, week.since], [3, 1, "2026-05-17T00:00:00.000Z"]);
+  // Further back only the saved list knows, and only what merged and whose it was.
+  const month = flowsOf([], closed, saved, 30, now, read), all = flowsOf([], closed, saved, Infinity, now, read);
+  assert.deepEqual([month.now.merged, month.now.people, month.now.opened, month.now.hours, month.before.merged, all.now.merged, all.now.people, all.before], [5, 1, null, null, 0, 6, 2, null]);
+  assert.equal(flowsOf([], closed, null, 30, now, read).now, null);
+  assert.equal(flowsOf([], closed, saved.slice(0, 2), 30, now, read).now, null, "a list that ends before GitHub was asked leaves a gap");
+  assert.equal(flowsOf([], closed, saved.slice(0, 2), 1, now, read).now.people, null, "someone could have merged first in that gap");
+});

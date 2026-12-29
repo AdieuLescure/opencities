@@ -147,3 +147,11 @@ test("the list of big cities holds millions of people, as the page shows them", 
   assert.ok(tokyo[3] > 10 && tokyo[3] < 100);
   assert.ok(cities.every((c) => c[3] >= 1 && c[3] < 100));
 });
+
+test("the ground of all time counts from the project's first day", () => {
+  // Every place came before the shortest windows began, so without a point of its own the first day would be missing.
+  const places = ["2026-11-01", "2026-11-02", "2026-11-03"].map((added, i) => ({ id: `us/p${i}`, name: `P${i}`, region: null, country: "United States", kind: "city", center: [40, -100 + i], buildings: 1, added }));
+  const now = new Date("2026-12-28T00:00:00Z"), c = coverageOf(places, places.map((p) => ({ id: p.id, center: p.center, reach: 1000 })), [], [], now), all = change(c.now.km2, "all", now, true, true);
+  assert.deepEqual([all.kind, all.since.slice(0, 10), all.from, all.diff], ["diff", "2026-11-01", 0, c.now.km2.at(-1).value]);
+  assert.equal(change(c.now.km2, "1d", now, true, true).diff, 0);
+});

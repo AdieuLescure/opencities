@@ -47,13 +47,13 @@ export function coverageOf(places: Place[], regions: Region[], million: Million[
   };
   const measures: Measure[] = ["cities", "places", "parks", "buildings", "km2"], out: Coverage = { now: { cities: [], places: [], parks: [], buildings: [], km2: [] }, days: { cities: [], places: [], parks: [], buildings: [], km2: [] }, of: million.length, since: dayOf(came[0]?.at ?? time) };
   const put = (into: Record<Measure, Point[]>, day: string, v: Record<Measure, number>) => { for (const m of measures) into[m].push({ day, value: v[m] }); };
-  // The ground is slow to add up, so the changes have it only where a window can begin, and now.
+  // The ground is slow to add up, so the changes have it only on the first day, where a window can begin, and now.
   const starts = new Set(WINDOWS.filter((w) => w !== "all").map((w) => startOf(w, now)));
   for (let i = 0; i < came.length; i++) {
     const at = came[i].at, next = came[i + 1]?.at;
     if (next === at) continue;
     const before = [...starts].some((s) => at <= s && (!next || next > s));
-    put(out.now, at, valueAt(at, before || !next));
+    put(out.now, at, valueAt(at, before || !next || !out.now.km2.some((p) => p.value > 0)));
   }
   out.now.km2 = out.now.km2.filter((p, i, all) => p.value > 0 || i === all.length - 1);
   for (let day = out.since; day <= dayOf(time); day = addDays(day, 1)) put(out.days, day, valueAt(day === dayOf(time) ? time : `${day}T23:59:59.999Z`, true));

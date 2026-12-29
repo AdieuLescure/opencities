@@ -2,7 +2,7 @@
 import type { ReactNode } from "react";
 import { T, useText } from "@/components/text";
 import { REPO } from "@/lib/brand";
-import { localeOf, type Key, type Language } from "@/lib/language";
+import { addressIn, localeOf, type Key, type Language } from "@/lib/language";
 import { type Queue, type QueuePull, type Result, STATES, type Why } from "@/lib/queue";
 
 // The words and pictures of /dev/queue and /dev/metrics. The pages read GitHub on the server and hand over plain data, so nothing here asks GitHub.
@@ -25,7 +25,7 @@ export function Down({ k }: { k: "dev.down" | "dev.token" }) { return <p classNa
 
 function WhyIs({ why }: { why: Why }) {
   const { t } = useText();
-  return "who" in why ? <T k={`dev.why.${why.k}`} values={{ who: why.who }} /> : <>{t(`dev.why.${why.k}` as Key, "name" in why ? { name: why.name } : {})}</>;
+  return "who" in why ? <T k={`dev.why.${why.k}`} values={{ who: why.who }} /> : <>{t(`dev.why.${why.k}` as Key, "name" in why ? { name: `\u2068${t(`dev.check.${why.name}` as Key)}\u2069` } : {})}</>;
 }
 /** One pull request in two lines: its title, then everything else, so the page answers what needs a person at a glance. */
 function Pull({ p, at }: { p: QueuePull; at: string }) {
@@ -38,8 +38,8 @@ function Pull({ p, at }: { p: QueuePull; at: string }) {
       </div>
       <p className="flex flex-wrap items-baseline gap-x-3 text-sm text-muted">
         <span>{t(`dev.kind.${p.kind}`)} · {ago(language, p.created, at)}{p.author && <> · {user(p.author)}</>}</span>
-        <span dir="ltr">{p.checks.map((c) => <span key={c.name} className="me-2" title={t(`dev.result.${c.result}`)}><span className={TONE[c.result]}>{MARK[c.result]}</span>{c.name}</span>)}</span>
-        <span>Claude: <span className={CLAUDE[p.claude]}>{t(`dev.claude.${p.claude}`)}</span></span>
+        <span>{p.checks.map((c) => <span key={c.name} className="me-2" title={t(`dev.result.${c.result}`)}><span className={TONE[c.result]}>{MARK[c.result]}</span>{t(`dev.check.${c.name}` as Key)}</span>)}</span>
+        <span>{t("dev.claude")} <span className={CLAUDE[p.claude]}>{t(`dev.claude.${p.claude}`)}</span></span>
         {p.labels.filter((l) => l !== "hold").map((l) => <span key={l} className="rounded-full border border-line px-2" dir="ltr">{l}</span>)}
         {p.why.length > 0 && <span className="text-ink">{p.why.map((w, i) => <span key={i}>{i > 0 && " · "}<WhyIs why={w} /></span>)}</span>}
         {p.assigned.length > 0 && <span>{t("dev.assigned")} {p.assigned.map((a, i) => <span key={a}>{i > 0 && ", "}{user(a)}</span>)}</span>}
@@ -94,5 +94,5 @@ export function QueueView({ q }: { q: Queue }) {
 }
 
 /** The two pages lead to each other, and say when GitHub was asked. */
-export function Other({ to }: { to: "queue" | "metrics" }) { return <p><T k={`dev.see.${to}`} links={{ a: `/dev/${to}` }} /></p>; }
+export function Other({ to }: { to: "queue" | "metrics" }) { const { language } = useText(); return <p><T k={`dev.see.${to}`} links={{ a: addressIn(language, `/dev/${to}`) }} /></p>; }
 export function Read({ at }: { at: string }) { const { t, language } = useText(); return <p className="text-base text-muted">{t("dev.read", { when: `\u2068${when(language, at)}\u2069` })}</p>; }
