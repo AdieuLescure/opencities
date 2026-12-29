@@ -14,10 +14,10 @@ export type RestPull = { number: number; created_at: string; merged_at: string |
 export type Day = { day: string; opened: number; merged: number; places: number; people: number };
 export type Pulse = { days: Day[]; opened: number; merged: number; closed: number; byItself: number; hours: number | null; people: number | null; open: number; ages: [number, number, number, number]; oldest: { number: number; created: string } | null };
 export type Ground = { cities: number; parks: number; buildings: number; km2: number };
-/** What happened to pull requests in a stretch of time. */
-export type Flow = { opened: number; merged: number; closed: number; byItself: number; hours: number | null; people: number | null };
-/** A window of the pulse, and the one of the same length before it. Either is null when the pulse didn't read that far back, and the one before is null when the project didn't exist for all of it. */
-export type Flows = { now: Flow | null; before: Flow | null; start: string | null };
+/** What happened to pull requests in a stretch of time. What GitHub wasn't asked about that far back is null. */
+export type Flow = { opened: number | null; merged: number; closed: number | null; byItself: number | null; hours: number | null; people: number | null };
+/** A window of the pulse, and the one of the same length before it, which began at `since`. Either is null when nothing says what happened then, and the one before is null when the project didn't exist for all of it. */
+export type Flows = { now: Flow | null; before: Flow | null; since: string | null };
 
 const dayOf = (iso: string) => iso.slice(0, 10), H = 3600_000;
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -51,32 +51,39 @@ export function pulseOf(open: RestPull[], closed: RestPull[], saved: Pull[] | nu
 /**
  * Pull requests opened, merged and closed in a window that ends now, and in the window of the same length before it, so the page can say whether it got faster.
  * `days` is the window's length, or Infinity for all time. `read` is the earliest moment the closed pull requests were read from.
- * Pull request #1 among them means the whole history was read, and the project began when it was opened.
+ * Before that only the saved list knows what merged and whose it was, so what was opened and how long a merge took are left out rather than half counted.
+ * Pull request #1 opened since then means the whole history was read. Once it is older, the windows no longer need it.
  */
 export function flowsOf(open: RestPull[], closed: RestPull[], saved: Pull[] | null, days: number, now: Date, read: Date): Flows {
   const everyone = [...new Map([...open, ...closed].map((p) => [p.number, p])).values()], all = everyone.filter((p) => p.user?.type === "User");
-  const first = everyone.find((p) => p.number === 1), start = first ? Date.parse(first.created_at) : null, end = now.getTime();
+  const first = everyone.find((p) => p.number === 1), end = now.getTime(), known = saved?.length ? saved : null;
+  // When the project began, or null when that was before everything read here.
+  const start = first ? Date.parse(first.created_at) : known ? Math.min(...known.map((s) => Date.parse(s.merged_at)), ...everyone.map((p) => Date.parse(p.created_at))) : null;
+  // The saved list ends when the site was built. If that was before `read`, nobody knows what merged in between.
+  const whole = !!first && Date.parse(first.created_at) >= read.getTime(), joins = !!known && Math.max(...known.map((s) => Date.parse(s.merged_at))) >= read.getTime();
   const firstMerge = new Map<string, number>();
   for (const p of [...(saved ?? []).map((s) => ({ login: s.user.login, at: s.merged_at })), ...all.filter((p) => p.merged_at).map((p) => ({ login: p.user!.login, at: p.merged_at! }))]) {
     const k = p.login.toLowerCase(), t = Date.parse(p.at);
     if (!(t >= (firstMerge.get(k) ?? Infinity))) firstMerge.set(k, t);
   }
+  const people = (from: number, to: number) => whole || joins ? [...firstMerge.values()].filter((t) => t >= from && t < to).length : null;
   const flow = (from: number, to: number): Flow => {
     const inside = (iso: string | null) => iso !== null && Date.parse(iso) >= from && Date.parse(iso) < to, merged = all.filter((p) => inside(p.merged_at));
     return {
       opened: all.filter((p) => inside(p.created_at)).length, merged: merged.length, closed: all.filter((p) => !p.merged_at && inside(p.closed_at)).length,
       byItself: merged.filter((p) => p.labels.some((l) => l.name === "merged-by-itself")).length,
-      hours: median(merged.map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / H)),
-      people: saved ? [...firstMerge.values()].filter((t) => t >= from && t < to).length : null,
+      hours: median(merged.map((p) => (Date.parse(p.merged_at!) - Date.parse(p.created_at)) / H)), people: people(from, to),
     };
   };
-  const readable = (from: number) => from >= read.getTime() || (start !== null && from <= start);
-  const from = Number.isFinite(days) ? end - days * 24 * H : (start ?? NaN), back = Number.isFinite(days) ? from - days * 24 * H : NaN;
-  return {
-    now: Number.isFinite(from) && readable(from) ? flow(from, end + 1) : null,
-    before: Number.isFinite(back) && back >= read.getTime() && (start === null || back >= start) ? flow(back, from) : null,
-    start: first?.created_at ?? null,
+  // Further back than GitHub was asked: every merge until this version of the site was built, and those read since.
+  const far = (from: number, to: number): Flow => {
+    const merges = new Map([...known!.filter((s) => s.user.type !== "Bot"), ...all.filter((p) => p.merged_at)].map((p) => [p.number, Date.parse(p.merged_at!)]));
+    return { opened: null, merged: [...merges.values()].filter((t) => t >= from && t < to).length, closed: null, byItself: null, hours: null, people: people(from, to) };
   };
+  const of = (from: number, to: number) => whole || from >= read.getTime() ? flow(from, to) : joins ? far(from, to) : null;
+  const from = Number.isFinite(days) ? end - days * 24 * H : (start ?? NaN), back = Number.isFinite(days) ? from - days * 24 * H : NaN;
+  const before = Number.isFinite(back) && (start === null ? back >= read.getTime() : back >= start) ? of(back, from) : null;
+  return { now: Number.isFinite(from) ? of(from, end + 1) : null, before, since: before && new Date(back).toISOString() };
 }
 
 /** As in builder/geo.mjs: meters in a degree of latitude. North to south, the ground is counted in strips this many meters high. */
