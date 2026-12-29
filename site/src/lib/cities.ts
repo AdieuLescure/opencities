@@ -1,6 +1,5 @@
 import { plain } from "./brand.ts";
 import type { Claim } from "./claims.ts";
-import type { Open } from "./columns";
 import { countryNames } from "./countries.ts";
 
 /** Name, region, latitude, longitude, millions of people, part of the world (an index in `PARTS`) and country code, which only tells claims apart and is never shown. */
@@ -8,7 +7,8 @@ export type City = [string, string, number, number, number, number, string];
 /** The parts of the world. Browsers can't name them all, so `part.africa` and the others hold their names. */
 export const PARTS = ["africa", "asia", "europe", "north", "oceania", "south"] as const;
 type Spot = { name: string; center: [number, number] };
-export type OpenCity = Open & { part: number; country: string };
+/** A large city that isn't on the map yet. */
+export type OpenCity = { name: string; region: string; center: [number, number]; /** In millions. */ people: number; part: number; country: string };
 export type Part = { code: (typeof PARTS)[number]; lit: number; all: number; /** Where to look for it. */ at: [number, number]; far: number };
 
 const D = Math.PI / 180, SEEN: [number, number, number][] = [[2, 20, 3], [28, 92, 3.6], [50, 16, 3], [36, -98, 3], [-22, 145, 3], [-16, -60, 3]];

@@ -14,8 +14,8 @@ type Credit = { user: string; places: Record<string, Partial<Record<Kind, number
 /** What someone did for one place. */
 export type Did = Partial<Record<Kind, number>>;
 export type Contributor = { user: string; founder: boolean; places: { place: Listed; did: Did }[]; pulls: { number: number; title: string; /** The first place it touched that has a picture. */ picture?: string }[]; certificates: Certificate[] };
-/** One merged pull request that added a place or built in one, for the list of what is new. */
-export type News = { number: number; user: string; when: string; place: string; did: Did };
+/** One piece of work with a certificate of its own: a merged pull request, or work that came without one. */
+export type Change = { user: string; /** Its certificate, after /contributors/. */ path: string; when?: string; place?: string; did?: Did; /** What the pull request is called, when it changed no place. */ title?: string };
 /** One for each merged pull request, at an address such as `gdilla/3`. Work that came without one, and the founder, have a general one. */
 export type Certificate = { user: string; /** Its address after /contributors/ and /certificates/. */ path: string; name: string; title: string; /** What they made, in one short line. */ made: string; /** The same thing said for posts. */ told: string; /** The place it leads to. */ link: string; /** That place, if there is one. */ place: Listed | null; /** The place whose 3D picture it shows. */ picture: string | null };
 
@@ -82,18 +82,21 @@ export async function contributors(known?: Pull[]): Promise<Contributor[]> {
   return [...people.values()].sort((a, b) => Number(a.founder) - Number(b.founder) || (b.pulls[0]?.number ?? 0) - (a.pulls[0]?.number ?? 0));
 }
 
-/** The newest work on places, newest first. A pull request with several places shows the first one it added, or else the first one it built in. */
-export async function news(most: number): Promise<News[]> {
-  const ids = new Set((await allPlaces()).map((p) => p.id));
-  return (await merged()).flatMap((p) => {
-    const did = new Map<string, Did>();
-    for (const f of filesOf(p.files)) {
-      const [, id, kind] = f.filename.match(/^places\/([^/]+\/[^/]+)\/(place\.json|buildings|bridges|businesses)/) ?? [], k = kind === "place.json" ? (f.status === "added" ? "added" : null) : (kind as Kind | undefined);
-      if (id && k && ids.has(id)) did.set(id, { ...did.get(id), [k]: (did.get(id)?.[k] ?? 0) + 1 });
-    }
-    const [place, does] = [...did].find(([, d]) => d.added) ?? [...did][0] ?? [];
-    return place && does ? [{ number: p.number, user: p.user.login, when: p.merged_at, place, did: does }] : [];
-  }).slice(0, most);
+/** Every change, newest first, then the work that came without a pull request. A pull request with several places shows the first one it added, or else the first one it built in. */
+export async function changes(): Promise<Change[]> {
+  const ids = new Set((await allPlaces()).map((p) => p.id)), people = await contributors(), general = await Promise.all(people.map(generalOf));
+  return [
+    ...(await merged()).map((p): Change => {
+      const did = new Map<string, Did>();
+      for (const f of filesOf(p.files)) {
+        const [, id, kind] = f.filename.match(/^places\/([^/]+\/[^/]+)\/(place\.json|buildings|bridges|businesses)/) ?? [], k = kind === "place.json" ? (f.status === "added" ? "added" : null) : (kind as Kind | undefined);
+        if (id && k && ids.has(id)) did.set(id, { ...did.get(id), [k]: (did.get(id)?.[k] ?? 0) + 1 });
+      }
+      const [place, does] = [...did].find(([, d]) => d.added) ?? [...did][0] ?? [], user = p.user.login;
+      return { user, path: `${user}/${p.number}`, when: p.merged_at, ...(place && does ? { place, did: does } : { title: withoutCountry(plain(p.title)) }) };
+    }).sort((a, b) => b.when!.localeCompare(a.when!)),
+    ...people.flatMap((c, i) => general[i].map((w): Change => { const did = c.places.find((p) => p.place.id === w.place?.id)?.did; return { user: c.user, path: w.path, ...(!c.founder && w.place && did ? { place: w.place.id, did } : { title: c.founder ? "" : w.title }) }; })),
+  ];
 }
 
 /** Who built one place, or null when there is no such place. */

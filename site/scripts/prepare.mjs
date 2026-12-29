@@ -58,7 +58,7 @@ cpSync(join(root, "packages/opencities/src/engine/surfaces.webp"), join(to, "sur
 // What makes one place, in one piece with the viewer's own code that it uses, so the site and the viewer always agree. Its text is also part of what a saved place is known by.
 const { outputFiles: [maker] } = await build({ entryPoints: [join(site, "scripts/place.mjs")], bundle: true, minify: true, format: "esm", platform: "node", write: false });
 const { makePlace } = await import(`data:text/javascript;base64,${Buffer.from(maker.contents).toString("base64")}`);
-const list = [], credits = {}, works = {}, sizes = {}, slim = slimOf(root), came = slim ? slim.joined : joined(root), known = [];
+const list = [], credits = {}, works = {}, slim = slimOf(root), came = slim ? slim.joined : joined(root), known = [];
 // GitHub usernames ignore capitals, so the same person always lands on one line.
 const credit = (user, place, kind) => { const u = (credits[user.toLowerCase()] ??= { user, places: {} }), p = (u.places[place] ??= {}); p[kind] = (p[kind] ?? 0) + 1; return p; };
 /** Every contributed building and where its map is. A building on two maps, such as a bridge tower, looks the same on both. */
@@ -132,7 +132,6 @@ for (const [id, folder] of here) {
   for (const x of read("interiors")) credit(x.by, place.id, "buildings");
   // A landmark's 3D model counts as a building someone shaped. The most detailed one is named on their certificate.
   for (const m of read("models")) { const p = credit(m.by, place.id, "buildings"), sections = m.faces.reduce((n, f) => n + f.length, 0); if (sections > (p.best?.sections ?? 0)) p.best = { id: m.building, name: m.name, sections }; }
-  sizes[place.id] = { reach: place.reach, drawn: place.counts?.drawn ?? 0, mapped: place.counts?.mapped ?? place.counts?.drawn ?? 0, population: place.population ?? 0 };
   known.push({ id: place.id, name: place.name, center: place.center, wikidata: place.wikidata, walk: place.walk });
   list.push({ id: place.id, name: place.name, region: place.region, country: place.country, names: place.names, kind: place.kind, picture: existsSync(join(folder, "preview-small.webp")), center: place.center, added: place.added, joined: came[place.id], blossoms: place.blossoms, buildings: place.counts?.drawn ?? null, edits: new Set(read("buildings").map((b) => b.id)).size + read("businesses").length, ...(existsSync(join(folder, "interiors")) && { insides: read("interiors").map((x) => x.id) }) });
 }
@@ -155,8 +154,6 @@ if (!preview) {
   for (const l of ["en", ...OTHERS]) writeFileSync(join(to, "landmarks", `${l}.json`), JSON.stringify(Object.fromEntries(list.filter((p) => facts[p.id].landmarks).map((p) => [p.id, facts[p.id].landmarks.map(({ id, name, names }) => (names?.[l] && names[l] !== name ? [id, name, names[l]] : [id, name]))]))));
   writeFileSync(join(to, "credits.json"), JSON.stringify(Object.values(credits)));
   writeFileSync(join(to, "works.json"), JSON.stringify(works));
-  // How big every place is, for the leaderboard.
-  writeFileSync(join(to, "sizes.json"), JSON.stringify(sizes));
   await sendMaps(to, source.map(([id]) => id).filter((id) => existsSync(join(to, id, "place.json"))), process.env, console.log, { known: sent, tell: async (id, at) => { if (slim && keeper) await keeper.noteSent(id, places.find((p) => p.id === id).fingerprint, at).catch((error) => console.log(`! ${id}: its address wasn't saved: ${error.message}`)); } });
 }
 // Walking is in files of its own, so a site that only shows a map never downloads it.

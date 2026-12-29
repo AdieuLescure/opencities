@@ -81,7 +81,7 @@ mkdirSync(data, { recursive: true });
 const write = (file, value) => writeFileSync(join(data, file), JSON.stringify(value));
 write("index.json", []); write("credits.json", []); write("works.json", {});
 await build({ entryPoints: [join(import.meta.dirname, "../src/lib/contributors.ts")], bundle: true, platform: "node", format: "esm", outfile: join(home, "contributors.mjs"), logLevel: "error" });
-const { findCertificate, contributors, generalOf, news } = await import(join(home, "contributors.mjs"));
+const { findCertificate, contributors, generalOf, changes } = await import(join(home, "contributors.mjs"));
 process.chdir(home);
 let asked = [];
 /** Everything outside, where `answer` says what GitHub sends for a path. */
@@ -106,8 +106,10 @@ test("the news shows work on places, the place somebody added before the ones th
     pull(8, "ada", { files: ["site/a.ts", "places/fi/turku/place.json", "places/xx/gone/buildings/w1.json"] }),
     pull(7, "ada", { files: ["places/fi/turku/buildings/w1.json", "+places/fi/turku/bridges/b.json"] }),
   ]);
-  assert.deepEqual((await news(9)).map((n) => [n.number, n.user, n.place, n.did]), [[9, "eve", "fi/oulu", { added: 1, buildings: 1 }], [7, "ada", "fi/turku", { buildings: 1, bridges: 1 }]]);
-  assert.equal((await news(1)).length, 1);
+  const all = await changes();
+  assert.deepEqual(all.filter((n) => n.when && n.place).map((n) => [n.path, n.user, n.place, n.did]).sort().reverse(), [["eve/9", "eve", "fi/oulu", { added: 1, buildings: 1 }], ["ada/7", "ada", "fi/turku", { buildings: 1, bridges: 1 }]]);
+  // A change to the site itself is there too, with its title.
+  assert.ok(all.some((n) => n.path === "ada/8" && !n.place && n.title));
   write("index.json", []);
 });
 

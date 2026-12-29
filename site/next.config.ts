@@ -15,7 +15,7 @@ const open = [{ key: "Access-Control-Allow-Origin", value: "*" }];
 
 /** What a tour badge is drawn from. */
 const BADGES = ["./public/places/index.json", "./public/places/*/*/place.json", "./public/places/*/*/preview.jpg", "./public/brand/logo-large.webp", "./assets/*.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf", "../node_modules/@expo-google-fonts/noto-*/400Regular/*.ttf"];
-const CREDITS = ["./public/places/index.json", "./public/places/merged.json", "./public/places/credits.json", "./public/places/works.json", "./public/places/sizes.json"];
+const CREDITS = ["./public/places/index.json", "./public/places/merged.json", "./public/places/credits.json", "./public/places/works.json"];
 
 /** GitHub usernames that changed, from the old one to the new one. */
 const RENAMED = { Fatmanzbx: "zhou-boxuan" };
@@ -51,7 +51,7 @@ const config: NextConfig = {
     ];
   },
   // Addresses from before December 2026, which began with a country, and contributors who changed their GitHub username. Links people already shared still work.
-  redirects: async () => [...MOVED.map(([source, destination]) => ({ source, destination, permanent: true })), ...Object.entries(RENAMED).flatMap(([was, now]) => [["/contributors/", "/:rest*"], ["/certificates/", ".jpg"], ["/certificates/", "/:rest*"]].map(([page, rest]) => ({ source: `${page}${was}${rest}`, destination: `${page}${now}${rest}`, permanent: true })))],
+  redirects: async () => [{ source: "/contributors/leaderboard", destination: "/contributors", permanent: true }, ...MOVED.map(([source, destination]) => ({ source, destination, permanent: true })), ...Object.entries(RENAMED).flatMap(([was, now]) => [["/contributors/", "/:rest*"], ["/certificates/", ".jpg"], ["/certificates/", "/:rest*"]].map(([page, rest]) => ({ source: `${page}${was}${rest}`, destination: `${page}${now}${rest}`, permanent: true })))],
   // The music and avatars are kept outside the repository, because their licenses don't let others reuse them.
   rewrites: async () => ["/music/:path*", "/avatars/:path*"].map((source) => ({ source, destination: `https://3aab9avraqevzutu.public.blob.vercel-storage.com${source}` })),
   turbopack: { root: join(import.meta.dirname, ".."), rules: { "*.css": { loaders: ["@tailwindcss/turbopack"], as: "*.css" } } },

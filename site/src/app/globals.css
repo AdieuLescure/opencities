@@ -58,8 +58,3 @@ input, select { font: inherit; }
 .shared-tick { stroke-dasharray: 1; animation: shared-tick .3s .42s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .shared, .shared-ring, .shared-tick { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .flap-top { display: none; } .flap-bottom { animation: none; } }
-
-/* The leaderboard: a new question rises into place, and the picture of a place drifts slowly closer. */
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
-@keyframes drift { from { transform: scale(1.12); } }
-@keyframes fill { from { transform: scaleX(0); } }

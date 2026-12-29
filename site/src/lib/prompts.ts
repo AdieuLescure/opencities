@@ -17,8 +17,5 @@ export function contributePrompt(text: Text, { place, missing, subject, building
   return end(text, [t("prompt.help"), t("prompt.clone", { repo: REPO }), goal, t("prompt.show")].join("\n\n"));
 }
 
-/** The same with an idea of what to build. */
-export const ideaPrompt = (text: Text, idea: string, place: string) => end(text, [text.t("prompt.use", { place }), text.t("prompt.idea", { idea }), text.t("prompt.learn", { repo: REPO }), "npm install opencities", text.t("prompt.look")].join("\n\n"));
-
 /** One short message that puts a city into someone's own project. The README holds the details. */
 export const usePrompt = (text: Text, place: { name: string; english?: string }) => end(text, [text.t("prompt.use", { place: place.english ?? place.name }), text.t("prompt.learn", { repo: REPO }), "npm install opencities", text.t("prompt.look")].join("\n\n"));
