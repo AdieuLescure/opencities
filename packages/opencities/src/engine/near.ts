@@ -66,7 +66,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const corners = Array.from({ length: 8 }, () => new THREE.Vector4()), cut = new THREE.Vector4();
   const facing = new THREE.Quaternion(), sight = new THREE.Ray(eye), point = new THREE.Vector3();
   let challenger: Spot | undefined;
-  let losing: Shown | undefined, deadline = 0;
+  const losing = new Set<Shown>();
+  let deadline = 0;
   let settling: ReturnType<typeof setTimeout> | undefined;
   let deferred: { spot: Spot; data: ReturnType<typeof readNear> } | undefined;
   const reach = (s: Spot) => {
@@ -119,30 +120,26 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const costOf = (s: Spot): Cost => costs.get(s.index) ?? (s.sections ? { triangles: s.sections.triangles, bytes: s.sections.triangles * 130 } : GUESS[device]);
   const residents = () => [...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) }));
   const roomFor = (spot: Spot, open = residents()) => makeRoom(open, { cost: costOf(spot), far: order(spot) }, ROOM[device]);
-  /** Closes lower-priority ones until this one fits. */
-  const fits = (spot: Spot) => {
-    const out = roomFor(spot);
-    if (out?.length && (spot !== challenger || settling !== undefined)) return false;
-    out?.forEach(({ s }) => drop(s));
-    return Boolean(out);
-  };
-
   const choose = (camera: THREE.Camera) => {
     const candidates = spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b));
     const open = candidates.length ? residents() : [];
-    let replacement: Spot | undefined, spare: Spot | undefined, firstOut: Shown | undefined;
+    let replacement: Spot | undefined, spare: Spot | undefined, evictions: typeof open | undefined;
     for (const spot of candidates) {
       const out = roomFor(spot, open);
       if (!out) continue;
       if (!out.length) { spare = spot; break; }
-      if (!replacement) { replacement = spot; firstOut = out[0].s; }
+      if (!replacement) { replacement = spot; evictions = out; }
     }
     // Ignore passing glimpses, but don't let a pan or two contenders trading the
-    // lead keep the same losing resident indefinitely.
-    if (firstOut !== losing || replacement !== challenger || (replacement && facing.angleTo(camera.quaternion) > Math.PI / 18)) {
+    // lead keep the same losing residents indefinitely, regardless of their order.
+    const changed = (evictions?.length ?? 0) !== losing.size || evictions?.some(({ s }) => !losing.has(s));
+    if (changed || replacement !== challenger || (replacement && facing.angleTo(camera.quaternion) > Math.PI / 18)) {
       const now = Date.now();
-      if (firstOut !== losing) deadline = now + 8000;
-      losing = firstOut;
+      if (changed) {
+        deadline = now + 8000;
+        losing.clear();
+        evictions?.forEach(({ s }) => losing.add(s));
+      }
       challenger = replacement;
       facing.copy(camera.quaternion);
       clearTimeout(settling);
@@ -154,11 +151,23 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
 
   const load = async (spot: Spot, renderer: THREE.WebGLRenderer, camera: THREE.Camera) => {
     const stop = new AbortController();
+    // After the deadline, finish a winning download even if another candidate
+    // overtakes it. roomFor still checks the current margin and actual cost.
+    const committed = spot === challenger && Date.now() >= deadline;
+    const fits = () => {
+      const out = roomFor(spot);
+      if (!out) return false;
+      if (!out.length) return true;
+      if (away(spot) >= reach(spot)) return false;
+      if (!committed && (spot !== challenger || settling !== undefined)) return false;
+      out.forEach(({ s }) => drop(s));
+      return true;
+    };
     loading = { spot, stop };
     try {
       if (spot.sections) {
         const parts = await spot.sections.get(stop.signal);
-        if (gone || stop.signal.aborted || !fits(spot)) return;
+        if (gone || stop.signal.aborted || !fits()) return;
         shown.set(spot.index, { spot, cost: costOf(spot), away: host.sections(spot.index, parts, spot.sections.known) });
         return;
       }
@@ -182,7 +191,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const side = host.small ? 1024 : 2048, drawn = sheet.image as { width: number; height: number };
       // Corners, pictures with their smaller copies, and the landmark's own shadow.
       costs.set(spot.index, { triangles: head.faces, bytes: index.byteLength + place.byteLength + normal.byteLength + color.byteLength + picture.byteLength + drawn.width * drawn.height * 5.4 + side * side * 5 });
-      if (gone || stop.signal.aborted || !fits(spot)) {
+      if (gone || stop.signal.aborted || !fits()) {
         // A guessed cost can fit where the real one needs an eviction. Keep one decoded
         // model off the GPU while it competes for the same wait as every other replacement.
         if (!gone && !stop.signal.aborted && !deferred) deferred = { spot, data };
@@ -208,7 +217,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const release = () => { for (const o of new Set([g, material, sheet, blank, shadow])) o.dispose(); bitmap?.close(); };
       try {
         await prepare(renderer, mesh, camera, host.scene, cancelled);
-        if (cancelled() || !fits(spot)) return;
+        if (cancelled() || !fits()) return;
         host.scene.add(mesh);
         shown.set(spot.index, { spot, cost: costOf(spot), own: { mesh, shadow, sun: new THREE.Vector3() }, away() { host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
       } finally {
@@ -248,7 +257,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     clearTimeout(settling);
     settling = undefined;
     challenger = undefined;
-    losing = undefined;
+    losing.clear();
     deferred = undefined;
     loading?.stop.abort();
     loading = null;

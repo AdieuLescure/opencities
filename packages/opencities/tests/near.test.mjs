@@ -62,17 +62,39 @@ for (const speed of [5, 20]) test(`a steady ${speed} degree per second pan can r
   assert.deepEqual([...shown], [3]);
 });
 
-test("two landmarks trading the lead can't keep a losing resident forever", async (t) => {
-  const { camera, shown, step } = phone(t, [behind, [8, -40, -100, 20, 30], [9, 40, -100, 20, 30]]);
+test("reordering the same two residents doesn't restart the eviction wait", async (t) => {
+  const { camera, shown, spots, step } = phone(t, [[6, -40, 100, 20, 30], [7, 40, 100, 20, 30], palace]);
+  spots[0].sections.triangles = spots[1].sections.triangles = 60_000;
+  spots[2].sections.triangles = 90_000;
+  camera.rotation.y = Math.PI;
+  await step();
+  await step();
+  assert.deepEqual([...shown].sort(), [6, 7]);
+  camera.rotation.y = 0;
+  for (let i = 0; i < 5; i++) {
+    camera.position.x = i % 2 ? -0.05 : 0.05;
+    await step(100);
+  }
+  assert.deepEqual([...shown], [2]);
+});
+
+test("a delayed download can finish when two winners keep trading the lead", async (t) => {
+  const { camera, shown, step, spots } = phone(t, [behind, [8, -40, -100, 20, 30], [9, 40, -100, 20, 30]]);
+  let downloads = 0;
+  for (const spot of spots.slice(1)) spot.sections.get = () => {
+    downloads++;
+    return new Promise((resolve) => setTimeout(() => resolve([]), 250));
+  };
   camera.rotation.y = Math.PI;
   await step();
   assert.deepEqual([...shown], [3]);
   camera.rotation.y = 0;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < 40; i++) {
     camera.position.x = i % 2 ? -0.05 : 0.05;
-    await step(100);
+    await step(250);
   }
   assert.ok(shown.has(8) || shown.has(9));
+  assert.equal(downloads, 1);
 });
 
 test("a discarded download wakes a still viewer to load the new winner", async (t) => {
