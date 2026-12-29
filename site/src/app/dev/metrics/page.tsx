@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Sections, Windowed } from "@/components/dashboard";
 import { Footer, Header } from "@/components/header";
 import { Other } from "@/components/dev";
 import { T } from "@/components/text";
 import { dashboard, pulse } from "@/lib/dev";
+import { devMeta } from "@/lib/meta";
 
 // The project's key numbers, for anyone curious: how much of the world is built, how fast it opens and how real it looks.
 // Nothing links here, and search engines are asked to leave it alone.
 // The page is the same for everyone and kept for an hour. It holds every window, and the browser shows the one in the address (?w=7d), so a link keeps its window.
-export const metadata: Metadata = { title: "Metrics", robots: { index: false, follow: false } };
+export const generateMetadata = () => devMeta("en", "metrics");
 export const revalidate = 3600;
 
 export default async function Metrics() {

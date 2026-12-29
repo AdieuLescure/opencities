@@ -1,11 +1,11 @@
-import type { Metadata } from "next";
 import { Footer, Header } from "@/components/header";
 import { Down, Other, QueueView } from "@/components/dev";
 import { T } from "@/components/text";
 import { queue } from "@/lib/dev";
+import { devMeta } from "@/lib/meta";
 
 // The review queue, for anyone curious. Nothing links here, and search engines are asked to leave it alone.
-export const metadata: Metadata = { title: "Review queue", robots: { index: false, follow: false } };
+export const generateMetadata = () => devMeta("en", "queue");
 export const dynamic = "force-dynamic";
 
 export default async function Queue() {
