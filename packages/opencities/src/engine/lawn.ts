@@ -1,32 +1,44 @@
 import * as THREE from "three";
 import { nearFragment, nearVaryings } from "./near-shaders.ts";
 
+// Admission and drawing must agree on which blades are still in reach.
+const fringe = 0.57, stagger = 0.618034;
+
 /** Curved blades above a shorter layer. The roots stay put while the tips catch the wind. */
 const vertex = /* glsl */ `
   attribute vec4 root;
   attribute vec4 tint;
+  attribute vec2 slope;
   uniform vec3 uFeet, uTrail;
-  uniform float uRadius, uTime, uSnow;
+  uniform float uRadius, uTime, uSnow, uDensity;
   ${nearVaryings}
   void main() {
     vec3 delta = root.xyz - uFeet, path = uTrail - uFeet;
     float behind = clamp(dot(delta, path) / max(dot(path, path), 0.0001), 0.0, 1.0);
     vec3 away = delta - path * behind;
     float press = (1.0 - smoothstep(0.12, 0.51, length(away))) * (1.0 - 0.78 * behind);
-    float fade = (1.0 - smoothstep(uRadius * 0.6, uRadius, length(delta))) * (1.0 - smoothstep(0.1, 0.8, uSnow));
     float seed = fract(root.w * (position.z + 1.0) + position.z * 0.38197);
+    // Thin the fringe a blade at a time without shortening the blades.
+    float distanceRatio = length(delta) / uRadius;
+    float reach = mix(${fringe}, 1.0, fract(root.w * 17.0 + position.z * ${stagger}));
+    float width = (1.0 - smoothstep(reach - 0.1, reach, distanceRatio)) * (1.0 + 0.55 * smoothstep(0.5, 0.95, distanceRatio));
+    float snow = 1.0 - smoothstep(0.1, 0.8, uSnow);
     float angle = root.w * 6.283185 + position.z * 2.4 + seed * 1.4;
     vec2 axis = vec2(cos(angle), sin(angle)), side = vec2(-axis.y, axis.x);
-    float t = position.y, h = (0.055 + seed * 0.034 - step(2.5, position.z) * 0.019) * fade;
+    float t = position.y, h = (0.055 + seed * 0.034 - step(0.5, position.z) * 0.014) * snow;
     float gust = sin(dot(root.xz, vec2(1.6, 0.9)) - uTime * 2.7);
     float flutter = sin(uTime * 9.0 + angle + dot(root.xz, vec2(8.0, 5.0)));
     vec2 bend = axis * 0.32 + vec2(0.85, 0.35) * (0.14 + gust * 0.19 + flutter * 0.06);
     bend += press * (away.xz / max(length(away.xz), 0.07) + side * flutter * 0.25);
-    vec2 spread = vec2(cos(angle + seed * 4.0), sin(angle + seed * 4.0)) * (0.008 + 0.004 * position.z);
-    vec2 offset = spread + side * position.x * fade + h * (axis * 0.15 * t + bend * t * t);
-    vPos = root.xyz + vec3(offset.x, h * t * (1.0 - press * 0.74) - 0.002, offset.y);
-    vNormal2 = normalize(vec3(bend.x, 1.0, bend.y));
-    vColor2 = vec4(tint.rgb * mix(vec3(0.63, 0.70, 0.58), vec3(1.43, 1.32, 1.07), t) * (0.9 + 0.2 * seed), tint.a);
+    // A low-discrepancy sequence fills the cell, starting at its sampled root.
+    vec2 cell = fract(root.xz * uDensity);
+    vec2 spread = (fract(cell + position.z * vec2(0.754878, 0.569840)) - cell) / uDensity;
+    vec2 base = spread + side * position.x * width * snow;
+    vec2 offset = base + h * (axis * 0.15 * t + bend * t * t);
+    vPos = root.xyz + vec3(offset.x, dot(slope, base) + h * t * (1.0 - press * 0.74) - 0.002, offset.y);
+    vec2 lean = mix(-slope, bend * 0.45, t);
+    vNormal2 = normalize(vec3(lean.x, 1.0, lean.y));
+    vColor2 = vec4(tint.rgb * (1.0 + t * (0.1 + 0.13 * seed)), tint.a);
     vKind = 14; vSpot = 0; vPicture = vec2(0.0); vNear = vPos;
     vec4 mv = viewMatrix * vec4(vPos, 1.0);
     vDist = -mv.z;
@@ -40,12 +52,12 @@ function patchSize(radius: number, density: number, curved: number, straight: nu
   const reach = (radius + 0.71) * density;
   let capacity = 0;
   for (let i = 0; i <= reach; i++) capacity += 4 * (1 + Math.floor(Math.sqrt(reach * reach - i * i)));
-  // 20 bytes per instance, plus at most 1 KiB of shared vertices and indices.
-  const cost = { triangles: capacity * (curved * 3 + straight), bytes: capacity * 20 + 1024 };
+  // Packed slope, root and tint, plus at most 1 KiB of shared vertices and indices.
+  const cost = { triangles: capacity * (curved * 3 + straight), bytes: capacity * 22 + 1024 };
   return { radius, density, pad, capacity, curved, straight, cost };
 }
-export const patches = { small: patchSize(3, 8, 2, 3), large: patchSize(4, 10, 3, 9) };
-const spare = [patchSize(4, 9, 3, 9), patches.small, patchSize(3, 5, 1, 2), patchSize(2.5, 4, 0, 1)];
+export const patches = { small: patchSize(3, 8, 1, 6), large: patchSize(4, 10, 1, 11) };
+const spare = [patchSize(4, 8, 1, 8), patches.small, patchSize(3, 5, 1, 2), patchSize(2.5, 4, 0, 1)];
 export function patchFor(small: boolean, left: { triangles: number; bytes: number }, first: boolean) {
   const full = small ? patches.small : patches.large;
   const fits = ({ cost }: typeof full) => cost.triangles <= left.triangles && cost.bytes <= left.bytes;
@@ -76,7 +88,7 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
     points.push(-0.006, 0, i, 0.006, 0, i, -0.004, 0.55, i, 0.004, 0.55, i, 0, 1, i);
     triangles.push(k, k + 1, k + 2, k + 2, k + 1, k + 3, k + 2, k + 3, k + 4);
   }
-  for (let i = 3; i < 3 + straight; i++) {
+  for (let i = curved; i < curved + straight; i++) {
     const k = points.length / 3;
     const half = curved ? 0.005 : 0.012;
     points.push(-half, 0, i, half, 0, i, 0, 1, i);
@@ -86,11 +98,13 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   geometry.setIndex(triangles);
   const roots = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
   const colors = new THREE.InstancedBufferAttribute(new Uint8Array(capacity * 4), 4, true);
+  const slopes = new THREE.InstancedBufferAttribute(new Int8Array(capacity * 2), 2, true);
   geometry.setAttribute("root", roots);
   geometry.setAttribute("tint", colors);
+  geometry.setAttribute("slope", slopes);
   const material = new THREE.ShaderMaterial({
     vertexShader: vertex, fragmentShader: nearFragment, side: THREE.DoubleSide, defines: { ...defines, BLADES: 1 },
-    uniforms: { ...uniforms, uFeet: { value: feet }, uTrail: { value: trail }, uRadius: { value: radius }, uTime: time },
+    uniforms: { ...uniforms, uFeet: { value: feet }, uTrail: { value: trail }, uRadius: { value: radius }, uDensity: { value: density }, uTime: time },
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;
@@ -99,7 +113,16 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   const cells = new Int32Array(width * width);
   let lastX = Infinity, lastZ = Infinity, witness = 0;
   const point = new THREE.Vector3();
-  const inRange = (i: number) => point.fromBufferAttribute(roots, i).distanceToSquared(feet) < radius * radius;
+  function inRange(i: number) {
+    const distance = point.fromBufferAttribute(roots, i).distanceToSquared(feet);
+    if (distance >= radius * radius) return false;
+    if (distance < (fringe * radius) ** 2) return true;
+    for (let blade = 0; blade < curved + straight; blade++) {
+      const reach = fringe + (1 - fringe) * ((roots.getW(i) * 17 + blade * stagger) % 1);
+      if (distance < (reach * radius) ** 2) return true;
+    }
+    return false;
+  }
   function fill(centerX: number, centerZ: number) {
     cells.fill(-1);
     let count = 0;
@@ -116,6 +139,8 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
       const top = Math.max(z0, Math.floor(Math.min(az, bz, cz) * density)), bottom = Math.min(z0 + width - 1, Math.floor(Math.max(az, bz, cz) * density));
       const det = (bx - ax) * (cz - az) - (bz - az) * (cx - ax);
       if (!det || top > bottom) continue;
+      const dyB = step * (place[b + 1] - place[a + 1]), dyC = step * (place[c + 1] - place[a + 1]);
+      const dx = (dyB * (cz - az) - dyC * (bz - az)) / det, dz = (dyC * (bx - ax) - dyB * (cx - ax)) / det;
       for (let j = top; j <= bottom; j++) for (let k = left; k <= right; k++) {
         let seed = Math.imul(k, 73856093) ^ Math.imul(j, 19349663);
         seed = Math.imul(seed ^ (seed >>> 16), 0x45d9f3b);
@@ -137,6 +162,7 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
         else if (roots.getY(cells[cell]) >= y) continue;
         const n = cells[cell];
         roots.setXYZW(n, x, y, z, (seed >>> 20) / 4096);
+        slopes.setXY(n, Math.max(-1, Math.min(1, dx)), Math.max(-1, Math.min(1, dz)));
         for (let t = 0; t < 4; t++) colors.array[4 * n + t] = color[a + t];
       }
     }
@@ -144,11 +170,11 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
     let live = 0;
     for (let n = 0; n < count; n++) {
       if (roots.getW(n) < 0) continue;
-      if (live !== n) { roots.copyAt(live, roots, n); colors.copyAt(live, colors, n); }
+      if (live !== n) { roots.copyAt(live, roots, n); colors.copyAt(live, colors, n); slopes.copyAt(live, slopes, n); }
       live++;
     }
     geometry.instanceCount = live;
-    roots.needsUpdate = colors.needsUpdate = true;
+    roots.needsUpdate = colors.needsUpdate = slopes.needsUpdate = true;
   }
   return {
     mesh, size,

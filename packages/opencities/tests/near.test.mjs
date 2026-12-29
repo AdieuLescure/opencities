@@ -42,6 +42,8 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
     const x = roots.getX(i), z = roots.getZ(i);
     assert.ok(x >= 0 && z >= 0 && x + z >= 0.99999 && x + z <= 4.00001);
     assert.ok(Math.abs(roots.getY(i) - x * 0.1) < 1e-6);
+    assert.ok(Math.abs(geometry.getAttribute("slope").getX(i) - 0.1) < 1 / 127);
+    assert.equal(geometry.getAttribute("slope").getY(i), 0);
   }
   const first = roots.array.slice(0, geometry.instanceCount * 4);
   assert.ok(grass.hasBlades());
@@ -155,6 +157,7 @@ test("Warsaw keeps blades beside loaded landmarks with little room to spare", as
     assert.ok(mesh?.visible, `${name}, small=${small}`);
     const g = mesh.geometry, roots = g.getAttribute("root");
     assert.ok(roots.count * g.index.count / 3 <= left);
+    if (left === 106622) assert.equal(roots.count, patches.large.capacity);
     assert.ok(g.instanceCount > 0 && g.instanceCount <= roots.count);
     assert.ok(Array.from({ length: g.instanceCount }, (_, i) => new THREE.Vector3().fromBufferAttribute(roots, i))
       .some((p) => p.distanceTo(feet) < mesh.material.uniforms.uRadius.value));
@@ -200,9 +203,11 @@ test("overlapping Saxon lawns share a patch through jumps and small steps in eit
       assert.ok(mesh.visible && mesh.geometry.instanceCount > 0);
       assert.ok(mesh.geometry.getAttribute("root").count * mesh.geometry.index.count / 3 <= spare);
     }
-    const jump = feet.clone().setY(feet.y + 3.5);
-    for (let i = 0; i < 12; i++) {
-      close.step(renderer, camera, jump, 0.016);
+    for (const height of [3.5, 15]) {
+      const jump = feet.clone();
+      for (let i = 0; i <= 60; i++) {
+        close.step(renderer, camera, jump.setY(feet.y + height * (1 - (i / 30 - 1) ** 2)), 0.016);
+      }
       close.step(renderer, camera, feet, 0.016);
       assert.equal(compiled.length, 1);
       assert.ok(compiled[0].visible);

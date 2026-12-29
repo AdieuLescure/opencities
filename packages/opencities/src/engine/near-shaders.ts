@@ -72,12 +72,12 @@ export const nearFragment = /* glsl */ `
     #ifndef BLADES
     if (vKind == 14) {
       if (vDist < 160.0 && !wall) {
-        paint *= 1.0 + grassDetail(vPos.xz, vDist);
-        // Two crossing directions of fine blades, only while a pixel is smaller than a tuft.
-        if (px < 0.018) {
+        paint *= 1.0 + 0.38 * grassDetail(vPos.xz, vDist);
+        if (px < 0.025) {
           vec2 p = vNear.xz * mat2(0.8, 0.6, -0.6, 0.8);
-          float grain = soft(p * vec2(94.0, 29.0)) + soft(vNear.xz * vec2(26.0, 87.0)) - 1.0;
-          paint *= 1.0 + 0.32 * grain * (1.0 - smoothstep(0.004, 0.018, px));
+          float grain = (soft(p * 38.0) - 0.5) * (1.0 - smoothstep(0.008, 0.025, px));
+          grain += (soft(vNear.xz * 97.0) - 0.5) * (1.0 - smoothstep(0.003, 0.01, px));
+          paint *= 1.0 + 0.18 * grain;
         }
       }
     } else if (vKind == 15) {

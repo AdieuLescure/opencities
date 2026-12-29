@@ -250,7 +250,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       }
       // The jump margin can overlap the next lawn. Rank the original surfaces instead.
       if (feet && lawns.length > 1) lawns.sort((a, b) => a.rank(feet) - b.rank(feet));
-      const available = left.triangles, overlap = !!feet && lawns.length > 1 && lawns[1].rank(feet) <= 6;
+      // A jumping walker can still own a resting patch beyond the 6 m start range.
+      const available = left.triangles, overlap = lawns.length > 1;
       for (const patch of lawns) patch.follow(feet, dt, left, left.triangles === available, overlap);
       for (const reserve of resting) reserve(left);
       resting.length = 0;
