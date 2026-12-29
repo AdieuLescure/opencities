@@ -211,6 +211,36 @@ Draft instruction, added to "Everyone" in `.github/claude-review.md`:
 - **No secrets for forks.** Without `POSTCARDS_URL` the site draws what it draws today.
 - **Speed.** Nothing changes in how a place opens.
 
+## A smaller version, with no new workflow
+
+B needs a new workflow for three things: a runner that draws quickly, a key that writes to file storage, and a
+picture of the live site. Each can be left out, if the picture is a little less exact.
+
+1. **Only the certificate's code.** When a pull request changes several places, as #736 does, the card can use
+   the `preview.jpg` of up to four of them, side by side, instead of the generic picture. A pull request that
+   changes one place already uses its preview, as #765 does. Code-only pull requests keep the generic picture.
+   This needs nothing new.
+2. **The headline from the review that already runs.** Add `headline` to the schema in `claude-review.mjs`, and
+   keep it in the review's hidden marker. The certificate reads it with the comments it can already read through
+   `site/src/lib/github.ts`, checks it as above, and uses `tell()` when it is missing or fails. That is the same
+   workflow and the same key, and a few more words in each answer.
+3. **A picture in the pull request itself.** 291 places already keep their `preview.jpg` in git, at about 80 KB
+   each. `npm run ready` and `npm run review` already take pictures of the landmarks and changed buildings. One of
+   them can also write `postcard.jpg`, 1200 by 630, beside what changed, for example
+   `places/us/honolulu/buildings/w123456.jpg`. Then the certificate takes the picture among the pull request's own
+   files. `npm run check` limits its size. There is no storage, key or deploy to wait for.
+
+What it gives up:
+
+- The picture shows the pull request before it merged, not the live site. That is almost always the same.
+- A building that merges by itself, with no `ready` or review, has no picture. It falls back to its place's preview.
+- A contributor's picture could show something other than the map. `npm run check` can test its size, but not
+  what it shows, so the reviewer has to look at it. It is one more line on the checklist.
+- The repository grows by about 80 KB for each picture, as it does for each place today.
+
+Steps 1 and 2 are the smallest first step under any design. Step 3 makes B's workflow unnecessary for most
+pull requests. B can still come later, if pictures of the live site turn out to matter.
+
 ## What it needs from William
 
 1. An R2 key that can **only write `postcards/`**, as a secret of the upstream repository.
