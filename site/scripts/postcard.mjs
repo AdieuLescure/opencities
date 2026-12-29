@@ -70,9 +70,12 @@ async function take(browser, plan, { isStill, isBlank }) {
       window.city = await new Promise((done, fail) => mountCity("#city", { place, base: "/places", onReady: done, onError: fail }));
       await window.city.complete?.();
     }, plan.place);
-    // The site's own framing, as when someone opens a building's page.
-    if (plan.kind === "building") await page.evaluate((id) => window.city.select(id), plan.id);
-    else await page.evaluate((c) => window.city.setCamera(c), plan.camera);
+    // A building as the tour shows a landmark: framed at its own height from a side that nothing hides, with no highlight or label.
+    // Opening its page instead frames it for the panel beside it, and on a slope it left the building at the edge, under a yellow outline.
+    if (plan.kind === "building") {
+      const at = await page.evaluate((id) => { const at = window.city.spotOf(id); if (at) window.city.show({ id, name: "", at }); return at; }, plan.id);
+      if (!at) return { why: `the map has no ${plan.id}` };
+    } else await page.evaluate((c) => window.city.setCamera(c), plan.camera);
     // The same test as the review pictures: four looks in a row alike, and not an empty map.
     const looks = [], t0 = Date.now();
     while (Date.now() - t0 < 120_000) {
