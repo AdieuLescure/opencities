@@ -162,7 +162,7 @@ test("Warsaw keeps blades beside loaded landmarks with little room to spare", as
   }
 });
 
-test("a stationary walker gets Saxon grass inside the rotunda's empty lawn bounds in either order", async (t) => {
+test("overlapping Saxon lawns share a patch through jumps and small steps in either order", async (t) => {
   t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/pl/warsaw${url}`, import.meta.url))));
   const feet = new THREE.Vector3(-281.6, 39.86, -166.7), camera = new THREE.PerspectiveCamera();
   camera.position.copy(feet);
@@ -200,6 +200,25 @@ test("a stationary walker gets Saxon grass inside the rotunda's empty lawn bound
       assert.ok(mesh.visible && mesh.geometry.instanceCount > 0);
       assert.ok(mesh.geometry.getAttribute("root").count * mesh.geometry.index.count / 3 <= spare);
     }
+    const jump = feet.clone().setY(feet.y + 3.5);
+    for (let i = 0; i < 12; i++) {
+      close.step(renderer, camera, jump, 0.016);
+      close.step(renderer, camera, feet, 0.016);
+      assert.equal(compiled.length, 1);
+      assert.ok(compiled[0].visible);
+    }
+    const edge = new THREE.Vector3(-224.6, 39.86, -157.9);
+    for (let i = 0; i < 10; i++) {
+      close.step(renderer, camera, edge.setX(-224.6 + (i % 2 ? 0.3 : -0.3)), 0.016);
+      await new Promise(setImmediate);
+    }
+    assert.ok(compiled.length <= 2);
+    const mound = new THREE.Vector3(-242.6, 44.65, -138.7);
+    close.step(renderer, camera, mound, 0.016);
+    await new Promise(setImmediate);
+    const active = scene.children.filter((m) => m.material.defines.BLADES && m.visible);
+    assert.equal(active.length, 1);
+    assert.ok(active[0] !== compiled[0], `mound handoff at ${spare} spare`);
     close.dispose();
   }
 });

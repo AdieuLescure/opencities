@@ -66,6 +66,7 @@ export function readNear(file: ArrayBuffer) {
 export function nearby(spots: Spot[], folder: string, host: Host, wake: () => void, teach?: (object: THREE.Object3D) => void) {
   const shown = new Map<number, Shown>(), failed = new Set<number>(), eye = new THREE.Vector3(), device = host.small ? "small" : "large", costs = new Map<number, Cost>(), view = new THREE.Frustum();
   const lawns: Patch[] = [];
+  const resting: ((left: Cost) => void)[] = [];
   let loading: { spot: Spot; stop: AbortController } | null = null, gone = false;
   const away = (s: Spot) => s.box.distanceToPoint(eye);
   // A long building fills more of the screen, so its detail shows from farther away.
@@ -139,6 +140,14 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         const clear = () => { blades?.dispose(); blades = undefined; admitted = false; };
         if (!grass.isEmpty()) {
           grass.applyMatrix4(mesh.matrixWorld);
+          const reserve = (left: Cost) => {
+            if (!blades) return;
+            const { cost } = blades.size;
+            if (cost.triangles > left.triangles || cost.bytes > left.bytes) return clear();
+            left.triangles -= cost.triangles;
+            left.bytes -= cost.bytes;
+            return true;
+          };
           const follow: Patch["follow"] = (feet, dt, left, first, overlap) => {
             const distance = feet ? grass.distanceToPoint(feet) : Infinity;
             if (distance > 24 || material.uniforms.uSnow.value >= 0.8) return clear();
@@ -154,14 +163,13 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
             if (overlap && close && feet) {
               blades.follow(feet, dt);
               if (!blades.hasBlades()) {
-                // Keep an empty grid on the CPU, but give the next lawn the GPU budget.
-                if (admitted) clear();
-                else blades.mesh.visible = false;
+                // Keep the patch through a jump unless another lawn needs its room.
+                blades.mesh.visible = false;
+                if (admitted) resting.push(reserve);
                 return;
               }
             } else if (blades.mesh.parent) blades.follow(close ? feet : undefined, dt);
-            left.triangles -= size.cost.triangles;
-            left.bytes -= size.cost.bytes;
+            if (!reserve(left)) return;
             if (!admitted) {
               admitted = true;
               const patch = blades;
@@ -244,6 +252,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       if (feet && lawns.length > 1) lawns.sort((a, b) => a.rank(feet) - b.rank(feet));
       const available = left.triangles, overlap = !!feet && lawns.length > 1 && lawns[1].rank(feet) <= 6;
       for (const patch of lawns) patch.follow(feet, dt, left, left.triangles === available, overlap);
+      for (const reserve of resting) reserve(left);
+      resting.length = 0;
       lawns.length = 0;
     },
     dispose() { gone = true; loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
