@@ -62,23 +62,41 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const shown = new Map<number, Shown>(), failed = new Set<number>(), eye = new THREE.Vector3(), device = host.small ? "small" : "large", costs = new Map<number, Cost>(), view = new THREE.Frustum();
   let loading: { spot: Spot; stop: AbortController } | null = null, gone = false;
   const away = (s: Spot) => s.box.distanceToPoint(eye);
-  const size = new THREE.Vector3(), projection = new THREE.Matrix4(), corner = new THREE.Vector4(), ranks = new Map<Spot, number>();
-  const facing = new THREE.Quaternion();
+  const size = new THREE.Vector3(), projection = new THREE.Matrix4(), ranks = new Map<Spot, number>();
+  const corners = Array.from({ length: 8 }, () => new THREE.Vector4()), cut = new THREE.Vector4();
+  const facing = new THREE.Quaternion(), sight = new THREE.Ray(eye), point = new THREE.Vector3();
+  let challenger: Spot | undefined;
   let settling: ReturnType<typeof setTimeout> | undefined;
   const reach = (s: Spot) => {
     s.box.getSize(size);
     return NEAR + Math.max(size.x, size.y, size.z) * 0.25;
   };
-  /** Approximate the visible fraction of the screen. Corners behind the eye would project onto the opposite side. */
+  /** Approximate the visible fraction of the screen, clipping edges before projecting them. */
   const coverage = (box: THREE.Box3) => {
     if (!view.intersectsBox(box)) return 0;
+    // Inside a loose box we may be looking straight out of it (County Hall beside
+    // Westminster Bridge). Give full weight when looking at least as far as its center.
+    if (box.containsPoint(eye)) {
+      const center = box.getCenter(point).distanceToSquared(eye);
+      return center && sight.intersectBox(box, point) ? Math.min(1, point.distanceToSquared(eye) / center) : 1;
+    }
     let left = 1, right = -1, bottom = 1, top = -1;
-    for (let i = 0; i < 8; i++) {
-      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z, 1).applyMatrix4(projection);
-      if (corner.w <= 0) continue;
+    const include = (corner: THREE.Vector4) => {
       const x = THREE.MathUtils.clamp(corner.x / corner.w, -1, 1), y = THREE.MathUtils.clamp(corner.y / corner.w, -1, 1);
       left = Math.min(left, x); right = Math.max(right, x);
       bottom = Math.min(bottom, y); top = Math.max(top, y);
+    };
+    let clipped = false;
+    for (let i = 0; i < 8; i++) {
+      const c = corners[i].set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z, 1).applyMatrix4(projection);
+      if (c.z >= -c.w) include(c);
+      else clipped = true;
+    }
+    // Each bit changes one axis. Visit each of the twelve edges once, at z = -w in WebGL.
+    if (clipped) for (let i = 0; i < 8; i++) for (let bit = 1; bit <= 4; bit *= 2) {
+      if (i & bit) continue;
+      const a = corners[i], b = corners[i | bit], da = a.z + a.w, db = b.z + b.w;
+      if ((da < 0) !== (db < 0)) include(cut.lerpVectors(a, b, da / (da - db)));
     }
     return Math.max(0, right - left) * Math.max(0, top - bottom) / 4;
   };
@@ -97,12 +115,36 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   };
 
   const costOf = (s: Spot): Cost => costs.get(s.index) ?? (s.sections ? { triangles: s.sections.triangles, bytes: s.sections.triangles * 130 } : GUESS[device]);
+  const residents = () => [...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) }));
+  const roomFor = (spot: Spot, open = residents()) => makeRoom(open, { cost: costOf(spot), far: order(spot) }, ROOM[device]);
   /** Closes lower-priority ones until this one fits. */
   const fits = (spot: Spot) => {
-    const out = makeRoom([...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) })), { cost: costOf(spot), far: order(spot) }, ROOM[device]);
-    if (settling !== undefined && out?.length) return false;
+    const out = roomFor(spot);
     out?.forEach(({ s }) => drop(s));
     return Boolean(out);
+  };
+
+  const choose = (camera: THREE.Camera) => {
+    const candidates = spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b));
+    const open = candidates.length ? residents() : [];
+    let next: Spot | undefined, replaces = false;
+    for (const spot of candidates) {
+      const out = roomFor(spot, open);
+      if (out) { next = spot; replaces = out.length > 0; break; }
+    }
+    // A replacement must keep its lead through small movements. A fast sweep starts
+    // the wait again, but a slow pan can still show detail without stopping.
+    if (replaces && (next !== challenger || facing.angleTo(camera.quaternion) > Math.PI / 36)) {
+      challenger = next;
+      facing.copy(camera.quaternion);
+      clearTimeout(settling);
+      settling = setTimeout(() => { settling = undefined; wake(); }, 350);
+    }
+    if (replaces && settling !== undefined) return;
+    challenger = undefined;
+    clearTimeout(settling);
+    settling = undefined;
+    return next;
   };
 
   const load = async (spot: Spot, renderer: THREE.WebGLRenderer, camera: THREE.Camera) => {
@@ -188,20 +230,14 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     step(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
       eye.copy(camera.position);
       camera.updateMatrixWorld();
+      sight.direction.set(0, 0, -1).applyQuaternion(camera.quaternion);
       view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
       ranks.clear();
-      // While turning, fill spare room but don't replace detail for a view that only flashes past.
-      if (!shown.size) facing.copy(camera.quaternion);
-      else if (facing.angleTo(camera.quaternion) > Math.PI / 180) {
-        facing.copy(camera.quaternion);
-        clearTimeout(settling);
-        settling = setTimeout(() => { settling = undefined; wake(); }, 350);
-      }
       for (const s of [...shown.values()]) if (away(s.spot) > GONE) drop(s);
       if (loading && away(loading.spot) > GONE) { loading.stop.abort(); loading = null; }
       if (!loading) {
-        // The first one that fits. A light one may fit where a heavy one has to wait.
-        for (const next of spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b))) if (fits(next)) { void load(next, renderer, camera); break; }
+        const next = choose(camera);
+        if (next) void load(next, renderer, camera);
       }
       const sun = host.skin.uniforms.uSun.value as THREE.Vector3;
       for (const { spot, own } of shown.values()) if (own && !own.sun.equals(sun)) cast(renderer, spot, own, sun);

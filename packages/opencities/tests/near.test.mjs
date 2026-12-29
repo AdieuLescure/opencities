@@ -9,43 +9,80 @@ import { nearby, readNear } from "../src/engine/near.ts";
 const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));
 const buffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 
-test("a landmark keeps its detail through a quick turn but yields when the view settles", async (t) => {
+function phone(t, boxes) {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const camera = new THREE.PerspectiveCamera(55, 1.5, 0.3, 2000), shown = new Set(), requests = [];
-  const spot = (index, x, z, width, height) => {
-    const at = new THREE.Vector3(x, 0, z), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(width, height, 10));
+  const spots = boxes.map(([index, x, z, width, height, depth = 10]) => {
+    const at = new THREE.Vector3(x, 0, z), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(width, height, depth));
     return { index, at, box, sections: { triangles: 80_000, get: async () => { requests.push(index); return []; } } };
-  };
-  const small = spot(1, 0, -100, 10, 10), palace = spot(2, 0, -300, 280, 100), behind = spot(3, 0, 50, 60, 40);
-  // A large facade barely peeking in at the right edge must not count at its full size.
-  const edge = spot(4, 180, -100, 200, 120);
-  const loader = nearby([small, palace, behind, edge], "", {
+  });
+  const loader = nearby(spots, "", {
     small: true, skin: { uniforms: { uSun: { value: new THREE.Vector3() } } },
     sections(index) { shown.add(index); return () => shown.delete(index); },
   }, () => {});
-  const step = async () => { loader.step(null, camera); await Promise.resolve(); };
+  t.after(() => loader.dispose());
+  const step = async (ms = 0) => { t.mock.timers.tick(ms); loader.step(null, camera); await Promise.resolve(); };
+  return { camera, shown, requests, step };
+}
+
+const palace = [2, 0, -300, 280, 100], behind = [3, 0, 50, 60, 40], edge = [4, 180, -100, 200, 120];
+test("a landmark keeps its detail through a quick turn but yields when the view settles", async (t) => {
+  const { camera, shown, requests, step } = phone(t, [[1, 0, -100, 10, 10], palace, behind, edge]);
   await step();
   await step();
-  assert.deepEqual(requests, [palace.index]);
-  assert.deepEqual([...shown], [palace.index]);
+  assert.deepEqual(requests, [2]);
+  assert.deepEqual([...shown], [2]);
   for (let i = 1; i <= 24; i++) {
     camera.rotation.y = i * Math.PI / 6;
-    await step();
-    t.mock.timers.tick(100);
+    await step(100);
   }
-  assert.deepEqual(requests, [palace.index]);
+  assert.deepEqual(requests, [2]);
   camera.rotation.y = Math.PI;
   await step();
-  t.mock.timers.tick(400);
-  await step();
-  assert.deepEqual(requests, [palace.index, behind.index]);
-  assert.deepEqual([...shown], [behind.index]);
+  await step(400);
+  assert.deepEqual(requests, [2, 3]);
+  assert.deepEqual([...shown], [3]);
   camera.rotation.y = 0;
   await step();
-  t.mock.timers.tick(400);
+  await step(400);
+  assert.deepEqual([...shown], [2]);
+});
+
+test("a steady five-degree-per-second pan can replace detail without stopping", async (t) => {
+  const { camera, shown, step } = phone(t, [palace, behind]);
   await step();
-  assert.deepEqual([...shown], [palace.index]);
-  loader.dispose();
+  for (let i = 1; i <= 360; i++) {
+    camera.rotation.y = i * Math.PI / 360;
+    await step(100);
+  }
+  assert.deepEqual([...shown], [3]);
+});
+
+test("a sliver crossing the edge of the screen repeatedly doesn't displace steady detail", async (t) => {
+  const { camera, requests, step } = phone(t, [edge, [5, 0, -500, 10, 10]]);
+  for (let i = 0; i < 12; i++) {
+    camera.position.x = i % 2 ? -1.95 : -2.05;
+    await step(100);
+  }
+  assert.deepEqual(requests, [5]);
+});
+
+test("looking down the length of an enclosing landmark counts more than its distant end", async (t) => {
+  const { requests, step } = phone(t, [palace, [6, 0, -49.5, 2, 4, 101]]);
+  await step();
+  assert.deepEqual(requests, [6]);
+});
+
+test("looking out from the edge of a loose box still favors the palace across the river", async (t) => {
+  const { requests, step } = phone(t, [palace, [7, 0, 65, 240, 58, 135]]);
+  await step();
+  assert.deepEqual(requests, [2]);
+});
+
+test("a long wall beside the camera fills the right side even when its near end is behind us", async (t) => {
+  const { requests, step } = phone(t, [palace, [8, 6, -45, 10, 12, 110]]);
+  await step();
+  assert.deepEqual(requests, [8]);
 });
 
 test("a detailed landmark unpacks to its real size", () => {
