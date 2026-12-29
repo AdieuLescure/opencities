@@ -113,6 +113,12 @@ absolute limits. Re-enable `snapper-cleanup.timer` and resume sync outside the t
 
 ## Hand back only numbers
 
+Every picture page uses the same fixed UTC instant (`proof.pictureTime`) before
+loading the viewer, so opening hours cannot change between captures. Before the
+first pose, 150 steps of 50 ms let photos and trees fade in. Neither change
+affects timed visits. Update the reporter before the worker;
+the reporter also accepts older reports without the field.
+
 The public **results-only** repository is `andyszy/opencities-timings`. Initialize `main` with
 a README if empty. In that repo's Settings → Actions → General, disable Actions. Give no one
 else write access. In GitHub Settings → Developer settings → Personal access tokens →

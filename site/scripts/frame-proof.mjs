@@ -4,6 +4,7 @@
 // Each origin must serve /blank.html (as frames.mjs does) and /opencities.js, and be a secure context (127.0.0.1 is).
 
 export const CALIBRATION = 12, LIMIT = 0.0005, SIZE = { width: 1200, height: 750 };
+export const pictureTime = "2026-06-17T12:00:00.000Z";
 export const VIEWS = [["opening", null], ["above", { distance: 2300, rise: 1.35 }]];
 
 /** Runs in the page: fixed clock, seeded randomness, draw counts and a digest of every static buffer upload. */
@@ -44,13 +45,15 @@ export async function mount(place) {
   queue = new Map();
   // Let the engine's last native callback schedule its successor in our queue.
   await new Promise(request);
-  const step = (advance = true) => {
+  const step = (ms = 1000 / 30) => {
     const batch = queue;
     if (!batch.size) throw Error("Missing animation callback");
     queue = new Map();
-    if (advance) clock += 1000 / 30;
+    clock += ms;
     for (const draw of batch.values()) draw(clock);
   };
+  // The photo and tree fades in detail.ts ease over time; capturing mid-fade differs between loads.
+  for (let i = 0; i < 150; i++) step(50);
   window.__proof = {
     pose(extra, settle) {
       city.setCamera({ ...opening, ...extra });
@@ -60,7 +63,7 @@ export async function mount(place) {
     // Draws again at the frozen timestamp, so every frame of a pose sees the same animation time.
     repaint() {
       m.draws = m.triangles = 0;
-      step(false);
+      step(0);
       if (!m.draws) throw Error("Missing frame");
       return [m.draws, m.triangles];
     },
@@ -108,6 +111,8 @@ async function visit(browser, origin, place, frames, open) {
   const problems = [];
   try {
     page.on("pageerror", (e) => problems.push(e.message));
+    // Shop hours use Date, independently of the animation timestamps we step below.
+    await page.clock.setFixedTime(new Date(pictureTime));
     await page.goto(`${origin}/blank.html`);
     await page.evaluate(install);
     await page.evaluate(mount, place);
@@ -152,7 +157,7 @@ export async function proof(browser, sites, place, options = {}) {
     const c = score(control.shots[v][0]), h = score(b.shots[v][0]);
     return { name, raw: h.raw, masked: h.masked, controlRaw: c.raw, controlMasked: c.masked, max, mask: size, pixels: first.pixels };
   });
-  return verdict(a, control, b, views);
+  return { ...verdict(a, control, b, views), pictureTime };
 }
 
 /** Every check applies to the head page and to the fresh base control alike. */
