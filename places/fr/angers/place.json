@@ -141,6 +141,9 @@
     {"id":"w1486263431","name":"Hôpital Saint-Jean","names":{"zh":"圣若望医院","es":"Hospital de San Juan","fr":"Hôpital Saint-Jean","de":"St. Jean in Angers"}},
     {"id":"w302691255","name":"Stade Raymond-Kopa","wikidata":"Q387213","names":{"zh":"雷蒙·科帕球场","es":"Estadio Raymond-Kopa","fr":"Stade Raymond-Kopa","ja":"スタッド・レイモン・コパ","de":"Stade Raymond-Kopa","it":"Stadio Raymond Kopa","pl":"Stade Raymond-Kopa","he":"אצטדיון רמון קופה","fi":"Stade Raymond Kopa","ar":"ملعب رايموند-كوبا","id":"Stadion Raymond Kopa"}}
   ],
+  "private": [
+    "w73524753"
+  ],
   "sources": [
     {
       "name": "OpenStreetMap contributors",

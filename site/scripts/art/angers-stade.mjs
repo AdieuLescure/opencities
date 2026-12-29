@@ -12,164 +12,9 @@ const concrete = "concrete #ada99e", canopy = "metal #c5c6c2", shade = "metal #5
 const line = "paint #edece2", dark = "paint #383a3d";
 const at = [47.4604005, -0.5307817], field = 0.42;
 
-// The corner sections and individual chairs are only in the two on-demand files.
-// The roof outline stays schematic, based on the same OSM and IGN measurements.
-// Seating colours and aisles from the club photographs and the city's view of
-// Colombier, checked 2026-12-29. Row spacing and the number of seats are estimates.
-// https://angers-sco.fr/club/stade/
-// https://www.angersloiremetropole.fr/fileadmin/user_upload/f3-1bis_annexe-psmv_informations_complementaires_rlpi_lt.pdf#page=62
-const chalk = "paint #f2f1e7", rail = "metal #939fa4", fascia = "metal #41474c";
-const seats = ["paint #242831", "paint #2d3138", "paint #21252b"];
-// A plain dot matrix made of white chairs, read from the pitch.
-const letters = [
-  "011110 011110 011110",
-  "110000 110011 110011",
-  "110000 110000 110011",
-  "011110 110000 110011",
-  "000011 110000 110011",
-  "000011 110011 110011",
-  "011110 011110 011110",
-];
-
-function terraces(g, mode, stand, point, slab, depth, width, front, back) {
-  const full = mode === "full", end = stand === "colombier" || stand === "coubertin", north = stand === "leonard";
-  const centre = end ? stand === "colombier" ? -16.5 : 16.5 : 0;
-  const span = end ? 83.7 : width - .3, min = centre - span / 2, max = centre + span / 2;
-  const bays = end ? stand === "colombier" ? 5 : 6 : north ? 8 : 10;
-  const aisle = 1.46, bay = (span - aisle) / bays;
-  const rows = end ? 31 : north ? 26 : 20, lower = end ? 16 : north ? 14 : 12;
-  const mid = north ? 3.2 : 1.65, lift = north ? 2.45 : .3;
-  const run = (depth - 5.3 - mid) / rows, rise = (back - 5.55 - lift) / rows;
-  const floor = (j) => 1.04 + j * rise + (j < lower ? 0 : lift);
-  const xStart = (i) => min + bay * i;
-  function wall(m, a, b, d, low, high) {
-    const n = Math.ceil((b - a) / 5.5);
-    for (let i = 0; i < n; i++) {
-      const x = a + (b - a) * i / n, y = a + (b - a) * (i + 1) / n;
-      g.quad(m, point(x, d, low), point(x, d, high), point(y, d, high), point(y, d, low));
-    }
-  }
-  const pad = (m, a, b, d, e, y) =>
-    g.quad(m, point(a, e, y), point(b, e, y), point(b, d, y), point(a, d, y));
-
-  // The field faces local -z. Cut each dark terrace short of the light stair
-  // treads instead of placing two faces at the same height.
-  const ledge = lower * run, landing = floor(lower) - rise;
-  wall(fascia, min, max, 0, -1.5, floor(0) - rise);
-  pad(concrete, min, max, ledge, ledge + mid, landing);
-  wall(north ? "glass #64889b" : fascia, min, max, ledge, landing - lift, landing);
-  if (north) {
-    for (let x = min; x < max; x += 3.5) slab(shade, x, .13, ledge - .07, ledge + .1, landing - lift, landing);
-    wall(rail, min, max, ledge - .3, landing - .23, landing);
-  }
-  for (let i = 0; i < bays; i++) {
-    const a = xStart(i) + aisle, b = xStart(i + 1);
-    // Wide crossing at the break between lower and upper seats.
-    wall(rail, a + .35, b - .35, ledge, landing + .88, landing + .98);
-    for (let x = a + .35; x <= b - .34; x += (b - a - .7) / 4) {
-      slab(rail, x, .12, ledge - .055, ledge + .065, landing, landing + .9);
-    }
-    for (let j = 0; j < rows; j++) {
-      // On phones, merge neighbouring dark seats. Keep each white seat over
-      // the lower central bays of Colombier so the letters survive minification.
-      const lettersHere = stand === "colombier" && j < lower && i > 0 && i < bays - 1;
-      const group = full || lettersHere ? 1 : j < lower ? 5 : 8;
-      const count = Math.ceil((b - a - .25) / (.59 * group)), pitch = (b - a - .25) / count;
-      const y = floor(j), z = j * run + (j >= lower ? mid : 0);
-      wall(dark, a, b, z, y - rise, y);
-      pad("concrete #686968", a, b, z, z + run, y);
-      // A shaft of afternoon light catches the sloping backs. Keep a gap
-      // between chairs and fold the seat pan up towards its backrest.
-      for (let k = 0; k < count; k++) {
-        const x = a + .125 + (k + .5) * pitch;
-        const letter = lettersHere && j >= 1 && j <= 14 &&
-          letters[6 - Math.floor((j - 1) / 2)][Math.floor(10 + (centre - x) / 1.93)] === "1";
-        const paint = letter ? chalk : seats[(j * 17 + k * 11 + i + j * k) % seats.length];
-        const w = pitch * .438, d = z + run * .66;
-        const p = (dx, dz, dh) => point(x + dx, d + dz, y + dh);
-        if (!full) {
-          // A single, broad face reads as a chair on the phone.
-          g.quad(paint, p(-w, -.18, 0), p(-w, .08, .83), p(w, .08, .83), p(w, -.18, 0));
-          continue;
-        }
-        // Taper the near seats and fold their pans up against the backrest.
-        const lb = p(-w, -.1, 0), rb = p(w, -.1, 0), ls = p(-w, .05, .75), rs = p(w, .05, .75);
-        g.quad(paint, lb, ls, rs, rb);
-        if (j < lower) g.quad(paint, ls, p(-w + .067, .055, .825), p(w - .067, .055, .825), rs);
-        if (j < lower) g.quad(letter ? "paint #d6d6c9" : "paint #40434a", p(-w, -.048, .26), p(-w, -.32, .51), p(w, -.32, .51), p(w, -.048, .26));
-      }
-    }
-  }
-  for (let i = 0; i <= bays; i++) {
-    const a = xStart(i), b = a + aisle;
-    for (let j = 0; j < rows; j++) {
-      const y = floor(j), z = j * run + (j >= lower ? mid : 0);
-      const n = full ? 2 : 1;
-      for (let k = 0; k < n; k++) {
-        const d = z + k * run / n, h = y + (k + 1 - n) * rise / n;
-        wall("concrete #b3b0a7", a, b, d, h - rise / n, h);
-        pad("concrete #e6e3d9", a, b, d, d + run / n, h);
-      }
-    }
-    // Dark portals in the back wall, clear of the last row.
-    const top = floor(rows - 1);
-    wall("paint #181d21", a, b, depth - 5.1, top, top + 2.2);
-  }
-
-  // Return the two edges of the bleachers to the ground.
-  for (const x of [min, max]) {
-    for (let j = 0; j < rows; j++) {
-      const z = j * run + (j >= lower ? mid : 0), y = floor(j), end = z + run + (j === lower - 1 ? mid : 0);
-      g.quad(fascia, point(x, z, y), point(x, end, y), point(x, end, -.3), point(x, z, -.3));
-    }
-  }
-  // Close the two northern corners with shallow fans under the roof
-  // rectangles. Radii start clear of the pitch and finish inside each block.
-  if (end) {
-    const side = stand === "colombier" ? 1 : -1;
-    const fan = (r, a, h) => point(centre + side * (42 + Math.sin(a) * r), Math.cos(a) * r, h);
-    for (let j = 0; j < rows; j++) {
-      const d = j * run + (j >= lower ? mid : 0), e = j === lower - 1 ? d + run + mid : d + run;
-      const subdivisions = full ? 12 : 5;
-      for (let i = 0; i < subdivisions; i++) {
-        const a = i * Math.PI / (2 * subdivisions), b = (i + 1) * Math.PI / (2 * subdivisions);
-        const y = floor(j), y0 = j ? floor(j - 1) : .15;
-        if (d) g.quad(fascia, fan(d, a, y0), fan(d, b, y0), fan(d, b, y), fan(d, a, y));
-        if (d) g.quad(dark, fan(d, a, y), fan(d, b, y), fan(e, b, y), fan(e, a, y));
-        else g.tri(dark, fan(d, a, y), fan(e, b, y), fan(e, a, y));
-        if (j < 4 || i === Math.floor(subdivisions / 2)) continue;
-        const n = full ? Math.max(1, Math.round(d * (b - a) / .61)) : 1;
-        for (let k = 0; k < n; k++) {
-          const left = a + (k + .09) * (b - a) / n, right = a + (k + .91) * (b - a) / n;
-          g.quad(seats[j % 3], fan(d + .3, left, y), fan(d + .53, left, y + .81), fan(d + .53, right, y + .81), fan(d + .3, right, y));
-        }
-      }
-    }
-  }
-
-  // The support ribs sit below the roof plane. They stop behind the LEDs.
-  const slope = (back - front) / depth;
-  for (let i = 0; i <= bays + 2; i++) {
-    const x = (i / (bays + 2) - .5) * (width - .5);
-    slab(fascia, x, .23, .42, depth - 5, front - 1.25, front - .75, slope);
-    if (full) slab(rail, x, .09, .18, depth - .1, front - .05, front + .055, slope);
-  }
-  for (let z = 2; z < depth - 5; z += 5) {
-    const low = front - 1.04 + slope * z, high = front - .77 + slope * z;
-    if (full || z < 8) wall(shade, .2 - width / 2, width / 2 - .2, z, low, high);
-  }
-  // Plain unbranded pitch-side boards, with a central opening in the north stand.
-  const count = Math.floor(span / (full ? 3 : 6)), panel = span / count;
-  for (let i = 0; i < count; i++) {
-    const x = min + (i + .5) * panel;
-    if (north && Math.abs(x) < panel) continue;
-    slab(i % 5 === 2 ? fascia : "paint #953b39", x, panel - .045, -1.14, -.98, field - .09, field + .72);
-  }
-}
-
 function stadium(mode) {
   const g = shape();
-  function stand(id, cx, cz, angle, width, depth, front, back) {
+  function stand(cx, cz, angle, width, depth, front, back) {
     const u = Math.cos(angle), v = Math.sin(angle);
     const point = (x, z, y) => [cx + x * u - z * v, y, cz + z * u + x * v];
     // Each rectangle goes around the stand with the inner edge facing the field.
@@ -198,18 +43,17 @@ function stadium(mode) {
         g.quad("lamp #c4cfce", lens(-0.43, 0), lens(0.43, 0), lens(0.43, 0.63), lens(-0.43, 0.63));
       }
     }
-    if (mode !== "far") return terraces(g, mode, id, point, slab, depth, width, front, back);
-    // Schematic terraces under each roof. Keep the recent architecture simple.
+    // Use the same plain steps under each measured roof at every distance.
     const tiers = 12, run = (depth - 5) / tiers;
     for (let j = 0; j < tiers; j++) {
       const h = 1.15 + j * (back - 6) / tiers;
       slab(j % 3 === 1 ? "paint #767a7c" : dark, 0, width - 0.25, j * run, (j + 1) * run, -1.5, h);
     }
   }
-  stand("leonard", -1.5, -42, Math.PI, 125, 32, 22, 20.8);
-  stand("bouin", -1, 42, 0, 116, 24, 16, 13.4);
-  stand("coubertin", -64, -16.5, Math.PI / 2, 117, 33, 18.1, 17);
-  stand("colombier", 61, -16.5, -Math.PI / 2, 117, 34, 19.1, 17.9);
+  stand(-1.5, -42, Math.PI, 125, 32, 22, 20.8);
+  stand(-1, 42, 0, 116, 24, 16, 13.4);
+  stand(-64, -16.5, Math.PI / 2, 117, 33, 18.1, 17);
+  stand(61, -16.5, -Math.PI / 2, 117, 34, 19.1, 17.9);
 
   g.box("paint #588345", 0, 0, mode === "far" ? 122 : 128, mode === "far" ? 82 : 84, -0.7, field);
   // Paint on grass is a layer. Subdivision of the long, extremely thin sides
@@ -306,13 +150,10 @@ if (detailOnly) {
     name: "Stade Raymond-Kopa", building: "w302691255", by: "Alexandrevbr", at, terrainFit: true,
     replaces: ["w126928744", "w126965398", "w302691256", "w1087565578", "w1087579907", "w1087579908"],
     source: "https://www.data.gouv.fr/datasets/mns-lidar-hd", license: "CC-BY-4.0",
-    notes: "The four main roof planes follow the IGN surface grid and the stands and field follow OpenStreetMap. The playing area is drawn at an estimated 105 × 68 m. The recent stands are plain volumes with schematic terraces and approximate colours. See SOURCES.md.",
+    notes: "The four main roof planes follow the IGN surface grid and the stands and field follow OpenStreetMap. The playing area is drawn at an estimated 105 × 68 m. The stands use the same plain stepped volumes and approximate colours at every distance. See SOURCES.md.",
   }, (message) => console.log(message.replace(/, or [\d,]+ KB on a phone\.$/, ".")));
 }
-// Provide simplified seating explicitly so automatic simplification does
-// not remove the white lettering or turn chairs into floating fragments.
-// This drawing has its own reduced geometry. Keep its 8 mm positions for
-// the goal nets and the thin pitch markings even on a phone.
+// Keep 8 mm positions for the goal nets and thin pitch markings on phones.
 const { full: small, faces: smallFaces } = await pack(stadium("phone"));
 if (smallFaces > 45000 || small.length > 600 * 1024) throw Error("Reduce the stadium for phones.");
 writeFileSync(join(folder, "near", name + "-small.bin"), small);
