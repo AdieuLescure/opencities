@@ -103,7 +103,7 @@ export function Heroes({ d, w }: { d: Board; w: Window }) {
         spark={<Spark points={cv.days.cities} from={cv.since} to={d.at} />} what="dev.coverage.what"
         bar={t("dev.bar", { bar: t("dev.bar.coverage", { n: number(language, Math.ceil(cv.of / 2)) }) })}
         caveat={t("dev.caveat.coverage")} percent />
-      <Hero name="dev.hero.speed" big={slowest ? number(language, slowest.open / 1000, 1) : "–"} unit="s"
+      <Hero name="dev.hero.speed" big={slowest ? number(language, slowest.open / 1000, 2) : "–"} unit="s"
         of={slowest ? t("dev.speed.of", { place: iso(place(slowest.place).name), timed: number(language, sp.timed), all: number(language, d.all), within: number(language, sp.within) }) : t("dev.speed.none")}
         c={change(sp.slowest.map((p) => ({ ...p, value: p.value / 1000 })), w, now, false)} digits={2} unitChange=" s"
         spark={<Spark points={sp.slowest.map((p) => ({ ...p, value: p.value / 1000 }))} from={cv.since} to={d.at} digits={2} />} what="dev.speed.what"
