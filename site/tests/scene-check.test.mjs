@@ -167,6 +167,16 @@ test("a model stands on another one's floor, under its roof or sunk into it", as
   assert.deepEqual(await on(5, 0, 5, 19, 20), []);
   assert.deepEqual(await on(9, 0, 5, 19, 20), ["error floating box"]);
   assert.deepEqual(await on(3, 0, 5), []);
+  assert.deepEqual(await on(3, 0, 10), ["error floating box"]);
+});
+
+test("a flat bridge between two banks holds what stands on it", async () => {
+  const hills = { half: 100, across: 3, steps: [100, -100, 100, 0, -100, 100, 0, -100, 100] }, deck = { ...model("deck", 0, 5, 9, -60, -5, 120, 10), faces: [["#cccccc", "plain", 0, 1, 2, 0, 2, 3]] };
+  const on = async (scene, buildings) => brief(await found({ scene: { hills, models: [deck, ...(scene ?? [])] }, buildings })).filter((f) => /floating/.test(f));
+  assert.deepEqual(await on([model("tram", 0, 5, 8, -2, -2, 4)]), []);
+  assert.deepEqual(await on([model("tram", 0, 8, 11, -2, -2, 4)]), ["error floating tram"]);
+  const kiosk = (base) => on([], { w1: { id: "w1", sections: [{ outline: outline(-2, -2, 4), base, top: base + 3 }] } });
+  assert.deepEqual([await kiosk(5), await kiosk(8)], [[], ["warning floating w1"]]);
 });
 
 test("a section that stands on something doesn't hide one that hangs elsewhere", async () => {

@@ -103,16 +103,17 @@ function modelOf(m, ground) {
   const used = [...new Set(tris.flat())], top = Math.max(...used.map((i) => c[i][2])), foot = m.foot / 10;
   // Paving and railings don't stand for a building, as in `coverOf`. A model that is low all over does.
   const low = foot + Math.min(4, (top - foot) / 2), roofs = tris.map((t) => t.map((i) => c[i])).filter((t) => Math.max(...t.map((q) => q[2])) > low && areaOf(t) > 0.01), near = index(roofs.map(boxOf));
+  const clear = used.map((i) => c[i][2] - ground(c[i][0] / 2, -c[i][1] / 2));
   let flat, under;
   return {
-    corners: c, tris, used, top, foot, low: Math.min(...used.map((i) => c[i][2])), box: boxOf(used.map((i) => c[i])), clear: used.map((i) => c[i][2] - ground(c[i][0] / 2, -c[i][1] / 2)),
+    corners: c, tris, used, top, foot, low: Math.min(...used.map((i) => c[i][2])), stands: Math.min(...clear) <= LIMITS.floating, box: boxOf(used.map((i) => c[i])), clear,
     /** How high the model is over a spot, or undefined beside it. */
     over: (q) => { let up; for (const n of near(q)) if (inside(q, roofs[n])) up = Math.max(up ?? -Infinity, heightAt(roofs[n], q)); return up; },
-    /** The surface that something at this height over a spot rests on, paving too: the highest one up to there, or the thing's own height when it is stuck inside the model. With a roof over it, there are two surfaces above it and not one. */
-    holds: (q, up) => {
+    /** The height of the surface under something that reaches from `up` to `high` over a spot, paving too. When it passes through a surface it is held where it is. */
+    holds: (q, up, high) => {
       flat ??= tris.map((t) => t.map((i) => c[i])).filter((t) => areaOf(t) > 0.01), under ??= index(flat.map(boxOf));
-      const levels = [...new Set(under(q).filter((n) => inside(q, flat[n])).map((n) => round(heightAt(flat[n], q))))], below = levels.filter((h) => h <= up + LIMITS.floating);
-      return (levels.length - below.length) % 2 ? up : Math.max(-Infinity, ...below);
+      const levels = under(q).filter((n) => inside(q, flat[n])).map((n) => heightAt(flat[n], q));
+      return levels.some((h) => h > up && h < high) ? up : Math.max(-Infinity, ...levels.filter((h) => h <= up + LIMITS.floating));
     },
   };
 }
@@ -238,7 +239,7 @@ function misplacedIn({ now }) {
 /** The parts of a shape that nothing holds up: neither the ground, nor another part that reaches them, nor another building or model right under them. With them comes how far each of them is above what is there. */
 function hangingIn(now, list) {
   const held = new Set(list.filter((t) => t.base <= LIMITS.floating)), touch = (a, b) => a.box[0] <= b.box[2] + 1 && b.box[0] <= a.box[2] + 1 && a.box[1] <= b.box[3] + 1 && b.box[1] <= a.box[3] + 1 && a.base <= b.tall + 0.5 && b.base <= a.tall + 0.5 && meet(a.ring, b.ring);
-  const gapsOf = (x) => spotsIn(x.ring, 36).map((q) => Math.max(0, Math.min(x.base, ...now.near(q).map((n) => now.things[n]).filter((o) => (o.owner !== x.owner || held.has(o)) && o.base < x.base && inside(q, o.ring)).map((o) => x.base - o.tall), ...now.models.filter((m) => m.low < x.low).map((m) => x.low - m.holds(q, x.low)))));
+  const gapsOf = (x) => spotsIn(x.ring, 36).map((q) => Math.max(0, Math.min(x.base, ...now.near(q).map((n) => now.things[n]).filter((o) => (o.owner !== x.owner || held.has(o)) && o.base < x.base && inside(q, o.ring)).map((o) => x.base - o.tall), ...now.models.filter((m) => m.stands || m.low < x.low).map((m) => x.low - m.holds(q, x.low, x.high)))));
   for (;;) {
     for (const h of held) for (const t of list) if (!held.has(t) && touch(h, t)) held.add(t);
     const hanging = list.filter((t) => !held.has(t)).map((t) => [t, gapsOf(t)]), resting = hanging.filter(([, gaps]) => gaps.filter((g) => g <= LIMITS.floating).length / gaps.length >= LIMITS.lost);
@@ -251,8 +252,8 @@ function hangingIn(now, list) {
 function footingsIn({ now, version }) {
   const out = [];
   for (const m of now.models.filter((x) => !x.raw.site)) {
-    // A crane can stand on a quay that is a model of its own, so what is under each corner counts like the ground. Only what starts lower than the model can hold it, so two in the air never hold each other.
-    const under = (q) => Math.max(...now.near(q).map((n) => now.things[n]).filter((o) => o.low < m.low && inside(q, o.ring)).map((o) => o.high), ...now.models.filter((o) => o.low < m.low).map((o) => o.holds(q, q[2])));
+    // A crane can stand on a quay that is a model of its own, so what is under each corner counts like the ground. Only what stands on the ground or starts lower than the model can hold it, so two in the air never hold each other.
+    const under = (q) => Math.max(...now.near(q).map((n) => now.things[n]).filter((o) => (o.base <= LIMITS.floating || o.low < m.low) && inside(q, o.ring)).map((o) => o.high), ...now.models.filter((o) => o !== m && (o.stands || o.low < m.low)).map((o) => o.holds(q, q[2], m.top)));
     const bare = Math.min(...m.clear), clear = bare > LIMITS.floating ? Math.min(bare, ...m.used.map((i) => Math.max(0, m.corners[i][2] - under(m.corners[i])))) : bare, over = m.used.filter((i) => m.corners[i][2] <= m.foot + 0.3).map((i) => m.corners[i]).reduce((most, [x, y]) => Math.max(most, now.ground(x / 2, -y / 2) - m.foot), 0), at = { ...nameOf(m), spot: middleOf([m]) };
     if (clear > LIMITS.floating) out.push({ kind: "floating", severity: "error", who: m.name, bad: clear, slack: 0.5, ...at, numbers: { clear: round(clear), height: round(m.top - m.foot) }, text: `hangs in the air. Its lowest corner is ${round(clear)} m above the ground and above anything else under it` });
     if (Math.max(...m.clear) <= 0) out.push({ kind: "buried", severity: "error", who: m.name, bad: -Math.max(...m.clear), slack: 0.5, ...at, numbers: { under: round(-Math.max(...m.clear)) }, text: `is wholly under the ground` });
