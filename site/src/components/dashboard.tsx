@@ -7,17 +7,17 @@ import { T, useText } from "@/components/text";
 import { fullName, placeIn, REPO, type Listed } from "@/lib/brand";
 import { addressIn, localeOf, type Key, type Language } from "@/lib/language";
 import { type Change, change, type Point, type Window, DAYS_IN, NOISE, OPENS_WITHIN, FREEZES_UNDER, WINDOWS, wider, windowOf } from "@/lib/window";
-import type { Measure } from "@/lib/dashboard";
+import type { Measure, Timed } from "@/lib/dashboard";
 import type { dashboard } from "@/lib/dev";
 import type { Flow, Flows, Pulse } from "@/lib/metrics";
 
-// /dev/metrics: three numbers that say how good the map is, coverage, speed and realism, each with how it changed over a chosen window,
+// /dev/metrics: four numbers that say how good the map is, coverage, load time, smoothness and realism, each with how it changed over a chosen window,
 // and below them what supports each one. Charts are drawn by hand: one accent color for what matters, grey for context, labels on the data instead of axes.
 
 export type Board = Awaited<ReturnType<typeof dashboard>>;
 export type PulseNow = { at: string; pulse: Pulse; flows: Record<Window, Flows>; from: string | null };
 
-const ACCENT = "#0b5cad", GREY = "#8a9099", LINK = "font-medium text-link underline", NUM = "tabular-nums";
+const ACCENT = "var(--accent)", GREY = "var(--aside)", LINK = "font-medium text-link underline", NUM = "tabular-nums";
 const number = (language: Language, n: number, digits = 0) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: digits }).format(n);
 const signed = (language: Language, n: number, digits = 0) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: digits, signDisplay: "exceptZero" }).format(n);
 const days = (language: Language) => new Intl.DateTimeFormat(localeOf(language), { month: "short", day: "numeric", timeZone: "UTC" });
@@ -39,7 +39,7 @@ export function Switch({ w }: { w: Window }) {
   return (
     <nav aria-label={t("dev.window")} className="flex flex-wrap items-center gap-2 text-base">
       <span className="text-muted">{t("dev.window")}</span>
-      {WINDOWS.map((x) => <Link key={x} href={`?w=${x}`} replace scroll={false} prefetch={false} aria-current={x === w ? "page" : undefined} className={`rounded-full border px-3 py-1 ${x === w ? "border-ink bg-ink text-paper" : "border-line hover:border-ink"}`}>{t(`dev.window.${x}`)}</Link>)}
+      {WINDOWS.map((x) => <Link key={x} href={`?w=${x}`} replace scroll={false} prefetch={false} aria-current={x === w ? "page" : undefined} className={`rounded-full border px-3 py-1 ${x === w ? "border-ink bg-ink text-page" : "border-line hover:border-ink"}`}>{t(`dev.window.${x}`)}</Link>)}
     </nav>
   );
 }
@@ -49,7 +49,7 @@ function Delta({ c, digits = 0, unit = "", percent = true, than }: { c: Change; 
   const { t, language } = useText();
   if (c.kind === "none") return <span className="text-muted">{t("dev.change.none")}</span>;
   if (c.kind === "same") return <span className="text-muted">{t("dev.change.same", { when: iso(dayName(language, c.since)) })}</span>;
-  const tone = c.better === null ? "text-muted" : c.better ? "text-[#1d6b4c]" : "text-[#b42318]";
+  const tone = c.better === null ? "text-muted" : c.better ? "text-good" : "text-bad";
   return (
     <span>
       <span className={`${NUM} font-semibold ${tone}`} dir="ltr">{signed(language, c.diff, digits)}{unit}{percent && c.pct !== null && c.diff !== 0 && ` (${signed(language, c.pct, Math.abs(c.pct) < 10 ? 1 : 0)}%)`}</span>
@@ -95,21 +95,25 @@ function Hero({ name, big, unit, of, c, spark, what, bar, caveat, digits = 0, un
 }
 
 export function Heroes({ d, w }: { d: Board; w: Window }) {
-  const { t, language } = useText(), now = new Date(d.at), place = usePlace(d.slugs), cv = d.coverage, cities = cv.now.cities, sp = d.speed, r = d.realism;
-  const slowest = sp.latest[0], snap = r.snapshot;
+  const { t, language } = useText(), now = new Date(d.at), place = usePlace(d.slugs), cv = d.coverage, cities = cv.now.cities, r = d.realism, snap = r.snapshot;
+  // The computer that measured last. Its own earlier measurements are all that it is compared with.
+  const timed = (name: Key, x: Timed | undefined, of: Key, what: Key, bar: Key, unit: "s" | "ms") => {
+    const by = unit === "s" ? 1000 : 1, digits = unit === "s" ? 2 : 1, points = (x?.slowest ?? []).map((p) => ({ ...p, value: p.value / by }));
+    return (
+      <Hero name={name} big={x ? number(language, x.rows[0].value / by, digits) : "–"} unit={x && unit} of={x ? t(of, { place: iso(place(x.rows[0].place).name), timed: number(language, x.rows.length), all: number(language, d.all) }) : t("dev.timed.none")}
+        c={change(points, w, now, false)} digits={digits} unitChange={` ${unit}`} spark={points.length > 1 ? <Spark points={points} from={cv.since} to={d.at} digits={digits} /> : x && <p className="text-sm text-muted">{t("dev.timed.later")}</p>}
+        what={what} bar={t("dev.bar", { bar: t(bar) })} caveat={x ? t("dev.caveat.timed", { machine: iso(x.machine.name), when: iso(dayName(language, x.rows[0].date)), runs: number(language, x.rows[0].runs) }) : ""} />
+    );
+  };
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 md:grid-cols-2">
       <Hero name="dev.hero.coverage" big={number(language, cities.at(-1)?.value ?? 0)} unit={`/ ${number(language, cv.of)}`}
         of={t("dev.coverage.of", { of: number(language, cv.of) })} c={change(cities, w, now, true, true)}
         spark={<Spark points={cv.days.cities} from={cv.since} to={d.at} />} what="dev.coverage.what"
         bar={t("dev.bar", { bar: t("dev.bar.coverage", { n: number(language, Math.ceil(cv.of / 2)) }) })}
         caveat={t("dev.caveat.coverage")} percent />
-      <Hero name="dev.hero.speed" big={slowest ? number(language, slowest.open / 1000, 2) : "–"} unit="s"
-        of={slowest ? t("dev.speed.of", { place: iso(place(slowest.place).name), timed: number(language, sp.timed), all: number(language, d.all), within: number(language, sp.within) }) : t("dev.speed.none")}
-        c={change(sp.slowest.map((p) => ({ ...p, value: p.value / 1000 })), w, now, false)} digits={2} unitChange=" s"
-        spark={<Spark points={sp.slowest.map((p) => ({ ...p, value: p.value / 1000 }))} from={cv.since} to={d.at} digits={2} />} what="dev.speed.what"
-        bar={t("dev.bar", { bar: t("dev.bar.speed") })}
-        caveat={sp.date ? t("dev.caveat.speed", { machine: iso(sp.machine ?? ""), when: iso(dayName(language, sp.date)), runs: number(language, sp.runs ?? 0) }) : ""} />
+      {timed("dev.hero.load", d.load[0], "dev.load.of", "dev.load.what", "dev.bar.load", "s")}
+      {timed("dev.hero.smooth", d.frames[0], "dev.smooth.of", "dev.smooth.what", "dev.bar.smooth", "ms")}
       <Hero name="dev.hero.realism" big={r.median.length ? number(language, r.median.at(-1)!.value) : "–"} unit="/ 100"
         of={t("dev.realism.of", { n: number(language, snap?.landmarks.length ?? 0), places: number(language, r.places) })} c={change(r.median, w, now, true)} percent={false}
         spark={<Spark points={r.median} from={cv.since} to={d.at} />} what="dev.realism.what"
@@ -164,33 +168,66 @@ export function Coverage({ d, w }: { d: Board; w: Window }) {
   );
 }
 
-export function Speed({ d }: { d: Board }) {
-  const { t, language } = useText(), place = usePlace(d.slugs), sp = d.speed, most = Math.max(OPENS_WITHIN, ...sp.latest.map((x) => x.open)) * 1.05;
-  if (!sp.latest.length) return null;
+/** One metric on one computer: every visit to each place as a dot on a shared scale from zero, with a line at the middle one. Without the visits only the line is left. */
+function Visits({ d, x, title, limit, digits = 0 }: { d: Board; x: Timed; title: Key; limit?: number; digits?: number }) {
+  const { t, language } = useText(), place = usePlace(d.slugs), m = x.machine, held = m.limits ? limit : undefined, most = Math.max(held ?? 0, ...x.rows.flatMap((r) => [r.value, ...(r.each ?? [])])) * 1.04, at = (v: number) => `${((v / most) * 100).toFixed(2)}%`;
+  const facts = [m.name, m.system, m.browser, m.graphics].filter((f) => f !== null);
   return (
-    <section className="grid gap-3">
-      <h2 className="text-2xl font-semibold">{t("dev.hero.speed")}</h2>
-      <figure className="grid gap-2">
-        <figcaption className="text-sm text-muted">{t("dev.speed.chart", { limit: number(language, OPENS_WITHIN / 1000), freeze: number(language, FREEZES_UNDER / 1000, 1) })}</figcaption>
-        <ul className="grid gap-1.5">
-          {sp.latest.map((x) => {
-            const p = place(x.place);
-            return (
-              <li key={x.place} className="grid grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)] items-center gap-3 text-base">
-                {p.href ? <a className={LINK} href={p.href}>{p.name}</a> : <span>{p.name}</span>}
-                <div dir="ltr" className="flex items-center gap-2">
-                  <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="h-4 min-w-0 flex-1" aria-hidden>
-                    <rect x={0} y={1} width={(x.open / most) * 100} height={8} fill={ACCENT} />
-                    <line x1={(OPENS_WITHIN / most) * 100} x2={(OPENS_WITHIN / most) * 100} y1={0} y2={10} stroke={GREY} strokeDasharray="1.5 1" vectorEffect="non-scaling-stroke" />
-                  </svg>
-                  <span className={`${NUM} w-28 text-sm`}>{number(language, x.open)} ms{x.freeze !== null && <span className="text-muted"> · {number(language, x.freeze)}</span>}</span>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </figure>
-      <p className="text-sm text-muted">{t("dev.speed.thin")}</p>
+    <figure className="grid grid-cols-1 content-start gap-2">
+      <figcaption className="grid gap-1">
+        <span className="text-base">{t(title)}</span>
+        <span className="text-sm text-muted">{t("dev.timed.on", { machine: iso(facts.join(", ")), when: iso(days(language).formatRange(...x.dates.map((day) => new Date(`${day}T12:00:00Z`)) as [Date, Date])), runs: iso([...new Set(x.runs)].map((n) => number(language, n)).join("–")) })}{(!m.system || !m.browser) && ` ${t("dev.timed.unknown")}`}</span>
+      </figcaption>
+      <ul className="grid gap-1.5">
+        {x.rows.map((r) => {
+          const p = place(r.place);
+          return (
+            <li key={r.place} className="grid grid-cols-1 items-center gap-x-3 text-base sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
+              {p.href ? <a className={LINK} href={p.href}>{p.name}</a> : <span>{p.name}</span>}
+              <div dir="ltr" className="flex items-center gap-3">
+                <svg className="h-6 w-0 min-w-0 flex-1 overflow-visible" aria-hidden>
+                  <line x1="0" x2="100%" y1={12} y2={12} stroke="var(--line)" />
+                  {held && <line x1={at(held)} x2={at(held)} y1={0} y2={24} stroke={GREY} strokeDasharray="3 2" />}
+                  {r.each?.map((v, i) => <circle key={i} cx={at(v)} cy={12 + ((i % 3) - 1) * 4} r={2.5} fill={GREY} fillOpacity={0.7} />)}
+                  <line x1={at(r.value)} x2={at(r.value)} y1={3} y2={21} stroke={ACCENT} strokeWidth={2.5} />
+                </svg>
+                <span className={`${NUM} w-24 text-sm`}><b className="font-semibold">{number(language, r.value, digits)}</b> ms{r.each && <span className="block text-xs text-muted">{number(language, r.each[0], digits)}–{number(language, r.each.at(-1)!, digits)}</span>}</span>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="text-sm text-muted">
+        {t(x.visits ? "dev.timed.dots" : "dev.timed.middle")}{held && ` ${t("dev.timed.limit", { limit: number(language, held) })}`}
+        {x.stalled > 0 && <span className="text-unsure"> {t("dev.timed.stalled", { n: number(language, x.stalled), all: number(language, x.visits) })}</span>}
+      </p>
+    </figure>
+  );
+}
+
+export function Load({ d }: { d: Board }) {
+  const { t } = useText();
+  if (!d.load.length) return null;
+  return (
+    <section className="grid gap-4">
+      <h2 className="text-2xl font-semibold">{t("dev.hero.load")}</h2>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">{d.load.map((x) => <Visits key={x.machine.name} d={d} x={x} title="dev.load.chart" limit={OPENS_WITHIN} />)}</div>
+      <p className="text-sm text-muted">{t("dev.timed.apart")}</p>
+    </section>
+  );
+}
+
+export function Smoothness({ d }: { d: Board }) {
+  const { t } = useText();
+  if (!d.frames.length && !d.freezes.length) return null;
+  return (
+    <section className="grid gap-4">
+      <h2 className="text-2xl font-semibold">{t("dev.hero.smooth")}</h2>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+        {d.frames.map((x) => <Visits key={x.machine.name} d={d} x={x} title="dev.smooth.chart" digits={1} />)}
+        {d.freezes.map((x) => <Visits key={x.machine.name} d={d} x={x} title="dev.freeze.chart" limit={FREEZES_UNDER} />)}
+      </div>
+      <p className="text-sm text-muted">{t("dev.timed.apart")}</p>
     </section>
   );
 }
@@ -207,13 +244,13 @@ export function Realism({ d, w }: { d: Board; w: Window }) {
         return (
           <Card key={`${g.pr}-${g.id}`}>
             <div dir="ltr" className="grid grid-cols-2 gap-px bg-line">
-              {(["before", "after"] as const).map((s) => <figure key={s} className="relative bg-surface"><img src={`${pic}-${s}.webp`} alt="" loading="lazy" className="aspect-square w-full object-cover" /><figcaption className="absolute start-1 top-1 rounded bg-paper/85 px-1.5 text-xs">{t(`dev.${s}`)}</figcaption></figure>)}
+              {(["before", "after"] as const).map((s) => <figure key={s} className="relative bg-surface"><img src={`${pic}-${s}.webp`} alt="" loading="lazy" className="aspect-square w-full object-cover" /><figcaption className="absolute start-1 top-1 rounded bg-page/85 px-1.5 text-xs">{t(`dev.${s}`)}</figcaption></figure>)}
             </div>
             <div className="grid gap-1 px-4 pb-4 text-base">
               {mark(g)}
               <span className="text-sm text-muted">{place(g.place).name}</span>
-              <span className={NUM} dir="ltr">{number(language, g.before)} → <b>{number(language, g.after)}</b> <span className="text-[#1d6b4c]">({signed(language, g.after - g.before)})</span></span>
-              {g.noise && <span className="text-sm text-[#9a6700]">{t("dev.noise", { noise: number(language, NOISE) })}</span>}
+              <span className={NUM} dir="ltr">{number(language, g.before)} → <b>{number(language, g.after)}</b> <span className="text-good">({signed(language, g.after - g.before)})</span></span>
+              {g.noise && <span className="text-sm text-unsure">{t("dev.noise", { noise: number(language, NOISE) })}</span>}
               <span className="text-sm text-muted">{g.by && user(g.by)}{g.by && " · "}{pull(g.pr)}</span>
             </div>
           </Card>
@@ -324,7 +361,8 @@ export function Sections({ d, p, w }: { d: Board; p: (PulseNow & { at: string })
       <Switch w={w} />
       <Heroes d={d} w={w} />
       <Coverage d={d} w={w} />
-      <Speed d={d} />
+      <Load d={d} />
+      <Smoothness d={d} />
       <Realism d={d} w={w} />
       <p className="text-sm text-muted"><T k="dev.credit" links={CREDIT} /></p>
       {p ? <div className="grid gap-2"><Landing p={p} w={w} since={d.coverage.since} /><Read at={p.at} /></div> : <Down k="dev.down" />}

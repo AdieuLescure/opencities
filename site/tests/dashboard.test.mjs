@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { change, coverageOf, gainHighlights, joinedAt, placeHighlights, realismOf, speedOf, windowOf, wider } from "../src/lib/dashboard.ts";
+import { change, coverageOf, gainHighlights, joinedAt, placeHighlights, realismOf, timedOf, windowOf, wider } from "../src/lib/dashboard.ts";
 
 const NOW = new Date("2026-12-30T12:00:00Z");
 
@@ -88,14 +88,18 @@ test("highlights put a new big city first, then most buildings, and change with 
   assert.deepEqual(placeHighlights(PLACES, [], MILLION, MERGED, "1d", new Date("2026-12-29T00:00:00Z")), []);
 });
 
-test("speed is the slowest place timed, held to the limits in BUILDING.md", () => {
-  const t = (place, metric, value, date = "2026-12-29") => ({ place, metric, value, machine: "Mac mini (M4)", date, commit: "399c4517", runs: 9 });
-  const s = speedOf([t("pl/warsaw", "open", 1012), t("pl/warsaw", "freeze", 107), t("fr/paris", "open", 605), t("fr/paris", "freeze", 79), t("gb/london", "open", 2400), t("gb/london", "freeze", 84)]);
-  assert.equal(s.timed, 3);
-  assert.equal(s.within, 2);
-  assert.deepEqual(s.slowest, [{ day: "2026-12-29", value: 2400 }]);
-  assert.equal(s.latest[0].place, "gb/london");
-  assert.equal(s.runs, 9);
+const MACHINES = { mini: { name: "Mac mini", system: null, browser: null, graphics: null, limits: true }, butter: { name: "Butter", system: "Linux", browser: "Chromium", graphics: "Vulkan", limits: false } };
+const timing = (place, metric, value, date = "2026-12-29", machine = "mini", each) => ({ place, metric, value, machine, date, commit: "c", runs: each?.length ?? 9, each });
+
+test("load time and smoothness are separate, and computers are never mixed", () => {
+  const all = [timing("pl/warsaw", "open", 1012), timing("pl/warsaw", "freeze", 107), timing("fr/paris", "open", 605), timing("fr/paris", "open", 9000, "2026-12-28", "butter"), timing("fr/paris", "frame", 39, "2026-12-28", "butter", [39, 113, 38])];
+  const open = timedOf(all, "open", MACHINES);
+  assert.deepEqual(open.map((x) => [x.machine.name, x.rows.map((r) => r.place)]), [["Mac mini", ["pl/warsaw", "fr/paris"]], ["Butter", ["fr/paris"]]], "the latest computer first, its slowest place first");
+  assert.deepEqual(open[0].slowest, [{ day: "2026-12-29", value: 1012 }], "the other computer's slower time isn't its history");
+  assert.deepEqual([open[0].visits, open[0].rows[0].each], [0, null], "no visits are made up");
+  const [frames] = timedOf(all, "frame", MACHINES);
+  assert.deepEqual([frames.rows[0].each, frames.stalled, frames.visits], [[38, 39, 113], 1, 3]);
+  assert.deepEqual(timedOf([], "open", MACHINES), []);
 });
 
 test("realism is the median of the latest snapshot, with its weakest places and landmarks", () => {
@@ -133,12 +137,23 @@ test("a place joins when the list of places says, written the same way as every 
   assert.ok(at({ id: "c/d", joined: "2026-12-29T08:00:00Z" }) > new Date("2026-12-29T07:59:59Z").toISOString());
 });
 
-test("speed keeps each place's last timing, and a place without a freeze isn't within both limits", () => {
-  const t = (place, metric, value, date) => ({ place, metric, value, machine: "m", date, commit: "c", runs: 9 });
-  const s = speedOf([t("pl/warsaw", "open", 1012, "2026-12-29"), t("pl/warsaw", "freeze", 107, "2026-12-29"), t("fr/paris", "open", 605, "2026-12-30")]);
-  assert.equal(s.timed, 2, "Warsaw still counts on the day Paris is timed");
-  assert.deepEqual(s.slowest, [{ day: "2026-12-29", value: 1012 }, { day: "2026-12-30", value: 1012 }]);
-  assert.equal(s.within, 1, "Paris has no freeze measured");
+test("each place keeps its last timing as the days go on", () => {
+  const [x] = timedOf([timing("fr/paris", "open", 605, "2026-12-30"), timing("pl/warsaw", "open", 1012), timing("fr/paris", "open", 700), timing("pl/warsaw", "open", 500, "2026-12-31")], "open", MACHINES);
+  assert.deepEqual(x.rows.map((r) => [r.place, r.value]), [["fr/paris", 605], ["pl/warsaw", 500]]);
+  assert.deepEqual(x.slowest.map((p) => p.value), [1012, 605]);
+  assert.deepEqual([x.dates, x.rows.map((r) => r.date)], [["2026-12-30", "2026-12-31"], ["2026-12-30", "2026-12-31"]], "each keeps its own day");
+  const [grown] = timedOf([timing("fr/paris", "open", 100), timing("pl/warsaw", "open", 200, "2026-12-30")], "open", MACHINES);
+  assert.deepEqual(grown.slowest, [{ day: "2026-12-30", value: 200 }], "a place timed for the first time isn't a map that got slower");
+  const [old] = timedOf([timing("fr/paris", "open", 100, "2026-10-01"), timing("pl/warsaw", "open", 50, "2026-10-01"), timing("pl/warsaw", "open", 50, "2026-12-28"), timing("fr/paris", "open", 200)], "open", MACHINES);
+  assert.deepEqual(old.slowest.map((p) => p.day), ["2026-10-01", "2026-12-29"], "October's reading doesn't pass for one of December 28");
+});
+
+test("every timing names a computer that is described, and its middle is that of its visits", () => {
+  const { timings, machines } = JSON.parse(readFileSync(new URL("../src/data/timings.json", import.meta.url)));
+  for (const t of timings) {
+    assert.ok(machines[t.machine], t.machine);
+    if (t.each) { assert.equal(t.each.length, t.runs); const s = [...t.each].sort((a, b) => a - b), m = s.length >> 1; assert.ok(Math.abs((s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2) - t.value) <= 0.051, `${t.place} ${t.metric}`); }
+  }
 });
 
 test("the list of big cities holds millions of people, as the page shows them", () => {
