@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { headlineMark, headlineOf } from "../src/lib/headline.ts";
 import { must, REPO, run } from "./pull-request.mjs";
 
 /** Which Claude reads which kind, and how hard it thinks. This decides the cost, so it is Haiku for all of them (William, December 27, 2026). Changes to the whole site also get a full review on William's Mac or by Andy. */
@@ -94,11 +95,12 @@ export function textOf({ title, body, files }) {
 export const plain = (s) => String(s).replace(/<!--|-->/g, "").replace(/[<>]/g, (c) => (c === "<" ? "&lt;" : "&gt;")).replace(/@/g, "@\u200b").replace(/https?:\/\//gi, "").replace(/[[\]!]/g, "\\$&").slice(0, 1200);
 
 const SCHEMA = {
-  type: "object", additionalProperties: false, required: ["findings", "summary", "verdict"],
+  type: "object", additionalProperties: false, required: ["findings", "summary", "verdict", "headline"],
   properties: {
     findings: { type: "array", items: { type: "object", additionalProperties: false, required: ["file", "problem", "change"], properties: { file: { type: "string" }, problem: { type: "string", description: "What is wrong, with the exact words quoted" }, change: { type: "string", description: "What to change" } } } },
     summary: { type: "string", description: "One plain sentence for the contributor" },
     verdict: { type: "string", enum: ["pass", "stop", "unsure"] },
+    headline: { type: "string", description: "A headline for the contributor's certificate, at most 60 characters, for a picture of what changed: their GitHub username, a verb in the past tense, then the place, building or bridge that the files change, named as in its file. For example \"tbrecheisen added Mesa\" or \"andyszy rebuilt the Bishop Museum in Honolulu\". No country, person, business, number, link or praise, and nothing that only the description says. An empty string when you aren't sure." },
   },
 };
 /** A pending check is either still being read, which this says, or waits for a person. */
@@ -110,6 +112,15 @@ export function resultOf(answer, unread) {
   if (unread.length) return { state: "error", says: `Claude couldn't read ${unread.length} large files, so a person decides` };
   if (answer.verdict !== "pass") return { state: "pending", says: UNSURE };
   return { state: "success", says: "Claude found nothing to stop it" };
+}
+
+const WORK = /^places\/[a-z]{2}\/[a-z0-9-]+\/(buildings|bridges|models)\/[^/]+\.json$/;
+/** The names a suggested headline may use: those of the places and buildings, bridges and models that the pull request changes, as their files say at its newest version. Never a business's, so a headline can't advertise one. */
+export async function namesOf(files, read) {
+  const kept = files.filter((f) => f.status !== "removed").map((f) => f.filename), places = [...new Set(kept.filter((f) => f.startsWith("places/")).map((f) => f.split("/").slice(0, 3).join("/")))];
+  const paths = [...places.slice(0, 20).map((p) => `${p}/place.json`), ...kept.filter((f) => WORK.test(f)).slice(0, 20)];
+  const found = await Promise.all(paths.map((p) => read(p).then((json) => json?.name, () => null)));
+  return [...new Set(found.filter((n) => typeof n === "string" && n.length <= 80))];
 }
 
 /** At most this many in one round, and this many at the same time. The rest wait for the next round. */
@@ -147,7 +158,7 @@ export async function askClaude(kind, rules, text) {
   const stream = new Anthropic().beta.messages.stream({
     model, max_tokens: 32_000, thinking: { type: "adaptive" }, output_config: { effort, format: { type: "json_schema", schema: SCHEMA } },
     system: [{ type: "text", text: rules, cache_control: { type: "ephemeral" } }],
-    messages: [{ role: "user", content: `<pull_request>\n${text}\n</pull_request>\n\nReview the pull request above by your rules.` }],
+    messages: [{ role: "user", content: `<pull_request>\n${text}\n</pull_request>\n\nReview the pull request above by your rules, and suggest a headline for its certificate as the answer's format says.` }],
   });
   const reply = await stream.finalMessage();
   console.log(`${reply.model}: ${reply.stop_reason}, ${JSON.stringify(reply.usage)}`);
@@ -201,7 +212,11 @@ async function main(number, look) {
   if (!await last(mine)) return console.log("Another review of this version started later, so this answer doesn't count");
   const { state, says } = resultOf(answer, unread);
   const findings = answer.findings.slice(0, 5).map((f) => `- **${plain(f.file)}:** ${plain(f.problem)} ${plain(f.change)}`);
-  const body = [MARK, `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._"].filter(Boolean).join("\n\n");
+  const names = await namesOf(files, (path) => api(`contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`, "-H", "Accept: application/vnd.github.raw+json"));
+  const headline = headlineOf(answer.headline, { user: pull.user.login, names });
+  console.log(`Headline: ${headline ? JSON.stringify(headline) : "none"}`);
+  // Hidden, for the certificate, which checks it again with what the merged pull request shows.
+  const body = [MARK, headline && headlineMark(headline), `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._"].filter(Boolean).join("\n\n");
   const old = (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat().find((c) => c.user?.login === "github-actions[bot]" && c.body?.startsWith(MARK));
   // Also when all is well, so everybody sees that Claude was here (William, December 27, 2026). A newer version changes the same comment, which sends no new email.
   if (old) await api(`issues/comments/${old.id}`, "-X", "PATCH", "-f", `body=${body}`);

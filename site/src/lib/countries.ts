@@ -22,3 +22,8 @@ function everyName() {
 }
 /** "Fengyuan, Taichung, Taiwan" without its country. Only a whole part after a comma goes, so "Mexico City" and "Atlanta, Georgia" stay. */
 export const withoutCountry = (said: string) => { const [first, ...rest] = said.split(/([,，、]\s*)/); let kept = first; for (let i = 0; i < rest.length; i += 2) if (!everyName().has(plain(rest[i + 1]))) kept += rest[i] + rest[i + 1]; return kept; };
+/** Whether a country's name is anywhere in the words, also inside a sentence, as one to four words in a row. */
+export function namesCountry(said: string) {
+  const words = plain(said).split(" ").filter(Boolean), names = everyName();
+  return words.some((_, i) => [1, 2, 3, 4].some((n) => i + n <= words.length && names.has(words.slice(i, i + n).join(" "))));
+}
