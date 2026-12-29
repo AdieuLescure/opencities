@@ -45,7 +45,7 @@ const config: NextConfig = {
         ],
       },
       // The decision board shows pictures that GitHub keeps for pull requests, straight from GitHub. The same rules, and only those hosts besides.
-      { source: "/dev/decisions", headers: [{ key: "Content-Security-Policy", value: csp(" https://github.com https://user-images.githubusercontent.com https://private-user-images.githubusercontent.com https://raw.githubusercontent.com") }] },
+      { source: "/dev/decisions", headers: [{ key: "Content-Security-Policy", value: csp(" https://github.com https://user-images.githubusercontent.com https://private-user-images.githubusercontent.com https://raw.githubusercontent.com https://github-production-user-asset-6210df.s3.amazonaws.com") }] },
       // Anyone may load the cities and the viewer from their own site.
       { source: "/places/:path*", headers: [...open, { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }] },
       // These say which files and neighbors a map has, so an old copy would hide a new city.

@@ -116,7 +116,7 @@ export function DecisionBoard({ b }: { b: Board }) {
       {said === "manual" && <textarea readOnly dir="ltr" className="h-64 w-full rounded-lg border border-line bg-surface p-3 font-mono text-sm" value={text} onFocus={(e) => e.target.select()} aria-label={t("dev.decisions.manual")} />}
       <div className="fixed inset-x-0 bottom-0 z-10 flex flex-wrap items-center justify-center gap-3 border-t border-line bg-surface px-4 py-3 text-base">
         <span className="min-w-36 text-muted">{t("dev.decisions.decided", { done, all: shown.length })}</span>
-        <button type="button" className="rounded-lg border border-line px-4 py-2 font-semibold text-link" onClick={take}><T k="dev.decisions.take" /></button>
+        {shown.some((i) => i.card?.recommendation && i.group === "decide") && <button type="button" className="rounded-lg border border-line px-4 py-2 font-semibold text-link" onClick={take}><T k="dev.decisions.take" /></button>}
         <button type="button" className="rounded-lg bg-ink px-4 py-2 font-semibold text-page" onClick={copy}><T k="dev.decisions.copy" /></button>
         <button type="button" className="px-2 py-2 text-muted underline" onClick={forget}><T k="dev.decisions.forget" /></button>
         {said && <span role="status" className="w-full text-center text-sm">{t(said === "copied" ? "dev.decisions.copied" : "dev.decisions.manual")}</span>}

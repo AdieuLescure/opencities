@@ -41,14 +41,14 @@ It uses your `gh` login. To try it elsewhere, add `--repo owner/name`.
 
 Write the card in any language. The page shows it as written, and translates only its own words.
 
-Pictures show only when GitHub itself serves them: files attached to a comment or pull request (`https://github.com/user-attachments/assets/...`, `https://user-images.githubusercontent.com/...`) and files in a repository on GitHub (`https://raw.githubusercontent.com/owner/repo/...`, `https://github.com/owner/repo/raw/...`), such as a contributor's fork. To attach one, drop it into any comment box on GitHub and copy the address it gets. A card without pictures shows the ones in the pull request's description.
+Pictures show only when GitHub itself serves them: files attached to a comment or pull request (`https://github.com/user-attachments/assets/...`, `https://user-images.githubusercontent.com/...`) and files in a repository on GitHub (`https://raw.githubusercontent.com/owner/repo/...`, `https://github.com/owner/repo/raw/...`), such as a contributor's fork. GitHub sends an attachment's address on to its own storage, `github-production-user-asset-6210df.s3.amazonaws.com`, which the page also allows. To attach one, drop it into any comment box on GitHub and copy the address it gets. A card without pictures shows the ones in the pull request's description.
 
 ## What the page trusts
 
 - **Only cards by people in "Who can merge"** in [reviewing.md](reviewing.md), read from the copy the site was built with, as the merge trains read it. The author also needs write access to the repository, and a card that anyone else edited is ignored, so to change someone's card, post your own. The page names these people.
 - **Every word is plain text.** Markdown, HTML and links in a card show as they are written. Marks that turn text around and control characters are taken out, and each part is cut to its most.
 - **A card is about one commit.** When the pull request has moved on, the card goes to "The card is older than the pull request", with both commits. Post a new card for the new head.
-- **The newest trusted card counts.** Run the script again to change it. A new card shows within 10 minutes.
+- **The newest trusted card counts.** Run the script again to change it. A new card shows within 5 minutes.
 
 ## What waits on a maintainer
 
