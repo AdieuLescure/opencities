@@ -34,6 +34,16 @@ test("a jagged row of houses gives a block with few corners", () => {
   assert.ok(out[0].length <= 6, `${out[0].length} corners`);
 });
 
+test("stacked sections share a wall only up to the next floor, even when the upper section comes first", () => {
+  const lower = [22, 0, 0, 0, 0, 0, "", "", 1, "w1", ...box(0, 0, 40).flat()];
+  const upper = [124, 20, 0, 0, 0, 0, "", "", 1, "w1", ...box(0, 0, 40, 20).flat()];
+  const { position, normal } = partGeometry([upper, lower], () => 0, () => 3).attributes;
+  const heights = (direction) => Array.from({ length: position.count }, (_, i) => i)
+    .filter((i) => normal.getZ(i) === direction).map((i) => position.getY(i)).sort((a, b) => a - b);
+  assert.deepEqual(heights(1), [3, 3, 13, 13, 13, 13, 65, 65]);
+  assert.deepEqual(heights(-1), [3, 3, 13, 13, 14, 14, 65, 65]);
+});
+
 test("raised roads and flat roofs store each corner once", () => {
   const road = deckGeometry([[8, 0, 0, 20, 200, 0, 20, 400, 40, 20]], "#666666", [""]);
   assert.equal(road.attributes.position.count, (road.index.count / 6) * 4);
@@ -55,6 +65,17 @@ test("houses that another map adds stay apart where there is room, and are joine
   const joined = built(3);
   assert.ok(joined.scene.buildings.length < 4, `${joined.scene.buildings.length}`);
   assert.equal(joined.counts.joined, 4);
+});
+
+test("a building keeps its number when the map is built again, so its walls don't change", () => {
+  const house = (id, x, tags = {}) => ({ type: "way", id, tags: { building: "house", height: "8", ...tags }, geometry: [[0, 0], [0, 10], [10, 10], [10, 0], [0, 0]].map(([a, b]) => ({ lat: b / 111320, lon: (a + x) / 111320 })) });
+  const built = (buildings, numbers) => buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings, parts: [], ground: [], numbers } }).scene, gable = { "roof:shape": "gabled" };
+  const first = built([house(2, 40, gable), house(3, 80, gable)]), old = new Map(first.parts.map((p) => [p[9], p[8]]));
+  const again = built([house(1, 0, gable), house(2, 40, gable), house(3, 80)], old), now = new Map(again.parts.map((p) => [p[9], p[8]]));
+  assert.deepEqual([now.get("w2"), now.get("w3")], [old.get("w2"), old.get("w3")]);
+  assert.equal(new Set(now.values()).size, 3);
+  // A flat roof that someone recorded doesn't become a typical pitched one.
+  assert.deepEqual([built([house(1, 0)]), built([house(1, 0, { "roof:shape": "flat" })])].map((s) => s.parts.length), [0, 1]);
 });
 
 test("a house from a city's own list keeps the roof that a laser measured, when there is room for every house", () => {

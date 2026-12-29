@@ -69,6 +69,10 @@ Every stage follows these, starting with the first two cities.
 
 **Facts about streets** (`road-facts.json`) aren't in the tiles yet either. They list a place's streets in the same order as its map, and `site/scripts/tiles.mjs` goes through that same list before it cuts a street at a tile's edge. So it can look each one up there, and write what it finds beside the piece.
 
+**Street furniture** (`furniture.json`) isn't in the tiles yet either. The file keeps the OpenStreetMap id of each piece, so two overlapping places can later agree on which pieces are the same.
+
+**Street signs** (`signs.json`) aren't in the tiles yet either. The file keeps the OpenStreetMap node of each corner, so two overlapping places can later agree on which corners are the same.
+
 ## Will it hold 500 cities?
 
 The tiles will. What has to change on the way is where files are kept, and the generated ones have moved already.
@@ -133,7 +137,25 @@ Where a city exists, it replaces the light map inside its real border.
 
 For now, the site also keeps its own copy of every map file, in case something goes wrong. Step 6 below ends that.
 
-**How it works:** when `MAPS_URL` is set, `site/scripts/maps.mjs` sends each place's large files (squares, photos, trees, `street.json`, `road-facts.json` and `scene.json`) to R2 as the site is built. They go in a folder named after what is in them, so only places that changed are sent. The place's `place.json` then says where they are, in `files`. The small files that the site's own pages read stay on the site. Forks and local copies need none of this.
+**How it works:** when `MAPS_URL` is set, `site/scripts/maps.mjs` sends each place's large files (squares, photos, trees, `street.json`, `furniture.json`, `signs.json`, `road-facts.json` and `scene.json`) to R2 as the site is built. They go in a folder named after what is in them, so only places that changed are sent. The place's `place.json` then says where they are, in `files`. The small files that the site's own pages read stay on the site. Forks and local copies need none of this.
+
+**Only places that changed are made again.** `site/scripts/kept.mjs` keeps one saved result for each place on R2, under `kept/`, with a fingerprint of everything it was made from: the place's own files, the contributed buildings of the maps it touches, the shared code that makes places, and the versions of Node's engine and sharp.
+
+- **The next version reuses it** when the fingerprint is the same. A change to that shared code makes every place again.
+- **When in doubt, a place is made again,** as when a result is damaged or R2 doesn't answer. Without `MAPS_URL`, as on your computer, every place is always made.
+- **Every version for the live site also makes three unchanged places again** and compares them. If one comes out differently, no saved result is used for that version.
+- **`site/scripts/place.mjs` makes a place,** and may read only that place's folder and what it is handed. Anything else would be missing from the fingerprint, and the site could show an old map.
+- **GitHub's checks of a pull request and of a merge train read the saved results too,** and never write any. They build with the same version of Node as Vercel, because another one makes another fingerprint. The checks of `main` make every place, so a change that breaks an untouched place still shows.
+- **To make everything again,** set `FRESH=1` in Vercel for one version.
+
+**Vercel builds the live site from a slim copy.** Downloading the project took more than half of a build in December 2026, and `scene.json`, the photos and `trees.bin` are 70% of it. GitHub keeps every file on `main`, so contributors notice nothing. While the repository variable `SLIM` is `on`, a job moves the branch `slim` after every push to `main`, beside the checks: the same version without those files, and with `slim.json`, which lists them by git's own code for what is in each.
+
+- **`site/scripts/slim.mjs` makes it** from git's lists, without downloading a map.
+- **A place that didn't change needs none of them.** R2 keeps its saved result and, under `sent/`, the address of its large files. `site/scripts/bring.mjs` gets the files of every other place from GitHub, where git checks each one.
+- **To go back to `main`,** make it the production branch in Vercel again, take `"main": false` out of `site/vercel.json`, and set `SLIM` to `off`.
+- **If `slim` stands still,** the live site does too. Look at the runs of "Slim copy" on GitHub, and start it again there. It also looks twice an hour.
+- **`/api/version` names the version of `main`,** not the commit on `slim`.
+- **Never push to `slim` by hand.** The next version replaces what is there.
 
 **How it was set up,** and how to do the same for a copy of your own:
 

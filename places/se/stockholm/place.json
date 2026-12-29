@@ -108,7 +108,7 @@
     "guessed": 11230,
     "sections": 10322,
     "bridges": 1287,
-    "trees": 55511,
+    "trees": 174926,
     "mappedTrees": 6533
   },
   "relief": 54,
@@ -116,11 +116,11 @@
   "added": "2026-12-26",
   "view": {
     "at": [
-      59.327,
-      18.0575
+      59.3262,
+      18.0628
     ],
-    "facing": 300,
-    "distance": 900,
+    "facing": 100,
+    "distance": 1400,
     "rise": 0.24
   },
   "landmarks": [
@@ -251,10 +251,17 @@
       "used": "Ground heights on land"
     },
     {
-      "name": "OpenCities, landmarks of Stockholm drawn in code",
+      "name": "Landmark drawings for OpenCities, by jgerell",
       "license": "ODbL-1.0",
-      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/stockholm.mjs",
-      "used": "Shape of Stockholm City Hall"
+      "url": "https://github.com/william-wei-zhu/opencities",
+      "used": "Shapes of landmarks, drawn in code"
+    },
+    {
+      "name": "Meta and World Resources Institute, Canopy Height Maps v2 (2026), source imagery © 2016 Vantor",
+      "short": "Meta & WRI CHMv2, imagery © 2016 Vantor",
+      "license": "CC BY 4.0",
+      "url": "https://registry.opendata.aws/dataforgood-fb-forestsv2/",
+      "used": "Tree positions and heights"
     }
   ]
 }

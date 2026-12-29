@@ -1,6 +1,6 @@
 # Build the inside of a building
 
-People can go inside a few public buildings. Walk to the door, press **Go inside**, and the hall opens as a scene of its own. It loads only then, so it never slows down a city. `places/it/rome/interiors/r3374342.json`, the Pantheon, is the example.
+People can go inside a few public buildings. Walk up to one from any side, press **Go inside**, and the hall opens as a scene of its own. It loads only then, so it never slows down a city. `places/it/rome/interiors/r3374342.json`, the Pantheon, is the example.
 
 This is new, so **open an issue before you start**, and say which building and what your sources are.
 
@@ -10,6 +10,9 @@ This is new, so **open an issue before you start**, and say which building and w
 
 - **Public places only:** museums, stations, libraries, halls, places of worship that welcome visitors, and the public tour areas of famous buildings.
 - **Never** a home, a hotel room, a staff or service area, or anything that shows security: guard posts, cameras, safes, secure rooms or escape routes. Leave these out even if a plan shows them.
+- **Never** a police station, prison, embassy or military building, even one with a public part.
+- **Nothing political:** no flags, national emblems, party symbols, slogans or portraits of leaders, and no country's name, also when the real room has them.
+- **No one else's art, names or ads:** leave a statue, painting, window or mural that may still be protected as a plain shape or out. No logos, brands or people's names.
 - One room, on one floor. Stairs and upper floors don't work yet.
 - If you aren't sure the public may see it, leave it out.
 
@@ -17,6 +20,7 @@ This is new, so **open an issue before you start**, and say which building and w
 
 - without `public`: the page that says anyone may visit, such as the building's opening hours or visitor page
 - of a building listed under `"private"` in `place.json`
+- of a building that the map calls a police station, prison, embassy or military building
 - of a building that the map calls a home, such as a house or apartments. A house that is now a museum needs that fixed on OpenStreetMap first
 
 ## Where to find what you need
@@ -41,7 +45,7 @@ Both go in `places/<country>/<place>/interiors/`, named after the building's map
 | Field | Meaning |
 | --- | --- |
 | `id`, `name`, `by` | The building's map id, its name and your GitHub username |
-| `door`, `reach` | The entrance as `[latitude, longitude]`, and how near someone must be, 1 to 60 meters |
+| `door`, `reach` | The entrance as `[latitude, longitude]`, and how near it someone can go in, 1 to 60 meters. Within 25 meters of any wall works too |
 | `start` | `{ "at": [east, north], "facing": 180 }`, where people arrive. `facing` is a compass direction. It must be on the floor |
 | `outline` | The corners of the floor people can walk on |
 | `columns` | Optional `[east, north, radius]` of round things to walk around |
@@ -63,5 +67,7 @@ At most 4 lamps and spots together for each.
 Credit your sources in `SOURCES.md` in the place's folder.
 
 ## Check it
+
+A reviewer goes through "The inside of a building" in [docs/reviewing.md](reviewing.md), so go through it yourself first.
 
 `npm run check -- places/it/rome` checks the files. Then walk in on the running site, on a computer and a phone: go around every wall and column, try all three views, and go back out.
