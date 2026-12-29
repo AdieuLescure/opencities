@@ -45,8 +45,8 @@ export async function readGrids(box, center, say) {
         const u = (c + 0.5) / STEP, v = (r + 0.5) / STEP, x = Math.floor(between(east, wide, u, v) - job[0]), y = Math.floor(job[1] + TILE - between(north, wide, u, v));
         if (x < 0 || y < 0 || x >= TILE || y >= TILE) continue;
         const k = r * n + c, t = y * TILE + x, high = read.getFloat32(t * 4, true), low = between(floor, broad, (c + 0.5) / FLOOR, (r + 0.5) / FLOOR), [red, green, blue] = [kinds[t * 3], kinds[t * 3 + 1], kinds[t * 3 + 2]];
-        // The class map draws plants in green.
-        if (high > -50 && high < 5000 && !Number.isNaN(low) && !(green > red + 30 && green > blue + 30)) up[k] = Math.round((high - low) * 10);
+        // The class map draws plants in green. Lawn and low bushes show the open ground of a yard.
+        if (high > -50 && high < 5000 && !Number.isNaN(low) && (high - low < 1.5 || !(green > red + 30 && green > blue + 30))) up[k] = Math.round((high - low) * 10);
         for (let i = 0; i < 3; i++) photo[k * 3 + i] = sky[t * 3 + i];
       }
     }
@@ -96,6 +96,60 @@ export function wingsOf(ring, least = 46, depth = 3) {
   return best && best.score > own + 0.05 ? best.pair.flatMap((r) => wingsOf(r, least, depth - 1)) : [ring];
 }
 
+/** Cuts an outline along a line. `on` tells how far a spot lies along the direction that the cut goes across. Gives the pieces below the line and above it. */
+export function cutRing(ring, on, at) {
+  const out = [], side = (q) => { const d = on(q) - at; return Math.abs(d) < 1e-6 ? 0 : Math.sign(d); };
+  const split = (r) => {
+    const hits = [], n = r.length;
+    r.forEach((a, i) => { const b = r[(i + 1) % n], s = side(a), u = side(b); if (s * u < 0) { const t = (at - on(a)) / (on(b) - on(a)); hits.push({ i, q: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t], up: u }); } else if (s === 0) { let j = i, k = i; do j = (j + n - 1) % n; while (side(r[j]) === 0 && j !== i); do k = (k + 1) % n; while (side(r[k]) === 0 && k !== i); if (side(r[j]) * side(r[k]) < 0 && side(r[(i + 1) % n]) !== 0) hits.push({ i, q: a, up: side(r[k]) }); } });
+    if (hits.length < 2) { const s = r.reduce((t, q) => t + Math.max(-1, Math.min(1, on(q) - at)), 0); out.push({ ring: r, side: Math.sign(s) || 1 }); return; }
+    // Along the line the outline goes in and out by turns, so its first two crossings are the ends of one cut through the inside.
+    const [a, b] = hits, from = a.q, d = [b.q[0] - from[0], b.q[1] - from[1]], l = Math.hypot(...d) || 1, along = (q) => ((q[0] - from[0]) * d[0] + (q[1] - from[1]) * d[1]) / l;
+    hits.sort((p, q) => along(p.q) - along(q.q));
+    const [p, q] = hits.slice(0, 2).sort((x, y) => x.i - y.i), one = [p.q], two = [q.q];
+    for (let k = p.i + 1; k <= q.i; k++) one.push(r[k]);
+    one.push(q.q);
+    for (let k = q.i + 1; k <= p.i + n; k++) two.push(r[k % n]);
+    two.push(p.q);
+    for (const piece of [one, two]) { const kept = piece.filter((v, i) => { const w = piece[(i + 1) % piece.length]; return Math.hypot(v[0] - w[0], v[1] - w[1]) > 1e-3; }); if (kept.length > 2) { if (kept.length < r.length + 2) split(kept); else out.push({ ring: kept, side: 1 }); } }
+  };
+  split(ring);
+  return out;
+}
+
+/** How much higher one side of a cut must stand, in decimeters, and the least area and width of a piece, in square meters and half meters. */
+const STEP_UP = 16, LEAST = 14, THIN = 5;
+/**
+ * Cuts an outline where its roof jumps from one height to another, as between a tower and its low wing, or a house and its shed. The cuts run along or across its longest wall.
+ * `spots` are [east, north, height] in half meters and decimeters, with the open ground too. Returns `{ ring, own }` for each piece.
+ */
+export function levelsOf(ring, spots, { least = LEAST, depth = 6 } = {}) {
+  const axes = axesOf(ring), cut = (piece, own, left) => {
+    if (!left || own.length < least * 2 || area(piece) < least * 2) return [{ ring: piece, own }];
+    let best = null;
+    for (const { on } of axes) {
+      const v = own.map(on), low = Math.min(...v), n = Math.ceil((Math.max(...v) - low) / 2) + 1, count = new Float64Array(n + 1), sum = new Float64Array(n + 1), square = new Float64Array(n + 1);
+      own.forEach((q, i) => { const k = Math.floor((v[i] - low) / 2) + 1; count[k]++; sum[k] += q[2]; square[k] += q[2] * q[2]; });
+      for (let k = 1; k <= n; k++) { count[k] += count[k - 1]; sum[k] += sum[k - 1]; square[k] += square[k - 1]; }
+      const off = (i, j) => { const c = count[j] - count[i], s = sum[j] - sum[i]; return c ? square[j] - square[i] - (s * s) / c : 0; }, mean = (i, j) => { const a = Math.max(0, i), b = Math.min(n, j); return (sum[b] - sum[a]) / (count[b] - count[a] || 1); }, all = off(0, n);
+      for (let k = Math.ceil(THIN / 2); k <= n - Math.ceil(THIN / 2); k++) {
+        if (count[k] < least || count[n] - count[k] < least) continue;
+        const gain = all - off(0, k) - off(k, n);
+        // A slope also has a low and a high side, but only a wall jumps within three meters.
+        if ((!best || gain > best.gain) && Math.abs(mean(k - 3, k - 1) - mean(k + 1, k + 3)) >= STEP_UP) best = { gain, on, at: low - 1 + k * 2, near: low - 1 + k * 2 };
+      }
+    }
+    if (!best || best.gain < own.length * 60) return [{ ring: piece, own }];
+    // The scan is a meter coarse, so a cut beside a corner of the outline goes through that corner.
+    best.at = piece.map(best.on).reduce((s, v) => (Math.abs(v - best.at) < Math.abs(s - best.at) ? v : s), best.at + 3);
+    if (Math.abs(best.at - best.near) >= 3) best.at = best.near;
+    const pieces = cutRing(piece, best.on, best.at).map((q) => ({ ring: tidy(q.ring), side: q.side }));
+    if (pieces.length < 2 || pieces.some((q) => !q.ring || area(q.ring) < 4)) return [{ ring: piece, own }];
+    return pieces.flatMap((q) => cut(q.ring, own.filter((s) => (best.on(s) > best.at) === q.side > 0 && (pieces.length === 2 || inside(s, q.ring))), left - 1));
+  };
+  return cut(ring, spots, depth);
+}
+
 /** The slopes that lie closest to what the scan saw over an outline: two that meet in a ridge, or one. `spots` are [east, north, height] in half meters and decimeters. Null where the roof is level. */
 export function slopesOf(ring, spots, { clay }) {
   const axes = axesOf(ring), list = spots.map((q) => q[2]).sort((a, b) => a - b), median = list[list.length >> 1];
@@ -113,20 +167,20 @@ export function slopesOf(ring, spots, { clay }) {
 
 /**
  * Gives every building the roof that the scan measured, in a color close to the photo's, and walls in the color that `walls` picks.
- * `clay` and `other` list the colors that roofs may have. `walls({ tags, wall, year, size, rise, clay, roll })` gets what the national map says: the wall's material and the year it first appears.
+ * `clay` and `other` list the colors that roofs may have, and `broad` those of wide level roofs, which are never old tiles. `walls({ tags, wall, year, size, rise, clay, roll })` gets what the national map says: the wall's material and the year it first appears.
  */
-export async function franceRoofs(buildings, { box, center, drawn = [], say = () => {} }, { clay, other, walls }) {
+export async function franceRoofs(buildings, { box, center, drawn = [], say = () => {} }, { clay, other, broad = other, walls }) {
   const { to, from } = project(center), grids = await readGrids(box, center, say), { up, n, half, photo } = grids, known = new Map(buildings.map((b) => [b, b.official]));
   // The photo has a blue haze, and old canal tiles are gray with lichen, so a little more red than blue is clay already.
   // Slate and asphalt have 0.92 times as much red as blue in it, and white gravel is brighter than any tile.
   const isClay = ([r, g, b]) => r > g * 1.015 && r > b * 1.045 && r + g + b < 570;
   // The sunny half of a roof has its real color. Skylights and sheds don't make a clay roof gray.
-  const paint = (spots) => {
+  const paint = (spots, list = other) => {
     const seen = spots.map(([c, r]) => { const k = (r * n + c) * 3; return [photo[k], photo[k + 1], photo[k + 2]]; }).sort((a, b) => a[0] + a[1] + a[2] - b[0] - b[1] - b[2]), warm = seen.filter(isClay), mostly = warm.length > seen.length * 0.4, sunny = mostly ? warm.slice(warm.length >> 1) : seen.slice(seen.length >> 1);
     const mean = [0, 1, 2].map((k) => (sunny.reduce((s, q) => s + q[k], 0) / sunny.length) * HAZE[k]), light = (mean[0] + mean[1] + mean[2]) / 3;
-    return nearest(mostly ? clay : other, mean.map((v) => light + (v - light) * (mostly ? 1.6 : 1)));
+    return nearest(mostly ? clay : list, mean.map((v) => light + (v - light) * (mostly ? 1.6 : 1)));
   };
-  const fitted = fitRoofs(buildings, { up, n, half, center, drawn, say, paint, whose: "scan", newer: true }), counts = { sloped: 0, winged: 0, level: 0, unseen: 0 }, warm = new Set(clay), sections = [...fitted.sections];
+  const fitted = fitRoofs(buildings, { up, n, half, center, drawn, say, paint, whose: "scan", newer: true }), counts = { sloped: 0, winged: 0, level: 0, unseen: 0, stepped: 0 }, warm = new Set(clay), sections = [...fitted.sections];
   // A building that the map already draws in sections keeps those.
   const middles = [...drawn, ...fitted.sections].flatMap((p) => linesOf(p, "outer")).map((l) => l.filter(Boolean).map(to)).filter((l) => l.length).map((l) => [0, 1].map((k) => l.reduce((s, q) => s + q[k], 0) / l.length)), drawnIn = (ring) => !middles.some((q) => inside(q, ring));
   for (const b of buildings) {
@@ -135,10 +189,26 @@ export async function franceRoofs(buildings, { box, center, drawn = [], say = ()
     let o = b.official === was ? null : b.official, color = o?.color ?? "";
     const seen = [], holy = solemn(t);
     cells(ring, half, n, (k, c, r) => { if (up[k] >= 20) seen.push([c, r, up[k]]); });
-    if (!color && seen.length >= 4) color = paint(seen);
+    if (!color && seen.length >= 4) color = paint(seen, seen.length > 400 ? broad : other);
     const isTiled = warm.has(color), yard = linesOf(b, "inner").length > 0, mapped = t["roof:shape"] && t["roof:shape"] !== "flat";
     let pieces = null;
+    // A building whose parts stand at different heights is drawn part by part. Ground that the scan sees inside its outline is a yard.
+    if (seen.length >= 40 && !holy && !mapped && drawnIn(ring)) {
+      const spots = [];
+      cells(ring, half, n, (k, c, r) => { if (up[k] !== EMPTY) spots.push([(c + 0.5 - half) * 2, (half - r - 0.5) * 2, Math.max(0, up[k]), c, r]); });
+      const levels = levelsOf(ring, spots);
+      if (levels.length > 1) {
+        const parts = levels.flatMap((l) => {
+          const roofed = l.own.filter((q) => q[2] >= 20);
+          if (roofed.length < 6 || roofed.length < l.own.length * 0.4) return [];
+          const shade = roofed.length >= 12 ? paint(roofed.map((q) => [q[3], q[4]]), roofed.length > 160 ? broad : other) : color, tiled = warm.has(shade), wings = tiled ? wingsOf(l.ring) : [l.ring];
+          return wings.map((w) => { const own = wings.length > 1 ? roofed.filter((q) => inside(q, w)) : roofed; return own.length ? { ring: w, own, color: shade, roof: tiled || area(w) < 160 ? slopesOf(w, own, { clay: tiled }) : null } : null; }).filter(Boolean);
+        });
+        if (parts.length > 1) { pieces = parts; counts.stepped++; }
+      }
+    }
     if (seen.length < 4) counts.unseen++;
+    else if (pieces) { /* Its parts have their roofs already. */ }
     else if (!holy && !yard && !mapped && area(ring) >= 20 && (o ? o.shape !== 1 : isTiled || area(ring) < 400)) {
       const spots = seen.map(([c, r, m]) => [(c + 0.5 - half) * 2, (half - r - 0.5) * 2, m]), alone = drawnIn(ring), wings = alone ? wingsOf(ring) : [ring];
       pieces = wings.map((w) => { const own = wings.length > 1 ? spots.filter((q) => inside(q, w)) : spots; return { ring: w, own, roof: own.length ? slopesOf(w, own, { clay: isTiled }) : null }; });
@@ -146,7 +216,7 @@ export async function franceRoofs(buildings, { box, center, drawn = [], say = ()
       else if (pieces.some((q) => !q.own.length)) pieces = null;
     }
     if (o && !pieces && o.shape === 5 && !holy) { o.rise = Math.min(o.rise, 1.2); o.lowered = true; }
-    if (pieces) counts.winged++;
+    if (pieces) counts.winged += pieces[0].color ? 0 : 1;
     else if (o) counts.sloped++;
     else if (seen.length >= 4) {
       counts.level++;
@@ -157,11 +227,11 @@ export async function franceRoofs(buildings, { box, center, drawn = [], say = ()
     const size = area(ring), paintOn = t["building:colour"] || t["building:material"] ? "" : walls({ tags: t, wall: was?.wall ?? null, year: was?.year ?? null, size, rise: o?.rise ?? 0, clay: isTiled, roll: (salt) => rollOf(b.id, salt) });
     if (paintOn) { if (o) o.walls = paintOn; t["building:colour"] = paintOn; }
     if (color && !t["roof:colour"] && !t["roof:material"]) t["roof:colour"] = color;
-    pieces?.forEach(({ ring: w, own, roof }, k) => {
+    pieces?.forEach(({ ring: w, own, roof, color: shade = color }, k) => {
       const list = own.map((q) => q[2]).sort((x, y) => x - y), top = roof ? roof.eaves + roof.rise : list[list.length >> 1] / 10;
-      sections.push({ type: "way", id: b.id * 100 + 40 + k, tags: { "building:part": "yes", height: Math.max(2.4, top).toFixed(1), ...(roof && { "roof:shape": roof.shape === 3 ? "gabled" : "skillion", "roof:height": Math.min(roof.rise, Math.max(2.4, top) - 2).toFixed(1), ...(roof.shape === 4 ? { "roof:direction": String(roof.across) } : roof.across && { "roof:orientation": "across" }) }), ...(t["building:colour"] && { "building:colour": t["building:colour"] }), ...(color && { "roof:colour": color }) }, geometry: [...w, w[0]].map(from) });
+      sections.push({ type: "way", id: b.id * 100 + 40 + k, tags: { "building:part": "yes", height: Math.max(2.4, top).toFixed(1), ...(roof && { "roof:shape": roof.shape === 3 ? "gabled" : "skillion", "roof:height": Math.min(roof.rise, Math.max(2.4, top) - 2).toFixed(1), ...(roof.shape === 4 ? { "roof:direction": String(roof.across) } : roof.across && { "roof:orientation": "across" }) }), ...(t["building:colour"] && { "building:colour": t["building:colour"] }), ...(shade && { "roof:colour": shade }) }, geometry: [...w, w[0]].map(from) });
     });
   }
-  say(`Roofs: ${counts.sloped} pitched, ${counts.winged} with wings, ${counts.level} level, ${counts.unseen} not seen by the scan.`);
+  say(`Roofs: ${counts.sloped} pitched, ${counts.winged} with wings, ${counts.stepped} in steps, ${counts.level} level, ${counts.unseen} not seen by the scan.`);
   return { added: fitted.added, sections, also: [SURFACE] };
 }

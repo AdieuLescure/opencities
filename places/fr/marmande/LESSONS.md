@@ -8,4 +8,8 @@
 - **A mansard is the builder's roof for an uneven outline.** So a town of low canal-tile roofs looked like Paris. `france-roofs.mjs` cuts a house along its wings, and gives each wing one or two gentle slopes from the scan. Any French town can use it with colors of its own.
 - **"Brick" in the national records is mostly hollow block under render.** With every such house in bare brick, a third of the town was red. Only some of the houses from before 1945 show it.
 - **Old canal tiles are gray in the aerial photo.** Its blue haze hides how warm they are: a roof with 1.05 times as much red as blue is already clay, while slate has 0.92 times as much.
-- **A laser scan plants trees in the road.** It sees the top of a crown, which leans over the street. `curb: true` in the builder file moves the trunk to the edge of the road, and `measured: true` leaves out treetops that hang over a roof.
+- **The highest twig isn't the trunk.** Trees that stood under the top of their crown were up to 5 m off, a large cedar was two trees, and rows had gaps. `france-trees.mjs` follows each crown to its edge, puts the trunk under its middle, and asks the infrared photo whether it is alive. `curb: true` then moves the few that would stand in a lane to its edge.
+- **Check trees against the photo, not only from the side.** Draw them as circles over BD ORTHO. A first check had north and south swapped and found nothing wrong.
+- **A hospital is not one slab.** The map has one outline for blocks from 3 to 18 m high. `levelsOf` in `france-roofs.mjs` cuts an outline where its roof jumps, along its own walls, and leaves its yards open.
+- **The national map measured every street.** `largeur_de_chaussee` in BD TOPO is the width between the curbs. A usual width per kind of street pushed the boulevard's trees into the houses.
+- **Lay a square on the ground that the map draws.** On the finer ground of the scan, the station's square let the grass come through its asphalt.

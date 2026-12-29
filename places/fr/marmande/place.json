@@ -110,18 +110,18 @@
   "counts": {
     "mapped": 16743,
     "drawn": 16743,
-    "recorded": 16321,
+    "recorded": 16319,
     "floors": 0,
-    "guessed": 422,
-    "sections": 19343,
-    "bridges": 19,
-    "trees": 84956,
-    "mappedTrees": 53781,
-    "canopy": 31204
+    "guessed": 424,
+    "sections": 22025,
+    "bridges": 21,
+    "trees": 108127,
+    "mappedTrees": 108166
   },
   "relief": 101,
   "built": "2026-12-29",
   "added": "2026-12-27",
+  "access": true,
   "view": {
     "at": [
       44.4974,
@@ -206,10 +206,16 @@
       "used": "Heights and shapes of roofs"
     },
     {
-      "name": "IGN, LiDAR HD",
+      "name": "IGN, BD TOPO",
       "license": "Licence Ouverte 2.0",
-      "url": "https://www.data.gouv.fr/datasets/mnh-lidar-hd",
-      "used": "Positions and heights of trees, in gardens too"
+      "url": "https://geoservices.ign.fr/bdtopo",
+      "used": "Widths of streets"
+    },
+    {
+      "name": "IGN, LiDAR HD and BD ORTHO IRC",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://www.data.gouv.fr/datasets/mns-lidar-hd",
+      "used": "Positions, heights and widths of trees, in gardens too"
     },
     {
       "name": "IGN, BD ORTHO",

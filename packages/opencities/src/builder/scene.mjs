@@ -9,7 +9,7 @@ import { arcadesIn, drawsPaths, everyTreeIn, joinsHouses, lawnsIn, mostTreesIn, 
 import { lighterBlocks } from "./records.mjs";
 import { lighter } from "./blocks.mjs";
 import { floodedIn, roofedIn } from "./records.mjs";
-import { curbsTreesIn } from "./records.mjs";
+import { curbsTreesIn, widthsIn } from "./records.mjs";
 import { keepOffRoads } from "./curbs.mjs";
 import { comparesKinds, trueFloorsIn } from "./records.mjs";
 import { surfacePassages, typicalRoofIn } from "./records.mjs";
@@ -105,6 +105,7 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
   if (access && !extract) ways.push(...asAccess(await overpass(`[out:json][timeout:180];way["highway"="service"][!"service"][!"tunnel"](${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), ways));
   const named = serviceStreetsIn(center);
   if (named && !access && !extract) ways.push(...namedStreets(await overpass(`[out:json][timeout:180];${NAMED}(${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), named));
+  if (!extract) await widthsIn(center)?.(ways, box, console.log);
   ground.unshift(paths ? copenhagenWays(ways) : bridgesIn(ways, kind, p));
   return { buildings, parts, ground: ground.flat(), beyond: Boolean(extract) };
 }

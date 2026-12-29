@@ -1,24 +1,29 @@
 // The square in front of Marmande's station: pale paving, the loop for buses and cars, and a garden around a fountain. `marmande-gare.mjs` draws it with the station.
 // Its plan was drawn from IGN's aerial photo (BD ORTHO), and it lies on the bare ground of the laser scan (LiDAR HD). It is in the station's own meters.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { project } from "../../../packages/opencities/src/builder/geo.mjs";
 import { box } from "./masonry.mjs";
 
 const PAVING = "stone #c9c1ae", CURB = "stone #b9b2a2", ASPHALT = "stone #5f6063", BRICK = "stone #a5836f", GRASS = "stone #62793f", GRAVEL = "stone #b3a287", SOIL = "stone #75654c", WHITE = "paint #e4e3dd", LEAF = "stone #4f6a35", LIGHT = "stone #6f8648", STONE = "stone #cfc6b1", WATER = "glass #4d6468", SEAT = "wood #7a5a3e", IRON = "metal #45484a";
-/** The ground every 10 m along the tracks from -60, and every 8 m from the station toward the street, in meters above the sea. */
-const GROUND = [
-  [31.64, 31.62, 31.60, 31.63, 31.64, 31.66, 31.67, 31.62, 31.65, 31.70, 31.63, 31.60, 31.43], [31.13, 31.41, 31.49, 31.48, 31.48, 31.55, 31.54, 31.45, 31.47, 31.50, 31.56, 31.58, 31.36], [30.97, 31.28, 31.31, 31.38, 31.30, 31.27, 31.35, 31.35, 31.34, 31.37, 31.49, 31.58, 31.45],
-  [30.79, 31.10, 30.98, 31.01, 31.09, 31.10, 31.14, 31.18, 31.19, 31.21, 31.35, 31.59, 31.38], [30.45, 30.59, 30.69, 30.98, 31.12, 31.13, 31.14, 31.23, 31.10, 31.14, 31.22, 31.34, 31.21], [30.23, 30.38, 30.51, 30.95, 31.07, 31.03, 31.04, 31.21, 31.00, 31.01, 31.02, 31.34, 31.23],
-  [30.06, 30.12, 30.17, 30.40, 30.91, 30.88, 31.01, 31.04, 30.78, 30.80, 30.97, 31.26, 31.33], [30.04, 30.10, 30.13, 30.13, 30.84, 30.86, 30.86, 30.92, 30.65, 30.67, 30.85, 31.11, 31.06], [29.98, 30.00, 30.13, 30.15, 30.23, 30.32, 30.69, 30.77, 30.44, 30.54, 30.49, 30.59, 30.83],
-  [29.96, 30.04, 30.02, 30.02, 30.16, 30.24, 30.31, 30.31, 30.21, 30.29, 30.35, 30.37, 30.35], [29.17, 30.12, 30.03, 30.02, 30.07, 30.11, 30.13, 30.22, 30.21, 30.19, 30.18, 30.21, 30.27],
-], ZERO = 31.64;
+/** The station's floor on the map, as `marmande-gare.mjs` places it, and its turn. */
+const AT = [44.50304, 0.16811], TURN = (-42.5 * Math.PI) / 180;
 const { min, max, floor, hypot, cos, sin, PI } = Math;
+/** The ground of the map, in the same flat triangles that it is drawn with. A finer one would sink under the grass, or float over it. */
+const drawn = (() => {
+  const read = (f) => JSON.parse(readFileSync(join(import.meta.dirname, "../../../places/fr/marmande", f), "utf8")), { half, across, steps } = read("scene.json").hills, { exact } = project(read("place.json").center), cell = (2 * half) / (across - 1), [east, north] = exact({ lat: AT[0], lon: AT[1] }).map((v) => v / 2);
+  let sum = 0;
+  const up = steps.map((s) => (sum += s) / 10), at = (e, n) => {
+    const c = (east + e + half) / cell, r = (half - north - n) / cell, i = floor(c), j = floor(r), x = c - i, y = r - j, [p, q, s, t] = [up[j * across + i], up[j * across + i + 1], up[(j + 1) * across + i], up[(j + 1) * across + i + 1]];
+    return x + y <= 1 ? p + (q - p) * x + (s - p) * y : t + (s - t) * (1 - x) + (q - t) * (1 - y);
+  };
+  return (u, v) => at(u * cos(TURN) - v * sin(TURN), u * sin(TURN) + v * cos(TURN)) - at(0, 0);
+})();
 /** How high the ground is at a spot, from the floor of the station. */
-export function groundAt(u, v) {
-  const x = max(0, min(11.999, (u + 60) / 10)), y = max(0, min(9.999, -v / 8)), i = floor(x), j = floor(y), a = x - i, b = y - j;
-  return (GROUND[j][i] * (1 - a) + GROUND[j][i + 1] * a) * (1 - b) + (GROUND[j + 1][i] * (1 - a) + GROUND[j + 1][i + 1] * a) * b - ZERO;
-}
+export const groundAt = drawn;
 /** What of an outline lies on one side of a line, where `side` is at least zero. */
 const cut = (ring, side) => ring.flatMap((a, i) => { const b = ring[(i + 1) % ring.length], p = side(a), q = side(b), t = p / (p - q), mid = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; return p >= 0 ? (q >= 0 ? [a] : [a, mid]) : q >= 0 ? [mid] : []; });
-const STEP = 4;
+const STEP = 2;
 
 export function square(k) {
   const { s } = k;

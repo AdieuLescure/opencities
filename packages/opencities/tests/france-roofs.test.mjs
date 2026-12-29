@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { nearest, rollOf, slopesOf, wingsOf } from "../src/builder/france-roofs.mjs";
+import { cutRing, levelsOf, nearest, rollOf, slopesOf, wingsOf } from "../src/builder/france-roofs.mjs";
 import { area } from "../src/builder/geo.mjs";
 
 // Outlines are in half meters, so this one is 20 by 10 meters.
@@ -35,4 +35,16 @@ test("a building gets the same colors every time", () => {
   assert.equal(rollOf(12, " wall"), rollOf(12, " wall"));
   assert.ok(rollOf(12, " wall") !== rollOf(13, " wall"));
   assert.equal(nearest(["#8d6650", "#787b7d"], [130, 100, 85]), "#8d6650");
+});
+
+test("a line cuts an outline with two arms into three pieces that fill it", () => {
+  const ring = [[0, 0], [60, 0], [60, 60], [40, 60], [40, 20], [20, 20], [20, 60], [0, 60]], pieces = cutRing(ring, (q) => q[1], 40);
+  assert.deepEqual(pieces.map((p) => [p.side, area(p.ring)]).sort((a, b) => a[1] - b[1]), [[1, 100], [1, 100], [-1, 500]]);
+});
+
+test("a tower and its low wing are two pieces, and a slope stays one", () => {
+  const ring = [[0, 0], [80, 0], [80, 30], [0, 30]], spots = (h) => { const out = []; for (let x = 1; x < 80; x += 2) for (let y = 1; y < 30; y += 2) out.push([x, y, h(x, y)]); return out; };
+  const two = levelsOf(ring, spots((x) => (x < 30 ? 180 : 40)));
+  assert.deepEqual(two.map((p) => [Math.round(area(p.ring)), p.own[0][2]]).sort((a, b) => a[0] - b[0]), [[225, 180], [375, 40]]);
+  assert.equal(levelsOf(ring, spots((x, y) => 40 + (y < 15 ? y : 30 - y) * 2)).length, 1);
 });
