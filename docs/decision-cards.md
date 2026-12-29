@@ -41,7 +41,7 @@ It uses your `gh` login. To try it elsewhere, add `--repo owner/name`.
 
 Write the card in any language. The page shows it as written, and translates only its own words.
 
-Pictures show only when GitHub itself serves them: files attached to a comment or pull request (`https://github.com/user-attachments/assets/...`, `https://user-images.githubusercontent.com/...`) and files in a repository on GitHub (`https://raw.githubusercontent.com/owner/repo/...`, `https://github.com/owner/repo/raw/...`), such as a contributor's fork. GitHub sends an attachment's address on to its own storage, `github-production-user-asset-6210df.s3.amazonaws.com`, which the page also allows. To attach one, drop it into any comment box on GitHub and copy the address it gets. A card without pictures shows the ones in the pull request's description.
+Pictures show only from two places: files attached to a comment or pull request (`https://github.com/user-attachments/assets/...`), and files on `https://raw.githubusercontent.com/` in william-wei-zhu/opencities, andyszy/opencities, andyszy/opencities-runner-lab, or the pull request author's own fork, `<author>/opencities`. Anything else is dropped. GitHub sends an attachment's address on to its own storage, `github-production-user-asset-6210df.s3.amazonaws.com`, which the page also allows. To attach one, drop it into any comment box on GitHub and copy the address it gets. A card without pictures shows the ones in the pull request's description.
 
 ## What the page trusts
 
