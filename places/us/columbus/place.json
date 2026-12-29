@@ -147,65 +147,11 @@
     "rise": -0.2
   },
   "landmarks": [
-    {
-      "id": "w752671107",
-      "name": "LeVeque Tower",
-      "names": {
-        "zh": "莱韦克大厦",
-        "es": "LeVeque Tower",
-        "fr": "LeVeque Tower",
-        "ja": "ルヴェック・タワー",
-        "de": "American Insurance Union Citadel"
-      }
-    },
-    {
-      "id": "w244030768",
-      "name": "Columbus Ohio Temple",
-      "names": {
-        "zh": "俄亥俄哥倫布聖殿",
-        "es": "Templo de Columbus",
-        "fr": "Temple mormon de Columbus",
-        "pt": "Templo de Columbus"
-      }
-    },
-    {
-      "id": "w30172308",
-      "name": "Thompson Library",
-      "names": {
-        "es": "William Oxley Thompson Memorial Library"
-      }
-    },
-    {
-      "id": "w32873150",
-      "name": "COSI",
-      "names": {
-        "es": "COSI Columbus",
-        "fr": "COSI Columbus",
-        "ja": "COSIコロンバス科学博物館",
-        "de": "COSI Columbus",
-        "it": "COSI Columbus"
-      }
-    },
-    {
-      "id": "w30266537",
-      "name": "Nationwide Arena",
-      "names": {
-        "zh": "Nationwide体育馆",
-        "es": "Nationwide Arena",
-        "fr": "Nationwide Arena",
-        "ja": "ネイションワイド・アリーナ",
-        "de": "Nationwide Arena",
-        "pt": "Nationwide Arena",
-        "it": "Nationwide Arena",
-        "ko": "네이션와이드 아레나",
-        "hi": "नेशनवाइड एरिना",
-        "pl": "Nationwide Arena",
-        "ru": "Нэшнуайд-арена",
-        "fi": "Nationwide Arena",
-        "ar": "نيشن وايد أرينا",
-        "tr": "Nationwide Arena"
-      }
-    }
+    {"id":"w752671107","name":"LeVeque Tower","names":{"zh":"莱韦克大厦","es":"LeVeque Tower","fr":"LeVeque Tower","ja":"ルヴェック・タワー","de":"American Insurance Union Citadel"}},
+    {"id":"w244030768","name":"Columbus Ohio Temple","names":{"zh":"俄亥俄哥倫布聖殿","es":"Templo de Columbus","fr":"Temple mormon de Columbus","pt":"Templo de Columbus"}},
+    {"id":"w30172308","name":"Thompson Library","names":{"es":"William Oxley Thompson Memorial Library"}},
+    {"id":"w32873150","name":"COSI","names":{"es":"COSI Columbus","fr":"COSI Columbus","ja":"COSIコロンバス科学博物館","de":"COSI Columbus","it":"COSI Columbus"}},
+    {"id":"w30266537","name":"Nationwide Arena","names":{"zh":"Nationwide体育馆","es":"Nationwide Arena","fr":"Nationwide Arena","ja":"ネイションワイド・アリーナ","de":"Nationwide Arena","pt":"Nationwide Arena","it":"Nationwide Arena","ko":"네이션와이드 아레나","hi":"नेशनवाइड एरिना","pl":"Nationwide Arena","ru":"Нэшнуайд-арена","fi":"Nationwide Arena","ar":"نيشن وايد أرينا","tr":"Nationwide Arena"}}
   ],
   "sources": [
     {
