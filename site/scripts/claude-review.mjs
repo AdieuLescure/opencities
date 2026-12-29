@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { headlineMark, headlineOf } from "../src/lib/headline.ts";
+import { headlineMark, headlineOf, nameOk } from "./headline.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 
 /** Which Claude reads which kind, and how hard it thinks. This decides the cost, so it is Haiku for all of them (William, December 27, 2026). Changes to the whole site also get a full review on William's Mac or by Andy. */
@@ -95,12 +95,12 @@ export function textOf({ title, body, files }) {
 export const plain = (s) => String(s).replace(/<!--|-->/g, "").replace(/[<>]/g, (c) => (c === "<" ? "&lt;" : "&gt;")).replace(/@/g, "@\u200b").replace(/https?:\/\//gi, "").replace(/[[\]!]/g, "\\$&").slice(0, 1200);
 
 const SCHEMA = {
-  type: "object", additionalProperties: false, required: ["findings", "summary", "verdict", "headline"],
+  type: "object", additionalProperties: false, required: ["findings", "summary", "verdict"],
   properties: {
     findings: { type: "array", items: { type: "object", additionalProperties: false, required: ["file", "problem", "change"], properties: { file: { type: "string" }, problem: { type: "string", description: "What is wrong, with the exact words quoted" }, change: { type: "string", description: "What to change" } } } },
     summary: { type: "string", description: "One plain sentence for the contributor" },
     verdict: { type: "string", enum: ["pass", "stop", "unsure"] },
-    headline: { type: "string", description: "A headline for the contributor's certificate, at most 60 characters, for a picture of what changed: their GitHub username, a verb in the past tense, then the place, building or bridge that the files change, named as in its file. For example \"tbrecheisen added Mesa\" or \"andyszy rebuilt the Bishop Museum in Honolulu\". No country, person, business, number, link or praise, and nothing that only the description says. An empty string when you aren't sure." },
+    headline: { type: "string", description: "A headline for the contributor's certificate, at most 60 characters, for a picture of what changed: their GitHub username, a verb in the past tense, then the place, building or bridge that the files change, named as in its file. For example \"tbrecheisen added Mesa\" or \"andyszy rebuilt the Bishop Museum in Honolulu\". No country, person, business, number, link or praise, and nothing that only the description says. Leave it out when you aren't sure." },
   },
 };
 /** A pending check is either still being read, which this says, or waits for a person. */
@@ -115,12 +115,14 @@ export function resultOf(answer, unread) {
 }
 
 const WORK = /^places\/[a-z]{2}\/[a-z0-9-]+\/(buildings|bridges|models)\/[^/]+\.json$/;
-/** The names a suggested headline may use: those of the places and buildings, bridges and models that the pull request changes, as their files say at its newest version. Never a business's, so a headline can't advertise one. */
+/** The names a suggested headline may use: those of the places and buildings, bridges and models that the pull request changes, as their files say at its newest version. Never a business's, so a headline can't advertise one, and only names that pass `nameOk`. */
 export async function namesOf(files, read) {
   const kept = files.filter((f) => f.status !== "removed").map((f) => f.filename), places = [...new Set(kept.filter((f) => f.startsWith("places/")).map((f) => f.split("/").slice(0, 3).join("/")))];
-  const paths = [...places.slice(0, 20).map((p) => `${p}/place.json`), ...kept.filter((f) => WORK.test(f)).slice(0, 20)];
-  const found = await Promise.all(paths.map((p) => read(p).then((json) => json?.name, () => null)));
-  return [...new Set(found.filter((n) => typeof n === "string" && n.length <= 80))];
+  const paths = [...places.slice(0, 10).map((p) => [`${p}/place.json`, true]), ...kept.filter((f) => WORK.test(f)).slice(0, 10).map((p) => [p, false])];
+  const found = [];
+  // Five at a time, so a large pull request asks GitHub for at most 20 small files.
+  for (let i = 0; i < paths.length; i += 5) found.push(...await Promise.all(paths.slice(i, i + 5).map(([p, place]) => read(p).then((json) => (nameOk(json?.name, place) ? json.name.normalize("NFC").trim() : null), () => null))));
+  return [...new Set(found.filter(Boolean))];
 }
 
 /** At most this many in one round, and this many at the same time. The rest wait for the next round. */
@@ -212,8 +214,12 @@ async function main(number, look) {
   if (!await last(mine)) return console.log("Another review of this version started later, so this answer doesn't count");
   const { state, says } = resultOf(answer, unread);
   const findings = answer.findings.slice(0, 5).map((f) => `- **${plain(f.file)}:** ${plain(f.problem)} ${plain(f.change)}`);
-  const names = await namesOf(files, (path) => api(`contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`, "-H", "Accept: application/vnd.github.raw+json"));
-  const headline = headlineOf(answer.headline, { user: pull.user.login, names });
+  // Only a suggestion: anything that goes wrong here means no headline, and the review is posted as before.
+  let headline = null;
+  if (answer.headline) try {
+    const read = async (path) => JSON.parse((await run("gh", ["api", `repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`, "-H", "Accept: application/vnd.github.raw+json"], { timeout: 15_000 })).said);
+    headline = headlineOf(answer.headline, { user: pull.user.login, names: await namesOf(files, read) });
+  } catch (e) { console.log(`No headline: ${e.message}`); }
   console.log(`Headline: ${headline ? JSON.stringify(headline) : "none"}`);
   // Hidden, for the certificate, which checks it again with what the merged pull request shows.
   const body = [MARK, headline && headlineMark(headline), `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._"].filter(Boolean).join("\n\n");
