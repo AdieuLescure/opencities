@@ -557,6 +557,7 @@
   "dev.behind_two": "הענף release מפגר ב-{count} commits אחרי main.",
   "dev.behind_other": "הענף release מפגר ב-{count} commits אחרי main.",
   "dev.merged": "מוזגו ביום האחרון",
+  "dev.newest": "מוצגים רק {count} החדשים ביותר.",
   "dev.queue.note": "מוצגים רק כותרות ושמות משתמש ציבוריים, כמו ב-GitHub. מקומו של pull request ברשימה נקבע לפי התוויות, הבדיקות והסקירות שלו, ואינו אומר דבר על מתי יתמזג.",
   "dev.pulse_one": "היום האחרון",
   "dev.pulse_two": "היומיים האחרונים",

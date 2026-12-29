@@ -546,6 +546,7 @@
   "dev.behind_one": "release dalı main'in {count} commit gerisinde.",
   "dev.behind_other": "release dalı main'in {count} commit gerisinde.",
   "dev.merged": "Son bir günde birleştirilenler",
+  "dev.newest": "Yalnızca en yeni {count} tanesi listelenir.",
   "dev.queue.note": "GitHub'daki gibi yalnızca başlıklar ve herkese açık kullanıcı adları gösterilir. Bir pull request'in bu listedeki yeri etiketlerinden, kontrollerinden ve incelemelerinden okunur ve ne zaman birleştirileceği hakkında bir şey söylemez.",
   "dev.pulse_one": "Son gün",
   "dev.pulse_other": "Son {count} gün",

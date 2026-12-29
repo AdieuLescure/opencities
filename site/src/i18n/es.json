@@ -546,6 +546,7 @@
   "dev.behind_one": "La rama release va {count} commit por detrás de main.",
   "dev.behind_other": "La rama release va {count} commits por detrás de main.",
   "dev.merged": "Fusionados en el último día",
+  "dev.newest": "Solo se muestran los {count} más recientes.",
   "dev.queue.note": "Solo se muestran títulos y nombres de usuario públicos, como en GitHub. El lugar de un pull request en esta lista se lee de sus etiquetas, comprobaciones y revisiones, y no dice nada sobre cuándo se fusionará.",
   "dev.pulse_one": "El último día",
   "dev.pulse_other": "Los últimos {count} días",

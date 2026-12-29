@@ -546,6 +546,7 @@
   "dev.behind_one": "O branch release está {count} commit atrás de main.",
   "dev.behind_other": "O branch release está {count} commits atrás de main.",
   "dev.merged": "Mesclados no último dia",
+  "dev.newest": "Só os {count} mais recentes são listados.",
   "dev.queue.note": "Só aparecem títulos e nomes de usuário públicos, como no GitHub. O lugar de um pull request nesta lista vem de seus rótulos, verificações e revisões, e não diz nada sobre quando será mesclado.",
   "dev.pulse_one": "O último dia",
   "dev.pulse_other": "Os últimos {count} dias",

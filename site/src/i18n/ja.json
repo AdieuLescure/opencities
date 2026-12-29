@@ -546,6 +546,7 @@
   "dev.behind_one": "release ブランチは main より {count} コミット遅れています。",
   "dev.behind_other": "release ブランチは main より {count} コミット遅れています。",
   "dev.merged": "過去 1 日にマージ",
+  "dev.newest": "新しい {count} 件だけを表示しています。",
   "dev.queue.note": "タイトルと公開ユーザー名だけを、GitHub と同じように表示します。このリスト内での pull request の位置はラベル、チェック、レビューから決まり、いつマージされるかを示すものではありません。",
   "dev.pulse_one": "過去 1 日間",
   "dev.pulse_other": "過去 {count} 日間",

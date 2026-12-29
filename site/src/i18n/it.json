@@ -546,6 +546,7 @@
   "dev.behind_one": "Il branch release è indietro di {count} commit rispetto a main.",
   "dev.behind_other": "Il branch release è indietro di {count} commit rispetto a main.",
   "dev.merged": "Unite nell'ultimo giorno",
+  "dev.newest": "Sono elencate solo le {count} più recenti.",
   "dev.queue.note": "Si vedono solo titoli e nomi utente pubblici, come su GitHub. Il posto di una pull request in questo elenco viene dalle sue etichette, dai controlli e dalle revisioni, e non dice nulla su quando verrà unita.",
   "dev.pulse_one": "L'ultimo giorno",
   "dev.pulse_other": "Gli ultimi {count} giorni",

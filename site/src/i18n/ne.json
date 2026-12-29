@@ -546,6 +546,7 @@
   "dev.behind_one": "release ब्रान्च main भन्दा {count} कमिट पछाडि छ।",
   "dev.behind_other": "release ब्रान्च main भन्दा {count} कमिट पछाडि छ।",
   "dev.merged": "पछिल्लो एक दिनमा merge भएका",
+  "dev.newest": "सबैभन्दा नयाँ {count} मात्र देखाइएका छन्।",
   "dev.queue.note": "GitHub मा जस्तै शीर्षक र सार्वजनिक प्रयोगकर्ता नाम मात्र देखाइन्छ। यो सूचीमा pull request को स्थान त्यसका लेबल, जाँच र समीक्षाबाट पढिन्छ, र यसले कहिले merge हुन्छ भन्ने बारे केही भन्दैन।",
   "dev.pulse_one": "पछिल्लो एक दिन",
   "dev.pulse_other": "पछिल्ला {count} दिन",

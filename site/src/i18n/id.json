@@ -546,6 +546,7 @@
   "dev.behind_one": "Cabang release tertinggal {count} commit dari main.",
   "dev.behind_other": "Cabang release tertinggal {count} commit dari main.",
   "dev.merged": "Digabung dalam sehari terakhir",
+  "dev.newest": "Hanya {count} yang terbaru ditampilkan.",
   "dev.queue.note": "Hanya judul dan nama pengguna publik yang ditampilkan, seperti di GitHub. Posisi sebuah pull request di daftar ini dibaca dari label, pemeriksaan, dan tinjauannya, dan tidak menunjukkan kapan ia akan digabung.",
   "dev.pulse_one": "Sehari terakhir",
   "dev.pulse_other": "{count} hari terakhir",

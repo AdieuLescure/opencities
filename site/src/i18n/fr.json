@@ -546,6 +546,7 @@
   "dev.behind_one": "La branche release a {count} commit de retard sur main.",
   "dev.behind_other": "La branche release a {count} commits de retard sur main.",
   "dev.merged": "Fusionnées au cours du dernier jour",
+  "dev.newest": "Seules les {count} plus récentes sont affichées.",
   "dev.queue.note": "Seuls les titres et les noms d'utilisateur publics sont affichés, comme sur GitHub. La place d'une pull request dans cette liste vient de ses étiquettes, de ses vérifications et de ses relectures, et ne dit rien de la date de sa fusion.",
   "dev.pulse_one": "Le dernier jour",
   "dev.pulse_other": "Les {count} derniers jours",

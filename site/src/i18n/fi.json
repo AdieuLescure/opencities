@@ -546,6 +546,7 @@
   "dev.behind_one": "release-haara on {count} commitin jäljessä main-haarasta.",
   "dev.behind_other": "release-haara on {count} commitin jäljessä main-haarasta.",
   "dev.merged": "Yhdistetty viimeisen vuorokauden aikana",
+  "dev.newest": "Vain {count} uusinta näytetään.",
   "dev.queue.note": "Vain otsikot ja julkiset käyttäjänimet näytetään, kuten GitHubissa. Pull requestin paikka tällä listalla luetaan sen tunnisteista, tarkistuksista ja arvioista, eikä se kerro, milloin se yhdistetään.",
   "dev.pulse_one": "Viimeinen päivä",
   "dev.pulse_other": "Viimeiset {count} päivää",

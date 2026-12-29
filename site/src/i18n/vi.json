@@ -546,6 +546,7 @@
   "dev.behind_one": "Nhánh release chậm hơn main {count} commit.",
   "dev.behind_other": "Nhánh release chậm hơn main {count} commit.",
   "dev.merged": "Đã gộp trong ngày qua",
+  "dev.newest": "Chỉ liệt kê {count} mục mới nhất.",
   "dev.queue.note": "Chỉ hiển thị tiêu đề và tên người dùng công khai, như trên GitHub. Vị trí của một pull request trong danh sách này được đọc từ nhãn, các bước kiểm tra và lượt xem xét của nó, và không nói gì về lúc nào nó sẽ được gộp.",
   "dev.pulse_one": "Ngày qua",
   "dev.pulse_other": "{count} ngày qua",

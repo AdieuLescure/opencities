@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { daysTo, groundOf, pulseOf, readPulls } from "../src/lib/metrics.ts";
-import { kindOf, pullOf, readQueue, shapeQueue } from "../src/lib/queue.ts";
+import { filesFor, kindOf, pullOf, readQueue, shapeQueue } from "../src/lib/queue.ts";
 
 // Answers as GitHub gives them, cut down to what the pages read.
 const live = (id) => id === "us/boston";
@@ -18,14 +18,32 @@ const node = (more = {}) => ({
 const said = (state, login = "will", authorAssociation = "OWNER") => ({ state, authorAssociation, author: { login } });
 const stateOf = (more) => { const p = pullOf(node(more), live); return [p.state, p.why]; };
 
+const kinds = (paths, total = paths.length) => kindOf(paths.map((p) => typeof p === "string" ? { path: p, changeType: "MODIFIED" } : p), total, live);
+const added = (path) => ({ path, changeType: "ADDED" });
 test("a pull request is a building, a place or the whole site, by its files", () => {
-  assert.equal(kindOf(["places/us/boston/buildings/w1.json", "places/us/boston/models/w1.json", "places/us/boston/near/w1.bin"], 3, live), "building");
-  assert.equal(kindOf(["places/us/portland/place.json"], 1, live), "place");
-  assert.equal(kindOf(["places/us/boston/scene.json"], 1, live), "place");
-  assert.equal(kindOf(["places/us/boston/buildings/w1.json", "places/fr/paris/buildings/w2.json"], 2, live), "place");
-  assert.equal(kindOf(["site/src/app/page.tsx", "places/us/boston/buildings/w1.json"], 2, live), "site");
-  assert.equal(kindOf(["places/us/boston/buildings/w1.json"], 120, live), "site", "a list GitHub cut short");
-  assert.equal(kindOf([], 0, live), "site");
+  assert.equal(kinds(["places/us/boston/buildings/w1.json", "places/us/boston/models/w1.json", "places/us/boston/near/w1.bin"]), "building");
+  assert.equal(kinds(["places/us/portland/place.json"]), "place");
+  assert.equal(kinds(["places/us/boston/scene.json"]), "place");
+  assert.equal(kinds(["places/us/boston/buildings/w1.json", "places/fr/paris/buildings/w2.json"]), "place");
+  assert.equal(kinds(["site/src/app/page.tsx", "places/us/boston/buildings/w1.json"]), "site");
+  assert.equal(kinds(["places/us/boston/buildings/w1.json"], 120), "site", "a list GitHub cut short");
+  assert.equal(kinds([]), "site");
+  assert.equal(kinds(["packages/opencities/src/builder/cities/us-boston.mjs"]), "site", "code alone is no place");
+});
+
+test("a new place brings its own code and stays a place, as the guide asks", () => {
+  // #1034, Syracuse: its builder file, a new module for Sicily with its test, its art scripts and a lesson.
+  assert.equal(kinds(["places/it/syracuse/place.json", "BUILDING.md", added("packages/opencities/src/builder/cities/it-syracuse.mjs"), added("packages/opencities/src/builder/sicily.mjs"), added("packages/opencities/tests/sicily.test.mjs"), added("site/scripts/art/syracuse-apollo.mjs"), added("site/scripts/art/syracuse-maniace.json")]), "place");
+  // #948, Kofu, with a test named after it; #1062, Thalassery, changing its own builder file; #982, Bellevue, adding scripts named after Seattle's temple.
+  assert.equal(kinds(["places/jp/kofu/place.json", added("packages/opencities/src/builder/cities/jp-kofu.mjs"), added("packages/opencities/tests/jp-kofu.test.mjs"), added("site/scripts/art/kofu.mjs")]), "place");
+  assert.equal(kinds(["places/in/thalassery/scene.json", "packages/opencities/src/builder/cities/in-thalassery.mjs"]), "place");
+  assert.equal(kinds(["places/us/bellevue/place.json", added("site/scripts/art/seattle-temple.mjs"), added("site/scripts/art/seattle-temple-grounds.json")]), "place");
+  // #939, Vagamon, changes ground.mjs, which every place uses; #1003 changes the engine; another city's builder file is that city's.
+  assert.equal(kinds(["places/in/vagamon/place.json", added("packages/opencities/src/builder/cities/in-vagamon.mjs"), "packages/opencities/src/builder/ground.mjs"]), "site");
+  assert.equal(kinds(["places/jp/osaka/place.json", "packages/opencities/src/engine/build.ts", added("site/scripts/art/osaka-lights.mjs")]), "site");
+  assert.equal(kinds(["places/ar/yerba-buena/place.json", "packages/opencities/src/builder/cities/ar-san-miguel-de-tucuman.mjs"]), "site");
+  assert.equal(kinds(["places/us/boise/place.json", added("site/src/app/page.tsx")]), "site", "a new file of the site is the site's");
+  assert.equal(kinds(["places/us/boise/place.json", "AGENTS.md"]), "site");
 });
 
 test("each pull request waits for whoever has to act next", () => {
@@ -77,13 +95,14 @@ test("the queue is grouped by state, oldest first, with main, release and what m
   ] };
   const first = page([node({ number: 3, createdAt: "2026-05-03T00:00:00Z", files: { totalCount: 1, nodes: [{ path: "README.md" }] } }), node({ number: 2, createdAt: "2026-05-02T00:00:00Z" }), node({ number: 9, baseRefName: "release" })], {
     repository: { defaultBranchRef: { target: { history } }, ref: { compare: { aheadBy: 4 } } },
-    top: { search: { nodes: [{ number: 7, title: "chore: Tidy", mergedAt: "2026-05-04T01:00:00Z", author: null }, { number: 8, title: "Add Turku", mergedAt: "2026-05-04T03:00:00Z", author: { login: "ana" } }, {}] } },
+    top: { search: { issueCount: 140, nodes: [{ number: 7, title: "chore: Tidy", mergedAt: "2026-05-04T01:00:00Z", author: null }, { number: 8, title: "Add Turku", mergedAt: "2026-05-04T03:00:00Z", author: { login: "ana" } }, {}] } },
   });
   const q = shapeQueue([first, page([node({ number: 1, createdAt: "2026-05-04T00:00:00Z", isDraft: true }), node({ number: 4, createdAt: "2026-04-01T00:00:00Z" })])], live, "2026-05-05T00:00:00Z");
   assert.deepEqual(q.pulls.map((p) => [p.number, p.state]), [[1, "author"], [4, "ready"], [2, "ready"], [3, "reviewer"]], "a pull request to another branch isn't in the queue");
   assert.deepEqual(q.merged.map((m) => [m.number, m.title, m.author]), [[8, "Add Turku", "ana"], [7, "Tidy", null]]);
+  assert.equal(q.mergedCount, 140, "the count is GitHub's, the list only the newest hundred");
   assert.deepEqual([q.main, q.running, q.behind], [{ result: "fail", sha: "c1" }, true, 4]);
-  assert.deepEqual(shapeQueue([page([])], live, "x"), { at: "x", pulls: [], merged: [], main: null, running: false, behind: null });
+  assert.deepEqual(shapeQueue([page([])], live, "x"), { at: "x", pulls: [], merged: [], mergedCount: 0, main: null, running: false, behind: null });
 });
 
 test("the queue reads every page, and refuses half of one", async () => {
@@ -94,6 +113,16 @@ test("the queue reads every page, and refuses half of one", async () => {
   assert.match(asked[1], /after: "c1"/);
   assert.equal(q.pulls.length, 2);
   await assert.rejects(readQueue(async () => more(null, false), live), /More open pull requests/);
+  // #99 has 161 files: one more question reads the rest, so a place with many files is still a place.
+  const big = { totalCount: 161, nodes: Array.from({ length: 100 }, (_, i) => ({ path: `places/us/portland/buildings/w${i}.json`, changeType: "ADDED" })), pageInfo: { hasNextPage: true, endCursor: "f1" } };
+  const rest = { nodes: Array.from({ length: 61 }, (_, i) => ({ path: `places/us/portland/buildings/x${i}.json`, changeType: "ADDED" })), pageInfo: { hasNextPage: false, endCursor: "f2" } };
+  const questions = [];
+  const paged = await readQueue(async (question) => { questions.push(question); return questions.length === 1 ? page([node({ number: 99, files: big }), node({ number: 5 })]) : { repository: { p99: { files: rest } } }; }, live);
+  assert.equal(questions.length, 2);
+  assert.match(questions[1], /p99: pullRequest\(number: 99\) \{ files\(first: 100, after: "f1"\)/);
+  assert.doesNotMatch(questions[1], /p5:/);
+  assert.equal(paged.pulls.find((p) => p.number === 99).kind, "place");
+  assert.equal(filesFor([]).includes("pullRequest"), false);
   await assert.rejects(readQueue(async () => { throw new Error("GitHub answered 502"); }, live), /502/);
 });
 

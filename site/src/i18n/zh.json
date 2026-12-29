@@ -546,6 +546,7 @@
   "dev.behind_one": "release 分支落后 main {count} 个提交。",
   "dev.behind_other": "release 分支落后 main {count} 个提交。",
   "dev.merged": "最近一天已合并",
+  "dev.newest": "只列出最新的 {count} 个。",
   "dev.queue.note": "这里只显示标题和公开的用户名，和 GitHub 上一样。pull request 在这个列表中的位置是根据它的标签、检查和审核得出的，并不说明它何时会合并。",
   "dev.pulse_one": "最近一天",
   "dev.pulse_other": "最近 {count} 天",

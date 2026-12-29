@@ -568,6 +568,7 @@
   "dev.behind_many": "Gałąź release jest {count} commitów za main.",
   "dev.behind_other": "Gałąź release jest {count} commita za main.",
   "dev.merged": "Scalone w ostatnim dniu",
+  "dev.newest": "Pokazano tylko {count} najnowszych.",
   "dev.queue.note": "Widać tylko tytuły i publiczne nazwy użytkowników, jak na GitHubie. Miejsce pull requesta na tej liście wynika z jego etykiet, sprawdzeń i przeglądów i nic nie mówi o tym, kiedy zostanie scalony.",
   "dev.pulse_one": "Ostatni dzień",
   "dev.pulse_few": "Ostatnie {count} dni",
