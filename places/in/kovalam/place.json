@@ -1,0 +1,199 @@
+{
+  "id": "in/kovalam",
+  "name": "Kovalam",
+  "region": "Kerala",
+  "country": "India",
+  "names": {
+    "zh": {
+      "name": "Kovalam",
+      "region": "喀拉拉邦"
+    },
+    "es": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "fr": {
+      "name": "Kovalam",
+      "region": "Kérala"
+    },
+    "ja": {
+      "name": "Kovalam",
+      "region": "ケーララ州"
+    },
+    "de": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "pt": {
+      "name": "Kovalam",
+      "region": "Querala"
+    },
+    "it": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "ko": {
+      "name": "Kovalam",
+      "region": "케랄라"
+    },
+    "hi": {
+      "name": "कोवलम",
+      "region": "केरल"
+    },
+    "pl": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "ru": {
+      "name": "Ковалам",
+      "region": "Керала"
+    },
+    "he": {
+      "name": "Kovalam",
+      "region": "קרלה"
+    },
+    "fi": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "ar": {
+      "name": "كووالام",
+      "region": "كيرلا"
+    },
+    "id": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "tr": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "vi": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "ne": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    },
+    "th": {
+      "name": "Kovalam",
+      "region": "Kerala"
+    }
+  },
+  "kind": "city",
+  "center": [
+    8.383,
+    76.985
+  ],
+  "reach": 4000,
+  "population": 20714,
+  "populationSource": "https://www.census2011.co.in/data/village/628538-vizhinjam-kerala.html",
+  "qualifies": "Vizhinjam, the harbor town on this map, had 20,714 people in 2011.",
+  "osm": "node/304916587",
+  "wikidata": "Q1785641",
+  "style": "kovalam",
+  "maintainers": [
+    "rajivjc"
+  ],
+  "photos": null,
+  "most": 44200,
+  "counts": {
+    "mapped": 1344,
+    "drawn": 32551,
+    "recorded": 9,
+    "floors": 16,
+    "guessed": 32526,
+    "sections": 24,
+    "bridges": 56,
+    "trees": 60001,
+    "mappedTrees": 1,
+    "canopy": 267670
+  },
+  "relief": 66,
+  "built": "2026-12-29",
+  "added": "2026-12-28",
+  "view": {
+    "at": [
+      8.3845,
+      76.9793
+    ],
+    "facing": 163,
+    "distance": 390,
+    "rise": 0.16
+  },
+  "walk": {
+    "at": [
+      8.38465,
+      76.97975
+    ],
+    "facing": 185
+  },
+  "landmarks": [
+    {
+      "id": "n309907456",
+      "name": "Kovalam Lighthouse",
+      "wikidata": "Q18395643"
+    },
+    {
+      "id": "w217049531",
+      "name": "Lighthouse Beach"
+    },
+    {
+      "id": "n3984414354",
+      "name": "Vizhinjam Rock Cut Cave Temple"
+    },
+    {
+      "id": "n4658659652",
+      "name": "Vizhinjam Fishing Harbour"
+    },
+    {
+      "id": "w1126744103",
+      "name": "Vizhinjam International Seaport",
+      "wikidata": "Q7938012"
+    }
+  ],
+  "private": [
+    "w798365203",
+    "w798425860",
+    "w798425861",
+    "w955825343",
+    "w1575805963",
+    "w1575805964",
+    "w1037945657",
+    "w790650289",
+    "w1575796454"
+  ],
+  "sources": [
+    {
+      "name": "OpenStreetMap contributors",
+      "license": "ODbL-1.0",
+      "url": "https://www.openstreetmap.org/copyright",
+      "used": "Buildings, streets, water, parks"
+    },
+    {
+      "name": "Terrain Tiles (Mapzen, hosted by AWS)",
+      "license": "Various open licenses",
+      "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md",
+      "used": "Ground heights along the water"
+    },
+    {
+      "name": "OpenGeoHub, GEDTM30 v1.2, edited by OpenCities",
+      "license": "CC BY 4.0",
+      "url": "https://zenodo.org/records/18887460",
+      "used": "Bare ground, adjusted along the OpenStreetMap shoreline and its beaches"
+    },
+    {
+      "name": "Overture Maps Foundation, from Microsoft Global ML Building Footprints and Google Open Buildings",
+      "license": "ODbL-1.0 (Microsoft); CC BY 4.0, also offered under ODbL-1.0 (Google)",
+      "url": "https://docs.overturemaps.org/attribution/",
+      "used": "Houses that OpenStreetMap doesn't have"
+    },
+    {
+      "name": "Contains modified Copernicus Sentinel data 2025; ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+      "license": "CC BY 4.0",
+      "url": "https://esa-worldcover.org/en/data-access",
+      "used": "Where the ground is green and trees stand, and where there is farmland"
+    }
+  ]
+}
