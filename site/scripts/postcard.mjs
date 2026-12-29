@@ -98,11 +98,14 @@ async function take(browser, plan, { isStill, isBlank }) {
   } finally { await context.close(); }
 }
 
+/** The commit that the site runs now, or null. */
+const deployed = () => fetch(`${site}/api/version`, { cache: "no-store", signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.json() : null)).then((v) => (/^[0-9a-f]{40}$/.test(v?.commit ?? "") ? v.commit : null), () => null);
+
 /** One pull request: whether it is live, what to picture, and the picture. */
 async function postcard(number, out, browser, helpers) {
   const pull = await get(`https://api.github.com/repos/${REPO}/pulls/${number}`);
   if (!pull.merged_at) return { why: "it isn't merged" };
-  const live = await helpers.isLive(pull.merge_commit_sha, root, { site });
+  const before = await deployed(), live = await helpers.isLive(pull.merge_commit_sha, root, { site });
   if (live !== "live") return { why: `it isn't on ${site} yet (${live})`, later: true };
   const told = await wordsOf(pull.user.login, number, pull), placeOf = (id) => get(`${site}/places/${id}/place.json`);
   const plan = await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
@@ -113,9 +116,9 @@ async function postcard(number, out, browser, helpers) {
   }
   const shot = await take(browser, plan, helpers);
   if (!shot.png) return { title: told.title, plan, ...shot, later: true };
-  // The site may have changed while the picture was taken. If the change is no longer live, as after a rollback, the picture is dropped.
-  const still = await helpers.isLive(pull.merge_commit_sha, root, { site });
-  if (still !== "live") return { why: `it left ${site} while the picture was taken (${still})`, later: true };
+  // The site must be the same deploy after the picture as before, which had the change. Otherwise the picture is dropped and taken again later.
+  const after = await deployed();
+  if (!before || before !== after) return { why: `${site} changed from ${before} to ${after} while the picture was taken`, later: true };
   const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z"), version = taken.replace(/\D/g, "").slice(0, 14);
   await sharp(shot.png).jpeg({ quality: 82, mozjpeg: true }).toFile(join(out, `${number}.${version}.jpg`));
   const about = { place: plan.place, credit: shot.credit, title: told.title, made: told.made, subject: told.subject ?? subjectOf(told.shows), taken };
@@ -138,6 +141,14 @@ export async function due(now = Date.now(), most = 20) {
   return numbers.filter((_, i) => !there[i]).slice(0, most);
 }
 
+/** Whether a picture reads in full, at 1200 x 1260. */
+async function whole(jpg) {
+  try {
+    const { default: sharp } = await import("sharp"), { info } = await sharp(jpg, { failOn: "error" }).raw().toBuffer({ resolveWithObject: true });
+    return info.width === W * 2 && info.height === H * 2;
+  } catch { return false; }
+}
+
 /** Sends each postcard to R2: the picture first, then what it shows, which never change, and last the copy that names the newest,
  * which is what makes the site use it. Then each note that there is nothing to picture. Only this needs a key. */
 export async function send(out, bucket) {
@@ -148,9 +159,9 @@ export async function send(out, bucket) {
   }
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.json$/.test(f))) {
     const n = f.slice(0, -5), version = JSON.parse(readFileSync(join(out, f), "utf8")).taken?.replace(/\D/g, "").slice(0, 14) ?? "", picture = join(out, `${n}.${version}.jpg`);
-    // Only a whole JPEG, which starts with FF D8 and ends with FF D9.
-    const jpg = /^\d{14}$/.test(version) && existsSync(picture) ? readFileSync(picture) : null;
-    if (!jpg || jpg[0] !== 0xff || jpg[1] !== 0xd8 || jpg.at(-2) !== 0xff || jpg.at(-1) !== 0xd9) continue;
+    const jpg = /^\d{14}$/.test(version) && existsSync(picture) && existsSync(join(out, `${n}.${version}.json`)) ? readFileSync(picture) : null;
+    // Only a picture that reads in full, at the postcard's size, with both descriptions the same. Anything else isn't sent, so the next run takes it again.
+    if (!jpg || readFileSync(join(out, `${n}.${version}.json`), "utf8") !== readFileSync(join(out, f), "utf8") || !(await whole(jpg))) continue;
     await bucket.put(`postcards/${n}.${version}.jpg`, jpg, "image/jpeg", "public, max-age=31536000, immutable");
     await bucket.put(`postcards/${n}.${version}.json`, readFileSync(join(out, `${n}.${version}.json`)), "application/json", "public, max-age=31536000, immutable");
     await bucket.put(`postcards/${n}.json`, readFileSync(join(out, f)), "application/json", "public, max-age=300");

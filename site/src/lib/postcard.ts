@@ -23,31 +23,35 @@ export function aboutOf(said: unknown): About | null {
 export const subjectOf = (shows: Words["shows"]) => (shows && "place" in shows ? (shows.work ?? shows.place) : null);
 export const versionOf = (taken: string) => taken.replace(/\D/g, "").slice(0, 14);
 
-/** Where postcards are: file storage when POSTCARDS_URL is set, else `public/postcards`, which is empty in the repository. So forks and local copies need no keys and show what they showed before. */
-async function read(name: string): Promise<Buffer | null> {
+/** Where postcards are: file storage when POSTCARDS_URL is set, else `public/postcards`, which is empty in the repository. So forks and local copies need no keys and show what they showed before.
+ * Null when the file isn't there. When storage fails otherwise, `strict` throws, so that what is drawn instead isn't kept under a postcard's address. */
+async function read(name: string, strict = false): Promise<Buffer | null> {
   const from = process.env.POSTCARDS_URL;
   try {
-    if (!from) return await readFile(join(/*turbopackIgnore: true*/ process.cwd(), "public/postcards", name));
+    if (!from) return await readFile(join(/*turbopackIgnore: true*/ process.cwd(), "public/postcards", name)).catch(() => null);
     const r = await fetch(`${from.replace(/\/$/, "")}/${name}`, { signal: AbortSignal.timeout(5000), next: { revalidate: 300 } });
-    return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
-  } catch { return null; }
+    if (r.status === 404 || r.status === 403) return null;
+    if (!r.ok) throw new Error(`storage answered ${r.status} for ${name}`);
+    return Buffer.from(await r.arrayBuffer());
+  } catch (e) { if (strict) throw e; return null; }
 }
 
 const numberOf = (path: string) => path.match(/^[^/]+\/(\d{1,7})$/)?.[1];
 
 /** A postcard of these words, from one of its files: the newest when `version` is null. Null when there is none, or when the words changed since it was taken, because a picture of something the words don't name would say the wrong thing. */
-export async function postcardOf(work: Words, version: string | null = null): Promise<Postcard | null> {
+export async function postcardOf(work: Words, version: string | null = null, strict = false): Promise<Postcard | null> {
   const number = numberOf(work.path), subject = subjectOf(work.shows);
   if (!number || !subject || (version !== null && !VERSION.test(version))) return null;
+  const said = await read(version ? `${number}.${version}.json` : `${number}.json`, strict);
   let about: About | null = null;
-  try { about = aboutOf(JSON.parse((await read(version ? `${number}.${version}.json` : `${number}.json`))?.toString("utf8") ?? "null")); } catch { /* Not a postcard. */ }
+  try { about = aboutOf(JSON.parse(said?.toString("utf8") ?? "null")); } catch { /* Not a postcard. */ }
   if (!about || about.title !== work.title || about.made !== work.made || about.subject !== subject) return null;
   const found = versionOf(about.taken);
   return version && found !== version ? null : { ...about, version: found };
 }
 
 /** A postcard's picture, which never changes. Null when it isn't there. */
-export const pictureOf = (path: string, version: string) => read(`${numberOf(path)}.${version}.jpg`);
+export const pictureOf = (path: string, version: string, strict = false) => read(`${numberOf(path)}.${version}.jpg`, strict);
 
 /** The card's address after `/certificates/`. With a postcard it names its version, so that sites which keep a shared card for weeks fetch the new one. */
 export const cardPath = (path: string, postcard: Pick<Postcard, "version"> | null) => `${path}${postcard ? `.p${postcard.version}` : ""}.jpg`;

@@ -4,6 +4,7 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { NAME } from "./brand";
 import type { Certificate } from "./contributors";
+import { creditWithoutCountry } from "./countries";
 import { creditOf, pictureOf, type Postcard } from "./postcard";
 import { sizeOf } from "./pull";
 
@@ -42,9 +43,13 @@ export async function picture({ picture: p }: Pick<Certificate, "picture">) {
   return p ? melt(await file("public/places", p, "preview.jpg")) : null;
 }
 
-/** The map on the card and its credit, which the data licence requires wherever the map is shown: the postcard with the credit that the map showed when it was taken, else the place's opening view with the place's credit. Null for the logo. */
-async function artOf(work: Certificate, card: Postcard | null) {
-  const shot = card && (await pictureOf(work.path, card.version));
+/** The map on the card and its credit, which the data licence requires wherever the map is shown: the postcard with the credit that the map showed when it was taken, else the place's opening view with the place's credit. Each source keeps its name, without a country beside it. Null for the logo. */
+async function artOf(work: Certificate, card: Postcard | null, strict: boolean) {
+  const art = await mapOf(work, card, strict);
+  return art && { ...art, credit: creditWithoutCountry(art.credit) };
+}
+async function mapOf(work: Certificate, card: Postcard | null, strict: boolean) {
+  const shot = card && (await pictureOf(work.path, card.version, strict));
   // A picture that can't be read gets today's card, not a broken one.
   if (card && shot) try { return { art: await melt(shot, false), credit: card.credit }; } catch (e) { console.warn(`Postcard ${work.path}.${card.version} can't be read: ${(e as Error).message}`); }
   if (!work.picture) return null;
@@ -69,8 +74,8 @@ const more = (text: string) => Promise.all(scriptsOf(text).map((f) => file("..",
 
 
 /** The certificate as JPEG, which every site accepts and loads quickly. With a postcard, it shows that instead of the place's opening view. */
-export async function certificate(work: Certificate, card: Postcard | null = null): Promise<Buffer> {
-  const [map, avatar, logo, own] = await Promise.all([artOf(work, card), face(work.user), file("public/brand/logo-large.webp").then((b) => sharp(b).resize(860, 860).png().toBuffer()).then((b) => url(b, "png")), fonts()]);
+export async function certificate(work: Certificate, card: Postcard | null = null, strict = false): Promise<Buffer> {
+  const [map, avatar, logo, own] = await Promise.all([artOf(work, card, strict), face(work.user), file("public/brand/logo-large.webp").then((b) => sharp(b).resize(860, 860).png().toBuffer()).then((b) => url(b, "png")), fonts()]);
   const art = map?.art, type = [...own, ...(map ? await more(map.credit) : [])];
   const size = sizeOf(work.user, work.title.slice(work.user.length + 1));
   const drawn = new ImageResponse(

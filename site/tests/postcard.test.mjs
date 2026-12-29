@@ -53,13 +53,14 @@ test("a postcard shows only while the certificate's words and subject are the on
   } finally { process.chdir(was); }
 });
 
-test("with POSTCARDS_URL, a postcard is read from storage, and storage that fails means today's card", async () => {
+test("with POSTCARDS_URL, a postcard is read from storage; storage that fails means today's card, except at a postcard's own address, which fails rather than keep today's card under it", async () => {
   const { pictureOf } = await import("../src/lib/postcard.ts"), real = globalThis.fetch, before = process.env.POSTCARDS_URL, asked = [];
   process.env.POSTCARDS_URL = "https://maps.example/postcards/";
-  let down = false;
+  let down = false, busy = false;
   globalThis.fetch = async (url) => {
     asked.push(url);
     if (down) throw new Error("timed out");
+    if (busy) return new Response(null, { status: 503 });
     return url.endsWith("/985.json") ? new Response(JSON.stringify(good)) : url.endsWith("/985.20261229010203.jpg") ? new Response("picture") : new Response(null, { status: 404 });
   };
   try {
@@ -69,6 +70,13 @@ test("with POSTCARDS_URL, a postcard is read from storage, and storage that fail
     down = true;
     assert.equal(await postcardOf(words(985)), null);
     assert.equal(await pictureOf("ana/985", "20261229010203"), null);
+    await assert.rejects(postcardOf(words(985), "20261229010203", true), /timed out/);
+    await assert.rejects(pictureOf("ana/985", "20261229010203", true), /timed out/);
+    down = false; busy = true;
+    assert.equal(await postcardOf(words(985)), null);
+    await assert.rejects(postcardOf(words(985), "20261229010203", true), /503/);
+    busy = false;
+    assert.equal(await postcardOf(words(985), "20261227010203", true), null);
   } finally {
     globalThis.fetch = real;
     if (before === undefined) delete process.env.POSTCARDS_URL; else process.env.POSTCARDS_URL = before;
@@ -90,16 +98,20 @@ test("the camera frames only what the headline names, and nothing when no pictur
 });
 
 test("a postcard is sent picture first and its name last, so the site never names one that isn't there, and a broken picture isn't sent", async () => {
-  const { send } = await import("../scripts/postcard.mjs"), out = mkdtempSync(join(tmpdir(), "sent-")), put = [];
-  const jpg = Buffer.from([0xff, 0xd8, 1, 2, 0xff, 0xd9]);
+  const { send } = await import("../scripts/postcard.mjs"), { default: sharp } = await import("sharp"), out = mkdtempSync(join(tmpdir(), "sent-")), put = [];
+  const picture = (width, height) => sharp({ create: { width, height, channels: 3, background: "#7a9" } }).jpeg().toBuffer();
+  const jpg = await picture(1200, 1260);
   writeFileSync(join(out, "985.20261229010203.jpg"), jpg);
   writeFileSync(join(out, "985.20261229010203.json"), JSON.stringify(good));
   writeFileSync(join(out, "985.json"), JSON.stringify(good));
   writeFileSync(join(out, "985.log.json"), "{}");
   writeFileSync(join(out, "986.json"), JSON.stringify(good));
-  writeFileSync(join(out, "987.20261229010203.jpg"), jpg.subarray(0, 4));
-  writeFileSync(join(out, "987.20261229010203.json"), JSON.stringify(good));
-  writeFileSync(join(out, "987.json"), JSON.stringify(good));
+  // Cut short, the wrong size, a fake with the right first and last bytes, and two descriptions that differ: none is sent.
+  writeFileSync(join(out, "987.20261229010203.jpg"), jpg.subarray(0, jpg.length >> 1));
+  writeFileSync(join(out, "988.20261229010203.jpg"), await picture(600, 630));
+  writeFileSync(join(out, "989.20261229010203.jpg"), Buffer.from([0xff, 0xd8, 1, 2, 0xff, 0xd9]));
+  writeFileSync(join(out, "990.20261229010203.jpg"), jpg);
+  for (const n of [987, 988, 989, 990]) { writeFileSync(join(out, `${n}.20261229010203.json`), JSON.stringify(good)); writeFileSync(join(out, `${n}.json`), JSON.stringify(n === 990 ? { ...good, title: "other" } : good)); }
   writeFileSync(join(out, "736.none.json"), "{}");
   assert.deepEqual(await send(out, { put: async (key, _, __, cache) => { put.push(`${key} ${cache}`); } }), ["736 (nothing to picture)", "985"]);
   assert.deepEqual(put, ["postcards/736.none.json public, max-age=300", "postcards/985.20261229010203.jpg public, max-age=31536000, immutable", "postcards/985.20261229010203.json public, max-age=31536000, immutable", "postcards/985.json public, max-age=300"]);
@@ -123,4 +135,10 @@ test("a pull request with a postcard, or with nothing to picture, isn't taken ag
     globalThis.fetch = real;
     if (before === undefined) delete process.env.POSTCARDS_URL; else process.env.POSTCARDS_URL = before;
   }
+});
+
+test("a card's credit keeps every source's name, without a country beside it", async () => {
+  const { creditWithoutCountry } = await import("../src/lib/countries.ts");
+  assert.equal(creditWithoutCountry("OpenCities | © Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism (Japan), edited by OpenCities | © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021)"), "OpenCities | © Project PLATEAU, Ministry of Land, Infrastructure, Transport and Tourism, edited by OpenCities | © ESA WorldCover project 2021, contains modified Copernicus Sentinel data (2021)");
+  assert.equal(creditWithoutCountry("OpenCities | © City of Turku, Finland | © Natural Resources Canada"), "OpenCities | © City of Turku | © Natural Resources Canada");
 });

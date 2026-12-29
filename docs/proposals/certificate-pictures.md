@@ -35,8 +35,8 @@ flowchart LR
 
 - **Only once the change is live.** It reads the merge commit from GitHub and asks the site's `/api/version`
   whether that commit is in what is deployed, with `isLive()` from `site/scripts/pull-request.mjs`. If not, or if it
-  can't tell, it takes nothing and says why. The hourly run tries again. It asks once more after the picture, and
-  drops the picture if the change has left the site meanwhile, as after a rollback.
+  can't tell, it takes nothing and says why. The hourly run tries again. It notes the deployed commit before and
+  after the picture, and drops the picture if they differ, as after a new deploy or a rollback.
 - **The words first, then the camera.** It reads the certificate's headline and what it should show from
   `/certificates/USER/NUMBER.json`, which this pull request adds. Until that is deployed, it works them out with the
   site's own `tell()`, from GitHub's list of files and the live `works.json` and `index.json`.
@@ -69,7 +69,8 @@ flowchart LR
 - `node site/scripts/postcard.mjs OUT due` takes the 20 newest pull requests merged in the last three days that have
   neither a postcard nor that note. The next hour takes the rest. `--due` only prints their numbers. A postcard counts as taken only once `NUMBER.json` is there, so one that was only
   half sent is taken again. `node site/scripts/postcard.mjs --send OUT` sends a folder to R2 under `postcards/`:
-  the picture, then its `.json`, and `NUMBER.json` last, and only a whole JPEG. It uses the `R2_*` key names of
+  the picture, then its `.json`, and `NUMBER.json` last. It sends only a picture that decodes in full at 1200 × 1260,
+  with both descriptions the same; anything else stays unsent, so the next run takes it again. It uses the `R2_*` key names of
   `site/scripts/maps.mjs`. Without a key it does nothing and says so.
 
 The workflow is in [`postcards.yml.txt`](postcards.yml.txt), not in `.github/`. A minute on Linux lists what is due,
@@ -133,7 +134,7 @@ certificate is a later step, and it would also require the headline to name what
 | Nothing to picture | Today's card |
 | The change isn't live yet | Nothing yet. The hourly run tries again |
 | The view never stands still, or is empty | No postcard. The next run tries again |
-| R2 doesn't answer | After 5 seconds, today's card, drawn again within the hour |
+| R2 doesn't answer | After 5 seconds, today's card on the page and at the unversioned address. A versioned card's address fails instead, and isn't kept, so the next request tries again |
 | The picture can't be read | Today's card |
 | The headline changed after the postcard | Today's card, until a new postcard |
 | A bad picture | A maintainer deletes `postcards/NUMBER.json` and the files of its version. The page shows today's card within 5 minutes, and a shared card within an hour |
@@ -142,7 +143,7 @@ certificate is a later step, and it would also require the headline to name what
 
 | Step | Who | Cost |
 | --- | --- | --- |
-| 1. Merge this pull request | A maintainer | Nothing changes yet, but the credit on cards |
+| 1. Merge this pull request | A maintainer | Nothing changes yet, but the credit on cards, which now shows in full, without a country in brackets or after a comma |
 | 2. Make an R2 bucket for postcards only, give it the public domain `postcards.opencities.dev`, and make a key with "Object Read & Write" on that bucket alone | William, in Cloudflare | Free |
 | 3. Make an environment named `postcards` in the repository's settings, allow only `main` to deploy to it, and add the key there as `POSTCARDS_R2_ENDPOINT` (the bucket's S3 address), `POSTCARDS_R2_ACCESS_KEY_ID` and `POSTCARDS_R2_SECRET_ACCESS_KEY` | William | Free |
 | 4. Copy `docs/proposals/postcards.yml.txt` to `.github/workflows/postcards.yml` | A maintainer, with William's yes | A minute of Linux each hour and after each deploy, and a Mac only when something is due: about 3 minutes plus 1 for each postcard. Free for a public repository, but the Mac shares the queue with the review pictures |
@@ -159,16 +160,17 @@ at most once an hour, well within R2's free 10 million reads a month. To switch 
   `certificate()` in the lab, but not by a deployed site reading a real `POSTCARDS_URL`.
 - **The trigger and the upload.** `deployment_status` from Vercel, and the send to R2 with a real key. The send job
   ran in the lab, in an environment without a key, and left the postcards as an artifact, as it should.
-- **The second look at the site after the picture** is in the code, but no rollback happened during a run.
+- **The deploy before and after the picture** are compared in the code, but no deploy happened during a run.
 - **The Linux job that lists what is due** ran here, not in a workflow.
 - **A Mac.** This round's pictures were drawn on Linux, in software, because the lab's Mac queue was full. They
   look right, but the proposal takes them on a Mac.
 - **Social previews.** No card was checked with X's or LinkedIn's validators.
 - **Framing on a crowded block.** #985 shows that the tour's framing can leave a building behind its neighbors.
 - **Many places.** #736 gets no postcard. A picture for a change across many places needs its own design.
-- **A country in a credit.** The data licence asks for the sources' names, and the card prints the credit that the
-  viewer shows. For places built with Project PLATEAU, that name includes "(Japan)", as in the viewer's corner
-  today. Shortening it is a question about the licence's wording, so it is left as it is.
+- **A country in a source's name.** The card drops a country in brackets or after a comma from the credit, so
+  Project PLATEAU's "(Japan)" goes, and every source keeps its name. Names that contain a country, such as "GSI
+  Japan photos", "Natural Resources Canada" or "Historic England", stay, because they are the source's own name.
+  The viewer's corner is unchanged.
 - **Other languages.** The certificate's words are in English, as today.
 - **The headline on the certificate.** The review's suggestion is kept in its comment, but nothing reads it yet,
   and it was tried only in English.

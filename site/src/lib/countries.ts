@@ -22,3 +22,5 @@ function everyName() {
 }
 /** "Fengyuan, Taichung, Taiwan" without its country. Only a whole part after a comma goes, so "Mexico City" and "Atlanta, Georgia" stay. */
 export const withoutCountry = (said: string) => { const [first, ...rest] = said.split(/([,，、]\s*)/); let kept = first; for (let i = 0; i < rest.length; i += 2) if (!everyName().has(plain(rest[i + 1]))) kept += rest[i] + rest[i + 1]; return kept; };
+/** A credit without a country named in brackets or after a comma, such as "Ministry of Land (Japan)". The source's own name stays. */
+export const creditWithoutCountry = (said: string) => said.split(" | ").map((part) => withoutCountry(part.replace(/\s*\(([^()]*)\)/g, (all, inner: string) => (everyName().has(plain(inner)) ? "" : all)))).join(" | ");
