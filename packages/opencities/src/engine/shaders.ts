@@ -1431,18 +1431,34 @@ export const streetFragment = /* glsl */ `
     float stripeAA = clamp(fwidth(across / 1.3), .001, .249);
     float grain = (soft(vPos.xz * 9.0) - 0.5) * close + (soft(vPos.xz * 0.35) - 0.5) * 0.9;
     vec3 c;
-    if (uWalk > 2.5) {
+    // Where a place says which of its streets have small setts, every stone lies in rows across its street.
+    bool rows = uWalk > 4.5;
+    if (uWalk > 2.5 && !rows) {
       bool crossing = uWalk > 3.5;
       c = (crossing ? vec3(0.18, 0.45, 0.63) : vec3(0.31, 0.326, 0.335)) * (1.0 + 0.14 * grain);
       float rim = within(half_ - off, 0.06, 0.16);
       if (crossing) rim *= within(fract(along / 1.6), 0.0, 0.6);
       float mark = bicycle(vec2(mod(along + 24.0, 29.0) - 0.5, across)) * close;
       c = mix(c, vec3(0.90, 0.89, 0.84), max(rim, mark));
+    } else if (rows && free < 0.5) {
+      // Setts of about 14 cm laid by hand: rows wander a little, each is set off from the last by a different amount, and the stones differ in width.
+      // Their corners are round, so the joints widen where four meet. From far away they blend into their average.
+      vec2 sett = vec2(across, along) / 0.14;
+      float fine = 1.0 - smoothstep(0.3, 0.9, max(fwidth(sett.x), fwidth(sett.y)));
+      sett.y += 0.3 * (soft(vec2(across, along) * 0.9) - 0.5);
+      float row = floor(sett.y);
+      sett.x += hash(vec2(row, 7.0)) + 0.25 * soft(vec2(sett.x * 0.7, row * 3.1));
+      vec2 corner = abs(fract(sett) - 0.5) - 0.32;
+      float seam = 0.18 - length(max(corner, 0.0)) - min(max(corner.x, corner.y), 0.0);
+      float gap = mix(0.24, 1.0 - smoothstep(0.03, 0.09, seam), fine), head = mix(0.45, smoothstep(0.04, 0.3, seam), fine);
+      float stone = mix(0.5, hash(floor(sett)), fine) * 0.7 + 0.3 * soft(vec2(across, along) * 1.3);
+      c = mix(vec3(0.40, 0.40, 0.405), vec3(0.62, 0.60, 0.57), stone) * (1.0 + 0.12 * grain + 0.10 * (head - 0.45) - 0.42 * gap);
     } else if (uWalk > 1.5) {
-      vec2 block = vPos.xz / vec2(0.65, 0.36);
+      vec2 block = (rows ? vec2(across, along) : vPos.xz) / vec2(0.65, 0.36);
       block.x += 0.5 * mod(floor(block.y), 2.0);
       float grout = max(within(fract(block.x), 0.0, 0.025), within(fract(block.y), 0.0, 0.045));
-      c = vec3(0.69, 0.57, 0.46) * (1.0 + 0.10 * grain + close * (0.32 * (hash(floor(block)) - 0.5) - 0.46 * grout));
+      // Beside gray setts the slabs are a light gray stone.
+      c = (rows ? vec3(0.64, 0.61, 0.56) : vec3(0.69, 0.57, 0.46)) * (1.0 + 0.10 * grain + close * (0.32 * (hash(floor(block)) - 0.5) - 0.46 * grout));
     } else if (uWalk > 0.5) {
 
       float edge = off - half_;
