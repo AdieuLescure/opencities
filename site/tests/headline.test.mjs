@@ -29,6 +29,8 @@ test("hostile words from a pull request can't get through", () => {
   ];
   for (const h of no) assert.equal(ok(h), null, String(h));
   assert.equal(ok("andyszy rebuilt the Bishop Museum", { must: "Honolulu" }), null);
+  assert.equal(headlineOf("andyszy added parkland", { user: "andyszy", names: ["land"] }), null);
+  assert.equal(headlineOf("andyszy added the Honolulu Hale", { user: "andyszy", names: ["Honolulu Hale"], must: "Honolulu" }), null);
 });
 
 test("a name from a pull request's files can't carry what a headline must not say", () => {
@@ -41,7 +43,10 @@ test("the hidden mark can't end the comment's hidden part, and reads back only f
   const h = "andyszy rebuilt St. Mary's Cathedral (--> <b>)";
   assert.doesNotMatch(headlineMark(h).slice(4, -4), /-->|<!--/);
   assert.equal(headlineIn(`${MARK}\n\n${headlineMark(h)}\n\n**Claude found nothing**`, MARK), h);
-  for (const c of [null, "", `${MARK}\n\n<!-- headline %E0%A4%A -->\n`, `${MARK}\n\nx\n\n${headlineMark(h)}\n`, `someone\n\n${MARK}\n\n${headlineMark(h)}\n`, `${MARK}\n\n<!-- headline ${"a".repeat(601)} -->\n`]) assert.equal(headlineIn(c, MARK), null, String(c));
+  const long = "andyszy added " + "𠀀".repeat(23) + " and " + "𠀁".repeat(18);
+  assert.equal([...long].length, 60);
+  assert.equal(headlineIn(`${MARK}\n\n${headlineMark(ok(long, { names: ["𠀀".repeat(23), "𠀁".repeat(18)] }))}\n\n`, MARK), long);
+  for (const c of [null, "", `${MARK}\n\n<!-- headline %E0%A4%A -->\n`, `${MARK}\n\nx\n\n${headlineMark(h)}\n`, `someone\n\n${MARK}\n\n${headlineMark(h)}\n`, `${MARK}\n\n<!-- headline ${"a".repeat(801)} -->\n`]) assert.equal(headlineIn(c, MARK), null, String(c));
 });
 
 test("names come from the places and buildings changed, never from a business, and a failed read means no name", async () => {
@@ -53,6 +58,8 @@ test("names come from the places and buildings changed, never from a business, a
   const data = { "places/us/honolulu/place.json": { name: "Honolulu" }, "places/us/honolulu/models/bishop.json": { name: "Bishop Museum" }, "places/us/honolulu/businesses/cafe.json": { name: "Cafe" }, "places/us/honolulu/buildings/w2.json": { name: 7 }, "places/us/honolulu/buildings/w3.json": { name: "Buy now at shop.com" } };
   const read = async (p) => { if (!(p in data)) throw new Error(p); return data[p]; };
   assert.deepEqual(await namesOf(files, read), ["Honolulu", "Bishop Museum"]);
+  // End to end: what a hostile file names can't come back in a headline.
+  for (const h of ["andyszy added Buy now at shop.com in Honolulu", "andyszy added Cafe in Honolulu"]) assert.equal(headlineOf(h, { user: "andyszy", names: await namesOf(files, read) }), null, h);
 });
 
 test("the review needs only site/scripts, and its lists match the site's", () => {

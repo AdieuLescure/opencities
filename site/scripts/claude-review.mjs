@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { headlineMark, headlineOf, nameOk } from "./headline.mjs";
+import { couldBe, headlineMark, headlineOf, nameOk } from "./headline.mjs";
 import { must, REPO, run } from "./pull-request.mjs";
 
 /** Which Claude reads which kind, and how hard it thinks. This decides the cost, so it is Haiku for all of them (William, December 27, 2026). Changes to the whole site also get a full review on William's Mac or by Andy. */
@@ -208,19 +208,21 @@ async function main(number, look) {
     await say("error", "Claude couldn't review it, so a person decides");
     throw e;
   }
+  // Only a suggestion: anything that goes wrong here means no headline, and the review is posted as before. It reads at most 20 small
+  // files, only for a headline whose words could pass, and gives up after 20 seconds in all. Before the checks below, so a newer review still wins.
+  let headline = null;
+  if (couldBe(answer.headline, pull.user.login)) try {
+    const read = async (path) => JSON.parse((await run("gh", ["api", `repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`, "-H", "Accept: application/vnd.github.raw+json"], { timeout: 10_000 })).said);
+    const names = await Promise.race([namesOf(files, read), new Promise((_, no) => setTimeout(() => no(new Error("too slow")), 20_000).unref())]);
+    headline = headlineOf(answer.headline, { user: pull.user.login, names });
+  } catch (e) { console.log(`No headline: ${e.message}`); }
+  console.log(`Headline: ${headline ? JSON.stringify(headline) : "none"}`);
   // Somebody pushed meanwhile: that version gets a review of its own.
   if ((await api(`pulls/${number}`)).head.sha !== sha) { await say("error", "There is a newer version"); return console.log("There is a newer version, so this answer doesn't count"); }
   // A review of the same version that started later has the last word.
   if (!await last(mine)) return console.log("Another review of this version started later, so this answer doesn't count");
   const { state, says } = resultOf(answer, unread);
   const findings = answer.findings.slice(0, 5).map((f) => `- **${plain(f.file)}:** ${plain(f.problem)} ${plain(f.change)}`);
-  // Only a suggestion: anything that goes wrong here means no headline, and the review is posted as before.
-  let headline = null;
-  if (answer.headline) try {
-    const read = async (path) => JSON.parse((await run("gh", ["api", `repos/${REPO}/contents/${path.split("/").map(encodeURIComponent).join("/")}?ref=${sha}`, "-H", "Accept: application/vnd.github.raw+json"], { timeout: 15_000 })).said);
-    headline = headlineOf(answer.headline, { user: pull.user.login, names: await namesOf(files, read) });
-  } catch (e) { console.log(`No headline: ${e.message}`); }
-  console.log(`Headline: ${headline ? JSON.stringify(headline) : "none"}`);
   // Hidden, for the certificate, which checks it again with what the merged pull request shows.
   const body = [MARK, headline && headlineMark(headline), `**${says}.** ${plain(answer.summary)}`, findings.join("\n"), "_Written by an AI, which can be wrong. If it is, say so here, and a person decides._"].filter(Boolean).join("\n\n");
   const old = (await api(`issues/${number}/comments?per_page=100`, "--paginate", "--slurp")).flat().find((c) => c.user?.login === "github-actions[bot]" && c.body?.startsWith(MARK));

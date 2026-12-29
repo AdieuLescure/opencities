@@ -56,29 +56,34 @@ export function nameOk(name, place = false) {
 /**
  * The suggested headline when it passes every rule, or null.
  * - It begins with the contributor's username, and is at most 60 letters long.
- * - It names at least one of `names`, the places and works that the pull request changed, and every other word is from WORDS.
+ * - It names at least one of `names` as a whole name, the places and works that the pull request changed, and every other word is from WORDS.
  *   So it can't name a person, a business, a country or anything else from the description.
  * - When `must` is given, it names that: the place or building that the certificate's picture shows.
  */
 export function headlineOf(said, { user, names, must }) {
-  if (typeof said !== "string" || !user || !said.isWellFormed()) return null;
-  const headline = said.normalize("NFC").replace(/\s+/g, " ").trim();
-  if (!headline.startsWith(`${user} `) || [...headline].length > LONGEST) return null;
-  const rest = headline.slice(user.length + 1);
-  if (!/^\p{Ll}/u.test(rest) || /[\p{Cc}\p{Cf}]/u.test(rest)) return null;
-  // The longest names first, so "Bishop Museum" goes before "Bishop".
-  const known = [...new Set(names.map((n) => n.normalize("NFC").trim()))].sort((a, b) => b.length - a.length);
-  let left = ` ${rest} `, found = false;
-  for (const name of known) { const parts = left.split(name); if (parts.length > 1) { found = true; left = parts.join(" , "); } }
-  if (!found || (must && !rest.includes(must))) return null;
+  if (!couldBe(said, user)) return null;
+  const headline = said.normalize("NFC").replace(/\s+/g, " ").trim(), rest = headline.slice(user.length + 1);
+  // The longest names first, so "Bishop Museum" goes before "Bishop", and only whole names, so "Land" isn't found in "Parkland".
+  const known = [...new Set(names.map((n) => n.normalize("NFC").trim()))].sort((a, b) => b.length - a.length), found = new Set();
+  let left = ` ${rest} `;
+  for (const name of known) left = left.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{M}\\p{N}])`, "gu"), () => { found.add(name); return " , "; });
+  if (!found.size || (must && !found.has(must))) return null;
   // Between the names: only plain words from the list, with a comma where a name was.
   return left.split(/[\s,]+/).filter(Boolean).every((w) => WORDS.has(w)) ? headline : null;
+}
+/** Whether a suggestion could pass before its names are known: the username first, short, well formed, and no hidden characters. */
+export function couldBe(said, user) {
+  if (typeof said !== "string" || !user || !said.isWellFormed()) return false;
+  const headline = said.normalize("NFC").replace(/\s+/g, " ").trim();
+  if (!headline.startsWith(`${user} `) || [...headline].length > LONGEST) return false;
+  const rest = headline.slice(user.length + 1);
+  return /^\p{Ll}/u.test(rest) && !/[\p{Cc}\p{Cf}]/u.test(rest);
 }
 
 /** Where the review keeps its suggestion: the line right after its mark, hidden, and written so it can't end the hidden part. */
 export const headlineMark = (headline) => `<!-- headline ${encodeURIComponent(headline)} -->`;
 /** The suggestion in a review's comment, only from the line right after the review's own mark. */
 export function headlineIn(comment, mark) {
-  const found = new RegExp(`^${mark.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n\\n<!-- headline ([A-Za-z0-9%\\-_.!~*'()]{1,600}) -->\\n`).exec(comment ?? "");
+  const found = new RegExp(`^${mark.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\n\\n<!-- headline ([A-Za-z0-9%\\-_.!~*'()]{1,800}) -->\\n`).exec(comment ?? "");
   try { return found ? decodeURIComponent(found[1]) : null; } catch { return null; }
 }
