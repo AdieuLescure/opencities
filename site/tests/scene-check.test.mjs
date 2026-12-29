@@ -15,7 +15,7 @@ function model(name, id, low, high, ...at) {
   const s = square(...at), all = [low, high].flatMap((up) => [0, 2, 4, 6].map((i, n) => [s[i] * 10, (up[n] ?? up) * 10, s[i + 1] * 10])), last = [0, 0, 0];
   return { name, id, foot: 0, corners: all.flatMap((c) => c.map((v, j) => { const d = v - last[j]; last[j] = v; return d; })), faces: [["#cccccc", "plain", 4, 5, 6, 4, 6, 7, 0, 1, 2, 0, 2, 3, 0, 1, 5, 0, 5, 4]] };
 }
-const map = ({ scene, place, buildings = {}, files = {} } = {}) => ({ place: { center: CENTER, ...place }, scene: { buildings: [], parts: [], models: [], roads: [], ...scene }, buildings, models: Object.keys(files), model: (name) => files[name] });
+const map = ({ scene, place, buildings = {}, files = {}, rails = null } = {}) => ({ place: { center: CENTER, ...place }, scene: { buildings: [], parts: [], models: [], roads: [], ...scene }, buildings, models: Object.keys(files), model: (name) => files[name], rails: () => rails });
 const found = async (head, main, base) => (await findingsIn({ head: map(head), main: main && map(main), base: base && map(base) })).map(({ kind, severity, id, name, row, numbers }) => ({ kind, severity, what: name ?? id ?? row, numbers }));
 const brief = (list) => list.map((f) => `${f.severity} ${f.kind} ${f.what}`);
 
@@ -199,6 +199,17 @@ test("a wall that leans holds what is beside it only where both are at the same 
   // A strip along the sloping top of a wall, on its face and 3 m above it. Both reach the heights of the wall, and only one touches it.
   const strip = async (up) => brief(await found({ scene: { models: [solid("shed", 0, 0, [10, 10, 30, 30], -10, 0, 10, 20), solid("strip", 0, [up, up, up + 20, up + 20], [up + 0.5, up + 0.5, up + 20.5, up + 20.5], 0.1, 0, 0.2, 20)] } }));
   assert.deepEqual([await strip(9), await strip(13)], [[], ["error floating strip"]]);
+});
+
+test("a truss hangs on the road or track that runs through it, unless that rests on the truss", async () => {
+  const truss = (half, scene, more) => found({ scene: { models: [solid("truss", 0, 8, 16, -half, 0, half * 2, 40)], ...scene }, ...more }).then(brief), hangs = ["error floating truss"];
+  // The lines stop short of the ends of the truss, so they can only meet its sides.
+  const road = (up, wide = 6, more = {}) => ({ decks: [[wide, 0, 10, up * 2, 0, 70, up * 2]], ...more }), rails = (kind, up) => ({ rails: { tracks: [[kind, 0, 50, up * 10, 0, 300, 0]] } });
+  assert.deepEqual([await truss(4, road(10)), await truss(4, road(10, 5)), await truss(4, road(10, 6, { deckPaths: ["foot"] }))], [[], hangs, hangs]);
+  assert.deepEqual([await truss(4, road(6)), await truss(4, road(18)), await truss(1, road(10, 1.5))], [hangs, hangs, hangs]);
+  assert.deepEqual([await truss(4, road(10, 6, { deckPaths: ["model"] })), await truss(4, road(10), { files: { truss: { road: { height: 10 } } } })], [hangs, hangs]);
+  assert.deepEqual([await truss(2.7, {}, rails(3, 10)), await truss(2.7, {}, rails(5, 10)), await truss(2.7, {}, rails(3, 7)), await truss(3, {}, rails(3, 10))], [[], hangs, hangs, hangs]);
+  assert.deepEqual([await truss(4, road(10, "6")), await truss(4, road(NaN)), await truss(4, {}, { rails: { tracks: [null, [3, 0, null, 100, 0, 300, 0]] } })], [hangs, hangs, hangs]);
 });
 
 test("a section that stands on something doesn't hide one that hangs elsewhere", async () => {
