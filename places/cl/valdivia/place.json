@@ -105,7 +105,7 @@
     "guessed": 448,
     "sections": 599,
     "bridges": 22,
-    "trees": 84175,
+    "trees": 84107,
     "mappedTrees": 24175,
     "joined": 49041,
     "blocks": 25595,
@@ -212,6 +212,12 @@
       "license": "MIT",
       "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia.mjs",
       "used": "Shape of Submarino O'Brien"
+    },
+    {
+      "name": "luisns",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/valdivia-kunstmann.mjs",
+      "used": "Shape of Museo de la Cerveza"
     }
   ]
 }
