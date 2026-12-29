@@ -34,7 +34,7 @@ const when = (s) => (s ? Date.parse(s) : 0), newest = (list) => Math.max(0, ...l
 /** When the description and the reviews were last edited, which only GitHub's other interface says. */
 const askEdits = async (number) => {
   const [owner, name] = REPO.split("/");
-  return JSON.parse(await must("gh", ["api", "graphql", "-f", `query={ repository(owner: "${owner}", name: "${name}") { pullRequest(number: ${number}) { lastEditedAt editor { login } reviews(last: 100) { nodes { lastEditedAt editor { login } } } } } }`])).data.repository.pullRequest;
+  return JSON.parse(await must("gh", ["api", "graphql", "-f", `query={ repository(owner: "${owner}", name: "${name}") { pullRequest(number: ${number}) { lastEditedAt editor { login } reviews(last: 100) { pageInfo { hasPreviousPage } nodes { lastEditedAt editor { login } } } } } }`])).data.repository.pullRequest;
 };
 
 /** What `next` needs to know about one pull request. Throws when GitHub doesn't give all of it. */
@@ -49,6 +49,8 @@ export async function look(number, get = api, edits = askEdits) {
     all(`pulls/${number}/files`), all(`issues/${number}/timeline`), all(`issues/${number}/comments`), all(`pulls/${number}/comments`), all(`pulls/${number}/reviews`),
     get(`commits/${sha}`), get(`commits/${sha}/check-suites?per_page=100`), edits(number),
   ]);
+  // An edit in an older review could be the answer.
+  if (edited.reviews.pageInfo?.hasPreviousPage) throw new Error("too much to read in its reviews");
   const labeled = newest(events.filter((e) => e.event === "labeled" && e.label?.name === LABEL).map((e) => when(e.created_at)));
   // A commit can be made long before it is pushed, and GitHub starts its checks at the push. It starts none while the branch conflicts with main.
   const starts = suites.check_suites.map((s) => when(s.created_at)).filter(Boolean);

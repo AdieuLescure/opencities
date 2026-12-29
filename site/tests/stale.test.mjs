@@ -85,6 +85,10 @@ test("an answer that was edited in counts, but only the contributor's", async ()
   assert.deepEqual(await run(fake({ comments: [note], edited: by("ana") }), 9, false), ["#7 by ana: unlabel"]);
   assert.deepEqual(await run(fake({ comments: [note], edited: { reviews: { nodes: [by("ana")] } } }), 9, false), ["#7 by ana: unlabel"]);
   assert.deepEqual(await run(fake({ comments: [note], edited: by("ben") }), 9, false), ["#7 by ana: close"]);
+  // GitHub gives the newest 100 reviews. An older one could hold the answer, so then nothing closes.
+  const many = fake({ comments: [note], edited: { reviews: { pageInfo: { hasPreviousPage: true }, nodes: [] } } });
+  assert.deepEqual(await run(many, 9), ["#7: left as it is, because too much to read in its reviews"]);
+  assert.deepEqual(many.wrote, [["POST", "labels"]]);
 });
 
 test("one that was opened again stays open", async () => {
