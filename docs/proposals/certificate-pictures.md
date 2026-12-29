@@ -110,8 +110,8 @@ the maps' bucket. Without the key, the postcards stay as an artifact of the run.
   longest, Vagamon's 540 letters, fits at the full size.
 - **Today's card never gets more fragile than before.** If the place's `place.json` can't be read, isn't JSON or lists
   its sources wrongly, the band names OpenCities and OpenStreetMap alone. If a Noto font can't be read, the band is
-  drawn without it, and those letters show as boxes. If the band can't be drawn at all, the card has none, as before
-  this change. The card itself is drawn once, as before; only reading a postcard is tried again. The 20-megapixel
+  drawn without it, and those letters show as boxes. If the band can't be drawn at all, the card shows no map, as a
+  card for code does, rather than a map without its credit (`withCredit` in `postcard.ts`). The card itself is drawn once, as before; only reading a postcard is tried again. The 20-megapixel
   limit on a picture applies to postcards only, so a preview that worked before still works.
 - **What the band costs.** Drawn on Linux in this sandbox, eight times each with the GitHub picture left out, a card
   without a postcard took 672 → 733 ms for Honolulu, 713 → 807 ms for Vagamon and 691 → 871 ms for Fengyuan, whose
@@ -146,6 +146,13 @@ Greek, and Fengyuan's card with its Chinese font missing, which still draws, wit
 | --- | --- | --- | --- | --- |
 | ![](certificate-pictures/band-longest.jpg) | ![](certificate-pictures/band-long.jpg) | ![](certificate-pictures/band-wide.jpg) | ![](certificate-pictures/band-scripts.jpg) | ![](certificate-pictures/band-nofont.jpg) |
 
+The same card for #985, without a postcard, as `main` draws it and as this change does, at full size and at the half
+size most sites show; and with the band made to fail, when it shows no map.
+
+| `main`, full size | This change, full size | `main`, half size | This change, half size | Band failed |
+| --- | --- | --- | --- | --- |
+| ![](certificate-pictures/band-985-main.jpg) | ![](certificate-pictures/band-985.jpg) | ![](certificate-pictures/band-985-main-half.jpg) | ![](certificate-pictures/band-985-half.jpg) | ![](certificate-pictures/band-none.jpg) |
+
 #989 and #987 are what this is for. In #985 Hawaiian Hall is in the picture, but low, with taller neighbors in front
 of it: the tour's framing is better than the panel's, and still not as good as a hand-picked view.
 
@@ -169,7 +176,7 @@ certificate is a later step, and it would also require the headline to name what
 | The change isn't live yet | Nothing yet. The hourly run tries again |
 | The view never stands still, or is empty | No postcard. The next run tries again |
 | R2 doesn't answer, refuses (403) or is slow | Storage is read with Node's own client, outside Next.js's fetch cache, so the time and size limits hold, and up to three redirects are followed, only within the configured address's own origin (scheme, host and port). The page waits at most 1.5 seconds for the `.json`, then names today's card. A postcard's own address asks twice, both within 6 seconds, then fails with an error that isn't kept, so the next visitor asks again. Only a postcard that is gone, or whose words changed, keeps today's card at its address |
-| R2 sends something too large or not a postcard | A `.json` over 16 KB or a picture over 3 MB is not read to its end. On the page it counts as no postcard. At a postcard's own address it is an error that isn't kept, like a slow answer, and so is a `.json` that isn't a postcard or names another time than its address, or a picture that can't be read or isn't 1200 x 1260, so today's card is never kept under a postcard's address for these. The page reads only the `.json`, so if storage held a broken picture, the page would name an address that fails until the `.json` is gone; the taker sends a picture only after it reads in full at 1200 x 1260, and sends it before the `.json`. A postcard for another place than the certificate's, or whose credit doesn't name OpenStreetMap, counts as none |
+| R2 sends something too large or not a postcard | A `.json` over 16 KB or a picture over 3 MB is not read to its end. On the page it counts as no postcard. At a postcard's own address it is an error that isn't kept, like a slow answer, and so is a `.json` that isn't a postcard or names another time than its address, or a picture that can't be read or isn't 1200 x 1260, so today's card is never kept under a postcard's address for these. The page reads only the `.json`, so if storage held a broken picture, the page would name an address that fails until the `.json` is gone; the taker sends a picture only after it reads in full at 1200 x 1260, within the same 3 MB and 16 KB that the site reads (`MOST` in `postcard.ts`, saving the picture softer, at quality 72 or 62, when a busy view needs it), and sends it before the `.json`. A postcard for another place than the certificate's, or whose credit doesn't name OpenStreetMap, counts as none |
 | The change was reverted, or what it pictures changed again, before the picture | Today's card: nothing to picture. For a building, bridge or model: its own file, the 3D models that stand for it with their detailed versions in `near/`, at the merge or now, or the place's map. For a new place it is anything in the place's folder |
 | An older run is sent again | Its files are stored, but the newer postcard stays the one named |
 | The picture can't be read | Today's card |

@@ -12,7 +12,7 @@
 // The site shows a postcard only while the certificate's headline, subtitle and subject are still the ones it was taken for.
 // It runs nothing from the pull request: it reads what the live certificate says the picture should show, and the place
 // from the live site. A pull request that isn't live yet gets no postcard, so the picture never shows the map before it.
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -143,8 +143,14 @@ async function postcard(number, out, browser, helpers) {
   const moved = await same();
   if (moved) return { title: told.title, plan, ...moved };
   const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z"), version = taken.replace(/\D/g, "").slice(0, 14);
-  await sharp(shot.png).jpeg({ quality: 82, mozjpeg: true }).toFile(join(out, `${number}.${version}.jpg`));
+  const { MOST } = await import("../src/lib/postcard.ts");
+  // The site reads no picture larger than MOST.jpg, so a busy view is saved a little softer, or not at all.
+  let jpg = null;
+  for (const quality of [82, 72, 62]) if ((jpg = await sharp(shot.png).jpeg({ quality, mozjpeg: true }).toBuffer()).length <= MOST.jpg) break;
+  if (jpg.length > MOST.jpg) return { title: told.title, plan, why: `its picture weighs ${jpg.length} bytes, more than the site reads`, later: true };
   const about = { place: plan.place, credit: shot.credit, title: told.title, made: told.made, subject: told.subject ?? subjectOf(told.shows), taken };
+  if (JSON.stringify(about).length > MOST.json) return { title: told.title, plan, why: "its description is longer than the site reads" };
+  writeFileSync(join(out, `${number}.${version}.jpg`), jpg);
   writeFileSync(join(out, `${number}.${version}.json`), JSON.stringify(about));
   writeFileSync(join(out, `${number}.json`), JSON.stringify(about));
   return { ...about, words: told.from, plan, merge: pull.merge_commit_sha, seconds: shot.seconds };
@@ -186,17 +192,17 @@ async function whole(jpg) {
 /** Sends each postcard to R2: the picture first, then what it shows, which never change, and last the copy that names the newest,
  * which is what makes the site use it. Then each note that there is nothing to picture. Only this needs a key. */
 export async function send(out, bucket, newest = taken) {
-  const sent = [], { aboutOf } = await import("../src/lib/postcard.ts");
+  const sent = [], { aboutOf, MOST } = await import("../src/lib/postcard.ts"), weighs = (f) => statSync(f).size;
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.none\.json$/.test(f))) {
     await bucket.put(`postcards/${f}`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
     sent.push(f.slice(0, -10) + " (nothing to picture)");
   }
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.json$/.test(f))) {
-    // Only a description that the site would read, both copies the same, and a picture that reads in full at the postcard's size. Anything else isn't sent, so the next run takes it again.
+    // Only a description that the site would read, both copies the same, and a picture that reads in full at the postcard's size, each within the weight that the site reads. Anything else isn't sent, so the next run takes it again.
     let about = null;
-    try { about = aboutOf(JSON.parse(readFileSync(join(out, f), "utf8"))); } catch { /* Not a postcard. */ }
+    try { about = weighs(join(out, f)) <= MOST.json ? aboutOf(JSON.parse(readFileSync(join(out, f), "utf8"))) : null; } catch { /* Not a postcard. */ }
     const n = f.slice(0, -5), version = about?.taken.replace(/\D/g, "").slice(0, 14) ?? "", picture = join(out, `${n}.${version}.jpg`), named = join(out, `${n}.${version}.json`);
-    const jpg = about && existsSync(picture) && existsSync(named) && readFileSync(named, "utf8") === readFileSync(join(out, f), "utf8") ? readFileSync(picture) : null;
+    const jpg = about && existsSync(picture) && existsSync(named) && weighs(picture) <= MOST.jpg && readFileSync(named, "utf8") === readFileSync(join(out, f), "utf8") ? readFileSync(picture) : null;
     if (!jpg || !(await whole(jpg))) { console.log(`Not sending ${n}: its picture or description isn't whole`); continue; }
     await bucket.put(`postcards/${n}.${version}.jpg`, jpg, "image/jpeg", "public, max-age=31536000, immutable");
     await bucket.put(`postcards/${n}.${version}.json`, readFileSync(join(out, `${n}.${version}.json`)), "application/json", "public, max-age=31536000, immutable");

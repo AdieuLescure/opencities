@@ -4,7 +4,7 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { NAME } from "./brand";
 import type { Certificate } from "./contributors";
-import { bandOf, creditParts, NOTICE, type Postcard } from "./postcard";
+import { bandOf, creditParts, NOTICE, type Postcard, withCredit } from "./postcard";
 import { sizeOf } from "./pull";
 
 /** The size that LinkedIn, X and others show in full. Drawn at twice this. */
@@ -131,11 +131,11 @@ export async function band(text: string, type: Type) {
 }
 
 /** The certificate as JPEG, which every site accepts and loads quickly. With a postcard, it shows that instead of the place's opening view.
- * The credit's band is drawn on its own: when it can't be with the letters of other scripts, it is drawn without them, and at worst the card has no band, rather than no picture. */
+ * The credit's band is drawn on its own: when it can't be with the letters of other scripts, it is drawn without them, and at worst the card has no map, as a card without a postcard or picture has, rather than a map without its credit or no card. */
 export async function certificate(work: Certificate, card: Loaded | null = null): Promise<Buffer> {
   const [map, avatar, logo, own] = await Promise.all([mapOf(work, card), face(work.user), file("public/brand/logo-large.webp").then((b) => sharp(b).resize(860, 860).png().toBuffer()).then((b) => url(b, "png")), fonts()]);
-  const credit = map && (await creditBand(work, map.band, own));
-  return draw(work, map?.art ?? null, credit, avatar, logo, own);
+  const shown = await withCredit(map, () => creditBand(work, map!.band, own));
+  return draw(work, shown?.map.art ?? null, shown?.credit ?? null, avatar, logo, own);
 }
 async function creditBand(work: Certificate, text: string, own: Type) {
   const extra = await more(text).catch((e) => { console.warn(`No letters for ${work.path}'s credit: ${(e as Error).message}`); return []; });

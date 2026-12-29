@@ -27,8 +27,8 @@ export function aboutOf(said: unknown): About | null {
 export const subjectOf = (shows: Words["shows"]) => (shows && "place" in shows ? (shows.work ?? shows.place) : null);
 export const versionOf = (taken: string) => taken.replace(/\D/g, "").slice(0, 14);
 
-/** The most a postcard's files may weigh. A larger one isn't a postcard. */
-const MOST = { json: 16_000, jpg: 3_000_000 };
+/** The most a postcard's files may weigh. A larger one isn't a postcard, and `site/scripts/postcard.mjs` sends none. */
+export const MOST = { json: 16_000, jpg: 3_000_000 };
 class TooLarge extends Error { constructor() { super("the file is too large"); } }
 /** One file from storage, read with Node's own client rather than fetch, so that Next.js keeps no copy of its own: the time limit and the size limit hold to the last byte, and a larger file is never read to its end.
  * Follows up to three redirects, within the same limits, and only on storage's own origin, so a redirect can't lead to another server, plain http or a private address. The body only for 200; any other answer is given with its status. */
@@ -140,4 +140,11 @@ export function bandOf(credit: string | string[] | null) {
   const osm = parts.indexOf(OSM);
   if (osm >= 0) parts.splice(osm, 1);
   return [NOTICE, ...new Set(parts.filter(Boolean))].join(" | ");
+}
+
+/** A map shows only with its credit: when the credit's band can't be drawn, the card has no map, rather than a map without the credit that its data's licence asks for. */
+export async function withCredit<Map, Band>(map: Map | null, band: () => Promise<Band | null>): Promise<{ map: Map; credit: Band } | null> {
+  if (!map) return null;
+  const credit = await band().catch(() => null);
+  return credit ? { map, credit } : null;
 }

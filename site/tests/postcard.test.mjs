@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import test, { after } from "node:test";
-import { aboutOf, bandOf, cardPath, creditOf, creditParts, loadPostcard, NOTICE, postcardOf, readCardPath } from "../src/lib/postcard.ts";
+import { aboutOf, bandOf, cardPath, creditOf, creditParts, loadPostcard, MOST, NOTICE, postcardOf, readCardPath, withCredit } from "../src/lib/postcard.ts";
 
 // Every test starts without POSTCARDS_URL, whatever the shell has, and leaves no folders behind.
 const outside = process.env.POSTCARDS_URL, folders = [];
@@ -210,6 +210,11 @@ test("a postcard is sent picture first and its name last, so the site never name
   writeFileSync(join(out, "100.json"), "{not json");
   for (const n of [101]) { writeFileSync(join(out, `${n}.20261229010203.jpg`), jpg); for (const f of [`${n}.json`, `${n}.20261229010203.json`]) writeFileSync(join(out, f), JSON.stringify({ ...good, credit: "© someone" })); }
   for (const n of [987, 988, 989, 990]) { writeFileSync(join(out, `${n}.20261229010203.json`), JSON.stringify(good)); writeFileSync(join(out, `${n}.json`), JSON.stringify(n === 990 ? { ...good, title: "other" } : good)); }
+  // Heavier than the site reads: a picture, and a description padded with spaces.
+  writeFileSync(join(out, "102.20261229010203.jpg"), Buffer.concat([jpg, Buffer.alloc(MOST.jpg)]));
+  for (const f of ["102.json", "102.20261229010203.json"]) writeFileSync(join(out, f), JSON.stringify(good));
+  writeFileSync(join(out, "103.20261229010203.jpg"), jpg);
+  for (const f of ["103.json", "103.20261229010203.json"]) writeFileSync(join(out, f), JSON.stringify(good) + " ".repeat(MOST.json));
   writeFileSync(join(out, "736.none.json"), "{}");
   assert.deepEqual(await send(out, { put: async (key, _, __, cache) => { put.push(`${key} ${cache}`); } }, async () => null), ["736 (nothing to picture)", "985"]);
   assert.deepEqual(put, ["postcards/736.none.json public, max-age=300", "postcards/985.20261229010203.jpg public, max-age=31536000, immutable", "postcards/985.20261229010203.json public, max-age=31536000, immutable", "postcards/985.json public, max-age=300"]);
@@ -270,4 +275,14 @@ test("an older postcard sent again never replaces a newer one", async () => {
   assert.deepEqual(await send(out, bucket, async () => "2026-12-30T00:00:00Z"), []);
   assert.ok(!put.includes("postcards/985.json"));
   assert.deepEqual(await send(out, bucket, async () => "2026-12-28T00:00:00Z"), ["985"]);
+});
+
+test("a map shows only with its credit: when the band can't be drawn, the card has no map", async () => {
+  const band = { input: "band" };
+  assert.deepEqual(await withCredit("map", async () => band), { map: "map", credit: band });
+  assert.equal(await withCredit("map", async () => { throw new Error("no letters"); }), null);
+  assert.equal(await withCredit("map", async () => null), null);
+  let asked = false;
+  assert.equal(await withCredit(null, async () => { asked = true; return band; }), null);
+  assert.equal(asked, false);
 });
