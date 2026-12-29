@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import { Down, Read } from "@/components/dev";
 import { T, useText } from "@/components/text";
 import { fullName, placeIn, REPO, type Listed } from "@/lib/brand";
-import { localeOf, type Key, type Language } from "@/lib/language";
-import { type Change, change, type Point, type Window, NOISE, OPENS_WITHIN, FREEZES_UNDER, WINDOWS, wider, windowOf } from "@/lib/window";
+import { addressIn, localeOf, type Key, type Language } from "@/lib/language";
+import { type Change, change, type Point, type Window, DAYS_IN, NOISE, OPENS_WITHIN, FREEZES_UNDER, WINDOWS, wider, windowOf } from "@/lib/window";
 import type { Measure } from "@/lib/dashboard";
 import type { dashboard } from "@/lib/dev";
 import type { Flow, Flows, Pulse } from "@/lib/metrics";
@@ -15,12 +15,13 @@ import type { Flow, Flows, Pulse } from "@/lib/metrics";
 // and below them what supports each one. Charts are drawn by hand: one accent color for what matters, grey for context, labels on the data instead of axes.
 
 export type Board = Awaited<ReturnType<typeof dashboard>>;
-export type PulseNow = { at: string; pulse: Pulse; flows: Record<Window, Flows> };
+export type PulseNow = { at: string; pulse: Pulse; flows: Record<Window, Flows>; from: string | null };
 
 const ACCENT = "#0b5cad", GREY = "#8a9099", LINK = "font-medium text-link underline", NUM = "tabular-nums";
 const number = (language: Language, n: number, digits = 0) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: digits }).format(n);
 const signed = (language: Language, n: number, digits = 0) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: digits, signDisplay: "exceptZero" }).format(n);
-const dayName = (language: Language, day: string) => new Intl.DateTimeFormat(localeOf(language), { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${day.slice(0, 10)}T12:00:00Z`));
+const days = (language: Language) => new Intl.DateTimeFormat(localeOf(language), { month: "short", day: "numeric", timeZone: "UTC" });
+const dayName = (language: Language, day: string) => days(language).format(new Date(`${day.slice(0, 10)}T12:00:00Z`));
 const out = { target: "_blank", rel: "noopener noreferrer" } as const;
 const user = (login: string) => <a className={LINK} href={`https://github.com/${login}`} {...out} dir="ltr">{login}</a>;
 const pull = (n: number) => <a className={LINK} href={`${REPO}/pull/${n}`} {...out} dir="ltr">#{n}</a>;
@@ -29,7 +30,7 @@ const iso = (s: string) => `\u2068${s}\u2069`;
 
 function usePlace(slugs: Board["slugs"]) {
   const { language } = useText();
-  return (id: string) => { const p = slugs[id]; return p ? { name: fullName(placeIn(p, language)), href: `/${p.slug}` } : { name: id.split("/")[1], href: null }; };
+  return (id: string) => { const p = slugs[id]; return p ? { name: fullName(placeIn(p, language)), href: addressIn(language, `/${p.slug}`) } : { name: id.split("/")[1], href: null }; };
 }
 
 /** One switch for the whole page. Links, so the window is in the address, and every window is already in the page, so nothing loads. */
@@ -44,7 +45,7 @@ export function Switch({ w }: { w: Window }) {
 }
 
 /** How a number changed: the difference, a percentage where one makes sense, and whether that is better, or plainly that nothing earlier was measured. */
-function Delta({ c, digits = 0, unit = "", percent = true }: { c: Change; digits?: number; unit?: string; percent?: boolean }) {
+function Delta({ c, digits = 0, unit = "", percent = true, than }: { c: Change; digits?: number; unit?: string; percent?: boolean; /** The days it is compared with, when that is a stretch of time and not one measurement. */ than?: string }) {
   const { t, language } = useText();
   if (c.kind === "none") return <span className="text-muted">{t("dev.change.none")}</span>;
   if (c.kind === "same") return <span className="text-muted">{t("dev.change.same", { when: iso(dayName(language, c.since)) })}</span>;
@@ -53,7 +54,7 @@ function Delta({ c, digits = 0, unit = "", percent = true }: { c: Change; digits
     <span>
       <span className={`${NUM} font-semibold ${tone}`} dir="ltr">{signed(language, c.diff, digits)}{unit}{percent && c.pct !== null && c.diff !== 0 && ` (${signed(language, c.pct, Math.abs(c.pct) < 10 ? 1 : 0)}%)`}</span>
       {c.better !== null && <span className={tone}> {t(c.better ? "dev.better" : "dev.worse")}</span>}
-      <span className="text-muted"> {t("dev.change.since", { when: iso(dayName(language, c.since)) })}</span>
+      <span className="text-muted"> {than ? t("dev.change.than", { when: iso(than) }) : t("dev.change.since", { when: iso(dayName(language, c.since)) })}</span>
     </span>
   );
 }
@@ -153,7 +154,7 @@ export function Coverage({ d, w }: { d: Board; w: Window }) {
             <div key={m} className="grid gap-1">
               <span className="text-sm">{t(k)}</span>
               <Spark points={cv.days[m]} from={cv.since} to={d.at} digits={digits} tall={32} />
-              <span className="text-xs"><Delta c={change(cv.now[m], w, new Date(d.at), true, m !== "km2")} /></span>
+              <span className="text-xs"><Delta c={change(cv.now[m], w, new Date(d.at), true, true)} /></span>
             </div>
           ))}
         </div>
@@ -175,7 +176,7 @@ export function Speed({ d }: { d: Board }) {
           {sp.latest.map((x) => {
             const p = place(x.place);
             return (
-              <li key={x.place} className="grid grid-cols-[minmax(6rem,10rem)_1fr] items-center gap-3 text-base">
+              <li key={x.place} className="grid grid-cols-[minmax(6rem,10rem)_minmax(0,1fr)] items-center gap-3 text-base">
                 {p.href ? <a className={LINK} href={p.href}>{p.name}</a> : <span>{p.name}</span>}
                 <div dir="ltr" className="flex items-center gap-2">
                   <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="h-4 min-w-0 flex-1" aria-hidden>
@@ -265,14 +266,16 @@ function Days({ days, of, title }: { days: { day: string }[]; of: (i: number) =>
 
 /** How fast contributions land: the pulse of pull requests in the window against the window before it. */
 export function Landing({ p, w, since }: { p: PulseNow; w: Window; since: string }) {
-  const { t, language } = useText(), f = p.flows[w], days = p.pulse.days.filter((d) => d.day >= since.slice(0, 10)), labels: Key[] = ["dev.age.day", "dev.age.three", "dev.age.week", "dev.age.older"], most = Math.max(1, ...p.pulse.ages);
+  const { t, language } = useText(), f = p.flows[w], shown = p.pulse.days.filter((d) => d.day >= since.slice(0, 10)), labels: Key[] = ["dev.age.day", "dev.age.three", "dev.age.week", "dev.age.older"], most = Math.max(1, ...p.pulse.ages);
+  // The window before this one: as long, and ending where this one begins. Node and browsers put different spaces around the dash, so they are made the same.
+  const than = f.since ? days(language).formatRange(new Date(f.since), new Date(Date.parse(f.since) + DAYS_IN[w] * 86_400_000 - 1)).replace(/\s/g, " ") : undefined;
   const row = (k: Key, of: (x: Flow) => number | null, higher: boolean | null, digits = 0) => {
     const now = f.now && of(f.now), was = f.before && of(f.before);
-    const c: Change = now === null || now === undefined ? { kind: "none" } : was === null || was === undefined || !f.start ? { kind: "none" } : { kind: "diff", since: f.start, from: was, diff: now - was, pct: was > 0 ? ((now - was) / was) * 100 : null, better: higher === null || now === was ? null : now > was === higher };
+    const c: Change = now === null || now === undefined ? { kind: "none" } : was === null || was === undefined || !f.since ? { kind: "none" } : { kind: "diff", since: f.since, from: was, diff: now - was, pct: was > 0 ? ((now - was) / was) * 100 : null, better: higher === null || now === was ? null : now > was === higher };
     return (
       <li key={k} className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 border-b border-line py-1.5 last:border-0">
         <span>{t(k)}</span><span className={`${NUM} text-end text-xl font-semibold`}>{now === null || now === undefined ? "–" : number(language, now, digits)}</span>
-        <span className="col-span-2 text-sm"><Delta c={c} digits={digits} /></span>
+        {now !== null && <span className="col-span-2 text-sm"><Delta c={c} digits={digits} than={than} /></span>}
       </li>
     );
   };
@@ -286,16 +289,17 @@ export function Landing({ p, w, since }: { p: PulseNow; w: Window; since: string
           {row("dev.flow.opened", (x) => x.opened, true)}
           {row("dev.flow.people", (x) => x.people, true)}
         </ul>
-      ) : <p className="text-base text-muted">{t("dev.flow.far", { days: number(language, p.pulse.days.length) })}</p>}
-      {days.length > 0 && (
+      ) : null}
+      {p.from ? <p className="text-base text-muted">{t("dev.flow.from", { when: iso(dayName(language, p.from)) })}</p> : (!f.now || f.now.opened === null) && <p className="text-base text-muted">{t("dev.flow.far", { days: number(language, p.pulse.days.length) })}</p>}
+      {shown.length > 0 && (
         <div className="grid gap-6 md:grid-cols-2">
-          <Days days={days} of={(i) => days[i].merged} title="dev.chart.merged" />
-          <Days days={days} of={(i) => days[i].opened} title="dev.chart.opened" />
+          <Days days={shown} of={(i) => shown[i].merged} title="dev.chart.merged" />
+          <Days days={shown} of={(i) => shown[i].opened} title="dev.chart.opened" />
         </div>
       )}
       <div className="grid gap-2">
-        <h3 className="text-base font-semibold">{t("dev.open.now", { n: number(language, p.pulse.open) })}</h3>
-        <ul className="grid gap-1">
+        <h3 className="text-base font-semibold">{t(p.pulse.openMore ? "dev.open.more" : "dev.open.now", { n: number(language, p.pulse.open) })}</h3>
+        {!p.pulse.openMore && <ul className="grid gap-1">
           {p.pulse.ages.map((n, i) => (
             <li key={labels[i]} className="grid grid-cols-[8rem_1fr_3rem] items-center gap-3 text-base">
               <span>{t(labels[i])}</span>
@@ -303,7 +307,7 @@ export function Landing({ p, w, since }: { p: PulseNow; w: Window; since: string
               <span className={`${NUM} text-end`}>{number(language, n)}</span>
             </li>
           ))}
-        </ul>
+        </ul>}
         {p.pulse.oldest && <p className="text-sm"><T k="dev.oldest" values={{ number: p.pulse.oldest.number, when: iso(dayName(language, p.pulse.oldest.created)) }} links={{ a: `${REPO}/pull/${p.pulse.oldest.number}` }} /></p>}
       </div>
     </section>
@@ -311,6 +315,9 @@ export function Landing({ p, w, since }: { p: PulseNow; w: Window; since: string
 }
 
 /** Everything under the page's title, for one window. */
+/** Every picture on the page is one that we took of our own map, so it needs the map's credit from ATTRIBUTION.md. */
+const CREDIT = { a: "https://opencities.dev", b: "https://www.openstreetmap.org/copyright", c: "https://opendatacommons.org/licenses/odbl/1-0/" };
+
 export function Sections({ d, p, w }: { d: Board; p: (PulseNow & { at: string }) | null; w: Window }) {
   return (
     <>
@@ -319,6 +326,7 @@ export function Sections({ d, p, w }: { d: Board; p: (PulseNow & { at: string })
       <Coverage d={d} w={w} />
       <Speed d={d} />
       <Realism d={d} w={w} />
+      <p className="text-sm text-muted"><T k="dev.credit" links={CREDIT} /></p>
       {p ? <div className="grid gap-2"><Landing p={p} w={w} since={d.coverage.since} /><Read at={p.at} /></div> : <Down k="dev.down" />}
     </>
   );

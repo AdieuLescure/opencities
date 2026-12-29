@@ -44,8 +44,8 @@ export function clean(value: unknown, most: number): string {
   return [...text].length > most ? [...text].slice(0, most - 1).join("").trimEnd() + "…" : text;
 }
 /**
- * A picture's address, if GitHub itself serves it: files people attach to a comment or a pull request, and files in any repository on GitHub, where contributors keep their pictures.
- * GitHub keeps no log for the owner of such a file, so a picture can't tell anyone who looked. Anything else is dropped.
+ * A picture's address, if GitHub itself serves it: files people attach to a comment or a pull request, and files in a repository on raw.githubusercontent.com.
+ * GitHub keeps no log for the owner of such a file, so a picture can't tell anyone who looked. Anything else is dropped. Which repositories count is `ours`.
  */
 export function pictureOf(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 500) return null;
@@ -53,8 +53,7 @@ export function pictureOf(value: unknown): string | null {
   try { url = new URL(value.trim()); } catch { return null; }
   if (url.protocol !== "https:" || url.username || url.password || url.port) return null;
   const path = url.pathname, repo = /^\/[\w.-]+\/[\w.-]+\//;
-  const ok = (url.hostname === "github.com" && (/^\/user-attachments\/assets\/[0-9a-f-]{36}$/i.test(path) || /^\/[\w.-]+\/[\w.-]+\/raw\//.test(path)))
-    || (url.hostname === "user-images.githubusercontent.com" && /^\/\d+\/[\w.-]+$/.test(path))
+  const ok = (url.hostname === "github.com" && /^\/user-attachments\/assets\/[0-9a-f-]{36}$/i.test(path))
     || (url.hostname === "raw.githubusercontent.com" && repo.test(path));
   return ok ? url.href : null;
 }
@@ -106,6 +105,14 @@ export function newestCard(comments: (Comment | null)[], trusted: string[], numb
   }
   return best;
 }
+/** The repositories whose files a card may show: the project's, its lab and a maintainer's fork, and the pull request's author's own fork of opencities. Attachments always count. */
+export const OURS = ["william-wei-zhu/opencities", "andyszy/opencities", "andyszy/opencities-runner-lab"];
+export function ours(url: string, author: string | null): boolean {
+  const u = new URL(url);
+  if (u.hostname !== "raw.githubusercontent.com") return u.hostname === "github.com";
+  const repo = u.pathname.split("/").slice(1, 3).join("/").toLowerCase();
+  return OURS.includes(repo) || (!!author && repo === `${author.toLowerCase()}/opencities`);
+}
 /** The pictures in a pull request's description, from Markdown and from <img>, if GitHub keeps them. Its words are never shown. */
 export function picturesIn(body: string | null | undefined): Picture[] {
   const found = [...(body ?? "").matchAll(/!\[[^\]]*\]\(\s*<?([^\s)>]+)>?(?:\s+"[^"]*")?\s*\)|<img\b[^>]*?\bsrc\s*=\s*["']([^"']+)["']/gi)].map((m) => pictureOf(m[1] ?? m[2])).filter((u): u is string => !!u);
@@ -133,7 +140,7 @@ export function boardOf(raw: RawPull[], queue: QueuePull[], trusted: string[], a
     if (!why.length) continue;
     items.push({
       number: q.number, title: q.title, author: q.author, head: r.headRefOid, kind: q.kind, checks: q.checks, claude: q.claude, labels: q.labels, assigned: q.assigned,
-      group: !card ? "plain" : card.sha === r.headRefOid ? "decide" : "stale", why, card, pictures: card?.pictures.length ? card.pictures : r.pictures ?? picturesIn(r.body),
+      group: !card ? "plain" : card.sha === r.headRefOid ? "decide" : "stale", why, card, pictures: [card?.pictures ?? [], r.pictures ?? picturesIn(r.body)].map((l) => l.filter((p) => ours(p.url, q.author))).find((l) => l.length) ?? [],
     });
   }
   items.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || queue.findIndex((q) => q.number === a.number) - queue.findIndex((q) => q.number === b.number));

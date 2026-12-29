@@ -1,11 +1,7 @@
-import { REPO } from "./brand.ts";
-import { withoutCountry } from "./countries.ts";
-import { plain } from "./pull.ts";
+import { type Listed, REPO } from "./brand.ts";
+import { titled } from "./titled.ts";
 
-/** A title as the contributors page shows it: without a prefix for programmers, and without a country or its flag. */
-const titled = (t: string) => withoutCountry(plain(t).replace(/\p{Regional_Indicator}{2}/gu, "").replace(/\s+/g, " ").trim());
-
-// The review queue at /dev/queue: every open pull request and where it stands, read from GitHub in one question of two pages.
+// The review queue at /dev/queue: every open pull request and where it stands, read from GitHub in a few questions.
 // It shows only what GitHub shows anyone: numbers, titles, public usernames, labels and the results of checks. Never the text of a pull request, a comment or a review.
 
 /** Where a pull request stands. The first that fits wins, in this order. */
@@ -18,7 +14,7 @@ export type Claude = "pass" | "unsure" | "reading" | "fail" | "none";
 /** Why it is in its state, for the words beside it. */
 export type Why = { k: "draft" | "conflicts" | "claude" | "small" } | { k: "check"; name: string } | { k: "changes" | "approved" | "train"; who: string };
 export type QueuePull = { number: number; title: string; author: string | null; created: string; kind: Kind; state: State; why: Why[]; checks: { name: string; result: Result }[]; claude: Claude; labels: string[]; assigned: string[] };
-export type Queue = { at: string; pulls: QueuePull[]; merged: { number: number; title: string; author: string | null; at: string }[]; mergedCount: number; main: { result: Result; sha: string } | null; running: boolean; behind: number | null };
+export type Queue = { at: string; pulls: QueuePull[]; merged: { number: number; title: string; author: string | null; at: string }[]; mergedCount: number; /** There are more open pull requests than were read, so these are only the oldest. */ more: boolean; main: { result: Result; sha: string } | null; running: boolean; behind: number | null };
 
 /** The checks that must pass before a merge, from the workflow Check, and the one that only informs, from Sizes. */
 export const CHECKS = [["places", "Check"], ["tests", "Check"], ["build", "Check"], ["sizes", "Sizes"]] as const;
@@ -52,7 +48,8 @@ export type Answer = { repository: {
   pullRequests: { nodes: PullNode[]; pageInfo: { hasNextPage: boolean; endCursor: string | null } };
   defaultBranchRef?: { target: { history: { nodes: Commit[] } } } | null;
   ref?: { compare: { aheadBy: number } | null } | null;
-}; search?: { issueCount?: number; nodes: ({ number?: number; title?: string; mergedAt?: string; author: { login: string } | null } | null)[] } };
+}; search?: Found };
+type Found = { issueCount?: number; pageInfo?: { hasNextPage: boolean; endCursor: string | null }; nodes: ({ number?: number; title?: string; mergedAt?: string; author: { login: string } | null; files?: Node<{ path: string }> } | null)[] };
 
 const list = <T>(n: Node<T> | undefined) => n?.nodes ?? [];
 /** Only a success passes, as in auto-merge.mjs: a check that was skipped, stopped or gave no answer hasn't passed. */
@@ -83,8 +80,11 @@ export function kindOf(files: File[], total: number, live: (id: string) => boole
   return ids.length === 1 && !other.length && live(ids[0]) && files.every((f) => BUILDING.test(f.path)) ? "building" : "place";
 }
 
-/** One open pull request as the page shows it. */
-export function pullOf(pr: PullNode, live: (id: string) => boolean): QueuePull {
+/** The places whose files a pull request changes. */
+const placesOf = (paths: string[]) => [...new Set(paths.flatMap((p) => PLACE.exec(p)?.[1] ?? []))];
+
+/** One open pull request as the page shows it. `places` are the ones on the map, for their names. */
+export function pullOf(pr: PullNode, live: (id: string) => boolean, places: Listed[] = []): QueuePull {
   const commit = list(pr.commits)[0]?.commit, contexts = list(commit?.statusCheckRollup?.contexts), labels = list(pr.labels).map((l) => l.name);
   const files = list(pr.files).map((f) => f.path), total = pr.files?.totalCount ?? files.length;
   const checks = CHECKS.map(([name, workflow]) => ({ name, result: checkOf(contexts, name, workflow) })).filter((c) => c.name !== "sizes" || c.result !== "none");
@@ -114,7 +114,7 @@ export function pullOf(pr: PullNode, live: (id: string) => boolean): QueuePull {
   else if (passed && small && claude === "pass") { state = "ready"; why = [{ k: "small" }]; }
   else state = "reviewer";
   const assigned = [...new Set([...list(pr.assignees).map((a) => a.login), ...list(pr.reviewRequests).map((r) => r.requestedReviewer?.login).filter((l): l is string => !!l)])];
-  return { number: pr.number, title: titled(pr.title), author: pr.author?.login ?? null, created: pr.createdAt, kind: kindOf(list(pr.files), total, live), state, why, checks, claude, labels, assigned };
+  return { number: pr.number, title: titled(pr.title, placesOf(files), places, files.length >= total), author: pr.author?.login ?? null, created: pr.createdAt, kind: kindOf(list(pr.files), total, live), state, why, checks, claude, labels, assigned };
 }
 
 /** main's newest finished run of Check, and whether a newer one is still running. */
@@ -130,12 +130,16 @@ function mainOf(history: Commit[]): { main: Queue["main"]; running: boolean } {
   return { main: null, running };
 }
 
+/** How many of the pull requests that merged are listed, the newest first. */
+const LISTED = 100;
 /** The whole queue from GitHub's answers: the first page with main, release and what merged, then the other pages of open pull requests. Oldest first in each state. */
-export function shapeQueue(pages: Answer[], live: (id: string) => boolean, at: string): Queue {
-  const [first] = pages, pulls = pages.flatMap((p) => p.repository.pullRequests.nodes).filter((p) => p.baseRefName === "main").map((p) => pullOf(p, live));
+export function shapeQueue(pages: Answer[], live: (id: string) => boolean, at: string, places: Listed[] = [], more = false): Queue {
+  const [first] = pages, pulls = pages.flatMap((p) => p.repository.pullRequests.nodes).filter((p) => p.baseRefName === "main").map((p) => pullOf(p, live, places));
   pulls.sort((a, b) => STATES.indexOf(a.state) - STATES.indexOf(b.state) || a.created.localeCompare(b.created));
-  const merged = (first.search?.nodes ?? []).filter((n): n is { number: number; title: string; mergedAt: string; author: { login: string } | null } => !!n?.number && !!n.mergedAt).map((n) => ({ number: n.number, title: titled(n.title), author: n.author?.login ?? null, at: n.mergedAt })).sort((a, b) => b.at.localeCompare(a.at));
-  return { at, pulls, merged, mergedCount: Math.max(merged.length, first.search?.issueCount ?? 0), ...mainOf(first.repository.defaultBranchRef?.target.history.nodes ?? []), behind: first.repository.ref?.compare?.aheadBy ?? null };
+  // Another merge between two pages can put one pull request on both.
+  const found = [...new Map(pages.flatMap((p) => p.search?.nodes ?? []).map((n) => [n?.number, n])).values()];
+  const merged = found.filter((n): n is { number: number; title: string; mergedAt: string; author: { login: string } | null; files?: Node<{ path: string }> } => !!n?.number && !!n.mergedAt).map((n) => ({ number: n.number, title: titled(n.title, placesOf(list(n.files).map((f) => f.path)), places, (n.files?.totalCount ?? 0) <= list(n.files).length), author: n.author?.login ?? null, at: n.mergedAt })).sort((a, b) => b.at.localeCompare(a.at)).slice(0, LISTED);
+  return { at, pulls, merged, mergedCount: Math.max(found.length, first.search?.issueCount ?? 0), more, ...mainOf(first.repository.defaultBranchRef?.target.history.nodes ?? []), behind: first.repository.ref?.compare?.aheadBy ?? null };
 }
 
 const [owner, name] = REPO.split("/").slice(3);
@@ -143,33 +147,50 @@ const CONTEXTS = `contexts(first: 100) { nodes { __typename ... on CheckRun { na
 const PULLS = `number title isDraft mergeable createdAt baseRefName author { login } labels(first: 20) { nodes { name } } assignees(first: 10) { nodes { login } }
   reviewRequests(first: 10) { nodes { requestedReviewer { ... on User { login } } } } files(first: 100) { totalCount nodes { path changeType } pageInfo { hasNextPage endCursor } } reviews(last: 30) { nodes { state authorAssociation author { login } } }
   commits(last: 1) { nodes { commit { status { context(name: "train") { state creator { login } } } statusCheckRollup { ${CONTEXTS} } } } }`;
-/** The question for one page. The first also asks for main's checks, how far release is behind, and what merged since `since`. */
-export function questionFor(after: string | null, since: string) {
-  const open = `pullRequests(first: 50, states: OPEN, orderBy: { field: CREATED_AT, direction: ASC }${after ? `, after: ${JSON.stringify(after)}` : ""}) { nodes { ${PULLS} } pageInfo { hasNextPage endCursor } }`;
-  if (after) return `{ repository(owner: "${owner}", name: "${name}") { ${open} } }`;
-  return `{ repository(owner: "${owner}", name: "${name}") { ${open}
+/** What merged since `since`, a hundred at a time. GitHub can't sort by when a pull request merged, so every page is read and sorted here.
+ *  It answers with at most 1,000, so the ones that changed last come first: if there are ever more, those left out are the least likely to be new. */
+const mergedSince = (since: string, after: string | null) => `search(type: ISSUE, first: 100, query: ${JSON.stringify(`repo:${owner}/${name} is:pr is:merged merged:>=${since.slice(0, 19)}Z sort:updated-desc`)}${after ? `, after: ${JSON.stringify(after)}` : ""}) { issueCount pageInfo { hasNextPage endCursor } nodes { ... on PullRequest { number title mergedAt author { login } files(first: 20) { totalCount nodes { path } } } } }`;
+/** The question for the next page of what merged. */
+export const mergedFor = (since: string, after: string) => `{ ${mergedSince(since, after)} }`;
+/** The question for main's checks, how far release is behind, and what merged since `since`. */
+export const mainFor = (since: string) => `{ repository(owner: "${owner}", name: "${name}") {
     defaultBranchRef { target { ... on Commit { history(first: 8) { nodes { oid statusCheckRollup { ${CONTEXTS} } } } } } }
     ref(qualifiedName: "refs/heads/release") { compare(headRef: "main") { aheadBy } } }
-  search(type: ISSUE, first: 100, query: ${JSON.stringify(`repo:${owner}/${name} is:pr is:merged merged:>=${since.slice(0, 19)}Z`)}) { issueCount nodes { ... on PullRequest { number title mergedAt author { login } } } } }`;
-}
+  ${mergedSince(since, null)} }`;
+/** The question for one page of open pull requests. GitHub gives up after 10 seconds. At the end of 2026, 50 with their checks and files took it 9, and 25 took 5. */
+export const questionFor = (after: string | null) => `{ repository(owner: "${owner}", name: "${name}") { pullRequests(first: 25, states: OPEN, baseRefName: "main", orderBy: { field: CREATED_AT, direction: ASC }${after ? `, after: ${JSON.stringify(after)}` : ""}) { nodes { ${PULLS} } pageInfo { hasNextPage endCursor } } } }`;
 
 /** The next hundred files of each pull request that has more. */
 export function filesFor(pulls: PullNode[]) {
   return `{ repository(owner: "${owner}", name: "${name}") { ${pulls.map((p) => `p${p.number}: pullRequest(number: ${p.number}) { files(first: 100, after: ${JSON.stringify(p.files?.pageInfo?.endCursor ?? null)}) { nodes { path changeType } pageInfo { hasNextPage endCursor } } }`).join(" ")} } }`;
 }
 
-/** Asks GitHub for every page of open pull requests, at most four, and then for the rest of the files of those with more than a hundred, at most three times,
- *  so a refresh usually costs two or three GraphQL requests and never more than seven. It fails when GitHub refuses any of them, so nobody takes half a queue for the whole one. */
-export async function readQueue(ask: (query: string) => Promise<unknown>, live: (id: string) => boolean, now = new Date()): Promise<Queue> {
+/** Asks GitHub for every page of open pull requests, at most eight, and meanwhile for main and every page of what merged, at most ten. Then it asks for the rest of the files of those with more than a hundred, at most three times,
+ *  so a refresh usually costs about eight GraphQL requests and never more than 21, each asked again once if GitHub answers with a server error. With more open pull requests than that it keeps the oldest and says so in `more`. It fails when GitHub refuses any question. */
+export async function readQueue(ask: (query: string) => Promise<unknown>, live: (id: string) => boolean, now = new Date(), places: Listed[] = []): Promise<Queue> {
   const since = new Date(now.getTime() - 24 * 3600_000).toISOString(), pages: Answer[] = [];
-  for (let after: string | null = null, i = 0; i < 4; i++) {
-    const page = await ask(questionFor(after, since)) as Answer;
-    pages.push(page);
-    const info = page.repository.pullRequests.pageInfo;
-    if (!info.hasNextPage) break;
-    if (i === 3) throw new Error("More open pull requests than the page reads");
-    after = info.endCursor;
-  }
+  let more = false;
+  const open = async () => {
+    for (let after: string | null = null, i = 0; i < 8; i++) {
+      const page = await ask(questionFor(after)) as Answer;
+      pages.push(page);
+      const info = page.repository.pullRequests.pageInfo;
+      if (!info.hasNextPage) break;
+      more = i === 7;
+      after = info.endCursor;
+    }
+  };
+  const merged = async () => {
+    const first = await ask(mainFor(since)) as Pick<Answer, "search"> & { repository: Omit<Answer["repository"], "pullRequests"> };
+    for (let next = first.search?.pageInfo, i = 0; next?.hasNextPage && next.endCursor && i < 9; i++) {
+      const { search } = await ask(mergedFor(since, next.endCursor)) as { search: Found };
+      first.search!.nodes.push(...search.nodes);
+      next = search.pageInfo;
+    }
+    return first;
+  };
+  const [head] = await Promise.all([merged(), open()]);
+  pages[0] = { search: head.search, repository: { ...head.repository, pullRequests: pages[0].repository.pullRequests } };
   const pulls = pages.flatMap((p) => p.repository.pullRequests.nodes);
   for (let i = 0; i < 3; i++) {
     const more = pulls.filter((p) => p.files?.pageInfo?.hasNextPage);
@@ -180,5 +201,5 @@ export async function readQueue(ask: (query: string) => Promise<unknown>, live: 
       p.files = { ...p.files, nodes: [...list(p.files), ...list(next)], pageInfo: next?.pageInfo ?? { hasNextPage: false, endCursor: null } };
     }
   }
-  return shapeQueue(pages, live, now.toISOString());
+  return shapeQueue(pages, live, now.toISOString(), places, more);
 }

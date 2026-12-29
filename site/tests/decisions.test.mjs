@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { boardOf, cardOf, clean, copied, FIND, MARKER, newestCard, pictureOf, picturesIn, readPulls, restore, revisionOf, RULES, trustedOf, trusts } from "../src/lib/decisions.ts";
+import { boardOf, cardOf, ours, clean, copied, FIND, MARKER, newestCard, pictureOf, picturesIn, readPulls, restore, revisionOf, RULES, trustedOf, trusts } from "../src/lib/decisions.ts";
 import { mergersOf } from "../scripts/auto-merge.mjs";
 import { chosen, decisionsIn, notGo } from "../scripts/decided.mjs";
 
@@ -55,6 +55,7 @@ test("a card is read only from its own format", () => {
   assert.deepEqual(cardOf(body(card({ options: ["Only one"] }))).options, ["Go", "Not yet", "No"], "fewer than two choices are no choice");
 });
 
+const FORK = "https://raw.githubusercontent.com/jgerell/opencities/18eb8ea/pr-pictures/london.jpg", LAB = "https://raw.githubusercontent.com/andyszy/opencities-runner-lab/main/a.jpg";
 test("hostile words and pictures are made harmless", () => {
   const c = cardOf(body(card({
     summary: "<img src=x onerror=alert(1)> \u202eevil\u202c\u0000 [link](https://evil.example)", kind: "x".repeat(200), evidence: Array(20).fill("y".repeat(1000)),
@@ -73,9 +74,11 @@ test("hostile words and pictures are made harmless", () => {
   assert.equal(pictureOf("https://raw.githubusercontent.com/william-wei-zhu/opencities/main/site/public/a.webp"), "https://raw.githubusercontent.com/william-wei-zhu/opencities/main/site/public/a.webp");
   assert.equal(pictureOf("https://github.com/user-attachments/files/123/report.pdf"), null);
   assert.equal(pictureOf("https://raw.githubusercontent.com/jgerell/opencities/18eb8ea/pr-pictures/london.jpg"), "https://raw.githubusercontent.com/jgerell/opencities/18eb8ea/pr-pictures/london.jpg", "where contributors keep pictures");
-  assert.equal(pictureOf("https://github.com/jgerell/opencities/raw/main/a.jpg"), "https://github.com/jgerell/opencities/raw/main/a.jpg");
-  assert.deepEqual(picturesIn(`Before ![London](${ATTACHED}) and <img width="400" src="https://evil.example/t.gif"> <img alt="x" src="https://user-images.githubusercontent.com/1/abc.png">`).map((p) => p.url),
-    [ATTACHED, "https://user-images.githubusercontent.com/1/abc.png"]);
+  assert.equal(pictureOf("https://github.com/jgerell/opencities/raw/main/a.jpg"), null, "only attachments and raw.githubusercontent.com");
+  assert.equal(pictureOf("https://user-images.githubusercontent.com/1/abc.png"), null);
+  assert.deepEqual(picturesIn(`Before ![London](${ATTACHED}) and <img width="400" src="https://evil.example/t.gif"> <img alt="x" src="${FORK}">`).map((p) => p.url), [ATTACHED, FORK]);
+  assert.deepEqual([FORK, ATTACHED, LAB, "https://raw.githubusercontent.com/WILLIAM-WEI-ZHU/opencities/main/a.png", "https://raw.githubusercontent.com/someone/opencities/main/a.png", "https://raw.githubusercontent.com/jgerell/other/main/a.png", "https://raw.githubusercontent.com/andyszy/elsewhere/main/a.png"]
+    .map((u) => ours(u, "JGerell")), [true, true, true, true, false, false, false], "the project's repositories and the author's own fork");
   assert.equal(newestCard([comment(card(), { url: "https://evil.example/" })], TRUSTED, 7).url, `${PR}/7`, "links only to the pull request");
 });
 
@@ -92,6 +95,10 @@ test("the board holds what waits on a maintainer, grouped by its card", () => {
   ], queue, TRUSTED, "2026-12-29T02:00:00Z");
   assert.deepEqual(b.items.map((i) => [i.number, i.group, i.why]), [[1, "decide", ["card"]], [2, "stale", ["card", "hold"]], [3, "plain", ["unsure"]]]);
   assert.deepEqual(b.items[2].pictures, [{ url: ATTACHED, caption: "" }], "pictures from the description when there is no card");
+  const other = "https://raw.githubusercontent.com/someone/opencities/main/a.png";
+  const forks = boardOf([raw(1, [comment(card({ pictures: [{ url: other }, { url: FORK }] }))], { body: `![](${ATTACHED})` })], [queued(1, { author: "jgerell" })], TRUSTED, b.at).items[0].pictures;
+  assert.deepEqual(forks.map((p) => p.url), [FORK], "a picture in someone else's fork is dropped");
+  assert.deepEqual(boardOf([raw(1, [comment(card({ pictures: [{ url: other }] }))], { body: `![](${ATTACHED})` })], [queued(1)], TRUSTED, b.at).items[0].pictures.map((p) => p.url), [ATTACHED], "then the description's");
   assert.notEqual(revisionOf(b.items), revisionOf([{ ...b.items[0], head: OLD }, ...b.items.slice(1)]), "a new commit is a new board");
 });
 
