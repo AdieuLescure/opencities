@@ -609,7 +609,7 @@
   "dev.timed.limit": "A linha tracejada é o limite, {limit} ms.",
   "dev.timed.stalled": "{n} de {all} visitas levaram mais do dobro da do meio, por isso convém medir de novo.",
   "dev.timed.apart": "Compare apenas lugares no mesmo computador. Um tempo num computador não diz nada sobre outro.",
-  "dev.timed.later": "A partir da segunda medição, uma linha mostrará aqui a mudança.",
+  "dev.timed.later": "Para mostrar a mudança com uma linha, são necessários dois dias em que todos estes lugares tenham sido medidos.",
   "dev.caveat.timed": "Poucos dados: o meio de {runs} visitas a cada lugar num só computador, {machine}, em {when}.",
   "dev.hero.realism": "Realismo",
   "dev.coverage.of": "das {of} cidades com um milhão de habitantes ou mais estão no mapa.",

@@ -609,7 +609,7 @@
   "dev.timed.limit": "La linea tratteggiata è il limite, {limit} ms.",
   "dev.timed.stalled": "{n} visite su {all} hanno impiegato più del doppio di quella di mezzo, quindi andrebbe misurato di nuovo.",
   "dev.timed.apart": "Confronta solo luoghi sullo stesso computer. Un tempo su un computer non dice nulla di un altro.",
-  "dev.timed.later": "Dalla seconda misurazione, qui una linea mostrerà il cambiamento.",
+  "dev.timed.later": "Per mostrare il cambiamento con una linea servono due giorni in cui tutti questi luoghi siano stati misurati.",
   "dev.caveat.timed": "Pochi dati: il valore centrale di {runs} visite a ogni luogo su un solo computer, {machine}, {when}.",
   "dev.hero.realism": "Realismo",
   "dev.coverage.of": "delle {of} città con un milione di abitanti o più sono sulla mappa.",

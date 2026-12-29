@@ -609,7 +609,7 @@
   "dev.timed.limit": "The dashed line is the limit, {limit} ms.",
   "dev.timed.stalled": "{n} of {all} visits took more than twice as long as the middle one, so this should be measured again.",
   "dev.timed.apart": "Compare places on one computer only. A time on one computer says nothing about another.",
-  "dev.timed.later": "From the second measurement on, a line here shows how it changed.",
+  "dev.timed.later": "A line showing the change needs two days on which all these places were timed.",
   "dev.caveat.timed": "Thin: the middle of {runs} visits to each place on one computer, {machine}, on {when}.",
   "dev.hero.realism": "Realism",
   "dev.coverage.of": "of the {of} cities of a million people or more are on the map.",

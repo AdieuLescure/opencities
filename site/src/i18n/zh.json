@@ -609,7 +609,7 @@
   "dev.timed.limit": "虚线是上限，{limit} 毫秒。",
   "dev.timed.stalled": "{all} 次访问中有 {n} 次所用时间超过中间一次的两倍，所以应该重新测量。",
   "dev.timed.apart": "只能比较同一台电脑上的地点。一台电脑上的时间不能说明另一台的情况。",
-  "dev.timed.later": "从第二次测量起，这里会有一条线显示变化。",
+  "dev.timed.later": "需要有两天测量了所有这些地方，才能画出显示变化的线。",
   "dev.caveat.timed": "数据很少：{when}在一台电脑（{machine}）上测得，每个地点访问 {runs} 次，取中间值。",
   "dev.hero.realism": "真实度",
   "dev.coverage.of": "的人口百万及以上城市已上图，这类城市共有 {of} 座。",

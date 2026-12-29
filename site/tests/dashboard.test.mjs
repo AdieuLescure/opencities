@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
+import { stack } from "../src/lib/window.ts";
 import { change, coverageOf, gainHighlights, joinedAt, placeHighlights, realismOf, timedOf, windowOf, wider } from "../src/lib/dashboard.ts";
 
 const NOW = new Date("2026-12-30T12:00:00Z");
@@ -140,12 +141,15 @@ test("a place joins when the list of places says, written the same way as every 
 test("each place keeps its last timing as the days go on", () => {
   const [x] = timedOf([timing("fr/paris", "open", 605, "2026-12-30"), timing("pl/warsaw", "open", 1012), timing("fr/paris", "open", 700), timing("pl/warsaw", "open", 500, "2026-12-31")], "open", MACHINES);
   assert.deepEqual(x.rows.map((r) => [r.place, r.value]), [["fr/paris", 605], ["pl/warsaw", 500]]);
-  assert.deepEqual(x.slowest.map((p) => p.value), [1012, 605]);
+  assert.deepEqual(x.slowest, [{ day: "2026-12-29", value: 1012 }], "only the day on which both were timed is a round");
   assert.deepEqual([x.dates, x.rows.map((r) => r.date)], [["2026-12-30", "2026-12-31"], ["2026-12-30", "2026-12-31"]], "each keeps its own day");
   const [grown] = timedOf([timing("fr/paris", "open", 100), timing("pl/warsaw", "open", 200, "2026-12-30")], "open", MACHINES);
-  assert.deepEqual(grown.slowest, [{ day: "2026-12-30", value: 200 }], "a place timed for the first time isn't a map that got slower");
-  const [old] = timedOf([timing("fr/paris", "open", 100, "2026-10-01"), timing("pl/warsaw", "open", 50, "2026-10-01"), timing("pl/warsaw", "open", 50, "2026-12-28"), timing("fr/paris", "open", 200)], "open", MACHINES);
-  assert.deepEqual(old.slowest.map((p) => p.day), ["2026-10-01", "2026-12-29"], "October's reading doesn't pass for one of December 28");
+  assert.deepEqual(grown.slowest, [], "a place timed for the first time isn't a map that got slower");
+  const oct = [timing("fr/paris", "open", 600, "2026-10-01"), timing("pl/warsaw", "open", 1000, "2026-10-01")];
+  const slowest = (...more) => timedOf([...oct, ...more], "open", MACHINES)[0].slowest;
+  assert.deepEqual(slowest(timing("pl/warsaw", "open", 500)), [{ day: "2026-10-01", value: 1000 }], "October's Paris isn't a reading of the day on which Warsaw got faster, and October stays");
+  assert.deepEqual(slowest(timing("pl/warsaw", "open", 500), timing("fr/paris", "open", 590)), [{ day: "2026-10-01", value: 1000 }, { day: "2026-12-29", value: 590 }], "a whole new round can be compared");
+  assert.deepEqual(slowest(timing("fr/paris", "open", 9, "2026-11-01"), timing("pl/warsaw", "open", 500), timing("fr/paris", "open", 590)).map((p) => p.day), ["2026-10-01", "2026-12-29"], "a day with only some of the places adds no point");
 });
 
 test("every timing names a computer that is described, and its middle is that of its visits", () => {
@@ -169,4 +173,13 @@ test("the ground of all time counts from the project's first day", () => {
   const now = new Date("2026-12-28T00:00:00Z"), c = coverageOf(places, places.map((p) => ({ id: p.id, center: p.center, reach: 1000 })), [], [], now), all = change(c.now.km2, "all", now, true, true);
   assert.deepEqual([all.kind, all.since.slice(0, 10), all.from, all.diff], ["diff", "2026-11-01", 0, c.now.km2.at(-1).value]);
   assert.equal(change(c.now.km2, "1d", now, true, true).diff, 0);
+});
+
+test("equal and close visits stack up, so each one is visible", () => {
+  assert.deepEqual(stack([22.2, 22.2, 22.2, 22.2, 22.2, 22.2], 1), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(stack([10, 10.5, 11, 11.4, 20], 1), [0, 1, 0, 2, 0], "a dot goes back down as soon as there is room");
+  for (const t of JSON.parse(readFileSync(new URL("../src/data/timings.json", import.meta.url), "utf8")).timings.filter((x) => x.each)) {
+    const each = [...t.each].sort((a, b) => a - b), apart = each.at(-1) * 0.035, levels = stack(each, apart);
+    for (const [i, a] of each.entries()) for (const [j, b] of each.entries()) assert.ok(i >= j || levels[i] !== levels[j] || b - a >= apart, `${t.place} ${t.metric}: two visits share a spot`);
+  }
 });

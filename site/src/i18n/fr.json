@@ -609,7 +609,7 @@
   "dev.timed.limit": "La ligne pointillée est la limite, {limit} ms.",
   "dev.timed.stalled": "{n} visites sur {all} ont pris plus du double de celle du milieu : il faudrait donc mesurer à nouveau.",
   "dev.timed.apart": "Ne comparez que des lieux mesurés sur le même ordinateur. Un temps sur un ordinateur ne dit rien d’un autre.",
-  "dev.timed.later": "À partir de la deuxième mesure, une ligne montrera ici l’évolution.",
+  "dev.timed.later": "Pour tracer l’évolution, il faut deux jours où tous ces lieux ont été mesurés.",
   "dev.caveat.timed": "Peu de données : le milieu de {runs} visites de chaque lieu sur un seul ordinateur, {machine}, le {when}.",
   "dev.hero.realism": "Réalisme",
   "dev.coverage.of": "sur les {of} villes d’un million d’habitants ou plus figurent sur la carte.",

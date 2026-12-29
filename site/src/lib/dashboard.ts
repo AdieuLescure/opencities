@@ -90,9 +90,8 @@ export type Row = { place: string; value: number; date: string; runs: number; ea
 export type Timed = { machine: Machine; /** The first and last day of `rows`, and their fewest and most visits. */ dates: [string, string]; runs: [number, number]; rows: Row[]; slowest: Point[]; /** Visits that took over twice as long as the middle one, of all that were kept. */ stalled: number; visits: number };
 /**
  * One metric on each computer that measured it, the latest first. Computers are never mixed, since a time on one says nothing about another.
- * `rows` are each place's latest timing, slowest first, and `slowest` is the slowest place as of each day on which all of
- * them had been timed: a slow place timed for the first time isn't a map that got slower. A day adds a point only when the slowest reading is another
- * one, so an old reading never passes for one of that day. Lower is better.
+ * `rows` are each place's latest timing, slowest first, and `slowest` is the slowest place of each round, a day on which all of
+ * them were timed. Readings from different days are never put together, so `rows` compare with it only when they are from one day. Lower is better.
  */
 export function timedOf(timings: Timing[], metric: Metric, machines: Record<string, Machine>): Timed[] {
   return [...Map.groupBy(timings.filter((t) => t.metric === metric), (t) => t.machine)].map(([id, all]): Timed => {
@@ -100,9 +99,10 @@ export function timedOf(timings: Timing[], metric: Metric, machines: Record<stri
     // Each place's newest timing as of a day.
     const asOf = (day: string) => [...new Map(all.filter((t) => t.date <= day).sort((a, b) => a.date.localeCompare(b.date)).map((t) => [t.place, t])).values()].sort((a, b) => b.value - a.value);
     const now = asOf(days.at(-1)!), dates = now.map((t) => t.date).sort(), runs = now.map((t) => t.runs), kept = now.filter((t) => t.each?.length);
+    const rounds = days.flatMap((day) => { const then = asOf(day); return then.length === now.length && then.every((t) => t.date === day) ? [{ day, value: then[0].value }] : []; });
     return {
       machine: machines[id] ?? { name: id, system: null, browser: null, graphics: null, limits: false }, dates: [dates[0], dates.at(-1)!], runs: [Math.min(...runs), Math.max(...runs)],
-      rows: now.map((t) => ({ place: t.place, value: t.value, date: t.date, runs: t.runs, each: t.each?.length ? [...t.each].sort((a, b) => a - b) : null })), slowest: days.map((day) => ({ day, then: asOf(day) })).filter(({ then }) => then.length === now.length).filter(({ then }, i, all) => then[0] !== all[i - 1]?.then[0]).map(({ day, then }) => ({ day, value: then[0].value })),
+      rows: now.map((t) => ({ place: t.place, value: t.value, date: t.date, runs: t.runs, each: t.each?.length ? [...t.each].sort((a, b) => a - b) : null })), slowest: rounds,
       stalled: kept.reduce((n, t) => n + t.each!.filter((x) => x > 2 * t.value).length, 0), visits: kept.reduce((n, t) => n + t.each!.length, 0),
     };
   }).sort((a, b) => b.dates[1].localeCompare(a.dates[1]));

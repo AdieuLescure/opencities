@@ -609,7 +609,7 @@
   "dev.timed.limit": "La línea discontinua es el límite, {limit} ms.",
   "dev.timed.stalled": "{n} de {all} visitas tardaron más del doble que la del medio, así que habría que medirlo otra vez.",
   "dev.timed.apart": "Compara solo lugares medidos en el mismo ordenador. Un tiempo en un ordenador no dice nada de otro.",
-  "dev.timed.later": "A partir de la segunda medición, aquí habrá una línea que muestre el cambio.",
+  "dev.timed.later": "Para mostrar el cambio con una línea hacen falta dos días en los que se hayan medido todos estos lugares.",
   "dev.caveat.timed": "Pocos datos: el valor central de {runs} visitas a cada lugar en un solo ordenador, {machine}, {when}.",
   "dev.hero.realism": "Realismo",
   "dev.coverage.of": "de las {of} ciudades de un millón de habitantes o más están en el mapa.",

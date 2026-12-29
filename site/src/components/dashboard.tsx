@@ -6,7 +6,7 @@ import { Down, Read } from "@/components/dev";
 import { T, useText } from "@/components/text";
 import { fullName, placeIn, REPO, type Listed } from "@/lib/brand";
 import { addressIn, localeOf, type Key, type Language } from "@/lib/language";
-import { type Change, change, type Point, type Window, DAYS_IN, NOISE, OPENS_WITHIN, FREEZES_UNDER, WINDOWS, wider, windowOf } from "@/lib/window";
+import { stack, type Change, change, type Point, type Window, DAYS_IN, NOISE, OPENS_WITHIN, FREEZES_UNDER, WINDOWS, wider, windowOf } from "@/lib/window";
 import type { Measure, Timed } from "@/lib/dashboard";
 import type { dashboard } from "@/lib/dev";
 import type { Flow, Flows, Pulse } from "@/lib/metrics";
@@ -19,12 +19,25 @@ export type PulseNow = { at: string; pulse: Pulse; flows: Record<Window, Flows>;
 
 const ACCENT = "var(--accent)", GREY = "var(--aside)", LINK = "font-medium text-link underline", NUM = "tabular-nums";
 const number = (language: Language, n: number, digits = 0) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: digits }).format(n);
+type Unit = "second" | "millisecond";
 const signed = (language: Language, n: number, digits = 0) => new Intl.NumberFormat(localeOf(language), { maximumFractionDigits: digits, signDisplay: "exceptZero" }).format(n);
-const days = (language: Language) => new Intl.DateTimeFormat(localeOf(language), { month: "short", day: "numeric", timeZone: "UTC" });
+// Chrome lacks Nepali months and Node has them, so both take the ones that Nepali borrows.
+const days = (language: Language) => new Intl.DateTimeFormat(localeOf(language).at(-1), { month: "short", day: "numeric", timeZone: "UTC" });
 const dayName = (language: Language, day: string) => days(language).format(new Date(`${day.slice(0, 10)}T12:00:00Z`));
 const out = { target: "_blank", rel: "noopener noreferrer" } as const;
 const user = (login: string) => <a className={LINK} href={`https://github.com/${login}`} {...out} dir="ltr">{login}</a>;
 const pull = (n: number) => <a className={LINK} href={`${REPO}/pull/${n}`} {...out} dir="ltr">#{n}</a>;
+/**
+ * Seconds or milliseconds in the reader's words, kept together and in the order that the unit's own script is read, with a minus always before its number.
+ * Chrome lacks Nepali units and Node has them, so both take the ones that Nepali borrows. The unit comes last in every language we have.
+ */
+function Time({ value, unit, digits, sign, big = "", small }: { value: number; unit: Unit; digits: number; sign?: boolean; big?: string; small?: string }) {
+  const { language } = useText(), parts = new Intl.NumberFormat(localeOf(language).at(-1), { style: "unit", unit, unitDisplay: "short", maximumFractionDigits: digits, signDisplay: sign ? "exceptZero" : "auto" }).formatToParts(value);
+  const join = (last: boolean) => parts.filter((p) => (p.type === "unit" || p.type === "literal") === last).map((p) => p.value).join("").replace(/[\u200e\u200f\u061c]/g, ""), name = join(true);
+  return <bdi dir={/[\u0590-\u06ff]/.test(name) ? "rtl" : "ltr"} className="whitespace-nowrap"><bdi dir="ltr" className={big}>{join(false)}</bdi><span className={small}>{name}</span></bdi>;
+}
+/** The days and the number of visits of a whole group, as one or as a range. */
+const groupOf = (language: Language, x: Timed) => ({ when: iso(days(language).formatRange(...(x.dates.map((day) => new Date(`${day}T12:00:00Z`)) as [Date, Date])).replace(/\s/g, " ")), runs: iso([...new Set(x.runs)].map((n) => number(language, n)).join("–")) });
 /** Isolates a name or number inside a sentence, so right-to-left pages keep it whole. */
 const iso = (s: string) => `\u2068${s}\u2069`;
 
@@ -45,14 +58,14 @@ export function Switch({ w }: { w: Window }) {
 }
 
 /** How a number changed: the difference, a percentage where one makes sense, and whether that is better, or plainly that nothing earlier was measured. */
-function Delta({ c, digits = 0, unit = "", percent = true, than }: { c: Change; digits?: number; unit?: string; percent?: boolean; /** The days it is compared with, when that is a stretch of time and not one measurement. */ than?: string }) {
+function Delta({ c, digits = 0, unit, percent = true, than }: { c: Change; digits?: number; unit?: Unit; percent?: boolean; /** The days it is compared with, when that is a stretch of time and not one measurement. */ than?: string }) {
   const { t, language } = useText();
   if (c.kind === "none") return <span className="text-muted">{t("dev.change.none")}</span>;
   if (c.kind === "same") return <span className="text-muted">{t("dev.change.same", { when: iso(dayName(language, c.since)) })}</span>;
   const tone = c.better === null ? "text-muted" : c.better ? "text-good" : "text-bad";
   return (
     <span>
-      <span className={`${NUM} font-semibold ${tone}`} dir="ltr">{signed(language, c.diff, digits)}{unit}{percent && c.pct !== null && c.diff !== 0 && ` (${signed(language, c.pct, Math.abs(c.pct) < 10 ? 1 : 0)}%)`}</span>
+      <span className={`${NUM} font-semibold ${tone}`} dir={unit ? undefined : "ltr"}>{unit ? <Time value={c.diff} unit={unit} digits={digits} sign /> : signed(language, c.diff, digits)}{percent && c.pct !== null && c.diff !== 0 && <> <bdi dir="ltr">({signed(language, c.pct, Math.abs(c.pct) < 10 ? 1 : 0)}%)</bdi></>}</span>
       {c.better !== null && <span className={tone}> {t(c.better ? "dev.better" : "dev.worse")}</span>}
       <span className="text-muted"> {than ? t("dev.change.than", { when: iso(than) }) : t("dev.change.since", { when: iso(dayName(language, c.since)) })}</span>
     </span>
@@ -78,14 +91,15 @@ function Spark({ points, from, to, digits = 0, tall = 40 }: { points: Point[]; f
   );
 }
 
-function Hero({ name, big, unit, of, c, spark, what, bar, caveat, digits = 0, unitChange = "", percent = true }: { name: Key; big: string; unit?: string; of: ReactNode; c: Change; spark: ReactNode; what: Key; bar: ReactNode; caveat: ReactNode; digits?: number; unitChange?: string; percent?: boolean }) {
+const BIG = "text-[clamp(3rem,9vw,4.5rem)] font-semibold";
+function Hero({ name, big, unit, of, c, spark, what, bar, caveat, digits = 0, unitChange, percent = true }: { name: Key; big: ReactNode; unit?: string; of: ReactNode; c: Change | null; spark: ReactNode; what: Key; bar: ReactNode; caveat: ReactNode; digits?: number; unitChange?: Unit; percent?: boolean }) {
   const { t } = useText();
   return (
     <section className="grid content-start gap-3 rounded-xl border border-line bg-surface p-5">
       <h2 className="text-sm font-semibold tracking-widest text-muted uppercase">{t(name)}</h2>
-      <p className="leading-none"><span className={`${NUM} text-[clamp(3rem,9vw,4.5rem)] font-semibold`} dir="ltr">{big}</span>{unit && <span className="ms-1 text-2xl text-muted">{unit}</span>}</p>
+      <p className="leading-none">{typeof big === "string" ? <span className={`${NUM} ${BIG}`} dir="ltr">{big}</span> : big}{unit && <span className="ms-1 text-2xl text-muted">{unit}</span>}</p>
       <p className="text-base">{of}</p>
-      <p className="text-base"><Delta c={c} digits={digits} unit={unitChange} percent={percent} /></p>
+      {c && <p className="text-base"><Delta c={c} digits={digits} unit={unitChange} percent={percent} /></p>}
       {spark}
       <p className="text-base">{t(what)}</p>
       <p className="border-s-2 ps-3 text-sm" style={{ borderColor: ACCENT }}>{bar}</p>
@@ -97,12 +111,12 @@ function Hero({ name, big, unit, of, c, spark, what, bar, caveat, digits = 0, un
 export function Heroes({ d, w }: { d: Board; w: Window }) {
   const { t, language } = useText(), now = new Date(d.at), place = usePlace(d.slugs), cv = d.coverage, cities = cv.now.cities, r = d.realism, snap = r.snapshot;
   // The computer that measured last. Its own earlier measurements are all that it is compared with.
-  const timed = (name: Key, x: Timed | undefined, of: Key, what: Key, bar: Key, unit: "s" | "ms") => {
-    const by = unit === "s" ? 1000 : 1, digits = unit === "s" ? 2 : 1, points = (x?.slowest ?? []).map((p) => ({ ...p, value: p.value / by }));
+  const timed = (name: Key, x: Timed | undefined, of: Key, what: Key, bar: Key, unit: Unit) => {
+    const by = unit === "second" ? 1000 : 1, digits = unit === "second" ? 2 : 1, points = (x?.slowest ?? []).map((p) => ({ ...p, value: p.value / by }));
     return (
-      <Hero name={name} big={x ? number(language, x.rows[0].value / by, digits) : "–"} unit={x && unit} of={x ? t(of, { place: iso(place(x.rows[0].place).name), timed: number(language, x.rows.length), all: number(language, d.all) }) : t("dev.timed.none")}
-        c={change(points, w, now, false)} digits={digits} unitChange={` ${unit}`} spark={points.length > 1 ? <Spark points={points} from={cv.since} to={d.at} digits={digits} /> : x && <p className="text-sm text-muted">{t("dev.timed.later")}</p>}
-        what={what} bar={t("dev.bar", { bar: t(bar) })} caveat={x ? t("dev.caveat.timed", { machine: iso(x.machine.name), when: iso(dayName(language, x.rows[0].date)), runs: number(language, x.rows[0].runs) }) : ""} />
+      <Hero name={name} big={x ? <Time value={x.rows[0].value / by} unit={unit} digits={digits} big={`${NUM} ${BIG}`} small="text-2xl text-muted" /> : "–"} of={x ? t(of, { place: iso(place(x.rows[0].place).name), timed: number(language, x.rows.length), all: number(language, d.all) }) : t("dev.timed.none")}
+        c={x && x.dates[0] !== x.dates[1] ? null : change(points, w, now, false)} digits={digits} unitChange={unit} spark={points.length > 1 ? <Spark points={points} from={cv.since} to={d.at} digits={digits} /> : x && <p className="text-sm text-muted">{t("dev.timed.later")}</p>}
+        what={what} bar={t("dev.bar", { bar: t(bar) })} caveat={x ? t("dev.caveat.timed", { machine: iso(x.machine.name), ...groupOf(language, x) }) : ""} />
     );
   };
   return (
@@ -112,8 +126,8 @@ export function Heroes({ d, w }: { d: Board; w: Window }) {
         spark={<Spark points={cv.days.cities} from={cv.since} to={d.at} />} what="dev.coverage.what"
         bar={t("dev.bar", { bar: t("dev.bar.coverage", { n: number(language, Math.ceil(cv.of / 2)) }) })}
         caveat={t("dev.caveat.coverage")} percent />
-      {timed("dev.hero.load", d.load[0], "dev.load.of", "dev.load.what", "dev.bar.load", "s")}
-      {timed("dev.hero.smooth", d.frames[0], "dev.smooth.of", "dev.smooth.what", "dev.bar.smooth", "ms")}
+      {timed("dev.hero.load", d.load[0], "dev.load.of", "dev.load.what", "dev.bar.load", "second")}
+      {timed("dev.hero.smooth", d.frames[0], "dev.smooth.of", "dev.smooth.what", "dev.bar.smooth", "millisecond")}
       <Hero name="dev.hero.realism" big={r.median.length ? number(language, r.median.at(-1)!.value) : "–"} unit="/ 100"
         of={t("dev.realism.of", { n: number(language, snap?.landmarks.length ?? 0), places: number(language, r.places) })} c={change(r.median, w, now, true)} percent={false}
         spark={<Spark points={r.median} from={cv.since} to={d.at} />} what="dev.realism.what"
@@ -176,22 +190,23 @@ function Visits({ d, x, title, limit, digits = 0 }: { d: Board; x: Timed; title:
     <figure className="grid grid-cols-1 content-start gap-2">
       <figcaption className="grid gap-1">
         <span className="text-base">{t(title)}</span>
-        <span className="text-sm text-muted">{t("dev.timed.on", { machine: iso(facts.join(", ")), when: iso(days(language).formatRange(...x.dates.map((day) => new Date(`${day}T12:00:00Z`)) as [Date, Date])), runs: iso([...new Set(x.runs)].map((n) => number(language, n)).join("–")) })}{(!m.system || !m.browser) && ` ${t("dev.timed.unknown")}`}</span>
+        <span className="text-sm text-muted">{t("dev.timed.on", { machine: iso(facts.join(", ")), ...groupOf(language, x) })}{(!m.system || !m.browser) && ` ${t("dev.timed.unknown")}`}</span>
       </figcaption>
       <ul className="grid gap-1.5">
         {x.rows.map((r) => {
-          const p = place(r.place);
+          // A dot is 3.5 px wide and the scale at least 108 px, on a 280 px phone, so dots 3.5% of it apart never touch.
+          const p = place(r.place), levels = stack(r.each ?? [], most * 0.035), base = Math.max(12, 6 + 4 * Math.max(0, ...levels));
           return (
             <li key={r.place} className="grid grid-cols-1 items-center gap-x-3 text-base sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)]">
               {p.href ? <a className={LINK} href={p.href}>{p.name}</a> : <span>{p.name}</span>}
               <div dir="ltr" className="flex items-center gap-3">
-                <svg className="h-6 w-0 min-w-0 flex-1 overflow-visible" aria-hidden>
-                  <line x1="0" x2="100%" y1={12} y2={12} stroke="var(--line)" />
-                  {held && <line x1={at(held)} x2={at(held)} y1={0} y2={24} stroke={GREY} strokeDasharray="3 2" />}
-                  {r.each?.map((v, i) => <circle key={i} cx={at(v)} cy={12 + ((i % 3) - 1) * 4} r={2.5} fill={GREY} fillOpacity={0.7} />)}
-                  <line x1={at(r.value)} x2={at(r.value)} y1={3} y2={21} stroke={ACCENT} strokeWidth={2.5} />
+                <svg className="w-0 min-w-0 flex-1 overflow-visible" style={{ height: base + 7 }} aria-hidden>
+                  <line x1="0" x2="100%" y1={base} y2={base} stroke="var(--line)" />
+                  {held && <line x1={at(held)} x2={at(held)} y1={base - 12} y2={base + 7} stroke={GREY} strokeDasharray="3 2" />}
+                  {r.each?.map((v, i) => <circle key={i} cx={at(v)} cy={base - 3 - levels[i] * 4} r={1.75} fill={GREY} />)}
+                  <line x1={at(r.value)} x2={at(r.value)} y1={r.each ? base : base - 10} y2={base + 7} stroke={ACCENT} strokeWidth={2.5} />
                 </svg>
-                <span className={`${NUM} w-24 text-sm`}><b className="font-semibold">{number(language, r.value, digits)}</b> ms{r.each && <span className="block text-xs text-muted">{number(language, r.each[0], digits)}–{number(language, r.each.at(-1)!, digits)}</span>}</span>
+                <span className={`${NUM} w-30 text-sm`}><Time value={r.value} unit="millisecond" digits={digits} big="font-semibold" />{r.each && <span className="block text-xs text-muted" dir="ltr">{number(language, r.each[0], digits)}–{number(language, r.each.at(-1)!, digits)}</span>}</span>
               </div>
             </li>
           );

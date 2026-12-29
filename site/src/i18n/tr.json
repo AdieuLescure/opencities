@@ -609,7 +609,7 @@
   "dev.timed.limit": "Kesikli çizgi sınırdır, {limit} ms.",
   "dev.timed.stalled": "{all} ziyaretten {n} tanesi ortadakinin iki katından uzun sürdü, bu yüzden yeniden ölçülmeli.",
   "dev.timed.apart": "Yalnızca aynı bilgisayarda ölçülen yerleri karşılaştırın. Bir bilgisayardaki süre başka biri hakkında bir şey söylemez.",
-  "dev.timed.later": "İkinci ölçümden itibaren buradaki bir çizgi değişimi gösterecek.",
+  "dev.timed.later": "Değişimi gösteren bir çizgi için bu yerlerin hepsinin ölçüldüğü iki gün gerekir.",
   "dev.caveat.timed": "Az veri: tek bir bilgisayarda ({machine}) her yere yapılan {runs} ziyaretin ortadaki değeri, {when}.",
   "dev.hero.realism": "Gerçekçilik",
   "dev.coverage.of": "kadarı haritada. Nüfusu bir milyon veya daha fazla olan toplam {of} şehir esas alınıyor.",

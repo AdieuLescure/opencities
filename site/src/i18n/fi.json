@@ -609,7 +609,7 @@
   "dev.timed.limit": "Katkoviiva on raja, {limit} ms.",
   "dev.timed.stalled": "{n}/{all} käyntiä kesti yli kaksi kertaa keskimmäistä kauemmin, joten tämä pitäisi mitata uudelleen.",
   "dev.timed.apart": "Vertaa vain samalla tietokoneella mitattuja paikkoja. Aika yhdellä tietokoneella ei kerro mitään toisesta.",
-  "dev.timed.later": "Toisesta mittauksesta alkaen viiva näyttää tässä muutoksen.",
+  "dev.timed.later": "Muutosta näyttävä viiva vaatii kaksi päivää, joina kaikki nämä paikat on mitattu.",
   "dev.caveat.timed": "Vähän tietoa: keskimmäinen käynneistä kussakin paikassa ({runs}) yhdellä tietokoneella ({machine}), {when}.",
   "dev.hero.realism": "Todenmukaisuus",
   "dev.coverage.of": "kaikkiaan {of} vähintään miljoonan asukkaan kaupungista on kartalla.",

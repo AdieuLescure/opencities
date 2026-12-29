@@ -609,7 +609,7 @@
   "dev.timed.limit": "Đường đứt nét là giới hạn, {limit} ms.",
   "dev.timed.stalled": "{n} trên {all} lượt lâu hơn gấp đôi lượt ở giữa, nên cần đo lại.",
   "dev.timed.apart": "Chỉ so sánh các nơi trên cùng một máy tính. Thời gian trên máy này không nói gì về máy khác.",
-  "dev.timed.later": "Từ lần đo thứ hai, một đường ở đây sẽ cho thấy thay đổi.",
+  "dev.timed.later": "Để có đường cho thấy thay đổi, cần hai ngày mà tất cả những nơi này đều được đo.",
   "dev.caveat.timed": "Ít dữ liệu: giá trị giữa của {runs} lượt xem mỗi nơi trên một máy tính, {machine}, vào {when}.",
   "dev.hero.realism": "Độ chân thực",
   "dev.coverage.of": "trong số {of} thành phố từ một triệu dân trở lên đã có trên bản đồ.",

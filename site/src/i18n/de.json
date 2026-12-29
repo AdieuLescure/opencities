@@ -609,7 +609,7 @@
   "dev.timed.limit": "Die gestrichelte Linie ist die Grenze, {limit} ms.",
   "dev.timed.stalled": "{n} von {all} Besuchen dauerten mehr als doppelt so lang wie der mittlere, daher sollte neu gemessen werden.",
   "dev.timed.apart": "Vergleiche nur Orte auf demselben Computer. Eine Zeit auf einem Computer sagt nichts über einen anderen.",
-  "dev.timed.later": "Ab der zweiten Messung zeigt hier eine Linie die Veränderung.",
+  "dev.timed.later": "Für eine Linie mit der Veränderung braucht es zwei Tage, an denen alle diese Orte gemessen wurden.",
   "dev.caveat.timed": "Dünn: die Mitte von {runs} Besuchen an jedem Ort auf einem einzigen Computer, {machine}, am {when}.",
   "dev.hero.realism": "Realitätsnähe",
   "dev.coverage.of": "von {of} Städten mit einer Million Menschen oder mehr sind auf der Karte.",

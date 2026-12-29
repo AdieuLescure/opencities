@@ -609,7 +609,7 @@
   "dev.timed.limit": "Garis putus-putus adalah batasnya, {limit} ms.",
   "dev.timed.stalled": "{n} dari {all} kunjungan memakan waktu lebih dari dua kali yang di tengah, jadi ini perlu diukur lagi.",
   "dev.timed.apart": "Bandingkan hanya tempat di komputer yang sama. Waktu di satu komputer tidak mengatakan apa pun tentang yang lain.",
-  "dev.timed.later": "Mulai pengukuran kedua, garis di sini menunjukkan perubahannya.",
+  "dev.timed.later": "Garis perubahan memerlukan dua hari ketika semua tempat ini diukur.",
   "dev.caveat.timed": "Data sedikit: nilai tengah dari {runs} kunjungan ke tiap tempat di satu komputer, {machine}, pada {when}.",
   "dev.hero.realism": "Kemiripan",
   "dev.coverage.of": "dari {of} kota berpenduduk satu juta jiwa atau lebih ada di peta.",

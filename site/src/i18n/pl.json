@@ -631,7 +631,7 @@
   "dev.timed.limit": "Linia przerywana to limit, {limit} ms.",
   "dev.timed.stalled": "Wizyty ponad dwa razy dłuższe od środkowej: {n} z {all}, więc trzeba to zmierzyć ponownie.",
   "dev.timed.apart": "Porównuj tylko miejsca zmierzone na tym samym komputerze. Czas z jednego komputera nic nie mówi o innym.",
-  "dev.timed.later": "Od drugiego pomiaru linia pokaże tu zmianę.",
+  "dev.timed.later": "Linia pokazująca zmianę wymaga dwóch dni, w których zmierzono wszystkie te miejsca.",
   "dev.caveat.timed": "Mało danych: środek z wizyt w każdym miejscu ({runs}) na jednym komputerze ({machine}), {when}.",
   "dev.hero.realism": "Realizm",
   "dev.coverage.of": "z {of} miast liczących co najmniej milion mieszkańców jest na mapie.",
