@@ -175,35 +175,11 @@ function drawing(LAT, LON, degrees) {
   save("w155591508", "Cloître de l'église Notre-Dame", sections, [photo("Notre-Dame de Marmande church from the church gardens - Église Notre-Dame de Marmande prise depuis les jardins de l’église.jpg")], "The roof was measured in IGN's laser scan. The columns, arches and colors are estimated from a photo.");
 }
 
-// ---------- Gare de Marmande ----------
+// ---------- The hall over the station's platforms ----------
 {
-  // u runs along the tracks and v toward them. The front looks to -v.
-  const { sections, put, rect, slope, south, panel, toward } = drawing(44.50304, 0.16811, -42.5), WHITE = "#e9e4d8", TRIM = "#f3efe6", BRICK = "#c4693f", ROOF = "#5a5f67";
-  /** A roof that falls to all four sides, up to a flat top, in steps. */
-  const mansard = (u0, u1, v0, v1, z0, z1, inset) => { for (let k = 0; k < 9; k++) { const t = (k / 8.5) ** 1.35 * inset; put(rect(u0 + t, u1 - t, v0 + t, v1 - t), z0 + (k * (z1 - z0)) / 9, z0 + ((k + 1) * (z1 - z0)) / 9, ROOF); } };
-  const arch = (at, m, w, z0, spring, f, color) => { for (let k = 0; k < 10; k++) { const a = -w / 2 + (k * w) / 10, x = a + w / 20; panel(at, m + a, m + a + w / 10, z0, spring + Math.sqrt(w * w / 4 - x * x), 0, f, color); } };
-  const pavilion = (u0, u1, v0, v1, z, top, arches, inset) => {
-    const at = south(v0), w = (u1 - u0 - 1.6) / arches;
-    put(rect(u0, u1, v0, v1), 0, z, WHITE); put(rect(u0 - 0.35, u1 + 0.35, v0 - 0.35, v1 + 0.2), z, z + 0.3, TRIM); put(rect(u0, u1, v0, v1), z + 0.3, z + 0.95, WHITE, { roofColor: ROOF });
-    mansard(u0 + 0.4, u1 - 0.4, v0 + 0.4, v1 - 0.4, z + 0.95, top, inset);
-    panel(at, u0 + 0.8, u1 - 0.8, 4.4, 6.9, 0, 0.05, BRICK);
-    for (let k = 0; k < arches; k++) { const m = u0 + 0.8 + (k + 0.5) * w; arch(at, m, w * 0.88, 4.4, 4.7, 0.12, TRIM); arch(at, m, w * 0.62, 4.4, 4.7, 0.17, GLASS); panel(at, m - w * 0.33, m + w * 0.33, 0.1, 3.6, 0, 0.1, DARK); panel(at, m - w * 0.62 / 2 + 0.25, m - w * 0.62 / 2 + 0.4, 0.1, 3.6, 0, 0.16, TRIM); }
-  };
-  // The middle hall with its five arches, and a smaller pavilion near each end.
-  pavilion(-13, 7.8, -5.1, 7.2, 7.4, 11.3, 5, 3.6); pavilion(-41.9, -32.6, -3.9, 7.3, 6.6, 10.4, 2, 2.6); pavilion(26.9, 36.1, -4.1, 7.1, 6.6, 10.5, 2, 2.6);
-  // The wings between them, with brick panels and two rows of windows.
-  for (const [u0, u1] of [[-32.6, -13], [7.8, 26.9], [36.1, 44]]) {
-    const at = south(-1.5), n = Math.round((u1 - u0) / 3.2), w = (u1 - u0) / n;
-    put(rect(u0, u1, -1.5, 7.1), 0, 6.7, WHITE); put(rect(u0, u1, -1.9, 2.8), 6.7, 8.2, TRIM, slope(1.45, 0, -1, ROOF)); put(rect(u0, u1, 2.8, 7.4), 6.7, 8.2, TRIM, slope(1.45, 0, 1, ROOF));
-    for (let k = 0; k < n; k++) { const m = u0 + (k + 0.5) * w; panel(at, m - 0.55, m + 0.55, 0.1, 2.9, 0, 0.08, GLASS); panel(at, m - 0.55, m + 0.55, 4.2, 5.9, 0, 0.08, GLASS); if (k) panel(at, u0 + k * w - 0.5, u0 + k * w + 0.5, 0.9, 5.9, 0, 0.06, BRICK); }
-  }
-  // The clock over the hall, and the glass canopy with the station's name.
-  { const at = south(-5.1), m = -2.6; panel(at, m - 1.35, m + 1.35, 7.7, 10.3, -0.8, 0.3, WHITE); for (let k = 0; k < 6; k++) panel(at, m - 1.6 + k * 0.27, m + 1.6 - k * 0.27, 10.3 + k * 0.1, 10.4 + k * 0.1, -0.9, 0.45, TRIM); for (let k = -4; k < 4; k++) { const x = (k + 0.5) * 0.2, h = Math.sqrt(0.64 - x * x); panel(at, m + k * 0.2, m + (k + 1) * 0.2, 9.1 - h, 9.1 + h, 0.2, 0.42, "#f8f6ef"); } panel(at, m - 0.05, m + 0.05, 9.1, 9.65, 0.42, 0.48, DARK); panel(at, m, m + 0.4, 9.05, 9.15, 0.42, 0.48, DARK);
-    panel(at, -14.5, 9.3, 3.9, 4.1, 0, 3, "#7f868a"); panel(at, -14.5, 9.3, 3.75, 4.3, 2.9, 3.05, IRON); panel(at, -8.4, 1.6, 3.6, 4.45, 3.05, 3.15, "#26282b"); }
-  save("w155712582", "Gare de Marmande", sections, [photo("Marmande Gare 01.jpg")], "Heights and roofs were measured in IGN's laser scan. The arches, windows, clock, canopy, brick panels and colors are estimated from a photo.");
-
-  // The hall over the platforms: two long vaults on posts.
-  sections.length = 0;
+  // u runs along the tracks and v toward them. The station itself is a detailed model, in marmande-gare.mjs.
+  const { sections, put, rect, toward } = drawing(44.50304, 0.16811, -42.5);
+  // Two long vaults on posts.
   const METAL = "#b9bbb6", [U0, U1] = [-33.5, 29];
   for (const [v0, v1, low, high, way] of [[9, 14.3, 7.6, 10, -1], [14.3, 20.2, 7.2, 10, 1], [20.2, 26, 7.2, 10.4, -1], [26, 30.6, 7.7, 10.4, 1]]) put(rect(U0, U1, v0, v1), low - 0.3, high, METAL, { roof: "slope", roofHeight: round(high - low), slopeToward: toward(0, way), roofColor: METAL });
   for (const v of [9.4, 20.2, 30.2]) for (let k = 0; k < 8; k++) put(rect(U0 + 1 + k * 8.6, U0 + 1.35 + k * 8.6, v - 0.17, v + 0.17), 0, 7.2, IRON);
