@@ -49,7 +49,9 @@ Each comes from AGENTS.md, BUILDING.md or docs/reviewing.md. "Exact" means a mac
 
 It ran over the 160 newest merged pull requests that added a place, merged from 25 to 28 December 2026. For each one, every version that had checks was judged against main as it was just before the pull request merged, and the first version that matched the rules was kept. Then a model read the reviews, comments and later commits of each pull request that matched, and said whether a change was asked for, or made, after that version. A person can check each of these: the numbers are listed below.
 
-It can't see a pull request's past drafts, labels or review states, so those rules are left out of the backtest, and checks are read per commit. The sample is the newest merged places, not every one.
+It can't see a pull request's past drafts, labels or review states, so those rules are left out of the backtest, and checks are read per commit. The sample is the newest merged places, not every one. For each, it reports what people asked or changed after the first version that matched with all three waived.
+
+The live lane has its own limits. A file it can't read, or labels and reviews too many to read, take a pull request out of the lane. It counts main as stale only when main's rules or code changed. If a neighbouring map changed on main after the checks ran, `npm run neighbors` isn't run again until the place's checks are.
 
 | What it ignores | Matched | Of those, a change was still asked for |
 | --- | --- | --- |

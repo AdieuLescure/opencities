@@ -142,7 +142,7 @@ export function statusReasons({ checks, review, said, draft, labels = [], confli
 // --- Reading GitHub and git. Nothing below writes anywhere but the job summary.
 const git = (cwd, args, input, env) => { const r = spawnSync("git", args, { cwd, input, env: env && { ...process.env, ...env }, maxBuffer: 1 << 30, encoding: input === undefined ? "utf8" : "buffer" }); if (r.status !== 0) throw new Error(`git ${args.slice(0, 3).join(" ")}: ${String(r.stderr).trim().split("\n").at(-1)}`); return r.stdout; };
 const ROLLUP = `statusCheckRollup { contexts(first: 100) { nodes { ... on CheckRun { name conclusion completedAt checkSuite { app { slug } workflowRun { event workflow { resourcePath } } } } ... on StatusContext { context state description createdAt creator { login } } } } }`;
-const PULL = `number title url state isDraft mergeable baseRefName createdAt mergedAt headRefOid headRefName headRepository { nameWithOwner } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount } author { login } labels(first: 100) { nodes { name } } latestOpinionatedReviews(first: 100) { nodes { state } } mergeCommit { oid parents(first: 1) { nodes { oid } } }
+const PULL = `number title url state isDraft mergeable baseRefName createdAt mergedAt headRefOid headRefName headRepository { nameWithOwner } timelineItems(itemTypes: [BASE_REF_CHANGED_EVENT, AUTOMATIC_BASE_CHANGE_SUCCEEDED_EVENT]) { filteredCount } author { login } labels(first: 100) { totalCount nodes { name } } latestOpinionatedReviews(first: 100) { totalCount nodes { state } } mergeCommit { oid parents(first: 1) { nodes { oid } } }
   commits(last: 60) { totalCount nodes { commit { oid committedDate authors(first: 3) { nodes { user { login } } } ${ROLLUP} } } }
   comments(first: 100) { nodes { author { login } authorAssociation createdAt body } } reviews(first: 100) { nodes { author { login } authorAssociation state submittedAt body comments(first: 30) { nodes { body createdAt path } } } }`;
 const checksOf = (commit) => (commit?.statusCheckRollup?.contexts.nodes ?? []).filter((c) => c.name).map((c) => ({ name: c.name, result: c.conclusion, at: c.completedAt, app: c.checkSuite?.app?.slug, from: `${c.checkSuite?.workflowRun?.event} ${c.checkSuite?.workflowRun?.workflow?.resourcePath}` }));
@@ -214,7 +214,7 @@ function filesOf(cwd, sha, mainRef) {
   const wanted = files.filter((f) => f.change !== "DELETED" && /\.(json|md|mjs)$/.test(f.path) && !UNREAD.test(f.path));
   prefetch(cwd, wanted.map((f) => f.oid));
   const texts = readBlobs(cwd, wanted.map((f) => `${sha}:${f.path}`));
-  wanted.forEach((f, i) => { f.text = texts[i] ?? undefined; });
+  wanted.forEach((f, i) => { f.text = texts[i] ?? undefined; f.unread = texts[i] == null; });
   const stale = git(cwd, ["diff", "--name-only", base, mainRef, "--", ...rulesAt(cwd, mainRef), ...ALSO]).split("\n").filter(Boolean);
   return { base, files, stale };
 }
@@ -228,6 +228,8 @@ export function judgeVersion({ files, stale, main, author, status }) {
   const center = (() => { try { return JSON.parse(files.find((f) => f.path === `places/${path.id}/place.json`)?.text ?? "null")?.center; } catch { return null; } })() ?? main.centers[path.id];
   const boxes = path.code.filter((p) => p.includes("/builder/")).map((p) => boxReason(files.find((f) => f.path === p)?.text, center, main.boxes, Object.fromEntries(Object.entries(main.centers).filter(([k]) => k !== path.id)))).filter(Boolean);
   const kinds = { path: [...path.reasons, ...boxes], data: dataReasons(files, { ...path, author, before: { style: main.styles?.[path.id] } }), status: statusReasons(status), rules: stale.length ? [`main changed the rules since it branched off (${stale.slice(0, 3).join(", ")}${stale.length > 3 ? ", …" : ""}), so its checks have to run again on main`] : [] };
+  const unread = files.filter((f) => f.unread).map((f) => f.path);
+  if (unread.length) kinds.data.push(`couldn't read ${unread.length} of its files (${unread.slice(0, 3).join(", ")}${unread.length > 3 ? ", …" : ""}), so nothing can be said about them`);
   const reasons = Object.values(kinds).flat();
   return { place: path.id, fresh: path.fresh, code: path.code, inLane: !reasons.length, reasons, kinds };
 }
@@ -242,6 +244,8 @@ export async function now(number, { cwd, mainRef }) {
   fetchPull(cwd, number);
   const main = mainAt(cwd, mainRef), { files, stale } = filesOf(cwd, pr.headRefOid, mainRef);
   const judged = judgeVersion({ files, stale, main, author: pr.author?.login, status: statusAt(pr, head, true) });
+  const cut = [pr.labels.totalCount > pr.labels.nodes.length && "its labels", pr.latestOpinionatedReviews.totalCount > pr.latestOpinionatedReviews.nodes.length && "its reviews"].filter(Boolean);
+  if (cut.length) Object.assign(judged, { inLane: false, reasons: [...judged.reasons, `couldn't read all of ${cut.join(" and ")}`] });
   // The same tests that let a building merge by itself: the checks and Claude's answer were for this very pull request, and nothing else shares its version.
   if (judged.inLane) {
     const why = [await ownRuns(pr), await ownRuns(pr, undefined, undefined, true), await ownReview(pr)].filter(Boolean);
@@ -289,7 +293,7 @@ async function openNumbers() {
   return all;
 }
 /** A pull request's paths and reasons are its author's words: one line each, and nothing that the log or the summary would read as a command or a table. */
-const plain = (t) => String(t).replace(/[\r\n]+/g, " ").replace(/::/g, ": :").replace(/[<>|`]/g, (c) => `&#${c.charCodeAt(0)};`);
+const plain = (t) => String(t).replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/::/g, ": :").replace(/[<>|`[\]\\]/g, (c) => `&#${c.charCodeAt(0)};`);
 const line = (r) => `#${r.number} ${r.inLane ? "matches the trial rules" : r.unread ? "couldn't be read" : "needs a person"}${r.place ? ` (${r.fresh ? "new" : "live"} place ${r.place})` : ""}${r.reasons?.length ? `\n${r.reasons.map((x) => `  - ${plain(x)}`).join("\n")}` : ""}`;
 /** The job summary: one table, then every reason. It names no person and asks nothing of anyone. */
 export function summaryOf(results) {
