@@ -23,7 +23,7 @@ type Paths = { net: Roads; walks: number };
 type Street = { index: number; style: StyleId; name2?: string; dx: number; dz: number; wide: number; tall: number };
 type Things = ReturnType<typeof thingsOf>;
 const SEEN = 110, CELL = 60, W = 384, H = 96, COLS = 4, RADIUS = 0.036;
-const sided = (style: StyleId) => style === "korea" || style === "tokyo" || style === "hong-kong" || style === "los-angeles";
+const sided = (style: StyleId) => style === "korea" || style === "seoul" || style === "tokyo" || style === "hong-kong" || style === "los-angeles" || style === "mumbai";
 const nameOf = ({ names, green, id }: SignFile, i: number): Sign => {
   const [name, second, companion] = names[i];
   return { name, name2: companion ?? second, name3: companion ? second : undefined, green: green ?? id?.startsWith("us/") };
@@ -407,6 +407,7 @@ export function streetSigns(scene: THREE.Scene, world: World, roads: Roads, thin
           const sign: Sign = plate.station ? { name: plate.station[3] } : nameOf(file, plate.index);
           if (plate.name2) sign.name2 = plate.name2;
           if (typeof k === "number" && sided(plate.style)) sign.outer = k % 2 ? "left" : "right";
+          if (plate.style === "mumbai") sign.arrow = sign.outer;
           const picture = { sign, plate, slot: slot++, loading: false, ready: false, painted: false };
           pictures.set(k, picture);
         }
