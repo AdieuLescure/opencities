@@ -344,7 +344,7 @@ test("only a number that doesn't exist is left out of an answer, never an error"
 });
 
 const COMMIT = "c".repeat(40), READ = Date.parse(day(22));
-const word = (login, body, at, more) => ({ author: { login }, body, url: `${pullUrl(7)}#issuecomment-${at}`, createdAt: day(at), updatedAt: day(at), lastEditedAt: null, editor: null, authorAssociation: "MEMBER", ...more });
+const word = (login, body, at, more) => ({ id: `${login}-${at}-${body.length}`, author: { login }, body, url: `${pullUrl(7)}#issuecomment-${at}`, createdAt: day(at), updatedAt: day(at), lastEditedAt: null, editor: null, authorAssociation: "MEMBER", ...more });
 const cardOf = (at, more) => word("bo", `${MARKER}\n\`\`\`json\n${JSON.stringify({ sha: COMMIT, summary: "New code.", ...more })}\n\`\`\``, at);
 /** What becomes of bo's Go to pull request 7, read off the board on the 22nd. */
 const decided = async ({ me = "bo", mark = null, answer = claude("SUCCESS", "Claude passed it"), checks = checkRuns, said = [cardOf(18)], card = said[0]?.url ?? null, assigned = [], joins = [{ path: "site/x.mjs", mode: "100644" }], reviewed = { sha: COMMIT, main: "0123456789ab" }, since = async () => null, ran = async () => null, now = {}, later = said, ...more } = {}) => {
@@ -388,7 +388,7 @@ test("where Claude isn't sure, a Go also needs the reason in a comment of the sa
   assert.match(await unsure(), /^leave: Claude isn't sure\. Say why/);
   assert.equal(await unsure(word("bo", reason, 21)), "clear");
   assert.equal(await unsure(word("bo", reason, 23)), "clear", "also after the board was read");
-  for (const other of [word("ann", reason, 21), word("bo", `Clearing ${COMMIT}: `, 21), word("bo", `Clearing ${"d".repeat(40)}: fine`, 21), word("bo", `Claude is right about ${COMMIT}`, 21), word("bo", reason, 21, { editor: { login: "ann" } })]) assert.match(await unsure(other), /^leave: Claude isn't sure/, other.body);
+  for (const other of [word("ann", reason, 21), word("bo", `Clearing ${COMMIT}: `, 21), word("bo", `Clearing ${COMMIT} would be a mistake. Do not merge.`, 21), word("bo", `Clearing ${"d".repeat(40)}: fine`, 21), word("bo", `Claude is right about ${COMMIT}`, 21), word("bo", reason, 21, { editor: { login: "ann" } })]) assert.match(await unsure(other), /^leave: Claude isn't sure/, other.body);
   assert.match(await unsure(word("bo", reason, 23), word("bo", "Wait", 24)), /^leave: bo said something after/);
   assert.match(await decided({ answer: claude("PENDING", UNSURE, day(23)), said: [cardOf(18), word("bo", reason, 24)] }), /^leave: .*Claude/, "an answer that is newer than the board");
 });
@@ -398,34 +398,39 @@ test("the comment that says whose Go it was takes nothing back, and has to stay 
   assert.equal(await decided({ said: [cardOf(18), ours()], now: said }), "clear");
   for (const gone of [[], [ours({ lastEditedAt: day(24) })], [{ ...ours(), author: { login: "ann" } }], [word("bo", `${words} `.replace("bo said", "Bo said"), 23)]]) assert.match(await decided({ said: [cardOf(18), ...gone], now: said }), /^leave: /);
   assert.match(await decided({ said: [cardOf(18), ours(), word("ann", "Wait", 24)], now: said }), /^leave: ann said something/);
+  assert.match(await decided({ said: [cardOf(18), ours(), word("bo", "No, wait", 23)], now: said }), /^leave: bo said something/, "in the same second as the comment");
+  assert.match(await decided({ said: [cardOf(18), ours({ id: undefined })], now: said }), /^leave: bo said something/);
   assert.equal(await decided({ said: [cardOf(18), ours()], mark: cleared({ createdAt: day(24) }), now: { ...said, marked: true } }), "clear");
   assert.match(await decided({ said: [cardOf(18), ours()], now: { ...said, marked: true } }), /^leave: it changes site/, "a mark that doesn't count");
 });
 test("a Go is said, looked at again, marked and looked at once more, and whoever steps in stops it", async () => {
-  const go = { what: "clear", why: null, head: COMMIT, say: "bo said Go" }, no = { what: "leave", why: "ann said something", head: COMMIT }, mine = { id: 2, state: "success", login: "bo" }, back = { id: 1, state: "failure", login: "ann" };
+  const go = { what: "clear", why: null, say: "bo said Go" }, no = { what: "leave", why: "ann said something" }, mine = { id: 9, state: "success" }, off = { id: 1, state: "failure" }, theirs = { id: 2, state: "success" };
   /** `looks` are the answers in turn, and `marks` what the commit had before and after. */
   const run = async (looks, marks = [[], [mine]], more = {}) => {
-    const did = [], r = await clear(COMMIT, {
-      me: "bo", see: async (how = {}) => { did.push(`look${how.said ? " said" : ""}${how.marked ? " marked" : ""}`); const l = looks.shift(); if (!l) throw new Error("no answer"); return l; }, marks: async () => marks.shift(),
-      post: async (w) => did.push(w), wait: async () => did.push("wait"), finish: async () => (did.push("finish"), { ok: true, out: "cleared" }), back: async () => (did.push("back"), { ok: true, out: "" }), ...more,
+    const did = [], r = await clear({
+      see: async (how = {}) => { did.push(`look${how.said ? " said" : ""}${how.marked ? " marked" : ""}`); const l = looks.shift(); if (!l) throw new Error("no answer"); return l; }, marks: async () => marks.shift(),
+      post: async (w) => (did.push(w), "its-address"), wait: async () => did.push("wait"), finish: async () => (did.push("finish"), { mark: 9, out: "cleared" }), back: async (id) => (did.push(`back ${id}`), { ok: true, out: "" }), ...more,
     });
+    if (r.what === "failed") assert.match(r.why, /its-address$/, "it names the comment that is left behind");
     return [r.what, did.join(", ")];
   };
   const all = "look, bo said Go, wait, look said, finish, look said marked";
   assert.deepEqual(await run([go, go, go]), ["cleared", all]);
-  assert.deepEqual(await run([{ ...go, said: true }, go, go]), ["cleared", "look, look said, finish, look said marked"], "a comment from an earlier try still counts");
-  assert.deepEqual(await run([go, go, go], [[back], [mine, back]]), ["cleared", all]);
-  assert.deepEqual(await run([go, go, { what: "done", why: "it is merged already", head: COMMIT }]), ["cleared", all]);
+  assert.deepEqual(await run([{ ...go, said: "its-address" }, go, go]), ["cleared", "look, wait, look said, finish, look said marked"], "a comment from an earlier try still counts, and gets the same wait");
+  assert.deepEqual(await run([go, go, go], [[off], [mine, off]]), ["cleared", all]);
+  assert.deepEqual(await run([go, go, { what: "done", why: "it is merged already" }]), ["cleared", all]);
   assert.deepEqual(await run([no]), ["leave", "look"], "nothing is said about one that isn't cleared");
-  assert.deepEqual(await run([go, no]), ["leave", "look, bo said Go, wait, look said"]);
-  assert.deepEqual(await run([go, go, no]), ["failed", `${all}, back`]);
-  assert.deepEqual(await run([go, go, go], [[], [mine, back]]), ["failed", `${all}, back`], "somebody took it off right before the mark");
-  assert.deepEqual(await run([go, go, go], [[], [back, mine]]), ["failed", all], "or right after it, so nothing is left to take back");
-  assert.deepEqual(await run([go, go, { ...no, head: "d".repeat(40) }]), ["failed", all], "a take-back would go to the new commit");
-  assert.deepEqual(await run([go, go]), ["failed", all]);
-  const fails = { finish: async () => ({ ok: false, out: "Nothing was cleared" }) }, unmarked = "look, bo said Go, wait, look said, look said marked";
-  assert.deepEqual(await run([go, go, no], [[], []], fails), ["failed", unmarked]);
-  assert.deepEqual(await run([go, go, no], undefined, fails), ["failed", `${unmarked}, back`], "it failed after its mark");
+  for (const second of [no, undefined]) assert.deepEqual(await run([go, second]), ["failed", "look, bo said Go, wait, look said"]);
+  assert.deepEqual(await run([{ ...go, said: "its-address" }, no]), ["failed", "look, wait, look said"]);
+  assert.deepEqual(await run([go, go, no]), ["failed", `${all}, back 9`]);
+  assert.deepEqual(await run([go, go, { what: "leave", why: "it has a newer commit" }]), ["failed", `${all}, back 9`], "the mark stays on the commit that was decided on");
+  assert.deepEqual(await run([go, go]), ["failed", `${all}, back 9`]);
+  assert.deepEqual(await run([go, go, go], [[], [mine, off]]), ["failed", `${all}, back 9`], "somebody took it off right before the mark");
+  assert.deepEqual(await run([go, go, go], [[], [off, mine]]), ["failed", all], "or right after it, so nothing is left to take back");
+  for (const third of [go, no]) for (const now of [[theirs, mine], [mine, theirs]]) assert.deepEqual(await run([go, go, third], [[], now]), ["failed", all], "the clearing of somebody else stays");
+  assert.deepEqual(await run([go, go, no], [[]]), ["failed", all], "nobody knows whose mark is the newest");
+  const fails = { finish: async () => ({ mark: null, out: "Nothing was cleared" }) }, unmarked = "look, bo said Go, wait, look said, look said marked";
+  for (const now of [[], [theirs]]) assert.deepEqual(await run([go, go, no], [[], now], fails), ["failed", unmarked], "a mark that nobody can call its own stays");
 });
 test("a reason that changes while it is being looked at counts as a new comment", async () => {
   const why = word("bo", `Clearing ${COMMIT}: it only moves a label.`, 23), unsure = (last) => decided({ answer: claude("PENDING", UNSURE), said: [cardOf(18), why], later: [cardOf(18), last] });

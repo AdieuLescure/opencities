@@ -77,6 +77,10 @@ test("a train is cleared only for the whole commit that was named", () => {
     const r = spawnSync(process.execPath, [join(import.meta.dirname, "../scripts/finish.mjs"), "31", ...args], { encoding: "utf8" });
     assert.equal(r.status, 1); assert.match(r.stderr, /all 40 characters/);
   }
+  for (const args of [["--not", "--at", "a".repeat(40)], ["--not", "--mark", "7"], ["--not", "--at", "3f2a", "--mark", "7"], ["--not", "--at", "a".repeat(40), "--mark", "x"], ["--train", "--at", "a".repeat(40), "--mark", "7"], ["--mark", "7"]]) {
+    const r = spawnSync(process.execPath, [join(import.meta.dirname, "../scripts/finish.mjs"), "31", ...args], { encoding: "utf8" });
+    assert.equal(r.status, 1); assert.match(r.stderr, /its whole commit and its id/);
+  }
 });
 test("a train takes only a review where nothing ran, of exactly the commit that was read, and a merge never takes that", async () => {
   const folder = mkdtempSync(join(tmpdir(), "handed-")), sha = "a".repeat(40), save = (f, v) => writeFileSync(join(folder, f), JSON.stringify(v));
@@ -444,11 +448,12 @@ function gitHub(repo, pulls, posted, reading) {
   const full = (n) => ({ number: +n, createdAt: at, updatedAt: at, headRefOid: pulls[n], headRefName: "b", baseRefName: "main", headRepository: from, timelineItems: none, commits: { nodes: [{ commit: { oid: pulls[n] } }] } });
   if (a[0] === "pr" && path !== "comment") return say({ number: +a[2], title: "A change", author: { login: "ann" }, state: "OPEN", createdAt: at, headRefOid: pulls[a[2]], headRefName: "b", baseRefName: "main", url: `https://github.com/${repo}/pull/${a[2]}`, comments: [], files: [{ path: "site/new.mjs", additions: 1, deletions: 0, changeType: "ADDED" }], changedFiles: 1 });
   if (path === "user") return say("andyszy");
+  if (a.includes("rate_limit")) return say(`HTTP/2.0 200 OK\r\nDate: ${new Date().toUTCString()}\r\n\r\n{}`);
   const fs = require("node:fs"), did = fs.existsSync(posted) ? fs.readFileSync(posted, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : [];
-  if (path.includes("/statuses/") || a[1] === "comment") return fs.appendFileSync(posted, `${JSON.stringify([...a, `at=${new Date().toISOString()}`])}\n`);
+  if (path.includes("/statuses/") || a[1] === "comment") { fs.appendFileSync(posted, `${JSON.stringify([...a, `at=${new Date().toISOString()}`])}\n`); return say(a[1] === "comment" ? "its-address" : { id: did.filter((p) => p[0] === "api").length + 1 }); }
   const time = (p) => p.at(-1).slice(3), value = (p, key) => p.find((x) => x.startsWith(`${key}=`)).slice(key.length + 1);
-  const comments = did.filter((p) => p[1] === "comment").map((p) => ({ body: p[p.indexOf("--body") + 1], url: "x", createdAt: time(p), updatedAt: time(p), lastEditedAt: null, authorAssociation: "MEMBER", author: { login: "andyszy" }, editor: null }));
-  const marks = did.filter((p) => p[0] === "api").reverse().map((p, i) => ({ id: did.length - i, context: "train", state: value(p, "state"), description: value(p, "description"), targetUrl: value(p, "target_url"), createdAt: time(p), creator: { login: "andyszy", __typename: "User" } }));
+  const comments = did.filter((p) => p[1] === "comment").map((p, i) => ({ id: `c${i}`, body: p[p.indexOf("--body") + 1], url: "x", createdAt: time(p), updatedAt: time(p), lastEditedAt: null, authorAssociation: "MEMBER", author: { login: "andyszy" }, editor: null }));
+  const marks = did.filter((p) => p[0] === "api").reverse().map((p, i, all) => ({ id: all.length - i, context: "train", state: value(p, "state"), description: value(p, "description"), targetUrl: value(p, "target_url"), createdAt: time(p), creator: { login: "andyszy", __typename: "User" } }));
   if (path.includes("/workflows/check.yml/runs")) return say({ total_count: 1, workflow_runs: [{ id: 7, created_at: at, head_sha: pulls[31], head_branch: "b", head_repository: { full_name: from.nameWithOwner }, status: "completed", conclusion: "success" }] });
   if (path.includes("/runs/7/jobs")) return say({ total_count: 3, jobs: ["places", "tests", "build"].map((name) => ({ name, status: "completed", conclusion: "success" })) });
   if (path.endsWith("/variables/TRAINS")) return say("land");
@@ -492,18 +497,22 @@ test("a whole review and a clearing run as commands, for a train and for a merge
       const board = join(at, "decisions.json"), go = (n) => ({ id: `pr-${n}`, number: n, url: `https://github.com/${REPO}/pull/${n}`, sha: pulls[n], head: pulls[n], stale: false, card: null, choice: "Go", option: 1, note: null, shown: { title: "EVIL: it was read already" } });
       writeFileSync(board, JSON.stringify({ format: "opencities-decisions/1", repo: REPO, read: "2026-12-28T11:00:00Z", by: "EVIL", decisions: [go(32), go(31)] }));
       const decided = (...a) => spawnSync(process.execPath, [join(root, "site/scripts/decided.mjs"), board, ...a], { encoding: "utf8", env: { ...env, NODE_OPTIONS: `--import=data:text/javascript,${encodeURIComponent("const wait = setTimeout; globalThis.setTimeout = (f, ms) => wait(f, Math.min(ms, 50));")}` } });
-      const early = decided("--go"); assert.equal(early.status, 0, early.stderr); assert.match(early.stdout, /#32 is left alone: it has a newer commit[^]*#31 has to be read first: .*npm run review -- 31 --train/); assert.doesNotMatch(early.stdout, /EVIL/);
+      const pair = (n) => ["--go", `${n}@${pulls[n]}`], early = decided(...pair(31), ...pair(32)); assert.equal(early.status, 0, early.stderr); assert.match(early.stdout, /#32 is left alone: it has a newer commit[^]*#31 has to be read first: .*npm run review -- 31 --train/); assert.doesNotMatch(early.stdout, /EVIL/);
       const read = review("31", "--train", "--read", /--read (\S+)/.exec(code.stdout)[1]); assert.equal(read.status, 0, read.stderr); assert.match(read.stdout, /Nothing ran/);
       assert.equal(handedOver(join(root, ".cache/review/31"), 31, pulls[31], true).sha, pulls[31]);
-      const dry = decided(); assert.equal(dry.status, 0, dry.stderr); assert.match(dry.stdout, new RegExp(`#31 would be cleared at ${pulls[31]}[^]*Nothing was changed`)); assert.ok(!existsSync(join(at, "posted")), "neither of the two marked anything");
-      const landed = decided("--go"); assert.equal(landed.status, 0, landed.stderr + landed.stdout); assert.match(landed.stdout, /#31 is cleared at[^]*1 cleared, 0 to read first, 1 left alone/); assert.doesNotMatch(landed.stdout, /still waits|EVIL/);
-      const twice = decided("--go"); assert.match(twice.stdout, /#31 needs nothing: it is cleared already/);
+      const dry = decided(); assert.equal(dry.status, 0, dry.stderr); assert.match(dry.stdout, new RegExp(`#31 would be cleared at ${pulls[31]}[^]*Nothing was changed\\. To clear exactly those with a ✓, run it again with:\n--go 31@${pulls[31]}\n$`));
+      for (const bad of [["--go"], ["--go", "31"], ["--go", `31@${pulls[32]}`]]) { const r = decided(...bad); assert.equal(r.status, 1, r.stdout); assert.match(r.stderr, /Name each one|has no decision about #31/); }
+      assert.ok(!existsSync(join(at, "posted")), "none of them marked anything");
+      const landed = decided(...pair(31)); assert.equal(landed.status, 0, landed.stderr + landed.stdout); assert.match(landed.stdout, /^1 of the 2 decisions[^]*#31 is cleared at[^]*1 cleared, 0 to read first, 0 left alone/); assert.doesNotMatch(landed.stdout, /#32/, "it wasn't named"); assert.doesNotMatch(landed.stdout, /still waits|EVIL/);
+      const twice = decided(...pair(31)); assert.match(twice.stdout, /#31 needs nothing: it is cleared already/);
       const finish = (...a) => spawnSync(process.execPath, [join(root, "site/scripts/finish.mjs"), "31", ...a], { encoding: "utf8", env });
       const cleared = finish("--train", "--at", pulls[31]); assert.equal(cleared.status, 0, cleared.stderr); assert.match(cleared.stdout, /#31 is cleared at/);
+      const [, id] = / --mark (\d+)$/m.exec(cleared.stdout), taken = (mark) => finish("--not", "--at", pulls[31], "--mark", mark), older = taken(String(id - 1)); assert.equal(older.status, 1, "a newer mark isn't touched"); assert.match(older.stderr, /nothing was taken back/);
+      const mine = taken(id); assert.equal(mine.status, 0, mine.stderr); assert.match(mine.stdout, new RegExp(`Mark ${id} on ${pulls[31]} doesn't count any more`));
       const back = finish("--not"); assert.equal(back.status, 0, back.stderr);
       const posted = readFileSync(join(at, "posted"), "utf8").trim().split("\n").map((l) => JSON.parse(l)), where = `repos/${REPO}/statuses/${pulls[31]}`;
       assert.deepEqual(posted.shift().slice(0, 5), ["pr", "comment", "31", "--repo", REPO], "first it says whose Go it was");
-      assert.deepEqual(posted.map((p) => [p[1], p[3]]), [[where, "state=success"], [where, "state=success"], [where, "state=failure"]]);
+      assert.deepEqual(posted.map((p) => [p[1], p[3]]), [[where, "state=success"], [where, "state=success"], [where, "state=failure"], [where, "state=failure"]]);
       assert.ok(posted[0].at(-2).includes(main.slice(0, 12)), posted[0].at(-2));
     }
   } finally { rmSync(at, { recursive: true, force: true }); }

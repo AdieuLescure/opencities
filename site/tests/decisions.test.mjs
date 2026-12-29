@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { boardOf, cardOf, clean, copied, FIND, MARKER, newestCard, pictureOf, picturesIn, readPulls, restore, revisionOf, RULES, trustedOf, trusts } from "../src/lib/decisions.ts";
 import { mergersOf } from "../scripts/auto-merge.mjs";
-import { decisionsIn, notGo } from "../scripts/decided.mjs";
+import { chosen, decisionsIn, notGo } from "../scripts/decided.mjs";
 
 // Answers as GitHub gives them, cut down to what the board reads.
 const PR = "https://github.com/william-wei-zhu/opencities/pull";
@@ -151,8 +151,18 @@ test("one odd entry refuses the whole copied text, without repeating it", () => 
   const odd = [{ sha: HEAD.slice(0, 12) }, { sha: HEAD.toUpperCase() }, { sha: [HEAD] }, { sha: `${HEAD}\n` }, { sha: "--exec=EVIL" }, { head: null }, { number: "1" }, { number: 1.5 }, { number: -1 }, { number: 2 }, { url: `${PR}/9` }, { url: "https://github.com/evil/opencities/pull/1" }, { stale: "false" }, { stale: undefined }, { card: {} }, { choice: null }, { note: ["EVIL"] }];
   for (const one of odd) assert.throws(() => taken(one), (e) => /decision 1 is incomplete or odd.*Nothing was done/.test(e.message) && !e.message.includes("EVIL"), JSON.stringify(one));
   const first = JSON.parse(pasted()).decisions[0];
-  for (const [all, why] of [[{ format: "opencities-decisions/2" }, /format/], [{ repo: "evil/opencities" }, /isn't about/], [{ repo: ["william-wei-zhu/opencities"] }, /isn't about/], [{ read: "2026-12-29T09:00:00Z" }, /when the board was read/], [{ read: "tomorrow" }, /when the board/], [{ read: undefined }, /when the board/], [{ decisions: {} }, /no list/], [{ decisions: Array(101).fill(first) }, /no list/], [{ decisions: [first, first] }, /#1 is in it twice/], [{ decisions: [null] }, /decision 1/]]) assert.throws(() => taken({}, all), why, JSON.stringify(all).slice(0, 80));
+  for (const [all, why] of [[{ format: "opencities-decisions/2" }, /format/], [{ repo: "evil/opencities" }, /isn't about/], [{ repo: ["william-wei-zhu/opencities"] }, /isn't about/], [{ read: "2026-12-29T09:00:00Z" }, /still to come/], [{ read: "2026-12-29T03:01:00.001Z" }, /still to come/], [{ read: "tomorrow" }, /when the board/], [{ read: undefined }, /when the board/], [{ decisions: {} }, /no list/], [{ decisions: Array(101).fill(first) }, /no list/], [{ decisions: [first, first] }, /#1 is in it twice/], [{ decisions: [null] }, /decision 1/]]) assert.throws(() => taken({}, all), why, JSON.stringify(all).slice(0, 80));
   for (const text of ["", "null", "[]", '"Go"', "{ \u001b[2J EVIL"]) assert.throws(() => decisionsIn(text, NOW), (e) => !e.message.includes("EVIL"), text);
+});
+test("whatever was said in the second in which the board was read counts as later", () => {
+  assert.equal(taken({}, { read: "2026-12-29T03:00:59.900Z" }).read, Date.parse("2026-12-29T03:00:59Z"));
+  assert.throws(() => decisionsIn(pasted(), NaN), /still to come/, "GitHub didn't say what time it is");
+});
+test("--go takes only a plain Go that was named with its whole commit, and one wrong name refuses them all", () => {
+  const [one] = taken().decisions, two = { ...one, number: 2, sha: OLD, head: OLD }, no = { ...one, number: 3, choice: "No" }, all = [one, two, no], as = (d) => `${d.number}@${d.sha}`;
+  assert.deepEqual(chosen(all, [as(two)]), [two], "the other Go isn't touched");
+  assert.deepEqual(chosen(all, [as(two), as(one), as(one)]), [one, two]);
+  for (const [name, why] of [["1", /whole commit/], [`1@${HEAD.slice(0, 12)}`, /whole commit/], ["", /whole commit/], [`1@${OLD}`, /no decision about #1/], [`4@${HEAD}`, /no decision about #4/], [as(no), /#3 can't be cleared: .*No/]]) assert.throws(() => chosen(all, [as(one), name]), why, name);
 });
 test("only a plain Go without a note, to the commit that was shown, is a go", () => {
   const go = (more) => notGo({ ...taken().decisions[0], ...more });

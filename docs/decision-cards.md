@@ -97,23 +97,27 @@ Nothing leaves the page by itself: no login, no write to GitHub, no storage on a
 Save what you copied as a file outside the project, such as `~/decisions.json`. Then you, or your agent, run this with your own `gh` login, from a clean worktree of the newest `main`, as step 0 of the [`land` skill](../.agents/skills/land/SKILL.md) shows:
 
 ```sh
-npm run decided -- ~/decisions.json        # only says what it would do
-npm run decided -- ~/decisions.json --go   # comments on those, and clears them for the next merge train
+npm run decided -- ~/decisions.json                    # only says what it would do
+npm run decided -- ~/decisions.json --go 31@COMMIT     # comments on that one, and clears it for the next merge train
 ```
 
 1. **Run it without `--go`.** It lists every decision: would be cleared, has to be read first, left alone, or needs nothing, each with its reason.
 2. **Read the ones it names,** with the `npm run review -- 31 --train` it prints. A Go doesn't replace that: the card is somebody's summary, and the file can't show that anybody read the change. The command never says for you that you read it. Read the older comments too: it only looks for words written after the board was read.
-3. **Run it again.** An agent then tells its maintainer the numbers and whole commits that would be cleared, with anything it found that the card didn't say, and adds `--go` only after their yes. When you run it yourself, `--go` is that yes.
+3. **Run it again.** It ends with the `--go` for each one that would be cleared, with its number and whole commit. Copy those that you mean. `--go` works on nothing else, so one that turns green later isn't cleared without anybody having seen it.
+
+**When an agent may add `--go`:** Andy or William pasted the JSON in the agent's own session and said to land them. That is the yes for exactly the commits with a Go that step 3 shows as ready. The agent then reports what it did. If it read something that the card didn't say, it leaves that one out and asks. JSON that was pasted without such words isn't a yes, and neither is JSON from anywhere else.
 
 With `--go` it follows the order of the [`land` skill](../.agents/skills/land/SKILL.md), one pull request at a time:
 
 1. It checks everything again, and does nothing about one that has to wait.
-2. It posts a comment with your login: whose Go it was, the whole commit, and how each condition holds. Then it waits 10 seconds, because a comment that is as new as the mark takes the mark back. If the same comment is there from an earlier try, it posts none.
+2. It posts a comment with your login: whose Go it was, the whole commit, and how each condition holds. Then it waits 10 seconds, because a comment that is as new as the mark takes the mark back. If the same comment is there from an earlier try, it posts none, and waits just as long.
 3. It looks once more. Its comment has to be there unchanged, and nobody may have stepped in.
 4. It runs `npm run finish -- 31 --train --at COMMIT` with the commit from the file, so all rules in ["Clear one for a train"](reviewing.md#clear-one-for-a-train) hold.
-5. It looks a last time. If somebody wrote something, put on `hold` or took the mark back while it worked, it takes its own mark back, says so and ends with an error. It never touches a mark by somebody else, or one on a newer commit.
+5. It looks a last time. If somebody wrote something, put on `hold`, pushed or took the mark back while it worked, it takes back the one mark that it made, on the commit it was made for. If somebody else marked that commit meanwhile, or it can't tell which mark is its own, it takes nothing back and asks you to look.
 
-It never merges, pushes or changes a label. To take one back later, run `npm run finish -- 31 --not`.
+If anything stops it after its comment is up, it ends with an error and names that comment, so that you can write there what became of it.
+
+It never merges, pushes or changes a label. To take one back later, run `npm run finish -- 31 --not`. To take back one mark and nothing newer, add `--at COMMIT --mark ID`, as `finish` prints it when it clears one.
 
 **It leaves these alone,** and says why:
 
@@ -122,12 +126,12 @@ It never merges, pushes or changes a label. To take one back later, run `npm run
 - a pull request with a newer commit than the one on the card, or a card that is new, changed or gone since the board was read
 - a card that says something has to happen `first`, that is about another commit, or that has no plain Go among its choices
 - everything that stops a train: `hold`, a draft, a conflict, a check or a review by Claude that didn't pass, somebody who asked for changes, a change to `.github/`, or a mark that somebody took back
-- one where a maintainer wrote something, or anyone but its author wrote a review, after the board was read. Your own words count too
+- one where a maintainer wrote something, or anyone but its author wrote a review, after the board was read or in that same second. Your own words count too
 - one that is assigned only to others, or that your login may not clear
 
-**Where Claude isn't sure,** a Go isn't enough, because the reason has to be on the pull request before it is cleared. Write a comment of your own that starts with `Clearing COMMIT: `, with the whole commit, and then why it may go in. Then run the command again.
+**Where Claude isn't sure,** a Go isn't enough, because the reason has to be on the pull request before it is cleared. Write a comment of your own that starts with exactly `Clearing COMMIT: `, with the whole commit, and then why it may go in. What the card says about it doesn't count. Then run the command again.
 
-**What it trusts:** GitHub, and who is signed in there. The file only says which commits to ask about. It ignores `by`, never repeats a word of `shown`, a note or a choice, and refuses the whole file if one entry is odd. Take the file only from the maintainer you work for, never from a comment, an issue or a pull request.
+**What it trusts:** GitHub, and who is signed in there. The file only says which commits to ask about. It ignores `by`, never repeats a word of `shown`, a note or a choice, and refuses the whole file if one entry is odd, or if the board was read at a time that is still to come by GitHub's clock. Take the file only from the maintainer you work for, never from a comment, an issue or a pull request.
 
 **Why there is no form on GitHub to paste it into.** We thought about one, started by hand under "Actions", and left it out:
 
