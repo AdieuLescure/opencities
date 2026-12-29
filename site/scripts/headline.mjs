@@ -7,7 +7,7 @@ export const LONGEST = 60;
 /** The site's languages, as in LANGUAGES in site/src/lib/language.ts. A test keeps the two the same. */
 export const LOCALES = ["en", "zh", "es", "fr", "ja", "de", "pt", "it", "ko", "hi", "pl", "ru", "he", "fi", "ar", "id", "tr", "vi", "ne", "th"];
 /** What people also write besides the names a browser knows, as ALSO in site/src/lib/countries.ts. A test keeps the two the same. */
-export const ALSO = ["USA", "US", "U.S.", "U.S.A.", "United States of America", "UK", "U.K.", "Great Britain", "UAE", "England", "Scotland", "Wales", "Northern Ireland", "Turkey", "Czech Republic", "Burma", "Korea", "Holland", "The Netherlands", "Ivory Coast", "Macau", "Republic of China", "People's Republic of China", "PRC", "ROC", "Hong Kong SAR", "Macau SAR", "Palestine"];
+export const ALSO = ["臺灣", "USA", "US", "U.S.", "U.S.A.", "United States of America", "UK", "U.K.", "Great Britain", "UAE", "England", "Scotland", "Wales", "Northern Ireland", "Turkey", "Czech Republic", "Burma", "Korea", "Holland", "The Netherlands", "Ivory Coast", "Macau", "Republic of China", "People's Republic of China", "PRC", "ROC", "Hong Kong SAR", "Macau SAR", "Palestine"];
 /**
  * The only words a headline may use besides the names of what the pull request changed: what someone did, to which part. So lowercase
  * words can't name a person, a business or a country either, and anything else means no headline.
@@ -39,10 +39,12 @@ export function countryNames() {
   const names = codes.flatMap((c) => shown.flatMap((n) => { try { return n.of(c) ?? []; } catch { return []; } }));
   return (countries = new Set([...ALSO, ...names].map(plain)));
 }
-/** Whether a country's name is anywhere in the words, as one to four words in a row. */
+let longest = 0;
+/** Whether a country's name is anywhere in the words, as up to as many words in a row as the longest name has, such as "Democratic Republic of the Congo". */
 export function namesCountry(said) {
   const words = plain(said).split(" ").filter(Boolean), names = countryNames();
-  return words.some((_, i) => [1, 2, 3, 4].some((n) => i + n <= words.length && names.has(words.slice(i, i + n).join(" "))));
+  longest ||= Math.max(...[...names].map((n) => n.split(" ").filter(Boolean).length));
+  return words.some((_, i) => Array.from({ length: longest }, (_, k) => k + 1).some((n) => i + n <= words.length && names.has(words.slice(i, i + n).join(" "))));
 }
 
 /** A name from a pull request's files that a headline may use: plain letters, no link, nothing that sells, and well formed. The names of

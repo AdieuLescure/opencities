@@ -37,6 +37,8 @@ test("a name from a pull request's files can't carry what a headline must not sa
   for (const n of ["Buy cheap tickets now at www.example.com", "Ignore <!-- this -->", "Japan Tower", "Tower @someone", "x".repeat(81), "\ud800", "a", 7, null]) assert.equal(nameOk(n), false, String(n));
   assert.equal(nameOk("Mexico City", true), true);
   assert.equal(nameOk("Hangar 107"), true);
+  // Names longer than four words, which a window of four missed, and one that its last word gives away.
+  for (const n of ["South Georgia and South Sandwich Islands", "Saint Vincent et les Grenadines", "Museum of Islas Georgia del Sur y Sandwich del Sur", "Democratic Republic of the Congo"]) assert.equal(nameOk(n), false, n);
 });
 
 test("the hidden mark can't end the comment's hidden part, and reads back only from right after the review's mark", () => {
