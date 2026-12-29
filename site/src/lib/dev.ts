@@ -25,7 +25,7 @@ export const queue = unstable_cache(once(async () => {
   return readQueue(graph, (id) => ids.has(id), new Date(), places);
 }), ["dev-queue"], { revalidate: 300 });
 
-/** The pulse, kept for an hour. About 3 to 5 questions to GitHub's REST answers, at most 36, and it works without a token. */
+/** The pulse, kept for an hour. About 10 questions to GitHub's REST answers, at most 36, and it works without a token. */
 export const pulse = unstable_cache(once(() => readPulse(<T,>(path: string) => github<T>(path, { cache: "no-store" })).then((p) => ({ at: new Date().toISOString(), ...p }))), ["dev-pulse"], { revalidate: 3600 });
 
 /**
