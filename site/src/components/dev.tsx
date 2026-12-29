@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { T, useText } from "@/components/text";
 import { REPO } from "@/lib/brand";
 import { localeOf, type Key, type Language } from "@/lib/language";
-import type { Ground, Pulse } from "@/lib/metrics";
 import { type Queue, type QueuePull, type Result, STATES, type Why } from "@/lib/queue";
 
 // The words and pictures of /dev/queue and /dev/metrics. The pages read GitHub on the server and hand over plain data, so nothing here asks GitHub.
@@ -20,7 +19,6 @@ function ago(language: Language, from: string, at: string) {
 }
 /** A moment in UTC, so it reads the same wherever the page is made. */
 const when = (language: Language, at: string) => new Intl.DateTimeFormat(localeOf(language), { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }).format(new Date(at)) + " UTC";
-const dayName = (language: Language, day: string) => new Intl.DateTimeFormat(localeOf(language), { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${day}T12:00:00Z`));
 const user = (login: string) => <a className={LINK} href={`https://github.com/${login}`} target="_blank" rel="noopener noreferrer">{login}</a>;
 
 export function Down({ k }: { k: "dev.down" | "dev.token" }) { return <p className="rounded-xl border border-line bg-surface p-5"><T k={k} /></p>; }
@@ -91,79 +89,6 @@ export function QueueView({ q }: { q: Queue }) {
         ))}</ul>
       </Group>
       <p className="text-base text-muted"><T k="dev.queue.note" /></p>
-    </>
-  );
-}
-
-/** Bars for each day, drawn with plain boxes. Days run in the direction of reading. */
-function Bars({ days, of, title }: { days: { day: string }[]; of: (i: number) => number; title: Key }) {
-  const { t, language } = useText(), most = Math.max(1, ...days.map((_, i) => of(i)));
-  return (
-    <figure className="grid gap-2">
-      <figcaption className="font-medium">{t(title)}</figcaption>
-      <div className="flex h-32 items-end gap-1" role="list">
-        {days.map((d, i) => (
-          <div key={d.day} role="listitem" className="flex h-full min-w-0 flex-1 flex-col justify-end" title={`${dayName(language, d.day)}: ${number(language, of(i))}`}>
-            <span className="text-center text-xs text-muted">{of(i) > 0 ? number(language, of(i)) : ""}</span>
-            <div className="rounded-t bg-[#0b5cad]" style={{ height: `${(of(i) / most) * 100}%`, minHeight: of(i) ? 2 : 0 }} />
-          </div>
-        ))}
-      </div>
-      <div className="flex justify-between text-xs text-muted"><span>{dayName(language, days[0].day)}</span><span>{dayName(language, days.at(-1)!.day)}</span></div>
-    </figure>
-  );
-}
-
-function Stat({ children }: { children: ReactNode }) { return <li className="rounded-xl border border-line bg-surface p-4">{children}</li>; }
-
-export function GroundView({ ground, days }: { ground: Ground; days: { day: string; places: number }[] }) {
-  const { t, count, language } = useText();
-  return (
-    <section className="grid gap-3">
-      <h2 className="text-2xl font-semibold">{t("dev.ground")}</h2>
-      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Stat>{count("dev.cities", ground.cities)}</Stat>
-        <Stat>{count("dev.parks", ground.parks)}</Stat>
-        <Stat>{count("dev.buildings", ground.buildings)}</Stat>
-        <Stat>{t("dev.km2", { km2: number(language, Math.round(ground.km2)) })}</Stat>
-      </ul>
-      <Bars days={days} of={(i) => days[i].places} title="dev.chart.places" />
-    </section>
-  );
-}
-
-export function PulseView({ pulse, at }: { pulse: Pulse; at: string }) {
-  const { t, count, language } = useText(), labels: Key[] = ["dev.age.day", "dev.age.three", "dev.age.week", "dev.age.older"], most = Math.max(1, ...pulse.ages);
-  return (
-    <>
-      <section className="grid gap-3">
-        <h2 className="text-2xl font-semibold">{count("dev.pulse", pulse.days.length)}</h2>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Stat>{count("dev.opened", pulse.opened)}</Stat>
-          <Stat>{count("dev.mergedIn", pulse.merged)}{pulse.byItself > 0 && <span className="block text-base text-muted">{count("dev.byItself", pulse.byItself)}</span>}</Stat>
-          <Stat>{count("dev.closed", pulse.closed)}</Stat>
-          {pulse.hours !== null && <Stat>{count("dev.median", Number(pulse.hours.toFixed(pulse.hours < 10 ? 1 : 0)))}</Stat>}
-          {pulse.people !== null && <Stat>{count("dev.people", pulse.people)}</Stat>}
-        </ul>
-        <div className="grid gap-6 md:grid-cols-2">
-          <Bars days={pulse.days} of={(i) => pulse.days[i].opened} title="dev.chart.opened" />
-          <Bars days={pulse.days} of={(i) => pulse.days[i].merged} title="dev.chart.merged" />
-        </div>
-        {pulse.people !== null && <Bars days={pulse.days} of={(i) => pulse.days[i].people} title="dev.chart.people" />}
-      </section>
-      <section className="grid gap-3">
-        <h2 className="text-2xl font-semibold">{count("dev.open", pulse.open)}</h2>
-        <ul className="grid gap-2">
-          {pulse.ages.map((n, i) => (
-            <li key={labels[i]} className="grid grid-cols-[9rem_1fr_3rem] items-center gap-3">
-              <span className="text-base">{t(labels[i])}</span>
-              <span className="h-4 rounded bg-surface"><span className="block h-full rounded bg-[#1d6b4c]" style={{ width: `${(n / most) * 100}%` }} /></span>
-              <span className="text-end">{number(language, n)}</span>
-            </li>
-          ))}
-        </ul>
-        {pulse.oldest && <p className="text-base"><T k="dev.oldest" values={{ number: pulse.oldest.number, when: ago(language, pulse.oldest.created, at) }} links={{ a: `${REPO}/pull/${pulse.oldest.number}` }} /></p>}
-      </section>
     </>
   );
 }
