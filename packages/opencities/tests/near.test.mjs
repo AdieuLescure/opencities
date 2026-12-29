@@ -269,6 +269,36 @@ test("reversing the ranking every half second doesn't keep downloading both mode
   assert.deepEqual(requests, [4, 5]);
 });
 
+test("a replacement that loses during download backs off, then wakes a still viewer", async (t) => {
+  const { camera, spots, shown, requests, step, awakened } = phone(t, [palace, behind]);
+  spots[1].sections.get = () => {
+    requests.push(3);
+    return new Promise((resolve) => setTimeout(() => resolve([]), 250));
+  };
+  await step();
+  for (let i = 0; i < 10; i++) {
+    camera.rotation.y = Math.PI;
+    await step();
+    await step(350);
+    camera.rotation.y = 0;
+    await step(150);
+    await step(100);
+    await step(400);
+  }
+  assert.deepEqual(requests, [2, 3]);
+  assert.deepEqual([...shown], [2]);
+  camera.rotation.y = Math.PI;
+  await step();
+  const ready = awakened();
+  t.mock.timers.tick(600);
+  await ready;
+  await step();
+  await step(350);
+  await step(250);
+  assert.deepEqual(requests, [2, 3, 3]);
+  assert.deepEqual([...shown], [3]);
+});
+
 test("a recently evicted landmark can still take spare room", async (t) => {
   const { camera, requests, step } = phone(t, [[4, 0, -550, 80, 80], [5, 0, 550, 80, 80]]);
   await step();

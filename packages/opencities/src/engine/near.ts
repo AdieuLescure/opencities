@@ -121,14 +121,13 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     s.away();
     shown.delete(s.spot.index);
   };
-  // A recently evicted landmark may use spare room, but can't immediately
-  // evict its replacement when the camera sways across a ranking boundary.
+  // Back off after eviction or a wasted replacement download. Either can
+  // repeat when the camera sways across a ranking boundary.
   const cooling = new Map<Spot, ReturnType<typeof setTimeout>>();
-  const evict = (s: Shown) => {
-    drop(s);
-    clearTimeout(cooling.get(s.spot));
-    cooling.set(s.spot, setTimeout(() => {
-      cooling.delete(s.spot);
+  const cool = (spot: Spot) => {
+    clearTimeout(cooling.get(spot));
+    cooling.set(spot, setTimeout(() => {
+      cooling.delete(spot);
       wake();
     }, 10_000));
   };
@@ -174,14 +173,15 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     const stop = new AbortController();
     // After the deadline, finish a winning download even if another candidate
     // overtakes it. roomFor still checks the current margin and actual cost.
-    const committed = spot === challenger && Date.now() >= deadline;
+    const replacement = spot === challenger;
+    const committed = replacement && Date.now() >= deadline;
     const fits = () => {
       if (away(spot) >= reach(spot)) return false;
       const out = roomFor(spot);
       if (!out) return false;
       if (!out.length) return true;
       if (!committed && (spot !== challenger || settling !== undefined)) return false;
-      out.forEach(({ s }) => evict(s));
+      out.forEach(({ s }) => { drop(s); cool(s.spot); });
       return true;
     };
     loading = { spot, stop };
@@ -249,7 +249,11 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       // The plain shape stays.
       if (!stop.signal.aborted) failed.add(spot.index);
     } finally {
-      if (loading?.stop === stop) { loading = null; if (!gone) wake(); }
+      if (loading?.stop === stop) {
+        loading = null;
+        if (replacement && !shown.has(spot.index) && !failed.has(spot.index)) cool(spot);
+        if (!gone) wake();
+      }
     }
   };
 
