@@ -546,6 +546,7 @@
   "dev.metrics.about": "Trzy liczby pokazują jakość OpenCities: ile świata odtworzono, jak szybko otwiera się mapa i jak wiernie oddaje rzeczywistość. Niżej widać, jak szybko trafiają do projektu nowe zmiany.",
   "dev.see.queue": "Zobacz też <a>kolejkę przeglądu</a>.",
   "dev.see.metrics": "Zobacz też <a>statystyki</a>.",
+  "dev.see.decisions": "Zobacz też <a>decyzje</a>.",
   "dev.read": "Odczytano z GitHuba {when}.",
   "dev.down": "GitHub teraz nie odpowiada. Spróbuj ponownie za kilka minut.",
   "dev.token": "Ta kopia strony nie ma tokena GitHuba, którego potrzebuje kolejka.",

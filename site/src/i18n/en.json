@@ -526,6 +526,7 @@
   "dev.metrics.about": "The three numbers that say how good OpenCities is: how much of the world is built, how fast it opens, and how much it looks like the real place. Below them, how fast contributions land.",
   "dev.see.queue": "See also the <a>review queue</a>.",
   "dev.see.metrics": "See also the <a>metrics</a>.",
+  "dev.see.decisions": "See also the <a>decision board</a>.",
   "dev.read": "Read from GitHub {when}.",
   "dev.down": "GitHub isn't answering right now. Try again in a few minutes.",
   "dev.token": "This copy of the site has no GitHub token, which the queue needs.",

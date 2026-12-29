@@ -526,6 +526,7 @@
   "dev.metrics.about": "OpenCities’in kalitesini üç sayı gösterir: dünyanın ne kadarı modellendi, harita ne kadar hızlı açılıyor ve gerçeğine ne kadar benziyor. Altında da katkıların ne kadar hızlı kabul edildiği yer alır.",
   "dev.see.queue": "Ayrıca <a>inceleme kuyruğuna</a> bak.",
   "dev.see.metrics": "Ayrıca <a>metriklere</a> bak.",
+  "dev.see.decisions": "Ayrıca <a>kararlara</a> bakın.",
   "dev.read": "GitHub'dan {when} okundu.",
   "dev.down": "GitHub şu anda yanıt vermiyor. Birkaç dakika sonra tekrar dene.",
   "dev.token": "Sitenin bu kopyasında kuyruğun ihtiyaç duyduğu GitHub jetonu yok.",

@@ -526,6 +526,7 @@
   "dev.metrics.about": "Três números mostram a qualidade do OpenCities: quanto do mundo já foi recriado, a rapidez com que o mapa abre e o quanto ele se parece com o lugar real. Abaixo, o tempo para incorporar contribuições.",
   "dev.see.queue": "Veja também a <a>fila de revisão</a>.",
   "dev.see.metrics": "Veja também as <a>métricas</a>.",
+  "dev.see.decisions": "Veja também as <a>decisões</a>.",
   "dev.read": "Lido do GitHub {when}.",
   "dev.down": "O GitHub não está respondendo agora. Tente de novo em alguns minutos.",
   "dev.token": "Esta cópia do site não tem um token do GitHub, que a fila precisa.",

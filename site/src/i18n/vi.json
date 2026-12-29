@@ -526,6 +526,7 @@
   "dev.metrics.about": "Ba con số cho thấy chất lượng của OpenCities: đã dựng được bao nhiêu phần thế giới, bản đồ mở nhanh đến đâu và giống thực tế đến mức nào. Bên dưới là tốc độ tiếp nhận đóng góp.",
   "dev.see.queue": "Xem thêm <a>hàng đợi xét duyệt</a>.",
   "dev.see.metrics": "Xem thêm <a>số liệu</a>.",
+  "dev.see.decisions": "Xem thêm <a>các quyết định</a>.",
   "dev.read": "Đọc từ GitHub {when}.",
   "dev.down": "GitHub hiện không phản hồi. Hãy thử lại sau vài phút.",
   "dev.token": "Bản sao này của trang không có token GitHub, thứ mà hàng đợi cần.",
