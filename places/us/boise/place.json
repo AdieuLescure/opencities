@@ -97,18 +97,18 @@
     "tbrecheisen"
   ],
   "photos": [
-    1040,
-    2392,
+    1300,
+    1200,
     5460
   ],
   "photoSpots": {
     "near": [
-      43.59355,
-      -116.27528
+      43.6125,
+      -116.203
     ],
     "mid": [
-      43.6166,
-      -116.2005
+      43.59355,
+      -116.27528
     ]
   },
   "most": 44200,
@@ -182,24 +182,24 @@
   ],
   "view": {
     "at": [
-      43.59382,
-      -116.27462
+      43.61765,
+      -116.1998
     ],
-    "facing": 247,
-    "distance": 155,
-    "rise": 0.29
+    "facing": 35,
+    "distance": 330,
+    "rise": 0.2
   },
   "walk": {
     "at": [
-      43.593682,
-      -116.274505
+      43.61697,
+      -116.20049
     ],
-    "facing": 244,
-    "rise": 0.12
+    "facing": 35,
+    "rise": -0.08
   },
   "landmarks": [
-    {"id":"w903939183","name":"Boise Idaho Temple","names":{"zh":"愛達荷博伊西聖殿","es":"Templo de Boise","fr":"Temple mormon de Boise","de":"Boise-Idaho-Tempel","pt":"Templo de Boise"}},
     {"id":"w32113664","name":"Idaho State Capitol","names":{"zh":"愛達荷州議會大廈","es":"Capitolio del Estado de Idaho","fr":"Capitole de l'État d'Idaho","ja":"アイダホ州会議事堂","de":"Idaho State Capitol","pt":"Capitólio Estadual de Idaho","it":"Campidoglio","ru":"Капитолий штата Айдахо","he":"קפיטול מדינת איידהו"}},
+    {"id":"w903939183","name":"Boise Idaho Temple","names":{"zh":"愛達荷博伊西聖殿","es":"Templo de Boise","fr":"Temple mormon de Boise","de":"Boise-Idaho-Tempel","pt":"Templo de Boise"}},
     {"id":"r9450532","name":"Albertsons Stadium","names":{"zh":"艾博森體育場","fr":"Bronco Stadium","de":"Albertsons Stadium","pt":"Albertsons Stadium","it":"Bronco Stadium"}},
     {"id":"w661654288","name":"Boise Union Depot"},
     {"id":"w232379791","name":"Boise Airport"}
