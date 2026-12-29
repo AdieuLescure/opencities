@@ -1,4 +1,4 @@
-{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-27","timeZone":"America/New_York","raised":{"w589003558":3.4},"buried":["w300842706","w546378104","w1187042137"],"shops":[
+{"source":"OpenStreetMap contributors","license":"ODbL","read":"2026-12-29","timeZone":"America/New_York","raised":{"w589003558":3.4,"w590196601":3.4,"w611304298":3.4,"w752671115":3.4},"buried":["w300842706","w546378104","w1187042137","w1363173780"],"shops":[
 {"id":"n10058394785","name":"Plaza Mexican Grill","kind":"restaurant","at":[39.99593,-83.00708],"cuisine":"mexican","address":"1644 North High Street","website":"https://plazamexicangrill.com/","hours":"Mo-We 15:00-23:00; Fr-Sa 12:00-00:00; Th 15:00-00:00","checked":"2026-09-07"},
 {"id":"n10103759397","name":"Bitty & Beau’s Coffee","kind":"cafe","at":[40.02049,-83.05961],"cuisine":"coffee_shop","address":"3110 Kingsdale Center","hours":"08:00-17:00","checked":"2025-06-29"},
 {"id":"n10129901430","name":"Psychic Gallery","kind":"psychic","at":[39.95787,-82.99513],"address":"232 South Fourth Street","website":"https://psychicgalleryohio.com/","hours":"Mo-Sa 10:00-20:00"},
@@ -484,6 +484,9 @@
 {"id":"n14480231931","name":"Paper Tabby","kind":"stationery","at":[40.03288,-83.01649],"address":"3475 North High Street","website":"https://www.papertabbystationery.com/","hours":"Th-Su 11:00-18:00; Sa 10:00-18:00"},
 {"id":"n14480231932","name":"Igloo Letterpress","kind":"printing","at":[40.03292,-83.01649],"address":"3475 North High Street","website":"https://iglooletterpress.com/"},
 {"id":"n14520011301","name":"Fox in the Snow","kind":"restaurant","at":[40.00718,-83.05065],"cuisine":"american","address":"1510 West Lane Avenue","website":"https://www.foxinthesnow.com/","hours":"Mo-Fr 07:00-15:00; Sa-Su 08:00-15:00","level":"0","checked":"2026-12-24"},
+{"id":"n14525561501","name":"Smash Buddies","kind":"restaurant","at":[39.9522,-82.9998],"cuisine":"american","address":"460 South Front Street","website":"http://sbohio.com/","hours":"Tu-Th 11:00-23:00; Fr-Su 11:00-00:00"},
+{"id":"n14526014901","name":"Bookspace Columbus","kind":"books","at":[39.94964,-82.98018],"address":"705 Ann Street","website":"https://bookspacecolumbus.com/","hours":"We-Fr 11:00-17:00; Sa-Su 10:00-18:00"},
+{"id":"n14527411002","name":"Spoonful Records","kind":"music","at":[39.96086,-82.99631],"address":"144 East State Street"},
 {"id":"n1537616124","name":"La Chapis","kind":"fast_food","at":[39.98744,-83.01068],"cuisine":"mexican","hours":"Mo-Sa 11:00-21:00; Su 12:00-21:00"},
 {"id":"n1537616142","name":"The Bottle Shop","kind":"bar","at":[39.99022,-83.01271],"address":"237 King Avenue","website":"https://www.bottleshopcolumbus.com/","hours":"Mo 12:00-20:00; Tu-Th 12:00-22:00; Fr 12:00-23:00; Sa 10:00-22:00"},
 {"id":"n1646156453","name":"Krema Nut Factory","kind":"confectionery","at":[39.97476,-83.03011],"address":"1000 Goodale Boulevard","hours":"Mo-Fr 09:00-17:00; Sa 09:00-14:00"},
