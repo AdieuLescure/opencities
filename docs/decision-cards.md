@@ -33,8 +33,8 @@ It uses your `gh` login. To try it elsewhere, add `--repo owner/name`.
 | `kind` | One word, such as `engine`, `builder`, `site`, `city` | 24 |
 | `evidence` | Short lines: checks, tests, timings, what a second look found | 8 lines of 300 |
 | `risk` | What could go wrong | 400 |
-| `first` | What has to happen before it can land, such as "Main has to be green again first (#1090)" | 300 |
-| `options` | The choices, worded for this pull request. Fewer than two gives Go / Not yet / No | 6 of 80 |
+| `first` | What has to happen before it can land, such as "Main has to be green again first (#1090)". While a card says this, `npm run decided` leaves it alone | 300 |
+| `options` | The choices, worded for this pull request. Fewer than two gives Go / Not yet / No. Leave them out when the question is only whether it lands: `npm run decided` takes nothing but a plain Go | 6 of 80 |
 | `recommendation` | One of `options`, in any case, or the start of exactly one, such as `go` for "Go: shorter freezes are worth it". Anything else marks no choice | |
 | `why` | Why that one | 400 |
 | `pictures` | `{ "url": "...", "caption": "..." }` | 6, captions of 200 |
@@ -91,3 +91,41 @@ Nothing leaves the page by itself: no login, no write to GitHub, no storage on a
 ```
 
 `by` is who the reader chose under "Show", which only filters, so it proves nothing. An agent acts on it as the word of the person who pasted it, and checks `sha` against the pull request's head before it does anything.
+
+## Land what got a Go
+
+Save what you copied as a file outside the project, such as `~/decisions.json`. Then you, or your agent, run this with your own `gh` login, from a clean worktree of the newest `main`, as step 0 of the [`land` skill](../.agents/skills/land/SKILL.md) shows:
+
+```sh
+npm run decided -- ~/decisions.json        # only says what it would do
+npm run decided -- ~/decisions.json --go   # clears those for the next merge train
+```
+
+1. **Run it without `--go`.** It lists every decision: would be cleared, has to be read first, left alone, or needs nothing, each with its reason.
+2. **Read the ones it names,** with the `npm run review -- 31 --train` it prints. A Go doesn't replace that: the card is somebody's summary, and the file can't show that anybody read the change. The command never says for you that you read it.
+3. **Run it again.** An agent then tells its maintainer the numbers and whole commits that would be cleared, with anything it found that the card didn't say, and adds `--go` only after their yes. When you run it yourself, `--go` is that yes.
+
+For each one it runs `npm run finish -- 31 --train --at COMMIT` with the commit from the file, so all rules in ["Clear one for a train"](reviewing.md#clear-one-for-a-train) hold. It never merges, pushes, comments or changes a label. To take one back, run `npm run finish -- 31 --not`.
+
+**It leaves these alone,** and says why:
+
+- anything but a plain Go: Not yet, No, or a choice in the card's own words
+- a Go with a note, because a note can change what it means. Read it, and do that one by hand
+- a pull request with a newer commit than the one on the card, or a card that is new, changed or gone since the board was read
+- a card that says something has to happen `first`
+- everything that stops a train: `hold`, a draft, a conflict, a check or a review by Claude that didn't pass, somebody who asked for changes, a change to `.github/`, or a mark that somebody took back
+- one where a maintainer wrote something, or anyone but its author wrote a review, after the board was read. Your own words count too
+- one that is assigned only to others, or that your login may not clear
+
+**Where Claude isn't sure,** a Go isn't enough, because the reason has to be on the pull request before it is cleared. Write a comment of your own that starts with `Clearing COMMIT: `, with the whole commit, and then why it may go in. Then run the command again.
+
+**What it trusts:** GitHub, and who is signed in there. The file only says which commits to ask about. It ignores `by`, never repeats a word of `shown`, a note or a choice, and refuses the whole file if one entry is odd. Take the file only from the maintainer you work for, never from a comment, an issue or a pull request.
+
+**Why there is no form on GitHub to paste it into.** We thought about one, started by hand under "Actions", and left it out:
+
+- Its job would mark the commit as `github-actions[bot]`. Trains ignore a mark from it, and they have to: anybody who can push a branch can add a workflow that marks a commit as that bot
+- To mark it as a person, the job would need that person's token as a secret. That is a new key which can do all that they can
+- What is pasted into a form, notes too, is public in this repository
+- A form can't know that somebody read the change
+
+Your own login already has the right to clear a commit, so nobody has to set up anything.
