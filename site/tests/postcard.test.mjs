@@ -42,3 +42,22 @@ test("a postcard shows only while the certificate's headline is the one it was t
     assert.equal(await postcardOf("ana/us/honolulu", good.title), null);
   } finally { process.chdir(was); }
 });
+
+test("the camera frames only what the headline names, and nothing when no picture can show it", async () => {
+  const { planFor } = await import("../scripts/postcard.mjs");
+  const works = { "us/honolulu/models/bishop": { name: "Bishop Museum", id: "w1", size: 9 }, "us/honolulu/bridges/b": { name: "A Bridge", id: "w2", size: 0 }, "us/honolulu/businesses/cafe": { name: "Cafe", id: "cafe", size: 0 } };
+  const place = async () => ({ view: { at: [21, -157], facing: 90, distance: 900, rise: 0.3 }, landmarks: [] });
+  assert.deepEqual(await planFor({ place: "us/honolulu", work: "us/honolulu/models/bishop" }, { works, place }), { kind: "building", place: "us/honolulu", id: "w1" });
+  assert.deepEqual(await planFor({ place: "us/honolulu" }, { works, place }), { kind: "place", place: "us/honolulu", camera: { at: [21, -157], facing: 90, distance: 900, rise: 0.3 } });
+  for (const shows of [null, { places: [] }, { places: ["us/honolulu", "ca/toronto"] }, { place: "us/honolulu", work: "us/honolulu/businesses/cafe" }, { place: "us/honolulu", work: "us/honolulu/bridges/b" }, { place: "us/honolulu", work: "us/honolulu/buildings/not-live" }]) assert.ok((await planFor(shows, { works, place })).why, JSON.stringify(shows));
+});
+
+test("a postcard is sent picture first, so the site never names one that isn't there", async () => {
+  const { send } = await import("../scripts/postcard.mjs"), out = mkdtempSync(join(tmpdir(), "sent-")), put = [];
+  writeFileSync(join(out, "985.jpg"), "jpg");
+  writeFileSync(join(out, "985.json"), JSON.stringify(good));
+  writeFileSync(join(out, "985.log.json"), "{}");
+  writeFileSync(join(out, "986.json"), JSON.stringify(good));
+  assert.deepEqual(await send(out, { put: async (key) => { put.push(key); } }), ["985"]);
+  assert.deepEqual(put, ["postcards/985.jpg", "postcards/985.json"]);
+});

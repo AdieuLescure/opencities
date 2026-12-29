@@ -1,0 +1,44 @@
+# A proposal, not a workflow yet. To switch it on, copy it to .github/workflows/postcards.yml. See docs/proposals/certificate-pictures.md.
+# Takes a postcard of each newly merged pull request from the live site, for its certificate, and sends it to R2.
+# It runs only main's own code, never a pull request's. Only the last step has a key, and it can only write to the bucket.
+# Without the key, the postcards are left as an artifact of the run, and the site keeps showing today's cards.
+name: Postcards
+on:
+  # After each deploy. Vercel tells GitHub about each one, and the hourly run catches any it missed.
+  deployment_status:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      numbers: { description: "Pull request numbers, or due", type: string, default: due }
+permissions:
+  contents: read
+# One at a time, so two runs never send the same postcard.
+concurrency: { group: postcards, cancel-in-progress: false }
+jobs:
+  take:
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
+    # A Mac draws the map with its own graphics card, as the review pictures do.
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      NUMBERS: ${{ inputs.numbers || 'due' }}
+      POSTCARDS_URL: https://maps.opencities.dev/postcards
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { ref: main, fetch-depth: 0, filter: "blob:none", persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --no-audit --no-fund && npx playwright-core install chromium
+      - name: Take the postcards
+        env: { GITHUB_TOKEN: "${{ github.token }}" }
+        run: node site/scripts/postcard.mjs "$RUNNER_TEMP/postcards" $NUMBERS
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with: { name: postcards, path: "${{ runner.temp }}/postcards", retention-days: 14, if-no-files-found: ignore }
+      - name: Send them to R2
+        env:
+          R2_ENDPOINT: ${{ secrets.POSTCARDS_R2_ENDPOINT }}
+          R2_ACCESS_KEY_ID: ${{ secrets.POSTCARDS_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.POSTCARDS_R2_SECRET_ACCESS_KEY }}
+        run: node site/scripts/postcard.mjs --send "$RUNNER_TEMP/postcards"

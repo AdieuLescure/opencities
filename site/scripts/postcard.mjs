@@ -1,12 +1,14 @@
 // Takes a "postcard" of what a merged pull request changed, for its certificate, from the live site.
 //   node site/scripts/postcard.mjs OUT_FOLDER 985 987
 //   SITE=http://localhost:3517 node site/scripts/postcard.mjs OUT_FOLDER 985
+//   node site/scripts/postcard.mjs OUT_FOLDER due         pull requests merged in the last three days that have no postcard at POSTCARDS_URL
+//   node site/scripts/postcard.mjs --send OUT_FOLDER      sends what OUT_FOLDER holds to R2 under postcards/, with the same R2_* keys as maps.mjs
 // For each pull request it writes <number>.jpg, the picture, and <number>.json, which the site reads beside it: the place,
 // the credit that the map showed, the headline it was taken for and when. It also writes <number>.log.json, which says why
 // there is no picture when there is none. The site shows a postcard only while its headline is still the certificate's.
 // It runs nothing from the pull request: it reads what the live certificate says the picture should show, and the place
 // from the live site. A pull request that isn't live yet gets no postcard, so the picture never shows the map before it.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -18,6 +20,22 @@ const get = async (url) => {
   if (!r.ok) throw new Error(`${url}: ${r.status}`);
   return r.json();
 };
+
+/** The certificate's headline and what its picture should show, as the live site says them. A site from before postcards has no
+ * `/certificates/USER/NUMBER.json`, so then they are worked out here with the site's own `tell()`, from the files GitHub lists and the
+ * live site's list of places and works. That can differ from the certificate only for a branch that brought in others' new places. */
+export async function wordsOf(user, number, pull) {
+  const r = await fetch(`${site}/certificates/${user}/${number}.json`, { signal: AbortSignal.timeout(30_000) }).catch(() => null);
+  if (r?.ok && r.headers.get("content-type")?.includes("json")) return { ...(await r.json()), from: "site" };
+  const { tell } = await import("../src/lib/pull.ts"), files = [];
+  for (let p = 1; p < 40; p++) {
+    const page = await get(`https://api.github.com/repos/${REPO}/pulls/${number}/files?per_page=100&page=${p}`);
+    files.push(...page.map((f) => ({ filename: f.filename, status: f.status })));
+    if (page.length < 100) break;
+  }
+  const [works, places] = await Promise.all([get(`${site}/places/works.json`), get(`${site}/places/index.json`)]), t = tell(user, pull.title, files, works, places);
+  return { title: t.title, made: t.made, picture: places.find((p) => p.id === t.place)?.picture ? t.place : null, shows: t.shows, from: "here" };
+}
 
 /** Where the camera goes, from what the certificate says its picture should show. Null, with the reason, when nothing can show it. */
 export async function planFor(shows, { works, place: placeOf }) {
@@ -76,21 +94,49 @@ async function postcard(number, out, browser, helpers) {
   if (!pull.merged_at) return { why: "it isn't merged" };
   const live = await helpers.isLive(pull.merge_commit_sha, root, { site });
   if (live !== "live") return { why: `it isn't on ${site} yet (${live})`, later: true };
-  const told = await get(`${site}/certificates/${pull.user.login.toLowerCase()}/${number}.json`), placeOf = (id) => get(`${site}/places/${id}/place.json`);
+  const told = await wordsOf(pull.user.login, number, pull), placeOf = (id) => get(`${site}/places/${id}/place.json`);
   const plan = await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
-  if (plan.why) return { title: told.title, ...plan };
+  if (plan.why) return { title: told.title, words: told.from, ...plan };
   const shot = await take(browser, plan, helpers);
   if (!shot.png) return { title: told.title, plan, ...shot, later: true };
   const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z");
   await sharp(shot.png).jpeg({ quality: 82, mozjpeg: true }).toFile(join(out, `${number}.jpg`));
   const about = { place: plan.place, credit: shot.credit, title: told.title, taken };
   writeFileSync(join(out, `${number}.json`), JSON.stringify(about));
-  return { ...about, plan, merge: pull.merge_commit_sha, seconds: shot.seconds };
+  return { ...about, words: told.from, plan, merge: pull.merge_commit_sha, seconds: shot.seconds };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const [out, ...numbers] = process.argv.slice(2);
-  if (!out || !numbers.length || numbers.some((n) => !/^\d{1,7}$/.test(n))) { console.log("node site/scripts/postcard.mjs OUT_FOLDER NUMBER..."); process.exit(1); }
+/** Pull requests merged in the last three days whose postcard isn't there yet. Without POSTCARDS_URL, all of them. */
+export async function due(now = Date.now()) {
+  const since = new Date(now - 3 * 86_400_000).toISOString().slice(0, 10), from = process.env.POSTCARDS_URL?.replace(/\/$/, "");
+  const found = await get(`https://api.github.com/search/issues?q=${encodeURIComponent(`repo:${REPO} is:pr is:merged merged:>=${since}`)}&per_page=100`);
+  const numbers = found.items.map((i) => String(i.number));
+  if (!from) return numbers;
+  const there = await Promise.all(numbers.map((n) => fetch(`${from}/${n}.json`, { method: "HEAD", signal: AbortSignal.timeout(10_000) }).then((r) => r.ok, () => false)));
+  return numbers.filter((_, i) => !there[i]);
+}
+
+/** Sends each postcard to R2: the picture first, then what it shows, which is what makes the site use it. Only this needs a key. */
+export async function send(out, bucket) {
+  const sent = [];
+  for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.json$/.test(f))) {
+    const n = f.slice(0, -5);
+    if (!existsSync(join(out, `${n}.jpg`))) continue;
+    await bucket.put(`postcards/${n}.jpg`, readFileSync(join(out, `${n}.jpg`)), "image/jpeg", "public, max-age=300");
+    await bucket.put(`postcards/${n}.json`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
+    sent.push(n);
+  }
+  return sent;
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === "--send") {
+  const { bucketOf } = await import("./maps.mjs"), bucket = bucketOf();
+  if (!bucket) { console.log("No R2 key, so the postcards stay in the folder."); process.exit(0); }
+  console.log(`Sent postcards: ${(await send(process.argv[3], bucket)).join(" ") || "none"}`);
+} else if (import.meta.url === `file://${process.argv[1]}`) {
+  const [out, ...asked] = process.argv.slice(2), numbers = asked.join(" ") === "due" ? await due() : asked;
+  console.log(`Pull requests: ${numbers.join(" ") || "none"}`);
+  if (!out || !asked.length || numbers.some((n) => !/^\d{1,7}$/.test(n))) { console.log("node site/scripts/postcard.mjs OUT_FOLDER NUMBER... | due"); process.exit(1); }
   mkdirSync(out, { recursive: true });
   const [{ chromium }, helpers] = await Promise.all([import("playwright-core"), import("./pull-request.mjs")]);
   const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
