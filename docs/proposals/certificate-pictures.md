@@ -91,9 +91,19 @@ the maps' bucket. Without the key, the postcards stay as an artifact of the run.
   again; whether they do is up to them. Nothing redirects. The address without a version is today's card, as before.
   An address with a version shows that version's picture, whose files never change, or today's card if that picture
   is gone, can't be read, or the words changed since.
-- **The credit is on every card with a map,** in a band at the bottom right that wraps when it is long, as for
-  Stockholm. A credit in Greek, Cyrillic, Chinese, Japanese, Korean, Hebrew, Arabic, Devanagari or Thai letters
-  gets the Noto font for them, already in the repository. The logo card has no map, so no credit.
+- **The credit is on every card with a map,** in a band at the bottom right. A card can't be clicked, so it starts
+  with the line that `ATTRIBUTION.md` gives for media without links: OpenCities, OpenStreetMap's copyright address and
+  the ODbL. Then every other source that isn't in the public domain, exactly as it wrote its name. The band wraps,
+  breaks a word longer than a line, and shrinks its letters for a long credit (down to 7 px at full size) so that it
+  covers about a third of the card at most. A credit that is longer still makes the band taller, over the picture,
+  and is never cut: the longest a postcard may have stays within the card even if every letter were a square wide
+  and every line half empty, and a line break in a credit becomes a space. A credit in Greek, Cyrillic, Chinese, Japanese, Korean, Hebrew, Arabic,
+  Devanagari or Thai letters gets the Noto font for them, already in the repository. The logo card has no map, so
+  no credit.
+- **Today's card never gets more fragile than before.** If the place's `place.json` can't be read, isn't JSON or lists
+  its sources wrongly, the band names OpenCities and OpenStreetMap alone. If a Noto font can't be read, the card is drawn without it, and those letters
+  show as boxes. If drawing with the band fails, it is drawn without the band, as before this change. Only reading a
+  postcard is tried again, never drawing.
 - Nothing loads the 3D viewer. The card is drawn as before, with `next/og` and `sharp`.
 - `/certificates/USER/NUMBER.json` gives the headline, the sentence and what to show, for the taker.
 
@@ -102,8 +112,9 @@ the maps' bucket. Without the key, the postcards stay as an artifact of the run.
 Taken from the live site by `postcard.mjs`, and drawn into cards by this pull request's `certificate()`, in the lab
 repository on GitHub's `ubuntu-24.04` runners with software drawing (runs 52423232888 and 52425961117). Run 52430986172
 made the same pictures with the versioned files and ran the send job in an environment without a key. The words
-are the site's own headline, as no suggested headline is read yet. Each "today" card is today's picture with this
-pull request's credit band.
+are the site's own headline, as no suggested headline is read yet. Each "today" card is today's picture with a
+credit band. These cards were drawn before the band took the ODbL notice and every source's full name: the band now
+looks as in the five cards after this table.
 
 | Pull request | Today | With a postcard | The postcard |
 | --- | --- | --- | --- |
@@ -111,6 +122,15 @@ pull request's credit band.
 | [#987](https://opencities.dev/contributors/tbrecheisen/987), a new place | ![](certificate-pictures/today-987.jpg) | ![](certificate-pictures/card-987.jpg) | ![](certificate-pictures/987.jpg) |
 | [#985](https://opencities.dev/contributors/andyszy/985), a building | ![](certificate-pictures/today-985.jpg) | ![](certificate-pictures/card-985.jpg) | ![](certificate-pictures/985.jpg) |
 | [#736](https://opencities.dev/contributors/andyszy/736), 29 places | ![](certificate-pictures/today-736.jpg) | The same: nothing to picture | |
+
+The band at its limits, drawn by `certificate()` on Linux: the longest credit among the places (Vagamon, 540
+letters, today's card), a made-up 1,185-letter credit with a 126-letter word on a postcard, 1,346 letters of the
+widest kind, which grow the band rather than be cut, credits in Chinese, Japanese and Korean, and Fengyuan's card
+with its Chinese font missing, which still draws.
+
+| Longest place credit | 1,185 letters | Widest letters | Other scripts | A font missing |
+| --- | --- | --- | --- | --- |
+| ![](certificate-pictures/band-longest.jpg) | ![](certificate-pictures/band-long.jpg) | ![](certificate-pictures/band-wide.jpg) | ![](certificate-pictures/band-scripts.jpg) | ![](certificate-pictures/band-nofont.jpg) |
 
 #989 and #987 are what this is for. In #985 Hawaiian Hall is in the picture, but low, with taller neighbors in front
 of it: the tour's framing is better than the panel's, and still not as good as a hand-picked view.
@@ -134,8 +154,9 @@ certificate is a later step, and it would also require the headline to name what
 | Nothing to picture | Today's card |
 | The change isn't live yet | Nothing yet. The hourly run tries again |
 | The view never stands still, or is empty | No postcard. The next run tries again |
-| R2 doesn't answer | After 5 seconds, today's card. A postcard's own address asks twice first; if it then draws today's card, the site may keep that for an hour or so, and a social network that fetched it then may keep it longer |
-| The change was reverted, or the same thing changed again, before the picture | Today's card: nothing to picture |
+| R2 doesn't answer, refuses (403) or is slow | Storage is read with Node's own client, outside Next.js's fetch cache, so the time and size limits hold, and up to three redirects are followed. The page waits at most 1.5 seconds for the `.json`, then names today's card. A postcard's own address asks twice, both within 6 seconds, then fails with an error that isn't kept, so the next visitor asks again. Only a postcard that is gone, or whose words changed, keeps today's card at its address |
+| R2 sends something too large or not a postcard | A `.json` over 16 KB or a picture over 3 MB is not read to its end, and counts as no postcard. So does one for another place than the certificate's, or one whose credit doesn't name OpenStreetMap |
+| The change was reverted, or what it pictures changed again, before the picture | Today's card: nothing to picture. For a building, bridge or model: its own file, the 3D models that stand for it with their detailed versions in `near/`, at the merge or now, or the place's map. For a new place it is anything in the place's folder |
 | An older run is sent again | Its files are stored, but the newer postcard stays the one named |
 | The picture can't be read | Today's card |
 | The headline changed after the postcard | Today's card, until a new postcard |
@@ -145,7 +166,7 @@ certificate is a later step, and it would also require the headline to name what
 
 | Step | Who | Cost |
 | --- | --- | --- |
-| 1. Merge this pull request | A maintainer | Nothing changes yet, but the credit on cards, which now shows in full, without a country in brackets or after a comma |
+| 1. Merge this pull request | A maintainer | Nothing changes yet, but the credit on cards, which now shows in full, with the ODbL notice |
 | 2. Make an R2 bucket for postcards only, give it the public domain `postcards.opencities.dev`, and make a key with "Object Read & Write" on that bucket alone | William, in Cloudflare | Free |
 | 3. Make an environment named `postcards` in the repository's settings, allow only `main` to deploy to it, and add the key there as `POSTCARDS_R2_ENDPOINT` (the bucket's S3 address), `POSTCARDS_R2_ACCESS_KEY_ID` and `POSTCARDS_R2_SECRET_ACCESS_KEY` | William | Free |
 | 4. Copy `docs/proposals/postcards.yml.txt` to `.github/workflows/postcards.yml` | A maintainer, with William's yes | A minute of Linux each hour and after each deploy, and a Mac only when something is due: about 3 minutes plus 1 for each postcard. Free for a public repository, but the Mac shares the queue with the review pictures |
@@ -169,10 +190,13 @@ at most once an hour, well within R2's free 10 million reads a month. To switch 
 - **Social previews.** No card was checked with X's or LinkedIn's validators.
 - **Framing on a crowded block.** #985 shows that the tour's framing can leave a building behind its neighbors.
 - **Many places.** #736 gets no postcard. A picture for a change across many places needs its own design.
-- **A country in a source's name.** The card drops a country in brackets or after a comma from the credit, so
-  Project PLATEAU's "(Japan)" goes, and every source keeps its name. Names that contain a country, such as "GSI
-  Japan photos", "Natural Resources Canada" or "Historic England", stay, because they are the source's own name.
-  The viewer's corner is unchanged.
+- **A country in a source's name.** The band prints every source exactly as it wrote its name, as the viewer's
+  corner already does, because the credit is a licence matter. So 12 source names that contain a country show on
+  the cards of 32 places: "Natural Resources Canada" (10 places), "Historic England" (6), Project PLATEAU's
+  "Ministry of Land, Infrastructure, Transport and Tourism (Japan)" (4), "GSI Japan photos" (4), "LiDAR for
+  Scotland" (2), "Portugal Continental" (2), "Geoscience Australia", "European Union's Copernicus" and "New Zealand
+  8 m Digital Elevation Model". Each is an agency's or a dataset's own name, not the site naming a country, but
+  whether that is right on a share card is a question for William.
 - **Other languages.** The certificate's words are in English, as today.
 - **The headline on the certificate.** The review's suggestion is kept in its comment, but nothing reads it yet,
   and it was tried only in English.

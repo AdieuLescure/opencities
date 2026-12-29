@@ -101,6 +101,29 @@ async function take(browser, plan, { isStill, isBlank }) {
 /** The commit that the site runs now, or null. */
 const deployed = () => fetch(`${site}/api/version`, { cache: "no-store", signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.json() : null)).then((v) => (/^[0-9a-f]{40}$/.test(v?.commit ?? "") ? v.commit : null), () => null);
 
+/** The files whose change after the merge would put something else in the picture: for one work, its own file, the 3D models that stand for it with their detailed versions,
+ * and the place's map, which holds its block; for a place, its whole folder. Nothing for a picture of no place. `models` names the place's models that stand for a building. */
+export function picturedFiles(shows, models = []) {
+  if (!shows || !("place" in shows)) return [];
+  if (!shows.work) return [`places/${shows.place}/`];
+  const near = (id) => [`places/${shows.place}/near/${id}.bin`, `places/${shows.place}/near/${id}-small.bin`];
+  return [`places/${shows.work}.json`, ...near(shows.work.split("/").at(-1)), ...models.flatMap((m) => [`places/${shows.place}/models/${m}.json`, ...near(m)]), `places/${shows.place}/scene.json`];
+}
+/** The models that name a building, as `building` or in `replaces`, at one commit. Null when git can't say. */
+export async function modelsOf(shows, commit, helpers) {
+  if (!shows?.work || shows.work.split("/").at(-2) !== "buildings") return [];
+  const id = shows.work.split("/").at(-1), r = await helpers.run("git", ["grep", "-l", "-F", "-e", `"${id}"`, commit, "--", `places/${shows.place}/models/`], { cwd: root, timeout: 30_000 });
+  if (r.code === 1) return [];
+  return r.code === 0 ? r.said.split("\n").filter(Boolean).map((f) => f.split("/").at(-1).replace(/\.json$/, "")) : null;
+}
+/** 0 when none of them changed between the merge and the commit the site runs, 1 when one did, else git's own code. A model that stands for the building at either commit counts. */
+async function keptOf(shows, merge, live, helpers) {
+  const models = await Promise.all([merge, live].map((c) => modelsOf(shows, c, helpers)));
+  if (models.includes(null)) return 128;
+  const files = picturedFiles(shows, [...new Set(models.flat())]);
+  return files.length ? (await helpers.run("git", ["diff", "--quiet", merge, live, "--", ...files], { cwd: root, timeout: 30_000 })).code : 0;
+}
+
 /** One pull request: whether it is live, what to picture, and the picture. */
 async function postcard(number, out, browser, helpers) {
   const pull = await get(`https://api.github.com/repos/${REPO}/pulls/${number}`);
@@ -111,9 +134,9 @@ async function postcard(number, out, browser, helpers) {
   const same = async () => { const after = await deployed(); return after === before ? null : { why: `${site} changed from ${before} to ${after} meanwhile`, later: true }; };
   const told = await wordsOf(pull.user.login, number, pull), placeOf = (id) => get(`${site}/places/${id}/place.json`);
   // What it pictures must be on the site as this pull request left it. A revert, or a later change to the same thing, would show something else.
-  const work = told.shows && "place" in told.shows ? told.shows.work : undefined, kept = work ? (await helpers.run("git", ["diff", "--quiet", pull.merge_commit_sha, before, "--", `places/${work}.json`], { cwd: root, timeout: 30_000 })).code : 0;
+  const kept = await keptOf(told.shows, pull.merge_commit_sha, before, helpers);
   if (kept !== 0 && kept !== 1) return { title: told.title, why: "git couldn't compare the merge with the site", later: true };
-  const plan = kept === 1 ? { why: `${work} changed again after this pull request` } : await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
+  const plan = kept === 1 ? { why: `what it pictures changed again after this pull request` } : await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
   if (plan.later) return { title: told.title, words: told.from, ...plan };
   if (plan.why) {
     const moved = await same();

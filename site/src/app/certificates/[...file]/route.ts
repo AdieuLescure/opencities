@@ -1,6 +1,6 @@
 import { certificate } from "@/lib/certificate";
 import { findCertificate } from "@/lib/contributors";
-import { postcardOf, readCardPath, subjectOf } from "@/lib/postcard";
+import { loadPostcard, readCardPath, subjectOf } from "@/lib/postcard";
 
 // Drawn the first time someone asks for it, then kept.
 export const dynamic = "force-static";
@@ -16,8 +16,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ file: stri
   if (json) return Response.json({ title: work.title, made: work.made, picture: work.picture, shows: work.shows ?? null, subject: subjectOf(work.shows) });
   // An address without a version is today's card, as before. One with a version shows that postcard, whose files never change,
   // or today's card when it is gone or the words changed since. Nothing redirects, so no address can lead in a circle.
-  // When storage fails, it asks once more, and then draws today's card rather than show no picture. That may be kept for up to an hour.
-  const drawn = async () => { const postcard = card!.version ? await postcardOf(work, card!.version, true) : null; return certificate(work, postcard, true); };
-  const jpg = await drawn().catch(drawn).catch((e) => { console.warn(`Postcard ${file}: ${(e as Error).message}`); return certificate(work); });
+  // When storage fails or is slow, it asks once more and then fails, so that today's card isn't kept under the postcard's address and the next visitor asks again.
+  // Drawing itself never retries: it falls back to a plainer card by itself.
+  const jpg = await certificate(work, card!.version ? await loadPostcard(work, card!.version) : null);
   return new Response(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg" } });
 }

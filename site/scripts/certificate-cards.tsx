@@ -8,7 +8,7 @@ import { cp, mkdir, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 import { certificate } from "../src/lib/certificate.tsx";
 import type { Certificate } from "../src/lib/contributors.ts";
-import { postcardOf } from "../src/lib/postcard.ts";
+import { loadPostcard, postcardOf } from "../src/lib/postcard.ts";
 import { wordsOf } from "./postcard.mjs";
 
 const [out = "cards", ...paths] = process.argv.slice(2);
@@ -24,7 +24,7 @@ for (const path of paths) {
   // Today's card shows the place's own picture, which a copy of the repository has only once the site is prepared.
   if (said.picture && !existsSync(`public/places/${said.picture}/preview.jpg`)) for (const f of ["preview.jpg", "place.json"]) await cp(`../places/${said.picture}/${f}`, `public/places/${said.picture}/${f}`);
   const work: Certificate = { user, path, name: user, title: said.title, made: said.made, told: said.made, link: "", place: null, picture: said.picture, shows: said.shows };
-  const postcard = await postcardOf(work);
+  const newest = await postcardOf(work, null, true, { wait: 10_000 }), postcard = newest && (await loadPostcard(work, newest.version, 20_000));
   console.log(`${path}: ${work.title} | ${work.made} | ${postcard ? `postcard of ${postcard.place}` : "no postcard"}`);
   if (postcard) await save(`card-${n}`, await certificate(work, postcard));
   await save(`today-${n}`, await certificate(work, null));
