@@ -21,11 +21,11 @@ export const ownCode = (path, country, name) => path === `packages/opencities/sr
 /** Where the checks start. What they import, file by file, is the code that decides the limits. */
 const RULES = ["packages/opencities/src/check.mjs", "site/scripts/check-neighbors.mjs"];
 /** What the checks read besides code: the workflow, the packages and the data that ships with the code. */
-const ALSO = [".github/workflows/check.yml", "package.json", "package-lock.json", "packages/opencities/package.json", "examples/links.json", ":(glob)packages/opencities/src/**/*.json"];
+const ALSO = [".github/workflows/check.yml", "packages/opencities/bin/opencities.mjs", "package.json", "package-lock.json", "packages/opencities/package.json", "examples/links.json", ":(glob)packages/opencities/src/**/*.json"];
 const FROM = `pull_request /${REPO}/actions/workflows/check.yml`;
 const HOME = /\bprivate(ly owned)? (home|house|residence)\b|\bresidence of\b|\bhome of the [\w' -]+ family\b|\blives (here|in this)\b/i;
 /** Generated files with no free text that people type. They are read by `npm run check` already, and are the largest. */
-const UNREAD = /\/(?:scene|road-facts|border|sites|rails|trees)\.(?:json|bin)$/;
+const UNREAD = /^places\/[^/]+\/[^/]+\/(?:scene|road-facts|border|sites|rails|trees)\.(?:json|bin)$/;
 
 /** What a machine can't decide about any place, so a person has to, today. */
 export const CANT = [
@@ -124,7 +124,7 @@ export function dataReasons(files, { id, fresh, author, country, before }) {
   return reasons;
 }
 
-const MADE = /\/(facts|about|street|sights|road-facts)\.json$/;
+const MADE = /^places\/[^/]+\/[^/]+\/(facts|about|street|sights|road-facts)\.json$/;
 /** Why GitHub's checks and Claude's review don't let it through, or an empty list. `checks` have a name, result, app and from, `review` is the state of claude-review, and `said` its words. */
 export function statusReasons({ checks, review, said, draft, labels = [], conflicts, mergeable, asked = [], base = "main" }) {
   const reasons = [];

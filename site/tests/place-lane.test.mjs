@@ -54,6 +54,7 @@ test("data: five landmarks, its author as maintainer and credit, no private or c
   assert.match(dataReasons([add("places/fi/turku/place.json", place({ maintainers: ["bob"] }))], ctx).join(), /maintainers/);
   assert.match(dataReasons([add("places/fi/turku/buildings/w1.json", '{"by":"bob"}')], ctx).join(), /"by" in .* isn.t the pull request.s author/);
   assert.match(dataReasons([add("places/fi/turku/buildings/w1.json", '{"by":"ann","shapeSources":["https://www.google.com/maps/x"]}')], ctx).join(), /closed/);
+  for (const path of ["buildings/facts.json", "businesses/about.json"]) assert.match(dataReasons([add(`places/fi/turku/${path}`, '{"by":"ann","shapeSources":["https://www.google.com/maps/x"]}')], ctx).join(), /closed/); // Only the place's own facts.json is made by a command
   assert.match(dataReasons([add("places/fi/turku/businesses/a.json", '{"by":"ann","name":"Cafe +1 555 123 4567"}')], ctx).join(), /phone/);
 });
 
