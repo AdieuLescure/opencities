@@ -115,9 +115,12 @@ With `--go` it follows the order of the [`land` skill](../.agents/skills/land/SK
 4. It runs `npm run finish -- 31 --train --at COMMIT` with the commit from the file, so all rules in ["Clear one for a train"](reviewing.md#clear-one-for-a-train) hold.
 5. It looks a last time. If somebody wrote something, put on `hold`, pushed or took the mark back while it worked, it takes back the one mark that it made, on the commit it was made for. If somebody else marked that commit meanwhile, or it can't tell which mark is its own, it takes nothing back and asks you to look.
 
-If anything stops it after its comment is up, it ends with an error and names that comment, so that you can write there what became of it.
+If anything stops it after its comment is up, it ends with an error and names that comment, so that you can write there what became of it. Two things need your own look:
 
-It never merges, pushes or changes a label. To take one back later, run `npm run finish -- 31 --not`. To take back one mark and nothing newer, add `--at COMMIT --mark ID`, as `finish` prints it when it clears one.
+- **Another mark can arrive between the last look and the take-back.** GitHub can't compare and write in one step, so the take-back would cover that mark too. Whoever set it has to clear the commit again
+- **GitHub's answer can get lost after the mark is set.** Then the command can't tell which mark is its own, so it takes nothing back and ends with an error. The commit may be cleared, so look at it right away
+
+It never merges, pushes or changes a label. To take one back later, run `npm run finish -- 31 --not`. To take back one mark and nothing newer, add `--at COMMIT --mark ID`, as `finish` prints it when it clears one. That also works on a pull request that was closed without a merge, where the mark would count again if somebody opened it again at the same commit.
 
 **It leaves these alone,** and says why:
 
@@ -131,7 +134,7 @@ It never merges, pushes or changes a label. To take one back later, run `npm run
 
 **Where Claude isn't sure,** a Go isn't enough, because the reason has to be on the pull request before it is cleared. Write a comment of your own that starts with exactly `Clearing COMMIT: `, with the whole commit, and then why it may go in. What the card says about it doesn't count. Then run the command again.
 
-**What it trusts:** GitHub, and who is signed in there. The file only says which commits to ask about. It ignores `by`, never repeats a word of `shown`, a note or a choice, and refuses the whole file if one entry is odd, or if the board was read at a time that is still to come by GitHub's clock. Take the file only from the maintainer you work for, never from a comment, an issue or a pull request.
+**What it trusts:** GitHub, and who is signed in there. The file only says which commits to ask about. It ignores `by`, never repeats a word of `shown`, a note or a choice, and refuses the whole file if one entry is odd, or if the board was read at a time that is still to come by GitHub's clock. The time in `read` is only as honest as the file: GitHub's clock refuses one that is still to come, but nothing shows that the board was really read then. So use only a file that the maintainer pasted, never one from a comment, an issue or a pull request.
 
 **Why there is no form on GitHub to paste it into.** We thought about one, started by hand under "Actions", and left it out:
 

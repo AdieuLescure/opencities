@@ -443,10 +443,10 @@ test("a merge stops before overwriting an ignored file that differs only in capi
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 /** Stands in for `gh`, as a program of its own, so it knows only what it is given. */
-function gitHub(repo, pulls, posted, reading) {
+function gitHub(repo, pulls, posted, reading, state) {
   const a = process.argv.slice(2), say = (v) => console.log(typeof v === "string" ? v : JSON.stringify(v)), path = a[1], from = { nameWithOwner: "ann/opencities" }, none = { filteredCount: 0 }, at = "2026-12-28T10:00:00Z";
   const full = (n) => ({ number: +n, createdAt: at, updatedAt: at, headRefOid: pulls[n], headRefName: "b", baseRefName: "main", headRepository: from, timelineItems: none, commits: { nodes: [{ commit: { oid: pulls[n] } }] } });
-  if (a[0] === "pr" && path !== "comment") return say({ number: +a[2], title: "A change", author: { login: "ann" }, state: "OPEN", createdAt: at, headRefOid: pulls[a[2]], headRefName: "b", baseRefName: "main", url: `https://github.com/${repo}/pull/${a[2]}`, comments: [], files: [{ path: "site/new.mjs", additions: 1, deletions: 0, changeType: "ADDED" }], changedFiles: 1 });
+  if (a[0] === "pr" && path !== "comment") return say({ number: +a[2], title: "A change", author: { login: "ann" }, state, createdAt: at, headRefOid: pulls[a[2]], headRefName: "b", baseRefName: "main", url: `https://github.com/${repo}/pull/${a[2]}`, comments: [], files: [{ path: "site/new.mjs", additions: 1, deletions: 0, changeType: "ADDED" }], changedFiles: 1 });
   if (path === "user") return say("andyszy");
   if (a.includes("rate_limit")) return say(`HTTP/2.0 200 OK\r\nDate: ${new Date().toUTCString()}\r\n\r\n{}`);
   const fs = require("node:fs"), did = fs.existsSync(posted) ? fs.readFileSync(posted, "utf8").trim().split("\n").map((l) => JSON.parse(l)) : [];
@@ -460,7 +460,7 @@ function gitHub(repo, pulls, posted, reading) {
   // What the rules of the trains ask: everything passed, and nobody marked it yet.
   const list = (...nodes) => ({ totalCount: nodes.length, nodes }), claude = { context: "claude-review", state: "SUCCESS", description: "Claude passed it", createdAt: at, creator: { login: "github-actions" } }, link = `https://github.com/${repo}/pull/31#review-1`, bot = { login: "github-actions[bot]", id: 41898282 };
   const checks = ["places", "tests", "build"].map((name) => ({ name, conclusion: "SUCCESS", checkSuite: { app: { slug: "github-actions" }, workflowRun: { event: "pull_request", workflow: { resourcePath: `/${repo}/actions/workflows/check.yml` } } } }));
-  const whole = { ...full(31), title: "A change", state: "OPEN", isDraft: false, mergeable: "MERGEABLE", author: { login: "ann" }, labels: list(), assignees: list(), comments: list(...comments), reviews: list(), files: list({ path: "site/new.mjs", changeType: "ADDED" }), commits: { nodes: [{ commit: { oid: pulls[31], status: { context: marks[0] ? { ...marks[0], state: marks[0].state.toUpperCase() } : null, claude }, statusCheckRollup: { contexts: list(...checks, claude) } } }] } };
+  const whole = { ...full(31), title: "A change", state, isDraft: false, mergeable: "MERGEABLE", author: { login: "ann" }, labels: list(), assignees: list(), comments: list(...comments), reviews: list(), files: list({ path: "site/new.mjs", changeType: "ADDED" }), commits: { nodes: [{ commit: { oid: pulls[31], status: { context: marks[0] ? { ...marks[0], state: marks[0].state.toUpperCase() } : null, claude }, statusCheckRollup: { contexts: list(...checks, claude) } } }] } };
   if (path.includes("/statuses?")) return say([...marks, { context: "claude-review", state: "success", target_url: link, creator: bot, created_at: at }, { context: "claude-review", state: "pending", description: reading, target_url: link, creator: bot, created_at: at }]);
   if (path === "graphql") return say({ data: { repository: { pullRequest: whole, pullRequests: { totalCount: 1, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [full(31)] } } } });
   process.exit(1);
@@ -482,7 +482,7 @@ test("a whole review and a clearing run as commands, for a train and for a merge
     }
     await git("checkout", "-q", "main"); writeFileSync(join(root, "docs/later.md"), "Later\n"); const main = await save("Main moved on"); await git("push", "-q", far, "main"); await git("remote", "add", "origin", `https://github.com/${REPO}.git`);
     // It answers what the two commands ask, and writes down what they would have posted.
-    const knows = (heads) => writeFileSync(join(bin, "gh"), `#!${process.execPath}\n(${gitHub})(${JSON.stringify(REPO)}, ${JSON.stringify(heads)}, ${JSON.stringify(join(at, "posted"))}, ${JSON.stringify(READING)});\n`);
+    const knows = (heads, state = "OPEN") => writeFileSync(join(bin, "gh"), `#!${process.execPath}\n(${gitHub})(${JSON.stringify(REPO)}, ${JSON.stringify(heads)}, ${JSON.stringify(join(at, "posted"))}, ${JSON.stringify(READING)}, ${JSON.stringify(state)});\n`);
     knows(pulls);
     // Only fetching goes to the folder, so the project still knows its remote by GitHub's address.
     writeFileSync(join(bin, "git"), `#!${process.execPath}\nconst { spawnSync } = require("node:child_process"), a = process.argv.slice(2), i = a.indexOf("fetch");\nif (i >= 0) a[a.indexOf("origin", i)] = ${JSON.stringify(far)};\nprocess.exit(spawnSync("git", a, { stdio: "inherit", env: { ...process.env, PATH: ${JSON.stringify(process.env.PATH)} } }).status ?? 1);\n`);
@@ -511,10 +511,18 @@ test("a whole review and a clearing run as commands, for a train and for a merge
       const [, id] = / --mark (\d+)$/m.exec(cleared.stdout), taken = (mark) => finish("--not", "--at", pulls[31], "--mark", mark), older = taken(String(id - 1)); assert.equal(older.status, 1, "a newer mark isn't touched"); assert.match(older.stderr, /nothing was taken back/);
       // Somebody pushes meanwhile. The mark still goes from the commit it is on, and the new one gets none.
       knows({ ...pulls, 31: "d".repeat(40) }); const mine = taken(id); knows(pulls); assert.equal(mine.status, 0, mine.stderr); assert.match(mine.stdout, new RegExp(`Mark ${id} on ${pulls[31]} doesn't count any more`));
+      // Closed after it was marked: only that one mark can go, so opening it again at the same commit doesn't clear it.
+      const again = finish("--train", "--at", pulls[31]), last = / --mark (\d+)$/m.exec(again.stdout)[1], count = () => readFileSync(join(at, "posted"), "utf8").trim().split("\n").length, before = count();
+      knows(pulls, "CLOSED");
+      for (const other of [["--not"], ["--train", "--at", pulls[31]], []]) { const r = finish(...other); assert.equal(r.status, 1, r.stdout); assert.match(r.stderr, /#31 was closed without a merge/); }
+      const wrong = taken(id); assert.equal(wrong.status, 1); assert.match(wrong.stderr, /nothing was taken back/); assert.equal(count(), before, "none of those marked anything");
+      const closed = taken(last); assert.equal(closed.status, 0, closed.stderr);
+      knows(pulls, "MERGED"); const merged = taken(last); assert.equal(merged.status, 1); assert.match(merged.stderr, /merged already/);
+      knows(pulls); assert.match(decided().stdout, /#31 is left alone: .*off the train/, "opened again");
       const back = finish("--not"); assert.equal(back.status, 0, back.stderr);
       const posted = readFileSync(join(at, "posted"), "utf8").trim().split("\n").map((l) => JSON.parse(l)), where = `repos/${REPO}/statuses/${pulls[31]}`;
       assert.deepEqual(posted.shift().slice(0, 5), ["pr", "comment", "31", "--repo", REPO], "first it says whose Go it was");
-      assert.deepEqual(posted.map((p) => [p[1], p[3]]), [[where, "state=success"], [where, "state=success"], [where, "state=failure"], [where, "state=failure"]]);
+      assert.deepEqual(posted.map((p) => [p[1], p[3]]), [[where, "state=success"], [where, "state=success"], [where, "state=failure"], [where, "state=success"], [where, "state=failure"], [where, "state=failure"]]);
       assert.ok(posted[0].at(-2).includes(main.slice(0, 12)), posted[0].at(-2));
     }
   } finally { rmSync(at, { recursive: true, force: true }); }

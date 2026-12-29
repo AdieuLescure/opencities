@@ -27,7 +27,8 @@ const root = dirname(await must("git", ["rev-parse", "--path-format=absolute", "
 const read = async () => JSON.parse(await must("gh", ["pr", "view", number, "-R", REPO, "--json", "title,author,state,headRefOid,headRefName,mergeCommit,comments"], top));
 let pr = await read();
 const user = pr.author.login, branch = `review-${number}`;
-if (pr.state === "CLOSED") stop(`#${number} was closed without a merge.`);
+// One mark can go from a closed one too: it would count again if somebody reopens it at the same commit.
+if (pr.state === "CLOSED" && !values.mark) stop(`#${number} was closed without a merge.`);
 
 /** Says on GitHub whether trains may take this exact commit of this pull request. Only a mark from somebody in "Who can merge" that names this pull request counts. */
 const mark = (state, words, sha = pr.headRefOid) => must("gh", ["api", `repos/${REPO}/statuses/${sha}`, "-f", `state=${state}`, "-f", `context=${MARK}`, "-f", `target_url=${pullUrl(number)}`, "-f", `description=${words}`], top);
