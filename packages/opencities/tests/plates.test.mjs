@@ -72,6 +72,17 @@ for (const id of Object.keys(PLATED)) test(`plates in ${id} are on outside walls
   assert.ok(plates.length > corners.length * 0.2, `${plates.length} of ${corners.length}`);
   if (id === "gb/london" || id === "us/new-york") {
     const district = projectedDistricts(id, spot), signed = new Set();
+    if (id === "gb/london") {
+      const name = "Westminster Bridge Road";
+      const walls = all.filter((c) => c.name === name).map((c) => mount(world, c, style)).filter(Boolean);
+      assert.ok(walls.length, "a road leading to the bridge still gets wall plates");
+      const face = lettering.measure("london", { name });
+      for (const p of walls) {
+        assert.equal(p.wide, face.width);
+        assert.equal(p.tall, face.height);
+      }
+      assert.match(lettering.toSVG(style.blade, { name }), /Archivo Narrow.*>WESTMINSTER<.*>BRIDGE ROAD</);
+    }
     for (const c of all) {
       const local = district(c.line[0], c.name);
       if (!local) continue;
