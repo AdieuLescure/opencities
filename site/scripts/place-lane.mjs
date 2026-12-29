@@ -293,7 +293,7 @@ async function openNumbers() {
   return all;
 }
 /** A pull request's paths and reasons are its author's words: one line each, and nothing that the log or the summary would read as a command or a table. */
-const plain = (t) => String(t).replace(/[\u0000-\u001f\u007f-\u009f]+/g, " ").replace(/::/g, ": :").replace(/[<>|`[\]\\]/g, (c) => `&#${c.charCodeAt(0)};`);
+const plain = (t) => String(t).replace(/\p{Cc}+/gu, " ").replace(/::/g, ": :").replace(/[<>|`[\]\\]/g, (c) => `&#${c.charCodeAt(0)};`);
 const line = (r) => `#${r.number} ${r.inLane ? "matches the trial rules" : r.unread ? "couldn't be read" : "needs a person"}${r.place ? ` (${r.fresh ? "new" : "live"} place ${r.place})` : ""}${r.reasons?.length ? `\n${r.reasons.map((x) => `  - ${plain(x)}`).join("\n")}` : ""}`;
 /** The job summary: one table, then every reason. It names no person and asks nothing of anyone. */
 export function summaryOf(results) {
