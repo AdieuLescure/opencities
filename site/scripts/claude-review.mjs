@@ -229,9 +229,10 @@ export async function answerOnce({ status, last }, mine, state, says) {
 }
 
 /** Reads GitHub without `gh`, which rewrites what looks like a control character in any JSON it prints: `\u0085` in a contributor's code came out as `^E`, and Claude called it a bug. With `pages`, a list of every page; with `raw`, the file's own text. */
-export async function readGitHub(path, { pages = false, raw = false, token, ask = fetch } = {}) {
+export async function readGitHub(path, { pages = false, raw = false, token = "", ask = fetch } = {}) {
   const got = [];
   for (let url = `https://api.github.com/repos/${REPO}/${path}`; url;) {
+    if (new URL(url).origin !== "https://api.github.com") throw new Error(`GitHub's next page for ${path} is somewhere else`);
     const r = await ask(url, { headers: { accept: `application/vnd.github${raw ? ".raw" : ""}+json`, ...(token && { authorization: `Bearer ${token}` }) }, signal: AbortSignal.timeout(60_000) });
     if (!r.ok) throw new Error(`GitHub answered ${r.status} for ${path}`);
     got.push(raw ? await r.text() : await r.json());

@@ -173,4 +173,7 @@ test("Claude reads a pull request's code as it was written, on every page", asyn
   assert.deepEqual(asked.map(([, a]) => a), ["Bearer t", "Bearer t"]);
   assert.deepEqual(await readGitHub("compare/a...b", { ask }), [{ patch }]);
   await assert.rejects(readGitHub("pulls/1", { ask: async () => new Response("", { status: 502 }) }), /502/);
+  let sent = 0;
+  await assert.rejects(readGitHub("pulls/1/files", { pages: true, token: "t", ask: async () => { sent++; return new Response("[]", { headers: { link: '<https://api.github.com.example.org/2>; rel="next"' } }); } }), /somewhere else/);
+  assert.equal(sent, 1, "the token goes only to GitHub");
 });
