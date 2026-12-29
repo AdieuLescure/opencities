@@ -67,6 +67,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const facing = new THREE.Quaternion(), sight = new THREE.Ray(eye), point = new THREE.Vector3();
   let challenger: Spot | undefined;
   let settling: ReturnType<typeof setTimeout> | undefined;
+  let deferred: { spot: Spot; data: ReturnType<typeof readNear> } | undefined;
   const reach = (s: Spot) => {
     s.box.getSize(size);
     return NEAR + Math.max(size.x, size.y, size.z) * 0.25;
@@ -118,8 +119,9 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const residents = () => [...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) }));
   const roomFor = (spot: Spot, open = residents()) => makeRoom(open, { cost: costOf(spot), far: order(spot) }, ROOM[device]);
   /** Closes lower-priority ones until this one fits. */
-  const fits = (spot: Spot) => {
+  const fits = (spot: Spot, camera: THREE.Camera) => {
     const out = roomFor(spot);
+    if (out?.length && (spot !== challenger || settling !== undefined || facing.angleTo(camera.quaternion) > Math.PI / 36)) return false;
     out?.forEach(({ s }) => drop(s));
     return Boolean(out);
   };
@@ -127,24 +129,23 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const choose = (camera: THREE.Camera) => {
     const candidates = spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b));
     const open = candidates.length ? residents() : [];
-    let next: Spot | undefined, replaces = false;
+    let replacement: Spot | undefined, spare: Spot | undefined;
     for (const spot of candidates) {
       const out = roomFor(spot, open);
-      if (out) { next = spot; replaces = out.length > 0; break; }
+      if (!out) continue;
+      if (!out.length) { spare = spot; break; }
+      replacement ??= spot;
     }
     // A replacement must keep its lead through small movements. A fast sweep starts
     // the wait again, but a slow pan can still show detail without stopping.
-    if (replaces && (next !== challenger || facing.angleTo(camera.quaternion) > Math.PI / 36)) {
-      challenger = next;
+    if (replacement !== challenger || (replacement && facing.angleTo(camera.quaternion) > Math.PI / 36)) {
+      challenger = replacement;
       facing.copy(camera.quaternion);
       clearTimeout(settling);
-      settling = setTimeout(() => { settling = undefined; wake(); }, 350);
+      settling = replacement ? setTimeout(() => { settling = undefined; wake(); }, 350) : undefined;
     }
-    if (replaces && settling !== undefined) return;
-    challenger = undefined;
-    clearTimeout(settling);
-    settling = undefined;
-    return next;
+    if (deferred && deferred.spot !== replacement && deferred.spot !== spare) deferred = undefined;
+    return replacement && settling === undefined ? replacement : spare;
   };
 
   const load = async (spot: Spot, renderer: THREE.WebGLRenderer, camera: THREE.Camera) => {
@@ -153,14 +154,20 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     try {
       if (spot.sections) {
         const parts = await spot.sections.get(stop.signal);
-        if (gone || stop.signal.aborted || !fits(spot)) return;
+        if (gone || stop.signal.aborted || !fits(spot, camera)) return;
         shown.set(spot.index, { spot, cost: costOf(spot), away: host.sections(spot.index, parts, spot.sections.known) });
-        wake();
         return;
       }
-      const r = await fetch(`${folder}/${spot.name}${host.small ? "-small" : ""}.bin`, { signal: stop.signal });
-      if (!r.ok) throw new Error(`${spot.name}: ${r.status}`);
-      const { head, index, place, normal, color, picture, image } = readNear(await unpack(r)), g = new THREE.BufferGeometry(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
+      let data;
+      if (deferred?.spot === spot) {
+        data = deferred.data;
+        deferred = undefined;
+      } else {
+        const r = await fetch(`${folder}/${spot.name}${host.small ? "-small" : ""}.bin`, { signal: stop.signal });
+        if (!r.ok) throw new Error(`${spot.name}: ${r.status}`);
+        data = readNear(await unpack(r));
+      }
+      const { head, index, place, normal, color, picture, image } = data, g = new THREE.BufferGeometry(), blank = new THREE.DataTexture(new Uint8Array(4), 1, 1);
       let sheet: THREE.Texture = blank;
       blank.needsUpdate = true;
       if (image) {
@@ -170,7 +177,12 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const side = host.small ? 1024 : 2048, drawn = sheet.image as { width: number; height: number };
       // Corners, pictures with their smaller copies, and the landmark's own shadow.
       costs.set(spot.index, { triangles: head.faces, bytes: index.byteLength + place.byteLength + normal.byteLength + color.byteLength + picture.byteLength + drawn.width * drawn.height * 5.4 + side * side * 5 });
-      if (gone || stop.signal.aborted || !fits(spot)) { sheet.dispose(); blank.dispose(); return; }
+      if (gone || stop.signal.aborted || !fits(spot, camera)) {
+        // A guessed cost can fit where the real one needs an eviction. Keep one decoded
+        // model off the GPU while it competes for the same wait as every other replacement.
+        if (!gone && !stop.signal.aborted && !deferred) deferred = { spot, data };
+        sheet.dispose(); blank.dispose(); return;
+      }
       g.setIndex(new THREE.BufferAttribute(index, 1));
       const packed = new THREE.InterleavedBuffer(place, 4);
       g.setAttribute("position", new THREE.InterleavedBufferAttribute(packed, 3, 0));
@@ -191,18 +203,19 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const release = () => { for (const o of new Set([g, material, sheet, blank, shadow])) o.dispose(); };
       try {
         await prepare(renderer, mesh, camera, host.scene, cancelled);
-        if (cancelled() || !fits(spot)) return;
+        if (cancelled() || !fits(spot, camera)) return;
         host.scene.add(mesh);
         shown.set(spot.index, { spot, cost: costOf(spot), own: { mesh, shadow, sun: new THREE.Vector3() }, away() { host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
       } finally {
         if (!mesh.parent) release();
       }
       host.swap(spot.index, true);
-      wake();
     } catch {
       // The plain shape stays.
       if (!stop.signal.aborted) failed.add(spot.index);
-    } finally { if (loading?.stop === stop) loading = null; }
+    } finally {
+      if (loading?.stop === stop) { loading = null; if (!gone) wake(); }
+    }
   };
 
   /** A sharp shadow of the landmark on itself. It is drawn again only when the sun moves. */
@@ -242,6 +255,6 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const sun = host.skin.uniforms.uSun.value as THREE.Vector3;
       for (const { spot, own } of shown.values()) if (own && !own.sun.equals(sun)) cast(renderer, spot, own, sun);
     },
-    dispose() { gone = true; clearTimeout(settling); loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
+    dispose() { gone = true; deferred = undefined; clearTimeout(settling); loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
   };
 }

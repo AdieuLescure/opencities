@@ -16,13 +16,17 @@ function phone(t, boxes) {
     const at = new THREE.Vector3(x, 0, z), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(width, height, depth));
     return { index, at, box, sections: { triangles: 80_000, get: async () => { requests.push(index); return []; } } };
   });
+  const renderer = { compileAsync: async () => {}, info: { programs: [] } };
+  let wake;
   const loader = nearby(spots, "", {
-    small: true, skin: { uniforms: { uSun: { value: new THREE.Vector3() } } },
+    small: true, scene: new THREE.Scene(), skin: { defines: {}, uniforms: { uSun: { value: new THREE.Vector3() } } },
+    swap(index, detailed) { if (detailed) shown.add(index); else shown.delete(index); },
     sections(index) { shown.add(index); return () => shown.delete(index); },
-  }, () => {});
+  }, () => wake?.());
   t.after(() => loader.dispose());
-  const step = async (ms = 0) => { t.mock.timers.tick(ms); loader.step(null, camera); await Promise.resolve(); };
-  return { camera, shown, requests, step };
+  const step = async (ms = 0) => { t.mock.timers.tick(ms); loader.step(renderer, camera); await Promise.resolve(); };
+  const awakened = () => new Promise((resolve) => { wake = resolve; });
+  return { camera, shown, requests, spots, step, awakened };
 }
 
 const palace = [2, 0, -300, 280, 100], behind = [3, 0, 50, 60, 40], edge = [4, 180, -100, 200, 120];
@@ -56,6 +60,38 @@ test("a steady five-degree-per-second pan can replace detail without stopping", 
     await step(100);
   }
   assert.deepEqual([...shown], [3]);
+});
+
+test("a lighter landmark can use spare room while the leading replacement waits", async (t) => {
+  const { camera, shown, step, spots } = phone(t, [palace, behind, [9, 0, 150, 10, 10]]);
+  spots[2].sections.triangles = 40_000;
+  await step();
+  camera.rotation.y = Math.PI;
+  await step();
+  assert.deepEqual([...shown], [2, 9]);
+  await step(400);
+  assert.deepEqual([...shown].sort(), [3, 9]);
+});
+
+test("a model that only seemed to fit waits before eviction without downloading twice", async (t) => {
+  const { shown, step, spots, awakened } = phone(t, [palace]);
+  spots[0].sections.triangles = 90_000;
+  await step();
+  const at = new THREE.Vector3(0, 0, -50);
+  spots.push({ index: 10, name: "county-hall", at, box: new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(80, 60, 10)) });
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(file("county-hall-small.bin")));
+  const decoded = awakened();
+  await step();
+  await decoded;
+  assert.deepEqual([...shown], [2]);
+  await step(100);
+  assert.deepEqual([...shown], [2]);
+  t.mock.timers.tick(400);
+  const mounted = awakened();
+  await step();
+  await mounted;
+  assert.deepEqual([...shown], [10]);
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
 test("a sliver crossing the edge of the screen repeatedly doesn't displace steady detail", async (t) => {
