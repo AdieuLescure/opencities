@@ -1571,7 +1571,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       if (!person || worn || resting || !visible || gone()) return Promise.resolve(null);
       return new Promise((done) => { shot?.(null); shot = done; wake(); });
     },
-    /** Puts a person in the city, on the street nearest to a spot, to the place's own starting spot, or to the middle of the view if someone has moved it. Facing is a compass direction in degrees. With a stop of the tour, they start in the air a short flight from it. With `where`, they arrive exactly at the spot, at that height above the sea and looking that way, as someone who was invited there. */
+    /** Puts a person in the city, on the street nearest to a spot, to the place's own starting spot, or to the middle of the view if someone has moved it. Facing is a compass direction in degrees. With a stop of the tour, they start in the air a short flight from it. With `where`, they arrive exactly at the spot, at that height above the sea and looking that way, as someone who was invited there. Without a height they stand on the ground, and without a direction they look north. */
     async explore(folder: string, avatar: string, at?: [lat: number, lon: number], facing = 0, stop?: Landmark, where?: { y?: number; facing?: number }) {
       if (person || enteringStreet || vehicle || loadingVehicle || gone()) return null;
       const request = ++entering, cancelled = () => gone() || entering !== request;
