@@ -123,6 +123,21 @@ test("different-sized winners share a deadline while one resident keeps losing",
   assert.ok(shown.has(8) || shown.has(9));
 });
 
+test("a download into spare room finishes once despite swaying across its loading radius", async (t) => {
+  const { camera, shown, spots, step } = phone(t, [[4, 0, -570, 20, 20]]);
+  const get = t.mock.method(spots[0].sections, "get", () => new Promise((resolve) => setTimeout(() => resolve([]), 600)));
+  for (let i = 0; i < 5; i++) {
+    camera.position.z = -0.05;
+    await step();
+    await step(500);
+    camera.position.z = 0.05;
+    await step();
+    await step(500);
+  }
+  assert.equal(get.mock.callCount(), 1);
+  assert.deepEqual([...shown], [4]);
+});
+
 test("a committed download outside reach stays closed even when the resident leaves", async (t) => {
   const { camera, shown, spots, step, awakened } = phone(t, [behind, palace]);
   const pending = Promise.withResolvers();

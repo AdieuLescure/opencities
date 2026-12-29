@@ -176,9 +176,11 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     const replacement = spot === challenger;
     const committed = replacement && Date.now() >= deadline;
     const fits = () => {
-      if (away(spot) >= reach(spot)) return false;
       const out = roomFor(spot);
       if (!out) return false;
+      // A spare load can finish out to GONE unless its real cost requires eviction.
+      if (!replacement && !out.length) return away(spot) <= GONE;
+      if (away(spot) >= reach(spot)) return false;
       if (!out.length) return true;
       if (!committed && (spot !== challenger || settling !== undefined)) return false;
       out.forEach(({ s }) => { drop(s); cool(s.spot); });
