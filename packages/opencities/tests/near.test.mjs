@@ -17,11 +17,6 @@ test("the phone patch stays bounded even on a park-sized triangle, and never gro
   assert.ok(g.instanceCount > 0 && g.instanceCount * g.index.count / 3 < 26000);
   assert.ok(g.instanceCount <= g.getAttribute("root").count);
   assert.equal(g.getAttribute("root").count * g.index.count / 3, patches.small.cost.triangles);
-  const mesa = ["grounds", "north-gardens"].map((name) => {
-    const b = gunzipSync(readFileSync(new URL(`../../../places/us/mesa/near/mesa-arizona-temple-${name}-small.bin`, import.meta.url)));
-    return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))).faces;
-  });
-  assert.ok(mesa[0] + mesa[1] + patches.small.cost.triangles <= ROOM.small.triangles);
   grass.follow(new THREE.Vector3(300, 0, 300), 0.016);
   assert.equal(grass.mesh.visible, false);
   grass.dispose();
@@ -121,6 +116,39 @@ test("a phone lawn survives jumps, cancels on drop and yields to neighboring det
   assert.equal(remove.mock.callCount(), 0);
   assert.equal(get.mock.callCount(), 1);
   assert.equal(untaught.length, 0);
+});
+
+test("one phone patch follows the walker across Mesa's two lawns in either loading order", async (t) => {
+  const names = ["grounds", "north-gardens"];
+  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/us/mesa/near/mesa-arizona-temple-${url.split("/").at(-1)}`, import.meta.url))));
+  const at = new THREE.Vector3(), camera = new THREE.PerspectiveCamera();
+  const renderer = { info: {}, async compileAsync() {} };
+  for (const order of [names, [...names].reverse()]) {
+    const scene = new THREE.Scene(), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(500, 10, 500));
+    const spots = order.map((name, index) => ({ name, index, at, box }));
+    let loaded = Promise.withResolvers();
+    const close = nearby(spots, "/near", {
+      scene, small: true, skin: { defines: {}, uniforms: { uSun: { value: at }, uSnow: { value: 0 } } },
+      swap() {},
+    }, () => loaded.resolve());
+    for (let i = 0; i < spots.length; i++) {
+      loaded = Promise.withResolvers();
+      close.step(renderer, camera);
+      await loaded.promise;
+    }
+    const faces = scene.children.reduce((n, m) => n + m.geometry.index.count / 3, 0);
+    assert.ok(faces + patches.small.cost.triangles <= ROOM.small.triangles && faces + 2 * patches.small.cost.triangles > ROOM.small.triangles);
+    for (const z of [-58, -72, -80, -58]) {
+      const feet = new THREE.Vector3(-20, -1, z);
+      close.step(renderer, camera, feet);
+      await new Promise(setImmediate);
+      close.step(renderer, camera, feet);
+      const visible = scene.children.filter((m) => m.material.defines.BLADES && m.visible && m.geometry.instanceCount > 0);
+      assert.equal(visible.length, 1, `${order[0]} first, z=${z}`);
+      assert.equal(scene.children.length, 3);
+    }
+    close.dispose();
+  }
 });
 
 const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));

@@ -12,7 +12,8 @@ export type Spot = { index: number; name: string; /** Its own spot in the scene.
 export type Cost = { triangles: number; bytes: number };
 type Head = { corners: number; faces: number; low: number[]; step: number; palette: string; drawn: number; picture: number; /** Where each picture is on the sheet. */ spots?: number[][] };
 type Shown = { spot: Spot; cost: Cost; away: () => void; own?: Own };
-type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3; grass?: (feet: THREE.Vector3 | undefined, dt: number, left: Cost) => void };
+type Patch = { bounds: THREE.Box3; follow: (feet: THREE.Vector3 | undefined, dt: number, left: Cost) => void };
+type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shadow: THREE.WebGLRenderTarget; sun: THREE.Vector3; grass?: Patch };
 
 /** Meters from a landmark where its detail starts to load, and where it is let go. */
 const NEAR = 560, GONE = 1000;
@@ -64,6 +65,7 @@ export function readNear(file: ArrayBuffer) {
 /** Swaps a landmark's plain shape for its detailed one while the view is close, one download at a time. `spots` may grow as more of the map arrives. */
 export function nearby(spots: Spot[], folder: string, host: Host, wake: () => void, teach?: (object: THREE.Object3D) => void) {
   const shown = new Map<number, Shown>(), failed = new Set<number>(), eye = new THREE.Vector3(), device = host.small ? "small" : "large", costs = new Map<number, Cost>(), view = new THREE.Frustum();
+  const lawns: Patch[] = [];
   let loading: { spot: Spot; stop: AbortController } | null = null, gone = false;
   const away = (s: Spot) => s.box.distanceToPoint(eye);
   // A long building fills more of the screen, so its detail shows from farther away.
@@ -135,11 +137,12 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         const own: Own = { mesh, shadow, sun: new THREE.Vector3() };
         const clear = () => { blades?.dispose(); blades = undefined; };
         if (!grass.isEmpty()) {
-          grass.applyMatrix4(mesh.matrixWorld).expandByScalar(6);
-          const keep = grass.clone().expandByScalar(18), { cost } = patches[device];
-          own.grass = (feet, dt, left) => {
-            if (!feet || !keep.containsPoint(feet) || material.uniforms.uSnow.value >= 0.8 || cost.triangles > left.triangles || cost.bytes > left.bytes) return clear();
-            const close = grass.containsPoint(feet);
+          grass.applyMatrix4(mesh.matrixWorld);
+          const { cost } = patches[device];
+          const follow: Patch["follow"] = (feet, dt, left) => {
+            const distance = feet ? grass.distanceToPoint(feet) : Infinity;
+            if (distance > 24 || material.uniforms.uSnow.value >= 0.8 || cost.triangles > left.triangles || cost.bytes > left.bytes) return clear();
+            const close = distance <= 6;
             if (!close && !blades) return;
             left.triangles -= cost.triangles;
             left.bytes -= cost.bytes;
@@ -162,6 +165,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
             }
             if (blades.mesh.parent) blades.follow(close ? feet : undefined, dt);
           };
+          own.grass = { bounds: grass, follow };
         }
         shown.set(spot.index, { spot, cost: costOf(spot), own, away() { clear(); host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
       } finally {
@@ -210,11 +214,18 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       const sun = host.skin.uniforms.uSun.value as THREE.Vector3;
       // Landmarks always come first. A patch can use spare room but never evict a neighbor.
       const left = { ...ROOM[device] };
-      for (const { cost } of shown.values()) { left.triangles -= cost.triangles; left.bytes -= cost.bytes; }
-      for (const { spot, own } of shown.values()) if (own) {
+      lawns.length = 0;
+      for (const { spot, own, cost } of shown.values()) {
+        left.triangles -= cost.triangles;
+        left.bytes -= cost.bytes;
+        if (!own) continue;
         if (!own.sun.equals(sun)) cast(renderer, spot, own, sun);
-        own.grass?.(feet, dt, left);
+        if (own.grass) lawns.push(own.grass);
       }
+      // The jump margin can overlap the next lawn. Rank the original surfaces instead.
+      if (feet && lawns.length > 1) lawns.sort((a, b) => a.bounds.distanceToPoint(feet) - b.bounds.distanceToPoint(feet));
+      for (const patch of lawns) patch.follow(feet, dt, left);
+      lawns.length = 0;
     },
     dispose() { gone = true; loading?.stop.abort(); for (const s of [...shown.values()]) drop(s); },
   };
