@@ -33,6 +33,7 @@ import { cornersOf, coverOf, heightsAlong, heldBy, isOpen, overModels, placeMode
 import { clip, clipLine, join, landFrom } from "./shapes.mjs";
 import { measuredPaths, pathsAlong } from "./records.mjs";
 import { spreadsTrees } from "./records.mjs";
+import { raisesPeaks } from "./records.mjs";
 import { onRoads, standing, within } from "./standing.mjs";
 import { asAccess } from "./ways.mjs";
 
@@ -80,6 +81,8 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
     // Skipped where the city's own list of trees is used.
     ...(trees ? [['node["natural"~"^(tree|peak)$"]', 'way["amenity"~"^(university|college)$"]', 'relation["amenity"~"^(university|college)$"]', 'node["amenity"~"^(university|college)$"]']] : []),
   ];
+  // Summits come with the trees above, and are asked for on their own where a city's list or a scan has those.
+  if (!trees && (kind === "park" || raisesPeaks(center))) questions[3].push('node["natural"="peak"]');
   if (raisesRails(center)) questions[2].push(RAILS);
   // Harbor docks are often mapped without being called water.
   questions[3].push('way["waterway"="dock"]', 'relation["waterway"="dock"]');

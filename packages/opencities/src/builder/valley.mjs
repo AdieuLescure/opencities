@@ -69,7 +69,18 @@ export function woodsBeyond({ size, red, infrared }, [south, west, north, east],
   while (by > 0.001 && spots.reduce((s, q) => s + Math.min(1, by * q[2]), 0) > most) by *= 0.95;
   return spots.filter((q) => roll(q[3] * 11 + 4) < by * q[2]).map(([lat, lon, , k]) => ({ lat, lon, tall: 12 + 14 * roll(k * 13 + 5) }));
 }
-/** One day's red and infrared light from Sentinel-2 over a box, about 10 m in a pixel. The builder already credits it for the photo. */
+/**
+ * The scan's own trees from `seen`, which is given how many may be planted, and typical ones on the slopes it leaves out, marked `beyond`. `light` reads the satellite, and `box`, `known` and `near` are as in `woodsBeyond`. Where the satellite can't be read, the scan's trees stay and those slopes are bare.
+ */
+export async function withSlopes(seen, light, { box, known, near, most, say = () => {} }) {
+  const far = await light().then((l) => woodsBeyond(l, box, known, near, most * 0.3)).catch((e) => (say(`Woods beyond the scan couldn't be read from the satellite, so none are planted there: ${e.message}`), []));
+  return [...(await seen(most - far.length)), ...far.map((t) => ({ ...t, beyond: true }))];
+}
+
+/** Who to credit for the trees that `withSlopes` planted beyond the scan, on the day of the pictures in `day`. */
+export const slopesCredit = (trees, day) => (trees.some((t) => t.beyond) ? [{ name: `Contains modified Copernicus Sentinel data ${day[0].match(/_(\d{4})\d{4}T/)[1]}`, license: "Copernicus Sentinel data terms (free, full and open)", url: "https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice", used: "Where trees stand beyond the laser scan" }] : []);
+
+/** One day's red and infrared light from Sentinel-2 over a box, about 10 m in a pixel. */
 async function lightOf(items, [s, w, n, e], size = 1300) {
   const red = new Float32Array(size * size), infrared = new Float32Array(size * size);
   for (const item of items) {
@@ -82,12 +93,12 @@ async function lightOf(items, [s, w, n, e], size = 1300) {
 
 export const OVERTURE = { name: "Overture Maps Foundation, from Microsoft Global ML Building Footprints", license: "ODbL-1.0", url: "https://docs.overturemaps.org/attribution/", used: "Buildings that OpenStreetMap doesn't have" };
 
-/** Buildings of 45 m² or more that the map lacks: those in `seen`, whose outlines were read off the scan, and then those that Microsoft found in aerial photos. `settled` moves a piece onto its roof in the scan, or leaves it out where nothing stands. `houses` are to be fitted with roofs beside the map's own, and `standing` then gives those that have one. A piece of `seen` always keeps its own outline, and can give a `height` where a crane or an open frame misleads the scan. */
+/** Buildings of 45 m² or more that the map lacks: those in `seen`, whose outlines were read off the scan, and then those that Microsoft found in aerial photos, the only ones that `OVERTURE` credits. `settled` moves a piece onto its roof in the scan, or leaves it out where nothing stands. `houses` are to be fitted with roofs beside the map's own, and `standing` then gives those that have one. A piece of `seen` always keeps its own outline, and can give a `height` where a crane or an open frame misleads the scan. */
 export async function lacking(buildings, box, { center, say, settled, seen = [], pieces = overturePieces }) {
   // `area` takes half meters and gives square meters.
   const west = METERS * Math.cos((center[0] * Math.PI) / 180), size = (ring) => Math.abs(area(ring.map(([lon, lat]) => [lon * west * 2, lat * METERS * 2])));
   const taken = buildings.map(lineOf).filter((l) => l.length > 3), own = unmapped(seen.map(({ outline, height }) => ({ ring: outline.map(([lat, lon]) => [lon, lat]), height, main: true })), taken);
-  const all = [...own.map((q) => ({ ...q, own: true })), ...unmapped(await settled(await pieces(box, say), box, center), [...taken, ...own.map((q) => q.ring)])].filter((q) => size(q.ring) >= 45);
+  const all = [...own.map((q) => ({ ...q, own: true })), ...unmapped(await settled((await pieces(box, say)).filter((q) => q.found === "Microsoft"), box, center), [...taken, ...own.map((q) => q.ring)])].filter((q) => size(q.ring) >= 45);
   const houses = all.map(({ ring }, i) => ({ type: "way", id: i + 1, tags: { building: "house" }, geometry: [...ring, ring[0]].map(([lon, lat]) => ({ lat, lon })) }));
   const standing = () => all.flatMap(({ ring, height, own }, i) => {
     const { official, tags } = houses[i], m = height ?? (Number(tags.height) || undefined);
@@ -129,12 +140,12 @@ export function valley({ box: BOX, moved, streets, flown, since, tallest, day, s
   }
 
   /** Treetops from the scan, and typical trees on the slopes that it leaves out, most of them close to the houses. */
-  async function plant(box) {
+  async function plant(box, say) {
     const MOST = 90000, center = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], half = halfOf(box), kx = METERS * Math.cos((center[0] * Math.PI) / 180), { up, n } = await heights("top", center, half, moved);
     const known = (lat, lon) => { const c = Math.floor((lon - center[1]) * kx + half), r = Math.floor(half - (lat - center[0]) * METERS); return c < 0 || r < 0 || c >= n || r >= n || up[r * n + c] !== EMPTY; };
-    const far = woodsBeyond(await lightOf(day, box), box, known, (lat, lon) => (built(lat, lon) ? 1 : 0.12), MOST * 0.3);
-    const seen = await scan.trees({ most: MOST - far.length, worth: (lat, lon) => (built(lat, lon) ? 4 : 1) })(box);
-    return [...seen, ...far].map((t, k) => ({ ...t, shape: roll(k * 7 + 3) < conifers[built(t.lat, t.lon) ? 0 : 1] ? CONE : ROUND }));
+    const seen = (most) => scan.trees({ most, worth: (lat, lon) => (built(lat, lon) ? 4 : 1) })(box);
+    const all = await withSlopes(seen, () => lightOf(day, box), { box, known, near: (lat, lon) => (built(lat, lon) ? 1 : 0.12), most: MOST, say });
+    return all.map((t, k) => ({ ...t, shape: roll(k * 7 + 3) < conifers[built(t.lat, t.lon) ? 0 : 1] ? CONE : ROUND }));
   }
 
   return {
@@ -142,6 +153,6 @@ export function valley({ box: BOX, moved, streets, flown, since, tallest, day, s
     groundSource: { ...HRDEM, used: `Bare ground, and heights and shapes of roofs, ${flown}` },
     source: OVERTURE,
     // Conifers cover the slopes, and broad leaves are common in town and along the river. The scan can't tell them apart, so these shares are a guess.
-    trees: { source: { ...HRDEM, used: "Positions and heights of trees" }, read: plant, every: true },
+    trees: { source: { ...HRDEM, used: "Positions and heights of trees" }, also: (trees) => slopesCredit(trees, day), read: plant, every: true },
   };
 }

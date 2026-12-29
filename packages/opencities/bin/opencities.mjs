@@ -190,7 +190,7 @@ async function create(query) {
       ...(records ? [records.source] : []),
       ...(records?.also ?? []),
       ...(forest ? [forest.source] : []),
-      ...(own ? [own.source] : []),
+      ...(own ? [own.source, ...own.also] : []),
       ...(rivers ? [rivers.source] : []),
       ...(map.greenery?.fields ? [greeneryIn(center).source] : []),
       // Projects that contributed models came from stay credited.

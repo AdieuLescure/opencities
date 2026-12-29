@@ -15,7 +15,9 @@ export const spreadsTrees = (center) => Boolean(cityAt(center)?.trees?.spread);
 export async function cityTrees(center, box, shapesOnly = false, say) {
   const trees = cityAt(center)?.trees;
   if (!trees || (shapesOnly && trees.positionsOnly)) return null;
-  return { list: await trees.read(box, say), source: trees.source, shapeSource: trees.shapeSource, whole: Boolean(trees.whole), neat: Boolean(trees.neat), treeless: trees.treeless ?? [], measured: Boolean(trees.measured) };
+  const list = await trees.read(box, say);
+  // `also` credits whoever else some of these trees come from.
+  return { list, source: trees.source, also: trees.also?.(list) ?? [], shapeSource: trees.shapeSource, whole: Boolean(trees.whole), neat: Boolean(trees.neat), treeless: trees.treeless ?? [], measured: Boolean(trees.measured) };
 }
 
 /** A survey that names trees already on the map, without planting new ones. */
