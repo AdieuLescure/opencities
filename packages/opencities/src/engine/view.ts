@@ -762,7 +762,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     if (!sights.length || !opened || looking || gone()) return;
     looking = true;
     const epoch = closeEpoch;
-    import("./near.ts").then(({ nearby }) => { if (!gone() && epoch === closeEpoch) { close = nearby(sights, `${files}/near`, city.closeUp, wake); wake(); } }, () => {});
+    import("./near.ts").then(({ nearby }) => { if (!gone() && epoch === closeEpoch) { close = nearby(sights, `${files}/near`, city.closeUp, wake, next?.teach); wake(); } }, () => {});
   };
   const dropCloseUp = (rows: Rows) => {
     const before = sights.length;

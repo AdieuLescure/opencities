@@ -34,6 +34,18 @@ const vertex = /* glsl */ `
   }
 `;
 
+function patchSize(small: boolean) {
+  const radius = small ? 3 : 4, density = small ? 8 : 10, pad = (radius + 1) * density;
+  // One root per cell. Count every cell whose nearest corner touches the padded circle.
+  const reach = (radius + 0.71) * density;
+  let capacity = 0;
+  for (let i = 0; i <= reach; i++) capacity += 4 * (1 + Math.floor(Math.sqrt(reach * reach - i * i)));
+  // 20 bytes per instance, plus at most 1 KiB of shared vertices and indices.
+  const cost = { triangles: capacity * (small ? 9 : 18), bytes: capacity * 20 + 1024 };
+  return { radius, density, pad, capacity, cost };
+}
+export const patches = { small: patchSize(true), large: patchSize(false) };
+
 /** Rasterize into a jittered world grid, so crossing a cell or a triangle seam never moves a tuft. */
 export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, color: Uint8Array, origin: THREE.Vector3, step: number, small: boolean, uniforms: Record<string, THREE.IUniform>, defines: Record<string, number> = {}) {
   // Keep only offsets into the model. Fill from opposite ends so paths are checked last.
@@ -48,7 +60,7 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   if (!lawns) return;
   faces.copyWithin(lawns, covers);
   const end = lawns + faces.length - covers;
-  const radius = small ? 3 : 4, density = small ? 8 : 10, pad = (radius + 1) * density, width = pad * 2;
+  const { radius, density, pad, capacity } = patches[small ? "small" : "large"], width = pad * 2;
   const feet = new THREE.Vector3(), trail = new THREE.Vector3(), time = { value: 0 };
   const geometry = new THREE.InstancedBufferGeometry(), points: number[] = [], triangles: number[] = [];
   for (let i = 0; i < (small ? 2 : 3); i++) {
@@ -63,8 +75,8 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   }
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
   geometry.setIndex(triangles);
-  const roots = new THREE.InstancedBufferAttribute(new Float32Array(width * width * 4), 4);
-  const colors = new THREE.InstancedBufferAttribute(new Uint8Array(width * width * 4), 4, true);
+  const roots = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 4), 4);
+  const colors = new THREE.InstancedBufferAttribute(new Uint8Array(capacity * 4), 4, true);
   geometry.setAttribute("root", roots);
   geometry.setAttribute("tint", colors);
   const material = new THREE.ShaderMaterial({
@@ -129,11 +141,6 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   }
   return {
     mesh,
-    // Reserve the whole grid, not just the roots exposed at this step.
-    cost: {
-      triangles: roots.count * triangles.length / 3,
-      bytes: roots.array.byteLength + colors.array.byteLength + geometry.getAttribute("position").array.byteLength + geometry.index!.array.byteLength,
-    },
     follow(at: THREE.Vector3 | undefined, dt: number) {
       if (!at || uniforms.uSnow.value >= 0.8) { mesh.visible = false; return; }
       time.value += dt;
