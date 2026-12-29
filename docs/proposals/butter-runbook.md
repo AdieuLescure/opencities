@@ -114,9 +114,10 @@ absolute limits. Re-enable `snapper-cleanup.timer` and resume sync outside the t
 ## Hand back only numbers
 
 Every picture page uses the same fixed UTC instant (`proof.pictureTime`) before
-loading the viewer, so opening hours cannot change between captures. Before the
-first pose, 150 steps of 50 ms let photos and trees fade in. Neither change
-affects timed visits. Update the reporter before the worker;
+loading the viewer, so opening hours cannot change between captures. Animation
+starts at zero so the clouds use the same time whether the sky loads before
+or after the first draw. Before the first pose, 150 steps of 50 ms let photos
+and trees fade in. This does not affect timed visits. Update the reporter before the worker;
 the reporter also accepts older reports without the field.
 
 The public **results-only** repository is `andyszy/opencities-timings`. Initialize `main` with

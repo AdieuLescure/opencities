@@ -34,7 +34,9 @@ export async function mount(place) {
   document.body.innerHTML = '<div id="city" style="position:fixed;inset:0"></div>';
   const { mountCity } = await import("/opencities.js"), m = window.measured;
   const request = requestAnimationFrame.bind(window), cancel = cancelAnimationFrame.bind(window);
-  let queue = null, next = 0, clock = 1e6;
+  // The viewer starts from performance.now() and clamps negative deltas to zero.
+  // A future timestamp can give the fine sky's first tile a 50 ms head start.
+  let queue = null, next = 0, clock = 0;
   window.requestAnimationFrame = (fn) => (queue ? (queue.set(--next, fn), next) : request(() => fn(clock)));
   window.cancelAnimationFrame = (id) => (id < 0 ? queue?.delete(id) : cancel(id));
   const city = await new Promise((done, fail) => mountCity("#city", { place, base: "/places", trafficUrl: "/drive/traffic", onReady: done, onError: fail }));

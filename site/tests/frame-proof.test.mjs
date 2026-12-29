@@ -6,9 +6,11 @@ import { calibrate, differ, mount, passes, proof, verdict } from "../scripts/fra
 const frame = (...px) => Uint8Array.from(px.flatMap((v) => [v, v, v]));
 
 test("the first proof pose sees settled fades and repaints keep the same time", async (t) => {
-  let last, fade = 0;
+  let last = performance.now(), fade = 0, firstDelta;
   function draw(now) {
-    fade += (1 - fade) * Math.min(now - (last ?? now), 50) * 0.0026;
+    const delta = Math.max(0, Math.min(now - last, 50));
+    firstDelta ??= delta;
+    fade += (1 - fade) * delta * 0.0026;
     last = now;
     window.measured.draws++;
     window.requestAnimationFrame(draw);
@@ -27,6 +29,7 @@ test("the first proof pose sees settled fades and repaints keep the same time", 
   }));
   try {
     await mount("gb/fareham");
+    assert.equal(firstDelta, 0, "a sky ready on the first frame must not get a head start");
     assert.equal(Math.fround(fade), 1);
     window.__proof.pose(null, 6);
     const at = last;
