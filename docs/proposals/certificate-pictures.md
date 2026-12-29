@@ -102,6 +102,10 @@ the maps' bucket. Without the key, the postcards stay as an artifact of the run.
   (`cite`, `view.ts:251–253`), and so does the band. A line break in a credit becomes a space. A credit in Greek,
   Cyrillic, Chinese, Japanese, Korean, Hebrew, Arabic, Devanagari or Thai letters gets the Noto font for them,
   already in the repository. The logo card has no map, so no credit.
+- **A country in a source's name stays.** The band prints every source exactly as it wrote its name, as the viewer's
+  corner does, because the credit is a licence matter, and agency names may stay on share cards. So 12 source names
+  that contain a country show on the cards of 32 places, such as "Natural Resources Canada" (10 places), "Historic
+  England" (6) and "GSI Japan photos" (4). Each is an agency's or a dataset's own name, not the site naming a country.
 - **The band takes at most a third of the card,** the bottom 210 of 630 units, so the headline, the upper two thirds
   of the picture and the contributor's face stay clear. It wraps, breaks a word longer than a line, and shrinks its
   letters for a long credit, down to 7 units (14 pixels at full size). Its height is measured, not guessed: it is
@@ -211,13 +215,6 @@ at most once an hour, well within R2's free 10 million reads a month. To switch 
 - **Social previews.** No card was checked with X's or LinkedIn's validators.
 - **Framing on a crowded block.** #985 shows that the tour's framing can leave a building behind its neighbors.
 - **Many places.** #736 gets no postcard. A picture for a change across many places needs its own design.
-- **A country in a source's name.** The band prints every source exactly as it wrote its name, as the viewer's
-  corner already does, because the credit is a licence matter. So 12 source names that contain a country show on
-  the cards of 32 places: "Natural Resources Canada" (10 places), "Historic England" (6), Project PLATEAU's
-  "Ministry of Land, Infrastructure, Transport and Tourism (Japan)" (4), "GSI Japan photos" (4), "LiDAR for
-  Scotland" (2), "Portugal Continental" (2), "Geoscience Australia", "European Union's Copernicus" and "New Zealand
-  8 m Digital Elevation Model". Each is an agency's or a dataset's own name, not the site naming a country, but
-  whether that is right on a share card is a question for William.
 - **Other languages.** The certificate's words are in English, as today.
 - **The headline on the certificate.** The review's suggestion is kept in its comment, but nothing reads it yet,
   and it was tried only in English.
