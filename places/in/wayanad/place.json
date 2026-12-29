@@ -289,22 +289,10 @@
       "used": "Aerial photos"
     },
     {
-      "name": "Vinayaraj / Wikimedia Commons",
-      "license": "CC BY-SA 3.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Karapuzha_dam_and_around,_Wayanad7.jpg",
-      "used": "Photo that Karapuzha Dam is drawn after"
-    },
-    {
-      "name": "Jaseem Hamza / Wikimedia Commons",
-      "license": "CC BY 3.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Karapuzha_Dam,_Wayanad_-_panoramio.jpg",
-      "used": "Photo that Karapuzha Dam is drawn after"
-    },
-    {
-      "name": "Rameshng / Wikimedia Commons",
-      "license": "CC BY-SA 3.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Karapuzha_Dam,_wayanad_dist.JPG",
-      "used": "Photo that Karapuzha Dam is drawn after"
+      "name": "Photographers on Wikimedia Commons",
+      "license": "CC BY, CC BY-SA and others, listed for each photo",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/places/in/wayanad/SOURCES.md",
+      "used": "Photos that the landmarks are drawn after"
     }
   ]
 }

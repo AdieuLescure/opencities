@@ -238,40 +238,10 @@
       "used": "Aerial photos"
     },
     {
-      "name": "കാക്കര / Wikimedia Commons",
-      "license": "CC BY-SA 3.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Mattupetty_Dam_-_%E0%B4%AE%E0%B4%BE%E0%B4%9F%E0%B5%8D%E0%B4%9F%E0%B5%81%E0%B4%AA%E0%B5%8D%E0%B4%AA%E0%B5%86%E0%B4%9F%E0%B5%8D%E0%B4%9F%E0%B4%BF_%E0%B4%85%E0%B4%A3%E0%B4%95%E0%B5%8D%E0%B4%95%E0%B5%86%E0%B4%9F%E0%B5%8D%E0%B4%9F%E0%B5%8D-2.jpg",
-      "used": "Photos that Mattupetty Dam is drawn after"
-    },
-    {
-      "name": "Rameshng / Wikimedia Commons",
-      "license": "CC BY-SA 3.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Mattupetty_Dam_Area_151503.jpg",
-      "used": "Photo that Mattupetty Dam is drawn after"
-    },
-    {
-      "name": "Jaseem Hamza / Wikimedia Commons",
-      "license": "CC BY 3.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Mattupetty_Dam_-_panoramio.jpg",
-      "used": "Photo that Mattupetty Dam is drawn after"
-    },
-    {
-      "name": "Raman Patel / Wikimedia Commons",
-      "license": "CC BY 3.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Mattupetty,_Kerala_685616,_India_-_panoramio_(6).jpg",
-      "used": "Photo that Mattupetty Dam is drawn after"
-    },
-    {
-      "name": "Jiths / Wikimedia Commons",
-      "license": "CC BY 2.0",
-      "url": "https://commons.wikimedia.org/wiki/File:View_of_Anamudi_from_Rajamala,_Munnar.jpg",
-      "used": "Photo that Anamudi is drawn after"
-    },
-    {
-      "name": "Pinakpani / Wikimedia Commons",
-      "license": "CC BY 4.0",
-      "url": "https://commons.wikimedia.org/wiki/File:Munnar_CSI_Christ_Church.jpg",
-      "used": "Photos that CSI Christ Church is drawn after"
+      "name": "Photographers on Wikimedia Commons",
+      "license": "CC BY, CC BY-SA and others, listed for each photo",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/places/in/munnar/SOURCES.md",
+      "used": "Photos that the landmarks are drawn after"
     }
   ]
 }
