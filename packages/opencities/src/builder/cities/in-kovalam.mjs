@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { bareGround, GEDTM } from "../gedtm.mjs";
 import { insideOf, METERS, project } from "../geo.mjs";
 import { overpass } from "../net.mjs";
@@ -47,8 +48,11 @@ async function shoreGround(box) {
 /** Overture's outlines, without cranes, stacks of containers, boats and stones. Those are the small ones in the seaport, and all of them on its yard, on its quay and on the breakwaters. SMALL is in square meters. */
 const SMALL = 150, YARD = [[8.3758, 76.9945], [8.3738, 76.9966], [8.3726, 76.9978], [8.3691, 77.0009], [8.3672, 77.0004], [8.3655, 76.9994], [8.3646, 76.9985], [8.3715, 76.993]], WALLS = [[[8.3759, 76.9868], [8.3764, 76.9874], [8.3745, 76.9897], [8.3735, 76.9907], [8.373, 76.9896]], [[8.3725, 76.9935], [8.369, 76.9905], [8.366, 76.9893], [8.355, 77.0005], [8.354, 76.999], [8.366, 76.985], [8.372, 76.991]], [[8.377, 76.9929], [8.3752, 76.9915], [8.3749, 76.9908], [8.3757, 76.9907], [8.3773, 76.9922]]];
 async function ashore(box, say) {
+  // Outlines with their middle, or more than a third of them, on a road or in water of this map. Listed as [latitude, longitude] of their middle.
+  const misplaced = new Set(JSON.parse(readFileSync(new URL("./data/in-kovalam-misplaced.json", import.meta.url), "utf8")).map((q) => q.map((v) => v.toFixed(6)).join()));
   const flat = ([lat, lon]) => [lon * METERS * Math.cos((box[0] * Math.PI) / 180), lat * METERS], [yard, port, ...walls] = [YARD, PORT, ...WALLS].map((ring) => insideOf(ring.map(flat)));
   return (await overturePieces(box, say)).filter(({ ring }) => {
+    if (misplaced.has([1, 0].map((k) => (ring.reduce((t, q) => t + q[k], 0) / ring.length).toFixed(6)).join())) return false;
     const q = ring.map(([lon, lat]) => flat([lat, lon])), middle = [0, 1].map((k) => q.reduce((t, v) => t + v[k], 0) / q.length), size = Math.abs(q.reduce((t, [x, y], i) => { const [a, b] = q[(i + 1) % q.length]; return t + x * b - a * y; }, 0)) / 2;
     return !yard(middle) && !walls.some((on) => on(middle)) && !(port(middle) && size < SMALL);
   });

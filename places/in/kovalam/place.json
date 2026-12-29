@@ -100,15 +100,15 @@
   "most": 44200,
   "counts": {
     "mapped": 1344,
-    "drawn": 32551,
+    "drawn": 31995,
     "recorded": 9,
     "floors": 16,
-    "guessed": 32526,
+    "guessed": 31970,
     "sections": 24,
     "bridges": 56,
     "trees": 60001,
     "mappedTrees": 1,
-    "canopy": 267670
+    "canopy": 267690
   },
   "relief": 66,
   "built": "2026-12-29",
@@ -194,6 +194,84 @@
       "license": "CC BY 4.0",
       "url": "https://esa-worldcover.org/en/data-access",
       "used": "Where the ground is green and trees stand, and where there is farmland"
+    },
+    {
+      "name": "Kerala Tourism / Wikimedia Commons",
+      "license": "CC BY-SA 2.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Kovalam_Lighthouse.jpg",
+      "used": "Photo for the shape of Kovalam Lighthouse and its headland"
+    },
+    {
+      "name": "Dipu TR / Wikimedia Commons",
+      "license": "CC BY 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Light_house_beach_kovalam_-_panoramio.jpg",
+      "used": "Photo for the shape of Kovalam Lighthouse and its headland"
+    },
+    {
+      "name": "Dr Ajay Balachandran / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Vizhinjam_light_6.JPG",
+      "used": "Photo for the shape of Kovalam Lighthouse and its headland"
+    },
+    {
+      "name": "arun... / Wikimedia Commons",
+      "license": "CC BY-SA 2.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Lighthouse_kovalam_kerala.jpg",
+      "used": "Photo for the shape of Kovalam Lighthouse and its headland"
+    },
+    {
+      "name": "Harisub / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Vizhinjam_cave_temple.JPG",
+      "used": "Photo for the shape of Vizhinjam Rock Cut Cave Temple"
+    },
+    {
+      "name": "Dr Ajay Balachandran / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Vizhinjam_rock_temple.JPG",
+      "used": "Photo for the shape of Vizhinjam Rock Cut Cave Temple"
+    },
+    {
+      "name": "Ms Sarah Welch / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:8th_century_rock_cut_Vizhinjam_Shaivism_Hindu_temple_near_Kovallam_Kerala,_Nataraja,_Parvati,_Tripurantaka,_Dakshinamurti.jpg",
+      "used": "Photo for the shape of Vizhinjam Rock Cut Cave Temple"
+    },
+    {
+      "name": "Ms Sarah Welch / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:8th_century_rock_cut_Vizhinjam_Hindu_temple_near_Kovalam_Kerala,_Tripurantaka,_Dakshinamurti.jpg",
+      "used": "Photo for the shape of Vizhinjam Rock Cut Cave Temple"
+    },
+    {
+      "name": "Prasad0224 / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Rock_cut_cave_-_Vizhinjam,_Kerala,_India.jpg",
+      "used": "Photo for the shape of Vizhinjam Rock Cut Cave Temple"
+    },
+    {
+      "name": "Dr Ajay Balachandran / Wikimedia Commons",
+      "license": "CC BY-SA 4.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Vizhinjam_fishing_harbor_1.JPG",
+      "used": "Photo for the shape of Vizhinjam's harbor"
+    },
+    {
+      "name": "arun... / Wikimedia Commons",
+      "license": "CC BY-SA 2.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Natural_harbor_in_Vizhinjam_930218630_a6a5d892d0_o.jpg",
+      "used": "Photo for the shape of Vizhinjam's harbor"
+    },
+    {
+      "name": "Koshy Koshy / Wikimedia Commons",
+      "license": "CC BY 2.0",
+      "url": "https://commons.wikimedia.org/wiki/File:Vizhinjam_Tilt_Shift_(3946966415).jpg",
+      "used": "Photo for the shape of Vizhinjam's harbor"
+    },
+    {
+      "name": "rajivjc",
+      "license": "MIT",
+      "url": "https://github.com/william-wei-zhu/opencities/blob/main/site/scripts/art/kovalam.mjs",
+      "used": "Shapes drawn in code"
     }
   ]
 }
