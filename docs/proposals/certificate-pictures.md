@@ -70,7 +70,7 @@ flowchart LR
   neither a postcard nor that note. The next hour takes the rest. `--due` only prints their numbers. A postcard counts as taken only once `NUMBER.json` is there, so one that was only
   half sent is taken again. `node site/scripts/postcard.mjs --send OUT` sends a folder to R2 under `postcards/`:
   the picture, then its `.json`, and `NUMBER.json` last. It sends only a picture that decodes in full at 1200 × 1260,
-  with both descriptions the same; anything else stays unsent, so the next run takes it again. It uses the `R2_*` key names of
+  with both descriptions the same and readable by the site; anything else stays unsent, so the next run takes it again. It uses the `R2_*` key names of
   `site/scripts/maps.mjs`. Without a key it does nothing and says so.
 
 The workflow is in [`postcards.yml.txt`](postcards.yml.txt), not in `.github/`. A minute on Linux lists what is due,
@@ -134,7 +134,7 @@ certificate is a later step, and it would also require the headline to name what
 | Nothing to picture | Today's card |
 | The change isn't live yet | Nothing yet. The hourly run tries again |
 | The view never stands still, or is empty | No postcard. The next run tries again |
-| R2 doesn't answer | After 5 seconds, today's card on the page and at the unversioned address. A versioned card's address fails instead, and isn't kept, so the next request tries again |
+| R2 doesn't answer | After 5 seconds, today's card. A postcard's own address asks twice first; if it then draws today's card, that may be kept for up to an hour |
 | The picture can't be read | Today's card |
 | The headline changed after the postcard | Today's card, until a new postcard |
 | A bad picture | A maintainer deletes `postcards/NUMBER.json` and the files of its version. The page shows today's card within 5 minutes, and a shared card within an hour |

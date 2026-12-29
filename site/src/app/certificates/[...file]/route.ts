@@ -16,7 +16,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ file: stri
   if (json) return Response.json({ title: work.title, made: work.made, picture: work.picture, shows: work.shows ?? null, subject: subjectOf(work.shows) });
   // An address without a version is today's card, as before. One with a version shows that postcard, whose files never change,
   // or today's card when it is gone or the words changed since. Nothing redirects, so no address can lead in a circle.
-  // When storage fails, it throws instead, so today's card is never kept under a postcard's address.
-  const postcard = card!.version ? await postcardOf(work, card!.version, true) : null;
-  return new Response(new Uint8Array(await certificate(work, postcard, true)), { headers: { "Content-Type": "image/jpeg" } });
+  // When storage fails, it asks once more, and then draws today's card rather than show no picture. That may be kept for up to an hour.
+  const drawn = async () => { const postcard = card!.version ? await postcardOf(work, card!.version, true) : null; return certificate(work, postcard, true); };
+  const jpg = await drawn().catch(drawn).catch((e) => { console.warn(`Postcard ${file}: ${(e as Error).message}`); return certificate(work); });
+  return new Response(new Uint8Array(jpg), { headers: { "Content-Type": "image/jpeg" } });
 }

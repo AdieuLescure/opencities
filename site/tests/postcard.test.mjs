@@ -111,6 +111,9 @@ test("a postcard is sent picture first and its name last, so the site never name
   writeFileSync(join(out, "988.20261229010203.jpg"), await picture(600, 630));
   writeFileSync(join(out, "989.20261229010203.jpg"), Buffer.from([0xff, 0xd8, 1, 2, 0xff, 0xd9]));
   writeFileSync(join(out, "990.20261229010203.jpg"), jpg);
+  // A description that isn't JSON, and two copies of one the site wouldn't read: neither is sent, and neither stops the rest.
+  writeFileSync(join(out, "100.json"), "{not json");
+  for (const n of [101]) { writeFileSync(join(out, `${n}.20261229010203.jpg`), jpg); for (const f of [`${n}.json`, `${n}.20261229010203.json`]) writeFileSync(join(out, f), JSON.stringify({ ...good, credit: "© someone" })); }
   for (const n of [987, 988, 989, 990]) { writeFileSync(join(out, `${n}.20261229010203.json`), JSON.stringify(good)); writeFileSync(join(out, `${n}.json`), JSON.stringify(n === 990 ? { ...good, title: "other" } : good)); }
   writeFileSync(join(out, "736.none.json"), "{}");
   assert.deepEqual(await send(out, { put: async (key, _, __, cache) => { put.push(`${key} ${cache}`); } }), ["736 (nothing to picture)", "985"]);

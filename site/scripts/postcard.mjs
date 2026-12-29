@@ -105,20 +105,24 @@ const deployed = () => fetch(`${site}/api/version`, { cache: "no-store", signal:
 async function postcard(number, out, browser, helpers) {
   const pull = await get(`https://api.github.com/repos/${REPO}/pulls/${number}`);
   if (!pull.merged_at) return { why: "it isn't merged" };
-  const before = await deployed(), live = await helpers.isLive(pull.merge_commit_sha, root, { site });
+  // One deploy throughout: the commit the site runs now must contain the merge, and must still be running when anything is written down.
+  const before = await deployed(), live = before ? await helpers.isLive(pull.merge_commit_sha, root, { site, ask: async () => Response.json({ commit: before }) }) : "unknown";
   if (live !== "live") return { why: `it isn't on ${site} yet (${live})`, later: true };
+  const same = async () => { const after = await deployed(); return after === before ? null : { why: `${site} changed from ${before} to ${after} meanwhile`, later: true }; };
   const told = await wordsOf(pull.user.login, number, pull), placeOf = (id) => get(`${site}/places/${id}/place.json`);
   const plan = await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
   if (plan.later) return { title: told.title, words: told.from, ...plan };
   if (plan.why) {
+    const moved = await same();
+    if (moved) return { title: told.title, ...moved };
     writeFileSync(join(out, `${number}.none.json`), JSON.stringify({ title: told.title, why: plan.why, taken: new Date().toISOString().replace(/\.\d+Z$/, "Z") }));
     return { title: told.title, words: told.from, ...plan };
   }
   const shot = await take(browser, plan, helpers);
   if (!shot.png) return { title: told.title, plan, ...shot, later: true };
-  // The site must be the same deploy after the picture as before, which had the change. Otherwise the picture is dropped and taken again later.
-  const after = await deployed();
-  if (!before || before !== after) return { why: `${site} changed from ${before} to ${after} while the picture was taken`, later: true };
+  // Otherwise the picture is dropped and taken again later.
+  const moved = await same();
+  if (moved) return { title: told.title, plan, ...moved };
   const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z"), version = taken.replace(/\D/g, "").slice(0, 14);
   await sharp(shot.png).jpeg({ quality: 82, mozjpeg: true }).toFile(join(out, `${number}.${version}.jpg`));
   const about = { place: plan.place, credit: shot.credit, title: told.title, made: told.made, subject: told.subject ?? subjectOf(told.shows), taken };
@@ -152,16 +156,18 @@ async function whole(jpg) {
 /** Sends each postcard to R2: the picture first, then what it shows, which never change, and last the copy that names the newest,
  * which is what makes the site use it. Then each note that there is nothing to picture. Only this needs a key. */
 export async function send(out, bucket) {
-  const sent = [];
+  const sent = [], { aboutOf } = await import("../src/lib/postcard.ts");
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.none\.json$/.test(f))) {
     await bucket.put(`postcards/${f}`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
     sent.push(f.slice(0, -10) + " (nothing to picture)");
   }
   for (const f of readdirSync(out).filter((f) => /^\d{1,7}\.json$/.test(f))) {
-    const n = f.slice(0, -5), version = JSON.parse(readFileSync(join(out, f), "utf8")).taken?.replace(/\D/g, "").slice(0, 14) ?? "", picture = join(out, `${n}.${version}.jpg`);
-    const jpg = /^\d{14}$/.test(version) && existsSync(picture) && existsSync(join(out, `${n}.${version}.json`)) ? readFileSync(picture) : null;
-    // Only a picture that reads in full, at the postcard's size, with both descriptions the same. Anything else isn't sent, so the next run takes it again.
-    if (!jpg || readFileSync(join(out, `${n}.${version}.json`), "utf8") !== readFileSync(join(out, f), "utf8") || !(await whole(jpg))) continue;
+    // Only a description that the site would read, both copies the same, and a picture that reads in full at the postcard's size. Anything else isn't sent, so the next run takes it again.
+    let about = null;
+    try { about = aboutOf(JSON.parse(readFileSync(join(out, f), "utf8"))); } catch { /* Not a postcard. */ }
+    const n = f.slice(0, -5), version = about?.taken.replace(/\D/g, "").slice(0, 14) ?? "", picture = join(out, `${n}.${version}.jpg`), named = join(out, `${n}.${version}.json`);
+    const jpg = about && existsSync(picture) && existsSync(named) && readFileSync(named, "utf8") === readFileSync(join(out, f), "utf8") ? readFileSync(picture) : null;
+    if (!jpg || !(await whole(jpg))) { console.log(`Not sending ${n}: its picture or description isn't whole`); continue; }
     await bucket.put(`postcards/${n}.${version}.jpg`, jpg, "image/jpeg", "public, max-age=31536000, immutable");
     await bucket.put(`postcards/${n}.${version}.json`, readFileSync(join(out, `${n}.${version}.json`)), "application/json", "public, max-age=31536000, immutable");
     await bucket.put(`postcards/${n}.json`, readFileSync(join(out, f)), "application/json", "public, max-age=300");
