@@ -78,8 +78,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
 
   const costOf = (s: Spot): Cost => costs.get(s.index) ?? (s.sections ? { triangles: s.sections.triangles, bytes: s.sections.triangles * 130 } : GUESS[device]);
   /** Closes farther ones until this one fits. */
-  const fits = (spot: Spot) => {
-    const out = makeRoom([...shown.values()].map((s) => ({ s, cost: s.cost, far: away(s.spot) })), { cost: costOf(spot), far: away(spot) }, ROOM[device]);
+  const fits = (spot: Spot, cost = costOf(spot)) => {
+    const out = makeRoom([...shown.values()].filter((s) => s.spot !== spot).map((s) => ({ s, cost: s.cost, far: away(s.spot) })), { cost, far: away(spot) }, ROOM[device]);
     out?.forEach(({ s }) => drop(s));
     return Boolean(out);
   };
@@ -132,19 +132,43 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
         host.scene.add(mesh);
         let blades: ReturnType<typeof lawn>;
         const own: Own = { mesh, shadow, sun: new THREE.Vector3() };
+        const base = costOf(spot);
+        const entry: Shown = { spot, cost: base, own, away() { blades?.dispose(); blades = undefined; host.swap(spot.index, false); host.scene.remove(mesh); release(); } };
         if (!grass.isEmpty()) {
           grass.applyMatrix4(mesh.matrixWorld).expandByScalar(6);
           own.grass = (feet, dt) => {
-            if (!feet || !grass.containsPoint(feet)) { blades?.follow(undefined, dt); return; }
+            if (!feet || !grass.containsPoint(feet) || material.uniforms.uSnow.value >= 0.8) {
+              blades?.dispose();
+              blades = undefined;
+              entry.cost = base;
+              return;
+            }
             if (!blades) {
               blades = lawn(index, place, normal, color, mesh.position, head.step, host.small, material.uniforms, host.skin.defines);
               if (!blades) { own.grass = undefined; return; }
-              host.scene.add(blades.mesh);
             }
-            blades.follow(feet, dt);
+            if (entry.cost === base) {
+              const patch = blades, cost = { triangles: base.triangles + patch.cost.triangles, bytes: base.bytes + patch.cost.bytes };
+              if (cost.triangles > ROOM[device].triangles || cost.bytes > ROOM[device].bytes || !fits(spot, cost)) return;
+              entry.cost = cost;
+              const stale = () => cancelled() || blades !== patch;
+              void prepare(renderer, patch.mesh, camera, host.scene, stale).then(() => {
+                if (stale()) return;
+                host.scene.add(patch.mesh);
+                wake();
+              }).catch((error) => {
+                if (stale()) return;
+                patch.dispose();
+                blades = undefined;
+                entry.cost = base;
+                own.grass = undefined;
+                console.error(`Could not prepare grass for ${spot.name}`, error);
+              });
+            }
+            if (blades.mesh.parent) blades.follow(feet, dt);
           };
         }
-        shown.set(spot.index, { spot, cost: costOf(spot), own, away() { blades?.dispose(); host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
+        shown.set(spot.index, entry);
       } finally {
         if (!mesh.parent) release();
       }

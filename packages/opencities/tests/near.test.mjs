@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
 import * as THREE from "three";
 import { checkNear } from "../src/check.mjs";
-import { readNear } from "../src/engine/near.ts";
+import { nearby, readNear } from "../src/engine/near.ts";
 import { lawn } from "../src/engine/lawn.ts";
 
 test("the phone patch stays bounded even on a park-sized triangle, and never grows on a planting bed", () => {
@@ -46,14 +46,58 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
   assert.deepEqual(roots.array.slice(0, geometry.instanceCount * 4), first);
   const trail = material.uniforms.uTrail.value;
   assert.ok(trail.x > 0 && trail.x < 1);
+  grass.follow(at.set(1.2, 0, 0), 0);
+  assert.deepEqual(trail, at);
+  grass.follow(at.set(1, 0, 0), 0.016);
   grass.follow(at, 1);
-  assert.ok(trail.x > 0.99);
+  assert.ok(Math.abs(trail.x - 1) < 0.01);
   grass.follow(undefined, 0);
   assert.equal(grass.mesh.visible, false);
   snow.value = 1;
   grass.follow(at, 0.1);
   assert.equal(grass.mesh.visible, false);
   grass.dispose();
+});
+
+test("a phone lawn shares the landmark budget and cannot appear after leaving during compilation", async (t) => {
+  const data = readFileSync(new URL("../../../places/pl/warsaw/near/saxon-garden-small.bin", import.meta.url));
+  t.mock.method(globalThis, "fetch", async () => new Response(data));
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), at = new THREE.Vector3();
+  const box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(10, 10, 10));
+  const spots = [{ index: 0, name: "garden", at, box }];
+  const pending = Promise.withResolvers(), patches = [];
+  const renderer = { info: {}, async compileAsync(mesh) {
+    if (mesh.material.defines.BLADES) { patches.push(mesh); await pending.promise; }
+  } };
+  const loaded = Promise.withResolvers();
+  const close = nearby(spots, "/near", {
+    scene, small: true, skin: { defines: {}, uniforms: { uSun: { value: at }, uSnow: { value: 0 } } },
+    swap() {}, sections: () => () => {},
+  }, loaded.resolve);
+  t.after(() => close.dispose());
+  close.step(renderer, camera);
+  await loaded.promise;
+  const feet = new THREE.Vector3(0, 0, 11.8);
+  close.step(renderer, camera, feet);
+  assert.equal(patches.length, 1);
+  assert.equal(patches[0].parent, null);
+  const disposed = t.mock.fn();
+  patches[0].material.addEventListener("dispose", disposed);
+  close.step(renderer, camera);
+  pending.resolve();
+  await new Promise(setImmediate);
+  assert.equal(disposed.mock.callCount(), 1);
+  assert.equal(patches[0].parent, null);
+  close.step(renderer, camera, feet);
+  await new Promise(setImmediate);
+  assert.equal(patches[1].parent, scene);
+  const get = t.mock.fn(async () => []);
+  spots.push({ index: 1, name: "neighbor", at, box, sections: { triangles: 40000, known: 0, get } });
+  close.step(renderer, camera, feet);
+  assert.equal(get.mock.callCount(), 0);
+  close.step(renderer, camera);
+  close.step(renderer, camera);
+  assert.equal(get.mock.callCount(), 1);
 });
 
 const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));

@@ -129,10 +129,15 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   }
   return {
     mesh,
+    // Reserve the whole grid, not just the roots exposed at this step.
+    cost: {
+      triangles: roots.count * triangles.length / 3,
+      bytes: roots.array.byteLength + colors.array.byteLength + geometry.getAttribute("position").array.byteLength + geometry.index!.array.byteLength,
+    },
     follow(at: THREE.Vector3 | undefined, dt: number) {
       if (!at || uniforms.uSnow.value >= 0.8) { mesh.visible = false; return; }
       time.value += dt;
-      if (!mesh.visible || at.distanceToSquared(feet) > 4) trail.copy(at);
+      if (!dt || !mesh.visible || at.distanceToSquared(feet) > 4) trail.copy(at);
       else trail.lerp(at, 1 - Math.exp(-dt * 6));
       feet.copy(at);
       const x = Math.round(at.x), z = Math.round(at.z);
