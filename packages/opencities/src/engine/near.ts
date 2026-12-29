@@ -121,10 +121,24 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     s.away();
     shown.delete(s.spot.index);
   };
+  // A recently evicted landmark may use spare room, but can't immediately
+  // evict its replacement when the camera sways across a ranking boundary.
+  const cooling = new Map<Spot, ReturnType<typeof setTimeout>>();
+  const evict = (s: Shown) => {
+    drop(s);
+    clearTimeout(cooling.get(s.spot));
+    cooling.set(s.spot, setTimeout(() => {
+      cooling.delete(s.spot);
+      wake();
+    }, 10_000));
+  };
 
   const costOf = (s: Spot): Cost => costs.get(s.index) ?? (s.sections ? { triangles: s.sections.triangles, bytes: s.sections.triangles * 130 } : GUESS[device]);
   const residents = () => [...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) }));
-  const roomFor = (spot: Spot, open = residents()) => makeRoom(open, { cost: costOf(spot), far: order(spot) }, ROOM[device]);
+  const roomFor = (spot: Spot, open = residents()) => {
+    const out = makeRoom(open, { cost: costOf(spot), far: order(spot) }, ROOM[device]);
+    return out?.length && cooling.has(spot) ? null : out;
+  };
   const choose = (camera: THREE.Camera) => {
     const candidates = spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b));
     const open = candidates.length ? residents() : [];
@@ -167,7 +181,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       if (!out) return false;
       if (!out.length) return true;
       if (!committed && (spot !== challenger || settling !== undefined)) return false;
-      out.forEach(({ s }) => drop(s));
+      out.forEach(({ s }) => evict(s));
       return true;
     };
     loading = { spot, stop };
@@ -261,6 +275,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
 
   /** A hidden map keeps its mounted detail, not work for a view that has gone away. */
   const park = () => {
+    for (const timer of cooling.values()) clearTimeout(timer);
+    cooling.clear();
     clearTimeout(settling);
     settling = undefined;
     challenger = undefined;

@@ -31,7 +31,7 @@ function phone(t, boxes) {
 
 const palace = [2, 0, -300, 280, 100], behind = [3, 0, 50, 60, 40], edge = [4, 180, -100, 200, 120];
 test("a landmark keeps its detail through a quick turn but yields when the view settles", async (t) => {
-  const { camera, shown, requests, step } = phone(t, [[1, 0, -100, 10, 10], palace, behind, edge]);
+  const { camera, shown, requests, step, awakened } = phone(t, [[1, 0, -100, 10, 10], palace, behind, edge]);
   await step();
   await step();
   assert.deepEqual(requests, [2]);
@@ -47,6 +47,14 @@ test("a landmark keeps its detail through a quick turn but yields when the view 
   assert.deepEqual(requests, [2, 3]);
   assert.deepEqual([...shown], [3]);
   camera.rotation.y = 0;
+  await step();
+  await step(400);
+  // The palace is cooling down, but the smaller visible building can replace the one behind us.
+  assert.deepEqual(requests, [2, 3, 1]);
+  assert.deepEqual([...shown], [1]);
+  const ready = awakened();
+  t.mock.timers.tick(9600);
+  await ready;
   await step();
   await step(400);
   assert.deepEqual([...shown], [2]);
@@ -246,8 +254,31 @@ test("lingering at the screen edge doesn't swap a narrow sliver with a visible l
   }
   assert.deepEqual(requests, [4, 5]);
   camera.position.x = 10;
+  await step(10_000);
+  await step(400);
+  assert.deepEqual(requests, [4, 5, 4]);
+});
+
+test("reversing the ranking every half second doesn't keep downloading both models", async (t) => {
+  const { camera, requests, step } = phone(t, [[4, 12.5, -5, 10, 20], [5, 0, -100, 10, 10]]);
+  for (let i = 0; i < 20; i++) {
+    camera.position.x = i % 2 ? -0.05 : 0.05;
+    await step(100);
+    await step(400);
+  }
+  assert.deepEqual(requests, [4, 5]);
+});
+
+test("a recently evicted landmark can still take spare room", async (t) => {
+  const { camera, requests, step } = phone(t, [[4, 0, -550, 80, 80], [5, 0, 550, 80, 80]]);
+  await step();
+  camera.rotation.y = Math.PI;
   await step();
   await step(400);
+  assert.deepEqual(requests, [4, 5]);
+  camera.position.z = -500;
+  camera.rotation.y = 0;
+  await step();
   assert.deepEqual(requests, [4, 5, 4]);
 });
 
