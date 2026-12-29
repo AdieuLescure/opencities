@@ -9,7 +9,7 @@ const vertex = /* glsl */ `
   attribute vec4 root;
   attribute vec4 tint;
   attribute vec2 slope;
-  uniform vec3 uFeet, uTrail;
+  uniform vec3 uFeet, uTrail, uLawnOrigin;
   uniform float uRadius, uTime, uSnow, uDensity;
   ${nearVaryings}
   void main() {
@@ -39,7 +39,9 @@ const vertex = /* glsl */ `
     vec2 lean = mix(-slope, bend * 0.45, t);
     vNormal2 = normalize(vec3(lean.x, 1.0, lean.y));
     vColor2 = vec4(tint.rgb * (1.0 + t * (0.1 + 0.13 * seed)), tint.a);
-    vKind = 14; vSpot = 0; vPicture = vec2(0.0); vNear = vPos;
+    // Sample the ground's model-local patches at the blade base, not its moving tip.
+    vNear = root.xyz - uLawnOrigin + vec3(spread.x, dot(slope, spread), spread.y);
+    vKind = 14; vSpot = 0; vPicture = vec2(0.0);
     vec4 mv = viewMatrix * vec4(vPos, 1.0);
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -104,7 +106,7 @@ export function lawn(index: Uint32Array, place: Uint16Array, normal: Int8Array, 
   geometry.setAttribute("slope", slopes);
   const material = new THREE.ShaderMaterial({
     vertexShader: vertex, fragmentShader: nearFragment, side: THREE.DoubleSide, defines: { ...defines, BLADES: 1 },
-    uniforms: { ...uniforms, uFeet: { value: feet }, uTrail: { value: trail }, uRadius: { value: radius }, uDensity: { value: density }, uTime: time },
+    uniforms: { ...uniforms, uFeet: { value: feet }, uTrail: { value: trail }, uLawnOrigin: { value: origin }, uRadius: { value: radius }, uDensity: { value: density }, uTime: time },
   });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.frustumCulled = false;

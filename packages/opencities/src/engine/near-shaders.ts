@@ -69,6 +69,12 @@ export const nearFragment = /* glsl */ `
     bool wall = abs(n.y) < 0.6;
     vec2 along = normalize(vec2(-n.z, n.x) + 1e-5), at = vec2(dot(vNear.xz, along), vNear.y);
     float clump = 0.5;
+    // The model's broad patches stay visible after the close grass detail fades.
+    bool weathered = vKind <= 3 || vKind == 7 || vKind == 13;
+    if (weathered || vKind == 14) {
+      float broad = noise(vNear * 0.21) * 0.6 + noise(vNear * 0.9) * 0.4;
+      paint *= 0.95 + 0.2 * broad;
+    }
     #ifndef BLADES
     if (vKind == 14) {
       if (vDist < 160.0 && !wall) {
@@ -110,10 +116,8 @@ export const nearFragment = /* glsl */ `
       cover = mix(clamp((c.a - 0.5) / max(fwidth(c.a), 0.001) + 0.5, 0.0, 1.0), c.a, max(blur, smoothstep(0.02, 0.1, max(length(dx), length(dy)))));
       if (cover < 0.05) discard;
       paint *= c.rgb; rough = 0.5; lamp = 0.9;
-    } else if (vKind <= 3 || vKind == 7 || vKind == 13) {
-      // Weather: broad patches, streaks under ledges, and a fine grain up close.
-      float broad = noise(vNear * 0.21) * 0.6 + noise(vNear * 0.9) * 0.4, grain = 1.0 - smoothstep(0.03, 0.12, px);
-      paint *= 0.95 + 0.2 * broad;
+    } else if (weathered) {
+      float grain = 1.0 - smoothstep(0.03, 0.12, px);
       // Limestone is warmer than the open sky makes it look.
       if (vKind < 2 || vKind == 13) paint = pow(paint, vec3(0.86)) * vec3(1.03, 1.0, 0.94);
       if (wall) paint *= 1.0 - 0.12 * smoothstep(0.55, 0.85, noise(vNear * vec3(1.1, 0.1, 1.1)));
@@ -133,14 +137,13 @@ export const nearFragment = /* glsl */ `
         paint *= 1.0 - 0.2 * sharp * (1.0 - smoothstep(0.03, 0.09, min(seam, 1.0 - seam)));
         rough = 0.6; shine = 0.12;
       }
-      // Rain washes what it reaches and leaves soot where it doesn't.
-      paint *= mix(vec3(0.88, 0.86, 0.82), vec3(1.0), smoothstep(0.05, 0.5, open));
     } else if (vKind == 4) { rough = 0.35; shine = 0.14; paint *= 0.95 + 0.1 * noise(vNear * 0.8); }
     else if (vKind == 5) { rough = 0.4; shine = 0.4; }
     else if (vKind == 6) { rough = 0.3; shine = 0.55; paint *= 0.9 + 0.2 * noise(vNear * 1.3); }
     else if (vKind == 8) { rough = 0.08; shine = 0.5; vec3 room = floor(vNear * vec3(0.62, 0.3, 0.62) + n * 0.01); lamp = step(0.55, hash(room)) * (0.4 + 0.6 * hash(room + 7.0)); }
     else { lamp = 1.0; if (vKind == 12) paint = mix(min(paint * 1.65, vec3(1.0)), paint, uNight); }
     #endif
+    if (weathered || vKind == 14) paint *= mix(vec3(0.88, 0.86, 0.82), vec3(1.0), smoothstep(0.05, 0.5, open));
     paint = mix(paint, vec3(dot(paint, vec3(0.3, 0.59, 0.11))), 0.12);
     if (vKind == 15) paint = leafSnow(paint, n.y, clump);
     else if (n.y > 0.35) paint = mix(paint, vec3(1.1), uSnow * 0.9 * open * smoothstep(0.35, 0.7, n.y));
