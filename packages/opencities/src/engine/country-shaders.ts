@@ -166,6 +166,9 @@ export const cropFragment = /* glsl */ `
     else if (isCrop(vKind, 9.0)) { c = mix(vec3(0.23, 0.32, 0.14), vec3(0.30, 0.38, 0.18), patchy) * mix(1.0, 0.6 + 0.8 * soft3(vPos * 9.0), near); track = 0.0; n = normalize(n + (vec3(speck, tuft, soft3(vPos * 7.0)) - 0.5) * near); }
     else { c = mix(vec3(0.26, 0.38, 0.15), vec3(0.34, 0.43, 0.18), patchy); rows = 0.7; track = 0.0; }
     c *= mix(1.0, 0.80 + 0.4 * tuft, near) * mix(1.0, 0.86 + 0.28 * speck, near) * (0.93 + 0.14 * broad);
+    // Seen from the air, no crop is even: thin spots, wetter hollows, and the passes of the seed drill.
+    float uneven = 0.45 * soft(vPos.xz * 0.021 + 3.0) + 0.35 * soft(vPos.xz * 0.075 + 17.0) + 0.20 * soft(vPos.xz * 0.27), drill = soft(vec2(across * 0.34, along * 0.012)), pass = 1.0 - smoothstep(0.25, 0.7 + px, abs(mod(across, 12.0) - 6.0));
+    c = mix(c, c * vec3(1.16, 1.06, 0.92), smoothstep(0.45, 0.72, uneven)) * (0.80 + 0.40 * uneven) * (0.92 + 0.16 * drill) * (1.0 - 0.09 * pass * (1.0 - smoothstep(0.5, 3.0, px)));
     if (top) { c = mix(c, gap, rows * mix(0.5, 1.0 - crest, fine)); c = mix(c, vec3(0.42, 0.34, 0.23), track * 0.6 * (1.0 - smoothstep(0.6, 2.0, px))); }
     else c *= mix(0.45, 1.0, vUp) * mix(1.0, 0.72 + 0.56 * roll(vec2(floor(along * 9.0 + across * 9.0), 3.0)), near);
     // The photo keeps the wet corners and thin spots that every real field has.
@@ -246,7 +249,11 @@ export const wireFragment = /* glsl */ `
 export const soilVertex = /* glsl */ `
   attribute vec3 aField; attribute vec4 aRows;
   varying vec3 vPos; varying vec3 vN; varying float vDist; varying float vUp; varying float vKind; varying vec4 vRows;
-  void main() { vPos = position + vec3(0.0, aField.x > 23.5 ? 0.03 : aField.x > 20.5 ? 0.075 : aField.x > 19.5 ? 0.05 : 0.035, 0.0); vN = normal; vUp = aField.y; vKind = aField.x; vRows = aRows; vec4 mv = viewMatrix * vec4(vPos, 1.0); vDist = -mv.z; gl_Position = projectionMatrix * mv; }
+  void main() { vPos = position + vec3(0.0, aField.x > 23.5 ? 0.03 : aField.x > 20.5 ? 0.075 : aField.x > 19.5 ? 0.05 : 0.035, 0.0); vN = normal; vUp = aField.y; vKind = aField.x; vRows = aRows; vec4 mv = viewMatrix * vec4(vPos, 1.0); vDist = -mv.z;
+    // The squares of a field are wider than those of the ground, so a small hump would show through. A bit nearer to the eye, the soil still covers the same spot of the picture.
+    if (aField.x < 19.5) mv.xyz *= 0.94;
+    gl_Position = projectionMatrix * mv;
+  }
 `;
 export const soilFragment = /* glsl */ `
   ${head}
