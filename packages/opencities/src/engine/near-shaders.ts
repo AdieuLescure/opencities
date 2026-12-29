@@ -1,5 +1,5 @@
 import { mirror } from "./mirror.ts";
-import { fog, skylight, sunlight } from "./shaders.ts";
+import { fog, foliage, grass, skylight, sunlight } from "./shaders.ts";
 
 export const nearVertex = /* glsl */ `
   attribute vec4 aColor; attribute vec2 aPicture; attribute float aKind;
@@ -15,11 +15,13 @@ export const nearVertex = /* glsl */ `
   }
 `;
 
-/** 0 stone blocks, 1 smooth stone, 2 brick, 3 slate and lead, 4 paint, 5 metal, 6 gold, 7 dull things, 8 glass, 9 lamps, 10 a picture that is lit after dark, 11 any other picture, 12 neon, which glows in its own color, 13 stone blocks in white floodlight after dark. */
+/** 0 stone blocks, 1 smooth stone, 2 brick, 3 slate and lead, 4 paint, 5 metal, 6 gold, 7 dull things, 8 glass, 9 lamps, 10 a picture that is lit after dark, 11 any other picture, 12 neon, which glows in its own color, 13 stone blocks in white floodlight after dark, 14 lawn, 15 planting. */
 export const nearFragment = /* glsl */ `
   ${fog}
   ${sunlight}
   ${skylight}
+  ${grass}
+  ${foliage}
   uniform vec3 uTone[4]; uniform float uHelp; uniform float uStorm; uniform vec3 uSky;
   ${mirror}
   uniform sampler2D uSheet; uniform sampler2D uOwnMap; uniform mat4 uOwnView; uniform float uOwnCell; uniform float uFoot;
@@ -48,7 +50,18 @@ export const nearFragment = /* glsl */ `
     float open = clamp(vColor2.a * 255.0 / 248.0, 0.0, 1.0), px = max(length(dFdx(vNear)), length(dFdy(vNear))), rough = 0.9, shine = 0.0, lamp = 0.0, cover = 1.0;
     bool wall = abs(n.y) < 0.6;
     vec2 along = normalize(vec2(-n.z, n.x) + 1e-5), at = vec2(dot(vNear.xz, along), vNear.y);
-    if (vKind == 10 || vKind == 11) {
+    float clump = 0.5;
+    if (vKind == 14) {
+      if (vDist < 160.0 && !wall) paint *= 1.0 + grassDetail(vPos.xz, vDist);
+    } else if (vKind == 15) {
+      // Keep the local plants' own colors. Smaller sprays break up the sides as well as the top.
+      if (vDist < 160.0) {
+        float close = 1.0 - smoothstep(20.0, 160.0, vDist);
+        clump = mix(0.5, noise(vPos * 5.3), close);
+        paint *= leafShade(clump, 1.0);
+        if (px < 0.12) paint *= leafShade(noise(vPos * 17.0), close * (1.0 - smoothstep(0.03, 0.12, px)));
+      }
+    } else if (vKind == 10 || vKind == 11) {
       // A picture can repeat. From far away it stays inside its own spot on the sheet.
       vec4 spot = uSpots[vSpot]; vec2 dx = dFdx(vPicture), dy = dFdy(vPicture); float wide = max(1.0, 8.0 * max(length(dx), length(dy)));
       vec4 c = textureGrad(uSheet, spot.xy + fract(vPicture) * spot.zw, dx * spot.zw / wide, dy * spot.zw / wide);
@@ -94,7 +107,8 @@ export const nearFragment = /* glsl */ `
     else if (vKind == 8) { rough = 0.08; shine = 0.5; vec3 room = floor(vNear * vec3(0.62, 0.3, 0.62) + n * 0.01); lamp = step(0.55, hash(room)) * (0.4 + 0.6 * hash(room + 7.0)); }
     else { lamp = 1.0; if (vKind == 12) paint = mix(min(paint * 1.65, vec3(1.0)), paint, uNight); }
     paint = mix(paint, vec3(dot(paint, vec3(0.3, 0.59, 0.11))), 0.12);
-    if (n.y > 0.35) paint = mix(paint, vec3(1.1), uSnow * 0.9 * open * smoothstep(0.35, 0.7, n.y));
+    if (vKind == 15) paint = leafSnow(paint, n.y, clump);
+    else if (n.y > 0.35) paint = mix(paint, vec3(1.1), uSnow * 0.9 * open * smoothstep(0.35, 0.7, n.y));
 
     vec3 tone = uTone[3];
     paint = mix(paint, tone, uHelp * 0.6);
