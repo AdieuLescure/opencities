@@ -13,7 +13,7 @@ const card = (more = {}) => ({ sha: HEAD, kind: "engine", summary: "Remembers ro
 const body = (c) => `${MARKER}\n**${FIND}** for /dev/decisions\n\n\`\`\`json\n${JSON.stringify(c, null, 2)}\n\`\`\`\n`;
 const comment = (c, more = {}) => ({ body: typeof c === "string" ? c : body(c), url: `${PR}/7#issuecomment-1`, updatedAt: "2026-12-29T01:00:00Z", authorAssociation: "MEMBER", author: { login: "andyszy" }, editor: null, ...more });
 const raw = (number, comments = [], more = {}) => ({ number, isDraft: false, state: "OPEN", baseRefName: "main", headRefOid: HEAD, body: "", comments: { nodes: comments }, ...more });
-const queued = (number, more = {}) => ({ number, head: HEAD, title: `Pull ${number}`, author: "ana", created: `2026-12-0${number}T00:00:00Z`, kind: "site", state: "reviewer", why: [], checks: [{ name: "tests", result: "pass" }], claude: "pass", labels: [], assigned: [], ...more });
+const queued = (number, more = {}) => ({ number, head: HEAD, review: `${PR}/${number}#review-r1`, title: `Pull ${number}`, author: "ana", created: `2026-12-0${number}T00:00:00Z`, kind: "site", state: "reviewer", why: [], checks: [{ name: "tests", result: "pass" }], claude: "pass", labels: [], assigned: [], ...more });
 
 test("the people who may write cards are read from docs/reviewing.md as the trains read them", () => {
   const page = readFileSync(new URL("../../docs/reviewing.md", import.meta.url), "utf8"), people = trustedOf(page);
@@ -193,13 +193,14 @@ test("the newest words of a maintainer show on Claude's card, and nobody else's"
   assert.equal(slim({ ...r, commits: null }).comments.nodes.length, 0, "and none are kept without Claude's card");
 });
 
-test("Claude's card never shows beside what Claude said about another commit, or later about the same one", () => {
+test("Claude's card never shows beside what Claude said about another commit, or in another review of the same one", () => {
   const r = read(7, [review()]), cardsOf = (q) => [r, slim(r)].map((p) => boardOf([p], [queued(7, q)], TRUSTED, "").items.map((i) => i.card?.by ?? null));
   assert.deepEqual(cardsOf({ claude: "unsure" }), [[CLAUDE], [CLAUDE]]);
   // The queue and the cards are read up to five minutes apart, either one first. The card here says Go.
   assert.deepEqual(cardsOf({ claude: "unsure", head: OLD }), [[null], [null]], "it still waits for a person, without the card");
   assert.deepEqual(cardsOf({ claude: "fail", state: "author", why: [{ k: "claude" }], head: OLD }), [[], []]);
   assert.deepEqual(cardsOf({ claude: "fail", state: "author", why: [{ k: "claude" }] }), [[], []], "read again, and stopped");
+  assert.deepEqual(cardsOf({ claude: "unsure", review: `${PR}/7#review-r2` }), [[null], [null]], "read again, and still unsure: that review has its own card");
   assert.deepEqual(cardsOf({ claude: "unsure", head: undefined }), [[null], [null]], "a queue kept from before it had commits");
   const person = read(7, [review(), comment(card())]);
   assert.equal(boardOf([person], [queued(7, { claude: "unsure", head: OLD })], TRUSTED, "").items[0].card.by, "andyszy", "a person's card has its own commit, and stays");

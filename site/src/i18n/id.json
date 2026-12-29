@@ -569,6 +569,7 @@
   "dev.behind_other": "Cabang release tertinggal {count} commit dari main.",
   "dev.merged": "Digabung dalam sehari terakhir",
   "dev.newest": "Hanya {count} yang terbaru ditampilkan.",
+  "dev.partial": "Ada lebih banyak pull request terbuka daripada yang dibaca halaman ini. Hanya {count} yang terlama yang ditampilkan.",
   "dev.queue.note": "Hanya judul dan nama pengguna publik yang ditampilkan, seperti di GitHub. Posisi sebuah pull request di daftar ini dibaca dari label, pemeriksaan, dan tinjauannya, dan tidak menunjukkan kapan ia akan digabung.",
   "dev.decisions": "Keputusan",
   "dev.decisions.about": "Pull request yang menunggu keputusan pengelola: yang ditahan, yang diserahkan tinjauan otomatis kepada manusia, dan yang dibuatkan kartu oleh agen milik pengelola. Pilih untuk masing-masing, lalu salin keputusanmu dan tempel ke agenmu sendiri.",
@@ -678,5 +679,7 @@
   "dev.flow.opened": "Pull request dibuka",
   "dev.flow.people": "Kontributor baru",
   "dev.flow.far": "Data dari GitHub hanya diminta untuk {days} hari terakhir, jadi periode ini menampilkan hari-hari di bawah.",
-  "dev.open.now": "{n} pull request sedang terbuka"
+  "dev.flow.from": "Terlalu banyak yang harus dibaca sekaligus di GitHub, jadi sebagian kejadian hingga {when} tidak ada di sini.",
+  "dev.open.now": "{n} pull request sedang terbuka",
+  "dev.open.more": "Setidaknya {n} pull request terbuka sekarang"
 }

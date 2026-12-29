@@ -23,8 +23,8 @@ export type Comment = { body: string; url: string; updatedAt: string; authorAsso
 type Head = { commit: { oid: string; status: { context: { state: string; targetUrl: string | null; creator: Who | null } | null } | null } };
 /** A pull request as the board asks GitHub for it. */
 export type RawPull = { number: number; title?: string; isDraft: boolean; state?: string; baseRefName: string; headRefOid: string; body: string | null; pictures?: Picture[]; claude?: Shown | null; commits?: { nodes: (Head | null)[] | null } | null; comments: { nodes: (Comment | null)[] | null } | null };
-/** A card with who wrote it and where. `claude` is true for one by the review job, which is nobody's word but Claude's, and `says` is what its check said then. */
-export type Shown = Card & { by: string; url: string; at: string; claude: boolean; says?: Claude };
+/** A card with who wrote it and where. `claude` is true for one by the review job, which is nobody's word but Claude's, which also has the link of its check, `review`, and what that said. */
+export type Shown = Card & { by: string; url: string; at: string; claude: boolean; review?: string; says?: Claude };
 export type Group = "decide" | "stale" | "claude" | "plain";
 export type Reason = "card" | "hold" | "unsure" | "stopped" | "review";
 export type Item = {
@@ -143,7 +143,7 @@ export function claudeCardOf(r: RawPull): Shown | null {
     const json = c.body.slice(from + CLAUDE_CARD.length).split("\n")[0], card = read(json);
     if (!card || card.sha !== r.headRefOid || check.targetUrl !== `${REPO}/pull/${r.number}#review-${JSON.parse(json).review}`) continue;
     const measured = MEASURED.map(([start, name]) => [name, clean(/^\*\*(.+?)\*\*/m.exec(comments.findLast((t) => t.body.startsWith(start) && t.body.includes(`head \`${r.headRefOid}\``))?.body ?? "")?.[1], MOST.line)]).filter(([, said]) => said).map((m) => m.join(": "));
-    return { ...card, kind: "", options: [...PLAIN], recommendation: recommended([...PLAIN], card.recommendation ?? ""), pictures: [], evidence: [...card.evidence.slice(0, 5), ...measured].slice(0, MOST.lines), by: CLAUDE, url: linkOf(c, r.number), at: c.updatedAt, claude: true, says: check.state === "SUCCESS" ? "pass" : check.state === "FAILURE" ? "fail" : "unsure" };
+    return { ...card, kind: "", options: [...PLAIN], recommendation: recommended([...PLAIN], card.recommendation ?? ""), pictures: [], evidence: [...card.evidence.slice(0, 5), ...measured].slice(0, MOST.lines), by: CLAUDE, url: linkOf(c, r.number), at: c.updatedAt, claude: true, review: check.targetUrl, says: check.state === "SUCCESS" ? "pass" : check.state === "FAILURE" ? "fail" : "unsure" };
   }
   return null;
 }
@@ -175,8 +175,8 @@ export function boardOf(raw: RawPull[], queue: QueuePull[], trusted: string[], a
   for (const q of queue) {
     const r = byNumber.get(q.number);
     if (!r || r.isDraft || r.baseRefName !== "main" || (r.state && r.state !== "OPEN") || !SHA.test(r.headRefOid)) continue;
-    // The queue is read at another moment. Claude's card shows only beside its own commit and its own answer, never beside what Claude said about another.
-    const own = newestCard(r.comments?.nodes ?? [], trusted, q.number), written = r.claude !== undefined ? r.claude : claudeCardOf(r), claude = !own && q.head === r.headRefOid && written?.says === q.claude ? written : null, card = own ?? (claude && { ...claude, evidence: [...claude.evidence, ...wordsOf(r.comments?.nodes ?? [], trusted)] });
+    // The queue is read at another moment. Claude's card shows only beside its own commit and the answer of the very review that wrote it, never beside another's.
+    const own = newestCard(r.comments?.nodes ?? [], trusted, q.number), written = r.claude !== undefined ? r.claude : claudeCardOf(r), claude = !own && q.head === r.headRefOid && written?.review === q.review && written?.says === q.claude ? written : null, card = own ?? (claude && { ...claude, evidence: [...claude.evidence, ...wordsOf(r.comments?.nodes ?? [], trusted)] });
     const stopped = claude && q.state === "author" && q.claude === "fail" && q.why.every((w) => w.k === "claude");
     const why: Reason[] = [...(own ? ["card" as const] : []), ...(q.labels.includes("hold") ? ["hold" as const] : []), ...(q.claude === "unsure" && q.state !== "author" && q.state !== "train" ? ["unsure" as const] : []), ...(stopped ? ["stopped" as const] : []), ...(claude && q.claude === "pass" && q.state === "reviewer" ? ["review" as const] : [])];
     if (!why.length) continue;

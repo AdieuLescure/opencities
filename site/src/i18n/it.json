@@ -569,6 +569,7 @@
   "dev.behind_other": "Il branch release è indietro di {count} commit rispetto a main.",
   "dev.merged": "Unite nell'ultimo giorno",
   "dev.newest": "Sono elencate solo le {count} più recenti.",
+  "dev.partial": "Ci sono più pull request aperte di quante ne legga questa pagina. Sono elencate solo le {count} più vecchie.",
   "dev.queue.note": "Si vedono solo titoli e nomi utente pubblici, come su GitHub. Il posto di una pull request in questo elenco viene dalle sue etichette, dai controlli e dalle revisioni, e non dice nulla su quando verrà unita.",
   "dev.decisions": "Decisioni",
   "dev.decisions.about": "Le pull request che aspettano la decisione di chi mantiene il progetto: quelle in pausa, quelle che la revisione automatica ha lasciato a una persona e quelle per cui l’agente di chi mantiene il progetto ha scritto una scheda. Scegli per ognuna, poi copia le tue decisioni e incollale nel tuo agente.",
@@ -678,5 +679,7 @@
   "dev.flow.opened": "Pull request aperte",
   "dev.flow.people": "Nuovi collaboratori",
   "dev.flow.far": "A GitHub si chiedono solo gli ultimi {days} giorni, quindi il periodo comprende i giorni indicati sotto.",
-  "dev.open.now": "{n} pull request aperte ora"
+  "dev.flow.from": "Su GitHub c’era troppo da leggere in una volta, quindi qui manca parte di ciò che è successo fino al {when}.",
+  "dev.open.now": "{n} pull request aperte ora",
+  "dev.open.more": "Almeno {n} pull request aperte ora"
 }

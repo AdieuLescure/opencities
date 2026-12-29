@@ -118,6 +118,8 @@ test("a whole review counts, also when the card after it was cut off or is broke
   try {
     assert.deepEqual(await answers("cut", cut, true), review);
     assert.deepEqual(await answers("broken", broken, true), review);
+    // The same answers, whole or cut, and also with a pass, never count when Claude stopped for another reason.
+    for (const stop_reason of ["refusal", "model_context_window_exceeded", "pause_turn", "stop_sequence", "tool_use", null]) for (const [n, said] of [cut.text, text, cut.text.replace(/"stop"(?=,"card")/, '"pass"')].entries()) await assert.rejects(answers(`${stop_reason}${n}`, { stop_reason, text: said }, true), new RegExp(`no usable answer: ${stop_reason}`));
     await assert.rejects(answers("early", { ...cut, text: text.slice(0, end - 3) }, true), /no usable answer: max_tokens/);
     await assert.rejects(answers("without", { ...cut, text: JSON.stringify(review) }, false), /no usable answer: max_tokens/, "as before while cards are off");
   } finally {

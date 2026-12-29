@@ -74,7 +74,7 @@ function Card({ i, c, set }: { i: Item; c: Choice | undefined; set: (c: Choice) 
           <p className="mt-1.5 select-all rounded-lg border border-line p-3" dir="auto">{card.draft}</p>
         </details>
       )}
-      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={i.title}>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={i.title || `#${i.number}`}>
         {[...options, ""].map((o) => (
           <label key={o || "later"} className="cursor-pointer rounded-full border border-line px-3.5 py-1.5 font-medium has-[:checked]:border-link has-[:checked]:shadow-[inset_0_0_0_1px_var(--color-link)]">
             <input type="radio" className="me-1.5 accent-link" name={`c-${i.number}`} value={o} checked={(chosen?.choice ?? "") === o} onChange={() => put({ choice: o })} />

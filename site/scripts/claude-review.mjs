@@ -203,7 +203,9 @@ export async function askClaude(kind, rules, text, card = false) {
   });
   const reply = await stream.finalMessage();
   console.log(`${reply.model}: ${reply.stop_reason}, ${JSON.stringify(reply.usage)}`);
-  const said = reply.content.filter((b) => b.type === "text").map((b) => b.text).join(""), answer = card ? answerIn(said) : null;
+  const said = reply.content.filter((b) => b.type === "text").map((b) => b.text).join("");
+  // Only for these two: with any other reason, such as a refusal, nothing that Claude wrote counts, as without cards.
+  const answer = card && ["end_turn", "max_tokens"].includes(reply.stop_reason) ? answerIn(said) : null;
   if (answer) { if (!answer.card) console.log("The review is whole, but its card isn't, so there is no card"); return answer; }
   if (reply.stop_reason !== "end_turn") throw new Error(`Claude gave no usable answer: ${reply.stop_reason}`);
   return JSON.parse(said);
