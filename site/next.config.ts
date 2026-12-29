@@ -17,8 +17,8 @@ const open = [{ key: "Access-Control-Allow-Origin", value: "*" }];
 const BADGES = ["./public/places/index.json", "./public/places/*/*/place.json", "./public/places/*/*/preview.jpg", "./public/brand/logo-large.webp", "./assets/*.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-Regular.ttf", "../node_modules/geist/dist/fonts/geist-sans/Geist-SemiBold.ttf", "../node_modules/@expo-google-fonts/noto-*/400Regular/*.ttf"];
 const CREDITS = ["./public/places/index.json", "./public/places/merged.json", "./public/places/credits.json", "./public/places/works.json"];
 
-/** What every page may load. `images` adds hosts of pictures for one page. */
-const csp = (images = "") => ["default-src 'self'", `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`, "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob:${maps}${images}`, "font-src 'self'", `connect-src 'self' blob:${counts}${live}${maps}`, "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join("; ");
+/** What every page may load. France's mapping agency serves the sharp aerial photo of a place whose style has `sharp`. `images` adds hosts of pictures for one page. */
+const csp = (images = "") => ["default-src 'self'", `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`, "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob:${maps}${images}`, "font-src 'self'", `connect-src 'self' blob:${counts}${live}${maps} https://data.geopf.fr`, "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join("; ");
 
 /** GitHub usernames that changed, from the old one to the new one. */
 const RENAMED = { Fatmanzbx: "zhou-boxuan" };

@@ -1,9 +1,10 @@
 import * as THREE from "three";
-import { cornersOf } from "./corners.ts";
+import { cornersOf, withBay } from "./corners.ts";
 import { CONTRIBUTED } from "./data.ts";
 import { bayOf, facadeOf, pairs, rollOf } from "./facades.ts";
 import { footing, type Ground } from "./hills.ts";
 import { houseRoof, type TilePalette } from "./house-roofs.ts";
+import { BLIND } from "./french.ts";
 import { FACADE, type Look } from "./shaders.ts";
 
 /** One real section of a building, as OpenStreetMap or a contributor describes it. Heights are half meters. */
@@ -42,7 +43,7 @@ export function partFacade(part: Part, height: number, style?: Look) {
   const [, , , rise2, , look, wallColor, , group] = part;
   const guess = facadeOf(height, rollOf(group, 5), style?.glass);
   const likely = rise2 > 120 ? FACADE.piers : guess !== FACADE.glass ? guess : height < 80 ? FACADE.punched : wallColor ? FACADE.piers : guess;
-  return LOOKS[look] ?? likely;
+  return LOOKS[look & 7] ?? likely;
 }
 
 /** Whether someone on the street sees a cornice, attic windows and maybe a balcony on this mansard house, which `trim.ts` adds. `height` is its tallest part and `tall` its top above the ground. */
@@ -131,19 +132,20 @@ function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Gr
   const append = (end: number) => {
     while (cursor < end) {
     const p = parts[cursor++];
-    const [top2, base2, roof, rise2, turn, , wallColor, roofColor, group, id] = p;
+    const [top2, base2, roof, rise2, turn, look, wallColor, roofColor, group, id] = p;
     const { foot, rise: lift } = feet.get(group)!;
     const ring = rings.get(p)!, top = top2 / 2 + lift, base = base2 ? base2 / 2 + lift : 0, rise = rise2 / 2, eaves = top - rise;
     // Nobody recorded glass, so anything short of a tower, or with a wall color, gets windows in a wall. Pyramid towers have tall piers.
     const facade = partFacade(p, tops.get(group)!, style);
-    const kind = known(id);
+    // A French place keeps each building's record above its kind of facade: how sure it is, then what `french.ts` reads.
+    const said = known(id), sure = look >> 3, kind = style?.french && sure ? (said === 3 ? 3 : sure & 3) + ((sure >> 2) << 2) : said;
     // A single window pane is glass up to its top edge, and has its own lights after dark instead of sharing them with its whole floor.
     let [x0, x1, y0, y1] = [1e9, -1e9, 1e9, -1e9];
     if (facade === FACADE.glass) for (const { x, y } of ring) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     const single = facade === FACADE.glass && Math.hypot(x1 - x0, y1 - y0) < 2.5 && top - base < 3.5;
     // Floors are counted up to the gutter, because no window fits where a roof cuts through it.
-    const pitch = roof === ROOF.point || roof === ROOF.gable || roof === ROOF.slope, seed = (group * 7.31) % 97, drawn = [seed, kind, facade, single ? top + (top > 5.8 ? 1.2 : 0.3) : pitch && rise <= 12 ? Math.max(eaves, 2) : top];
-    const bay = bayOf(facade, kind, tops.get(group)!, seed, style?.front);
+    const pitch = roof === ROOF.point || roof === ROOF.gable || roof === ROOF.slope, seed = (group * 7.31) % 97, sunk = style?.french && !single ? lift : 0, drawn = [seed, kind, facade, single ? top + (top > 5.8 ? 1.2 : 0.3) : (pitch && rise <= 12 ? Math.max(eaves, 2 + sunk) : top) - sunk];
+    const bay = bayOf(facade, said, tops.get(group)!, seed, style?.front);
     const wallPaint = rgb(wallColor), roofPaint = roofColor ? rgb(roofColor) : roof ? wallPaint : rgb("");
     const put = ([x, y, up]: Spot, n: number[], u: number, v: number, color: number[], back?: number, about = drawn) => all.put(x, up + foot, -y, n[0], n[1], n[2], u, v, about, color, back);
     const c = ring.reduce((m, p) => m.add(p), new THREE.Vector2()).divideScalar(ring.length);
@@ -250,26 +252,38 @@ function partWriter(parts: Part[], known: (id: string | 0) => number, ground: Gr
     // next one starts, but only on matching edges facing the same way.
     const above = !roof && top2 / 2 < tops.get(group)! ? beside.get(group)?.filter((o) => o.base > base2 / 2 && o.base < top2 / 2 && o.eaves >= top2 / 2) : undefined;
     let bays = single ? Math.floor(Math.abs(x0 * 31 + y0 * 17)) % 97 : 0;
+    // Most gable ends in a French town have no windows, and neither has a wall too short for one.
+    const shutEnds = rollOf(group, 23) < 0.62;
     outline.forEach((a, i) => {
       const b = outline[(i + 1) % outline.length], len = a.distanceTo(b);
       if (len < 0.01) return;
-      const nx = (b.y - a.y) / len, nz = (b.x - a.x) / len, whole = len > bay * 1.5, from = whole ? Math.ceil(bays) : bays;
-      const to = from + (whole ? Math.round(len / bay) : len / bay);
       let ha = upTo(a), hb = upTo(b);
+      const nx = (b.y - a.y) / len, nz = (b.x - a.x) / len, bare = style?.french && (len < 1.9 || (roof === ROOF.gable && shutEnds && Math.abs(ha - hb) > 0.3)), whole = style?.french ? !bare : len > bay * 1.5, from = (whole ? Math.ceil(bays) : bays) + (bare ? BLIND : 0);
+      const to = from + (whole ? Math.max(1, Math.round(len / bay)) : len / bay);
       if (above) for (const o of above) {
         if (o.ring.some((q, j) => q.equals(a) && o.ring[(j + 1) % o.ring.length].equals(b))) ha = hb = Math.min(ha, o.base + lift);
       }
-      const low = base + foot;
-      const first = all.put(a.x, low, -a.y, nx, 0, nz, from, base, drawn, wallPaint);
-      all.put(b.x, low, -b.y, nx, 0, nz, to, base, drawn, wallPaint);
-      const over = all.put(b.x, hb + foot, -b.y, nx, 0, nz, to, hb, drawn, wallPaint);
+      const tone = style?.french ? withBay(wallPaint, len / (to - from)) : wallPaint;
+      // On a slope, the storeys of a French front start at the middle height of the street. What stands under that is bare wall.
+      const start = Math.max(base, Math.min(sunk, ha, hb)), low = start + foot;
+      if (start > base + 0.1) {
+        const at = all.put(a.x, base + foot, -a.y, nx, 0, nz, from, 0, drawn, tone);
+        all.put(b.x, base + foot, -b.y, nx, 0, nz, to, 0, drawn, tone);
+        const end = all.put(b.x, low, -b.y, nx, 0, nz, to, 0, drawn, tone);
+        all.again(at);
+        all.again(end);
+        all.put(a.x, low, -a.y, nx, 0, nz, from, 0, drawn, tone);
+      }
+      const first = all.put(a.x, low, -a.y, nx, 0, nz, from, start - sunk, drawn, tone);
+      all.put(b.x, low, -b.y, nx, 0, nz, to, start - sunk, drawn, tone);
+      const over = all.put(b.x, hb + foot, -b.y, nx, 0, nz, to, hb - sunk, drawn, tone);
       all.again(first);
       all.again(over);
-      all.put(a.x, ha + foot, -a.y, nx, 0, nz, from, ha, drawn, wallPaint);
-      bays = to;
+      all.put(a.x, ha + foot, -a.y, nx, 0, nz, from, ha - sunk, drawn, tone);
+      bays = bare ? to - BLIND : to;
       // Windows under the roof, in a gable that is otherwise a bare wall: on each side of the ridge, and further out and up where a large one has room.
       const [crest, side, up, foot2] = ha > hb ? [a, b, ha, hb] : [b, a, hb, ha], fall = (up - foot2) / len;
-      if (!attic || up - foot2 < 2.6 || len < 2.4) return;
+      if (style?.french || !attic || up - foot2 < 2.6 || len < 2.4) return;
       const at = (d: number) => crest.clone().lerp(side, d / len).add(new THREE.Vector2(nx, -nz).multiplyScalar(0.04)), room = up - fall * 1.5 - 1.5 - foot2;
       for (let sill = foot2 + Math.min(1.1, room); room >= 0.3 && up - fall * 1.5 >= sill + 1.49; sill += 3) for (let d = 0.6; d + 1.2 < len && up - fall * (d + 0.9) >= sill + 1.49; d += 2.8) {
         const [p, q] = [at(d), at(d + 0.9)], pane = [seed, kind, FACADE.glass, sill + 1.2 + (sill > 4.6 ? 1.2 : 0.3)];

@@ -474,6 +474,9 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const roofed = new Set(single ? houses.filter((b) => b.official?.rise) : []);
   for (const b of roofed) parts.push([...roofRow({ ...b, how: 0 }, joined, roll(b.n, 6)), numberFor(0), 0, ...b.ring.flat()]);
   for (const b of blocks) if (!covered.has(b.from) && !roofed.has(b.from)) buildings.push([0, Math.round(b.height * 2), ...b.ring.flat()]);
+  // What a survey records about each front goes above its kind of facade. See `engine/french.ts`.
+  const fronts = new Map(found.flatMap((b) => (Number(b.t["facade:record"]) ? [[b.id, Number(b.t["facade:record"])]] : [])));
+  if (fronts.size) for (const p of parts) if (fronts.has(p[9])) p[5] += 8 * fronts.get(p[9]);
   const stones = stonesIn(center);
   if (stones) for (const p of parts) p[6] = stones[p[6]] ?? p[6];
 

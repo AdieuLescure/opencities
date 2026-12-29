@@ -313,7 +313,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
-  const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
+  const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers, french: look.french, sharp: look.sharp }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
 
   // Flat layers are painted in order without depth, so they never flicker against each other.
@@ -884,6 +884,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     treesFailed: detail.treesFailed,
     cancelTreesPrep: detail.cancelTreesPrep,
     sceneryStatus: detail.sceneryStatus,
+    sharpStatus: detail.sharpStatus,
     retryScenery: detail.retryScenery,
     /** Makes traffic stop at red lights, behind other cars and for people, or not. */
     obey(next: Rules | null) { rules = next; if (!next) for (const c of cars) c.clear = undefined; lanes = next || gates ? lanesOf(cars) : []; },

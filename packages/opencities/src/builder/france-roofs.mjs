@@ -173,8 +173,13 @@ export function slopesOf(ring, spots, { clay }) {
  * Gives every building the roof that the scan measured, in a color close to the photo's, and walls in the color that `walls` picks.
  * `clay` and `other` list the colors that roofs may have, and `broad` those of wide level roofs, which are never old tiles. `walls({ tags, wall, year, size, rise, clay, roll })` gets what the national map says: the wall's material and the year it first appears.
  */
-export async function franceRoofs(buildings, { box, center, drawn = [], say = () => {} }, { clay, other, broad = other, walls }) {
-  const { to, from } = project(center), grids = await readGrids(box, center, say), { up, n, half, photo } = grids, known = new Map(buildings.map((b) => [b, b.official]));
+export async function franceRoofs(buildings, { box, center, drawn = [], say = () => {} }, { clay, other, broad = other, walls, facts, record, missing = [] }) {
+  const { to, from } = project(center), grids = await readGrids(box, center, say), { up, n, half, photo } = grids;
+  // Buildings that only the national map has stand when the scan sees a roof there too, or when they are newer than it.
+  const extra = missing.filter((b) => { const ring = tidy(b.geometry.map(to)); let roofed = 0, all = 0; if (ring) cells(ring, half, n, (k) => { all++; if (up[k] >= 20) roofed++; }); return all >= 12 && (roofed >= all * 0.5 || b.official.year >= 2022); });
+  buildings.push(...extra);
+  if (extra.length) say(`${extra.length} buildings come from the national map alone.`);
+  const known = new Map(buildings.map((b) => [b, b.official]));
   // The photo has a blue haze, and old canal tiles are gray with lichen, so a little more red than blue is clay already.
   // Slate and asphalt have 0.92 times as much red as blue in it, and white gravel is brighter than any tile.
   const isClay = ([r, g, b]) => r > g * 1.015 && r > b * 1.045 && r + g + b < 570;
@@ -232,8 +237,10 @@ export async function franceRoofs(buildings, { box, center, drawn = [], say = ()
       if (!(parseFloat(t.height) > 0)) t.height = (list[list.length >> 1] / 10).toFixed(1);
       if (!t["roof:shape"]) t["roof:shape"] = "flat";
     }
-    const size = area(ring), paintOn = t["building:colour"] || t["building:material"] ? "" : walls({ tags: t, wall: was?.wall ?? null, year: was?.year ?? null, size, rise: o?.rise ?? 0, clay: isTiled, roll: (salt) => rollOf(b.id, salt) });
+    const more = facts?.(ring.map(from)), year = was?.year || more?.year || null;
+    const size = area(ring), paintOn = t["building:colour"] || t["building:material"] ? "" : walls({ tags: t, wall: more?.wall ?? was?.wall ?? null, year, size, rise: o?.rise ?? 0, clay: isTiled, roll: (salt) => rollOf(b.id, salt) });
     if (paintOn) { if (o) o.walls = paintOn; t["building:colour"] = paintOn; }
+    if (record) t["facade:record"] = String(record({ tags: t, color: t["building:colour"] ?? "", wall: more?.wall ?? was?.wall ?? null, year, more, was, roll: (salt) => rollOf(b.id, salt) }));
     if (color && !t["roof:colour"] && !t["roof:material"]) t["roof:colour"] = color;
     pieces?.forEach(({ ring: w, own, roof, color: shade = color }, k) => {
       const list = own.map((q) => q[2]).sort((x, y) => x - y), top = roof ? roof.eaves + roof.rise : list[list.length >> 1] / 10;

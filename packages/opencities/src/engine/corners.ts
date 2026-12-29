@@ -76,10 +76,11 @@ export function cornersOf(layout: Record<string, number>, back = 4) {
           turn[4 * i + 3] = list[j + 9] * 8 + list[j + 10];
           low[2 * i] = list[j + 8]; low[2 * i + 1] = list[j + 11];
           if (paint && list[j + 12] >= 0) {
-            paint[4 * i] = Math.round(list[j + 12] * 255);
+            const code = Math.floor(list[j + 12] / 2);
+            paint[4 * i] = Math.round((list[j + 12] - 2 * code) * 255);
             paint[4 * i + 1] = Math.round(list[j + 13] * 255);
             paint[4 * i + 2] = Math.round(list[j + 14] * 255);
-            paint[4 * i + 3] = 255;
+            paint[4 * i + 3] = code ? 128 + code : 255;
           }
         }
         g.setAttribute("position", new THREE.BufferAttribute(position, 3));
@@ -101,6 +102,9 @@ export function cornersOf(layout: Record<string, number>, back = 4) {
   };
 }
 
+/** A wall's color that also says how wide its window bays are, in steps of 5 cm. It goes in what would only say that there is a color. */
+export const withBay = ([r, g, b]: number[], wide: number) => (r < 0 ? [r, g, b] : [r + 2 * Math.max(1, Math.min(126, Math.round(wide * 20))), g, b]);
+
 /** The same shape in smaller numbers: 36 bytes a corner instead of 48, or 40 instead of 60 with paint. Positions, and what picks a wall's colors and windows, stay exact. `buildingVertex` in `shaders.ts` reads it. */
 export function compact(g: THREE.BufferGeometry) {
   if (g.attributes.aTurn) return g;
@@ -119,7 +123,7 @@ export function compact(g: THREE.BufferGeometry) {
   g.setAttribute("aLow", new THREE.BufferAttribute(low, 2));
   if (paint) {
     const own = new Uint8Array(count * 4);
-    for (let i = 0; i < count; i++) if (paint[i * 3] >= 0) { for (let k = 0; k < 3; k++) own[i * 4 + k] = Math.round(paint[i * 3 + k] * 255); own[i * 4 + 3] = 255; }
+    for (let i = 0; i < count; i++) if (paint[i * 3] >= 0) { const code = Math.floor(paint[i * 3] / 2); for (let k = 0; k < 3; k++) own[i * 4 + k] = Math.round((paint[i * 3 + k] - (k ? 0 : 2 * code)) * 255); own[i * 4 + 3] = code ? 128 + code : 255; }
     g.setAttribute("aPaint", new THREE.BufferAttribute(own, 4, true));
   }
   if (count < 65536) g.setIndex(new THREE.BufferAttribute(new Uint16Array(order), 1));

@@ -172,7 +172,7 @@ const MANY = 800;
 /** Takes the small pieces of contributed buildings out of a square, such as window panes and frames, so a street of detailed houses doesn't hold up the first view. They come right after it. The big shapes stay, and so does everything that touches the ground, because a building's footing is worked out from it. */
 export function smallOnes(parts: Part[], heavy: Set<number>): { big: Part[]; small: Part[] } {
   const little = (p: Part) => {
-    if (p[8] < CONTRIBUTED || heavy.has(p[8]) || p[2] || !p[1] || (p[5] !== 1 && p[5] !== 3) || p[0] - p[1] > 7) return false;
+    if (p[8] < CONTRIBUTED || heavy.has(p[8]) || p[2] || !p[1] || ((p[5] & 7) !== 1 && (p[5] & 7) !== 3) || p[0] - p[1] > 7) return false;
     const at = p.slice(10) as number[], span = (k: number) => { const v = at.filter((_, i) => i % 2 === k); return Math.max(...v) - Math.min(...v); };
     return Math.hypot(span(0), span(1)) < 5.2;
   };

@@ -71,7 +71,7 @@ export function readBuilding({ geometry, properties: p }, to) {
   if (!(p.hauteur > 1.5) || !geometry) return null;
   const ring = (geometry.type === "MultiPolygon" ? geometry.coordinates[0] : geometry.coordinates)[0].map(([lon, lat]) => to(lon, lat));
   const holes = (geometry.type === "MultiPolygon" ? geometry.coordinates[0] : geometry.coordinates).slice(1).map((h) => h.map(([lon, lat]) => to(lon, lat)));
-  return { ring, holes, box: boxOf(ring), eaves: p.hauteur, roof: first(p.materiaux_de_la_toiture, ROOFS), wall: first(p.materiaux_des_murs, WALLS), year: parseInt(p.date_d_apparition) || null };
+  return { ring, holes, box: boxOf(ring), eaves: p.hauteur, roof: first(p.materiaux_de_la_toiture, ROOFS), wall: first(p.materiaux_des_murs, WALLS), year: parseInt(p.date_d_apparition) || null, number: parseInt(p.cleabs?.slice(8)) || 0, use: p.nature === "Indifférenciée" ? p.usage_1 : p.nature, floors: p.nombre_d_etages || 0, light: Boolean(p.construction_legere) };
 }
 
 const size = (r) => Math.abs(r.reduce((s, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return s + x * b - a * y; }, 0)) / 2;
@@ -105,8 +105,8 @@ export function match(buildings, records, to) {
     // Where several records share one building, the height that half of it reaches is used.
     let left = covered / 2, eaves = ranked[0][0].eaves;
     for (const [r, v] of [...ranked].sort((p, q) => p[0].eaves - q[0].eaves)) { left -= v; if (left <= 0) { eaves = r.eaves; break; } }
-    const { roof, wall, year } = ranked[0][0];
-    b.official = { eaves, roof, wall, year };
+    const { roof, wall, year, floors } = ranked[0][0];
+    b.official = { eaves, roof, wall, year, ...(floors && { floors }) };
     // A palace is one building on the map, and several of different heights in the national one. Its courtyards count as not covered.
     const pieces = [...hits.keys()];
     if (size(line) > 3000 && covered > all * 0.55 && pieces.length > 1 && Math.max(...pieces.map((r) => r.eaves)) - Math.min(...pieces.map((r) => r.eaves)) > 3) b.official.pieces = records.filter((r) => r.box[0] < x1 && r.box[2] > x0 && r.box[1] < y1 && r.box[3] > y0 && share(r.ring, line) > 0.6);
@@ -127,7 +127,8 @@ export function match(buildings, records, to) {
   return added;
 }
 
-export async function addFrance(buildings, [lat0, lon0], [s, w, n, e]) {
+/** Every building that the national map has in a box, in meters from the center. */
+export async function nationalBuildings([lat0, lon0], [s, w, n, e]) {
   const kx = METERS * Math.cos((lat0 * Math.PI) / 180), to = (lon, lat) => [(lon - lon0) * kx, (lat - lat0) * METERS], records = new Map(), across = Math.max(1, Math.ceil(((n - s) * METERS) / 1200)), boxes = [];
   for (let i = 0; i < across; i++) for (let j = 0; j < across; j++) boxes.push([s + ((n - s) * i) / across, w + ((e - w) * j) / across, s + ((n - s) * (i + 1)) / across, w + ((e - w) * (j + 1)) / across]);
   await Promise.all([0, 1, 2].map(async () => {
@@ -137,10 +138,15 @@ export async function addFrance(buildings, [lat0, lon0], [s, w, n, e]) {
       if (page.features.length < PAGE) break;
     }
   }));
+  return { records: [...records.values()], to };
+}
+
+export async function addFrance(buildings, [lat0, lon0], box) {
+  const { records, to } = await nationalBuildings([lat0, lon0], box);
   // The south has pale, half-round canal tiles instead of the north's dark flat ones. Their colors were measured in Bordeaux, in the photo of BD ORTHO.
   // Around Toulouse they are redder: these were measured on 549 tiled roofs in the same photo, with its blue haze taken off.
   const south = lat0 < 44.4 && lon0 > 0.6 && lon0 < 2.4 ? "terracotta" : "canal";
-  if (lat0 < 46.3) for (const r of records.values()) if (r.roof === "tile") r.roof = south;
-  const added = match(buildings, [...records.values()], to);
+  if (lat0 < 46.3) for (const r of records) if (r.roof === "tile") r.roof = south;
+  const added = match(buildings, records, to);
   return added ? { added, source: TOPO } : null;
 }

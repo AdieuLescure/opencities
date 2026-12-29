@@ -9,5 +9,10 @@
   "tiles": ["#ab7f63", "#a07458", "#b5845f", "#956c52", "#bb9270"],
   "glass": 0.15,
   "photo": 0.8,
-  "close": 1500
+  "close": 1500,
+  "french": true,
+  "sharp": {
+    "url": "https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=ORTHOIMAGERY.ORTHOPHOTOS&STYLES=&CRS=EPSG:4326&FORMAT=image/jpeg&WIDTH=512&HEIGHT=512&BBOX={box}",
+    "scales": [0.2, 0.8]
+  }
 }
