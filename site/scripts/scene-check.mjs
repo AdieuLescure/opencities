@@ -5,7 +5,8 @@
 //   node site/scripts/scene-check.mjs 996 --json out.json  the same, and everything it found as JSON. "-" prints only the JSON
 //   node site/scripts/scene-check.mjs --head <commit> --main <commit> [--place in/kovalam]
 //
-// It reads files from git as data. It never runs or checks out anything from the pull request, and it changes nothing on GitHub or in this folder.
+// It reads files from git as data. It never runs or checks out anything from the pull request, and it changes nothing on GitHub or in your files.
+// A shallow copy gets only the commits it asks for, without what came before them, so run `git fetch --unshallow` there before you merge main.
 // An `error` is most likely a fault and a `warning` is worth a look. `info` is as common in places that were merged, so it says little by itself.
 // What it finds is advice for a reviewer, so it ends well however much there is. It only fails when it couldn't look.
 // A place takes a few seconds, and a large one half a minute. A map made to be slow could take far longer, so give a job a time limit, and count a run that didn't end well as not looked at.
