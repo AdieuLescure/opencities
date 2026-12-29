@@ -8,3 +8,4 @@
 - **A mansard is the builder's roof for an uneven outline.** So a town of low canal-tile roofs looked like Paris. `france-roofs.mjs` cuts a house along its wings, and gives each wing one or two gentle slopes from the scan. Any French town can use it with colors of its own.
 - **"Brick" in the national records is mostly hollow block under render.** With every such house in bare brick, a third of the town was red. Only some of the houses from before 1945 show it.
 - **Old canal tiles are gray in the aerial photo.** Its blue haze hides how warm they are: a roof with 1.05 times as much red as blue is already clay, while slate has 0.92 times as much.
+- **A laser scan plants trees in the road.** It sees the top of a crown, which leans over the street. `curb: true` in the builder file moves the trunk to the edge of the road, and `measured: true` leaves out treetops that hang over a roof.

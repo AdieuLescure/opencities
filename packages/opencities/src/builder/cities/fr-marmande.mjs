@@ -30,6 +30,8 @@ export default {
   mostTrees: TREES,
   trees: {
     neat: true,
+    // The scan finds the top of a crown. One over a street or a roof has its trunk beside it.
+    curb: true, measured: true,
     source: { name: "IGN, LiDAR HD", license: "Licence Ouverte 2.0", url: "https://www.data.gouv.fr/datasets/mnh-lidar-hd", used: "Positions and heights of trees, in gardens too" },
     // The town publishes no list of its trees, and the scan shows 150,000. Bushes are left out, and each square of 30 m keeps its two tallest trees. So gardens and streets have theirs, and a wood still looks like one.
     async read([s, w, n, e]) {
