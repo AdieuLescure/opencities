@@ -49,7 +49,7 @@ export type StreetLoading = {
   solids(x: number, z: number): Solid[];
   placed(): void;
 };
-type Setting = { mappedSidewalks?: Place["mappedSidewalks"]; fineGround: boolean; furniture?: Furniture; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
+type Setting = { mappedSidewalks?: Place["mappedSidewalks"]; /** Which streets have grass beside them instead of a sidewalk, where someone measured it. */ verges?: Promise<{ verges: number[] }>; fineGround: boolean; furniture?: Furniture; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
 /** Where someone starts, in the scene's meters. */
 export type Start = { x: number; z: number; facing: number; /** Stands right there, instead of beside the nearest street. */ exact?: boolean; /** How far they look down at first. */ rise?: number; /** Starts hovering in the air at this height, instead of on the ground. */ high?: number; /** At exactly that height, where someone else was, and on the ground if that is where it is. */ hold?: boolean; /** Starts beside a person at an invitation spot. */ beside?: boolean };
 /** Where a flight to a landmark goes: first to a spot with a clear view of it, then toward its middle, `cx` and `cz`, until `left` meters are gone. `cy` is the height of its middle. `over` is the height that clears the buildings on the way, and `peak` the hills. */
@@ -64,15 +64,19 @@ export type Doing = { driving: boolean; hovering: boolean; /** On skis. */ skiin
 export type Passing = { x: number; y: number; z: number; held: string[]; way: Way; coat: PaintName; /** Which raised road they are on, counted from the lowest, and how many are there. */ deck: { level: number; of: number } | null } & Record<"yaw" | "pitch" | "turn" | "away" | "rising" | "above" | "close" | "jumps" | "from" | "speed" | "sideways" | "forward" | "pace" | "onward" | "ahead", number> & Record<"air" | "soaring" | "high" | "diving" | "pack", boolean>;
 
 /** Someone in the city, on foot or on something to ride, seen from behind, through their own eyes, or circled. */
-export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, signs, tunnels = [], pits, city, renderer, solids, useOf, landmarks, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, postboxes, gardens, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
+export async function explorer({ mappedSidewalks, verges, fineGround, furniture, fonts, signs, tunnels = [], pits, city, renderer, solids, useOf, landmarks, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, postboxes, gardens, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
   const motorDecks = deckPaths ? decks.filter((_, i) => !deckPaths[i] || deckPaths[i] === "lanes") : decks;
   let walk: number[][] | undefined;
   void file.then((f) => { walk = f?.paths?.walk; });
   // Ask alongside the avatar. A missing or late file must never hold up arrival.
   let sidewalk: ((i: number) => ReturnType<typeof mappedSidewalk>) | undefined;
-  const sides = mappedSidewalks && roadFacts().catch(() => null).then(facts => {
+  const sides = mappedSidewalks && Promise.all([roadFacts().catch(() => null), verges?.catch(() => null)]).then(([facts, grass]) => {
     const quays = fineGround && mappedSidewalks.quays ? new Set(mappedSidewalks.quays) : undefined;
-    if (facts) sidewalk = i => mappedSidewalk(quays, facts.road(i));
+    if (facts || grass) sidewalk = i => {
+      const known = mappedSidewalk(quays, facts?.road(i)), bits = grass?.verges[i];
+      // The map knows better than a photo from the air.
+      return bits ? { ...(bits & 1 && { left: false }), ...(bits & 2 && { right: false }), ...known } : known;
+    };
   });
   const avatar = await loadAvatar(folder, name, renderer, city.light);
   if (cancelled()) { avatar.dispose(); return null; }
@@ -314,6 +318,7 @@ export async function explorer({ mappedSidewalks, fineGround, furniture, fonts, 
   const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits, arms), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
   const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
+  void verges?.then((v) => { if (!closed()) posts.dark((i) => v.verges[i] === 3); }, () => {});
   if (sides) void sides.then(() => { if (!closed() && sidewalk) streets.sidewalks(sidewalk); });
   const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.

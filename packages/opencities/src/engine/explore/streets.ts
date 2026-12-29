@@ -269,6 +269,8 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           for(const a of rows)points.push(a)
         }
         const mapped = layer === 1 ? sidewalks?.get(id) : undefined;
+        // The shader draws a road without sidewalks as a country road, and reads that from the sign of its width.
+        const plain = mapped?.left === false && mapped.right === false && !mapped.quay ? -1 : 1;
         const strip = (into: (typeof sets)[number], half: number) => {
           const curb=into===sets[0], stepCount=Math.max(2,Math.ceil(half/3))*2
           const widths=curb?[-half,-(half+w/2)/2,-w/2-bevel,-w/2,w/2,w/2+bevel,(half+w/2)/2,half]:null
@@ -303,7 +305,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
               into.position.push(x, y + 0.03 + curbRise, z);
               into.lie.push(east, south, sunken);
               into.way.push(side.y / turn, side.x / turn, long);
-              if(layer<=2)into.road.push(at,u*half,w/2,stone??free)
+              if(layer<=2)into.road.push(at,u*half,w/2*plain,stone??free)
               else into.road.push(at,u*half,w/2)
              }
             // A street isn't draped down the walls of a pit, whose own floor is drawn.

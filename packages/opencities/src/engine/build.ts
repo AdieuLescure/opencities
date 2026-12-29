@@ -311,6 +311,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let roofRevision=-2;
   let pendingRoof:ReturnType<typeof dressRoofs>|undefined;
   let dressing:THREE.Mesh|undefined, lastX=Infinity,lastZ=Infinity, lastWalking=false;
+  const frame = { tall: 900 };
+  let rural: ReturnType<typeof import("./country.ts").buildCountry> | null = null;
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers, french: look.french, sharp: look.sharp }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
@@ -753,6 +755,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Keeps the sky and weather around the view. */
     follow(eye: THREE.Vector3, target: THREE.Vector3, distance: number, /** With a headset on, how far the haze sits. */ worn = 0) {
+      rural?.follow(eye, target, distance, frame.tall);
       sky.position.copy(eye);
       detail.follow(eye, target, distance, worn);
       hills?.follow?.(eye, target, distance);
@@ -779,6 +782,16 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       gates = made.cross(Array.from(streets, (s) => s ?? { points: [] }));
       if (gates) lanes = lanesOf(cars);
     },
+    /** Adds the fields, hedges and power lines of a place that has them. They come after the first view too. */
+    async addCountry(file: import("./country.ts").CountryFile, wake: () => void, ready: (what: THREE.Object3D) => Promise<void>) {
+      const { buildCountry } = await import("./country.ts"), made = buildCountry(file, ground, this.skin, { small: detail.small, where: extras.base, wake, roads: data.roads });
+      if (!closed) await ready(made.group);
+      if (closed || rural) return made.dispose();
+      rural = made;
+      scene.add(made.group);
+    },
+    /** For checks: how much of the country is drawn. */
+    countryStatus: () => rural?.status() ?? null,
     /** The trains that run right now, or null where there are none. */
     rails: () => rails,
     /** Draws things at their real size, for someone standing in the street. */
@@ -1013,7 +1026,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       bulb.value = scale.value * (real ? 0.16 : 1);
     },
     /** Before a picture is drawn: how large it is. */
-    before(renderer: THREE.WebGLRenderer) { garlands?.before(renderer); },
+    before(renderer: THREE.WebGLRenderer) { frame.tall = renderer.domElement.height; garlands?.before(renderer); },
     /** After a picture is drawn: the glow that a camera would add around the lights. */
     finish(renderer: THREE.WebGLRenderer) { const festive = Boolean(garlands) && merry.value > 0.02; if (festive) garlands!.finish(renderer); famous?.finish(renderer, !festive); },
     update(dt: number) {
@@ -1027,6 +1040,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       leave();
       surfaces.dispose();
       rails?.dispose();
+      rural?.dispose();
       for (const unload of mounted) unload();
       for (const own of standing) takeDown(own);
       hidden.clear();

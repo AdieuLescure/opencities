@@ -85,7 +85,7 @@ export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms
   });
   const seat = new THREE.Object3D(), indoors = (x: number, z: number) => world.floor(x, world.ground(x, z) + 0.5, z) > world.ground(x, z) + 0.45 || world.push({ x, y: world.ground(x, z), z }, 0.1, 2);
   let paths: Roads | undefined, names: ((x: number, z: number, far: number) => { x: number; z: number }[]) | undefined;
-  let cx = Infinity, cz = Infinity;
+  let cx = Infinity, cz = Infinity, unlit: ((road: number) => boolean) | undefined;
   const put = ({ m, first }: (typeof kinds)[number], x: number, z: number, turn: number, one: boolean) => {
     if (m.count >= MOST) return;
     seat.position.set(x, world.ground(x, z), z); seat.rotation.y = turn; seat.updateMatrix();
@@ -93,6 +93,8 @@ export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms
   };
   return {
     round,
+    /** Streets without lamps: a country road between two verges has none. */
+    dark(which: (road: number) => boolean) { unlit = which; cx = Infinity; },
     keepClear(net: Roads) { paths = net; cx = Infinity; },
     /** Posts with the names of streets, where a city has them. */
     named(near: NonNullable<typeof names>) { names = near; cx = Infinity; },
@@ -107,7 +109,7 @@ export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms
         const p = streetOf(roads, s);
         // From the lamp toward the middle of its street.
         const t = p ? (s[0] - p.ax) * p.dx + (s[2] - p.az) * p.dz : 0, ix = p ? p.ax + p.dx * t - s[0] : 0, iz = p ? p.az + p.dz * t - s[2] : 0, d = Math.hypot(ix, iz) || 1, px = s[0] - (ix / d) * 1.5, pz = s[2] - (iz / d) * 1.5;
-        if (!p || (paths && paths.edge(px, pz) < 0.3) || roads.edge(px, pz, p.road) < 0.3 || indoors(px, pz)) out.add(i);
+        if (!p || unlit?.(p.road) || (paths && paths.edge(px, pz) < 0.3) || roads.edge(px, pz, p.road) < 0.3 || indoors(px, pz)) out.add(i);
         else { put(kinds[0], px, pz, Math.atan2(ix, iz), false); solid.push({ x: px, z: pz, r: 0.18, tall: 8 }); }
       });
       for (const s of country ? [] : signalsNear(roads, x, z, REACH, left)) if ((!paths || paths.edge(s.x, s.z) >= 0.3) && !indoors(s.x, s.z)) { put(kinds[1], s.x, s.z, s.turn, s.first); solid.push({ x: s.x, z: s.z, r: 0.1, tall: 4.4 }); }

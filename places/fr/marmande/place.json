@@ -228,6 +228,30 @@
       "license": "Licence Ouverte 2.0",
       "url": "https://geoservices.ign.fr/bdortho",
       "used": "Aerial photos, and where trees stand in parks"
+    },
+    {
+      "name": "ASP and IGN, RPG",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/rpg",
+      "used": "Fields and the crops that farmers declared"
+    },
+    {
+      "name": "Enedis",
+      "license": "ODbL 1.0",
+      "url": "https://opendata.enedis.fr/datasets/position-geographique-des-poteaux-hta-et-bt",
+      "used": "Positions of electric poles"
+    },
+    {
+      "name": "Enedis",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://opendata.enedis.fr/datasets/reseau-bt",
+      "used": "Overhead power lines and transformers"
+    },
+    {
+      "name": "DGFiP and IGN, Parcellaire Express",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/parcellaire-express-pci",
+      "used": "Limits of the plots that fences and gates stand on"
     }
   ]
 }

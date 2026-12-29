@@ -40,7 +40,7 @@ export const fog = /* glsl */ `
 `;
 
 /** The real ground from above, sharpest near the center, or wherever the sharper photos were taken. Used only where a city has photos. */
-const photo = /* glsl */ `
+export const photo = /* glsl */ `
   #ifdef PHOTO
   ${sharpGlsl}
   uniform sampler2D uPhotoNear; uniform sampler2D uPhotoMid; uniform sampler2D uPhotoFar; uniform float uPhoto; uniform float uTown; uniform float uOpen; uniform vec3 uWidth; uniform vec2 uNearAt; uniform vec2 uMidAt;
@@ -67,7 +67,7 @@ const photo = /* glsl */ `
   vec2 onTile(vec2 at) { return vec2((at.x - uTile.x) / uTile.z, 1.0 - (at.y - uTile.y) / uTile.w); }
   vec3 fromAbove(vec2 at) { return texture2D(uPhotoTile, onTile(at)).rgb; }
   #else
-  vec3 fromAbove(vec2 at) {
+  vec3 seenFromAbove(vec2 at) {
     #ifdef SHARP
     vec4 sharpest = sharpAt(at);
     if (sharpest.a > 0.5) return sharpest.rgb;
@@ -84,6 +84,14 @@ const photo = /* glsl */ `
     c = mix(c, texture2D(uPhotoMid, mid / (2.0 * uWidth.y) + 0.5).rgb, 1.0 - smoothstep(0.86 * uWidth.y, 0.993 * uWidth.y, outMid));
     return mix(c, texture2D(uPhotoNear, near / (2.0 * uWidth.x) + 0.5).rgb, 1.0 - smoothstep(0.833 * uWidth.x, 0.992 * uWidth.x, outNear));
     #endif
+  }
+  vec3 fromAbove(vec2 at) {
+    vec3 c = seenFromAbove(at);
+    #ifdef FRENCH
+    // Haze between the plane and the ground turns grass a bluish gray. Only pixels that are clearly greener than they are red or blue get their color back, so streets and roofs keep theirs.
+    c = mix(c, c * vec3(1.07, 1.13, 0.74), smoothstep(0.004, 0.042, c.g - max(c.r, c.b)));
+    #endif
+    return c;
   }
   #endif
   #endif
@@ -1545,7 +1553,9 @@ export const streetFragment = /* glsl */ `
     #ifdef PITS
     cutPits(vPos.xz);
     #endif
-    float across = vRoad.x, free = vRoad.y, half_ = vRoad.z, along = vRoad.w, off = abs(across), close = 1.0 - smoothstep(25.0, 90.0, vDist);
+    // A road with grass on both sides has a width below zero.
+    bool rural = vRoad.z < 0.0;
+    float across = vRoad.x, free = vRoad.y, half_ = abs(vRoad.z), along = vRoad.w, off = abs(across), close = 1.0 - smoothstep(25.0, 90.0, vDist);
     // Differentiate before wrapping so a stripe boundary cannot widen into a seam.
     float stripeAA = clamp(fwidth(across / ZEBRA), .001, .249);
     float grain = (soft(vPos.xz * 9.0) - 0.5) * close + (soft(vPos.xz * 0.35) - 0.5) * 0.9;
@@ -1633,18 +1643,25 @@ export const streetFragment = /* glsl */ `
         vec2 q = vPos.xz + 0.55 * vec2(soft(vPos.xz * 1.3), soft(vPos.xz * 1.3 + 40.0)) + 0.16 * vec2(soft(near2 * 7.0), soft(near2 * 7.0 + 9.0)); float crack = abs(soft(q * 0.41) - 0.5);
         c *= 1.0 - 0.20 * close * step(0.55, age) * smoothstep(0.45, 0.62, soft(vPos.xz * 0.23 + 3.0)) * (1.0 - smoothstep(0.0006, 0.0022 + px * 0.10, crack));
         // A trench that was filled again, darker than the rest.
-        vec2 fix = floor(vec2(across / 1.9, along / 7.3)); c *= hash(fix + 11.0) > 0.90 ? 0.80 : 1.0;
+        vec2 fix = floor(vec2(across / 1.9, along / 7.3)); c *= hash(fix + 11.0) > 0.93 ? 0.88 : 1.0;
         c *= 1.0 - 0.16 * (1.0 - smoothstep(0.05, 0.55, gutter));
+        if (rural) {
+          // A country road is gravel rolled into tar: lighter, coarser, darker where wheels run, and crumbling at its edges.
+          float edge = 0.10 + 0.34 * soft(vec2(along * 0.55, across > 0.0 ? 3.0 : 9.0)) * soft(vPos.xz * 2.3);
+          if (uWalk < 0.5 && gutter < edge) discard;
+          c = mix(vec3(0.46, 0.445, 0.42), vec3(0.56, 0.535, 0.49), age) * (0.84 + 0.26 * stains + (stones - 0.5) * 0.62 * tight) * (1.0 - 0.13 * (1.0 - smoothstep(0.2, 0.7, track)));
+          c = mix(c, vec3(0.47, 0.41, 0.33), 0.55 * (1.0 - smoothstep(edge, edge + 0.45, gutter)) * (0.5 + 0.5 * soft(vPos.xz * 3.7)));
+        }
       }
       #endif
       float drain = within(gutter,0.04,0.44)*within(mod(along,16.0),0.1,0.91)*close;
       float slot = within(fract(along*11.0),0.1,0.69);
-      c *= 1.0-drain*(.16+.45*slot)*step(6.0,free);
+      c *= 1.0-drain*(.16+.45*slot)*step(6.0,free)*(rural?0.0:1.0);
       float worn = 0.72 + 0.28 * soft(vPos.xz * 3.0), line = 0.0;
       // Dashes between lanes, which stop before a crossing.
       if (half_ >= 4.0) line = max(line, within(off, -1.0, 0.07) * within(fract(along / 9.0), 0.0, 0.34) * step(7.0, free));
       if (half_ >= ${FOUR_LANES / 2}) line = max(line, within(abs(off - half_ * 0.5), -1.0, 0.07) * within(fract(along / 9.0), 0.0, 0.34) * step(7.0, free));
-      if (half_ >= 3.0) {
+      if (half_ >= 3.0 && !rural) {
         line = max(line, within(free, 1.0, 4.0) * (1.0-smoothstep(.25-stripeAA,.25+stripeAA,abs(fract(across / ZEBRA)-.5))) * step(off, half_ - 0.5));
         line = max(line, within(free, 5.2, 5.6) * step(off, half_ - 0.4));
       }
