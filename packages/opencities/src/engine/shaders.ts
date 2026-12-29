@@ -580,7 +580,16 @@ const water = /* glsl */ `
         #endif
         tip += lean(p, vec2(0.45, 0.89), 3.3, 0.046, px) + lean(p, vec2(0.66, -0.75), 0.9, 0.050, px);
       }
-      tip *= mix(0.35, 1.5, smoothstep(0.25, 0.75, wind)) * (1.0 + 0.6 * uStorm);
+      tip *= mix(0.35, 1.5, smoothstep(0.25, 0.75, wind));
+      // Under rain clouds no glints hide where the waves cross, and they read as a crosshatch. So they calm down there, and small uneven ripples without any direction take their place.
+      if (uStorm > 0.01) {
+        vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * at.xz;
+        vec2 dimple = 0.10 * (vec2(eddy(q / 2.9 + uTime * 0.21), eddy(q / 2.9 + 60.0 - uTime * 0.17)) - 0.5) * (1.0 - smoothstep(0.12, 0.4, px / 2.9));
+        #ifndef FEW_WAVES
+        dimple += 0.10 * (vec2(eddy(at.xz / 1.1 + 20.0 - uTime * 0.5), eddy(at.xz / 1.1 + 80.0 + uTime * 0.6)) - 0.5) * (1.0 - smoothstep(0.12, 0.4, px / 1.1));
+        #endif
+        tip = mix(tip, 0.22 * tip + dimple, uStorm);
+      }
     }
     vec3 n = normalize(vec3(-tip.x, 1.0, -tip.y)), r = reflect(-eye, n);
     r.y = abs(r.y);
