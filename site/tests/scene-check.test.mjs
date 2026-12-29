@@ -201,15 +201,12 @@ test("a wall that leans holds what is beside it only where both are at the same 
   assert.deepEqual([await strip(9), await strip(13)], [[], ["error floating strip"]]);
 });
 
-test("a truss hangs on the road or track that runs through it, unless that rests on the truss", async () => {
-  const truss = (half, scene, more) => found({ scene: { models: [solid("truss", 0, 8, 16, -half, 0, half * 2, 40)], ...scene }, ...more }).then(brief), hangs = ["error floating truss"];
-  // The lines stop short of the ends of the truss, so they can only meet its sides.
-  const road = (up, wide = 6, more = {}) => ({ decks: [[wide, 0, 10, up * 2, 0, 70, up * 2]], ...more }), rails = (kind, up) => ({ rails: { tracks: [[kind, 0, 50, up * 10, 0, 300, 0]] } });
-  assert.deepEqual([await truss(4, road(10)), await truss(4, road(10, 5)), await truss(4, road(10, 6, { deckPaths: ["foot"] }))], [[], hangs, hangs]);
-  assert.deepEqual([await truss(4, road(6)), await truss(4, road(18)), await truss(1, road(10, 1.5))], [hangs, hangs, hangs]);
-  assert.deepEqual([await truss(4, road(10, 6, { deckPaths: ["model"] })), await truss(4, road(10), { files: { truss: { road: { height: 10 } } } })], [hangs, hangs]);
-  assert.deepEqual([await truss(2.7, {}, rails(3, 10)), await truss(2.7, {}, rails(5, 10)), await truss(2.7, {}, rails(3, 7)), await truss(3, {}, rails(3, 10))], [[], hangs, hangs, hangs]);
-  assert.deepEqual([await truss(4, road(10, "6")), await truss(4, road(NaN)), await truss(4, {}, { rails: { tracks: [null, [3, 0, null, 100, 0, 300, 0]] } })], [hangs, hangs, hangs]);
+test("a model in the air with a road or track through it is a warning, unless the model has to hold that", async () => {
+  const truss = (scene, { file = {}, rails } = {}) => found({ scene: { models: [model("truss", 0, 8, 16, 100, 0, 8, 40)], ...scene }, files: { truss: file }, rails }).then(brief), error = ["error floating truss"], warning = ["warning floating truss"];
+  const road = (up, x = 104) => ({ decks: [[6, x * 2, -200, up * 2, x * 2, 200, up * 2]] }), rails = (kind, up) => ({ rails: { tracks: [[kind, 900, 200, up * 10 - 10, 280, 0, 20]] } });
+  assert.deepEqual([await truss(road(10)), await truss(road(7)), await truss(road(17)), await truss(road(10, 99))], [warning, error, error, error]);
+  assert.deepEqual([await truss({}, rails(3, 10)), await truss({}, rails(4, 10)), await truss({}, rails(5, 10)), await truss({}, rails(3, 5))], [warning, error, error, error]);
+  assert.deepEqual([await truss(road(10), { file: { road: { height: 10 } } }), await truss(road(10), { file: null }), await truss(road(NaN))], [error, error, error]);
 });
 
 test("a section that stands on something doesn't hide one that hangs elsewhere", async () => {

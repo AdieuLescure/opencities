@@ -90,20 +90,6 @@ function joined(a, b) {
   return l.some((p, i) => l.slice(i).some((q) => off([0, 0], p, q) <= 1)) || turns.every((t, i) => (turns[i + 1] ?? turns[0] + 2 * Math.PI) - t < Math.PI);
 }
 
-/** A triangle, with how low and how high it reaches and whether a wall meets it. */
-const pieceOf = (t) => ({ low: Math.min(...t.map((q) => q[2])), high: Math.max(...t.map((q) => q[2])), box: boxOf(t), t, meets: (w) => joined(w, t) });
-
-/** The raised roads and the tracks that the map holds up by itself, as wide as the site draws them, in flat triangles. A line that isn't all numbers holds nothing. */
-function raisedIn({ scene, rails }) {
-  const strip = (half, l) => l.slice(1).flatMap((b, i) => { const a = l[i], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = ((a[1] - b[1]) / long) * half, y = ((b[0] - a[0]) / long) * half, [p, q, r, s] = [[a, 1], [a, -1], [b, -1], [b, 1]].map(([e, way]) => [e[0] + x * way, e[1] + y * way, e[2]]); return [[p, q, r], [p, r, s]].map(pieceOf); });
-  const spots = (l) => { const out = []; for (let i = 1; i + 2 < l.length; i += 3) out.push(l.slice(i, i + 3)); return out; }, sound = (l) => Array.isArray(l) && l.every(Number.isFinite);
-  // A road has 0.8 m of edge on each side and a path has none. A cable is less than 2 m wide, and a model draws its own path.
-  const roads = (scene.decks ?? []).flatMap((l, i) => { const path = scene.deckPaths?.[i]; return sound(l) && l[0] >= 2 && path !== "model" && path !== "circle" ? strip(l[0] + (path ? 0 : 1.6), spots(l).map(([x, y, up]) => [x, y, up / 2])) : []; });
-  // Tracks are in decimeters, each spot counted from the one before it. Kinds 4 and 5 are bridges without posts, so they may rest on the model.
-  const tracks = (rails()?.tracks ?? []).filter((l) => sound(l) && l[0] !== 4 && l[0] !== 5).flatMap((l) => { let at = [0, 0, 0]; return strip(4.6, spots(l).map((d) => (at = at.map((v, k) => v + d[k]))).map(([x, y, up]) => [x / 5, y / 5, up / 10])); });
-  return [...roads, ...tracks];
-}
-
 /** Stops at a shape that can't be measured, so a broken map never looks like one without faults. */
 function measurable(scene, models, buildings) {
   let squares = 0;
@@ -139,6 +125,7 @@ function modelOf(m, ground) {
   // Paving and railings don't stand for a building, as in `coverOf`. A model that is low all over does.
   const low = foot + Math.min(4, (top - foot) / 2), roofs = tris.map((t) => t.map((i) => c[i])).filter((t) => Math.max(...t.map((q) => q[2])) > low && areaOf(t) > 0.01), near = index(roofs.map(boxOf));
   const clear = used.map((i) => c[i][2] - ground(c[i][0] / 2, -c[i][1] / 2)), box = boxOf(used.map((i) => c[i]));
+  const pieceOf = (t) => ({ low: Math.min(...t.map((q) => q[2])), high: Math.max(...t.map((q) => q[2])), box: boxOf(t), t, meets: (w) => joined(w, t) });
   let flat, under, pieces, walls;
   return {
     corners: c, tris, used, top, foot, low: Math.min(...used.map((i) => c[i][2])), stands: Math.min(...clear) <= LIMITS.floating, box, clear,
@@ -150,6 +137,7 @@ function modelOf(m, ground) {
       const levels = under(q).filter((n) => inside(q, flat[n])).map((n) => heightAt(flat[n], q));
       return levels.some((h) => h > up && h < high) ? up : Math.max(-Infinity, ...levels.filter((h) => h <= up + LIMITS.floating));
     },
+    /** Every triangle, with how low and how high it reaches and whether a wall meets it. */
     pieces: () => (pieces ??= tris.map((t) => pieceOf(t.map((i) => c[i])))),
     /** Whether one of these pieces touches a wall of the model at a height that both have, as a bridge between two towers does. A wall that ends where a piece starts doesn't hold it, and rounding doesn't make it longer. */
     touches(others) {
@@ -290,18 +278,29 @@ function hangingIn(now, list) {
   }
 }
 
+/** Whether a raised road or a track runs through the space that a model takes up, as on a truss bridge. That can't show that it holds the model. */
+function crossed(m, { scene, model, rails }) {
+  // A model with a `road` of its own holds the road, and no posts stand under tracks of kinds 4 and 5, so those can't hold a model either.
+  const file = model(m.name), room = [[m.box[0], m.box[2]], [m.box[1], m.box[3]], [m.low, m.top]];
+  if (!file || file.road) return false;
+  const spots = (l) => { const out = []; for (let i = 1; i + 2 < l.length; i += 3) out.push(l.slice(i, i + 3)); return out; };
+  // Tracks are in decimeters, each spot counted from the one before it.
+  const along = (l) => { let at = [0, 0, 0]; return spots(l).map((d) => (at = at.map((v, k) => v + d[k]))).map(([x, y, up]) => [x / 5, y / 5, up / 10]); };
+  const enters = (a, b) => { let from = 0, to = 1; room.forEach(([low, high], k) => { const d = b[k] - a[k], ends = d ? [(low - a[k]) / d, (high - a[k]) / d] : a[k] >= low && a[k] <= high ? [0, 1] : [1, 0]; from = Math.max(from, d ? Math.min(...ends) : ends[0]); to = Math.min(to, d ? Math.max(...ends) : ends[1]); }); return from <= to; };
+  const lines = [...(scene.decks ?? []).map((l) => spots(l).map(([x, y, up]) => [x, y, up / 2])), ...(rails()?.tracks ?? []).filter(([kind]) => kind !== 4 && kind !== 5).map(along)];
+  return lines.some((l) => l.some((b, i) => i > 0 && enters(l[i - 1], b)));
+}
+
 /** How models and raised parts meet the ground. A plain block always stands on it. */
 function footingsIn({ now, version }) {
   const out = [];
-  let raised;
-  // A truss can hang on the road or track that runs through it, as the map holds that up. A model with a `road` of its own has to hold the road instead.
-  const carried = (m) => !version.model(m.name)?.road && m.touches((raised ??= raisedIn(version)));
   for (const m of now.models.filter((x) => !x.raw.site)) {
     // A crane can stand on a quay that is a model of its own, so what is under each corner counts like the ground. Only what stands on the ground or starts lower than the model can hold it, so two in the air never hold each other.
-    const others = now.models.filter((o) => o !== m && (o.stands || o.low < m.low)), fixed = () => others.some((o) => beside(o.box, m.box) && o.touches(m.pieces())) || carried(m);
+    const others = now.models.filter((o) => o !== m && (o.stands || o.low < m.low)), fixed = () => others.some((o) => beside(o.box, m.box) && o.touches(m.pieces()));
     const under = (q) => Math.max(...now.near(q).map((n) => now.things[n]).filter((o) => (o.base <= LIMITS.floating || o.low < m.low) && inside(q, o.ring)).map((o) => o.high), ...others.map((o) => o.holds(q, q[2], m.top)));
     const bare = Math.min(...m.clear), gap = bare > LIMITS.floating ? Math.min(bare, ...m.used.map((i) => Math.max(0, m.corners[i][2] - under(m.corners[i])))) : bare, clear = gap > LIMITS.floating && fixed() ? 0 : gap, over = m.used.filter((i) => m.corners[i][2] <= m.foot + 0.3).map((i) => m.corners[i]).reduce((most, [x, y]) => Math.max(most, now.ground(x / 2, -y / 2) - m.foot), 0), at = { ...nameOf(m), spot: middleOf([m]) };
-    if (clear > LIMITS.floating) out.push({ kind: "floating", severity: "error", who: m.name, bad: clear, slack: 0.5, ...at, numbers: { clear: round(clear), height: round(m.top - m.foot) }, text: `hangs in the air. Its lowest corner is ${round(clear)} m above the ground and above anything else under it` });
+    const through = clear > LIMITS.floating && crossed(m, version);
+    if (clear > LIMITS.floating) out.push({ kind: "floating", severity: through ? "warning" : "error", who: m.name, bad: clear, slack: 0.5, ...at, numbers: { clear: round(clear), height: round(m.top - m.foot) }, text: `hangs in the air. Its lowest corner is ${round(clear)} m above the ground and above anything else under it${through ? ". A road or track runs through it, which may hold it as on a truss bridge" : ""}` });
     if (Math.max(...m.clear) <= 0) out.push({ kind: "buried", severity: "error", who: m.name, bad: -Math.max(...m.clear), slack: 0.5, ...at, numbers: { under: round(-Math.max(...m.clear)) }, text: `is wholly under the ground` });
     else if (over >= LIMITS.buried) out.push({ kind: "buried", severity: "info", who: m.name, bad: over, slack: 0.5, ...at, numbers: { under: round(over), height: round(m.top - m.foot) }, text: `stands on a slope. The map's ground rises up to ${round(over)} m over its foot` });
   }
