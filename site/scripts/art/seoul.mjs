@@ -104,8 +104,9 @@ function hall(w, d, top, turn, depthBays, double, rails = false) {
   const base = double ? 2 : 1.4, apron = rails ? 5 : 3;
   for (let i = 0; i < 2; i++) {
     const margin = apron - i, y = base * (i + 1) / 2;
-    s.box(stone, 0, 0, w + 2 * margin, d + 2 * margin, i ? base / 2 : -2, y);
-    s.box(ridge, 0, 0, w + 2 * margin + 0.2, d + 2 * margin + 0.2, y - 0.14, y);
+    const cap = y - 0.14;
+    s.box(stone, 0, 0, w + 2 * margin, d + 2 * margin, i ? base / 2 : -2, cap);
+    s.box(ridge, 0, 0, w + 2 * margin + 0.2, d + 2 * margin + 0.2, cap, y);
   }
   for (const x of [-w / 3, 0, w / 3]) {
     const width = x ? 2.4 : 4, steps = double ? 12 : 8;
