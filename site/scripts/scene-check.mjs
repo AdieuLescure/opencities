@@ -32,7 +32,7 @@ export const LIMITS = {
   buried: 1.5,
   /** How much of a building may be in water, and when all of it counts as in water. */
   wet: 0.5, drowned: 0.9,
-  /** How much of a building may be on a road, and how much of a strip one meter wide along the road's middle it may cover. */
+  /** How much of a building may be on a road, and how many meters of the road's middle line may run under it. */
   road: 0.5, middle: 3,
   /** The same room as `checkBuilding` leaves between a height and a shape. */
   height: (said) => Math.max(3, said * 0.05),
@@ -68,14 +68,19 @@ function heightAt([[ax, ay, a], [bx, by, b], [cx, cy, c]], [x, y]) {
 /** Stops at a shape that can't be measured, so a broken map never looks like one without faults. */
 function measurable(scene, models) {
   let squares = 0;
-  const see = (what, flat, least) => {
+  const number = (what, ...all) => { if (!all.every(Number.isFinite)) throw new Error(`the height of ${what} can't be read`); };
+  const see = (what, flat, least, counts = true) => {
     let a = FAR, b = FAR, c = -FAR, d = -FAR;
     for (let i = 0; i < flat.length; i++) { const v = flat[i]; if (typeof v !== "number" || !(Math.abs(v) < FAR)) throw new Error(`${what} has a corner that isn't on the map`); if (i % 2) { b = Math.min(b, v); d = Math.max(d, v); } else { a = Math.min(a, v); c = Math.max(c, v); } }
     if (flat.length < least || flat.length % 2) throw new Error(`${what} has too few corners to be a shape`);
-    if ((squares += ((c - a) / 32 + 1) * ((d - b) / 32 + 1)) > FULL) throw new Error("its shapes cover far more ground than a map has");
+    if (counts && (squares += ((c - a) / 32 + 1) * ((d - b) / 32 + 1)) > FULL) throw new Error("its shapes cover far more ground than a map has");
   };
-  for (const [kind, skip, least] of [["buildings", 2, 6], ["parts", 10, 6], ["roads", 1, 4], ["water", 0, 0], ["land", 0, 0], ["islands", 0, 0], ["piers", 0, 0]]) for (const [i, row] of (scene[kind] ?? []).entries()) see(`${kind} row ${i}`, row.slice(skip), least);
-  for (const m of models) { const c = cornersOf(m); for (const [, , ...f] of m.faces) for (let i = 0; i < f.length; i += 3) see("a model", [0, 1, 2].flatMap((k) => { const [x, , y] = c[f[i + k]]; return [x / 5, y / 5]; }), 6); }
+  for (const [kind, skip, least] of [["buildings", 2, 6], ["parts", 10, 6], ["roads", 1, 4], ["water", 0, 0], ["land", 0, 0], ["islands", 0, 0], ["piers", 0, 0]]) for (const [i, row] of (scene[kind] ?? []).entries()) see(`${kind} row ${i}`, row.slice(skip), least, kind !== "roads");
+  // A road is found by its pieces, each with the road's width around it.
+  for (const [i, [w, ...l]] of (scene.roads ?? []).entries()) { const line = pairs(l); for (let k = 1; k < line.length; k++) see(`roads row ${i}`, [line[k - 1], line[k]].flatMap(([x, y]) => [x - w - 1, y - w - 1, x + w + 1, y + w + 1]), 8); }
+  for (const [i, row] of (scene.buildings ?? []).entries()) number(`buildings row ${i}`, row[1]);
+  for (const [i, row] of (scene.parts ?? []).entries()) number(`parts row ${i}`, row[0], row[1]);
+  for (const m of models) { number("a model", m.foot, ...m.corners.slice(0, 3)); if (!m.corners.every(Number.isFinite) || !m.faces.some(([, , ...f]) => f.length > 2)) throw new Error("the shape of a model can't be read"); const c = cornersOf(m); for (const [, , ...f] of m.faces) for (let i = 0; i < f.length; i += 3) see("a model", [0, 1, 2].flatMap((k) => { const [x, , y] = c[f[i + k]]; return [x / 5, y / 5]; }), 6); }
 }
 
 /** A model's corners in half meters and its heights in meters, and its triangles by corner number. */
@@ -107,7 +112,7 @@ async function standingOn({ place, scene, buildings }) {
     if (!Number.isFinite(low) || !Number.isFinite(high)) throw new Error("the height of a block or of the ground under it can't be read");
     things.push({ kind: part ? "part" : "block", id, owner: id ?? (part ? `part ${raw[8]}` : key), row: part ? null : rows.get(raw), ring, box: boxOf(ring), low, high, base: part ? raw[1] / 2 : 0, tall: raw[part ? 0 : 1] / 2, key });
   }
-  const models = (drawn.models ?? []).map((m) => ({ kind: "model", id: m.id || null, owner: `model ${m.name}`, name: m.name, raw: m, ...modelOf(m, ground), key: JSON.stringify([m.name, m.foot, m.corners]) }));
+  const models = (drawn.models ?? []).map((m) => ({ kind: "model", id: m.id || null, owner: `model ${m.name}`, name: m.name, raw: m, ...modelOf(m, ground), key: JSON.stringify([m.name, m.foot, m.corners, m.faces]) }));
   if (!models.every((m) => m.clear.every(Number.isFinite))) throw new Error("the height of a model or of the ground under it can't be read");
   const keys = new Set([...things, ...models].map((t) => t.key)), groups = new Map(), { from, exact } = project(place.center);
   for (const t of things) { const g = groups.get(t.owner); if (g) g.push(t); else groups.set(t.owner, [t]); }
@@ -144,7 +149,7 @@ function lostIn({ now, was, base, head }) {
     if ((still && now.keys.has(m.key)) || (!drawn && head.models.includes(m.name))) continue;
     const spots = spotsIn([[m.box[0], m.box[1]], [m.box[2], m.box[1]], [m.box[2], m.box[3]], [m.box[0], m.box[3]]], 400).filter((q) => m.over(q) !== undefined), share = spots.length ? spots.filter((q) => !now.covers(here(q))).length / spots.length : drawn ? 0 : 1;
     if (drawn && share < LIMITS.lost) continue;
-    const newer = base && !base.models.some((k) => k.name === m.name), gone = share >= LIMITS.gone;
+    const gone = share >= LIMITS.gone, newer = base && !base.models.some((k) => k.name === m.name) && !(gone && m.id && then.has(m.id));
     out.push({ kind: "disappeared", severity: newer ? "warning" : gone ? "error" : drawn ? "info" : "warning", ...nameOf(m), spot: here(middleOf([m])), numbers: { share: round(share, 2), height: round(m.top - m.foot) }, text: `is a 3D model on main, and ${drawn ? `${percent(share)} of the ground it stood on has nothing on it now` : `it is gone${gone ? "" : ", though something else stands there"}`}${newer ? update : ""}` });
   }
   return out;
@@ -154,8 +159,8 @@ function lostIn({ now, was, base, head }) {
 function missingIn({ now, version }) {
   const drawn = new Set(now.models.map((m) => m.name)), kept = new Set((version.scene.models ?? []).map((m) => m.name));
   return version.models.filter((name) => !drawn.has(name)).map((name) => {
-    const { building: id, at } = version.model(name) ?? {}, rival = id && now.models.find((m) => m.id === id);
-    return { kind: "missing-model", severity: "error", who: name, bad: 0, id: id ?? null, name, at: Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) ? at : null, numbers: { files: version.models.length, drawn: drawn.size }, text: `is in models/, and ${kept.has(name) ? "the map doesn't draw it, because buildings/ has sections for the same map id" : `scene.json doesn't have it${rival ? `. ${rival.name} has the same map id, ${id}, and took its place` : ""}`}` };
+    const file = version.model(name), { building: id, at } = file ?? {}, rival = id && now.models.find((m) => m.id === id);
+    return { kind: "missing-model", severity: "error", who: name, bad: file ? 0 : 1, id: id ?? null, name, at: Array.isArray(at) && at.length === 2 && at.every(Number.isFinite) ? at : null, numbers: { files: version.models.length, drawn: drawn.size }, text: `is in models/, and ${kept.has(name) ? "the map doesn't draw it, because buildings/ has sections for the same map id" : `scene.json doesn't have it${rival ? `. ${rival.name} has the same map id, ${id}, and took its place` : ""}`}${file ? "" : ". The file itself can't be read"}` };
   });
 }
 
@@ -192,9 +197,17 @@ function doubledIn({ now }) {
 /** Blocks that stand in water or on a road. The road's middle has to run under one, because the map's roads are drawn a little wider than they are. */
 function misplacedIn({ now }) {
   const { scene } = now, islands = within(rings(scene.islands)), water = within(rings(scene.water)), land = within(rings(scene.land)), piers = within(rings(scene.piers)), sea = scene.land?.length > 0;
-  const wet = (q) => !islands(q) && !piers(q) && (water(q) || (sea && !land(q))), lines = (scene.roads ?? []).map(([w, ...l]) => [w, pairs(l)]), road = onRoads(lines), middle = onRoads(lines.map(([, l]) => [0.01, l]));
+  const wet = (q) => !islands(q) && !piers(q) && (water(q) || (sea && !land(q))), lines = (scene.roads ?? []).map(([w, ...l]) => [w, pairs(l)]), road = onRoads(lines), pieces = lines.flatMap(([, l]) => l.slice(1).map((b, i) => [l[i], b]));
+  /** How many meters of the roads' middle lines run through an outline. */
+  const middle = ({ ring, box: [a, b, c, d] }) => pieces.reduce((sum, [p, q]) => {
+    if (Math.max(p[0], q[0]) < a || Math.min(p[0], q[0]) > c || Math.max(p[1], q[1]) < b || Math.min(p[1], q[1]) > d) return sum;
+    const long = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.ceil(long);
+    let count = 0;
+    for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; if (inside([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], ring)) count++; }
+    return sum + (n && ((count / n) * long) / 2);
+  }, 0);
   return now.things.filter((t) => t.base < LIMITS.floating).flatMap((t) => {
-    const spots = spotsIn(t.ring, 60), size = areaOf(t.ring), share = (f) => spots.filter(f).length / spots.length, inWater = share(wet), onRoad = share(road), strip = onRoad >= LIMITS.road ? share(middle) * size : 0, out = [];
+    const spots = spotsIn(t.ring, 60), size = areaOf(t.ring), share = (f) => spots.filter(f).length / spots.length, inWater = share(wet), onRoad = share(road), strip = onRoad >= LIMITS.road ? middle(t) : 0, out = [];
     // A building with a map id was drawn there by someone, often a boathouse or a gate. The others come from a computer's reading of photos.
     if (inWater >= LIMITS.wet) out.push({ kind: "in-water", severity: inWater >= LIMITS.drowned && !t.id ? "warning" : "info", who: whoOf([t]), bad: inWater, ...nameOf(t), spot: middleOf([t]), numbers: { share: round(inWater, 2), area: round(size, 0) }, text: `has ${percent(inWater)} of its ${round(size, 0)} m² in water` });
     if (strip >= LIMITS.middle) out.push({ kind: "on-road", severity: "info", who: whoOf([t]), bad: onRoad, ...nameOf(t), spot: middleOf([t]), numbers: { share: round(onRoad, 2), middle: round(strip), area: round(size, 0) }, text: `has ${percent(onRoad)} of its ${round(size, 0)} m² on a road, over its middle` });
@@ -202,31 +215,34 @@ function misplacedIn({ now }) {
   });
 }
 
-/** The parts of a shape that nothing holds up: neither the ground, nor another part that reaches them. */
-function hangingIn(list) {
+/** The parts of a shape that nothing holds up: neither the ground, nor another part that reaches them, nor another building or model right under them. With them comes how far each of them is above what is there. */
+function hangingIn(now, list) {
   const held = new Set(list.filter((t) => t.base <= LIMITS.floating)), touch = (a, b) => a.box[0] <= b.box[2] + 1 && b.box[0] <= a.box[2] + 1 && a.box[1] <= b.box[3] + 1 && b.box[1] <= a.box[3] + 1 && a.base <= b.tall + 0.5 && b.base <= a.tall + 0.5;
-  for (const h of held) for (const t of list) if (!held.has(t) && touch(h, t)) held.add(t);
-  return list.filter((t) => !held.has(t));
+  const gapsOf = (x) => spotsIn(x.ring, 36).map((q) => Math.max(0, Math.min(x.base, ...now.near(q).map((n) => now.things[n]).filter((o) => (o.owner !== x.owner || held.has(o)) && o.base < x.base && inside(q, o.ring)).map((o) => x.base - o.tall), ...now.models.map((m) => x.low - (m.over(q) ?? -Infinity)))));
+  for (;;) {
+    for (const h of held) for (const t of list) if (!held.has(t) && touch(h, t)) held.add(t);
+    const hanging = list.filter((t) => !held.has(t)).map((t) => [t, gapsOf(t)]), resting = hanging.filter(([, gaps]) => gaps.filter((g) => g <= LIMITS.floating).length / gaps.length >= LIMITS.lost);
+    if (!resting.length) return hanging;
+    for (const [t] of resting) held.add(t);
+  }
 }
 
 /** How models and raised parts meet the ground. A plain block always stands on it. */
 function footingsIn({ now, version }) {
   const out = [];
   for (const m of now.models.filter((x) => !x.raw.site)) {
-    // A crane can stand on a quay that is a model of its own, so what is under each corner counts like the ground.
-    const under = (q) => Math.max(...now.near(q).map((n) => now.things[n]).filter((o) => inside(q, o.ring)).map((o) => o.high), ...now.models.filter((o) => o !== m).map((o) => o.over(q) ?? -Infinity));
+    // A crane can stand on a quay that is a model of its own, so what is under each corner counts like the ground. What starts above it doesn't.
+    const under = (q) => Math.max(...now.near(q).map((n) => now.things[n]).filter((o) => o.low <= q[2] && inside(q, o.ring)).map((o) => o.high), ...now.models.filter((o) => o !== m).map((o) => o.over(q) ?? -Infinity).filter((up) => up <= q[2] + LIMITS.floating));
     const bare = Math.min(...m.clear), clear = bare > LIMITS.floating ? Math.min(bare, ...m.used.map((i) => Math.max(0, m.corners[i][2] - under(m.corners[i])))) : bare, over = m.used.filter((i) => m.corners[i][2] <= m.foot + 0.3).map((i) => m.corners[i]).reduce((most, [x, y]) => Math.max(most, now.ground(x / 2, -y / 2) - m.foot), 0), at = { ...nameOf(m), spot: middleOf([m]) };
-    if (clear > LIMITS.floating) out.push({ kind: "floating", severity: "error", who: m.name, bad: clear, ...at, numbers: { clear: round(clear), height: round(m.top - m.foot) }, text: `hangs in the air. Its lowest corner is ${round(clear)} m above the ground and above anything else under it` });
-    if (Math.max(...m.clear) <= 0) out.push({ kind: "buried", severity: "error", who: m.name, bad: -Math.max(...m.clear), ...at, numbers: { under: round(-Math.max(...m.clear)) }, text: `is wholly under the ground` });
-    else if (over >= LIMITS.buried) out.push({ kind: "buried", severity: "info", who: m.name, bad: over, ...at, numbers: { under: round(over), height: round(m.top - m.foot) }, text: `stands on a slope. The map's ground rises up to ${round(over)} m over its foot` });
+    if (clear > LIMITS.floating) out.push({ kind: "floating", severity: "error", who: m.name, bad: clear, slack: 0.5, ...at, numbers: { clear: round(clear), height: round(m.top - m.foot) }, text: `hangs in the air. Its lowest corner is ${round(clear)} m above the ground and above anything else under it` });
+    if (Math.max(...m.clear) <= 0) out.push({ kind: "buried", severity: "error", who: m.name, bad: -Math.max(...m.clear), slack: 0.5, ...at, numbers: { under: round(-Math.max(...m.clear)) }, text: `is wholly under the ground` });
+    else if (over >= LIMITS.buried) out.push({ kind: "buried", severity: "info", who: m.name, bad: over, slack: 0.5, ...at, numbers: { under: round(over), height: round(m.top - m.foot) }, text: `stands on a slope. The map's ground rises up to ${round(over)} m over its foot` });
   }
   for (const list of now.groups.values()) {
-    const [t] = list, made = Boolean(version.buildings[t.id]?.sections?.length), hanging = list.every((x) => x.kind === "part") ? hangingIn(list) : [];
+    const [t] = list, made = Boolean(version.buildings[t.id]?.sections?.length), loose = list.every((x) => x.kind === "part") ? hangingIn(now, list) : [], hanging = loose.map(([x]) => x);
     if (hanging.length) {
-      const base = Math.min(...hanging.map((x) => x.base)), lowest = hanging.filter((x) => x.base <= base + 0.5);
-      // What is under each spot, up to the part that hangs there: the ground, another block or part, or a model.
-      const gaps = lowest.flatMap((x) => spotsIn(x.ring, 36).map((q) => Math.max(0, Math.min(x.base, ...now.near(q).map((n) => now.things[n]).filter((o) => !hanging.includes(o) && o.base < x.base && inside(q, o.ring)).map((o) => x.base - o.tall), ...now.models.map((m) => x.low - (m.over(q) ?? -Infinity)))))), open = gaps.filter((g) => g > LIMITS.floating), gap = round(Math.min(...open));
-      if (1 - open.length / gaps.length < LIMITS.lost) out.push({ kind: "floating", severity: made ? "warning" : "info", who: whoOf(list), bad: gap, ...nameOf(t), spot: middleOf(hanging), numbers: { gap, base: round(base), parts: hanging.length, of: list.length, area: round(sizeOf(hanging), 0) }, text: `has ${hanging.length} of its ${list.length} parts in the air, with ${gap} m of nothing under them${made ? "" : ". OpenStreetMap maps many roofs that way"}` });
+      const base = Math.min(...hanging.map((x) => x.base)), gap = round(Math.min(...loose.filter(([x]) => x.base <= base + 0.5).flatMap(([, gaps]) => gaps.filter((g) => g > LIMITS.floating))));
+      out.push({ kind: "floating", severity: made ? "warning" : "info", who: whoOf(list), bad: gap, slack: 0.5, ...nameOf(t), spot: middleOf(hanging), numbers: { gap, base: round(base), parts: hanging.length, of: list.length, area: round(sizeOf(hanging), 0) }, text: `has ${hanging.length} of its ${list.length} parts in the air, with ${gap} m of nothing under them${made ? "" : ". OpenStreetMap maps many roofs that way"}` });
     }
     const under = list.map((x) => { const spots = spotsIn(x.ring, 36); return spots.filter(([a, b]) => now.ground(a / 2, -b / 2) > x.high).length / spots.length; });
     if (under.every((u) => u > 0.5)) { const tall = Math.max(...list.map((x) => x.tall)); out.push({ kind: "buried", severity: tall >= 1 ? "warning" : "info", who: whoOf(list), bad: Math.min(...under), ...nameOf(t), spot: middleOf(list), numbers: { share: round(Math.min(...under), 2), height: tall }, text: `is ${tall} m tall, and the ground is over the top of most of it` }); }
@@ -243,12 +259,10 @@ function heightsIn({ now, version }) {
   return Object.values(version.buildings).flatMap((b) => {
     const said = b.facts?.height?.value, tall = drawn.get(b.id);
     if (typeof said !== "number" || bridges.has(b.id) || (tall !== undefined && Math.abs(tall - said) <= LIMITS.height(said))) return [];
-    return [{ kind: "height", severity: "warning", who: `${b.id} ${said}`, bad: tall === undefined ? said : Math.abs(tall - said), id: b.id, spot: spot.get(b.id) ?? null, numbers: { said, drawn: tall === undefined ? null : round(tall), sections: b.sections?.length ?? 0 }, text: tall === undefined ? `says ${said} m, and the map doesn't draw this building` : `says ${said} m, and the map draws ${round(tall)} m` }];
+    return [{ kind: "height", severity: "warning", who: `${b.id} ${said}`, bad: tall === undefined ? said : Math.abs(tall - said), slack: 0.5, id: b.id, spot: spot.get(b.id) ?? null, numbers: { said, drawn: tall === undefined ? null : round(tall), sections: b.sections?.length ?? 0 }, text: tall === undefined ? `says ${said} m, and the map doesn't draw this building` : `says ${said} m, and the map draws ${round(tall)} m` }];
   });
 }
 
-/** How much worse a fault may get, in meters or as a share, before it counts as a new one. */
-const WORSE = { floating: 0.5, buried: 0.5, height: 0.5 };
 const ORDER = ["error", "warning", "info"], KINDS = ["missing-model", "disappeared", "floating", "buried", "under-model", "twice", "height", "in-water", "on-road"];
 
 /**
@@ -257,12 +271,22 @@ const ORDER = ["error", "warning", "info"], KINDS = ["missing-model", "disappear
  */
 export async function findingsIn({ head, main = null, base = null }) {
   const now = await standingOn(head), was = main && (await standingOn(main)), old = base && (await standingOn(base));
-  const faults = (map, version) => [missingIn, footingsIn, doubledIn, heightsIn, misplacedIn].flatMap((kind) => kind({ now: map, version })), known = new Map(), key = (f) => `${f.kind} ${f.who}`;
+  const faults = (map, version) => [missingIn, footingsIn, doubledIn, heightsIn, misplacedIn].flatMap((kind) => kind({ now: map, version })), found = faults(now, head), fresh = new Set(found), key = (f) => `${f.kind} ${f.who}`;
   // Main can have the same fault already, and then this pull request didn't bring it. A block that stays where it is still counts when the ground, the water or a road under it changed.
-  for (const f of [...(was ? faults(was, main) : []), ...(old ? faults(old, base) : [])]) known.set(key(f), [...(known.get(key(f)) ?? []), f]);
-  const fresh = faults(now, head).filter((f) => !known.get(key(f))?.some((k) => ORDER.indexOf(k.severity) <= ORDER.indexOf(f.severity) && f.bad <= k.bad + (WORSE[f.kind] ?? 0.1)));
+  // Each fault there stands for one here, the nearest of the same building that isn't clearly worse: by 0.1 for a share, and by its `slack` in meters.
+  for (const [map, version] of [[was, main], [old, base]]) if (map) {
+    const open = new Map();
+    for (const f of found) open.set(key(f), [...(open.get(key(f)) ?? []), f]);
+    for (const k of faults(map, version)) {
+      const like = (open.get(key(k)) ?? []).filter((f) => ORDER.indexOf(k.severity) <= ORDER.indexOf(f.severity) && f.bad <= k.bad + (k.slack ?? 0.1)), at = k.spot && now.exact(map.from(k.spot)), far = (f) => (at && f.spot ? Math.hypot(f.spot[0] - at[0], f.spot[1] - at[1]) : 0);
+      if (!like.length) continue;
+      const same = like.reduce((a, b) => (far(b) < far(a) ? b : a));
+      fresh.delete(same);
+      open.set(key(k), open.get(key(k)).filter((f) => f !== same));
+    }
+  }
   const weight = (f) => f.numbers.area ?? 0;
-  return [...(was ? lostIn({ now, was, base: old, head }) : []), ...fresh].map(({ spot, at, who, bad, ...f }) => { const p = spot ? now.from(spot) : at && { lat: at[0], lon: at[1] }; return { ...f, at: p ? [round(p.lat, 6), round(p.lon, 6)] : null }; })
+  return [...(was ? lostIn({ now, was, base: old, head }) : []), ...fresh].map(({ spot, at, who, bad, slack, ...f }) => { const p = spot ? now.from(spot) : at && { lat: at[0], lon: at[1] }; return { ...f, at: p ? [round(p.lat, 6), round(p.lon, 6)] : null }; })
     .sort((a, b) => ORDER.indexOf(a.severity) - ORDER.indexOf(b.severity) || KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) || Boolean(a.id) - Boolean(b.id) || weight(b) - weight(a));
 }
 
@@ -284,7 +308,7 @@ export function versionAt(commit, place) {
 }
 
 /** What git keeps for the files of a place that a map is drawn from, to see whether two commits draw the same one. */
-const drawnFrom = (commit, place) => git(["ls-tree", "-r", commit, "--", `${place}/scene.json`, `${place}/buildings/`]).toString();
+const drawnFrom = (commit, place) => git(["ls-tree", "-r", commit, "--", `${place}/place.json`, `${place}/scene.json`, `${place}/buildings/`, `${place}/models/`]).toString();
 
 /** Gets commits that aren't here yet, without moving a branch. A shallow copy stays shallow. */
 function bring(remote, commits) {

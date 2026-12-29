@@ -154,12 +154,60 @@ test("a road through the exact middle of a block is found", async () => {
   assert.deepEqual(brief(await found({ scene: { roads: [[8, 400, -200, 400, 200]], buildings: [block("w1", 5, 197, 0, 6)] } })), ["info on-road w1"]);
 });
 
+test("two models in the air don't hold each other up", async () => {
+  const box = (name, low) => model(name, 0, low, low + 5, 0, 0, 10);
+  assert.deepEqual(brief(await found({ scene: { models: [box("low", 5), box("high", 10)] } })), ["error floating low"]);
+});
+
+test("a section that stands on something doesn't hide one that hangs elsewhere", async () => {
+  const section = (base, top, ...at) => ({ outline: outline(...at), base, top }), buildings = { w1: { id: "w1", sections: [section(5, 9, 0, 0, 2), section(20, 30, 40, 0, 20)] } };
+  const [f, ...rest] = await found({ scene: { buildings: [block(0, 5, 0, 0, 4)] }, buildings });
+  assert.deepEqual([rest.length, f.kind, f.severity, f.numbers.gap, f.numbers.parts], [0, "floating", "warning", 20, 1]);
+});
+
+test("one fault on main accounts for only one in the pull request", async () => {
+  const water = [ring(-50, -50, 200)], at = (x) => part("w1", 0, 5, x, 0, 10), of = (...parts) => ({ scene: { water, parts } });
+  const list = await findingsIn({ head: map(of(at(0), at(20))), main: map(of(at(0))) });
+  assert.deepEqual(list.map((f) => f.kind), ["in-water"]);
+  assert.ok(Math.abs((list[0].at[1] - CENTER[1]) / M - 25 / Math.cos((CENTER[0] * Math.PI) / 180)) < 1);
+});
+
+test("a block that sinks further than on main counts", async () => {
+  const hill = { half: 50, across: 3, steps: [0, 200, -200, 0, 200, -200, 0, 200, -200] }, of = (tall) => ({ scene: { hills: hill, buildings: [block("w1", tall, -50, -50, 100)] } });
+  assert.deepEqual(brief(await found(of(2), of(4))), ["warning buried w1"]);
+  assert.deepEqual(await found(of(4), of(4)), []);
+});
+
+test("a model that main put in a block's place and the branch removed is an error", async () => {
+  const main = { scene: { models: [model("hall", "w1", 0, 9, 0, 0, 20)] }, files: { hall: { building: "w1" } } };
+  assert.deepEqual(brief(await found({}, main, { scene: { buildings: [block("w1", 8, 0, 0, 20)] } })), ["error disappeared hall"]);
+  assert.deepEqual(brief(await found({}, main, {})), ["warning disappeared hall"]);
+});
+
+test("a model that loses its walls and roof but keeps its corners leaves bare ground", async () => {
+  const whole = model("hall", 0, 0, 9, 0, 0, 20), wall = { ...whole, faces: [["#cccccc", "plain", 0, 1, 5]] };
+  assert.deepEqual(brief(await found({ scene: { models: [wall] } }, { scene: { models: [whole] } })), ["error disappeared hall"]);
+});
+
+test("the middle of a road is measured the same under a small and a large block", async () => {
+  const run = async (wide) => (await found({ scene: { roads: [[16, 0, -200, 0, 200]], buildings: [block("w1", 5, -wide / 2, -wide / 2, wide)] } })).map((f) => f.numbers.middle);
+  assert.deepEqual([await run(2), await run(6), await run(12)], [[], [6], [12]]);
+});
+
 test("a map that can't be measured is refused, never called clean", async () => {
   await assert.rejects(found({ scene: { buildings: [["w1", 20, 0, 0, 10, 0]] } }), /too few corners/);
   await assert.rejects(found({ scene: { water: Array.from({ length: 9 }, () => ring(-40000, -40000, 80000)) } }), /far more ground/);
-  await assert.rejects(found({ scene: { buildings: [["w1", null, ...ring(0, 0, 9)], ["w2", "x", ...ring(0, 0, 9)]] } }), /can't be read/);
+  for (const tall of [null, "x"]) await assert.rejects(found({ scene: { buildings: [["w1", tall, ...ring(0, 0, 9)]] } }), /can't be read/);
+  const whole = model("hall", 0, 0, 9, 0, 0, 20);
+  for (const broken of [{ foot: undefined }, { faces: [] }]) await assert.rejects(found({ scene: { models: [{ ...whole, ...broken }] } }), /can't be read/);
+  await assert.rejects(found({ scene: { roads: [[1e9, 0, 0, 10, 10]] } }), /isn't on the map/);
   await assert.rejects(found({ place: { center: null } }), /no center/);
   assert.doesNotMatch(reportOf({ pr: 5, head: "a", main: "b", places: [{ place: "places/fi/turku", new: true, findings: [], problem: "" }] }), /Nothing to look at/);
+});
+
+test("a model file that can no longer be read is new, though main left the model out too", async () => {
+  assert.deepEqual(await found({ files: { hall: { building: "w1" } } }, { files: { hall: { building: "w1" } } }), []);
+  assert.deepEqual(brief(await found({ files: { hall: null } }, { files: { hall: { building: "w1" } } })), ["error missing-model hall"]);
 });
 
 test("a corner far off the map stops the check instead of filling the memory", async () => {
