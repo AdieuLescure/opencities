@@ -526,6 +526,7 @@
   "dev.metrics.about": "Drei Zahlen zeigen, wie gut OpenCities ist: wie viel der Welt nachgebaut ist, wie schnell die Karte lädt und wie echt die Orte aussehen. Darunter steht, wie schnell Beiträge übernommen werden.",
   "dev.see.queue": "Siehe auch die <a>Review-Warteschlange</a>.",
   "dev.see.metrics": "Siehe auch die <a>Kennzahlen</a>.",
+  "dev.see.decisions": "Siehe auch die <a>Entscheidungen</a>.",
   "dev.read": "Von GitHub gelesen {when}.",
   "dev.down": "GitHub antwortet gerade nicht. Versuche es in ein paar Minuten noch einmal.",
   "dev.token": "Diese Kopie der Seite hat kein GitHub-Token, das die Warteschlange braucht.",

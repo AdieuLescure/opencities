@@ -526,6 +526,7 @@
   "dev.metrics.about": "OpenCities의 품질을 보여 주는 세 가지 수치입니다. 세계를 얼마나 구현했는지, 지도가 얼마나 빨리 열리는지, 실제 모습과 얼마나 닮았는지를 나타냅니다. 그 아래에는 기여가 반영되는 속도가 나옵니다.",
   "dev.see.queue": "<a>리뷰 대기열</a>도 보세요.",
   "dev.see.metrics": "<a>지표</a>도 보세요.",
+  "dev.see.decisions": "<a>결정</a>도 보세요.",
   "dev.read": "{when} GitHub에서 읽었습니다.",
   "dev.down": "지금은 GitHub가 응답하지 않습니다. 몇 분 뒤에 다시 시도해 주세요.",
   "dev.token": "이 사이트 사본에는 대기열에 필요한 GitHub 토큰이 없습니다.",

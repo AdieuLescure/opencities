@@ -526,6 +526,7 @@
   "dev.metrics.about": "Trois chiffres indiquent la qualité d’OpenCities : la part du monde recréée, la vitesse d’ouverture de la carte et sa fidélité à la réalité. Plus bas, le délai d’intégration des contributions.",
   "dev.see.queue": "Voir aussi la <a>file de relecture</a>.",
   "dev.see.metrics": "Voir aussi les <a>statistiques</a>.",
+  "dev.see.decisions": "Voir aussi les <a>décisions</a>.",
   "dev.read": "Lu depuis GitHub {when}.",
   "dev.down": "GitHub ne répond pas pour le moment. Réessaie dans quelques minutes.",
   "dev.token": "Cette copie du site n'a pas de jeton GitHub, dont la file a besoin.",

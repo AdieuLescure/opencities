@@ -526,6 +526,7 @@
   "dev.metrics.about": "Tiga angka menunjukkan kualitas OpenCities: seberapa banyak dunia yang sudah dibangun, seberapa cepat peta terbuka, dan seberapa mirip dengan tempat aslinya. Di bawahnya, seberapa cepat kontribusi diterima.",
   "dev.see.queue": "Lihat juga <a>antrean tinjauan</a>.",
   "dev.see.metrics": "Lihat juga <a>metrik</a>.",
+  "dev.see.decisions": "Lihat juga <a>keputusan</a>.",
   "dev.read": "Dibaca dari GitHub {when}.",
   "dev.down": "GitHub sedang tidak merespons. Coba lagi dalam beberapa menit.",
   "dev.token": "Salinan situs ini tidak punya token GitHub, yang dibutuhkan antrean.",
