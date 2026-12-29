@@ -59,6 +59,8 @@ export function nameOk(name, place = false) {
  * - It names at least one of `names` as a whole name, the places and works that the pull request changed, and every other word is from WORDS.
  *   So it can't name a person, a business, a country or anything else from the description.
  * - When `must` is given, it names that: the place or building that the certificate's picture shows.
+ * @param {string} said
+ * @param {{ user: string, names: string[], must?: string }} rules
  */
 export function headlineOf(said, { user, names, must }) {
   if (!couldBe(said, user)) return null;
