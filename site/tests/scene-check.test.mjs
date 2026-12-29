@@ -157,12 +157,29 @@ test("a road through the exact middle of a block is found", async () => {
 test("two models in the air don't hold each other up", async () => {
   const box = (name, low) => model(name, 0, low, low + 5, 0, 0, 10);
   assert.deepEqual(brief(await found({ scene: { models: [box("low", 5), box("high", 10)] } })), ["error floating low"]);
+  assert.deepEqual(brief(await found({ scene: { models: [box("low", 5), model("lid", 0, 10, 10.5, 0, 0, 10)] } })), ["error floating low"]);
+});
+
+test("a model stands on another one's floor, under its roof or sunk into it", async () => {
+  const flat = (up, first) => ({ corners: [0, up * 10, 0, 400, 0, 0, 0, 0, 400, -400, 0, 0], face: [0, 1, 2, 0, 2, 3].map((i) => i + first) });
+  const levels = (...ups) => { const all = ups.map((up, n) => flat(up, n * 4)); let last = [0, 0, 0]; return { name: "hall", id: 0, foot: 0, corners: all.flatMap(({ corners }, n) => { const now = [0, ups[n] * 10, 0], [x, up, y] = now.map((v, i) => v - last[i]); last = [0, ups[n] * 10, 400]; return [x, up, y, ...corners.slice(3)]; }), faces: [["#cccccc", "plain", ...all.flatMap(({ face }) => face)]] }; };
+  const on = async (low, ...ups) => brief(await found({ scene: { models: [levels(...ups), model("box", 0, low, low + 4, 10, 10, 10)] } }));
+  assert.deepEqual(await on(5, 0, 5, 19, 20), []);
+  assert.deepEqual(await on(9, 0, 5, 19, 20), ["error floating box"]);
+  assert.deepEqual(await on(3, 0, 5), []);
 });
 
 test("a section that stands on something doesn't hide one that hangs elsewhere", async () => {
   const section = (base, top, ...at) => ({ outline: outline(...at), base, top }), buildings = { w1: { id: "w1", sections: [section(5, 9, 0, 0, 2), section(20, 30, 40, 0, 20)] } };
   const [f, ...rest] = await found({ scene: { buildings: [block(0, 5, 0, 0, 4)] }, buildings });
   assert.deepEqual([rest.length, f.kind, f.severity, f.numbers.gap, f.numbers.parts], [0, "floating", "warning", 20, 1]);
+});
+
+test("a section that only shares a box with one that stands is still in the air", async () => {
+  const [a, b, , d] = outline(0, 0, 20), sections = [{ outline: [a, b, d], base: 5, top: 9 }, { outline: outline(14, 14, 5), base: 5, top: 9 }];
+  const [f, ...rest] = await found({ scene: { buildings: [block(0, 5, 0, 0, 4), [0, 10, 0, 0, 40, 0, 0, 40]] }, buildings: { w1: { id: "w1", sections } } });
+  assert.equal(rest.filter((x) => x.kind === "floating").length, 0);
+  assert.deepEqual([f.kind, f.severity, f.numbers.gap, f.numbers.parts], ["floating", "warning", 5, 1]);
 });
 
 test("one fault on main accounts for only one in the pull request", async () => {
@@ -182,6 +199,8 @@ test("a model that main put in a block's place and the branch removed is an erro
   const main = { scene: { models: [model("hall", "w1", 0, 9, 0, 0, 20)] }, files: { hall: { building: "w1" } } };
   assert.deepEqual(brief(await found({}, main, { scene: { buildings: [block("w1", 8, 0, 0, 20)] } })), ["error disappeared hall"]);
   assert.deepEqual(brief(await found({}, main, {})), ["warning disappeared hall"]);
+  const row = { ...model("row", "w1", 0, 9, 40, 0, 20), houses: [["w1", 90, ...ring(40, 0, 10)], ["w2", 90, ...ring(0, 0, 20)]] };
+  assert.deepEqual(brief(await found({ scene: { models: [row] } }, { scene: { models: [row, model("own", "w2", 0, 9, 0, 0, 20)] }, files: { own: {} } }, { scene: { models: [row] } })), ["error disappeared own"]);
 });
 
 test("a model that loses its walls and roof but keeps its corners leaves bare ground", async () => {
@@ -192,6 +211,7 @@ test("a model that loses its walls and roof but keeps its corners leaves bare gr
 test("the middle of a road is measured the same under a small and a large block", async () => {
   const run = async (wide) => (await found({ scene: { roads: [[16, 0, -200, 0, 200]], buildings: [block("w1", 5, -wide / 2, -wide / 2, wide)] } })).map((f) => f.numbers.middle);
   assert.deepEqual([await run(2), await run(6), await run(12)], [[], [6], [12]]);
+  assert.equal((await found({ scene: { roads: [[16, -9, 0, 7, 4]], buildings: [["w1", 10, 0, 0, 6, 0, 6, 6, 0, 6]] } })).length, 1);
 });
 
 test("a map that can't be measured is refused, never called clean", async () => {
@@ -199,8 +219,10 @@ test("a map that can't be measured is refused, never called clean", async () => 
   await assert.rejects(found({ scene: { water: Array.from({ length: 9 }, () => ring(-40000, -40000, 80000)) } }), /far more ground/);
   for (const tall of [null, "x"]) await assert.rejects(found({ scene: { buildings: [["w1", tall, ...ring(0, 0, 9)]] } }), /can't be read/);
   const whole = model("hall", 0, 0, 9, 0, 0, 20);
-  for (const broken of [{ foot: undefined }, { faces: [] }]) await assert.rejects(found({ scene: { models: [{ ...whole, ...broken }] } }), /can't be read/);
+  for (const broken of [{ foot: undefined }, { faces: [] }, { faces: [["#cccccc", "plain", 0, 0, 4]] }]) await assert.rejects(found({ scene: { models: [{ ...whole, ...broken }] } }), /can't be read/);
   await assert.rejects(found({ scene: { roads: [[1e9, 0, 0, 10, 10]] } }), /isn't on the map/);
+  await assert.rejects(found({ scene: { roads: [[null, 0, 0, 10, 10]] } }), /can't be read/);
+  await assert.rejects(found({ buildings: { w1: { id: "w1", sections: [{ outline: outline(0, 0, 9), top: null }] } } }), /can't be read/);
   await assert.rejects(found({ place: { center: null } }), /no center/);
   assert.doesNotMatch(reportOf({ pr: 5, head: "a", main: "b", places: [{ place: "places/fi/turku", new: true, findings: [], problem: "" }] }), /Nothing to look at/);
 });
