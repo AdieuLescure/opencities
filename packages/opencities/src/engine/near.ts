@@ -16,15 +16,14 @@ type Own = { mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>; shado
 /** Meters from a landmark where its detail starts to load, and where it is let go. */
 const NEAR = 560, GONE = 1000;
 
-/** How much detail may be open at once, on a phone and on a computer. The nearest buildings get it first. */
+/** How much detail may be open at once, on a phone and on a computer. */
 export const ROOM = { small: { triangles: 140_000, bytes: 45e6 }, large: { triangles: 650_000, bytes: 250e6 } };
 /** What a landmark takes before its file has said so. */
 const GUESS = { small: { triangles: 45_000, bytes: 15e6 }, large: { triangles: 120_000, bytes: 50e6 } };
-/** Which of the open ones make room for the next, farthest first. Null when it has to wait, because closer ones fill the room. */
+/** Lowest priority first. A small difference keeps the current detail, so two never keep taking each other's place. */
 export function makeRoom<T extends { cost: Cost; far: number }>(open: T[], next: { cost: Cost; far: number }, most: Cost): T[] | null {
   const left = [...open].sort((a, b) => a.far - b.far), out: T[] = [], sum = (k: keyof Cost) => left.reduce((n, o) => n + o.cost[k], next.cost[k]);
   while (left.length && (sum("triangles") > most.triangles || sum("bytes") > most.bytes)) {
-    // One that is about as close stays, so two never keep taking each other's place.
     if (left[left.length - 1].far <= next.far + 60) return null;
     out.push(left.pop()!);
   }
@@ -63,10 +62,32 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   const shown = new Map<number, Shown>(), failed = new Set<number>(), eye = new THREE.Vector3(), device = host.small ? "small" : "large", costs = new Map<number, Cost>(), view = new THREE.Frustum();
   let loading: { spot: Spot; stop: AbortController } | null = null, gone = false;
   const away = (s: Spot) => s.box.distanceToPoint(eye);
-  // A long building fills more of the screen, so its detail shows from farther away.
-  const reach = (s: Spot) => NEAR + Math.max(...s.box.getSize(new THREE.Vector3()).toArray()) * 0.25;
-  /** What is on the screen comes first, then what is closest. */
-  const order = (s: Spot) => away(s) + (view.intersectsBox(s.box) ? 0 : 2000);
+  const size = new THREE.Vector3(), projection = new THREE.Matrix4(), corner = new THREE.Vector4(), ranks = new Map<Spot, number>();
+  const reach = (s: Spot) => {
+    s.box.getSize(size);
+    return NEAR + Math.max(size.x, size.y, size.z) * 0.25;
+  };
+  /** Approximate the visible fraction of the screen. Corners behind the eye would project onto the opposite side. */
+  const coverage = (box: THREE.Box3) => {
+    if (!view.intersectsBox(box)) return 0;
+    let left = 1, right = -1, bottom = 1, top = -1;
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z, 1).applyMatrix4(projection);
+      if (corner.w <= 0) continue;
+      const x = THREE.MathUtils.clamp(corner.x / corner.w, -1, 1), y = THREE.MathUtils.clamp(corner.y / corner.w, -1, 1);
+      left = Math.min(left, x); right = Math.max(right, x);
+      bottom = Math.min(bottom, y); top = Math.max(top, y);
+    }
+    return Math.max(0, right - left) * Math.max(0, top - bottom) / 4;
+  };
+  // Express screen size as a distance bonus so the same margin stabilizes loading and eviction.
+  const order = (s: Spot) => {
+    const previous = ranks.get(s);
+    if (previous !== undefined) return previous;
+    const area = coverage(s.box), rank = area ? away(s) * 0.25 - GONE * Math.sqrt(area) : away(s) + 2000;
+    ranks.set(s, rank);
+    return rank;
+  };
 
   const drop = (s: Shown) => {
     s.away();
@@ -74,9 +95,9 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   };
 
   const costOf = (s: Spot): Cost => costs.get(s.index) ?? (s.sections ? { triangles: s.sections.triangles, bytes: s.sections.triangles * 130 } : GUESS[device]);
-  /** Closes farther ones until this one fits. */
+  /** Closes lower-priority ones until this one fits. */
   const fits = (spot: Spot) => {
-    const out = makeRoom([...shown.values()].map((s) => ({ s, cost: s.cost, far: away(s.spot) })), { cost: costOf(spot), far: away(spot) }, ROOM[device]);
+    const out = makeRoom([...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) })), { cost: costOf(spot), far: order(spot) }, ROOM[device]);
     out?.forEach(({ s }) => drop(s));
     return Boolean(out);
   };
@@ -164,7 +185,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
     step(renderer: THREE.WebGLRenderer, camera: THREE.Camera) {
       eye.copy(camera.position);
       camera.updateMatrixWorld();
-      view.setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      ranks.clear();
       for (const s of [...shown.values()]) if (away(s.spot) > GONE) drop(s);
       if (loading && away(loading.spot) > GONE) { loading.stop.abort(); loading = null; }
       if (!loading) {

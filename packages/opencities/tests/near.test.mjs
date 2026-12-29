@@ -4,10 +4,39 @@ import { test } from "node:test";
 import { gunzipSync, gzipSync } from "node:zlib";
 import * as THREE from "three";
 import { checkNear } from "../src/check.mjs";
-import { readNear } from "../src/engine/near.ts";
+import { nearby, readNear } from "../src/engine/near.ts";
 
 const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));
 const buffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+
+test("the landmark filling the view gets detail first and keeps it until the camera turns", async () => {
+  const camera = new THREE.PerspectiveCamera(55, 1.5, 0.3, 2000), shown = new Set(), requests = [];
+  const spot = (index, x, z, width, height) => {
+    const at = new THREE.Vector3(x, 0, z), box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(width, height, 10));
+    return { index, at, box, sections: { triangles: 80_000, get: async () => { requests.push(index); return []; } } };
+  };
+  const small = spot(1, 0, -100, 10, 10), palace = spot(2, 0, -300, 280, 100), behind = spot(3, 0, 50, 60, 40);
+  // A large facade barely peeking in at the right edge must not count at its full size.
+  const edge = spot(4, 180, -100, 200, 120);
+  const loader = nearby([small, palace, behind, edge], "", {
+    small: true, skin: { uniforms: { uSun: { value: new THREE.Vector3() } } },
+    sections(index) { shown.add(index); return () => shown.delete(index); },
+  }, () => {});
+  const step = async () => { loader.step(null, camera); await Promise.resolve(); };
+  await step();
+  await step();
+  assert.deepEqual(requests, [palace.index]);
+  assert.deepEqual([...shown], [palace.index]);
+  camera.rotation.y = Math.PI;
+  await step();
+  await step();
+  assert.deepEqual(requests, [palace.index, behind.index]);
+  assert.deepEqual([...shown], [behind.index]);
+  camera.rotation.y = 0;
+  await step();
+  assert.deepEqual([...shown], [palace.index]);
+  loader.dispose();
+});
 
 test("a detailed landmark unpacks to its real size", () => {
   const n = readNear(buffer(gunzipSync(file("elizabeth-tower.bin")))), box = new THREE.Box3();
