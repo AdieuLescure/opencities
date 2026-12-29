@@ -53,7 +53,7 @@ export function QueueView({ q }: { q: Queue }) {
   const { t, count, language } = useText();
   return (
     <>
-      <p className="text-base text-muted">{t("dev.read", { when: when(language, q.at) })}</p>
+      <p className="text-base text-muted">{t("dev.read", { when: `\u2068${when(language, q.at)}\u2069` })}</p>
       <div className={CARD}>
         <p>{q.main ? <><span className={TONE[q.main.result]}>{MARK[q.main.result]}</span> {t(`dev.main.${q.main.result === "none" ? "wait" : q.main.result}`)} <a className={LINK} href={`${REPO}/commit/${q.main.sha}`} target="_blank" rel="noopener noreferrer" dir="ltr">{q.main.sha.slice(0, 7)}</a></> : t("dev.main.none")}{q.running && <> · {t("dev.main.running")}</>}</p>
         {q.behind !== null && <p>{count("dev.behind", q.behind)}</p>}
@@ -158,4 +158,4 @@ export function PulseView({ pulse, at }: { pulse: Pulse; at: string }) {
 
 /** The two pages lead to each other, and say when GitHub was asked. */
 export function Other({ to }: { to: "queue" | "metrics" }) { return <p><T k={`dev.see.${to}`} links={{ a: `/dev/${to}` }} /></p>; }
-export function Read({ at }: { at: string }) { const { t, language } = useText(); return <p className="text-base text-muted">{t("dev.read", { when: when(language, at) })}</p>; }
+export function Read({ at }: { at: string }) { const { t, language } = useText(); return <p className="text-base text-muted">{t("dev.read", { when: `\u2068${when(language, at)}\u2069` })}</p>; }
