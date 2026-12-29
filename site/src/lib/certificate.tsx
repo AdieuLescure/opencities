@@ -4,11 +4,12 @@ import { ImageResponse } from "next/og";
 import sharp from "sharp";
 import { NAME } from "./brand";
 import type { Certificate } from "./contributors";
+import { creditOf, pictureOf, type Postcard } from "./postcard";
 import { sizeOf } from "./pull";
 
 /** The size that LinkedIn, X and others show in full. Drawn at twice this. */
 export const SIZE = { width: 1200, height: 630 }, EDGE = 56, LOGO = 68;
-const FACE = 80;
+const FACE = 80, CREDIT = 10.5;
 /** Where the picture starts and where it is in full view. Between them it melts into the paper. */
 const START = 600, FULL = 820, SKIP = 140;
 /** One color for all the words. */
@@ -18,23 +19,11 @@ export const u = (n: number) => n * 2;
 export const file = (...path: string[]) => readFile(join(/*turbopackIgnore: true*/ process.cwd(), ...path));
 const url = (data: Buffer | string, type: string) => `data:image/${type};base64,${Buffer.from(data).toString("base64")}`;
 
-/** A picture of what this pull request changed, taken after it merged: from file storage when POSTCARDS_URL is set, else from public/postcards. Null when nobody took one, as for old or code-only pull requests. */
-export async function postcard(path: string): Promise<Buffer | null> {
-  const number = path.split("/")[1];
-  if (!/^\d+$/.test(number ?? "")) return null;
-  const from = process.env.POSTCARDS_URL;
-  try {
-    if (!from) return await file("public/postcards", `${number}.jpg`);
-    const r = await fetch(`${from}/${number}.jpg`, { signal: AbortSignal.timeout(5000) });
-    return r.ok ? Buffer.from(await r.arrayBuffer()) : null;
-  } catch { return null; }
-}
-
-/** What it made in 3D, on the right: its postcard, else the place's opening view. */
-export async function picture({ picture: p, shot }: Pick<Certificate, "picture"> & { shot?: Buffer | null }) {
-  if (!p && !shot) return null;
+/** The picture on the right, melting into the paper on its left. A place's opening view is twice as wide as the room for it, so it is cut. A postcard is taken to fit that room exactly, so nothing of it is cut. */
+async function melt(from: Buffer, cut = true) {
   const width = u(SIZE.width - START), height = u(SIZE.height), end = u(FULL - START), paper = [0xfa, 0xf7, 0xf0];
-  const pixels = await sharp((shot ?? await file("public/places", p!, "preview.jpg"))).resize(u(SIZE.width), height, { kernel: "lanczos3" }).extract({ left: u(SKIP), top: 0, width, height }).removeAlpha().raw().toBuffer();
+  const sized = cut ? sharp(from).resize(u(SIZE.width), height, { kernel: "lanczos3" }).extract({ left: u(SKIP), top: 0, width, height }) : sharp(from).resize(width, height, { fit: "cover", kernel: "lanczos3" });
+  const pixels = await sized.removeAlpha().raw().toBuffer();
   let grain = 7;
   for (let x = 0; x < end; x++) {
     const t = x / end, keep = t * t * t * (t * (t * 6 - 15) + 10);
@@ -48,6 +37,20 @@ export async function picture({ picture: p, shot }: Pick<Certificate, "picture">
   return { input: pixels, raw: { width, height, channels: 3 as const }, left: u(START), top: 0 };
 }
 
+/** The place in 3D, on the right, for a badge. */
+export async function picture({ picture: p }: Pick<Certificate, "picture">) {
+  return p ? melt(await file("public/places", p, "preview.jpg")) : null;
+}
+
+/** The map on the card and its credit, which the data licence requires wherever the map is shown: the postcard with the credit that the map showed when it was taken, else the place's opening view with the place's credit. Null for the logo. */
+async function artOf(work: Certificate, card: Postcard | null) {
+  const shot = card && (await pictureOf(work.path));
+  if (card && shot) return { art: await melt(shot, false), credit: card.credit };
+  if (!work.picture) return null;
+  const [view, place] = await Promise.all([file("public/places", work.picture, "preview.jpg"), file("public/places", work.picture, "place.json").then((b) => JSON.parse(b.toString("utf8")))]);
+  return { art: await melt(view), credit: creditOf(place.sources) };
+}
+
 /** Their GitHub picture, or nothing when GitHub doesn't answer. */
 async function face(user: string) {
   try {
@@ -58,11 +61,16 @@ async function face(user: string) {
 }
 
 const fonts = () => Promise.all([file("assets/GeistSerif-Regular.ttf"), ...["Regular", "SemiBold"].map((f) => file("..", `node_modules/geist/dist/fonts/geist-sans/Geist-${f}.ttf`))]).then(([serif, sans, bold]) => [{ name: "Serif", data: serif, weight: 400 as const }, { name: "Sans", data: sans, weight: 400 as const }, { name: "Sans", data: bold, weight: 600 as const }]);
+/** Letters that Geist lacks, for credits that name a source in its own script. Each is read only when a credit needs it. */
+const SCRIPTS: [RegExp, string][] = [[/[\u0370-\u052f]/, "noto-serif/400Regular/NotoSerif"], [/[\u3040-\u30ff]/, "noto-serif-jp/400Regular/NotoSerifJP"], [/[\uac00-\ud7af]/, "noto-serif-kr/400Regular/NotoSerifKR"], [/[\u4e00-\u9fff]/, "noto-serif-sc/400Regular/NotoSerifSC"], [/[\u0590-\u05ff]/, "noto-serif-hebrew/400Regular/NotoSerifHebrew"], [/[\u0600-\u06ff]/, "noto-naskh-arabic/400Regular/NotoNaskhArabic"], [/[\u0900-\u097f]/, "noto-serif-devanagari/400Regular/NotoSerifDevanagari"], [/[\u0e00-\u0e7f]/, "noto-serif-thai/400Regular/NotoSerifThai"]];
+export const scriptsOf = (text: string) => SCRIPTS.filter(([letters]) => letters.test(text)).map(([, font]) => font);
+const more = (text: string) => Promise.all(scriptsOf(text).map((f) => file("..", `node_modules/@expo-google-fonts/${f}_400Regular.ttf`).then((data) => ({ name: f.split("/").at(-1)!, data, weight: 400 as const }))));
 
 
-/** The certificate as JPEG, which every site accepts and loads quickly. */
-export async function certificate(work: Certificate): Promise<Buffer> {
-  const [art, avatar, logo, type] = await Promise.all([postcard(work.path).then((shot) => picture({ ...work, shot })), face(work.user), file("public/brand/logo-large.webp").then((b) => sharp(b).resize(860, 860).png().toBuffer()).then((b) => url(b, "png")), fonts()]);
+/** The certificate as JPEG, which every site accepts and loads quickly. With a postcard, it shows that instead of the place's opening view. */
+export async function certificate(work: Certificate, card: Postcard | null = null): Promise<Buffer> {
+  const [map, avatar, logo, own] = await Promise.all([artOf(work, card), face(work.user), file("public/brand/logo-large.webp").then((b) => sharp(b).resize(860, 860).png().toBuffer()).then((b) => url(b, "png")), fonts()]);
+  const art = map?.art, type = [...own, ...(map ? await more(map.credit) : [])];
   const size = sizeOf(work.user, work.title.slice(work.user.length + 1));
   const drawn = new ImageResponse(
     <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", position: "relative", width: "100%", height: "100%", padding: u(EDGE), color: INK, fontFamily: "Sans", fontSize: u(24) }}>
@@ -78,6 +86,8 @@ export async function certificate(work: Certificate): Promise<Buffer> {
       </div>
       <div style={{ display: "flex", fontSize: u(20) }}>opencities.dev</div>
       {!art && <img src={logo} alt="" width={u(360)} height={u(360)} style={{ position: "absolute", left: u(675), top: u(135) }} />}
+      {/* The credit in full, as the map shows it in its corner, readable when the card is shown at half its size. */}
+      {map && <div style={{ display: "flex", position: "absolute", right: 0, bottom: 0, maxWidth: u(SIZE.width - START), padding: `${u(4)}px ${u(10)}px`, background: "rgba(10,10,10,.62)", color: "#fff", fontFamily: ["Sans", ...scriptsOf(map.credit).map((f) => f.split("/").at(-1))].join(", "), fontSize: u(CREDIT), lineHeight: 1.4, fontWeight: 400, borderTopLeftRadius: u(6) }}>{map.credit}</div>}
       <div style={{ display: "flex", position: "absolute", right: u(EDGE), top: u(EDGE) }}>
         {avatar ? <img src={avatar} alt="" width={u(FACE)} height={u(FACE)} style={{ borderRadius: u(FACE / 2), boxShadow: `0 0 0 ${u(4)}px ${PAPER}` }} /> : <div style={{ display: "flex", width: u(FACE), height: u(FACE), borderRadius: u(FACE / 2), background: PAPER, alignItems: "center", justifyContent: "center", fontSize: u(28) }}>{work.user[0].toUpperCase()}</div>}
       </div>

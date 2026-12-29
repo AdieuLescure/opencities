@@ -1,135 +1,104 @@
-// A spike: takes a "postcard" of what a merged pull request added or changed, for its certificate.
-//   node site/scripts/postcard.mjs OUT_FOLDER 985 987 736
+// Takes a "postcard" of what a merged pull request changed, for its certificate, from the live site.
+//   node site/scripts/postcard.mjs OUT_FOLDER 985 987
 //   SITE=http://localhost:3517 node site/scripts/postcard.mjs OUT_FOLDER 985
-// It reads the pull request's files from GitHub, chooses a camera from them, opens the released place on the site,
-// and keeps a picture only when the view stands still and shows the map. It writes <number>.jpg and <number>.json.
-// It runs nothing from the pull request: it only reads which files changed, and the place's data from the site.
+// For each pull request it writes <number>.jpg, the picture, and <number>.json, which the site reads beside it: the place,
+// the credit that the map showed, the headline it was taken for and when. It also writes <number>.log.json, which says why
+// there is no picture when there is none. The site shows a postcard only while its headline is still the certificate's.
+// It runs nothing from the pull request: it reads what the live certificate says the picture should show, and the place
+// from the live site. A pull request that isn't live yet gets no postcard, so the picture never shows the map before it.
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const site = process.env.SITE ?? "https://opencities.dev", [out, ...numbers] = process.argv.slice(2);
-const REPO = "william-wei-zhu/opencities", W = 1200, H = 630;
-let isStill, isBlank;
+const site = process.env.SITE ?? "https://opencities.dev", root = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const REPO = "william-wei-zhu/opencities", W = 600, H = 630;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const get = async (url) => { const r = await fetch(url, { headers: { accept: "application/json", ...(process.env.GITHUB_TOKEN && url.includes("api.github.com") && { authorization: `Bearer ${process.env.GITHUB_TOKEN}` }) } }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.json(); };
+const get = async (url) => {
+  const r = await fetch(url, { headers: { accept: "application/json", ...(process.env.GITHUB_TOKEN && url.startsWith("https://api.github.com/") && { authorization: `Bearer ${process.env.GITHUB_TOKEN}` }) }, signal: AbortSignal.timeout(30_000) });
+  if (!r.ok) throw new Error(`${url}: ${r.status}`);
+  return r.json();
+};
 
-/** The files a merged pull request changed, with "+" before an added one, as merged.json keeps them. */
-async function filesOf(number) {
-  const files = [];
-  for (let p = 1; p < 40; p++) {
-    const page = await get(`https://api.github.com/repos/${REPO}/pulls/${number}/files?per_page=100&page=${p}`);
-    files.push(...page.map((f) => (f.status === "added" ? "+" : "") + f.filename));
-    if (page.length < 100) break;
-  }
-  return files;
+/** Where the camera goes, from what the certificate says its picture should show. Null, with the reason, when nothing can show it. */
+export async function planFor(shows, { works, place: placeOf }) {
+  if (!shows) return { why: "the certificate names no picture" };
+  // A change across many places, or one whose words name a place but not what changed in it, has nothing in particular to picture. The card stays as it is.
+  if ("places" in shows) return { why: shows.places.length ? `its words name nothing that one picture can show (${shows.places.length} places)` : "it changed no place" };
+  const place = await placeOf(shows.place);
+  if (!shows.work) return { kind: "place", place: shows.place, camera: place.view ?? { at: place.center, facing: 0, distance: 900, rise: 0.35 } };
+  const work = works[shows.work], kind = shows.work.split("/")[2];
+  if (!work) return { why: `${shows.work} isn't on the live site yet` };
+  if (kind === "buildings" || kind === "models") return { kind: "building", place: shows.place, id: work.id };
+  // A bridge can be framed only when the map can open it, as a landmark with a shape.
+  if (kind === "bridges" && place.landmarks?.some((l) => l.id === work.id && l.shape)) return { kind: "building", place: shows.place, id: work.id };
+  return { why: `the map can't frame ${kind === "businesses" ? "a business" : `the bridge ${work.name}`} on its own` };
 }
-
-/** Where the camera goes, from the files alone. The order is the order of the certificate's own story in `tell()`. */
-export async function planFor(files) {
-  const placeOf = (f) => f.match(/^\+?places\/([a-z]{2}\/[a-z0-9-]+)\//)?.[1];
-  const added = files.find((f) => /^\+places\/[a-z]{2}\/[a-z0-9-]+\/place\.json$/.test(f));
-  if (added) {
-    const place = placeOf(added), p = await get(`${site}/places/${place}/place.json`);
-    return { kind: "place", place, camera: p.view ?? { at: p.center, facing: 0, distance: 900, rise: 0.35 } };
-  }
-  const building = files.map((f) => f.match(/^\+?places\/([a-z]{2}\/[a-z0-9-]+)\/(buildings|models)\/([wrn]\d+)\.json$/)).find(Boolean);
-  if (building) {
-    // The site serves a building only inside its map, so its own file comes from the repository.
-    const [, place, , id] = building;
-    const b = await fetch(`https://raw.githubusercontent.com/${REPO}/main/places/${place}/${building[2]}/${id}.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    return { kind: "building", place, id, around: b?.sections?.flatMap((s) => s.outline) ?? null, top: Math.max(0, ...(b?.sections ?? []).map((s) => s.top ?? 0)) };
-  }
-  const signs = files.filter((f) => /\/signs\.json$/.test(f)).map(placeOf);
-  if (signs.length) {
-    // A corner whose plates say more than one name, in the place that has the most of them.
-    let best = null;
-    for (const place of signs) {
-      const s = await fetch(`${site}/places/${place}/signs.json`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-      if (!s?.corners?.length) continue;
-      const two = s.names.filter((n) => Array.isArray(n) && n.length > 1).length;
-      if (!best || two > best.two) best = { place, two, corner: s.corners.find((c) => Array.isArray(s.names[c[2]]) && s.names[c[2]].length > 1) ?? s.corners[0] };
-    }
-    if (best) return { kind: "street", place: best.place, corner: best.corner };
-  }
-  const place = [...new Set(files.map(placeOf).filter(Boolean))];
-  if (place.length === 1) {
-    const p = await get(`${site}/places/${place[0]}/place.json`);
-    return { kind: "place", place: place[0], camera: p.view };
-  }
-  return { kind: "none" };
-}
-
-/** Steps a spot `m` meters toward a compass direction. */
-const step = ([lat, lon], deg, m) => { const r = (deg * Math.PI) / 180; return [lat + (Math.cos(r) * m) / 111320, lon + (Math.sin(r) * m) / (111320 * Math.cos((lat * Math.PI) / 180))]; };
 
 async function small(png) {
   const { default: sharp } = await import("sharp");
-  return sharp(png).resize(120, 63, { fit: "fill" }).grayscale().raw().toBuffer();
+  return sharp(png).resize(60, 63, { fit: "fill" }).grayscale().raw().toBuffer();
 }
 
-async function take(browser, plan, to) {
+/** Opens the place as the site does, frames the plan, and waits until the view stands still and shows the map. */
+async function take(browser, plan, { isStill, isBlank }) {
   const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, reducedMotion: "reduce" });
   const page = await context.newPage(), broke = [];
   page.on("pageerror", (e) => broke.push(e.message));
-  await page.goto(`${site}/places/index.json`);
-  await page.evaluate(async (place) => {
-    document.body.innerHTML = '<div id="city" style="position:fixed;inset:0;background:#dfe6ea"></div>';
-    const { mountCity } = await import("/opencities.js");
-    window.city = await new Promise((done, fail) => mountCity("#city", { place, base: "/places", onReady: done, onError: fail }));
-    await window.city.complete?.();
-  }, plan.place);
-  let camera = null;
-  if (plan.kind === "place") camera = plan.camera;
-  if (plan.kind === "building") {
-    // The site's own framing, as when someone opens its page, shows it best. NUMBER:around tries a camera from its outline instead,
-    // which missed the Bishop Museum: the map's camera stays 25 m over the ground, so on a slope it looks past a low building.
-    if (plan.around?.length && plan.frame === "around") {
-      const lat = plan.around.reduce((s, p) => s + p[0], 0) / plan.around.length, lon = plan.around.reduce((s, p) => s + p[1], 0) / plan.around.length;
-      const wide = Math.max(...plan.around.map((p) => Math.hypot((p[0] - lat) * 111320, (p[1] - lon) * 111320 * Math.cos((lat * Math.PI) / 180))));
-      camera = { at: [lat, lon], facing: 325, distance: Math.max(110, wide * 3, plan.top * 3), rise: 0.45 };
-    } else await page.evaluate((id) => window.city.select(id), plan.id);
-  }
-  if (camera) await page.evaluate((c) => window.city.setCamera(c), camera);
-  if (plan.kind === "street") {
-    // Stands down the first street of the corner and looks back at its plates through the walker's own eyes, so the walker can't hide them.
-    const [lat, lon, , way] = plan.corner, from = step([lat, lon], way, 24);
-    await page.evaluate(async ({ from, facing }) => {
-      window.walker = await window.city.explore("/avatars", "a", from, facing);
-      window.walker?.setView?.("first");
-    }, { from, facing: (way + 180) % 360 });
-    camera = { street: from, facing: (way + 180) % 360 };
-  }
-  // The same test as the review pictures: four looks in a row alike, and not an empty map.
-  const looks = [], t0 = Date.now();
-  let png = null;
-  while (Date.now() - t0 < 120_000) {
-    await wait(1500);
-    png = await page.screenshot({ type: "png" });
-    looks.push(await small(png));
-    if (isStill(looks) && !isBlank(looks.at(-1), looks.at(-1), 120)) break;
-    png = null;
-  }
-  await context.close();
-  if (!png) return { ok: false, why: `never stood still${broke.length ? `: ${broke[0]}` : ""}`, camera };
-  const { default: sharp } = await import("sharp");
-  await sharp(png).jpeg({ quality: 82, mozjpeg: true }).toFile(to);
-  return { ok: true, seconds: Math.round((Date.now() - t0) / 1000), camera };
+  try {
+    await page.goto(`${site}/places/index.json`);
+    await page.evaluate(async (place) => {
+      document.body.innerHTML = '<div id="city" style="position:fixed;inset:0;background:#dfe6ea"></div>';
+      const { mountCity } = await import("/opencities.js");
+      window.city = await new Promise((done, fail) => mountCity("#city", { place, base: "/places", onReady: done, onError: fail }));
+      await window.city.complete?.();
+    }, plan.place);
+    // The site's own framing, as when someone opens a building's page.
+    if (plan.kind === "building") await page.evaluate((id) => window.city.select(id), plan.id);
+    else await page.evaluate((c) => window.city.setCamera(c), plan.camera);
+    // The same test as the review pictures: four looks in a row alike, and not an empty map.
+    const looks = [], t0 = Date.now();
+    while (Date.now() - t0 < 120_000) {
+      await wait(1500);
+      looks.push(await small(await page.screenshot({ type: "png" })));
+      if (!isStill(looks) || isBlank(looks.at(-1), looks.at(-1), 60)) continue;
+      // The card prints the credit itself, in full, so it is read from the map and then hidden from the picture.
+      const credit = await page.evaluate(() => { const box = document.querySelector("#city a")?.parentElement; const said = box?.textContent?.replace(/\s+/g, " ").trim(); if (box) box.style.visibility = "hidden"; return said; });
+      if (!credit?.startsWith("OpenCities")) return { why: "the map showed no credit" };
+      return { png: await page.screenshot({ type: "png" }), credit, seconds: Math.round((Date.now() - t0) / 1000) };
+    }
+    return { why: `never stood still${broke.length ? `: ${broke[0]}` : ""}` };
+  } finally { await context.close(); }
+}
+
+/** One pull request: whether it is live, what to picture, and the picture. */
+async function postcard(number, out, browser, helpers) {
+  const pull = await get(`https://api.github.com/repos/${REPO}/pulls/${number}`);
+  if (!pull.merged_at) return { why: "it isn't merged" };
+  const live = await helpers.isLive(pull.merge_commit_sha, root, { site });
+  if (live !== "live") return { why: `it isn't on ${site} yet (${live})`, later: true };
+  const told = await get(`${site}/certificates/${pull.user.login.toLowerCase()}/${number}.json`), placeOf = (id) => get(`${site}/places/${id}/place.json`);
+  const plan = await planFor(told.shows, { works: await get(`${site}/places/works.json`), place: placeOf });
+  if (plan.why) return { title: told.title, ...plan };
+  const shot = await take(browser, plan, helpers);
+  if (!shot.png) return { title: told.title, plan, ...shot, later: true };
+  const { default: sharp } = await import("sharp"), taken = new Date().toISOString().replace(/\.\d+Z$/, "Z");
+  await sharp(shot.png).jpeg({ quality: 82, mozjpeg: true }).toFile(join(out, `${number}.jpg`));
+  const about = { place: plan.place, credit: shot.credit, title: told.title, taken };
+  writeFileSync(join(out, `${number}.json`), JSON.stringify(about));
+  return { ...about, plan, merge: pull.merge_commit_sha, seconds: shot.seconds };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  if (!out || !numbers.length) { console.log("node site/scripts/postcard.mjs OUT_FOLDER NUMBER..."); process.exit(1); }
+  const [out, ...numbers] = process.argv.slice(2);
+  if (!out || !numbers.length || numbers.some((n) => !/^\d{1,7}$/.test(n))) { console.log("node site/scripts/postcard.mjs OUT_FOLDER NUMBER..."); process.exit(1); }
   mkdirSync(out, { recursive: true });
-  const [{ chromium }, still] = await Promise.all([import("playwright-core"), import("./pull-request.mjs")]);
-  ({ isStill, isBlank } = still);
+  const [{ chromium }, helpers] = await Promise.all([import("playwright-core"), import("./pull-request.mjs")]);
   const browser = await chromium.launch({ channel: process.env.CHANNEL, args: ["--use-angle=metal", "--enable-gpu", "--ignore-gpu-blocklist"] });
-  // NUMBER:around frames a building from its outline instead of as its page does, for comparison.
-  for (const arg of numbers) {
-    const [n, frame] = arg.split(":"), name = frame ? `${n}-${frame}` : n;
-    const files = await filesOf(n), plan = { ...(await planFor(files)), frame }, started = Date.now();
-    const said = plan.kind === "none" ? { ok: false, why: "no place to show" } : await take(browser, plan, join(out, `${name}.jpg`)).catch((e) => ({ ok: false, why: e.message.split("\n")[0] }));
-    const result = { number: Number(n), site, plan: { ...plan, around: plan.around ? `${plan.around.length} corners` : undefined }, ...said, wall: Math.round((Date.now() - started) / 1000) };
-    writeFileSync(join(out, `${name}.json`), JSON.stringify(result, null, 2));
-    console.log(JSON.stringify(result));
+  for (const n of numbers) {
+    const started = Date.now(), said = await postcard(n, out, browser, helpers).catch((e) => ({ why: e.message.split("\n")[0], later: true }));
+    const log = { number: Number(n), site, ...said, wall: Math.round((Date.now() - started) / 1000) };
+    writeFileSync(join(out, `${n}.log.json`), JSON.stringify(log, null, 2));
+    console.log(JSON.stringify(log));
   }
   await browser.close();
 }
