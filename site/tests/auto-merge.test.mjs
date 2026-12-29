@@ -428,6 +428,7 @@ test("a Go is said, looked at again, marked and looked at once more, and whoever
   assert.deepEqual(await run([go, go, go], [[], [mine, off]]), ["failed", `${all}, back 9`], "somebody took it off right before the mark");
   assert.deepEqual(await run([go, go, go], [[], [off, mine]]), ["failed", all], "or right after it, so nothing is left to take back");
   for (const third of [go, no]) for (const now of [[theirs, mine], [mine, theirs]]) assert.deepEqual(await run([go, go, third], [[], now]), ["failed", all], "the clearing of somebody else stays");
+  assert.deepEqual(await run([go, go, no], [[], [theirs, off, mine]]), ["failed", all], "a newer mark isn't touched, whatever came before it");
   assert.deepEqual(await run([go, go, no], [[]]), ["failed", all], "nobody knows whose mark is the newest");
   const fails = { finish: async () => ({ mark: null, out: "Nothing was cleared" }) }, unmarked = "look, bo said Go, wait, look said, look said marked";
   for (const now of [[], [theirs]]) assert.deepEqual(await run([go, go, no], [[], now], fails), ["failed", unmarked], "a mark that nobody can call its own stays");

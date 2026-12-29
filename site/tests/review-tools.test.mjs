@@ -482,7 +482,8 @@ test("a whole review and a clearing run as commands, for a train and for a merge
     }
     await git("checkout", "-q", "main"); writeFileSync(join(root, "docs/later.md"), "Later\n"); const main = await save("Main moved on"); await git("push", "-q", far, "main"); await git("remote", "add", "origin", `https://github.com/${REPO}.git`);
     // It answers what the two commands ask, and writes down what they would have posted.
-    writeFileSync(join(bin, "gh"), `#!${process.execPath}\n(${gitHub})(${JSON.stringify(REPO)}, ${JSON.stringify(pulls)}, ${JSON.stringify(join(at, "posted"))}, ${JSON.stringify(READING)});\n`);
+    const knows = (heads) => writeFileSync(join(bin, "gh"), `#!${process.execPath}\n(${gitHub})(${JSON.stringify(REPO)}, ${JSON.stringify(heads)}, ${JSON.stringify(join(at, "posted"))}, ${JSON.stringify(READING)});\n`);
+    knows(pulls);
     // Only fetching goes to the folder, so the project still knows its remote by GitHub's address.
     writeFileSync(join(bin, "git"), `#!${process.execPath}\nconst { spawnSync } = require("node:child_process"), a = process.argv.slice(2), i = a.indexOf("fetch");\nif (i >= 0) a[a.indexOf("origin", i)] = ${JSON.stringify(far)};\nprocess.exit(spawnSync("git", a, { stdio: "inherit", env: { ...process.env, PATH: ${JSON.stringify(process.env.PATH)} } }).status ?? 1);\n`);
     writeFileSync(join(bin, "package.json"), '{ "type": "commonjs" }\n'); for (const f of ["gh", "git"]) chmodSync(join(bin, f), 0o755);
@@ -508,7 +509,8 @@ test("a whole review and a clearing run as commands, for a train and for a merge
       const finish = (...a) => spawnSync(process.execPath, [join(root, "site/scripts/finish.mjs"), "31", ...a], { encoding: "utf8", env });
       const cleared = finish("--train", "--at", pulls[31]); assert.equal(cleared.status, 0, cleared.stderr); assert.match(cleared.stdout, /#31 is cleared at/);
       const [, id] = / --mark (\d+)$/m.exec(cleared.stdout), taken = (mark) => finish("--not", "--at", pulls[31], "--mark", mark), older = taken(String(id - 1)); assert.equal(older.status, 1, "a newer mark isn't touched"); assert.match(older.stderr, /nothing was taken back/);
-      const mine = taken(id); assert.equal(mine.status, 0, mine.stderr); assert.match(mine.stdout, new RegExp(`Mark ${id} on ${pulls[31]} doesn't count any more`));
+      // Somebody pushes meanwhile. The mark still goes from the commit it is on, and the new one gets none.
+      knows({ ...pulls, 31: "d".repeat(40) }); const mine = taken(id); knows(pulls); assert.equal(mine.status, 0, mine.stderr); assert.match(mine.stdout, new RegExp(`Mark ${id} on ${pulls[31]} doesn't count any more`));
       const back = finish("--not"); assert.equal(back.status, 0, back.stderr);
       const posted = readFileSync(join(at, "posted"), "utf8").trim().split("\n").map((l) => JSON.parse(l)), where = `repos/${REPO}/statuses/${pulls[31]}`;
       assert.deepEqual(posted.shift().slice(0, 5), ["pr", "comment", "31", "--repo", REPO], "first it says whose Go it was");
