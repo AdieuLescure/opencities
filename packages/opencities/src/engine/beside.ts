@@ -145,7 +145,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
       material.needsUpdate = true;
     }
   });
-  let street = false, closed = false, ready = false, help = false, time: Parameters<City["setTime"]>[0] | null = null, weather: Parameters<City["setWeather"]>[0] = null, bloom: boolean | null = null;
+  let street = false, closed = false, ready = false, help = false, time: Parameters<City["setTime"]>[0] | null = null, weather: Parameters<City["setWeather"]>[0] = null, bloom: boolean | null = null, fine = true;
   let calm = { key: "", since: 0 }, again: ReturnType<typeof setTimeout> | undefined;
   const over = () => closed || gone();
   const sizes = near.map((a) => a.shapes ?? 0), room = ROOM - (place.shapes ?? 0);
@@ -201,7 +201,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     });
     await coming.opening;
     if (quit()) { coming.stop(); return city.dispose(); }
-    city.setHelp(help); if (time) city.setTime(time); city.setWeather(weather); city.setBloom(bloom);
+    city.setHelp(help); if (time) city.setTime(time); city.setWeather(weather); city.setBloom(bloom); if (!fine) city.setFineLight(false);
     for (let n = 0; n < 3; n++) city.settle(1);
     await city.load(renderer, wake, rest);
     if (quit()) { coming.stop(); return city.dispose(); }
@@ -302,6 +302,7 @@ export function besides({ place, low, renderer, base, get, rest, gone, eye, wake
     },
     setHelp(on: boolean) { help = on; each(({ city }) => city.setHelp(on)); },
     setTime(t: Parameters<City["setTime"]>[0]) { time = t; each(({ city }) => city.setTime(t)); },
+    setFineLight(on: boolean) { fine = on; each(({ city }) => city.setFineLight(on)); },
     setBloom(on: boolean | null) { bloom = on; each(({ city }) => city.setBloom(on)); },
     setWeather(w: Parameters<City["setWeather"]>[0]) { weather = w; each(({ city }) => city.setWeather(w)); },
     restore() { each(({ city }) => city.restore(renderer, wake)); },

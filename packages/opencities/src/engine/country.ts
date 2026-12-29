@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { streamsOf } from "./streams.ts";
+import { castOf } from "./sunny.ts";
 import { bushFragment, bushVertex, cropFragment, cropVertex, meshFragment, meshVertex, poleFragment, poleVertex, soilFragment, soilVertex, sprigFragment, sprigVertex, wireFragment, wireVertex } from "./country-shaders.ts";
-import { CANOPY, CROPS, FENCES, KINDS, LAWN, SECTOR, unpackLow } from "./country-format.mjs";
+import { CANOPY, CROPS, FENCES, FLOORS, KINDS, LAWN, SECTOR, unpackLow } from "./country-format.mjs";
 import { twigs } from "./explore/twigs.ts";
 import type { Ground } from "./hills.ts";
 
@@ -12,6 +14,8 @@ import type { Ground } from "./hills.ts";
 export type CountryFile = {
   half: number; fields: [crop: number, turn: number, gap: number, from: number, ...rings: number[][]][]; poles: number[]; spans: number[][]; boxes: number[]; towers: number[]; high: number[][]; sectors: string[];
   /** Tracks that aren't paved: 1 stone, 2 earth or 3 a footpath, then the width and the line. */ tracks: number[][]; /** Outlines of ditches. */ ditches: number[][];
+  /** Streams: 0 for running water or 1 for a bed that is damp in summer, then for each point its spot in decimeters, the height of its water in centimeters, and its width, which is 0 where it runs under something. */ streams?: number[][];
+  /** Where a stream goes under a road: its spot, the heights of the water and the road, its width, the way the road runs, and 1 where IGN knows a bridge. What the wall looks like is a guess. */ mouths?: number[][];
   /** What stands on the limits of plots: its kind, its height, and both ends. Then gates: their kind, spot, turn in degrees and width. */ fences: number[][]; gates: number[][];
   /** For each street of the scene, 1 where grass comes up to its left side, plus 2 for its right side. */ verges: number[];
 };
@@ -234,13 +238,13 @@ function network(file: CountryFile, ground: Ground, skin: Skin) {
     const [a, b] = ends.map((e) => [0, 1, 2].map((i) => spot(e, i))), cross = a[0].distanceTo(b[0]) + a[2].distanceTo(b[2]) > a[0].distanceTo(b[2]) + a[2].distanceTo(b[0]);
     for (const i of [0, 1, 2]) wire(a[i], b[cross ? 2 - i : i], 0.016);
   }
-  const paint = new THREE.ShaderMaterial({ defines: { ...skin.defines, MANY: 1 }, vertexShader: poleVertex, fragmentShader: poleFragment, uniforms: skin.uniforms, side: THREE.DoubleSide }); owned.push(paint);
+  const paint = new THREE.ShaderMaterial({ defines: { ...skin.defines, MANY: 1 }, vertexShader: poleVertex, fragmentShader: poleFragment, uniforms: skin.uniforms, side: THREE.DoubleSide }), cast = skin.defines?.SUNNY ? castOf(poleVertex, skin.uniforms, { defines: { MANY: 1 } }) : null; owned.push(paint); if (cast) owned.push(cast);
   const seat = new THREE.Object3D(), many = (shape: Shape, list: { x: number; y: number; z: number; turn: number; size?: number; seed: number }[]) => {
     if (!list.length) return;
     const g = shape.done("aStuff", 1), m = new THREE.InstancedMesh(g, paint, list.length);
     g.setAttribute("aSeed", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((p) => [p.seed, 0])), 2));
     list.forEach((p, i) => { seat.position.set(p.x, p.y, p.z); seat.rotation.set(0, -p.turn, 0); seat.scale.setScalar(p.size ?? 1); seat.updateMatrix(); m.setMatrixAt(i, seat.matrix); });
-    m.computeBoundingSphere(); owned.push(g, m); group.add(m);
+    m.computeBoundingSphere(); if (cast) m.userData.casts = cast; owned.push(g, m); group.add(m);
   };
   const low = new Shape(), middle = new Shape(), drum = new Shape(), cabin = new Shape();
   low.beam([0, -0.5, 0], [0, LOW + 0.45, 0], 0.15, 0.095, 8, 0); low.box([0.13, LOW, 0], [0.1, 0.16, 0.06], 1);
@@ -305,6 +309,20 @@ function fencesIn({ fences, gates }: { fences: number[][]; gates: number[][] }, 
 }
 
 /** Everything in the country around a town that isn't a tree, a road or a building. `where` is the folder of the place. */
+/** The end walls of culverts, with a dark opening. Where IGN knows a bridge, they rise above the road as a parapet. */
+function mouthsAt(list: number[][]) {
+  const s = new Shape(), seat = new THREE.Object3D(), p = new THREE.Vector3(), n = new THREE.Vector3();
+  for (const [x, z, y, top, wide, turn, wall] of list) {
+    const from = s.at.length, low = y / 100, high = top / 100 + (wall ? 0.75 : 0.02), w = wide / 10, open = Math.min(high - low - (wall ? 1.05 : 0.3), 1.3), hole = Math.max(0.7, w * 0.8);
+    s.box([0, (low - 0.6 + high) / 2, 0], [w + 2.4, high - low + 0.6, 0.34], 9);
+    s.box([0, high + 0.04, 0], [w + 2.6, 0.12, 0.46], 9);
+    if (open > 0.25) s.box([0, low - 0.3 + (open + 0.3) / 2, 0], [hole, open + 0.3, 0.37], 12);
+    seat.position.set(x / 10, 0, z / 10); seat.rotation.y = (-turn * Math.PI) / 180; seat.updateMatrix();
+    for (let k = from; k < s.at.length; k += 3) { p.fromArray(s.at, k).applyMatrix4(seat.matrix).toArray(s.at, k); n.fromArray(s.normal, k).transformDirection(seat.matrix).toArray(s.normal, k); }
+  }
+  return s.index.length ? s.done("aStuff", 1) : null;
+}
+
 export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { small, where, wake, roads }: { small: boolean; where: string; wake: () => void; roads: number[][] }) {
   const far = small ? FAR.small : FAR.large, group = new THREE.Group(), stop = new AbortController(), eye = new THREE.Vector3(1e6, 0, 0), kinds = new Set(file.sectors);
   const own = (reach: number) => ({ ...skin.uniforms, uEye: { value: eye }, uReach: { value: reach }, uPixel: pixel, uNearby: nearby, uTwigs: sheet }), pixel = { value: 0.001 }, nearby = { value: 0 }, sheet: { value: THREE.Texture | null } = { value: null };
@@ -313,14 +331,23 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     leaf: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: sprigVertex, fragmentShader: sprigFragment, uniforms: own(far.leaves), side: THREE.DoubleSide }), plant: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: sprigVertex, fragmentShader: sprigFragment, uniforms: own(far.plants), side: THREE.DoubleSide }),
     soil: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: soilVertex, fragmentShader: soilFragment, uniforms: own(far.plants), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
   };
+  // What each of these leaves in the shadow pictures.
+  const sunny = !!skin.defines?.SUNNY, twig = "varying vec2 vUv2; varying vec3 vOwn2; uniform sampler2D uTwigs;", casts = {
+    bush: castOf(bushVertex, own(far.bushes), { cover: 0.85, head: "varying float vTall; varying float vUp;", cut: "if (vTall > 4.0 && vUp < 0.34) discard;" }),
+    leaf: castOf(sprigVertex, own(far.leaves), { cover: 0.7, head: twig, cut: "if (vOwn2.z < -0.5 && texture2D(uTwigs, (vec2(floor(vOwn2.y * 1.99), 0.0) + clamp(vUv2, 0.01, 0.99)) * 0.25).a < 0.4) discard;" }),
+    plant: castOf(sprigVertex, own(far.plants), { cover: 0.6 }), pole: castOf(poleVertex, skin.uniforms),
+  };
   const lines = network(file, ground, { defines: skin.defines, uniforms: { ...skin.uniforms, uPixel: pixel } }); group.add(lines.group);
   const fields = file.fields.map(([crop, turn, gap, from, ...rings]): Field => { const out = rings.map((r) => { let [x, z] = [0, 0]; return Array.from({ length: r.length / 2 }, (_, i): Spot => [(x += r[i * 2]) / 10, (z += r[i * 2 + 1]) / 10]); }), xs = out[0].map((p) => p[0]), zs = out[0].map((p) => p[1]); return { crop, turn, gap: gap / 100, from: from / 100, rings: out, box: [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)] }; });
+  const brooks = streamsOf(file.streams ?? [], { defines: skin.defines, uniforms: own(far.fine) }); if (brooks) group.add(brooks.mesh);
+  const mouths = mouthsAt(file.mouths ?? []);
   // Fences and gates belong to the square that their middle lies in.
   const plots = new Map<string, { fences: number[][]; gates: number[][] }>(), plot = (x: number, z: number) => { const k = `${Math.floor((x / 10 + file.half) / SECTOR)}_${Math.floor((z / 10 + file.half) / SECTOR)}`; if (!plots.has(k)) plots.set(k, { fences: [], gates: [] }); return plots.get(k)!; };
   for (const f of file.fences) plot((f[2] + f[4]) / 2, (f[3] + f[5]) / 2).fences.push(f);
   for (const g of file.gates) plot(g[1], g[2]).gates.push(g);
   const poles = new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: poleVertex, fragmentShader: poleFragment, uniforms: skin.uniforms, side: THREE.DoubleSide }), wires = new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: meshVertex, fragmentShader: meshFragment, uniforms: skin.uniforms, side: THREE.DoubleSide, transparent: true, depthWrite: false });
-  type Sector = { fence?: THREE.Group | null; i: number; j: number; x: number; z: number; here: Field[]; cells?: Uint8Array | null; asked?: boolean; bush: (THREE.Mesh | null)[]; wood?: THREE.Mesh | null; crop?: THREE.Mesh | null; soil?: THREE.Mesh | null };
+  if (mouths) { const m = new THREE.Mesh(mouths, poles); if (sunny) m.userData.casts = casts.pole; group.add(m); }
+  type Sector = { fence?: THREE.Group | null; i: number; j: number; x: number; z: number; here: Field[]; cells?: Uint8Array | null; /** What covers the bare cells, as in FLOORS. */ floor?: Uint8Array; asked?: boolean; bush: (THREE.Mesh | null)[]; wood?: THREE.Mesh | null; crop?: THREE.Mesh | null; soil?: THREE.Mesh | null };
   const side = Math.ceil((file.half * 2) / SECTOR), sectors: Sector[] = [];
   for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) { const x = i * SECTOR - file.half, z = j * SECTOR - file.half; sectors.push({ i, j, x, z, bush: [], here: fields.filter(({ box: [a, b, c, d] }) => a < x + SECTOR && c > x && b < z + SECTOR && d > z) }); }
   const reach = (s: Sector, x: number, z: number) => Math.hypot(Math.max(s.x - x, 0, x - s.x - SECTOR), Math.max(s.z - z, 0, z - s.z - SECTOR));
@@ -333,6 +360,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
       const raw = new Uint8Array(await r.arrayBuffer());
       // Some servers unpack the file on the way.
       s.cells = unpackLow(raw[0] === 31 && raw[1] === 139 ? new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()) : raw);
+      s.floor = new Uint8Array(s.cells.length); for (let k = 0; k < s.cells.length; k++) if (s.cells[k] >= FLOORS.wild) { s.floor[k] = s.cells[k]; s.cells[k] = s.cells[k] === FLOORS.wild ? LAWN : 0; }
     } catch { if (!stop.signal.aborted) setTimeout(() => { s.asked = false; }, 10_000); } finally { loading--; wake(); }
   };
   const sprigs = {
@@ -340,6 +368,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     sun: new Sprigs(plant({ leaves: 7, long: 0.19, wide: 0.055, from: 0.2, to: 0.85, flower: true }), MOST.shapes, paints.plant), bean: new Sprigs(plant({ leaves: 9, long: 0.4, wide: 0.13, from: 0.15, to: 0.8, stalk: 0.02 }), 3000, paints.plant), sorghum: new Sprigs(plant({ leaves: 7, long: 0.4, wide: 0.03, from: 0.15, to: 0.85 }), MOST.shapes, paints.plant),
   };
   for (const s of Object.values(sprigs)) group.add(s.mesh);
+  if (sunny) { sprigs.trunks.mesh.userData.casts = sprigs.leaves.mesh.userData.casts = casts.leaf; for (const s of [sprigs.maize, sprigs.sun, sprigs.bean, sprigs.sorghum]) s.mesh.userData.casts = casts.plant; }
   const verge = new THREE.Mesh(new THREE.BufferGeometry(), paints.soil); verge.frustumCulled = false; verge.visible = false; group.add(verge);
   let leafed: Awaited<ReturnType<typeof twigs>> | null = null, wanted = false;
   const last = new THREE.Vector3(1e6, 0, 0);
@@ -383,16 +412,18 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     }
     // Grass along the roads that have no sidewalk. It grows longer away from the asphalt.
     const turf = { at: [] as number[], n: [] as number[], f: [] as number[], r: [] as number[], i: [] as number[] };
+    // On a bank it takes the light like the ground below it.
+    const lay = (x: number, z: number) => { const y = ground(x, z), a = ground(x + 0.8, z) - ground(x - 0.8, z), b = ground(x, z + 0.8) - ground(x, z - 0.8), l = Math.hypot(a, 1.6, b); turf.at.push(x, y, z); turf.n.push(-a / l, 1.6 / l, -b / l); };
     roads.forEach(([wide, ...line], i) => {
       const grass = file.verges[i]; if (!grass) return;
       for (let k = 2; k + 1 < line.length; k += 2) {
         const [ax, az, bx, bz] = [line[k - 2] / 2, -line[k - 1] / 2, line[k] / 2, -line[k + 1] / 2], long = Math.hypot(bx - ax, bz - az), R = far.plants; if (long < 1) continue;
         const [dx, dz] = [(bx - ax) / long, (bz - az) / long], mid = (eye.x - ax) * dx + (eye.z - az) * dz, off = Math.abs((eye.x - ax) * dz - (eye.z - az) * dx); if (off > R || mid < -R || mid > long + R) continue;
         for (const [bit, sign] of [[1, 1], [2, -1]]) if (grass & bit) {
-          const from = Math.max(0, mid - R - 4), to = Math.min(long, mid + R + 4), pieces = Math.ceil((to - from) / 3);
+          const from = Math.max(0, mid - R - 4), to = Math.min(long, mid + R + 4), pieces = Math.ceil((to - from) / 1.6);
           for (let p = 0; p <= pieces; p++) for (const [q, off] of [0.05, 0.9, 1.9, 3].entries()) {
             const t = from + ((to - from) * p) / pieces, d = (wide / 2 + off) * sign, x = ax + dx * t + dz * d, z = az + dz * t - dx * d, v = turf.at.length / 3;
-            turf.at.push(x, ground(x, z), z); turf.n.push(0, 1, 0); turf.f.push(20, off / 3, 0); turf.r.push(1, 0, 1, 0);
+            lay(x, z); turf.f.push(20, off / 3, 0); turf.r.push(1, 0, 1, 0);
             if (p && q && !paved((x + turf.at[(v - 5) * 3]) / 2, (z + turf.at[(v - 5) * 3 + 2]) / 2, i)) turf.i.push(...(sign > 0 ? [v - 5, v - 1, v - 4, v - 4, v - 1, v] : [v - 5, v - 4, v - 1, v - 4, v, v - 1]));
           }
         }
@@ -406,28 +437,39 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     // Lawns, meadows and every other spot where the photos see grass. The ground turns green in soft patches, with blades close by.
     for (const s of near) if (s.cells) {
       const R = far.plants + 8, c0 = Math.max(0, Math.floor(eye.x - R - s.x)), c1 = Math.min(SECTOR, Math.ceil(eye.x + R - s.x)), r0 = Math.max(0, Math.floor(eye.z - R - s.z)), r1 = Math.min(SECTOR, Math.ceil(eye.z + R - s.z)), wide = c1 - c0 + 1, own = new Int32Array(Math.max(0, wide * (r1 - r0 + 1))).fill(-1);
-      const grass = (c: number, r: number) => (c < 0 || r < 0 || c >= SECTOR || r >= SECTOR ? -1 : s.cells![r * SECTOR + c] ? 1 : 0), shade = (c: number, r: number) => (c < 0 || r < 0 || c >= SECTOR || r >= SECTOR ? 0 : s.cells![r * SECTOR + c] > CANOPY ? 1 : 0);
+      const floor = s.floor!, grass = (c: number, r: number) => (c < 0 || r < 0 || c >= SECTOR || r >= SECTOR ? -1 : s.cells![r * SECTOR + c] ? 1 : 0), shade = (c: number, r: number) => (c < 0 || r < 0 || c >= SECTOR || r >= SECTOR ? 0 : s.cells![r * SECTOR + c] > CANOPY ? 1 : 0);
       const corner = (c: number, r: number) => {
         const k = (r - r0) * wide + c - c0; if (own[k] >= 0) return own[k];
         const four = [grass(c - 1, r - 1), grass(c, r - 1), grass(c - 1, r), grass(c, r)].filter((v) => v >= 0), x = s.x + c, z = s.z + r, roof = [shade(c - 1, r - 1), shade(c, r - 1), shade(c - 1, r), shade(c, r)].reduce((a, b) => a + b, 0);
-        turf.at.push(x, ground(x, z), z); turf.n.push(0, 1, 0); turf.f.push(24, 0.5, 0); turf.r.push(four.reduce((a, b) => a + b, 0) / four.length, roof / 4, 1, 0);
+        lay(x, z); turf.f.push(24, 0.5, 0); turf.r.push(four.reduce((a, b) => a + b, 0) / four.length, roof / 4, 1, 0);
         return (own[k] = turf.at.length / 3 - 1);
       };
       for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
         const around = grass(c, r) > 0 || grass(c - 1, r) > 0 || grass(c + 1, r) > 0 || grass(c, r - 1) > 0 || grass(c, r + 1) > 0; if (!around) continue;
         const x = s.x + c, z = s.z + r, away = Math.hypot(x - eye.x, z - eye.z); if (away > R) continue;
         const [p, q, u, v] = [corner(c, r), corner(c + 1, r), corner(c, r + 1), corner(c + 1, r + 1)]; turf.i.push(p, u, q, q, u, v);
-        if (s.cells[r * SECTOR + c] !== LAWN || away > far.plants * 0.75) continue;
+        if (s.cells[r * SECTOR + c] !== LAWN || away > far.plants * (floor[r * SECTOR + c] ? 1 : 0.75)) continue;
+        // Nobody mows here, so the grass is as tall as it gets in July, with dry stems and weeds in it.
+        if (floor[r * SECTOR + c] === FLOORS.wild) { for (let l = away < 9 ? 6 : away < 18 ? 4 : 2; l--; ) { const one = dice(x + l * 3, z), two = dice(z, x + l * 7), a = x + one, b = z + two; sprigs.stalks.put(a, ground(a, b) - 0.03, b, (0.30 + 0.55 * two * two) * (0.65 + 0.7 * dice(Math.floor(x / 5), Math.floor(z / 5))), one * 6.28, two, one > 0.45 ? FALLOW : MEADOW); } continue; }
         for (let l = away < 9 ? 4 : away < 16 ? 2 : 1; l--; ) { const one = dice(x + l * 3, z), two = dice(z, x + l * 7), a = x + one, b = z + two; sprigs.stalks.put(a, ground(a, b) - 0.02, b, 0.09 + 0.09 * two * two, one * 6.28, two, one > 0.93 ? FALLOW : MEADOW); }
+      }
+    }
+    // Yards of asphalt, gravel or earth.
+    for (const s of near) if (s.floor) {
+      const R = far.plants + 8, c0 = Math.max(0, Math.floor(eye.x - R - s.x)), c1 = Math.min(SECTOR, Math.ceil(eye.x + R - s.x)), r0 = Math.max(0, Math.floor(eye.z - R - s.z)), r1 = Math.min(SECTOR, Math.ceil(eye.z + R - s.z)), wide = c1 - c0 + 1; if (c1 <= c0 || r1 <= r0) continue;
+      for (const [n, floor] of [FLOORS.paved, FLOORS.gravel, FLOORS.earth].entries()) {
+        const own = new Int32Array(wide * (r1 - r0 + 1)).fill(-1), is = (c: number, r: number) => (c < 0 || r < 0 || c >= SECTOR || r >= SECTOR ? -1 : s.floor![r * SECTOR + c] === floor ? 1 : 0);
+        const corner = (c: number, r: number) => { const k = (r - r0) * wide + c - c0; if (own[k] >= 0) return own[k]; const four = [is(c - 1, r - 1), is(c, r - 1), is(c - 1, r), is(c, r)].filter((v) => v >= 0); lay(s.x + c, s.z + r); turf.f.push(25 + n, 0.5, 0); turf.r.push(four.reduce((a, b) => a + b, 0) / four.length, 0, 1, 0); return (own[k] = turf.at.length / 3 - 1); };
+        for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) if ((is(c, r) > 0 || is(c - 1, r) > 0 || is(c + 1, r) > 0 || is(c, r - 1) > 0 || is(c, r + 1) > 0) && Math.hypot(s.x + c - eye.x, s.z + r - eye.z) < R) { const [p, q, u, v] = [corner(c, r), corner(c + 1, r), corner(c, r + 1), corner(c + 1, r + 1)]; turf.i.push(p, u, q, q, u, v); }
       }
     }
     // Tracks of stone or earth, with two bare ruts and grass between them.
     for (const [kind, w, ...l] of file.tracks) for (let k = 2; k + 1 < l.length; k += 2) {
       const [ax, az, bx, bz] = [l[k - 2] / 10, l[k - 1] / 10, l[k] / 10, l[k + 1] / 10], long = Math.hypot(bx - ax, bz - az), R = far.plants + 6, wide = w / 10; if (long < 0.5 || Math.hypot((ax + bx) / 2 - eye.x, (az + bz) / 2 - eye.z) > R) continue;
-      const [dx, dz] = [(bx - ax) / long, (bz - az) / long], pieces = Math.max(1, Math.round(long / 2));
+      const [dx, dz] = [(bx - ax) / long, (bz - az) / long], pieces = Math.max(1, Math.round(long / 1.2));
       for (let p = 0; p <= pieces; p++) for (let q = 0; q < 5; q++) {
         const t = (long * p) / pieces, d = (q / 4 - 0.5) * (wide + 0.8), x = ax + dx * t + dz * d, z = az + dz * t - dx * d, v = turf.at.length / 3;
-        turf.at.push(x, ground(x, z), z); turf.n.push(0, 1, 0); turf.f.push(20 + kind, 0.5, 0); turf.r.push(wide, d, 1, 0);
+        lay(x, z); turf.f.push(20 + kind, 0.5, 0); turf.r.push(wide, d, 1, 0);
         if (p && q) turf.i.push(v - 6, v - 1, v - 5, v - 5, v - 1, v);
       }
       if (kind < 3) for (let t = 0; t < long; t += 0.45) for (const at of [0, 1, -1]) { const one = dice(ax + t * 3, az + at), two = dice(az + t * 5, ax + at), d = at * (wide / 2 + 0.35 * two) + (at ? 0 : (one - 0.5) * 0.7), x = ax + dx * t + dz * d, z = az + dz * t - dx * d; if (Math.hypot(x - eye.x, z - eye.z) < far.plants && (at || one > 0.35)) sprigs.stalks.put(x, ground(x, z) - 0.02, z, (at ? 0.3 : 0.13) * (0.7 + 0.6 * two), one * 6.28, two, one > 0.8 ? FALLOW : MEADOW); }
@@ -446,7 +488,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
   const paved = (x: number, z: number, own: number) => close.some((i) => { if (i === own) return false; const [wide, ...l] = roads[i]; for (let k = 2; k + 1 < l.length; k += 2) { const [ax, az, bx, bz] = [l[k - 2] / 2, -l[k - 1] / 2, l[k] / 2, -l[k + 1] / 2], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide / 2 + 0.1) return true; } return false; });
   let close: number[] = [];
   const clear = (g?: THREE.Group | null) => { if (g) { group.remove(g); for (const m of g.children) (m as THREE.Mesh).geometry.dispose(); } };
-  const place = (g: THREE.BufferGeometry | null, paint: THREE.Material) => { if (!g) return null; const m = new THREE.Mesh(g, paint); group.add(m); return m; }, drop = (m?: THREE.Mesh | null) => { if (m) { group.remove(m); m.geometry.dispose(); } };
+  const place = (g: THREE.BufferGeometry | null, paint: THREE.Material) => { if (!g) return null; const m = new THREE.Mesh(g, paint); if (sunny && paint === paints.bush) m.userData.casts = casts.bush; group.add(m); return m; }, drop = (m?: THREE.Mesh | null) => { if (m) { group.remove(m); m.geometry.dispose(); } };
   return {
     group,
     /** For the pictures: how much is still on its way. */
@@ -472,7 +514,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
         s.bush.forEach((m, i) => { if (m) m.visible = seen && i === shown; });
         if (d < far.crops && s.here.length && s.crop === undefined) { if (time()) { s.crop = place(cropsOf(s.here, [s.x, s.z, s.x + SECTOR, s.z + SECTOR], ground), paints.crop); } else more = true; }
         const own = plots.get(`${s.i}_${s.j}`);
-        if (own && d < far.fences && s.fence === undefined) { if (time()) { s.fence = fencesIn(own, ground, poles, wires); group.add(s.fence); } else more = true; }
+        if (own && d < far.fences && s.fence === undefined) { if (time()) { s.fence = fencesIn(own, ground, poles, wires); if (sunny) for (const m of s.fence.children) if ((m as THREE.Mesh).material === poles) m.userData.casts = casts.pole; group.add(s.fence); } else more = true; }
         if (s.fence) { s.fence.visible = d < far.fences; if (d > far.fences * 1.5) { clear(s.fence); s.fence = undefined; } }
         if (s.crop) {
           s.crop.visible = d < far.crops;
@@ -490,6 +532,6 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
       settled = !more && !loading;
       if (more) wake();
     },
-    dispose() { stop.abort(); leafed?.dispose(); verge.geometry.dispose(); lines.dispose(); for (const s of sectors) { s.bush.forEach(drop); drop(s.wood); drop(s.crop); clear(s.fence); } poles.dispose(); wires.dispose(); for (const s of Object.values(sprigs)) s.dispose(); for (const p of Object.values(paints)) p.dispose(); },
+    dispose() { stop.abort(); leafed?.dispose(); verge.geometry.dispose(); lines.dispose(); for (const s of sectors) { s.bush.forEach(drop); drop(s.wood); drop(s.crop); clear(s.fence); } poles.dispose(); wires.dispose(); for (const s of Object.values(sprigs)) s.dispose(); for (const p of [...Object.values(paints), ...Object.values(casts)]) p.dispose(); brooks?.dispose(); mouths?.dispose(); },
   };
 }

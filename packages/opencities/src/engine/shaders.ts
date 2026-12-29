@@ -1,3 +1,5 @@
+import { matter } from "./matter.ts";
+import { closeSun } from "./sunny-shaders.ts";
 import { BLIND, french, frenchGround } from "./french.ts";
 import { type Sharp, sharpGlsl } from "./sharp.ts";
 import { mirror } from "./mirror.ts";
@@ -105,6 +107,7 @@ export const skylight = /* glsl */ `
 `;
 /** Whether the sun reaches a spot, or another building is in the way. */
 export const sunlight = /* glsl */ `
+  ${matter}
   #ifdef PHOTO
   uniform sampler2D uSunMap; uniform mat4 uSunView; uniform float uShaded;
   #ifdef HILLS
@@ -119,6 +122,10 @@ export const sunlight = /* glsl */ `
     return open;
   }
   #endif
+  #ifdef SUNNY
+  ${closeSun}
+  #else
+  float openness(vec3 p, vec3 n) { return 1.0; }
   float reached(vec3 p, vec3 n) {
     vec3 s = (uSunView * vec4(p + n * 1.6, 1.0)).xyz * 0.5 + 0.5;
     float edge = max(abs(s.x - 0.5), abs(s.y - 0.5));
@@ -136,6 +143,7 @@ export const sunlight = /* glsl */ `
     for (int i = -1; i <= 2; i++) for (int j = -1; j <= 2; j++) open += (i == -1 ? 1.0 - f.x : i == 2 ? f.x : 1.0) * (j == -1 ? 1.0 - f.y : j == 2 ? f.y : 1.0) * step(s.z - 0.0002, texture2D(uSunMap, (floor(at) + 0.5 + vec2(float(i), float(j))) / size).r);
     return mix(open / 9.0, past, smoothstep(0.42, 0.495, edge));
   }
+  #endif
   #endif
 `;
 
@@ -284,7 +292,7 @@ export const buildingFragment = /* glsl */ `
     float grain = 1.0, relief = 0.0;
     #ifdef FRENCH
     bool house = kind < 2.5 && tall < 34.0 && (facade < 0.5 || facade > 1.5 && facade < 3.5 || facade > 4.5 && facade < 5.5);
-    vec2 grid = vec2(vWall.x, dot(vPos, vec3(n.z, 0.0, -n.x))), gridX = dFdx(grid), gridY = dFdy(grid); float upPx = fwidth(vWall.y);
+    vec2 grid = vec2(vWall.x, dot(vPos, vec3(n.z, 0.0, -n.x))), gridX = dFdx(grid), gridY = dFdy(grid), upD = vec2(dFdx(vWall.y), dFdy(vWall.y)); float upPx = fwidth(vWall.y);
     #else
     const bool house = false;
     #endif
@@ -340,7 +348,7 @@ export const buildingFragment = /* glsl */ `
       if (below + above > 0.7 && n.y > 0.5 && n.y < 0.975 && tall < 30.0) {
         float lean = sqrt(1.0 - n.y * n.y), across = dot(vPos.xz, normalize(vec2(-n.z, n.x)));
         vec2 at = vec2(across, above / lean), px = fwidth(at);
-        float size = max(px.x, px.y);
+        float size = max(px.x, px.y); vec3 base2 = paint;
         if (min(paint.r, min(paint.g, paint.b)) > 0.5) {
           paint *= 1.03 - 0.2 * band(at.x / 0.9, 0.0, 0.12, px.x / 0.9);
           #ifdef SURFACES
@@ -359,6 +367,17 @@ export const buildingFragment = /* glsl */ `
           paint = mix(paint, paint * mix(vec3(1.16, 0.90, 0.74), vec3(0.80, 0.80, 0.74), hash(vec3(line, col, seed + 1.0))), 0.45 * (1.0 - smoothstep(0.07, 0.24, size)));
           #ifdef SURFACES
           grain = 1.0; relief = 0.0;
+          #endif
+          #ifdef MATTER
+          // Close by, real tiles take over, as they lie on roofs here: round, uneven, and stained by lichen.
+          float tiled = 1.0 - smoothstep(0.05, 0.13, size);
+          if (tiled > 0.0) {
+            vec2 uv = vec2(-at.x, -at.y) / 4.4 + vec2(seed * 7.0, seed * 3.0);
+            vec3 t = matterAt(5.0, uv, -dFdx(at) / 4.4, -dFdy(at) / 4.4);
+            vec2 sunAt = vec2(dot(uSun.xz, vec2(n.z, -n.x)), -dot(uSun, vec3(-n.x * n.y, lean * lean, -n.z * n.y))) / lean;
+            paint = mix(paint, base2 * mix(vec3(0.50, 0.50, 0.51), vec3(1.30, 1.17, 1.08), smoothstep(0.30, 1.55, t.z)), tiled);
+            relief = tiled * sun * clamp(dot(t.xy, sunAt) / max(dot(n, uSun), 0.25), -0.8, 0.9) * 0.40;
+          }
           #endif
         }
         #endif
@@ -390,6 +409,7 @@ export const buildingFragment = /* glsl */ `
       bool blind = grid.x >= ${BLIND}.0 || facade > 4.5;
       if (grid.x >= ${BLIND}.0) grid.x -= ${BLIND}.0;
       vec3 across = vec3(n.z, 0.0, -n.x); vec2 px = max(vec2(abs(gridX.y) + abs(gridY.y), upPx), vec2(0.0005));
+      mtDx = vec2(gridX.y, -upD.x); mtDy = vec2(gridY.y, -upD.y); mtSun = vec3(dot(uSun, across), uSun.y, dot(uSun, n));
       Front f = frenchFront(vec2(mod(grid.y, 64.0), vWall.y), grid.x, vWide, tall, seed, vRecord, paint, vec3(dot(eye, across), eye.y, dot(eye, n)), vec3(dot(uSun, across), uSun.y, dot(uSun, n)), px, blind);
       paint = f.paint; glass = f.glass; pane = f.pane; relief = f.relief * sun * 0.55; sun *= f.shade; paint *= 0.72 + 0.28 * f.shade;
       if (pane > 0.02) {
@@ -594,6 +614,9 @@ export const buildingFragment = /* glsl */ `
     paint = mix(paint, tone, uHelp * (roof ? 0.8 : 0.6)); glass = mix(glass, tone, uHelp * 0.35);
 
     vec3 ambient = uShade * skylight(n);
+    #ifdef SUNNY
+    ambient *= mix(0.42, 1.0, openness(vPos, n));
+    #endif
     vec3 light = ambient + uBeam * sun * 0.7;
     vec3 lit = mix(paint * light, mix(glass * (0.72 * uShade + 0.34 * light), seen, gloss * (1.0 - uHelp * 0.35)), pane);
     #ifdef SURFACES
@@ -905,6 +928,7 @@ export const terrainFragment = /* glsl */ `
     #endif
     float grain = fract(sin(dot(floor(vPos.xz * 2.5), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
     #ifdef FRENCH
+    mtDx = dFdx(vPos.xz); mtDy = dFdy(vPos.xz);
     real = onFoot(real, vPos.xz, vDist, px);
     grain = 0.0;
     #endif
@@ -986,7 +1010,8 @@ export const terrainFragment = /* glsl */ `
     c *= mix(1.0, clamp(facing, 0.45, 1.4), 0.55 * (1.0 - uStorm * 0.6));
     float open = reached(vPos, n);
     #ifdef FRENCH
-    c *= mix(vec3(1.0), vec3(0.62, 0.65, 0.70), smoothstep(0.0, 0.3, uDark) * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround;
+    c *= mix(vec3(1.0), vec3(0.56, 0.60, 0.67), smoothstep(0.0, 0.3, uDark) * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround;
+    c *= mix(1.0, openness(vPos, n), 0.62 - 0.30 * open) * sunOnSlope(open * (1.0 - uStorm) * dry);
     #else
     c = mix(c, vec3(0.13, 0.16, 0.24), uDark * (1.0 - uStorm * 0.8) * (1.0 - open)) * uGround;
     #endif
@@ -1338,6 +1363,9 @@ export const treeLight = /* glsl */ `
     c = leafSnow(c, n.y, clump);
     float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
     c *= uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72;
+    #ifdef SUNNY
+    c *= mix(0.72, 1.0, openness(vPos, n));
+    #endif
     c *= mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp));
     #ifdef FESTIVE
     // Christmas lights: every tree around the middle of town is wrapped, and most others. A tree has one color, and some have all of them.
@@ -1374,6 +1402,9 @@ export const treeShadowVertex = /* glsl */ `
   ${tree}
   uniform vec3 uSun;
   varying float vDist;
+  #ifdef SUNNY
+  varying vec3 vAt;
+  #endif
   void main() {
     mat2 turn;
     vec3 p = shaped(position);
@@ -1384,6 +1415,9 @@ export const treeShadowVertex = /* glsl */ `
     vec2 ray = uSun.xz / uSun.y, off = p.xz - aTree.xy;
     p.xz -= ray * (p.y - aGround.x - dot(aGround.yz, off)) / max(0.3, 1.0 - dot(aGround.yz, ray));
     p.y = aGround.x + dot(aGround.yz, p.xz - aTree.xy) + (aGround.x == 0.0 ? 0.0 : 0.5);
+    #ifdef SUNNY
+    vAt = p;
+    #endif
     vec4 mv = modelViewMatrix * vec4(p, 1.0);
     vDist = -mv.z;
     gl_Position = projectionMatrix * mv;
@@ -1393,7 +1427,14 @@ export const treeShadowVertex = /* glsl */ `
 export const shadowFragment = /* glsl */ `
   uniform float uStorm; uniform float uFar; uniform float uDark; uniform vec3 uGround;
   varying float vDist;
-  void main() { gl_FragColor = vec4(vec3(0.13, 0.16, 0.24) * uGround, uDark * (1.0 - uStorm * 0.8) * (1.0 - smoothstep(uFar * 0.4, uFar, vDist))); }
+  #ifdef SUNNY
+  // Close by, the tree itself casts a shadow, so this flat one leaves.
+  varying vec3 vAt; uniform mat4 uMidView; uniform vec4 uClose;
+  #define FLAT (1.0 - uClose.z * (1.0 - smoothstep(0.88, 0.985, max(abs((uMidView * vec4(vAt, 1.0)).x), abs((uMidView * vec4(vAt, 1.0)).y)))))
+  #else
+  #define FLAT 1.0
+  #endif
+  void main() { if (FLAT < 0.02) discard; gl_FragColor = vec4(vec3(0.13, 0.16, 0.24) * uGround, FLAT * uDark * (1.0 - uStorm * 0.8) * (1.0 - smoothstep(uFar * 0.4, uFar, vDist))); }
 `;
 
 /** Streets around a person. `aRoad` is how far across, how far from the nearest crossing, half the road's width, and how far along. */
@@ -1595,12 +1636,16 @@ export const streetFragment = /* glsl */ `
       vec2 near2 = mat2(0.8, 0.6, -0.6, 0.8) * mod(vPos.xz, 32.0);
       float edge = off - half_, px = max(fwidth(vPos.x), fwidth(vPos.z)), tight = 1.0 - smoothstep(0.004, 0.03, px), street = hash(floor(vPos.xz / 70.0));
       float patches = soft(vPos.xz * 0.45) * 0.6 + soft(vPos.xz * 1.7) * 0.4, fine = (soft(near2 * 70.0) - 0.5) * tight;
+      #ifdef MATTER
+      vec3 felt = vec3(0.0, 0.0, 1.0);
+      if (px < 0.09) { mtDx = dFdx(vPos.xz); mtDy = dFdy(vPos.xz); felt = street > 0.5 ? matterOn(2.0, vPos.xz, 3.0) : matterOn(1.0, vPos.xz, 3.2); mtSlope = felt.xy * (1.0 - smoothstep(0.04, 0.09, px)) * (street > 0.5 ? 1.5 : 1.0); fine = (felt.z - 1.0) * (street > 0.5 ? 2.6 : 1.7) * (1.0 - smoothstep(0.04, 0.09, px)); }
+      #endif
       c = mix(vec3(0.47, 0.465, 0.455), vec3(0.60, 0.575, 0.53), street) * (0.90 + 0.18 * patches + 0.20 * fine);
       // Joints of poured concrete, and older repairs in another tone.
       if (street > 0.5) c *= 1.0 - 0.26 * close * (1.0 - smoothstep(0.006, 0.016 + px, abs(fract(along / 2.2) - 0.5) * 2.2));
       vec2 fix = floor(vec2(across, along) / vec2(2.3, 5.1)); if (hash(fix + 3.0) > 0.86) c *= 0.88;
       // Dirt gathers along the wall and behind the curb.
-      c *= 1.0 - 0.10 * smoothstep(0.55, 0.85, soft(vPos.xz * vec2(1.3, 1.1) + 9.0));
+      c *= 1.0 - 0.07 * smoothstep(0.35, 0.95, soft(vPos.xz * vec2(1.3, 1.1) + 9.0)) * (1.0 - 0.7 * smoothstep(0.3, 1.2, edge));
       if (edge < 0.20) {
         float block = floor(along), joint = min(fract(along), 1.0 - fract(along));
         c = vec3(0.66, 0.65, 0.62) * (0.92 + 0.12 * hash(vec2(block, 3.0)) + 0.16 * fine) * (1.0 - 0.40 * close * (1.0 - smoothstep(0.005, 0.014 + px, joint)));
@@ -1638,6 +1683,9 @@ export const streetFragment = /* glsl */ `
         float px = max(fwidth(vPos.x), fwidth(vPos.z)), tight = 1.0 - smoothstep(0.004, 0.03, px), age = hash(floor(vPos.xz / 90.0) + 5.0);
         vec2 near2 = mat2(0.8, 0.6, -0.6, 0.8) * mod(vPos.xz, 32.0);
         float stones = hash(floor(near2 * 110.0)) * 0.35 + soft(near2 * 83.0) * 0.35 + soft(near2.yx * 37.0) * 0.3, stains = soft(vPos.xz * 0.5) * 0.5 + soft(vec2(across * 1.4, along * 0.16)) * 0.5;
+        #ifdef MATTER
+        if (px < 0.09) { mtDx = dFdx(vPos.xz); mtDy = dFdy(vPos.xz); float k = 1.0 - smoothstep(0.04, 0.09, px); vec3 felt = rural ? mix(matterOn(1.0, vPos.xz, 2.6), matterOn(4.0, vPos.xz, 2.4), 0.45) : matterOn(1.0, vPos.xz, 3.2); mtSlope = felt.xy * k; stones = 0.5 + (felt.z - 1.0) * 1.1 * k; tight = 1.0; }
+        #endif
         c = mix(vec3(0.405, 0.39, 0.37), vec3(0.53, 0.51, 0.48), age) * (0.88 + 0.22 * stains + (stones - 0.5) * 0.42 * tight);
         c *= 1.0 - 0.07 * (1.0 - smoothstep(0.15, 0.55, track));
         vec2 q = vPos.xz + 0.55 * vec2(soft(vPos.xz * 1.3), soft(vPos.xz * 1.3 + 40.0)) + 0.16 * vec2(soft(near2 * 7.0), soft(near2 * 7.0 + 9.0)); float crack = abs(soft(q * 0.41) - 0.5);
@@ -1673,7 +1721,9 @@ export const streetFragment = /* glsl */ `
     // What soaks up water turns darker.
     c *= mix(1.0, uWalk > 0.5 ? 0.66 : 0.58, water.x) * mix(1.0, 0.8, water.y);
     #ifdef HILLS
-    c = mix(c, c * vec3(0.62, 0.64, 0.69), (1.0 - uStorm * 0.8) * (1.0 - reached(vPos, vec3(0.0, 1.0, 0.0))) * smoothstep(0.0, 0.3, uDark));
+    float sunlit = reached(vPos, vec3(0.0, 1.0, 0.0));
+    c = mix(c, c * vec3(0.58, 0.61, 0.68), (1.0 - uStorm * 0.8) * (1.0 - sunlit) * smoothstep(0.0, 0.3, uDark));
+    c *= mix(1.0, openness(vPos, vec3(0.0, 1.0, 0.0)), 0.62 - 0.30 * sunlit) * sunOnSlope(sunlit * (1.0 - uStorm));
     #endif
     // Lamplight pools on the street after dark.
     c = c * uGround + c * uNight * vec3(0.62, 0.42, 0.22) * (0.6 + 0.4 * cos(along * 0.2417));

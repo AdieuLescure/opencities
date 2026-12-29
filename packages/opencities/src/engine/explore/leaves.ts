@@ -1,6 +1,7 @@
 // Wind, tone, surface slopes and transitions adapted from Jetpack City, flora/skin.ts and index.ts.
 // Copyright (c) 2026 dannomayernotabot, MIT (see DATA-LICENSE.md).
 import * as THREE from "three";
+import { castOf } from "../sunny.ts";
 import type { buildCity } from "../build.ts";
 import { CELL } from "../detail.ts";
 import { treeLight, treeTop } from "../shaders.ts";
@@ -327,6 +328,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
   const meshes: (Batch | undefined)[] = new Array(KINDS * 3);
   let material: THREE.ShaderMaterial | undefined, reduced: THREE.ShaderMaterial | undefined, pictures: Awaited<ReturnType<typeof twigs>> | undefined;
   let growing: ReturnType<typeof grow> | undefined, key = 0, search: ReturnType<typeof closest> | undefined;
+  let shades: THREE.ShaderMaterial[] = [];
   let gone = false, change = -1, list = stand(limits.few), next = stand(limits.few), pending = false;
   void twigs(city.closeUp.small).then((loaded) => {
     if (gone) return loaded.dispose();
@@ -337,6 +339,9 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
       uniforms: { ...skin.uniforms, uWalker, uGrown, uWind, uTwigs: { value: loaded.sheet }, uSlopes: { value: loaded.bumps }, uBark: { value: loaded.bark } } };
     material = new THREE.ShaderMaterial(settings);
     reduced = new THREE.ShaderMaterial({ ...settings, defines: { ...settings.defines, MIDDLE: 1 } });
+    if (!skin.defines?.SUNNY) return;
+    shades = [{}, { MIDDLE: 1 }].map((extra) => castOf(vertexShader, settings.uniforms, { cover: 0.62, defines: { ...settings.defines, ...extra },
+      head: "flat varying float vTwigs; flat varying vec2 vBand; varying float vLeaf; varying vec2 vTwig; uniform sampler2D uTwigs;", cut: "if (0.5 < vBand.x || 0.5 >= min(vBand.y, vTwigs) || (vLeaf > 0.5 && texture2D(uTwigs, vTwig).a < 0.45)) discard;" }));
   }, (error) => console.warn("Trees keep their plain crowns:", error));
   function needed() {
     for (let j = 0; j < list.count && j < limits.few; j++) {
@@ -383,6 +388,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
             g.setAttribute("aGround", new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3));
             g.setAttribute("aBand", new THREE.InstancedBufferAttribute(new Float32Array(limit * 3), 3));
             const m = new THREE.Mesh(g, mid ? reduced : material);
+            if (shades.length) m.userData.casts = shades[mid ? 1 : 0];
             m.frustumCulled = false;
             // Before the simple trees, so none is colored in behind a leafy one.
             m.renderOrder = 10.5;
@@ -403,6 +409,7 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
       search = undefined;
       pictures?.dispose();
       reduced?.dispose();
+      for (const s of shades) s.dispose();
       material?.dispose();
     },
   };

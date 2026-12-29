@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { matterOf } from "./matter.ts";
+import { crownCast, sunny } from "./sunny.ts";
 import { fromTheSky } from "./mirror.ts";
 import { aside } from "./aside.ts";
 import type { Blossoms } from "./data.ts";
@@ -311,6 +313,12 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   const uniforms: Uniforms = { uPhotoNear: { value: blank }, uPhotoMid: { value: blank }, uPhotoFar: { value: blank }, uPhoto: ready, uTown: { value: town }, uOpen: { value: open }, uWidth: { value: new THREE.Vector3(...(photos ?? [1, 2, 3])) }, uNearAt: { value: new THREE.Vector2(...(spots?.near ?? [0, 0])) }, uMidAt: { value: new THREE.Vector2(...(spots?.mid ?? [0, 0])) }, uSunMap: { value: blank }, uSunView: { value: new THREE.Matrix4() }, uShaded: shaded, ...(!small && { uTops: { value: blank }, uTopsAt: { value: new THREE.Vector4(0, 0, 1, 0) } }), ...(hilly && { uWideMap: { value: blank }, uWideView: { value: new THREE.Matrix4() } }) };
   const defines: Record<string, number> = { PHOTO: 1, ...(!small && { MIRROR: 1 }), ...(hilly && { HILLS: 1 }), ...(christmas && { FESTIVE: 1 }) };
   if (french) defines.FRENCH = 1;
+  // Shadows of everything that stands, down to a gate. They need a real graphics chip and ground with heights.
+  const sunlit = french && hilly && !small ? sunny(scene, light, ground) : null;
+  if (sunlit) { defines.SUNNY = 1; delete uniforms.uSunView; Object.assign(uniforms, sunlit.uniforms); }
+  let quick = false;
+  const stuff = sunlit ? matterOf(small, () => wake()) : null;
+  if (stuff) { defines.MATTER = 1; Object.assign(uniforms, stuff.uniforms); }
   const photosHere = around && center && photos && !small ? sharpPhotos(around, center, photos[2], () => wake()) : null;
   let wake = () => {};
   if (photosHere) { defines.SHARP = photosHere.count; Object.assign(uniforms, photosHere.uniforms); }
@@ -381,7 +389,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
 
   const shade = () => {
     if (!drawer || gone) return;
-    castShadows(drawer, hilly ? 1100 : SHADED, "uSunMap", "uSunView");
+    if (!sunlit) castShadows(drawer, hilly ? 1100 : SHADED, "uSunMap", "uSunView");
     if (hilly) castShadows(drawer, WIDE, "uWideMap", "uWideView");
     drawTops(drawer);
   };
@@ -390,7 +398,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   /** How trees are drawn close by and far away. Made at the first use, when everything the photos need is there. */
   let bark: THREE.ShaderMaterial[] | undefined;
   const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })))); return bark; };
-  const brushOf = () => { const shapes = treeShapes(conifers); owned.push(shapes); return { shapes, materials: barkOf() }; };
+  const brushOf = () => { const shapes = treeShapes(conifers); owned.push(shapes); const crowns = sunlit ? [0, 1].map((simple) => crownCast(treeStyle, { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } }, defines)) : []; owned.push(...crowns); return { shapes, materials: barkOf(), crowns }; };
   let brush: ReturnType<typeof brushOf> | undefined;
   /** Plants a list of trees in short steps, and says how to take them away again. */
   const planting = (list: Int16Array) => {
@@ -403,7 +411,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       const variation = scenery ? treeVariation(list[i], list[i + 1]) : (i * 0.137) % 1;
       groups.get(key)!.push(x, z, list[i + 2] / 10, variation);
     } };
-    const { shapes, materials } = (brush ??= brushOf());
+    const { shapes, materials, crowns } = (brush ??= brushOf());
     const grow = (key: string, numbers: number[]) => {
       const [cx, cz] = key.split(",").map((n) => (Number(n) + 0.5) * CELL), spots = new Float32Array(numbers);
       const under = new Float32Array((numbers.length / 4) * 3), middle = ground(cx, cz);
@@ -419,6 +427,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
         g.instanceCount = count;
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, middle + 10, cz), CELL * (hilly ? 0.85 : 0.75));
         const m = new THREE.Mesh(g, materials[simple]);
+        if (sunlit) m.userData.casts = crowns[simple];
         m.renderOrder = 11;
         m.userData.crown = model.userData.leaves;
         scene.add(m);
@@ -513,6 +522,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       const [full, most, shade] = worn ? [180, worn * 0.6, 450] : small ? [700, 3000, 1500] : [1300, 5200, 3000];
       streaming?.follow(eye, target, distance);
       photosHere?.follow(eye, target, distance);
+      sunlit?.follow(eye, target, distance);
       for (const c of cells) {
         const away = eye.distanceTo(c.middle), close = away < full;
         for (const m of c.near) m.visible = close;
@@ -520,8 +530,15 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
         for (const m of c.shadow) m.visible = away < shade;
       }
     },
+    /** Whether shadows and corners are drawn finely. Null where a place or a device has no such shadows. */
+    fine: () => (sunlit ? !quick : null),
+    setFine(on: boolean) { quick = !on; sunlit?.choose(quick); },
+    /** Before a picture is drawn: shadows that have moved. */
+    before(renderer: THREE.WebGLRenderer) { if (!gone) sunlit?.draw(renderer, wake); },
     dispose() {
       gone = true;
+      sunlit?.dispose();
+      stuff?.dispose();
       photosHere?.dispose();
       streaming?.dispose();
       for (const o of owned) o.dispose();

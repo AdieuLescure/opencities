@@ -1492,6 +1492,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
     time(t: Time) { city.setTime(t); next?.setTime(t); wake(); },
     weather(w: "rain" | "snow" | null) { city.setWeather(w); next?.setWeather(w); wake(); },
+    /** Whether shadows are drawn finely, or null where a place has only one kind. Without an answer, `fineLight(false)` makes them faster to draw. */
+    fineLight(on?: boolean): boolean | null { if (on !== undefined) { city.setFineLight(on); next?.setFineLight(on); wake(); } return city.fineLight(); },
     /** Brings out the cherry blossoms, or puts them away. Null follows the calendar, as when a place opens. */
     bloom(on: boolean | null) { city.setBloom(on); next?.setBloom(on); wake(); },
     /** Draw an externally simulated vehicle. The caller supplies every position and decides when to move. */

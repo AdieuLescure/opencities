@@ -43,7 +43,7 @@ export function streetFurniture(scene: THREE.Scene, world: World, roads: Roads, 
       const g = yield* furnitureShape(shape, plain);
       g.setAttribute("aFirst", new THREE.InstancedBufferAttribute(new Float32Array(most), 1));
       const mesh = new THREE.InstancedMesh(g, material, most);
-      mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.count = 0;
+      mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.count = 0; mesh.userData.casts = true;
       scene.add(mesh); batches.set(shape + Number(plain), { mesh, items: [], plain });
       yield;
     }

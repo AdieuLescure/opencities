@@ -1,5 +1,5 @@
 /** Finer ground in some squares of the height grid, such as a steep riverbank. Each square is cut into `across` by `across` smaller ones. `squares` says which, counted row by row from the northwest, and `steps` holds the heights of each one's own corners but the last row and column, in decimeters. Both are written as the change from the number before. */
-export type Fine = { across: number; squares: number[]; steps: number[] };
+export type Fine = { across: number; squares: number[]; steps: number[]; /** How many steps make a meter, 10 unless it says otherwise. A paved street needs more, or it bumps. */ unit?: number };
 type Grid = { across: number; fine?: Fine };
 
 /** The heights inside each finer square, with its last row and column, by the square's place in the grid. A side shared with an ordinary square stays straight, so no gap opens between them. */
@@ -11,7 +11,7 @@ export function finerOf({ across, fine }: Grid, up: ArrayLike<number>): Map<numb
   for (const step of fine.squares) {
     square += step;
     const own = new Float32Array(w * w);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) own[j * w + i] = (sum += fine.steps[s++]) / 10;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) own[j * w + i] = (sum += fine.steps[s++]) / (fine.unit ?? 10);
     out.set(square, own);
   }
   const mix = (a: number, b: number, t: number) => a + (b - a) * t;

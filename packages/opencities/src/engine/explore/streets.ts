@@ -16,7 +16,7 @@ export type Skin = { defines: Record<string, number>; uniforms: Record<string, T
 /** How far streets are drawn in detail, how far someone walks before they are drawn again, and how long each piece is. */
 const REACH = 280, AGAIN = 70, STEP = 3;
 
-type Sidewalk = Sides & { quay?: boolean };
+type Sidewalk = Sides & { quay?: boolean; /** Its ground is measured closely enough to show ditches and banks. */ uneven?: boolean };
 // The older, coarse grid blends both levels into one slope. Clipping the
 // pavement there would expose a strip of bare ground across the road.
 export function mappedSidewalk(quays: ReadonlySet<string> | undefined, road?: Pick<RoadFacts, "name" | "sidewalk">): Sidewalk | undefined {
@@ -276,6 +276,14 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           const widths=curb?[-half,-(half+w/2)/2,-w/2-bevel,-w/2,w/2,w/2+bevel,(half+w/2)/2,half]:null
           const across=widths?7:stepCount;
           const long = layer === 1 && !country ? s : 0;
+          // Where the ground beside the curb is a ditch or a bank. One such spot ends the sidewalk for a while on both sides of it, or it would come and go.
+          const rough = curb && mapped?.uneven ? [-1, 1].map((sign) => {
+            const bad = points.map(({ p, side }) => {
+              const at = (d: number) => ground(p.x + side.x * d * sign, -p.y - side.y * d * sign), a = at(w / 2), b = at(half);
+              return Math.abs(a - b) > 0.4 || [0.25, 0.5, 0.75].some((t) => Math.abs(at(w / 2 + (half - w / 2) * t) - a - (b - a) * t) > 0.16);
+            });
+            return points.map((q, i) => { for (let j = i; j >= 0 && q.s - points[j].s < 13; j--) if (bad[j]) return true; for (let j = i; j < points.length && points[j].s - q.s < 13; j++) if (bad[j]) return true; return false; });
+          }) : null;
           let before = -1,lastAt=0;
           let hadRight = false, hadLeft = false;
           for (const point of points) {
@@ -290,6 +298,12 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
               const drops = (d: number) => level - ground(p.x + side.x * d, -p.y - side.y * d) > 1.5;
               if (drops(widths[0])) widths[0] = widths[1] = -w / 2;
               if (drops(widths[7])) widths[7] = widths[6] = w / 2;
+            }
+            // Nobody lays a sidewalk down a ditch or up a bank.
+            if (widths && rough) {
+              const i = points.indexOf(point);
+              if (rough[0][i]) widths[0] = widths[1] = -w / 2;
+              if (rough[1][i]) widths[7] = widths[6] = w / 2;
             }
             const right = !!widths && mapped?.right !== false && widths[0] < -w / 2;
             const left = !!widths && mapped?.left !== false && widths[7] > w / 2;

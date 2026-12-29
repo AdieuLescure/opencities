@@ -54,7 +54,16 @@ function Menu<T>({ label, choices, value, onChange, below, children }: { /** Mor
 export const Weather = ({ sky, onChange, below, blossoms }: { sky: Sky; onChange: (sky: Sky) => void; below?: boolean; blossoms?: Flowering }) => (
   <Menu label="weather" choices={SKIES} value={sky} onChange={onChange} below={below}>{blossoms && ((close) => <Blossoms {...blossoms} onChange={(on) => { blossoms.onChange(on); close(); }} />)}</Menu>
 );
-export const TimeOfDay = ({ time, onChange, below }: { time: Time; onChange: (time: Time) => void; below?: boolean }) => <Menu label="time" choices={TIMES} value={time} onChange={onChange} below={below} />;
+/** The time of day, and whether shadows are drawn finely, where a place has them. */
+export const TimeOfDay = ({ time, onChange, below, fine }: { time: Time; onChange: (time: Time) => void; below?: boolean; fine?: { on: boolean; onChange: (on: boolean) => void } }) => (
+  <Menu label="time" choices={TIMES} value={time} onChange={onChange} below={below}>{fine && ((close) => <Shadows on={fine.on} onChange={(on) => { fine.onChange(on); close(); }} />)}</Menu>
+);
+const CAST = "M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM4 20h16M7 17h13";
+/** Fine shadows look best, and a slow computer runs smoother without them. */
+function Shadows({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const { t } = useText();
+  return <button onClick={() => onChange(!on)} aria-pressed={on} className={`flex h-10 items-center gap-2.5 border-t border-white/15 ps-3 pe-4 max-lg:h-11 short:h-10! ${on ? "bg-white/15" : ""}`}><Icon d={CAST} />{t("shadows")}</button>;
+}
 const FLOWER = `${[0, 72, 144, 216, 288].map((a) => { const at = (r: number, d: number) => `${(12 + r * Math.sin(((a + d) * Math.PI) / 180)).toFixed(1)} ${(12 - r * Math.cos(((a + d) * Math.PI) / 180)).toFixed(1)}`; return `M${at(2, 0)}C${at(6, -42)} ${at(9.5, -30)} ${at(9, 0)}C${at(9.5, 30)} ${at(6, 42)} ${at(2, 0)}`; }).join("")}M12 12v.01`;
 /** Brings out the cherry blossoms at any time of the year. Until someone presses it, they follow the calendar, which only the visitor's own device knows. */
 type Flowering = { days: Days; on: boolean | null; onChange: (on: boolean) => void };

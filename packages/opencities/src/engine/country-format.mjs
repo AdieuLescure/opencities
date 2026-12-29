@@ -35,5 +35,12 @@ export function unpackLow(bytes) {
 export const CANOPY = 34;
 /** A cell of a sector with this value has grass and no plant that stands up. */
 export const LAWN = 2;
+/** A cell with one of these values has no plant that stands up either, but a floor that the land cover names. In `wild` nobody mows the grass. Every canopy is lower. */
+export const FLOORS = { paved: 254, gravel: 252, earth: 250, wild: 248 };
 /** What stands on the limit of a plot. Only `wall` was seen by the laser. The others are guesses: a low wall, a low wall with a railing, a wire mesh, and the posts and wires around a pasture. */
 export const FENCES = { wall: 1, wallGuess: 2, railGuess: 3, meshGuess: 4, pasture: 5 };
+
+/** How many squares of the height grid one piece of ground has along each side. See PATCH_CELLS in terrain.ts. */
+export const PATCH = 32;
+/** What a line of water is: one that always runs, or a bed that is only damp in summer. */
+export const STREAMS = { water: 0, damp: 1 };

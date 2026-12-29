@@ -6,9 +6,12 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import sharp from "sharp";
-import { CANOPY, CROPS, FENCES, KINDS, LAWN, packLow, SECTOR, TALLEST } from "../engine/country-format.mjs";
+import { CANOPY, CROPS, FENCES, FLOORS, KINDS, LAWN, packLow, SECTOR, TALLEST } from "../engine/country-format.mjs";
 import { fencesOf, PLOTS } from "./france-fences.mjs";
 import { lambert93 } from "./france.mjs";
+import { COVER, coverOf } from "./france-cover.mjs";
+import { bareGround, SMALL, streamsIn } from "./france-relief.mjs";
+import { mouthsOf, openWater, WATERS } from "./france-streams.mjs";
 import { boxOf, inside, METERS } from "./geo.mjs";
 import { getBytes, getJson } from "./net.mjs";
 
@@ -220,7 +223,7 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
   for (let k = n + 1; k < n * n - n - 1; k++) if (plants[k] && !seen[k]) { const group = [k]; seen[k] = 1; for (let i = 0; i < group.length; i++) for (const d of around) { const o = group[i] + d; if (plants[o] && !seen[o]) { seen[o] = 1; group.push(o); } } if (group.length < 3) for (const o of group) plants[o] = 0; }
   // Nothing grows on a street or in a house.
   const roads = scene.roads ?? [];
-  for (const [wide, ...line] of roads) for (let i = 2; i + 1 < line.length; i += 2) { const a = [line[i - 2] / 2, -line[i - 1] / 2], b = [line[i] / 2, -line[i + 1] / 2], long = Math.hypot(b[0] - a[0], b[1] - a[1]), r = wide / 4 - 0.5; for (let t = 0; t <= long; t += 0.7) { const [x, z] = [a[0] + ((b[0] - a[0]) * t) / long, a[1] + ((b[1] - a[1]) * t) / long]; for (let u = -r; u <= r; u += 0.8) for (let v = -r; v <= r; v += 0.8) if (u * u + v * v <= r * r) { const c = Math.floor(x + u + half), q = Math.floor(z + v + half); if (c >= 0 && q >= 0 && c < n && q < n) plants[q * n + c] = 0; } } }
+  for (const [wide, ...line] of roads) for (let i = 2; i + 1 < line.length; i += 2) { const a = [line[i - 2] / 2, -line[i - 1] / 2], b = [line[i] / 2, -line[i + 1] / 2], long = Math.hypot(b[0] - a[0], b[1] - a[1]), r = wide / 4 + 0.2; for (let t = 0; t <= long; t += 0.7) { const [x, z] = [a[0] + ((b[0] - a[0]) * t) / long, a[1] + ((b[1] - a[1]) * t) / long]; for (let u = -r; u <= r; u += 0.8) for (let v = -r; v <= r; v += 0.8) if (u * u + v * v <= r * r) { const c = Math.floor(x + u + half), q = Math.floor(z + v + half); if (c >= 0 && q >= 0 && c < n && q < n) plants[q * n + c] = 0; } } }
   const houses = [...(scene.buildings ?? []).map((b) => b.slice(2)), ...(scene.parts ?? []).map((p) => p.slice(10))].map((l) => Array.from({ length: l.length >> 1 }, (_, i) => [l[i * 2] / 2, -l[i * 2 + 1] / 2])), CELL = 40, walls = new Map();
   for (const ring of houses) { fill([ring], half, (c, r) => { plants[r * n + c] = 0; }); const [a, b, c, d] = boxOf(ring); for (let i = Math.floor(a / CELL); i <= Math.floor(c / CELL); i++) for (let j = Math.floor(b / CELL); j <= Math.floor(d / CELL); j++) { const k = `${i},${j}`; if (!walls.has(k)) walls.set(k, []); walls.get(k).push(ring); } }
   const wall = ([x, z]) => { let close = 99; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const ring of walls.get(`${Math.floor(x / CELL) + i},${Math.floor(z / CELL) + j}`) ?? []) ring.forEach((b, k) => { const a = ring.at(k - 1), dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); close = Math.min(close, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z)); }); return close; };
@@ -233,6 +236,8 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
     for (let i = 2; i + 1 < line.length; i += 2) { const [ax, az, bx, bz] = [line[i - 2] / 2, -line[i - 1] / 2, line[i] / 2, -line[i + 1] / 2], long = Math.hypot(bx - ax, bz - az) || 1; for (let t = 0; t < long; t += 10) { all++; for (const [k, sign] of [[0, 1], [1, -1]]) { const d = (road[0] / 2 + 14) * sign; if (wall([ax + ((bx - ax) * t + (bz - az) * d) / long, az + ((bz - az) * t - (bx - ax) * d) / long]) < 16) near[k]++; } } }
     return [0, 1].reduce((bits, k) => bits | ((seen[k] >= 0 ? seen[k] > 0.4 || (seen[k] > 0.15 && near[k] < all * 0.2) || !near[k] : near[k] < all * 0.2) ? 1 << k : 0), 0);
   });
+  // Where there is a sidewalk, no hedge stands on it.
+  roads.forEach(([w, ...line], k) => { for (let i = 2; i + 1 < line.length; i += 2) { const [ax, az, bx, bz] = [line[i - 2] / 2, -line[i - 1] / 2, line[i] / 2, -line[i + 1] / 2], long = Math.hypot(bx - ax, bz - az) || 1; for (const [bit, sign] of [[1, 1], [2, -1]]) if (!(verges[k] & bit)) for (let t = 0; t <= long; t += 0.6) for (let d = 0; d <= w / 4 + 1.2; d += 0.6) { const c = Math.floor(ax + ((bx - ax) * t + (bz - az) * d * sign) / long + half), r = Math.floor(az + ((bz - az) * t - (bx - ax) * d * sign) / long + half); if (c >= 0 && r >= 0 && c < n && r < n) plants[r * n + c] = 0; } } });
   // Tracks of stone and earth that the map doesn't have. A piece that runs along one of its streets or paths is left out.
   const known = new Uint8Array(n * n), street = existsSync(join(folder, "street.json")) ? JSON.parse(readFileSync(join(folder, "street.json"), "utf8")) : {}, walks = (street.paths?.walk ?? []).map((r) => r.slice(1));
   for (const line of [...roads.map((r) => r.slice(1)), ...walks]) for (let i = 2; i + 1 < line.length; i += 2) { const a = [line[i - 2] / 2, -line[i - 1] / 2], b = [line[i] / 2, -line[i + 1] / 2], long = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= long; t++) for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) { const c = Math.floor(a[0] + ((b[0] - a[0]) * t) / (long || 1) + half) + u, r = Math.floor(a[1] + ((b[1] - a[1]) * t) / (long || 1) + half) + v; if (c >= 0 && r >= 0 && c < n && r < n) known[r * n + c] = 1; } }
@@ -250,6 +255,10 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
   for (const [w, ...line] of [...roads, ...(street.paths?.walk ?? []), ...tracks.map(([, w, ...l]) => [w / 10 - 0.6, ...l.map((v, i) => (i % 2 ? -v : v) / 5)])]) for (let i = 2; i + 1 < line.length; i += 2) { const a = [line[i - 2] / 2, -line[i - 1] / 2], b = [line[i] / 2, -line[i + 1] / 2], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (let t = 0; t <= long; t += 0.7) for (let u = -w / 2; u <= w / 2; u += 0.7) { const c = Math.floor(a[0] + ((b[0] - a[0]) * t - (b[1] - a[1]) * u) / long + half), r = Math.floor(a[1] + ((b[1] - a[1]) * t + (b[0] - a[0]) * u) / long + half); if (c >= 0 && r >= 0 && c < n && r < n) street1[r * n + c] = 1; } }
   const wet = new Uint8Array(n * n);
   for (const w of scene.water ?? []) fill([Array.from({ length: w.length >> 1 }, (_, i) => [w[i * 2] / 2, -w[i * 2 + 1] / 2])], half, (c, r) => { wet[r * n + c] = 1; });
+  // Streams lie on the measured ground, where france-relief.mjs dug their beds.
+  const side = (scene.hills.across - 1) * SMALL + 1, real = (await bareGround(center, half, side, say)).map((v) => v - (scene.hills.low ?? 0)), water = await streamsIn(center, scene.hills, real, side, scene.water, maxAge);
+  // Nothing grows in the open bed of a stream, except the crowns above it.
+  for (const stream of water) for (const s of openWater(stream)) { const r = Math.max(0.7, s.wide / 2); for (let a = Math.floor(s.x - r + half); a <= s.x + r + half; a++) for (let b = Math.floor(s.z - r + half); b <= s.z + r + half; b++) if (a >= 0 && b >= 0 && a < n && b < n && Math.hypot(a + 0.5 - half - s.x, b + 0.5 - half - s.z) <= r) { wet[b * n + a] = 1; plants[b * n + a] = 0; } }
   // A single green spot is noise, and so is a single bare one.
   const green = (k) => (leaf[k] > GRASS ? 1 : 0);
   let lawn = 0;
@@ -257,7 +266,12 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
   // In a wood the map draws only its tallest trees. Where many crowns have none, the canopy is drawn as one surface at the heights the laser saw.
   const wood = canopyOf(crowns, treesIn(join(folder, "trees.bin")), half);
   let woods = 0;
-  for (let k = 0; k < n * n; k++) if (wood[k] && !house1[k] && !street1[k]) { plants[k] = wood[k]; woods++; }
+  for (let k = 0; k < n * n; k++) if (wood[k] && !house1[k] && !street1[k]) { plants[k] = Math.min(wood[k], FLOORS.wild - 2); woods++; }
+  // Nobody mows a bank down to the water. That it is overgrown is usual, and not something the photo shows.
+  for (const stream of water) for (const s of openWater(stream)) { const r = s.wide / 2 + 2.6; for (let a = Math.floor(s.x - r + half); a <= s.x + r + half; a++) for (let b = Math.floor(s.z - r + half); b <= s.z + r + half; b++) { const k = b * n + a; if (a >= 0 && b >= 0 && a < n && b < n && !house1[k] && !street1[k] && !wet[k] && !sow[k] && (!plants[k] || plants[k] === LAWN) && Math.hypot(a + 0.5 - half - s.x, b + 0.5 - half - s.z) <= r) plants[k] = FLOORS.wild; } }
+  // Yards keep the floor that the land cover names wherever the photo saw no plant, and land without a use keeps its long grass.
+  const near = await wfs("BDTOPO_V3:departement", [center[0], center[1], center[0] + 1e-5, center[1] + 1e-5], maxAge), pieces = near[0] ? await coverOf(center, half, near[0].properties.code_insee, say) : null, floors = {};
+  for (const { floor, rings } of pieces ?? []) fill(rings, half, (c, r) => { const k = r * n + c; if (floor === FLOORS.wild ? plants[k] === LAWN || (!plants[k] && !house1[k] && !street1[k] && !wet[k] && !sow[k]) : !plants[k] && !house1[k] && !street1[k] && !wet[k] && !sow[k]) { plants[k] = floor; floors[floor] = (floors[floor] ?? 0) + 1; } });
   const plots = parcelsOfLand.flatMap((f) => f.geometry.coordinates.map((p) => p[0].slice(0, -1).map(to))).filter((r) => r.length > 2 && r.every(within)).map((ring) => ({ ring, area: Math.abs(ring.reduce((s, b, i) => s + ring.at(i - 1)[0] * b[1] - b[0] * ring.at(i - 1)[1], 0)) / 2 }));
   const { fences, gates } = fencesOf({ plots, houses, half, fill, up, solid, built: house1, street: street1 });
   // A pasture has posts and wires around it, except along a hedge. Only permanent pasture counts, because hay fields are open.
@@ -265,11 +279,12 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
     const ring = poly[0].slice(0, -1).map(to); if (!ring.every(within)) continue;
     ring.forEach((b, i) => { const a = ring.at(i - 1), long = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(long / 4)); let from = null; for (let k = 0; k <= m; k++) { const q = [a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m], c = Math.floor(q[1] + half) * n + Math.floor(q[0] + half), free = ![-2, -1, 0, 1, 2].some((d) => up[c + d] || up[c + d * n] || house1[c + d] || street1[c + d]); if (free && !from) from = q; if (from && (!free || k === m)) { const end = free ? q : [a[0] + ((b[0] - a[0]) * (k - 1)) / m, a[1] + ((b[1] - a[1]) * (k - 1)) / m]; if (Math.hypot(end[0] - from[0], end[1] - from[1]) > 6) fences.push([FENCES.pasture, 11, ...from, ...end]); from = null; } } });
   }
+  const bridges = (await wfs("BDTOPO_V3:construction_lineaire", box, maxAge)).filter((f) => f.properties.nature === "Pont").flatMap((f) => (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates)).map((l) => l.map(to)), mouths = mouthsOf(water, real, side, half, roads, bridges);
   const towers = pylons.map((f) => [...to(f.geometry.coordinates), +f.properties.hauteur || 0]).filter(within);
   const file = {
     read: new Date().toISOString().slice(0, 10), half,
     fields, poles: net.poles.flatMap(([x, z, kind]) => [dm(x), dm(z), kind]), spans: net.spans.map(([kind, a, b]) => [kind, ...[a, b].flatMap((q) => (Array.isArray(q) ? [-1, dm(q[0]), dm(q[1])] : [q]))]), boxes: net.boxes.flatMap((q) => q.map(dm)),
-    towers: towers.flatMap(([x, z, h]) => [dm(x), dm(z), Math.round(h)]), high: high.flatMap((f) => { const kv = parseInt(f.properties.voltage) || 63; return (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates).flatMap((l) => clip(l.map(to), half - 5)).map((l) => [kv, ...l.flatMap((q) => q.map(dm))]); }), verges, tracks, ditches, fences: fences.map(([k, h, ...l]) => [k, h, ...l.map(dm)]), gates: gates.map(([k, x, z, t, w]) => [k, dm(x), dm(z), Math.round(t), dm(w)]), sectors: [],
+    towers: towers.flatMap(([x, z, h]) => [dm(x), dm(z), Math.round(h)]), high: high.flatMap((f) => { const kv = parseInt(f.properties.voltage) || 63; return (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates).flatMap((l) => clip(l.map(to), half - 5)).map((l) => [kv, ...l.flatMap((q) => q.map(dm))]); }), verges, tracks, ditches, streams: water.map(({ kind, spots }) => [kind, ...spots.flatMap((s) => [dm(s.x), dm(s.z), Math.round(s.y * 100), s.shut ? 0 : dm(s.wide)])]), mouths: mouths.map((m) => [dm(m.x), dm(m.z), Math.round(m.y * 100), Math.round(m.top * 100), dm(m.wide), Math.round((m.along * 180) / Math.PI), Number(m.wall)]), fences: fences.map(([k, h, ...l]) => [k, h, ...l.map(dm)]), gates: gates.map(([k, x, z, t, w]) => [k, dm(x), dm(z), Math.round(t), dm(w)]), sectors: [],
   };
   rmSync(join(folder, "low"), { recursive: true, force: true }); mkdirSync(join(folder, "low"));
   let cells = 0, bytes = 0;
@@ -277,7 +292,7 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
     const cut = new Uint8Array(SECTOR * SECTOR);
     let some = 0;
     for (let r = 0; r < SECTOR && j * SECTOR + r < n; r++) for (let c = 0; c < SECTOR && i * SECTOR + c < n; c++) if ((cut[r * SECTOR + c] = plants[(j * SECTOR + r) * n + i * SECTOR + c]) > LAWN && cut[r * SECTOR + c] <= CANOPY) some++;
-    if (!some && !cut.includes(LAWN)) continue;
+    if (!some && !cut.includes(LAWN) && !Object.values(FLOORS).some((f) => cut.includes(f))) continue;
     const packed = gzipSync(packLow(cut), { level: 9 });
     cells += some; bytes += packed.length;
     file.sectors.push(`${i}_${j}`);
@@ -286,11 +301,12 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
   writeFileSync(join(folder, "country.json"), `${JSON.stringify(file)}\n`);
   say(`${fields.length} fields (${Object.entries(counts).map(([k, v]) => `${v} ${k}`).join(", ")}), ${fields.filter((f) => f[0] === CROPS.indexOf("vine") && f[2]).length} vineyards with rows the laser saw.`);
   say(`${net.poles.length} poles, ${net.spans.length} spans (${net.spans.flatMap((s) => s.slice(1)).filter(Array.isArray).length} ends on walls), ${net.poles.filter((p) => p[2] & KINDS.guess).length} of the poles guessed, ${net.poles.filter((p) => p[2] & KINDS.transformer).length} transformers on poles, ${net.boxes.length} cabins, ${towers.length} pylons, ${file.high.length} high lines.`);
-  say(`${verges.filter((v) => v === 3).length} of ${verges.length} streets have grass on both sides, and ${verges.filter((v) => v === 1 || v === 2).length} on one. ${tracks.length} tracks, ${ditches.length} ditches.`);
+  say(`${verges.filter((v) => v === 3).length} of ${verges.length} streets have grass on both sides, and ${verges.filter((v) => v === 1 || v === 2).length} on one. ${tracks.length} tracks, ${ditches.length} ditches. ${water.length} streams, ${mouths.length} of their mouths at a road, ${mouths.filter((m) => m.wall).length} with a bridge that IGN knows.`);
   say(`${cells} square meters of hedges and bushes in ${file.sectors.length} files, ${(bytes / 1e6).toFixed(1)} MB.`);
   say(`${woods} square meters of woods. ${lawn} square meters of grass, ${plots.length} plots, ${fences.length} pieces of fence, ${fences.filter((f) => f[0] === FENCES.wall).length} of them walls that the laser saw, and ${gates.length} gates.`);
+  say(`${Object.entries(FLOORS).map(([k, v]) => `${floors[v] ?? 0} square meters ${k}`).join(", ")}.`);
   // The credits are the place's.
-  place.sources = [...(place.sources ?? []).filter((s) => ![FIELDS, POLES, LINES, PLOTS].some((t) => t.used === s.used)), FIELDS, POLES, LINES, PLOTS];
+  place.sources = [...(place.sources ?? []).filter((s) => ![FIELDS, POLES, LINES, PLOTS, WATERS, COVER].some((t) => t.used === s.used)), FIELDS, POLES, LINES, PLOTS, WATERS, ...(pieces ? [COVER] : [])];
   writeFileSync(join(folder, "place.json"), `${JSON.stringify(place, null, 2)}\n`);
 }
 

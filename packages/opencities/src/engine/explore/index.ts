@@ -75,7 +75,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     if (facts || grass) sidewalk = i => {
       const known = mappedSidewalk(quays, facts?.road(i)), bits = grass?.verges[i];
       // The map knows better than a photo from the air.
-      return bits ? { ...(bits & 1 && { left: false }), ...(bits & 2 && { right: false }), ...known } : known;
+      return grass ? { uneven: true, ...(bits! & 1 && { left: false }), ...(bits! & 2 && { right: false }), ...known } : known;
     };
   });
   const avatar = await loadAvatar(folder, name, renderer, city.light);

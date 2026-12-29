@@ -66,6 +66,9 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // Null until someone presses the flower, so the trees bloom by themselves in spring.
   const [bloom, setBloom] = useState<boolean | null>(null), bloomNow = useRef<boolean | null>(null);
   const flower = (to: boolean) => { bloomNow.current = to; setBloom(to); city.current?.bloom(to); };
+  // Null until the map has said that it draws such shadows. The choice is kept on this device.
+  const [fine, setFine] = useState<boolean | null>(null);
+  const shadows = (on: boolean) => { setFine(on); city.current?.fineLight(on); try { if (on) localStorage.removeItem("fast-shadows"); else localStorage.setItem("fast-shadows", "1"); } catch { /* it lasts until the page closes */ } };
   // Shown once, the first time someone touches the map.
   const [hint, setHint] = useState<"new" | "shown" | "done">("new");
   useEffect(() => { if (hint !== "shown") return; const t = setTimeout(() => setHint("done"), 5000); return () => clearTimeout(t); }, [hint]);
@@ -294,7 +297,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
       if (p) reveal(same);
     },
   }), [reveal, enter]);
-  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.bloom(bloomNow.current); c.time(timeNow.current); pinNow.current(c, null); }, []);
+  const dress = useCallback((c: CityView) => { c.weather(skyNow.current); c.bloom(bloomNow.current); c.time(timeNow.current); let fast = false; try { fast = localStorage.getItem("fast-shadows") === "1"; } catch { /* no memory here */ } setFine(fast ? c.fineLight(false) : c.fineLight()); pinNow.current(c, null); }, []);
 
   useEffect(() => {
     if (!seen) return;
@@ -515,7 +518,7 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
             <Tool name={t("tool.out")} d="M5 12h14" onClick={() => city.current?.zoom(1.4)} />
             </>}
             <Music place={id} below={walk === "walk"} />
-            <TimeOfDay time={time} onChange={pass} below={walk === "walk"} />
+            <TimeOfDay time={time} onChange={pass} below={walk === "walk"} fine={fine === null ? undefined : { on: fine, onChange: shadows }} />
             <Weather sky={sky} onChange={change} below={walk === "walk"} blossoms={place.blossoms && { days: place.blossoms, on: bloom, onChange: flower }} />
             {headset.ready && !walk && !world && state === "ready" && <Tool name={t("walk.vr")} d={VR} onClick={() => { setIntoVr(true); setWalk("pick"); }} />}
             <span ref={setVrSlot} className="contents" />

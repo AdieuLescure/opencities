@@ -16,7 +16,7 @@ const lit = /* glsl */ `
   uniform float uStorm;
   vec3 lightOn(vec3 c, vec3 n, float through) {
     float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
-    return c * (uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.72);
+    return c * (uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) * mix(0.45, 1.0, openness(vPos, n)) + uBeam * sun * 0.72);
   }
 `;
 const head = /* glsl */ `
@@ -26,6 +26,17 @@ const head = /* glsl */ `
   ${lit}
   ${chance}
   ${photo}
+  /** The surface close by: its shades, and n turned the way it leans. */
+  float felt(float layer, float size, float much, inout vec3 n) {
+    #ifdef MATTER
+    vec3 along = abs(n.y) > 0.7 ? vec3(1.0, 0.0, 0.0) : normalize(vec3(n.z, 0.0, -n.x)), down = abs(n.y) > 0.7 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, -1.0, 0.0);
+    vec2 m = vec2(dot(vPos, along), dot(vPos, down)); mtDx = dFdx(m); mtDy = dFdy(m);
+    float k = much * (1.0 - smoothstep(0.03, 0.09, max(length(mtDx), length(mtDy)))); if (k <= 0.0) return 1.0;
+    vec3 t = matterOn(layer, m, size); n = normalize(n + (along * t.x + down * t.y) * k); return mix(1.0, t.z, k);
+    #else
+    return 1.0;
+    #endif
+  }
 `;
 
 /** Hedges, bushes and brambles as solid bodies. aUp: 0 at the ground and 1 at the top. */
@@ -107,9 +118,9 @@ export const sprigFragment = /* glsl */ `
       c = mix(vec3(0.20, 0.17, 0.13), vec3(0.36, 0.32, 0.26), soft3(vec3(vPos.xz * 26.0, vPos.y * 3.0))) * mix(vec3(1.0), vec3(0.80, 0.95, 0.72), 0.6 * (1.0 - smoothstep(0.0, 0.25, vUp))); through = 0.0;
     } else if (isCrop(kind, 0.0) || isCrop(kind, 1.0) || isCrop(kind, 7.0) || isCrop(kind, 8.0)) {
       // Stalks: thin blades that lean apart, with ears on corn.
-      bool corn = kind < 1.5; float many = corn ? 15.0 : 13.0, lean = (roll(vec2(floor(vUv2.x * many), seed * 91.0)) - 0.5) * 1.6, x = vUv2.x * many + lean * vUv2.y * vUv2.y, col = floor(x), one = roll(vec2(col, seed * 57.0)), tall = 0.62 + 0.38 * one, y = vUv2.y / tall;
+      bool corn = kind < 1.5; float many = corn ? 15.0 : 22.0, lean = (roll(vec2(floor(vUv2.x * many), seed * 91.0)) - 0.5) * (corn ? 1.6 : 9.0), x = vUv2.x * many + lean * vUv2.y * vUv2.y, col = floor(x), one = roll(vec2(col, seed * 57.0)), tall = 0.62 + 0.38 * one, y = vUv2.y / tall;
       if (y > 1.0 || col < 0.0 || col >= many) discard;
-      float ear = corn ? smoothstep(0.80, 0.84, y) : 0.0, wide = mix(0.13 * (1.0 - 0.5 * y), 0.27 * (1.0 - smoothstep(0.93, 1.0, y)), ear);
+      float ear = corn ? smoothstep(0.80, 0.84, y) : one > 0.74 ? 0.75 * smoothstep(0.74, 0.86, y) : 0.0, wide = mix((corn ? 0.13 * (1.0 - 0.5 * y) : one > 0.74 ? 0.09 : 0.21 * (1.0 - y * y)), 0.27 * (1.0 - smoothstep(0.93, 1.0, y)), ear);
       if (abs(fract(x) - 0.5) > wide) discard;
       vec3 straw = isCrop(kind, 0.0) ? vec3(0.63, 0.53, 0.34) : isCrop(kind, 1.0) ? vec3(0.74, 0.64, 0.40) : isCrop(kind, 7.0) ? mix(vec3(0.27, 0.34, 0.15), vec3(0.38, 0.37, 0.21), step(0.80, one)) : mix(vec3(0.29, 0.33, 0.17), vec3(0.40, 0.37, 0.24), step(0.55, one));
       c = straw * (0.72 + 0.5 * one) * mix(0.55, 1.05, y) * mix(1.0, 1.1, ear);
@@ -217,8 +228,39 @@ export const poleFragment = /* glsl */ `
     else if (vStuff < 8.5) c = mix(vec3(0.62, 0.57, 0.48), vec3(0.73, 0.68, 0.59), soft(vPos.xz * 0.05)) * (0.86 + 0.22 * stain) * mix(1.0, 0.92 + 0.16 * soft3(vPos * 60.0), near);
     else if (vStuff < 9.5) c = mix(vec3(0.52, 0.50, 0.46), vec3(0.60, 0.57, 0.52), stain);
     else if (vStuff < 10.5) c = mix(vec3(0.74, 0.74, 0.72), vec3(0.79, 0.79, 0.77), stain) * (1.0 - 0.25 * near * step(0.92, fract(vPos.y * 9.0)));
+    else if (vStuff > 11.5) c = vec3(0.025);
     else c = mix(vec3(0.19, 0.21, 0.23), vec3(0.24, 0.26, 0.28), stain) * (1.0 - 0.25 * near * step(0.92, fract(vPos.y * 9.0)));
+    if (vStuff > 3.5 && vStuff < 4.5 || vStuff > 7.5 && vStuff < 8.5) c *= felt(0.0, 2.0, 1.0, n); else if (vStuff > 8.5 && vStuff < 9.5) c *= felt(2.0, 1.6, 1.0, n);
     c = lightOn(c, n, 0.0);
+    gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
+  }
+`;
+
+/** Streams as ribbons between their banks. aRun: how far across from -1 to 1, half the width, how far along, and 1 for a bed that is damp in summer. */
+export const streamVertex = /* glsl */ `
+  attribute vec4 aRun; varying vec4 vRun; varying vec3 vPos; varying vec3 vN; varying float vDist; varying float vUp;
+  void main() { vPos = position; vN = vec3(0.0, 1.0, 0.0); vRun = aRun; vUp = 0.0; vec4 mv = viewMatrix * vec4(position, 1.0); vDist = -mv.z; mv.xyz *= 0.99; gl_Position = projectionMatrix * mv; }
+`;
+export const streamFragment = /* glsl */ `
+  ${head}
+  varying vec4 vRun; uniform float uTime;
+  void main() {
+    float px = max(length(dFdx(vPos.xz)), length(dFdy(vPos.xz))), near = 1.0 - smoothstep(0.02, 0.15, px), off = abs(vRun.x) * vRun.y, shore = vRun.y - off - 0.35 * soft(vPos.xz * 1.7) - 0.12 * soft(vPos.xz * 7.0);
+    vec3 n = vec3(0.0, 1.0, 0.0), mud = mix(vec3(0.27, 0.22, 0.16), vec3(0.40, 0.34, 0.25), soft(vPos.xz * 0.8));
+    // A bed that the register calls intermittent keeps a few puddles in July.
+    float pool = vRun.w > 0.5 ? smoothstep(0.62, 0.70, soft(vec2(vRun.z * 0.11, 3.0)) + 0.25 * (soft(vPos.xz * 1.9) - 0.5)) * smoothstep(0.05, 0.25, shore) : smoothstep(0.0, 0.16, shore);
+    vec3 bed = mix(mud, vec3(0.30, 0.34, 0.17), 0.7 * smoothstep(0.45, 0.7, soft(vPos.xz * 1.1 + 8.0))); bed *= felt(6.0, 2.0, 1.0, n) * mix(1.0, 0.72, pool);
+    vec3 c = lightOn(bed, n, 0.0);
+    if (pool > 0.0) {
+      // Shallow brown water that mirrors the sky between the banks, with small ripples that run along with it.
+      vec2 q = vPos.xz * 2.6; float t = uTime * 0.7, run = vRun.w > 0.5 ? 0.15 : 1.0;
+      vec2 tip = (vec2(soft(q + t), soft(q + 31.0 - t)) - 0.5) * 0.22 + (vec2(soft(q * 3.1 - t * 1.7), soft(q * 3.1 + 17.0 + t * 1.4)) - 0.5) * 0.16;
+      vec3 eye = normalize(cameraPosition - vPos), w = normalize(vec3(tip.x * near * run, 1.0, tip.y * near * run)), back = reflect(-eye, w); back.y = abs(back.y);
+      float mirror = 0.10 + 0.90 * pow(1.0 - clamp(dot(eye, w), 0.0, 1.0), 4.0), sky = openness(vPos + vec3(0.0, 0.3, 0.0), n);
+      vec3 deep = lightOn(mix(vec3(0.105, 0.125, 0.080), mud * 0.55, exp(-max(shore, 0.0) * 3.2)) * (0.86 + 0.28 * soft(vec2(vRun.x * 3.0, vRun.z * 0.5 - t * 0.5))), n, 0.0);
+      vec3 water = mix(deep, mix(vec3(0.07, 0.10, 0.05), airAt(back), 0.25 + 0.75 * sky), mirror) + uGlare * pow(max(dot(back, normalize(uDisc)), 0.0), 220.0) * reached(vPos, n) * (1.0 - uStorm);
+      c = mix(c, water, pool);
+    }
     gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
 `;
@@ -251,7 +293,7 @@ export const soilVertex = /* glsl */ `
   varying vec3 vPos; varying vec3 vN; varying float vDist; varying float vUp; varying float vKind; varying vec4 vRows;
   void main() { vPos = position + vec3(0.0, aField.x > 23.5 ? 0.03 : aField.x > 20.5 ? 0.075 : aField.x > 19.5 ? 0.05 : 0.035, 0.0); vN = normal; vUp = aField.y; vKind = aField.x; vRows = aRows; vec4 mv = viewMatrix * vec4(vPos, 1.0); vDist = -mv.z;
     // The squares of a field are wider than those of the ground, so a small hump would show through. A bit nearer to the eye, the soil still covers the same spot of the picture.
-    if (aField.x < 19.5) mv.xyz *= 0.94;
+    mv.xyz *= aField.x < 19.5 ? 0.94 : 0.988;
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -263,6 +305,20 @@ export const soilFragment = /* glsl */ `
     if (vN.y < 0.5 || uNearby < 0.5 || distance(vPos.xz, uEye.xz) > uNearby) discard;
     float px = max(length(dFdx(vPos.xz)), length(dFdy(vPos.xz))), near = 1.0 - smoothstep(0.01, 0.07, px), clod = soft(vPos.xz * 14.0), grit = soft(vPos.xz * 60.0), wide = soft(vPos.xz * 1.3), row = (dot(vPos.xz, vRows.xy) - vRows.w) / vRows.z;
     // A verge: short grass with bare spots, and its outer edge lost in what the photo shows.
+    if (vKind > 24.5) {
+      // A yard, in the color that the photo has there. vRows.x says how much of the ground around here is one.
+      bool paved = vKind < 25.5, stone = !paved && vKind < 26.5;
+      if (vRows.x < (paved ? 0.44 + 0.12 * soft(vPos.xz * 2.3) : 0.30 + 0.42 * mix(soft(vPos.xz * 2.7), clod, 0.4)) || distance(vPos.xz, uEye.xz) > uNearby * (0.80 + 0.3 * soft(vPos.xz * 0.5)) * (0.94 + 0.06 * roll(floor(vPos.xz * 9.0)))) discard;
+      vec3 seen = fromAbove(vPos.xz), usual = paved ? mix(vec3(0.40, 0.395, 0.385), vec3(0.50, 0.49, 0.47), wide) : stone ? vec3(0.53, 0.50, 0.44) : vec3(0.47, 0.39, 0.29), n = normalize(vN), y = mix(usual, seen, paved ? 0.6 : 0.5);
+      float pebble = roll(floor(vPos.xz * 26.0)) * 0.5 + grit * 0.5;
+      if (paved) {
+        y *= felt(1.0, 3.2, 1.0, n) * (0.93 + 0.14 * soft(vPos.xz * 0.35));
+        // Fine cracks and older patches, as on every yard. Weeds grow at its edge.
+        float crack = abs(soft(vPos.xz * 0.55) + 0.10 * (soft(vPos.xz * 5.0) - 0.5) + 0.05 * (soft(vPos.xz * 17.0) - 0.5) - 0.5); y *= 1.0 - 0.26 * near * (1.0 - smoothstep(0.0015, 0.007, crack)) * smoothstep(0.45, 0.6, soft(vPos.xz * 0.21 + 4.0));
+        y = mix(y, vec3(0.30, 0.34, 0.18), (1.0 - smoothstep(0.50, 0.80, vRows.x)) * smoothstep(0.45, 0.62, clod) * 0.7);
+      } else { y *= mix(1.0, 0.72 + 0.56 * mix(clod, pebble, 0.6), near) * (stone ? felt(4.0, 2.2, 1.0, n) : felt(6.0, 2.4, 0.8, n)); y = mix(y, vec3(0.33, 0.36, 0.20), smoothstep(0.62, 0.78, soft(vPos.xz * 0.6 + 2.0)) * smoothstep(0.4, 0.6, clod) * 0.6); }
+      gl_FragColor = vec4(haze(lightOn(y, n, 0.0), vDist, vPos), 1.0); return;
+    }
     if (vKind > 23.5) {
       // Where the photos see grass. vRows.x says how much of the ground around here is.
       if (vRows.x < 0.30 + 0.42 * mix(soft(vPos.xz * 3.1), clod, 0.5) || distance(vPos.xz, uEye.xz) > uNearby * (0.72 + 0.5 * soft(vPos.xz * 0.6)) * (0.9 + 0.1 * roll(floor(vPos.xz * 9.0)))) discard;
@@ -272,7 +328,8 @@ export const soilFragment = /* glsl */ `
       vec3 litter = mix(vec3(0.25, 0.19, 0.12), vec3(0.42, 0.32, 0.20), 0.5 * soft(vPos.xz * 23.0) + 0.5 * roll(floor(vPos.xz * 31.0 + clod * 2.0)));
       g = mix(g, litter, smoothstep(0.25, 0.75, vRows.y + 0.7 * (soft(vPos.xz * 0.9) - 0.5)) * 0.92);
       g *= mix(1.0, 0.64 + 0.72 * mix(clod, blade, 0.6), near) * (0.90 + 0.20 * soft(vPos.xz * 2.1));
-      gl_FragColor = vec4(haze(lightOn(g, normalize(vN), 0.0), vDist, vPos), 1.0); return;
+      vec3 n = normalize(vN); g *= vRows.y > 0.5 ? felt(7.0, 1.26, 1.0, n) : felt(3.0, 1.7, 1.0, n);
+      gl_FragColor = vec4(haze(lightOn(g, n, 0.0), vDist, vPos), 1.0); return;
     }
     if (vKind > 20.5) {
       // A track. vRows.x is its width, and vRows.y how far across it this is.
@@ -283,7 +340,8 @@ export const soilFragment = /* glsl */ `
       float middle = foot ? 0.0 : (1.0 - smoothstep(0.18, 0.42, off + 0.2 * (clod - 0.5))) * smoothstep(0.35, 0.6, soft(vPos.xz * 0.5) + 0.2);
       t = mix(t, mix(vec3(0.29, 0.35, 0.16), vec3(0.44, 0.42, 0.25), clod), middle * (stone ? 0.6 : 0.85));
       t *= mix(1.0, 0.66 + 0.68 * mix(clod, pebble, 0.6), near) * (1.0 - 0.10 * (1.0 - smoothstep(0.1, 0.35, abs(off - 0.8))));
-      gl_FragColor = vec4(haze(lightOn(t, normalize(vN), 0.0), vDist, vPos), 1.0); return;
+      vec3 n = normalize(vN); t *= stone ? felt(4.0, 2.2, 1.0, n) : felt(6.0, 2.4, 0.7, n);
+      gl_FragColor = vec4(haze(lightOn(t, n, 0.0), vDist, vPos), 1.0); return;
     }
     if (vKind > 19.5) {
       if (vUp > 0.62 + 0.38 * roll(floor(vPos.xz * 18.0)) || vUp < 0.05 * roll(floor(vPos.xz * 24.0 + 7.0))) discard;
@@ -296,7 +354,8 @@ export const soilFragment = /* glsl */ `
     bool vine = isCrop(vKind, 9.0); if (vine) c = mix(c, mix(vec3(0.30, 0.36, 0.18), vec3(0.45, 0.44, 0.26), clod), smoothstep(0.20, 0.32, abs(fract(row + 0.5) - 0.5)) * 0.8);
     if (isCrop(vKind, 1.0) || isCrop(vKind, 4.0)) c = mix(c, vec3(0.64, 0.56, 0.38), 0.55 + 0.3 * grit);
     c *= mix(1.0, 0.7 + 0.6 * mix(clod, grit, 0.5), near);
-    gl_FragColor = vec4(haze(lightOn(c, normalize(vN), 0.0) * 0.85, vDist, vPos), 1.0);
+    vec3 n = normalize(vN); c *= felt(6.0, 2.0, 1.0, n);
+    gl_FragColor = vec4(haze(lightOn(c, n, 0.0) * 0.85, vDist, vPos), 1.0);
   }
 `;
 

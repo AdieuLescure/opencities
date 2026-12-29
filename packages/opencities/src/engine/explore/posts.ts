@@ -79,7 +79,7 @@ export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms
   const round = { value: 0 }, material = paintOf(uniforms, round);
   const kinds = [lamp, signal, name].map((g) => {
     const first = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), m = new THREE.InstancedMesh(g.setAttribute("aFirst", first), material, MOST);
-    m.frustumCulled = false; m.renderOrder = 10; m.count = 0;
+    m.frustumCulled = false; m.renderOrder = 10; m.count = 0; m.userData.casts = true;
     scene.add(m);
     return { m, first };
   });

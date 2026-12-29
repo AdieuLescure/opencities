@@ -37,6 +37,10 @@ A place with sources of its own lists them in `SOURCES.md` in its folder, such a
 - **Landmark shapes** in San Francisco, Chicago, London, Itahari and Singapore come from the five MIT projects below, changed to fit this map.
 - **Cities of a million people or more** that `/dev/metrics` counts, in `site/src/data/million.json`: the populated places of [Natural Earth](https://www.naturalearthdata.com/), public domain, without their countries.
 
+## Materials in French places
+
+The relief and brightness of render, asphalt, concrete, grass, gravel, canal tiles, tilled soil and dead leaves in `site/public/drive/matter.webp` come from [Poly Haven](https://polyhaven.com/) (CC0): `plastered_wall`, `asphalt_04`, `concrete_floor_worn_001`, `leafy_grass`, `gravel_floor_02`, `clay_roof_tiles_02`, `farm_soil` and `leaves_forest_ground`. `matter.mjs` in the builder packs them. Their colors are not used, because the map has its own.
+
 ## Street furniture
 
 The spots in `furniture.json` come from OpenStreetMap under the ODbL. The viewer estimates extra spots near crossings. The shapes, colors and spacing are adapted from [Jetpack City](https://github.com/dannomayernotabot/jetpack-city/tree/6c0b6cc), revision `6c0b6cc`, Copyright (c) 2026 dannomayernotabot, under the MIT license below.

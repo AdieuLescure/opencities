@@ -252,6 +252,18 @@
       "license": "Licence Ouverte 2.0",
       "url": "https://geoservices.ign.fr/parcellaire-express-pci",
       "used": "Limits of the plots that fences and gates stand on"
+    },
+    {
+      "name": "IGN, BD TOPO",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/bdtopo",
+      "used": "Streams, ditches and small bridges"
+    },
+    {
+      "name": "IGN, OCS GE",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/ocsge",
+      "used": "Paved and gravel yards, and land without a use"
     }
   ]
 }

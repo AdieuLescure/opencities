@@ -284,9 +284,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   scene.add(sky);
 
   const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uBloom: bloom, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
+  /** Where the real shadows are, once `detail` draws them. */
+  const sunView: Record<string, THREE.IUniform> = {};
   // The stencil lets each patch of ground darken only once, however many shadows cross it.
   const makeShadow = (vertexShader: string, geometry: THREE.BufferGeometry, uGrown = { value: 1 }) => {
-    const shadow = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ vertexShader, fragmentShader: shadowFragment, uniforms: { ...light.uniforms, uStorm: storm, uFar, uGrown }, transparent: true, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
+    const shadow = new THREE.Mesh(geometry, new THREE.ShaderMaterial({ defines: { ...(sunView.uMidView && { SUNNY: 1 }) }, vertexShader, fragmentShader: shadowFragment, uniforms: { ...light.uniforms, ...sunView, uStorm: storm, uFar, uGrown }, transparent: true, depthWrite: false, side: THREE.DoubleSide, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.NotEqualStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
     shadow.renderOrder = 6;
     return shadow;
   };
@@ -317,6 +319,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers, french: look.french, sharp: look.sharp }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
+  if (detail.uniforms.uMidView) Object.assign(sunView, { uMidView: detail.uniforms.uMidView, uClose: detail.uniforms.uClose });
 
   // Flat layers are painted in order without depth, so they never flicker against each other.
   const flat = (geometry: THREE.BufferGeometry, color: string, order: number, water = 0, lamp = 0, edge?: string) => {
@@ -419,7 +422,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const show = { value: 0 }, settled = paintFor(defines);
       if (fresh) fade = paintOf(defines, show);
       const solid = new THREE.Mesh(geometry, fade ?? settled);
-      solid.renderOrder = 10;
+      solid.renderOrder = 10; solid.userData.casts = true;
       if (model !== undefined) solid.visible = !hidden.has(model);
       const own: Standing = { make, solid, box: geometry.boundingBox!.clone(), model, bytes };
       if (fresh) own.arrival = { show, settled };
@@ -976,6 +979,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     setWeather(w: "rain" | "snow" | null) {
       weather = w;
     },
+    /** Fine or fast shadows. Null where there is nothing to choose. */
+    fineLight: () => detail.fine(),
+    setFineLight(on: boolean) { detail.setFine(on); },
     /** Brings out the cherry blossoms, or puts them away. Null follows the calendar. */
     setBloom(on: boolean | null) {
       flowering = Number(flowers(extras.blossoms, on));
@@ -1026,7 +1032,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       bulb.value = scale.value * (real ? 0.16 : 1);
     },
     /** Before a picture is drawn: how large it is. */
-    before(renderer: THREE.WebGLRenderer) { frame.tall = renderer.domElement.height; garlands?.before(renderer); },
+    before(renderer: THREE.WebGLRenderer) { frame.tall = renderer.domElement.height; detail.before(renderer); garlands?.before(renderer); },
     /** After a picture is drawn: the glow that a camera would add around the lights. */
     finish(renderer: THREE.WebGLRenderer) { const festive = Boolean(garlands) && merry.value > 0.02; if (festive) garlands!.finish(renderer); famous?.finish(renderer, !festive); },
     update(dt: number) {

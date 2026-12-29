@@ -26,6 +26,15 @@ export const frenchGround = /* glsl */ `
     float stones = gr(floor(p * 62.0)) * 0.4 + gn(p * 41.0) * 0.6, clumps = gn(p * 1.1) * 0.5 + gn(p * 4.3) * 0.5;
     vec3 lawn = c * (0.72 + 0.42 * tufts + tight * 0.62 * (blades - 0.5)) * mix(vec3(1.0), vec3(1.10, 1.04, 0.74), 0.55 * smoothstep(0.45, 0.75, gn(p * 0.9 + 3.0)));
     vec3 bare = c * (0.88 + 0.20 * clumps + tight * mix(0.26, 0.44, pale) * (stones - 0.5));
+    #ifdef MATTER
+    float felt = 1.0 - smoothstep(0.035, 0.09, px);
+    if (felt > 0.0) {
+      vec3 g = green > 0.0 ? matterOn(3.0, at, 1.7) : vec3(0.0, 0.0, 1.0), s = green < 1.0 ? matterOn(4.0, at, 2.2) : vec3(0.0, 0.0, 1.0);
+      lawn = mix(lawn, c * (0.74 + 0.40 * tufts) * mix(1.0, g.z, 0.95) * mix(vec3(1.0), vec3(1.10, 1.04, 0.74), 0.55 * smoothstep(0.45, 0.75, gn(p * 0.9 + 3.0))), felt);
+      bare = mix(bare, c * (0.90 + 0.18 * clumps) * mix(1.0, s.z, 0.7), felt);
+      mtSlope = mix(s.xy * 0.75, g.xy, green) * felt * close;
+    }
+    #endif
     return mix(c, mix(bare, lawn, green), close);
   }
 `;
@@ -83,7 +92,15 @@ export const french = /* glsl */ `
       float grain = fn(p * 55.0) * 0.6 + fn(p * 120.0) * 0.4;
       c *= 1.0 + (grain - 0.5) * 0.14 * near2 + (fn(p * 7.0 + seed) - 0.5) * 0.05 * mid;
       lean = near2 * (fn(p * 55.0) - fn(p * 55.0 + vec2(0.45, 0.45))) * 0.42;
+      #ifdef MATTER
+      // The real thing, lit from where the sun is.
+      float felt = 1.0 - smoothstep(0.02, 0.06, px);
+      if (felt > 0.0) { vec3 t = matterOn(0.0, vec2(p.x, -p.y), 2.0); c = mix(c, base * (0.93 + 0.14 * broad) * mix(1.0, t.z, 0.85), felt); lean = felt * clamp((t.x * mtSun.x - t.y * mtSun.y) / max(mtSun.z, 0.22), -1.0, 1.0) * 0.55; }
+      #endif
     }
+    #ifdef MATTER
+    if (kind == 2 || kind == 3 || kind == 5) { float felt = 1.0 - smoothstep(0.015, 0.045, px); if (felt > 0.0) { vec3 t = matterOn(kind == 5 ? 2.0 : 0.0, vec2(p.x, -p.y), 1.7); c *= mix(1.0, t.z, 0.7 * felt); lean += felt * clamp((t.x * mtSun.x - t.y * mtSun.y) / max(mtSun.z, 0.22), -1.0, 1.0) * 0.4; } }
+    #endif
     return c;
   }
 
