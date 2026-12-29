@@ -123,20 +123,27 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
   };
   // Back off after eviction or a wasted replacement download. Either can
   // repeat when the camera sways across a ranking boundary.
-  const cooling = new Map<Spot, ReturnType<typeof setTimeout>>();
-  const cool = (spot: Spot) => {
-    clearTimeout(cooling.get(spot));
-    cooling.set(spot, setTimeout(() => {
+  const cooling = new Map<Spot, { timer: ReturnType<typeof setTimeout>; evictedAt?: THREE.Ray }>();
+  const cool = (spot: Spot, evictedAt?: THREE.Ray) => {
+    clearTimeout(cooling.get(spot)?.timer);
+    const timer = setTimeout(() => {
       cooling.delete(spot);
       wake();
-    }, 10_000));
+    }, 10_000);
+    cooling.set(spot, { timer, evictedAt });
   };
 
   const costOf = (s: Spot): Cost => costs.get(s.index) ?? (s.sections ? { triangles: s.sections.triangles, bytes: s.sections.triangles * 130 } : GUESS[device]);
   const residents = () => [...shown.values()].map((s) => ({ s, cost: s.cost, far: order(s.spot) }));
   const roomFor = (spot: Spot, open = residents()) => {
     const out = makeRoom(open, { cost: costOf(spot), far: order(spot) }, ROOM[device]);
-    return out?.length && cooling.has(spot) ? null : out;
+    const wait = cooling.get(spot);
+    if (!out?.length || !wait) return out;
+    // A real turn or move back can reclaim detail from off-screen landmarks.
+    // Keep the backoff for small shifts and for downloads that never mounted.
+    const from = wait.evictedAt;
+    if (!from || (from.origin.distanceToSquared(eye) < 100 && from.direction.dot(sight.direction) > Math.SQRT1_2)) return null;
+    return order(spot) < NEAR && out.every(({ s }) => !view.intersectsBox(s.spot.box)) ? out : null;
   };
   const choose = (camera: THREE.Camera) => {
     const candidates = spots.filter((s) => !shown.has(s.index) && !failed.has(s.index) && away(s) < reach(s)).sort((a, b) => order(a) - order(b));
@@ -183,7 +190,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
       if (away(spot) >= reach(spot)) return false;
       if (!out.length) return true;
       if (!committed && (spot !== challenger || settling !== undefined)) return false;
-      out.forEach(({ s }) => { drop(s); cool(s.spot); });
+      out.forEach(({ s }) => { drop(s); cool(s.spot, sight.clone()); });
       return true;
     };
     loading = { spot, stop };
@@ -281,7 +288,7 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
 
   /** A hidden map keeps its mounted detail, not work for a view that has gone away. */
   const park = () => {
-    for (const timer of cooling.values()) clearTimeout(timer);
+    for (const { timer } of cooling.values()) clearTimeout(timer);
     cooling.clear();
     clearTimeout(settling);
     settling = undefined;

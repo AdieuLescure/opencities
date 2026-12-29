@@ -31,7 +31,7 @@ function phone(t, boxes) {
 
 const palace = [2, 0, -300, 280, 100], behind = [3, 0, 50, 60, 40], edge = [4, 180, -100, 200, 120];
 test("a landmark keeps its detail through a quick turn but yields when the view settles", async (t) => {
-  const { camera, shown, requests, step, awakened } = phone(t, [[1, 0, -100, 10, 10], palace, behind, edge]);
+  const { camera, shown, requests, step } = phone(t, [[1, 0, -100, 10, 10], palace, behind, edge]);
   await step();
   await step();
   assert.deepEqual(requests, [2]);
@@ -48,16 +48,22 @@ test("a landmark keeps its detail through a quick turn but yields when the view 
   assert.deepEqual([...shown], [3]);
   camera.rotation.y = 0;
   await step();
-  await step(400);
-  // The palace is cooling down, but the smaller visible building can replace the one behind us.
-  assert.deepEqual(requests, [2, 3, 1]);
-  assert.deepEqual([...shown], [1]);
-  const ready = awakened();
-  t.mock.timers.tick(9600);
-  await ready;
-  await step();
-  await step(400);
+  await step(350);
+  assert.deepEqual(requests, [2, 3, 2]);
   assert.deepEqual([...shown], [2]);
+});
+
+test("moving 25 meters back to a landmark restores detail after the normal wait", async (t) => {
+  const { camera, requests, step } = phone(t, [[4, 0, -15, 10, 10], [5, 25, -15, 10, 10]]);
+  await step();
+  camera.position.x = 25;
+  await step();
+  await step(350);
+  assert.deepEqual(requests, [4, 5]);
+  camera.position.x = 0;
+  await step();
+  await step(350);
+  assert.deepEqual(requests, [4, 5, 4]);
 });
 
 for (const speed of [5, 20]) test(`a steady ${speed} degree per second pan can replace detail without stopping`, async (t) => {
@@ -274,11 +280,11 @@ test("lingering at the screen edge doesn't swap a narrow sliver with a visible l
   assert.deepEqual(requests, [4, 5, 4]);
 });
 
-test("reversing the ranking every half second doesn't keep downloading both models", async (t) => {
+for (const [sway, period] of [[0.05, 1000], [0.05, 1200], [0.2, 1400]]) test(`a ${sway} m sway every ${period} ms doesn't keep downloading both models`, async (t) => {
   const { camera, requests, step } = phone(t, [[4, 12.5, -5, 10, 20], [5, 0, -100, 10, 10]]);
-  for (let i = 0; i < 20; i++) {
-    camera.position.x = i % 2 ? -0.05 : 0.05;
-    await step(100);
+  for (let i = 0; i < Math.floor(20_000 / period); i++) {
+    camera.position.x = i % 2 ? -sway : sway;
+    await step(period / 2 - 400);
     await step(400);
   }
   assert.deepEqual(requests, [4, 5]);
