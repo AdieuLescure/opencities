@@ -1740,12 +1740,12 @@ export const streetFragment = /* glsl */ `
         #ifdef PAVED
         // Seen from above, one age may not end along a straight line, and tires leave no single track where streets meet.
         age = soft(vPos.xz / 90.0 + 5.0);
-        track = mix(0.6, track, smoothstep(0.5, 6.0, free));
+        track = mix(0.6, track, smoothstep(3.0, 14.0, free));
         #endif
         vec2 near2 = mat2(0.8, 0.6, -0.6, 0.8) * mod(vPos.xz, 32.0);
         float stones = hash(floor(near2 * 110.0)) * 0.35 + soft(near2 * 83.0) * 0.35 + soft(near2.yx * 37.0) * 0.3, stains = soft(vPos.xz * 0.5) * 0.5 + soft(vec2(across * 1.4, along * 0.16)) * 0.5;
         #ifdef PAVED
-        stains = mix(soft(vPos.xz * 0.5) * 0.5 + 0.25, stains, smoothstep(0.5, 6.0, free) * (1.0 - smoothstep(0.15, 0.6, px)));
+        stains = mix(soft(vPos.xz * 0.5) * 0.5 + 0.25, stains, smoothstep(3.0, 14.0, free) * (1.0 - smoothstep(0.15, 0.6, px)));
         #endif
         #ifdef MATTER
         if (px < 0.09) { mtDx = dFdx(vPos.xz); mtDy = dFdy(vPos.xz); float k = 1.0 - smoothstep(0.04, 0.09, px); vec3 felt = rural ? mix(matterOn(1.0, vPos.xz, 2.6), matterOn(4.0, vPos.xz, 2.4), 0.45) : matterOn(1.0, vPos.xz, 3.2); mtSlope = felt.xy * k; stones = 0.5 + (felt.z - 1.0) * 1.1 * k; tight = 1.0; }
@@ -1755,7 +1755,11 @@ export const streetFragment = /* glsl */ `
         vec2 q = vPos.xz + 0.55 * vec2(soft(vPos.xz * 1.3), soft(vPos.xz * 1.3 + 40.0)) + 0.16 * vec2(soft(near2 * 7.0), soft(near2 * 7.0 + 9.0)); float crack = abs(soft(q * 0.41) - 0.5);
         c *= 1.0 - 0.20 * close * step(0.55, age) * smoothstep(0.45, 0.62, soft(vPos.xz * 0.23 + 3.0)) * (1.0 - smoothstep(0.0006, 0.0022 + px * 0.10, crack));
         // A trench that was filled again, darker than the rest.
-        vec2 fix = floor(vec2(across / 1.9, along / 7.3)); c *= hash(fix + 11.0) > 0.93 ? 0.88 : 1.0;
+        vec2 fix = floor(vec2(across / 1.9, along / 7.3)); float trench = hash(fix + 11.0) > 0.93 ? 0.12 : 0.0;
+        #ifdef PAVED
+        trench *= smoothstep(8.0, 10.0, free);
+        #endif
+        c *= 1.0 - trench;
         c *= 1.0 - 0.16 * (1.0 - smoothstep(0.05, 0.55, gutter));
         if (rural) {
           // A country road is gravel rolled into tar: lighter, coarser, darker where wheels run, and crumbling at its edges.

@@ -79,6 +79,8 @@ const boxOfLine = (line, off = 0) => { let [a, b, c, d] = [Infinity, Infinity, -
 const ROUND = 4, CORNER = 45;
 /** The smallest and largest ground that counts as an island in a roadway, in square meters, and up to which size it is paved. */
 const ISLAND = [2.5, 2600], PAVED = 70;
+/** Ground up to this wide between a sidewalk and its roadway belongs to the sidewalk, in meters. */
+const GAP = 2.6;
 /** How much ground a railway track keeps free of sidewalks, in meters. */
 const TRACK = 3.4;
 /** How wide a curb stone is, and the ground beside a street without a sidewalk that its surface is blended into. */
@@ -119,6 +121,9 @@ export function layNet({ roads, houses = [], plots = [], spots = [], plazas = []
     // A sidewalk turns the corner too, as wide as beside the streets.
     const flanks = here(near.flatMap((r) => r.sides)), turned = flanks.length ? both(grow(corners, 1.5), grow(flanks, 2)) : [];
     let walk = cut(join(flanks, turned), join(road, islands, built, land, plaza, rails));
+    // Where a wide street goes on as a narrow one, its sidewalk would end up apart from the roadway, with a strip of gravel between them.
+    const held = join(walk, road), gaps = walk.length ? cut(grow(grow(held, GAP / 2), -GAP / 2), join(held, islands, built, land, plaza, rails)).filter((p) => { const wide = grow([p], 0.05); return Clipper.Orientation(p) && both(wide, walk).length && both(wide, road).length; }) : [];
+    walk = join(walk, gaps);
     walk = cut(easy(both(grow(grow(walk, -0.2), 0.21), walk).filter((p) => size(p) > 0.8 || !Clipper.Orientation(p))), join(road, islands));
     const rim = both(grow(road, STONE), join(walk, islands)), curb = join(rim), pave = cut(walk, curb), island = cut(join(small, cut(large, inner)), curb);
     const verge = cut(easy(grow(road, VERGE), 0.06), join(road, walk, curb, islands, built, plaza));

@@ -45,6 +45,14 @@ test("a street without a sidewalk has a verge, and a dead end can widen", () => 
   assert.equal(at(20, 2.5), "verge"); assert.equal(at(20, 3.5), null); assert.equal(at(50, 5), "road");
 });
 
+test("no strip of gravel is left between a sidewalk and its roadway", () => {
+  // A street of 8 m goes on with 4 m, and its sidewalk goes straight on.
+  const wide = [{ line: [[-60, 0], [0, 0]], wide: 8 }, { line: [[0, 0], [60, 0]], wide: 4 }], { tiles } = layNet({ roads: wide, sides: (r) => (r === wide[0] ? [strip(-60, 4, 40, 6)] : []), half: 100 }), at = surfacesOf(tiles);
+  assert.equal(at(20, 3), "walk"); assert.equal(at(20, 2.07), "curb"); assert.equal(at(20, 5), "walk");
+  assert.equal(at(50, 2.5), "verge"); assert.equal(at(20, -2.5), "verge");
+  for (const t of tiles) assert.deepEqual(overlapsOf(openTile(t)), {});
+});
+
 test("the same streets lay the same network", () => assert.deepEqual(net().tiles, net().tiles));
 
 test("overlaps are found", () => {

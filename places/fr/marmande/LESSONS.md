@@ -46,3 +46,4 @@
 - **Ask where a sidewalk ends more than once.** A gate, a hedge or a lane between two plots made notches in it. `steady` only believes a change that lasts.
 - **The network is stored in tiles, in steps of 2 cm.** Tiles share their borders exactly, so they can be cut and drawn on their own. Rounding made overlaps thinner than two steps, which the check leaves out.
 - **Move a pole after rounding, not before.** The file keeps tenths of a meter, and that alone put 17 poles back on the roadway.
+- **Close the gap where a wide street goes on as a narrow one.** Its sidewalk ran straight on, and a strip of gravel lay between it and the roadway. Ground up to 2.6 m wide between the two now belongs to the sidewalk. Only a picture from eye level showed it.
