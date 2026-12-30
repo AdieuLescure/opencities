@@ -49,6 +49,9 @@ test("the camera is stopped by a hedge and not by a wire fence", () => {
   assert.ok(Math.abs(garden.sight({ x: 0, y: 1.5, z: 2 }, { x: 0, y: 0, z: 1 }, 9) - 3) < 0.3);
   assert.equal(garden.sight({ x: -10, y: 1.2, z: 0 }, { x: 0, y: 0, z: -1 }, 9), 9);
   assert.equal(garden.sight({ x: 0, y: 3, z: 2 }, { x: 0, y: 0.1, z: 1 }, 9), 9);
+  // A look right along the edge is hidden by the leaves, and one a little farther off isn't.
+  assert.ok(garden.sight({ x: 0, y: 1.5, z: 4.8 }, { x: 1, y: 0, z: 0 }, 4) < 1);
+  assert.equal(garden.sight({ x: 0, y: 1.5, z: 4.65 }, { x: 1, y: 0, z: 0 }, 4), 4);
 });
 
 const car = (under = UNDER.road, wet = 1) => wheelsOf(worldOf([], flat, []), () => under, () => wet);

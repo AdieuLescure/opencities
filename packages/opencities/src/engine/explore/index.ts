@@ -149,6 +149,8 @@ export async function explorer({ mappedSidewalks, verges, fineGround, lifelike =
   const soft = new THREE.Vector3(NaN, 0, 0);
   /** How much higher the camera looks down, in radians, to see over what stands behind someone. */
   let lifted = 0;
+  /** How far the camera has moved to the side, away from a hedge, in meters. */
+  let aside = 0;
   /** How far the shoes stand over the bare ground. */
   let sole = 0;
   const say = () => tell({ driving, hovering: pack, skiing: Boolean(skis), high, diving });
@@ -986,11 +988,18 @@ export async function explorer({ mappedSidewalks, verges, fineGround, lifelike =
         const k = 1 - Math.exp(-dt * (11 + swift * 0.8));
         soft.x += (aim.x - soft.x) * k; soft.z += (aim.z - soft.z) * k; soft.y += (aim.y - soft.y) * (1 - Math.exp(-dt * 9));
         aim.copy(soft);
-        // Behind a hedge or a wall it rises until it sees over it.
-        let up = 0;
-        if (hedges && !air) for (; up < 0.9 && down + up < 1.15; up += 0.12) { const [x, y, z] = backOf(yaw, down + up); if (hedges.sight(aim, { x, y, z }, want) > want - 0.2) break; }
+        // Beside a hedge it looks past it over a shoulder, and behind one it rises until it sees over it.
+        let up = 0, over = 0;
+        const rx = Math.cos(yaw), rz = -Math.sin(yaw), free = (o: number) => { const [x, y, z] = backOf(yaw, down); return hedges!.sight({ x: aim.x + rx * o, y: aim.y, z: aim.z + rz * o }, { x, y, z }, want) > want - 0.2; };
+        if (hedges && !air && !free(0)) {
+          const first = aside < 0 ? -1 : 1, next = sitting ? undefined : [0.5, -0.5, 0.9, -0.9].map((o) => o * first).find((o) => free(o) && !world.push({ x: aim.x + rx * o, y: at.y, z: aim.z + rz * o }, 0.2, TALL));
+          if (next !== undefined) over = next;
+          else for (; up < 0.9 && down + up < 1.15; up += 0.12) { const [x, y, z] = backOf(yaw, down + up); if (hedges.sight(aim, { x, y, z }, want) > want - 0.2) break; }
+        }
+        aside += (over - aside) * (1 - Math.exp(-dt * 5));
+        aim.x += rx * aside; aim.z += rz * aside;
         lifted += (up - lifted) * (1 - Math.exp(-dt * (up > lifted ? 6 : 2)));
-      } else { soft.x = NaN; lifted = 0; }
+      } else { soft.x = NaN; lifted = aside = 0; }
       const back = new THREE.Vector3(...(still() ? backOf(spin.yaw, spin.pitch) : backOf(yaw, down + lifted)));
       ray.set(aim, back);
       const wall = pick(ray, world.between(at.x, at.z, at.x + back.x * (want + 0.5), at.z + back.z * (want + 0.5)).filter((s) => !s.site)), hit = new THREE.Vector3();

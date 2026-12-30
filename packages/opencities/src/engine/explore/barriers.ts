@@ -15,6 +15,9 @@ const INSIDE = 0.1;
 /** How far someone may be inside a hedge and still get out by themselves, in meters. */
 const DEEP = 5;
 
+/** Half as wide as a look between hedges has to be, in meters. */
+const SIDE = 0.3;
+
 /**
  * The hedges, fences, walls, gates and power poles of a place in the country, as they are drawn, for whoever walks or drives there.
  * `plants` gives how tall the plants are on a square meter, in tenths of a meter. `open` says where a street lies, which nothing here may close.
@@ -96,8 +99,11 @@ export function barriersOf(file: Pick<CountryFile, "fences" | "gates" | "poles">
         if (from.y + way.y * k < ground(x, z) + s.tall && !open(x, z)) free = Math.max(0, k - s.half / flat);
       });
       for (let k = 0.2; k < free; k += 0.2) {
-        const x = from.x + way.x * k, z = from.z + way.z * k, h = hedge(Math.floor(x), Math.floor(z));
-        if (h && from.y + way.y * k < ground(x, z) + h * 1.05) return k - 0.2;
+        // Leaves stick out of a hedge, so a look right along its edge meets them too. Beside the person themselves there is room.
+        for (const side of k < 0.8 || flat < 1e-6 ? [0] : [0, -SIDE, SIDE]) {
+          const x = from.x + way.x * k + (way.z / (flat || 1)) * side, z = from.z + way.z * k - (way.x / (flat || 1)) * side, h = hedge(Math.floor(x), Math.floor(z));
+          if (h && from.y + way.y * k < ground(x, z) + h * 1.05) return k - 0.2;
+        }
       }
       return free;
     },
