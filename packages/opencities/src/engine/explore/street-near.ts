@@ -2,7 +2,8 @@ import type { Deck } from "../hills.ts";
 import type { Sides } from "../road-facts.ts";
 import { laneCenter } from "../traffic.ts";
 import { roadsOf } from "./roads.ts";
-import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
+import { sidewalkOf } from "../road-rank.ts";
+import { nearRoad, sidewalkEnds } from "./sidewalk-width.ts";
 
 type Arrival = { x: number; z: number; y?: number; along: number; far: number };
 type Sidewalk = (i: number) => Sides | undefined;
@@ -11,16 +12,16 @@ const INSET = 1.6;
 // Only index streets within reach of the chosen arrival. A narrow sidewalk
 // gets a spot halfway across, leaving room on either side of the person.
 function walkingOffset(roads: number[][], road: number, x: number, z: number, nx: number, nz: number, read: Sidewalk) {
-  const width = roads[road][0], curb = width / 2, half = curb + sidewalkWidth(width);
+  const width = roads[road][0], walk = sidewalkOf(roads[road]), curb = width / 2, half = curb + walk;
   const local: [number, ...number[]][] = [], indices: number[] = [];
   for (let i = 0; i < roads.length; i++) {
     const line = roads[i];
     // Allow for the opposite sidewalk and a road that crosses at a slight angle.
-    if (!nearRoad(line, x, z, half + sidewalkWidth(line[0]) + line[0])) continue;
+    if (!nearRoad(line, x, z, half + sidewalkOf(line) + line[0])) continue;
     local.push(line);
     indices.push(i);
   }
-  const ends = sidewalkEnds(indices.indexOf(road), width, x, z, nx, nz, roadsOf(local).pieces, i => read(indices[i]));
+  const ends = sidewalkEnds(indices.indexOf(road), width, walk, x, z, nx, nz, roadsOf(local).pieces, i => read(indices[i]));
   const sides = read(road), left = ends.left - curb, right = ends.right - curb;
   const useLeft = sides?.left !== false && (sides?.right === false || (right < INSET && left > right));
   return useLeft ? -(curb + Math.min(INSET, left / 2)) : curb + Math.min(INSET, right / 2);

@@ -112,6 +112,7 @@ async function create(query) {
   say(`${place.name}, ${place.country}. Reading the map, which can take a few minutes for a big city...`);
   const near = halfOf(reach), dLat = near / 111320, dLon = dLat / Math.cos((center[0] * Math.PI) / 180);
   const box = [center[0] - dLat, center[1] - dLon, center[0] + dLat, center[1] + dLon], own = await cityTrees(center, box, false, say).catch((e) => (say(`The city's list of trees couldn't be read: ${e.message}`), null));
+  await (await import("../src/builder/aligned.mjs")).alignFor({ center, reach }, values.extract, say);
   const map = await readMap(center, reach, place.kind, { trees: !own || Boolean(values.extract), extract: values.extract, lush: LOCAL[place.code]?.lush, leafy: LOCAL[place.code]?.leafy, access: old?.access });
   // Buildings checked again after the map's construction tags were last updated.
   if (old?.completed?.length) includeCompleted(map, old.completed.map((c) => c.id));
@@ -245,6 +246,10 @@ async function refresh(folder) {
 }
 
 try {
+  // A map saved by `osm-pack.mjs` answers in place of the free service, so nothing else has to know about it.
+  if (values.extract?.endsWith(".json.gz")) { say(`Reading the open map as it was on ${(await import("../src/builder/osm-pack.mjs")).usePack(values.extract)}.`); delete values.extract; }
+  // What these read has to lie where the rest of the map does.
+  if (/^(measure|roads|sites|road-facts|one-way|trains|beaches|street|gardens|postboxes|signs|furniture|about)$/.test(command ?? "") && target && existsSync(join(target, "place.json"))) await (await import("../src/builder/aligned.mjs")).alignFor(JSON.parse(readFileSync(join(target, "place.json"), "utf8")), values.extract, say);
   if (values.help || !command) say(HELP);
   else if (command === "new" && target) await create(target);
   else if (command === "measure" && target) {

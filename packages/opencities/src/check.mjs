@@ -770,7 +770,8 @@ export function checkPlace(folder) {
   if (scene.airfield && !isAirfield(scene.airfield)) say("scene.json", "each color of \"airfield\" needs a color number, then patches: how many corners, at least 3, and two whole numbers for each");
   const fine = scene.hills?.fine, cells = (scene.hills?.across ?? 1) ** 2;
   if (fine && !(Number.isInteger(fine.across) && fine.across > 1 && (fine.unit === undefined || (Number.isInteger(fine.unit) && fine.unit > 0)) && fine.steps?.length === fine.squares?.length * fine.across ** 2 && fine.squares.every((q, i) => Number.isInteger(q) && (q > 0 || (!i && q >= 0))) && fine.squares.reduce((a, b) => a + b, 0) < cells)) say("scene.json", "\"hills.fine\" needs \"across\", its squares in order, and across × across heights for each of them");
-  if (scene.oneWay && !["roads", "decks"].every((k) => scene.oneWay[k]?.every((i) => scene[k]?.[i]?.[0] >= BUSY))) say("scene.json", "\"oneWay\" must be places in the lists of \"roads\" and \"decks\". Run \"npm run roads\" again");
+  if (scene.oneWay && !["roads", "decks"].every((k) => scene.oneWay[k]?.every((i) => (scene.ranks?.[k]?.[i] ?? scene[k]?.[i]?.[0]) >= BUSY))) say("scene.json", "\"oneWay\" must be places in the lists of \"roads\" and \"decks\". Run \"npm run roads\" again");
+  if (scene.ranks && !(scene.ranks.roads?.length === scene.roads?.length && scene.ranks.decks?.length <= (scene.decks?.length ?? 0) && [...scene.ranks.roads, ...scene.ranks.decks].every((r) => Number.isFinite(r) && r >= 0))) say("scene.json", "\"ranks\" must say what kind of street each of \"roads\" is. Run \"npm run roads\" again");
   for (const m of checkJoins(place, scene)) say("place.json", m);
   if (place.pits) { if (!scene.hills) say("place.json", "has \"pits\", which need a map with hills"); else for (const m of checkPits(place.pits, { center: place.center, reach: scene.reach })) say("place.json", m); }
   for (const m of checkWild(scene)) say("scene.json", m);

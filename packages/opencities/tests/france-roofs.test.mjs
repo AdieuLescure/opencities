@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cutRing, levelsOf, nearest, rollOf, slopesOf, vanished, wingsOf } from "../src/builder/france-roofs.mjs";
 import { area } from "../src/builder/geo.mjs";
+import { buildScene } from "../src/builder/scene.mjs";
 
 // Outlines are in half meters, so this one is 20 by 10 meters.
 const house = [[0, 0], [40, 0], [40, 20], [0, 20]], over = (ring, height) => { const out = []; const xs = ring.map((q) => q[0]), ys = ring.map((q) => q[1]); for (let x = Math.min(...xs) + 1; x < Math.max(...xs); x += 2) for (let y = Math.min(...ys) + 1; y < Math.max(...ys); y += 2) out.push([x, y, height(x, y)]); return out; };
@@ -54,4 +55,23 @@ test("an old outline on open ground is left out, and one under trees or mapped l
   assert.equal(vanished(65355322, 40, 20), false);
   assert.equal(vanished(1200000000, 40, 38), false);
   assert.equal(vanished(65355322, 8, 8), false);
+});
+test("a long tiled house that is a little higher at one end doesn't become a ramp", () => {
+  const long = [[0, 0], [130, 0], [130, 30], [0, 30]], roof = slopesOf(long, over(long, (x, y) => 85 + x * 0.2 + y * 0.1), { clay: true });
+  assert.ok(roof.rise < 4, `the scan sees a rise of 3 m, not of ${roof.rise}`);
+  assert.ok(Math.abs(roof.eaves + roof.rise / 2 - 10) < 1.5);
+});
+test("where the best cut would leave a sliver, a building is still cut at the next one", () => {
+  // A tower at one end, with a corner of the outline just beside its wall.
+  const ring = [[0, 0], [60, 0], [60, 20], [22, 20], [22, 20.4], [0, 20.4]], levels = levelsOf(ring, over([[0, 0], [60, 0], [60, 20], [0, 20]], (x) => (x < 20 ? 150 : 50)));
+  assert.ok(levels.length > 1);
+  assert.ok(Math.abs(levels.reduce((s, l) => s + area(l.ring), 0) - area(ring)) < 5);
+});
+test("a bent section that was cut from a building stays with it", () => {
+  // Drawn toward its middle, most corners of the thin bent piece lie outside of the building.
+  const at = (ring) => ring.map(([x, y]) => ({ lat: y / 111320, lon: x / 111320 })), bent = [[0, 0], [40, 0], [40, 4], [4, 4], [4, 40], [0, 40]], hut = [[4, 4], [8, 4], [8, 8], [4, 8]];
+  const way = (id, ring, more) => ({ type: "way", id, geometry: at([...ring, ring[0]]), ...more }), section = (id, ring, height, of) => way(id, ring, { of, tags: { "building:part": "yes", height } });
+  const rows = (of) => buildScene({ center: [0, 0], reach: 1000, kind: "city", map: { buildings: [way(1, [[0, 0], [40, 0], [40, 4], [8, 4], [8, 8], [4, 8], [4, 40], [0, 40]], { tags: { building: "yes", height: "6" } })], parts: [section(141, bent, "6", of), section(142, hut, "3", of)], ground: [] } }).scene.parts;
+  assert.deepEqual(rows("w1").map((r) => r[0]).sort((a, b) => a - b), [6, 12]);
+  assert.equal(rows("w2").length, 0, "and never goes to another one");
 });

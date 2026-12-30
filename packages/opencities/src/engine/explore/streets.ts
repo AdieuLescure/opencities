@@ -5,7 +5,8 @@ import { inPit, type Pit } from "../pit.ts";
 import type { Solid } from "../pick.ts";
 import type { RoadFacts, Sides } from "../road-facts.ts";
 import { type Piece, roadsOf } from "./roads.ts";
-import { nearRoad, sidewalkEnds, sidewalkWidth } from "./sidewalk-width.ts";
+import { rankOf, sidewalkOf } from "../road-rank.ts";
+import { nearRoad, sidewalkEnds } from "./sidewalk-width.ts";
 import { lieOf, mirrorOf } from "./puddles.ts";
 import { streetFragment, streetVertex } from "../shaders.ts";
 
@@ -26,10 +27,10 @@ export function mappedSidewalk(quays: ReadonlySet<string> | undefined, road?: Pi
 const key = (x: number, y: number) => `${x},${y}`;
 /** Where three or more arms meet is a crossing. A street that only changes its name isn't. */
 export function armsOf(roads: Road[]) {
-  const arms = new Map<string, { n: number; half: number }>();
-  for (const l of roads) for (let i = 1; i < l.length; i += 2) { const w=l[0]
-    const k = key(l[i], l[i + 1]), a = arms.get(k) ?? { n: 0, half: 0 };
-    a.n += i === 1 || i === l.length - 2 ? 1 : 2; a.half = Math.max(a.half, w / 2);
+  const arms = new Map<string, { n: number; half: number; rank: number }>();
+  for (const l of roads) for (let i = 1; i < l.length; i += 2) { const w=l[0], rank=rankOf(l)
+    const k = key(l[i], l[i + 1]), a = arms.get(k) ?? { n: 0, half: 0, rank: 0 };
+    a.n += i === 1 || i === l.length - 2 ? 1 : 2; a.half = Math.max(a.half, w / 2); a.rank = Math.max(a.rank, rank);
     arms.set(k, a);
   }
   return arms;
@@ -87,7 +88,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
     // at different heights. Stop the paving at the next roadway on each side.
     // This index is just for the streets being drawn, in their original order.
     const nearby = sidewalks && roadsOf(local);
-    const widest = nearby && local.reduce((max, r) => Math.max(max, r[0] / 2), 0);
+    const widest = nearby && local.reduce((max, r) => Math.max(max, r[0] / 2), 0), broadest = local.reduce((max, r) => Math.max(max, sidewalkOf(r)), 0);
     let around: V | undefined, candidates: Set<Piece>;
     const read = (road: number) => sidewalks?.get(local[road]);
     function fit(road: number, p: V, side: V, widths: number[]) {
@@ -96,10 +97,10 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       // the ordinary width and for the half-width of the next roadway.
       if (!around || around.distanceToSquared(p) > 16 * 16) {
         around = p;
-        candidates = nearby.near(p.x, -p.y, 16 + 2 * (widest + 2 * sidewalkWidth(2 * widest)) + widest);
+        candidates = nearby.near(p.x, -p.y, 16 + 2 * (widest + 2 * broadest) + widest);
       }
       const width = local[road][0], curb = width / 2;
-      const { left, right } = sidewalkEnds(road, width, p.x, -p.y, side.x, -side.y, candidates, read);
+      const { left, right } = sidewalkEnds(road, width, sidewalkOf(local[road]), p.x, -p.y, side.x, -side.y, candidates, read);
       widths[0] = -right;
       widths[1] = -(right + curb) / 2;
       widths[6] = (left + curb) / 2;
@@ -110,7 +111,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
       for(let j=1;j+3<id.length;j+=2){
         const x=id[j]/2,y=id[j+1]/2,X=id[j+2]/2,Y=id[j+3]/2,len=Math.hypot(X-x,Y-y)
         if(len>0&&Math.min(x,X)<cx+112&&Math.max(x,X)>cx-112&&Math.min(y,Y)<112-cz&&Math.max(y,Y)>-112-cz){
-          const edge={id,o:vec(x,y),d:vec((X-x)/len,(Y-y)/len),len,at,h:id[0]/2,wide:sidewalkWidth(id[0])}
+          const edge={id,o:vec(x,y),d:vec((X-x)/len,(Y-y)/len),len,at,h:id[0]/2,wide:sidewalkOf(id)}
           edges.push(edge)
           if(j===1&&edge.o.distanceTo(center)<105)ends.push({edge,sign:1})
           if(j+4===id.length&&Math.hypot(X-cx,Y+cz)<105)ends.push({edge,sign:-1})
@@ -240,7 +241,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
         let s = 0;
         line.forEach((p, i) => {
           const a = layer === 1 && arms.get(key(flat[i * 2], flat[i * 2 + 1]));
-          if (a && a.n > 2 && a.half >= 3 && !country) meets.push([s, a.half]);
+          if (a && a.n > 2 && a.rank >= 6 && !country) meets.push([s, a.half]);
           const next = line[i + 1], prev = line[i - 1], d = (next ?? p).clone().sub(prev ?? p), one = next ? next.clone().sub(p) : p.clone().sub(prev);
           // Corners are widened, so a bend keeps its width.
           const turn = Math.max(0.5, Math.abs(d.clone().normalize().dot(one.clone().normalize()))), side = new THREE.Vector2(-d.y, d.x).normalize().divideScalar(turn);
@@ -293,7 +294,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
             const [east, south, sunken] = (point.lie ??= lieOf(ground, p.x, -p.y)), turn = Math.hypot(side.x, side.y) || 1;
             if (nearby && widths) fit(road, p, side, widths);
             // A strip that falls a storey would run down the retaining wall.
-            const level = mapped?.quay && w >= 9 ? ground(p.x, -p.y) : undefined;
+            const level = mapped?.quay && rankOf(id) >= 9 ? ground(p.x, -p.y) : undefined;
             if (widths && level !== undefined) {
               const drops = (d: number) => level - ground(p.x + side.x * d, -p.y - side.y * d) > 1.5;
               if (drops(widths[0])) widths[0] = widths[1] = -w / 2;
@@ -337,7 +338,7 @@ export function streetsOf(scene: THREE.Scene, roads: Road[], green: number[][], 
           }
         };
         strip(sets[layer], w / 2);
-        if (layer === 1 && !country && (mapped?.left !== false || mapped.right !== false) && !inPark(line[line.length >> 1])) strip(sets[0], w / 2 + sidewalkWidth(w));
+        if (layer === 1 && !country && (mapped?.left !== false || mapped.right !== false) && !inPark(line[line.length >> 1])) strip(sets[0], w / 2 + sidewalkOf(id));
       }
     };
     draw(local, 1);

@@ -1,0 +1,27 @@
+{
+  "place": "fr/marmande",
+  "budget": {"million triangles": 24, "draw calls": 340, "shapes MB": 260, "page MB": 540},
+  "views": [
+    {"name": "01-territoire-nord", "map": {"at": [44.503, 0.172], "facing": 20, "rise": 0.75, "distance": 5200}},
+    {"name": "02-territoire-sud", "map": {"at": [44.503, 0.172], "facing": 200, "rise": 0.75, "distance": 5200}},
+    {"name": "03-centre", "map": {"at": [44.4995, 0.1645], "facing": 30, "rise": 0.7, "distance": 650}},
+    {"name": "04-toits", "map": {"at": [44.4995, 0.1645], "facing": 200, "rise": 0.45, "distance": 220}},
+    {"name": "05-carrefour", "map": {"at": [44.5035, 0.1625], "facing": 0, "rise": 1.25, "distance": 130}},
+    {"name": "06-campagne", "map": {"at": [44.525, 0.19], "facing": 20, "rise": 0.4, "distance": 260}},
+    {"name": "07-rond-point", "map": {"at": [44.509121, 0.160087], "facing": 0, "rise": 1.2, "distance": 130}},
+    {"name": "08-garonne", "map": {"at": [44.4975, 0.15], "facing": 330, "rise": 0.4, "distance": 420}},
+    {"name": "09-serres", "map": {"at": [44.477, 0.2185], "facing": 20, "rise": 0.5, "distance": 500}},
+    {"name": "10-lotissement", "map": {"at": [44.5155, 0.1735], "facing": 20, "rise": 0.5, "distance": 150}},
+    {"name": "11-coucher", "time": "sunset", "map": {"at": [44.4995, 0.1645], "facing": 300, "rise": 0.35, "distance": 260}},
+    {"name": "12-nuit", "time": "night", "map": {"at": [44.4995, 0.1645], "facing": 300, "rise": 0.45, "distance": 260}},
+    {"name": "13-pluie", "time": "noon", "weather": "rain", "map": {"at": [44.5015, 0.1665], "facing": 30, "rise": 0.4, "distance": 170}},
+    {"name": "20-pied-gare", "time": "afternoon", "walk": [44.50289, 0.16778], "facing": 48},
+    {"name": "21-pied-centre", "walk": [44.4995, 0.1645], "facing": 30},
+    {"name": "22-pied-rue-residentielle", "walk": [44.512555, 0.172569], "facing": 14},
+    {"name": "23-pied-rond-point", "walk": [44.50935, 0.16035], "facing": 200},
+    {"name": "24-pied-route-rurale", "walk": [44.496405, 0.222219], "facing": 180},
+    {"name": "25-pied-champ", "walk": [44.514683, 0.210595], "facing": 300},
+    {"name": "26-pied-pont", "walk": [44.500199, 0.138174], "facing": 60},
+    {"name": "27-pied-industriel", "walk": [44.5116, 0.1468], "facing": 300}
+  ]
+}

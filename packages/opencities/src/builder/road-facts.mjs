@@ -152,8 +152,8 @@ export function roadFactsFrom(ways, scene, { id, center, known = [] }) {
   // The usual side of the street is said once, for the whole place.
   const told = streets.flatMap((w) => { const { drives, ...rest } = factsIn(w.tags, miles), f = drives && drives !== usual ? { ...rest, drives } : rest; return [f, turned(f)]; });
   const find = finderOf(streets, p);
-  const texts = (lines) => lines.map(([width, ...line]) => { const { name = "", ...kind } = width < THIN ? {} : agreed(find(line).map((n) => told[n])); return [name, JSON.stringify(kind)]; });
-  const roads = texts(scene.roads), decks = texts((scene.decks ?? []).map((d) => d.filter((_, i) => !i || i % 3))), all = [...roads, ...decks];
+  const texts = (lines, ranks) => lines.map(([width, ...line], i) => { const { name = "", ...kind } = (ranks?.[i] ?? width) < THIN ? {} : agreed(find(line).map((n) => told[n])); return [name, JSON.stringify(kind)]; });
+  const roads = texts(scene.roads, scene.ranks?.roads), decks = texts((scene.decks ?? []).map((d) => d.filter((_, i) => !i || i % 3)), scene.ranks?.decks), all = [...roads, ...decks];
   const [names, kinds] = [listed(all.map(([n]) => n), ""), listed(all.map(([, k]) => k), "{}")], [name, kind] = [names, kinds].map((l) => new Map(l.map((s, i) => [s, i])));
   const column = (rows) => ({ name: rows.map(([n]) => name.get(n)), kind: rows.map(([, k]) => kind.get(k)) });
   return { source: "OpenStreetMap contributors", license: "ODbL", read: new Date().toISOString().slice(0, 10), drives: usual, fits: fingerprint(scene), names, kinds: kinds.map((k) => JSON.parse(k)), roads: column(roads), decks: column(decks) };
@@ -161,7 +161,7 @@ export function roadFactsFrom(ways, scene, { id, center, known = [] }) {
 
 /** Writes `road-facts.json` for streets that were read already. */
 export function writeRoadFacts(folder, place, scene, { ways, known }, say) {
-  const file = roadFactsFrom(ways, scene, { ...place, known }), isStreet = [...scene.roads, ...(scene.decks ?? [])].map(([width]) => width >= THIN), names = [...file.roads.name, ...file.decks.name].filter((_, i) => isStreet[i]), kinds = [...file.roads.kind, ...file.decks.kind].filter((_, i) => isStreet[i]).map((k) => file.kinds[k]);
+  const file = roadFactsFrom(ways, scene, { ...place, known }), isStreet = ["roads", "decks"].flatMap((k) => (scene[k] ?? []).map(([width], i) => (scene.ranks?.[k]?.[i] ?? width) >= THIN)), names = [...file.roads.name, ...file.decks.name].filter((_, i) => isStreet[i]), kinds = [...file.roads.kind, ...file.decks.kind].filter((_, i) => isStreet[i]).map((k) => file.kinds[k]);
   writeFileSync(join(folder, "road-facts.json"), `${JSON.stringify(file)}\n`);
   const share = (list, is) => `${Math.round((100 * list.filter(is).length) / list.length || 0)}%`;
   say(`Street facts of ${folder}: of ${names.length} pieces of street, ${share(names, Boolean)} have a name, ${share(kinds, (k) => k.way !== undefined)} a direction, ${share(kinds, (k) => k.lanes)} lanes and ${share(kinds, (k) => k.mph ?? k.kmh)} a speed limit.`);

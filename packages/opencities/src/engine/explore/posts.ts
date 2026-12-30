@@ -51,13 +51,14 @@ export const paintOf = (uniforms: Record<string, THREE.IUniform>, round: THREE.I
 
 /** Where traffic lights stand: before each crossing of two main streets, on the side people drive on. `turn` faces the drivers. */
 export function signalsNear(roads: Roads, x: number, z: number, far: number, left = false) {
+  const taken = (px: number, pz: number) => { for (const q of roads.near(px, pz, 12)) if (roads.away(q, px, pz) < q.rank / 2 + 0.4) return true; return false; };
   const pieces = [...roads.near(x, z, far)], met = roads.crossings(pieces), out: { x: number; z: number; turn: number; first: boolean }[] = [];
   for (const p of pieces) for (const c of met.get(p.road) ?? []) for (const way of [-1, 1]) {
     const s = c.at - p.from + way * (c.half + 3);
     if (s < 0 || s > p.long) continue;
-    const side = (left ? way : -way) * (p.width / 2 + 0.9), at = s - way * 0.6, px = p.ax + p.dx * at - p.dz * side, pz = p.az + p.dz * at + p.dx * side;
-    // Never in another street, and never two in one spot.
-    if (Math.hypot(px - x, pz - z) > far || roads.edge(px, pz) < 0.4 || out.some((o) => Math.hypot(o.x - px, o.z - pz) < 2.5)) continue;
+    const beside = (wide: number) => { const side = (left ? way : -way) * (wide / 2 + 0.9), at = s - way * 0.6; return [p.ax + p.dx * at - p.dz * side, p.az + p.dz * at + p.dx * side] as const; }, [px, pz] = beside(p.width);
+    // Never in another street, and never two in one spot. Measured streets are narrower, but a crossing doesn't get more lights for that.
+    if (Math.hypot(px - x, pz - z) > far || roads.edge(px, pz) < 0.4 || (p.rank !== p.width && taken(...beside(p.rank))) || out.some((o) => Math.hypot(o.x - px, o.z - pz) < 2.5)) continue;
     out.push({ x: px, z: pz, turn: Math.atan2(p.dx * way, p.dz * way), first: c.first });
   }
   return out;

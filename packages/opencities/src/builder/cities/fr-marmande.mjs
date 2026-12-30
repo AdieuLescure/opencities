@@ -2,6 +2,7 @@ import { COLUMN, OVAL, SPREADING, USUAL } from "../../engine/tree-shapes.mjs";
 import { readFileSync } from "node:fs";
 import { AGES, SHUTTERS, WALLS } from "../../engine/french.ts";
 import { franceGround, LIDAR, nationalBuildings } from "../france.mjs";
+import { franceAlign } from "../france-align.mjs";
 import { franceRoofs } from "../france-roofs.mjs";
 import { franceWidths, WIDTHS } from "../france-streets.mjs";
 import { franceCrowns } from "../france-trees.mjs";
@@ -70,7 +71,7 @@ async function missingFrom(buildings, { box, center }) {
     let all = 0, taken = 0;
     for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) { const q = [x0 + ((i + 0.5) / 9) * (x1 - x0), y0 + ((j + 0.5) / 9) * (y1 - y0)]; if (inside(q, r.ring)) { all++; if (grid.get(`${Math.floor(q[0] / CELL)},${Math.floor(q[1] / CELL)}`)?.some((o) => inside(q, o))) taken++; } }
     if (!all || taken > all * 0.12) continue;
-    out.push({ type: "way", id: FIRST + r.number, tags: { building: USES[r.use] ?? "yes" }, geometry: r.ring.map(([x, y]) => ({ lat: center[0] + y / METERS, lon: center[1] + x / kx })), official: { eaves: r.eaves, roof: r.roof, wall: r.wall, year: r.year, floors: r.floors } });
+    out.push({ type: "way", id: FIRST + r.number, tags: { building: USES[r.use] ?? "yes" }, geometry: r.ring.map(([x, y]) => ({ lat: center[0] + y / METERS, lon: center[1] + x / kx })), official: { eaves: r.eaves, roof: r.roof, wall: r.wall, year: r.year, listed: r.listed, floors: r.floors } });
   }
   return out;
 }
@@ -86,7 +87,7 @@ export default {
   // Marmande. The old town stands on a terrace over the Garonne's flood plain, and the laser scan has its bare ground. A height every 16 m keeps the edge of the terrace sharp, and wide water is leveled.
   box: [44.465, 0.12, 44.551, 0.24], ground: franceGround, groundSource: LIDAR, whole: true, calm: true, step: 16, paved: true,
   mostTrees: TREES,
-  streetWidths: franceWidths,
+  streetWidths: franceWidths, align: franceAlign,
   trees: {
     neat: true,
     // A tree whose crown leans over the street has its trunk beside it.

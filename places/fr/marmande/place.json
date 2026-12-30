@@ -108,18 +108,18 @@
     ]
   },
   "counts": {
-    "mapped": 17149,
-    "drawn": 17149,
-    "recorded": 16970,
+    "mapped": 17241,
+    "drawn": 17241,
+    "recorded": 17079,
     "floors": 0,
-    "guessed": 179,
-    "sections": 22546,
-    "bridges": 21,
-    "trees": 107796,
-    "mappedTrees": 107835
+    "guessed": 162,
+    "sections": 22701,
+    "bridges": 22,
+    "trees": 107835,
+    "mappedTrees": 107837
   },
   "relief": 101,
-  "built": "2026-12-29",
+  "built": "2026-12-30",
   "added": "2026-12-27",
   "access": true,
   "view": {
@@ -225,16 +225,16 @@
       "used": "Positions, heights and widths of trees, in gardens too"
     },
     {
-      "name": "IGN, BD ORTHO",
-      "license": "Licence Ouverte 2.0",
-      "url": "https://geoservices.ign.fr/bdortho",
-      "used": "Aerial photos, and where trees stand in parks"
-    },
-    {
       "name": "IGN, LiDAR HD; OpenStreetMap contributors",
       "license": "ODbL-1.0",
       "url": "https://geoservices.ign.fr/lidarhd",
       "used": "Shape of Pont Renaud Jean"
+    },
+    {
+      "name": "IGN, BD ORTHO",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/bdortho",
+      "used": "Aerial photos, and where trees stand in parks"
     },
     {
       "name": "ASP and IGN, RPG",

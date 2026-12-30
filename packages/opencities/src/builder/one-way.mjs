@@ -15,7 +15,7 @@ export function oneWayIn(ways, scene, { center, known = [] }) {
   const p = project(center), streets = drawnOf(ways, known, p), flows = streets.map((w) => flowOf(w.tags)), find = finderOf(streets, p), oneWay = { roads: [], decks: [] };
   let main = 0, missing = 0, against = 0;
   const go = (lines, size, list) => lines.map((line, i) => {
-    if (line[0] < BUSY) return line;
+    if ((scene.ranks?.[size === 2 ? "roads" : "decks"][i] ?? line[0]) < BUSY) return line;
     const [flow, ...others] = find(size === 2 ? line.slice(1) : line.slice(1).filter((_, j) => j % size < 2)).map((n) => (n % 2 ? -flows[n >> 1] : flows[n >> 1]));
     main++;
     if (flow === undefined) missing++;

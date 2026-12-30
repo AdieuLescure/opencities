@@ -2,6 +2,7 @@
 // The format is described at https://wiki.openstreetmap.org/wiki/PBF_Format.
 import { closeSync, openSync, readSync, fstatSync } from "node:fs";
 import { inflateSync } from "node:zlib";
+import { aligned } from "./net.mjs";
 
 /** A small protocol buffer reader. Numbers stay exact up to 2^53, which map ids are far below. */
 class Reader {
@@ -50,6 +51,7 @@ function* blocks(file) {
 /** Understands the same questions the free service is asked, such as way["natural"~"^(water|wood)$"]. */
 export function matcher(question) {
   const type = question.match(/^\w+/)[0], rules = [...question.matchAll(/\["([^"]+)"(?:(=|~)"([^"]*)")?\]/g)].map(([, k, how, v]) => (!how ? (t) => t[k] !== undefined : how === "=" ? (t) => t[k] === v : ((x) => (t) => t[k] !== undefined && x.test(t[k]))(new RegExp(v))));
+  for (const [, k] of question.matchAll(/\[!"([^"]+)"\]/g)) rules.push((t) => t[k] === undefined);
   return { type, test: (t) => rules.every((r) => r(t)) };
 }
 
@@ -144,6 +146,8 @@ export function readExtract(file, lists, [south, west, north, east], coast = [so
     for (const m of e.members) if (m.type === "way") m.geometry = kept.get(m.ref) ?? [];
     if (e.members.some((m) => m.geometry && touches(m.geometry, [south, west, north, east]))) for (const l of lists) out[l].push(e);
   }
+  // One element can be in several lists, and moves once.
+  aligned([...new Set(out.flat())]);
   return out;
 }
 

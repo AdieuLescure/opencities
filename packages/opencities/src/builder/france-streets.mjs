@@ -1,4 +1,5 @@
 // How wide the roadway of each French street is, from IGN's national map (BD TOPO), which measured it in aerial photos. No account is needed.
+import { laid } from "./france-shift.mjs";
 import { METERS } from "./geo.mjs";
 import { getJson } from "./net.mjs";
 import { ROADS } from "./roads.mjs";
@@ -7,11 +8,13 @@ export const WIDTHS = { name: "IGN, BD TOPO", license: "Licence Ouverte 2.0", ur
 const PAGE = 5000, CELL = 40;
 /** How far from a street its record may lie, in meters, and how much its direction may differ, as a cosine. */
 const NEAR = 9, ALONG = 0.85;
+/** The least width of a street that cars use, in meters. */
+const MIN = 3;
 
 /** The width most of a street has, from `pieces` of `[meters long, meters wide]`. */
 const usual = (pieces) => { const sums = new Map(); for (const [long, wide] of pieces) sums.set(wide, (sums.get(wide) ?? 0) + long); return [...sums].sort((a, b) => b[1] - a[1])[0]?.[0]; };
 
-/** Sets `across`, in meters, on each street in `ways` that has a record beside it for at least half its length. `records` are `{ line: [[lon, lat]…], wide }`. Returns how many it found. */
+/** Sets `across`, in meters, and `measured` on each street in `ways` that has a record beside it for at least half its length. `records` are `{ line: [[lon, lat]…], wide }`. Returns how many it found. */
 export function widen(ways, records) {
   if (!records.length) return 0;
   const lat0 = records[0].line[0][1], kx = METERS * Math.cos((lat0 * Math.PI) / 180), to = (lon, lat) => [lon * kx, lat * METERS], cells = new Map();
@@ -41,7 +44,7 @@ export function widen(ways, records) {
       }
     }
     if (pieces.reduce((s, q) => s + q[0], 0) < all / 2) continue;
-    w.tags = { ...w.tags, across: Math.max(3, Math.min(20, usual(pieces))) };
+    w.tags = { ...w.tags, across: Math.max(MIN, Math.min(20, usual(pieces))), measured: true };
     found++;
   }
   return found;
@@ -52,7 +55,7 @@ export async function franceWidths(ways, [s, w, n, e], say = () => {}) {
   const records = [];
   for (let from = 0; ; from += PAGE) {
     const page = await getJson(`https://data.geopf.fr/wfs/ows?${new URLSearchParams({ SERVICE: "WFS", VERSION: "2.0.0", REQUEST: "GetFeature", TYPENAMES: "BDTOPO_V3:troncon_de_route", OUTPUTFORMAT: "application/json", SRSNAME: "EPSG:4326", SORTBY: "cleabs", COUNT: String(PAGE), STARTINDEX: String(from), BBOX: `${[s, w, n, e].map((v) => v.toFixed(6)).join(",")},urn:ogc:def:crs:EPSG::4326` })}`);
-    for (const f of page.features) if (f.properties.largeur_de_chaussee > 0 && f.geometry?.type === "LineString") records.push({ line: f.geometry.coordinates, wide: f.properties.largeur_de_chaussee });
+    for (const f of laid("BDTOPO_V3:troncon_de_route", page.features)) if (f.properties.largeur_de_chaussee > 0 && f.geometry?.type === "LineString") records.push({ line: f.geometry.coordinates, wide: f.properties.largeur_de_chaussee });
     if (page.features.length < PAGE) break;
   }
   say(`Streets: ${widen(ways, records)} have their measured width, from ${records.length} records.`);

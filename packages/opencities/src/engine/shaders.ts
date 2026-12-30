@@ -1430,7 +1430,7 @@ export const shadowFragment = /* glsl */ `
   #ifdef SUNNY
   // Close by, the tree itself casts a shadow, so this flat one leaves.
   varying vec3 vAt; uniform mat4 uMidView; uniform vec4 uClose;
-  #define FLAT (1.0 - uClose.z * (1.0 - smoothstep(0.88, 0.985, max(abs((uMidView * vec4(vAt, 1.0)).x), abs((uMidView * vec4(vAt, 1.0)).y)))))
+  #define FLAT (1.0 - uClose.z * (1.0 - smoothstep(0.88, 0.985, max(max(abs((uMidView * vec4(vAt, 1.0)).x), abs((uMidView * vec4(vAt, 1.0)).y)), abs((uMidView * vec4(vAt, 1.0)).z)))))
   #else
   #define FLAT 1.0
   #endif

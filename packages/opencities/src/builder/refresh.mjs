@@ -43,11 +43,11 @@ export async function refreshRoads(folder, say = () => {}, read) {
   // Heights from a scan are better than worked out ones, and those read again better than those that the map already has.
   const old = scene.decks ?? [], seen = (await cityBridges(place.center, boxAround(p, scene.reach * 1.05), p, scene.hills?.low ?? 0, say)) ?? (/scan|lidar/i.test(place.heights ?? "") && old.length ? heightsOf(old) : undefined);
   const surveyed = roadSurveyIn(place.center, p, scene.hills?.low ?? 0);
-  const lines = [...models, ...pathsAlong(place.center, scene.hills?.low)], { roads, decks, banks, posts, deckPaths, oneWay, counts } = roadsOf(ways, scene, p, { known, seen, along: heightsAlong(lines, p), held: heldBy(lines, p), middle: (points) => toMiddle(points, models, p), surveyed }), thin = old.map((d, i) => [d, scene.deckColors?.[i] ?? ""]).filter(([d]) => d[0] < 2);
+  const lines = [...models, ...pathsAlong(place.center, scene.hills?.low)], { roads, decks, banks, posts, deckPaths, oneWay, ranks, counts } = roadsOf(ways, scene, p, { known, seen, along: heightsAlong(lines, p), held: heldBy(lines, p), middle: (points) => toMiddle(points, models, p), surveyed }), thin = old.map((d, i) => [d, scene.deckColors?.[i] ?? ""]).filter(([d]) => d[0] < 2);
   if (paths) platforms(decks, deckPaths, models);
   // Some places leave the color of a bridge with cables to the viewer, which knows it. An empty color here would paint over that.
   const plain = !scene.deckColors && thin.length > 0;
-  Object.assign(scene, { roads, decks: [...decks, ...thin.map(([d]) => d)], deckColors: plain ? undefined : [...decks.map(() => ""), ...thin.map(([, c]) => c)], banks, posts, deckPaths, oneWay });
+  Object.assign(scene, { roads, decks: [...decks, ...thin.map(([d]) => d)], deckColors: plain ? undefined : [...decks.map(() => ""), ...thin.map(([, c]) => c)], banks, posts, deckPaths, oneWay, ranks });
   writeFileSync(join(folder, "scene.json"), JSON.stringify(scene));
   if (paths && place.counts && place.counts.bridges !== decks.length) {
     place.counts.bridges = decks.length;

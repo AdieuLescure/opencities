@@ -283,5 +283,7 @@ export async function addRecords(buildings, center, box, country, say, drawn = [
 
 /** Whether trees that stand in a lane move to the curb, for a city whose trees are the tops of crowns that a laser scan found. */
 export const curbsTreesIn = (center) => Boolean(cityAt(center)?.trees?.curb);
+/** Lays the open map over a more exact national one. Gives a function that moves whatever is read from the open map. */
+export const alignsIn = (center) => cityAt(center)?.align;
 /** Reads how wide each street of a city really is, where a national map measured it, and sets it as `across`. */
 export const widthsIn = (center) => cityAt(center)?.streetWidths;

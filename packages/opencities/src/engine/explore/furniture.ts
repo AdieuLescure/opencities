@@ -10,7 +10,7 @@ export type Shape = Kind | "seat";
 type Row = [id: string, lat: number, lon: number, direction?: number | null, back?: number | null];
 export type FurnitureFile = { fill: Kind[]; paint: string | null; spots: Record<Kind, Row[]> };
 type Point = { x: number; z: number };
-type Arm = { dx: number; dz: number; width: number };
+type Arm = { dx: number; dz: number; width: number; rank: number };
 type Corner = Point & { arms: Arm[]; half: number };
 export type Item = Point & { kind: Kind; shape: Shape; turn?: number; rank: number; /** Its place in the file, for things on the map. */ order?: number; corner?: Corner };
 export type Placed = Point & { y: number; turn: number; tilt: number; posts: Post[] };
@@ -90,7 +90,7 @@ const APART = { hydrant: 40, bin: 16, bench: 9, planter: 8 };
 /** Like the lamps, these are typical. Try a spot every 5.2 m along both sides of each street, up to 25 m from the crossing. `free` leaves out kinds that the map already has nearby. */
 function estimates(c: Corner, street: keyof typeof STREETS, free: (kind: Kind, x: number, z: number) => boolean) {
   const { x, z, half, arms } = c, share = STREETS[street], out: Item[] = [];
-  if (arms.some((a) => ramp(a.width))) return out;
+  if (arms.some((a) => ramp(a.rank))) return out;
   arms.sort((a, b) => Math.atan2(a.dz, a.dx) - Math.atan2(b.dz, b.dx) || a.width - b.width);
   for (const [i, { dx, dz, width }] of arms.entries()) for (const side of [-1, 1]) for (let n = 0; n < 4; n++) {
     const roll = (k: number) => seed(x, z, ((i * 2 + (side + 1) / 2) * 4 + n) * 4 + k);
@@ -114,11 +114,11 @@ export function nearCrossing(c: Corner, x: number, z: number) {
 /** People walk along the middle of the drawn sidewalk, 3.5 m from the curb of a main street and 2 m from others, and along the middle of a mapped walking street. Says whether something this wide is in their way. */
 export function inWalkway(x: number, z: number, r: number, roads: Roads, paths?: Lanes) {
   for (const [net, walk] of [[roads, false], [paths?.net, true]] as const) for (const p of net?.near(x, z, 14) ?? []) {
-    if (p.long < 6 || (walk ? p.road >= paths!.walks || p.width < 1 : p.width >= 16)) continue;
+    if (p.long < 6 || (walk ? p.road >= paths!.walks || p.width < 1 : p.rank >= 16)) continue;
     const u = x - p.ax, v = z - p.az, along = u * p.dx + v * p.dz;
     if (along < -1 || along > p.long + 1) continue;
-    const off = Math.abs(u * p.dz - v * p.dx), main = p.width >= 9;
-    if (walk ? off < r + Math.hypot(Math.min(1.35, p.width / 2), 0.5) : Math.abs(off - p.width / 2 - (main ? 3.5 : 2)) < r + (main ? 1.44 : 0.8)) return true;
+    const off = Math.abs(u * p.dz - v * p.dx), main = p.rank >= 9, clear = Math.min(main ? 1.44 : 0.8, p.walk * 0.3);
+    if (walk ? off < r + Math.hypot(Math.min(1.35, p.width / 2), 0.5) : Math.abs(off - p.width / 2 - p.walk / 2) < r + clear) return true;
   }
   return false;
 }
@@ -185,7 +185,7 @@ export function furniturePlan(file: FurnitureFile, roads: Roads, spot: Spot, lan
         let c = ends.get(key);
         if (!c) ends.set(key, c = { x, z, half: 0, arms: [] });
         c.half = Math.max(c.half, p.width / 2);
-        c.arms.push({ dx: p.dx * side || 0, dz: p.dz * side || 0, width: p.width });
+        c.arms.push({ dx: p.dx * side || 0, dz: p.dz * side || 0, width: p.width, rank: p.rank });
       }
       for (const c of ends.values()) if (c.arms.length >= 3) {
         crossings.add(c);
@@ -269,8 +269,8 @@ export function* placeItem(item: Item, world: World, roads: Roads, things: Retur
     let edge = Infinity, most = 0;
     for (const p of pieces) {
       const off = roads.away(p, x, z) - p.width / 2;
-      if (corner && ramp(p.width) && off < 4) return false;
-      if (off < edge) { edge = off; most = p.width >= 9 ? 2 : 1.2; }
+      if (corner && ramp(p.rank) && off < 4) return false;
+      if (off < edge) { edge = off; most = p.rank >= 9 ? 2 : 1.2; }
     }
     if (edge < r || (corner && (edge + r > most || !plan.allowed(x, z)))) return false;
     if (lanes && paths) for (const p of lanes) if (paths.net.away(p, x, z) - p.width / 2 < Math.max(0.3, r)) return false;

@@ -1,4 +1,5 @@
 // France's national map, BD TOPO, by the mapping agency IGN: how high each building's gutter is, and what its roof and walls are made of.
+import { laid } from "./france-shift.mjs";
 import sharp from "sharp";
 import { topsOf } from "./bavaria.mjs";
 import { boxOf, inside, METERS } from "./geo.mjs";
@@ -71,7 +72,7 @@ export function readBuilding({ geometry, properties: p }, to) {
   if (!(p.hauteur > 1.5) || !geometry) return null;
   const ring = (geometry.type === "MultiPolygon" ? geometry.coordinates[0] : geometry.coordinates)[0].map(([lon, lat]) => to(lon, lat));
   const holes = (geometry.type === "MultiPolygon" ? geometry.coordinates[0] : geometry.coordinates).slice(1).map((h) => h.map(([lon, lat]) => to(lon, lat)));
-  return { ring, holes, box: boxOf(ring), eaves: p.hauteur, roof: first(p.materiaux_de_la_toiture, ROOFS), wall: first(p.materiaux_des_murs, WALLS), year: parseInt(p.date_d_apparition) || null, number: parseInt(p.cleabs?.slice(8)) || 0, use: p.nature === "Indifférenciée" ? p.usage_1 : p.nature, floors: p.nombre_d_etages || 0, light: Boolean(p.construction_legere) };
+  return { ring, holes, box: boxOf(ring), eaves: p.hauteur, roof: first(p.materiaux_de_la_toiture, ROOFS), wall: first(p.materiaux_des_murs, WALLS), year: parseInt(p.date_d_apparition) || null, listed: parseInt(p.date_creation) || null, number: parseInt(p.cleabs?.slice(8)) || 0, use: p.nature === "Indifférenciée" ? p.usage_1 : p.nature, floors: p.nombre_d_etages || 0, light: Boolean(p.construction_legere) };
 }
 
 const size = (r) => Math.abs(r.reduce((s, [x, y], i) => { const [a, b] = r[(i + 1) % r.length]; return s + x * b - a * y; }, 0)) / 2;
@@ -134,7 +135,7 @@ export async function nationalBuildings([lat0, lon0], [s, w, n, e]) {
   await Promise.all([0, 1, 2].map(async () => {
     for (let box; (box = boxes.pop()); ) for (let from = 0; ; from += PAGE) {
       const page = await getJson(`${SERVICE}?${new URLSearchParams({ SERVICE: "WFS", VERSION: "2.0.0", REQUEST: "GetFeature", TYPENAMES: "BDTOPO_V3:batiment", OUTPUTFORMAT: "application/json", SRSNAME: "EPSG:4326", SORTBY: "cleabs", COUNT: String(PAGE), STARTINDEX: String(from), BBOX: `${box.map((v) => v.toFixed(6)).join(",")},urn:ogc:def:crs:EPSG::4326` })}`);
-      for (const f of page.features) { const r = records.has(f.id) ? null : readBuilding(f, to); if (r) records.set(f.id, r); }
+      for (const f of laid("BDTOPO_V3:batiment", page.features)) { const r = records.has(f.id) ? null : readBuilding(f, to); if (r) records.set(f.id, r); }
       if (page.features.length < PAGE) break;
     }
   }));

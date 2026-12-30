@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { flowers } from "./season.ts";
+import { isMeasured, rankOf, rankStreets, sidewalkOf } from "./road-rank.ts";
 import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
@@ -66,6 +67,8 @@ export type SceneData = {
   banks?: number[];
   /** Which of the main roads, and of the raised ones, are one-way. Their lines run the way the traffic goes. Places built before this have none. */
   oneWay?: { roads: number[]; decks: number[] };
+  /** What kind of street each is, as the usual width of its kind. Only where `roads` and `decks` have measured widths, which say nothing about that. */
+  ranks?: { roads: number[]; decks: number[] };
   /** What holds up the others, each as [east, north, height of the road, direction, width of the road]. */
   posts?: number[][];
   /** Landmarks redrawn from a laser scan. */
@@ -209,7 +212,7 @@ export function roadGeometry(roads: SceneData["roads"], sidewalks = false) {
   const position = new Float32Array(count * 18);
   let at = 0;
   for (const road of roads) {
-    const width = sidewalks ? road[0] + (road[0] >= 9 ? 7 : 5) : road[0];
+    const width = sidewalks ? road[0] + (isMeasured(road) ? 2 * sidewalkOf(road) : road[0] >= 9 ? 7 : 5) : road[0];
     for (let i = 1; i + 3 < road.length; i += 2) {
       const x = road[i] / 2, y = road[i + 1] / 2, u = road[i + 2] / 2, v = road[i + 3] / 2;
       const east = u - x, north = v - y, square = east * east + north * north;
@@ -317,6 +320,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let rural: ReturnType<typeof import("./country.ts").buildCountry> | null = null;
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
+  rankStreets(data);
   const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers, french: look.french, sharp: look.sharp }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
   if (detail.uniforms.uMidView) Object.assign(sunView, { uMidView: detail.uniforms.uMidView, uClose: detail.uniforms.uClose });
@@ -545,16 +549,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   }
 
   // Street lamps on both sides of every street, nearest the center first. They are only drawn after dark.
-  const spots: [x: number, y: number, z: number, wide: number][] = [], glow = { value: 0 };
+  const spots: [x: number, y: number, z: number, wide: number][] = [], lampRanks: number[] = [], glow = { value: 0 };
   const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
-  for (const { road: [wide, ...line] } of nearest) {
+  for (const { road } of nearest) {
+    const [wide, ...line] = road, rank = rankOf(road);
     if (spots.length > (detail.small ? 7000 : 20000)) break;
     let next = 20, side = 1;
     for (let i = 0; i + 3 < line.length; i += 2) {
       const [ax, ay, bx, by] = [line[i] / 2, line[i + 1] / 2, line[i + 2] / 2, line[i + 3] / 2], long = Math.hypot(bx - ax, by - ay);
-      for (; next < long; next += wide >= 11 ? 26 : 38) {
+      for (; next < long; next += rank >= 11 ? 26 : 38) {
         const t = next / long, x = ax + (bx - ax) * t - ((by - ay) / long) * side * wide * 0.5, y = ay + (by - ay) * t + ((bx - ax) / long) * side * wide * 0.5;
         spots.push([x, ground(x, -y) + 8, -y, wide]);
+        lampRanks.push(rank);
         side = -side;
       }
       next -= long;
@@ -563,10 +569,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   // From the street, a lamp is a lamp, not a glow the size of a house.
   const bulb = { value: 1 };
   const lamps = lights(spots.length, bulb, glow, uFar);
-  spots.forEach(([x, y, z, wide], i) => {
+  spots.forEach(([x, y, z], i) => {
     lamps.geometry.attributes.position.setXYZ(i, x, y, z);
     lamps.geometry.attributes.aColor.setXYZ(i, 1, 0.66, 0.32);
-    lamps.geometry.attributes.aSize.setX(i, wide >= 11 ? 17 : 13);
+    lamps.geometry.attributes.aSize.setX(i, lampRanks[i] >= 11 ? 17 : 13);
   });
   scene.add(lamps);
 
@@ -617,17 +623,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
 
   // Traffic on the main roads.
-  const busy = (r: Road) => r[0] >= 9 && Math.hypot(r[1], r[2]) < 5000, single = new Set(data.oneWay?.roads), both = joined(data.roads.filter((r, i) => busy(r) && !single.has(i))), streets = [...both, ...joined(data.roads.filter((r, i) => busy(r) && single.has(i)), true)], routes = streets.map(([, ...r]) => pairs(r));
+  const busy = (r: Road) => rankOf(r) >= 9 && Math.hypot(r[1], r[2]) < 5000, single = new Set(data.oneWay?.roads), both = joined(data.roads.filter((r, i) => busy(r) && !single.has(i))), streets = [...both, ...joined(data.roads.filter((r, i) => busy(r) && single.has(i)), true)], routes = streets.map(([, ...r]) => pairs(r));
   /** The routes where all traffic goes one way. */
   const oneWay = new Set(routes.slice(both.length)), singleDecks = new Set(data.oneWay?.decks);
-  const raised = new Map<THREE.Vector2[], number[]>(), widths = streets.map((s) => s[0]), country = extras.country ?? "";
+  const raised = new Map<THREE.Vector2[], number[]>(), widths = streets.map((s) => s[0]), streetRanks = streets.map(rankOf), country = extras.country ?? "";
   for (const [i, [w, ...line]] of decks.entries()) {
     if (data.deckPaths?.[i] && data.deckPaths[i] !== "lanes") continue;
-    if (w < 9 || Math.hypot(line[0], line[1]) > 12_000) continue;
+    if (rankOf(decks[i]) < 9 || Math.hypot(line[0], line[1]) > 12_000) continue;
     const route = pairs(line.filter((_, i) => i % 3 < 2));
     raised.set(route, line.filter((_, i) => i % 3 === 2).map((up) => up / 2));
     routes.push(route);
     widths.push(w);
+    streetRanks.push(rankOf(decks[i]));
     if (singleDecks.has(i)) oneWay.add(route);
   }
   const cars: Car[] = [];
@@ -644,7 +651,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     let r = 0;
     while (r < room.length - 1 && (pick > room[r] || !room[r])) pick -= room[r++];
     const at = rand() * totals[r], way = rand() > 0.5 ? 1 : -1, speed = 9 + rand() * 7, one = oneWay.has(routes[r]);
-    const seed = seedOf(cars.length, r, at), kind = kindOf(country, (seed * 997) % 1, widths[r] >= 13 && totals[r] >= 400);
+    const seed = seedOf(cars.length, r, at), kind = kindOf(country, (seed * 997) % 1, streetRanks[r] >= 13 && totals[r] >= 400);
     cars.push({ points: routes[r], heights: raised.get(routes[r]), lengths: weights[r], total: totals[r], at, speed: one ? speed : way * speed, now: 9, route: r, offset: laneCenter(widths[r]), ...(one && { lane: way }), kind, seed, rolled: 0, brake: 0 });
   }
   fitBuses(cars, country);

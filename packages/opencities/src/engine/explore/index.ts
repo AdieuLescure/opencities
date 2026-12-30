@@ -1273,7 +1273,7 @@ function frontages(scene:THREE.Scene, world:ReturnType<typeof worldOf>, district
    let edge=Infinity,wide=0,dx=1,dz=0
    for(const road of net.near(tx,tz,12)){
     const gap=net.away(road,tx,tz)-road.width/2
-    if(gap<edge){edge=gap;wide=road.width>=9?7:4;dx=road.dx;dz=road.dz}
+    if(gap<edge){edge=gap;wide=road.walk;dx=road.dx;dz=road.dz}
    }
    if(edge<.55||edge>wide-.5)continue
    const radius=Math.min(.84,edge-.10,wide-edge-.04)

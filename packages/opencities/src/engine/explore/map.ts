@@ -1,12 +1,13 @@
 import type { SceneData } from "../build.ts";
 import { sandOnIslands } from "../islets.ts";
+import { rankOf } from "../road-rank.ts";
 import type { Solid } from "../pick.ts";
 
 type Person = { at: { x: number; z: number }; facing: () => number; go: (x: number, z: number) => void; /** Goes to a spot on another map. */ leave?: (x: number, z: number, city?: string) => void; /** The other people here. */ others?: () => Dot[]; /** Goes to one of them. */ visit?: (id: string) => void };
 type Dot = { id: string; name: string; x: number; z: number };
 /** A city someone can go on to, and where its middle is on this map. */
 type Next = { id: string; name: string; x: number; y: number };
-type Shape = { path: number[]; width: number; x0: number; y0: number; x1: number; y1: number };
+type Shape = { path: number[]; width: number; rank?: number; x0: number; y0: number; x1: number; y1: number };
 export type SmallMap = ReturnType<typeof smallMap>;
 const INK = { sea: "#a9cde4", land: "#efece5", green: "#c9e0b8", sand: "#f3e4b8", road: "#ffffff", edge: "#d3cec3", wall: "#d9d3c8", you: "#0b5cad", other: "#c2410c", text: "#1d2a35" };
 /** How many meters one point covers at most and at least, and how far past the edge the picture reaches. */
@@ -25,7 +26,9 @@ const shape = (flat: number[], width = 0, step = 2): Shape => {
 export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Solid[] | (() => Solid[]), nameOf: (id: string) => { name?: string; known: boolean }, reach: number, person: Person, /** Cities someone can go on to. */ next: Next[] = []) {
   const all = (list?: number[][]) => (list ?? []).map((l) => shape(l));
   const land = data.land.length && !data.inland ? all(data.land) : null, areas: [Shape[], string][] = [[all(data.green), INK.green], [all(data.sand), INK.sand], [all(data.water), INK.sea], [all(data.islands), INK.green], [all(sandOnIslands(data.sand, data.islands)), INK.sand], [all(data.piers), INK.land]];
-  const roads = [...data.roads.map(([w, ...l]) => shape(l, w)), ...(data.decks ?? []).filter(([w]) => w >= 4).map(([w, ...l]) => shape(l, w, 3))].sort((a, b) => a.width - b.width);
+  const roads = [...data.roads.map(([w, ...l]) => shape(l, w)), ...(data.decks ?? []).filter(([w]) => w >= 4).map(([w, ...l]) => shape(l, w, 3))];
+  [...data.roads, ...(data.decks ?? []).filter(([w]) => w >= 4)].forEach((line, i) => { roads[i].rank = rankOf(line); });
+  roads.sort((a, b) => a.width - b.width);
   let current: Solid[] | null = null, walls: Shape[] = [];
   let names: { name: string; x: number; y: number; rank: number }[] = [];
   const changed = () => {
@@ -57,7 +60,7 @@ export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Sol
     if (land) fill(land, INK.land);
     for (const [list, color] of areas) fill(list, color);
     // Far out, only the larger streets are drawn.
-    const least = per > 14 ? 11 : per > 7 ? 9 : 0, shown = roads.filter((r) => r.width >= least && seen(r));
+    const least = per > 14 ? 11 : per > 7 ? 9 : 0, shown = roads.filter((r) => (r.rank ?? r.width) >= least && seen(r));
     for (const edge of per < 5 ? [true, false] : [false]) {
       pen.strokeStyle = edge ? INK.edge : per < 5 ? INK.road : "#fffdf8";
       for (const r of shown) { pen.lineWidth = Math.max(r.width, per * (per < 5 ? 1.6 : 0.8)) + (edge ? per * 1.6 : 0); pen.beginPath(); trace(r); pen.stroke(); }

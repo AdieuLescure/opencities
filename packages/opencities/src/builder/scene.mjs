@@ -65,6 +65,8 @@ const FOREST = 90000;
 /** Maps that reach further than most may draw more, because they were asked for on purpose. */
 export const mostFor = (reach) => Math.round(MOST * Math.min(1.7, Math.max(1, (reach / 6000) ** 2)));
 
+/** Private and service roads, for a place that asks for them. */
+const ACCESS = 'way["highway"="service"][!"service"][!"tunnel"]';
 /** Meters from the center to the side of the square the ground is drawn on. */
 export const halfOf = (reach) => Math.round(reach * 1.05);
 
@@ -102,10 +104,10 @@ export async function readMap(center, reach, kind, { trees = true, extract, lush
   measuredPaths(center, ways);
   if (extract) ground[0] = await wholeWater(ground[0], (ids) => overpass(`[out:json][timeout:180];relation(id:${ids.join(",")});out body geom;`));
   // Private and service roads, such as the one to a power station, only where a place asks for them. Driveways and the lanes of car parks stay out.
-  if (access && !extract) ways.push(...asAccess(await overpass(`[out:json][timeout:180];way["highway"="service"][!"service"][!"tunnel"](${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), ways));
+  if (access) ways.push(...asAccess(extract ? readExtract(extract, [[ACCESS]], box)[0] : await overpass(`[out:json][timeout:180];${ACCESS}(${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), ways));
   const named = serviceStreetsIn(center);
   if (named && !access && !extract) ways.push(...namedStreets(await overpass(`[out:json][timeout:180];${NAMED}(${box.map((n) => n.toFixed(5)).join(",")});out body geom;`), named));
-  if (!extract) await widthsIn(center)?.(ways, box, console.log);
+  await widthsIn(center)?.(ways, box, console.log);
   ground.unshift(paths ? copenhagenWays(ways) : bridgesIn(ways, kind, p));
   return { buildings, parts, ground: ground.flat(), beyond: Boolean(extract) };
 }
@@ -402,7 +404,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     const row = ring.length > whole.length ? yardRow(t, ring, top, base) : rowOf(t, ring, top, base);
     // One slope of a house is as small as a chimney, but its walls still have windows.
     if (e.windows && row[5] === 3) row[5] = 0;
-    return [{ ring, box: boxOf(ring), size: area(ring), top, base, row, closed: closed(t), typical: e.typical, used: false }];
+    return [{ ring, box: boxOf(ring), size: area(ring), top, base, row, closed: closed(t), typical: e.typical, of: e.of, used: false }];
   });
   // A section around a courtyard slopes on every side, which a plain hip roof can't show.
   const CELL = 400, grid = new Map();
@@ -431,6 +433,8 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
     if (replaced.has(id)) continue;
     if ((t.building === "stadium" || t.leisure === "stadium") && !hasRoof(t) && !isDome(t) && !isStand(t) && !covers.includes(id) && b.size > 8000) { /* The viewer cuts the field out itself, so a stadium mapped as a ring needs only its outside. */ stadiums.push([Math.round(b.how && b.height >= 16 ? b.height : 26), ...b.outer.flat()]); continue; }
     let mine = pieces.length ? nearby(box).filter((q) => {
+      // A section that was cut from a building belongs to that one. Asked by its corners, a bent one can seem to lie outside.
+      if (q.of) return q.of === id && !q.used;
       if (q.used || q.box[0] > box[2] || q.box[2] < box[0] || q.box[1] > box[3] || q.box[3] < box[1]) return false;
       const c = middle(q.ring), pts = q.ring.map(([x, y]) => [x + (c[0] - x) * 0.06, y + (c[1] - y) * 0.06]);
       return pts.filter((v) => inside(v, ring)).length >= pts.length * 0.6;
@@ -533,9 +537,10 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
   const seen = raised ? Object.assign((x, y, expected) => (Math.max(Math.abs(x), Math.abs(y)) * 2 > h ? undefined : raised(x, y, expected)), { sure: raised.sure, doubt: raised.doubt, every: raised.every }) : undefined;
   const twice = (f) => ([x, y]) => f([x * 2, y * 2]), solved = levels(overModels(drivable, models, p), { to: (q) => p.to(q).map((v) => v / 2), ground: twice(up), shown: twice(groundFrom(hills, true)), built: twice(withinAny([...found, ...blocks].map((b) => b.ring))), wet: twice(wetAt), known, told: heightsAlong(lines, p), seen, surveyed: surveyedRoads });
   toMiddle(solved.V, models, p);
-  const { roads: paved, decks, banks, posts, deckPaths, oneWay } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(lines, p) });
+  const { roads: paved, decks, banks, posts, deckPaths, oneWay, ranks } = layOut(solved, { wet: twice(wetAt), h, clip: clipLine, simplify, held: heldBy(lines, p) });
   // Paths come first in the list.
   oneWay.roads = oneWay.roads.map((i) => i + roads.length);
+  if (ranks) ranks.roads.unshift(...roads.map(([width]) => width));
   platforms(decks, deckPaths, models);
   roads.push(...paved);
   /** The raised road nearest a point in half meters. */
@@ -687,7 +692,7 @@ export function buildScene({ center, reach, kind, map, hills = null, bridges = [
 
   const flat = (rings) => rings.map((r) => r.flat()), sand = sandIn(map.ground, p, h);
   return {
-    scene: { reach, buildings, ...(blocks.length && { joinedFrom }), parts, stadiums, roads, green: flat([...woods, ...slopes, ...fewLawns(green, woods.length + slopes.length), ...(canopy?.fields ?? [])]), ...(canopy?.plots?.length && { fields: canopy.plots }), water: [...flat(water), ...rivers.flatMap(ribbon)], islands: flat(islands), land: land ? flat(land) : [], piers: flat(piers), ...(sand.length && { sand: flat(sand) }), ...(hills && { hills }), ...(beyond && { beyond }), ...(falls.length && { falls }), ...(decks.length && { decks, deckColors, deckPaths }), ...(banks.length && { banks }), ...(posts.length && { posts }), ...(oneWay.roads.length + oneWay.decks.length > 0 && { oneWay }), ...(beams.length && { beams }), ...(shapes.length && { models: shapes }), ...(peaks.length && { peaks: peaks.sort((a, b) => b[4] - a[4] || b[3] - a[3]) }) },
+    scene: { reach, buildings, ...(blocks.length && { joinedFrom }), parts, stadiums, roads, green: flat([...woods, ...slopes, ...fewLawns(green, woods.length + slopes.length), ...(canopy?.fields ?? [])]), ...(canopy?.plots?.length && { fields: canopy.plots }), water: [...flat(water), ...rivers.flatMap(ribbon)], islands: flat(islands), land: land ? flat(land) : [], piers: flat(piers), ...(sand.length && { sand: flat(sand) }), ...(hills && { hills }), ...(beyond && { beyond }), ...(falls.length && { falls }), ...(decks.length && { decks, deckColors, deckPaths }), ...(banks.length && { banks }), ...(posts.length && { posts }), ...(oneWay.roads.length + oneWay.decks.length > 0 && { oneWay }), ...(ranks && { ranks }), ...(beams.length && { beams }), ...(shapes.length && { models: shapes }), ...(peaks.length && { peaks: peaks.sort((a, b) => b[4] - a[4] || b[3] - a[3]) }) },
     half,
     facts,
     trees: Buffer.from(list.buffer),

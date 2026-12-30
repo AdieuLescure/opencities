@@ -7,6 +7,10 @@ const SIDE = 3072, OPEN = 1024;
 /** How far the sharp picture reaches around someone in the street, in meters, and the wide one. */
 const NEAR = 52, MID = 430, LAYER = 5;
 type Cast = THREE.ShaderMaterial;
+/** How far a picture from the sun looks each way from its middle, in meters. The shaders leave out what lies further. */
+export const depthOf = (size: number) => Math.max(700, size * 1.5 + 250);
+/** Meters that a surface in the wide picture may lie behind itself before it counts as shaded. */
+const SLACK = 0.084;
 
 /** A material that only leaves a shape in the shadow pictures. `cut` drops the gaps, such as those between leaves, and `cover` says how much of the sky the shape hides. */
 export function castOf(vertexShader: string, uniforms: Record<string, THREE.IUniform>, { cut = "", cover = 1, defines = {}, head = "" }: { cut?: string; cover?: number; defines?: Record<string, unknown>; head?: string } = {}): Cast {
@@ -39,7 +43,7 @@ export const crownCast = (style: string, uniforms: Record<string, THREE.IUniform
  */
 export function sunny(scene: THREE.Scene, light: Record<string, THREE.IUniform>, ground: (x: number, z: number) => number) {
   const blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), none = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); blank.needsUpdate = none.needsUpdate = true;
-  const uniforms = { uSunMap: { value: blank as THREE.Texture }, uCloseView: { value: new THREE.Matrix4() }, uMidView: { value: new THREE.Matrix4() }, /** Whether each picture is there, and the size of its pixels in meters. */ uClose: { value: new THREE.Vector4(0, 0.03, 0, 0.3) }, uOpenMap: { value: none as THREE.Texture }, uOpenAt: { value: new THREE.Vector4(0, 0, 1, 0) } };
+  const uniforms = { uSunMap: { value: blank as THREE.Texture }, uCloseView: { value: new THREE.Matrix4() }, uMidView: { value: new THREE.Matrix4() }, /** Whether each picture is there, and the size of its pixels in meters. */ uClose: { value: new THREE.Vector4(0, 0.03, 0, 0.3) }, /** How much of the wide picture's depth a surface may lie behind itself. */ uMidSlack: { value: SLACK / 1400 }, uOpenMap: { value: none as THREE.Texture }, uOpenAt: { value: new THREE.Vector4(0, 0, 1, 0) } };
   const plain = new THREE.ShaderMaterial({ vertexShader: plainVertex, side: THREE.DoubleSide, blending: THREE.NoBlending, uniforms: { uBase: base }, fragmentShader: "uniform float uBase; varying vec3 vPos; void main() { gl_FragColor = vec4(vPos.y - uBase, 1.0, 0.0, 1.0); }" });
   let map: THREE.WebGLRenderTarget | undefined, open: THREE.WebGLRenderTarget | undefined, checked = 0, seen = "";
   type View = { reach: number; at: THREE.Vector3; want: THREE.Vector3; size: number; old: boolean; drawn: number };
@@ -58,7 +62,8 @@ export function sunny(scene: THREE.Scene, light: Record<string, THREE.IUniform>,
   /** One of the two pictures from the sun. It moves in whole pixels, so its edges never crawl. */
   const fromSun = (renderer: THREE.WebGLRenderer, v: View, side: 0 | 1) => {
     map ??= new THREE.WebGLRenderTarget(SIDE * 2, SIDE, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthTexture: new THREE.DepthTexture(SIDE * 2, SIDE, THREE.UnsignedIntType) });
-    const back = 700, pixel = (2 * v.size) / SIDE;
+    // Around an eye high up the picture is wide, so it has to be deep too.
+    const back = depthOf(v.size), pixel = (2 * v.size) / SIDE;
     eyes.up.set(0, 1, 0); eyes.position.copy(sun); eyes.lookAt(0, 0, 0); eyes.updateMatrixWorld();
     const [right, up] = [new THREE.Vector3().setFromMatrixColumn(eyes.matrixWorld, 0), new THREE.Vector3().setFromMatrixColumn(eyes.matrixWorld, 1)], middle = v.want.clone();
     for (const axis of [right, up]) { const d = middle.dot(axis); middle.addScaledVector(axis, Math.round(d / pixel) * pixel - d); }
@@ -69,7 +74,7 @@ export function sunny(scene: THREE.Scene, light: Record<string, THREE.IUniform>,
     shoot(renderer, map, [side * SIDE, 0, SIDE, SIDE]);
     uniforms.uSunMap.value = held === blank ? map.depthTexture! : held;
     (side ? uniforms.uMidView : uniforms.uCloseView).value.multiplyMatrices(eyes.projectionMatrix, eyes.matrixWorldInverse);
-    if (side) uniforms.uClose.value.setZ(1).setW(pixel); else uniforms.uClose.value.setX(1).setY(pixel);
+    if (side) { uniforms.uClose.value.setZ(1).setW(pixel); uniforms.uMidSlack.value = SLACK / (2 * back); } else uniforms.uClose.value.setX(1).setY(pixel);
   };
   const fromAbove = (renderer: THREE.WebGLRenderer, v: View) => {
     open ??= new THREE.WebGLRenderTarget(OPEN, OPEN, { format: THREE.RGFormat, type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });

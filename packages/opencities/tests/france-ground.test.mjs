@@ -68,7 +68,7 @@ test("the land cover says which floor a yard has", () => {
 
 test("streets are graded, and the ditch beside them stays", () => {
   const bump = (x, z) => (Math.abs(x) < 3.1 ? 10 + 0.12 * Math.sin(x * 3 + z * 5) : x > 4 && x < 8 ? 9 : 10), real = grid(bump), before = real.slice(), spot = (x, z) => ((z + half) / 2) * side + (x + half) / 2;
-  assert.ok(gradeRoads([[12, 0, -100, 0, 100]], real, side, half) > 0);
+  assert.ok(gradeRoads([[6, 0, -100, 0, 100]], real, side, half) > 0);
   for (let z = -30; z <= 30; z += 2) { assert.ok(Math.abs(real[spot(0, z)] - 10) < 0.05, "the street is even"); assert.equal(real[spot(6, z)], 9, "the ditch isn't filled"); assert.equal(real[spot(20, z)], before[spot(20, z)]); }
 });
 

@@ -1,6 +1,7 @@
 import type { Vector2 } from "three";
 import type { Gate } from "./gates.ts";
 import { kindOf, KINDS } from "./fleet-kinds.ts";
+import { likeRank, rankOf } from "./road-rank.ts";
 
 export type Road = [width: number, ...line: number[]];
 /** The street shader splits each half of a wide road in two. Use the lane nearest the center. */
@@ -38,12 +39,12 @@ function join(roads: Road[], least: number, oneWay: boolean): Road[] {
   roads.forEach(([, ...l], i) => { for (const k of [`${l[0]},${l[1]}`, `${l[l.length - 2]},${l[l.length - 1]}`]) { const e = ends.get(k); if (e) e.push(i); else ends.set(k, [i]); } });
   const back = (l: number[]) => { const r: number[] = []; for (let i = l.length - 2; i >= 0; i -= 2) r.push(l[i], l[i + 1]); return r; };
   /** Adds the straightest next piece to the end, as long as there is one. `against` says that the line runs against the traffic. */
-  const grow = (line: number[], width: number, against = false) => {
+  const grow = (line: number[], width: number, rank: number, against = false) => {
     for (;;) {
       const n = line.length, x = line[n - 2], y = line[n - 1], dx = x - line[n - 4], dy = y - line[n - 3];
       let best: number[] | null = null, which = -1, straight = least;
       for (const i of ends.get(`${x},${y}`) ?? []) {
-        if (used.has(i) || roads[i][0] !== width) continue;
+        if (used.has(i) || roads[i][0] !== width || rankOf(roads[i]) !== rank) continue;
         const l = roads[i].slice(1), on = (oneWay ? !against : l[0] === x && l[1] === y) ? l : back(l);
         if (on[0] !== x || on[1] !== y) continue;
         const ex = on[2] - x, ey = on[3] - y, k = (dx * ex + dy * ey) / (Math.hypot(dx, dy) * Math.hypot(ex, ey) || 1);
@@ -54,7 +55,7 @@ function join(roads: Road[], least: number, oneWay: boolean): Road[] {
       for (let i = 2; i < best.length; i++) line.push(best[i]);
     }
   };
-  roads.forEach(([width, ...line], i) => { if (used.has(i)) return; used.add(i); const whole = grow(back(grow(line, width)), width, true); out.push([width, ...(oneWay ? back(whole) : whole)]); });
+  roads.forEach((road, i) => { if (used.has(i)) return; used.add(i); const [width, ...line] = road, rank = rankOf(road), whole = grow(back(grow(line, width, rank)), width, rank, true); out.push(likeRank([width, ...(oneWay ? back(whole) : whole)], road)); });
   return out;
 }
 

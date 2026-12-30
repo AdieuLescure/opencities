@@ -7,7 +7,7 @@ import { pathToFileURL } from "node:url";
 import { PATCH } from "../engine/country-format.mjs";
 import { lambert93 } from "./france.mjs";
 import { boxOf, METERS } from "./geo.mjs";
-import { wfs } from "./france-country.mjs";
+import { wfs } from "./france-shift.mjs";
 import { clearBeds, digBeds, streamsOf } from "./france-streams.mjs";
 import { waterOf } from "./france-water.mjs";
 import { getBytes } from "./net.mjs";
@@ -76,7 +76,7 @@ export function gradeRoads(roads, real, side, half) {
   const gap = (2 * half) / (side - 1), sum = new Float32Array(side * side), sums = new Float32Array(side * side), most = new Float32Array(side * side), EVEN = 7, WALK = 1.4, FADE = 2;
   const up = (x, z) => { const u = (x + half) / gap, v = (z + half) / gap, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * side + i; return i < 0 || j < 0 || i + 1 >= side || j + 1 >= side ? NaN : (real[k] * (1 - a) + real[k + 1] * a) * (1 - b) + (real[k + side] * (1 - a) + real[k + side + 1] * a) * b; };
   for (const [w, ...l] of roads) {
-    const h = w / 4, spots = [];
+    const h = w / 2, spots = [];
     for (let i = 2; i + 1 < l.length; i += 2) { const [ax, az, bx, bz] = [l[i - 2] / 2, -l[i - 1] / 2, l[i] / 2, -l[i + 1] / 2], long = Math.hypot(bx - ax, bz - az); if (!long) continue; const n = Math.max(1, Math.round(long)), [dx, dz] = [(bx - ax) / long, (bz - az) / long]; for (let k = spots.length ? 1 : 0; k <= n; k++) spots.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, dx, dz]); }
     const seen = spots.map(([x, z, dx, dz]) => { let n = 0, m = 0, s = 0, d2 = 0; for (const t of [-0.8, -0.4, 0, 0.4, 0.8]) { const v = up(x - dz * h * t, z + dx * h * t); if (Number.isFinite(v)) { n++; m += v; s += v * h * t; d2 += (h * t) ** 2; } } return n === 5 ? [m / 5, s / d2] : null; });
     spots.forEach(([x, z, dx, dz], i) => {
