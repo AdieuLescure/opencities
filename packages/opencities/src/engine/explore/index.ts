@@ -139,6 +139,10 @@ export async function explorer({ mappedSidewalks, verges, fineGround, lifelike =
   let drive: ReturnType<typeof driveOf> | ReturnType<typeof wheelsOf> = calm ? wheeled() : driveOf(world);
   /** The walk of someone at real speeds. */
   const gait = gaitOf((p) => { Object.assign(foot, { x: p.x, y: at.y, z: p.z }); if (!world.push(foot, RADIUS, TALL)) return false; p.x = foot.x; p.z = foot.z; return true; }), foot = { x: 0, y: 0, z: 0 };
+  /** The height of the ground under a shoe. Grass and gravel are drawn a little over the ground, and shoes stand on top of them. */
+  const shod = (x: number, z: number) => { const on = city.under(x, z); return world.floor(x, at.y, z) + (on === UNDER.road || on === UNDER.paved ? 0 : 0.035); };
+  /** How much the ground rises from half a meter behind to half a meter ahead. A wall or a drop doesn't count. */
+  const gradeAt = (way: number) => { const x = Math.sin(way) * 0.5, z = Math.cos(way) * 0.5, rise = world.floor(at.x + x, at.y, at.z + z) - world.floor(at.x - x, at.y, at.z - z); return Math.abs(rise) > 0.8 ? 0 : Math.abs(rise) < 0.2 ? 0 : rise; };
   /** Where the car waits after someone got out of it. */
   let parked: { x: number; y: number; z: number; turn: number } | null = null;
   /** Getting in or out of the car: the seconds since it began, how many of them go into walking to the door, and the way there. */
@@ -449,7 +453,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, lifelike =
       const way = Math.atan2(g.door.x - g.from.x, g.door.z - g.from.z);
       g.way += Math.atan2(Math.sin(way - g.way), Math.cos(way - g.way)) * Math.min(1, dt * 11);
       avatar.group.rotation.set(0, g.way, 0, "YXZ");
-      avatar.go(Math.hypot(g.door.x - g.from.x, g.door.z - g.from.z) / Math.max(0.1, g.walk));
+      { const speed = Math.hypot(g.door.x - g.from.x, g.door.z - g.from.z) / Math.max(0.1, g.walk); avatar.go({ speed, aim: speed, pull: 0, turning: 0, off: 0 }, shod); }
       return;
     }
     if (g.into && was < g.walk || (g.into && !was)) avatar.sit(car!.sit ?? null);
@@ -458,7 +462,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, lifelike =
     avatar.group.position.y += Math.sin(Math.PI * e) * 0.42;
     const heading = car!.group.rotation.y;
     avatar.group.rotation.set(0, g.into ? g.way + Math.atan2(Math.sin(heading - g.way), Math.cos(heading - g.way)) * Math.min(1, k * 2) : heading, 0, "YXZ");
-    if (!g.into) avatar.go(0);
+    if (!g.into) avatar.go({ speed: 0, aim: 0, pull: 0, turning: 0, off: 0 }, shod);
     if (k >= 1) getting = null;
   };
   /** One step with a headset: a calm pace, straight where they look, and up or down only when they ask. */
@@ -866,7 +870,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, lifelike =
         const rush = rushOf(onward), gear = gearOf(onward), run = fast * (1 + (ON_FOOT - 1) * rush) * gear;
         if (calm && !flying && !driving) {
           const place = { x: at.x, z: at.z, turn };
-          gait.step(place, dt, { way: pressed ? Math.atan2(-Math.sin(yaw) * ahead + Math.cos(yaw) * side, -Math.cos(yaw) * ahead - Math.sin(yaw) * side) : null, lean: Math.min(1, Math.hypot(ahead, side)), stick: Math.hypot(sideways, forward) > 0.15, hurry: held.has("fast"), air });
+          gait.step(place, dt, { way: pressed ? Math.atan2(-Math.sin(yaw) * ahead + Math.cos(yaw) * side, -Math.cos(yaw) * ahead - Math.sin(yaw) * side) : null, lean: Math.min(1, Math.hypot(ahead, side)), stick: Math.hypot(sideways, forward) > 0.15, hurry: held.has("fast"), air, steep: pressed && !air ? gradeAt(turn) : 0 });
           at.x = Math.max(-reach, Math.min(reach, place.x)); at.z = Math.max(-reach, Math.min(reach, place.z)); turn = place.turn;
         } else if (going) {
           const way = Math.atan2(-Math.sin(yaw) * ahead + Math.cos(yaw) * side, -Math.cos(yaw) * ahead - Math.sin(yaw) * side), off = Math.atan2(Math.sin(way - turn), Math.cos(way - turn));
@@ -914,7 +918,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, lifelike =
           alone = Math.max(0, alone - dt);
           if (!hovering && !alone && (drive.along(turn) > 3 || view === "first")) { const off = turn - Math.PI - yaw; yaw += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 3.5); }
         } else if (air) avatar.fly(rising / speed, at.y - floor);
-        else if (calm && !getting) avatar.go(gait.speed, gait.speed > PACES.trot ? 0.05 : 0);
+        else if (calm && !getting) avatar.go(gait.going, shod);
         else if (going) avatar.play("run", (fast === RUN ? 1.8 : 1.1) + 0.7 * rush, (fast === RUN ? 0.16 : -0.1) + 0.12 * rush);
         else avatar.play("idle");
         poseAvatar(dt);

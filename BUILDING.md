@@ -394,7 +394,10 @@ What we have learned so far about building cities, towns and national parks, and
 
 `"solo": true` in `place.json` also makes people move as they really do. F switches to the old, quick exploring and back.
 
-- **On foot**, in `gait.ts`: walking is 1.5 m/s, trotting 3 and running 5.5. Shift trots first and runs after about a second. `stride.ts` makes the trot and the run out of the figure's own sprint, with shorter steps and a straighter back, and measures how fast the feet of each really go, so that shoes don't slide.
+- **On foot**, in `gait.ts`: walking is 1.4 m/s, trotting 2.8 and running 4.5. Shift trots first and runs after about a second. Speed builds up and fades, a turn gets wider with speed, and people always go where they face. Stairs slow them down.
+- **The steps**, in `steps.ts`: every step is planned in the city itself. A foot that is down keeps its spot until it leaves, and one in the air heads for where the body will need it. So shoes can't slide, whatever the speed does. It knows nothing of three.js, and `tests/steps.test.mjs` tries starts, stops, turns, slopes, curbs and stairs at 24, 60 and 144 frames a second.
+- **The legs**, in `legs.ts`: hips, knees and ankles follow the planned feet. It measures the shoes and the legs of each figure from its skin, so a new avatar needs no numbers.
+- **The rest of the body**, in `strides.ts`: hips, back, head and arms come from motion capture of a walk, a trot and a run. `site/scripts/art/strides.py` makes `strides-data.ts` from the recordings. Don't bend a walk into a trot: that is what we did before, and it looked like a fast walk.
 - **What stops people**, in `barriers.ts`: hedges from 0.7 m up, fences, closed gates and poles, from the same files that draw them. Low fences can be jumped. No hedge ever closes a street, because the paving is asked first.
 - **What people stand on**: a landmark's model may draw its own square just over the ground. `laid.ts` finds those flat faces, up to 0.42 m high, and people walk on them. Anything higher is a bench or a wall.
 - **The car**, in `wheels.ts`: four wheels with their own load and grip, in fixed steps of 1/120 second, so it drives the same at 30 and at 144 frames a second. Asphalt, gravel, earth, grass, rain and snow each have a grip. Space is the hand brake. The car stays where it was left.

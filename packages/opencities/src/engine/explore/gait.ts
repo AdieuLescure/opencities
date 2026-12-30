@@ -1,43 +1,76 @@
 import { type Moving, ticksOf } from "./ticks.ts";
 
 /** How fast a person walks, trots and runs, in meters per second. */
-export const PACES = { walk: 1.5, trot: 3, run: 5.5 };
-/** How quickly they get faster and slower, in meters per second, every second. In the air they hardly can. */
-const FASTER = 4.5, SLOWER = 9, ALOFT = 1.2;
+export const PACES = { walk: 1.4, trot: 2.8, run: 4.5 };
+/** How quickly someone gets going, speeds up from a walk, eases off to a slower pace, and stops, in meters per second, every second. */
+const START = 3.4, FASTER = 2.6, EASE = 2.7, STOP = 4.6;
+/** How quickly that push itself builds up and fades, in meters per second, every second, every second. */
+const JERK = 34;
 /** Holding the key to hurry starts with a trot, and turns into a run after this many seconds. */
 const WARM = 1.1;
+/** How fast someone can turn around standing, walking, trotting and running, in radians per second, and how quickly a turn builds up. */
+const TURNS = [[0, 9], [PACES.walk, 4.8], [PACES.trot, 3.7], [PACES.run, 2.7]] as const, TWIST = 55;
 /** How high someone jumps from the ground, in meters, and the tallest thing they can climb over with their hands. */
 export const HOP = 0.55, VAULT = 1.55;
 
-export type Asked = { /** Which way, in radians as for `turn`, or null to stand still. */ way: number | null; /** How far a thumb stick is pushed, up to 1. Keys give 1. */ lean: number; /** Whether a stick asks, which chooses the pace by itself. */ stick: boolean; hurry: boolean; air: boolean };
+export type Asked = { /** Which way, in radians as for `turn`, or null to stand still. */ way: number | null; /** How far a thumb stick is pushed, up to 1. Keys give 1. */ lean: number; /** Whether a stick asks, which chooses the pace by itself. */ stick: boolean; hurry: boolean; air: boolean; /** How much the ground rises or falls ahead, as a share of the way: 0.5 on stairs. */ steep?: number };
+/** How someone moves right now: the steps and the body follow from this. */
+export type Going = { /** Meters per second, and the speed they are changing to. */ speed: number; aim: number; /** How quickly the speed changes, up or down, in meters per second, every second. */ pull: number; /** How fast they turn, in radians per second, and how far they still have to turn. */ turning: number; off: number; /** How steep the ground is. */ steep?: number };
 /** The speed someone asks for. */
 export const paceOf = ({ way, lean, stick, hurry }: Asked, /** How long they have been in a hurry. */ warm: number) =>
   way === null ? 0 : stick ? (lean < 0.6 ? PACES.walk * Math.max(0.5, lean / 0.6) : lean < 0.92 ? PACES.trot : PACES.run) : hurry ? (warm < WARM ? PACES.trot : PACES.run) : PACES.walk;
 
-/** How a person on foot moves: they take a moment to get going and to stop, turn with their whole body, and slide along whatever they bump into. `push` moves a spot out of what it is in, and says whether it had to. */
+const near = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hold = (v: number, most: number) => Math.max(-most, Math.min(most, v));
+const twistAt = (speed: number) => { for (let i = 1; i < TURNS.length; i++) if (speed < TURNS[i][0]) { const [a, x] = TURNS[i - 1], [b, y] = TURNS[i]; return x + ((y - x) * (speed - a)) / (b - a); } return TURNS[TURNS.length - 1][1]; };
+
+/**
+ * How a person on foot moves. They have weight: speed builds up and fades, a turn takes a moment, and the faster they go the wider it gets. Whoever turns right around while running brakes first.
+ * They always go where they face, so their feet never have to slide. Along a wall they turn with it, and in front of one they stop. `push` moves a spot out of what it is in, and says whether it had to.
+ */
 export function gaitOf(push: (p: Moving) => boolean) {
   const run = ticksOf();
-  let vx = 0, vz = 0, warm = 0;
+  let speed = 0, pull = 0, steep = 0, turning = 0, way = 0, aim = 0, off = 0, warm = 0, /** How fast they really get ahead. */ got = 0;
+  /** The wall they last touched, as the way out of it, and how long they still remember it. */
+  let nx = 0, nz = 0, touch = 0;
   return {
-    get speed() { return Math.hypot(vx, vz); },
-    /** Which way they move, which is not always where they face. */
-    get way() { return Math.atan2(vx, vz); },
-    set(speed: number, way: number) { vx = Math.sin(way) * speed; vz = Math.cos(way) * speed; },
+    get speed() { return Math.min(speed, got + 0.05); },
+    /** Which way they move. */
+    get way() { return way; },
+    get going(): Going { return { speed: Math.min(speed, got + 0.05), aim, pull, turning, off, steep }; },
+    set(to: number, facing: number) { speed = got = to; way = facing; pull = turning = off = 0; },
     step(at: Moving, dt: number, asked: Asked) {
       warm = asked.hurry && asked.way !== null ? warm + dt : 0;
-      const to = paceOf(asked, warm), tx = asked.way === null ? 0 : Math.sin(asked.way) * to, tz = asked.way === null ? 0 : Math.cos(asked.way) * to;
+      steep += (Math.min(0.7, Math.abs(asked.steep ?? 0)) - steep) * (1 - Math.exp(-dt * 6));
       run(at, dt, (p, t) => {
-        const dx = tx - vx, dz = tz - vz, off = Math.hypot(dx, dz), rate = asked.air ? ALOFT : to > Math.hypot(vx, vz) ? FASTER : SLOWER;
-        // In the air nobody can stop.
-        if (off > 1e-6 && !(asked.air && asked.way === null)) { const k = Math.min(1, (rate * t) / off); vx += dx * k; vz += dz * k; }
-        if (asked.way !== null) p.turn += Math.atan2(Math.sin(asked.way - p.turn), Math.cos(asked.way - p.turn)) * (1 - Math.exp(-t * (asked.air ? 3 : 11)));
-        const x = p.x, z = p.z;
-        p.x += vx * t; p.z += vz * t;
-        if (push(p)) {
-          // Only what goes into the wall is lost.
-          const nx = p.x - x - vx * t, nz = p.z - z - vz * t, far = Math.hypot(nx, nz), into = far > 1e-9 ? (vx * nx + vz * nz) / far : 0;
-          if (into < 0) { vx -= (nx / far) * into; vz -= (nz / far) * into; }
+        // Stairs and steep streets are slower for everybody.
+        let to = paceOf(asked, warm) / (1 + 1.7 * Math.max(0, steep - 0.1)), want = asked.way;
+        touch = Math.max(0, touch - t);
+        if (want !== null && touch) {
+          const x = Math.sin(want), z = Math.cos(want), into = x * nx + z * nz;
+          if (into < 0) { const ax = x - into * nx, az = z - into * nz, along = Math.hypot(ax, az); if (along < 0.12) { to = 0; want = null; } else { to *= Math.max(0.45, along); want = Math.atan2(ax / along - nx * 0.05, az / along - nz * 0.05); } }
         }
+        off = want === null ? 0 : near(want - p.turn);
+        // Nobody turns right around at a run. They brake, turn, and get going again.
+        if (Math.abs(off) > 0.5) to = Math.min(to, Math.abs(off) > 1.9 ? 0.9 : 3.4 - Math.abs(off));
+        // What holds them up slows them down.
+        if (touch) to = Math.min(to, got + 0.5);
+        aim = to;
+        if (!asked.air) {
+          const most = to > speed ? (speed < PACES.walk ? START : FASTER) : asked.way === null || to < 1 ? STOP : EASE, pulls = Math.max(-most, Math.min(most, (to - speed) * 9));
+          pull += hold(pulls - pull, JERK * t);
+          speed = Math.max(0, speed + pull * t);
+          if (to === 0 && speed < 0.04) speed = pull = 0;
+        } else pull = 0;
+        const twist = want === null ? 0 : hold(off * 9, twistAt(speed) * (asked.air ? 0.35 : 1));
+        turning += hold(twist - turning, TWIST * t);
+        p.turn = way = p.turn + turning * t;
+        const x = p.x, z = p.z;
+        p.x += Math.sin(way) * speed * t; p.z += Math.cos(way) * speed * t;
+        const wx = p.x, wz = p.z;
+        if (push(p)) { const far = Math.hypot(p.x - wx, p.z - wz); if (far > 1e-7) { nx = (p.x - wx) / far; nz = (p.z - wz) / far; touch = 0.25; } }
+        const real = Math.hypot(p.x - x, p.z - z) / t;
+        got += (real - got) * Math.min(1, t * 25);
+        if (real < speed) speed = Math.max(real, speed - 30 * t);
       });
     },
   };

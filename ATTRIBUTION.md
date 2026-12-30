@@ -19,6 +19,10 @@ Each map was resized to 256 by 256 and converted to grayscale. To keep the morta
 
 The four channels share one lossless WebP so they can repeat and filter independently without seams. If you host the maps yourself, put it at the root of `places/`, beside `index.json`. Without it, the viewer uses procedural surfaces.
 
+## Movement of people on foot
+
+The walk, the trot and the run in `packages/opencities/src/engine/explore/strides-data.ts` come from motion capture by Carnegie Mellon University, which is free to use in research and commercial projects. The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Bruce Hahne converted it to BVH.
+
 ## The credit to copy
 
 For a web page:
