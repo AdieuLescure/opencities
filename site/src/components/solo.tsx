@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { type CityView, mountCity, type Place, type Time } from "opencities/engine";
 import { type Listed, placeIn } from "@/lib/brand";
 import { HERE } from "@/lib/early";
+import { Frames } from "./frames";
 import { SmallMap, Stick } from "./small-map";
 import { useText } from "./text";
 import { type Sky, TimeOfDay, Weather } from "./weather";
@@ -112,8 +113,9 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
           onPointerMove={(e) => { const d = drag.current; if (d?.id !== e.pointerId) return; me.current?.look(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; }}
           onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }} />
         <SmallMap low next={NONE} onLeave={ignore} onPerson={ignore} city={city} big={big} onBig={setBig} />
+        <Frames />
         {!big && <>
-          <div className="glass absolute top-3 right-3 z-30 flex rounded-lg"><TimeOfDay time={time} onChange={hour} below /><Weather sky={sky} onChange={weather} below /></div>
+          <div className="glass absolute top-[18px] right-3 z-30 flex rounded-lg"><TimeOfDay time={time} onChange={hour} below /><Weather sky={sky} onChange={weather} below /></div>
           <Stick onMove={(x, y) => me.current?.push(x, y)} />
           {/* A computer has keys for these. */}
           <div className="absolute right-4 bottom-14 z-30 hidden gap-2 pointer-coarse:flex">
