@@ -19,6 +19,7 @@ import type { Time } from "./light.ts";
 import { apart, beside, blocksOf, holds, only, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
 import { prepare as prepareFor } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
+import { steadyOf } from "./steady.ts";
 import { tilesOf } from "./house-roofs.ts";
 import { lookOf } from "./styles.ts";
 import { streetDemand, streetKeys, streetReady, STREET_MARGIN } from "./explore/street-stream.ts";
@@ -63,6 +64,8 @@ export type Options = {
   streamBuildings?: boolean;
   /** Require streamed squares and never download the complete scene as a fallback. */
   requireSquares?: boolean;
+  /** Draw a little less finely on a screen with small pixels, once someone who roams sees too few frames a second. */
+  steady?: boolean;
   /** Open at a particular geographic camera pose. */
   camera?: CameraPose;
   /** The page may have asked for `place.json` already, with a preload link. Browsers only use that for an ordinary request, so the server itself has to say that nobody may keep an old copy. */
@@ -158,7 +161,7 @@ export function landingChecks(resolve: () => void) {
   };
 }
 
-async function start(el: HTMLElement, { place: id, base = "https://opencities.dev/places", trafficUrl, label, onPick, onStop, onTileError, streamBuildings, requireSquares, camera: initialPose, onEdge, preloaded }: Options, life: AbortController) {
+async function start(el: HTMLElement, { place: id, base = "https://opencities.dev/places", trafficUrl, label, onPick, onStop, onTileError, streamBuildings, requireSquares, steady: evens, camera: initialPose, onEdge, preloaded }: Options, life: AbortController) {
   const started = performance.now();
   const gone = () => life.signal.aborted;
   const folder = `${base}/${id}`;
@@ -647,11 +650,13 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let width = 1, height = 1, frame = 0, before = 0, visible = true;
   /** Someone wears a headset. It has its own pictures and its own clock, so the page's wait until `worn` ends. */
   let headset: Awaited<ReturnType<typeof wear>> | null = null, worn: XRSession | null = null;
+  /** Never fewer than one pixel for each of the page's own. */
+  const steady = evens ? steadyOf(1 / Math.max(1, Math.min(devicePixelRatio, 2))) : null;
   const resize = () => {
     if (worn) return;
     width = Math.max(1, box.clientWidth);
     height = Math.max(1, box.clientHeight);
-    const ratio = Math.min(devicePixelRatio, 2);
+    const ratio = Math.min(devicePixelRatio, 2) * (steady?.share ?? 1);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -820,6 +825,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     }
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
     before = now;
+    if (person && !headset && steady?.frame(elapsed)) resize();
     if (inside) {
       // The room follows the city's time of day, also when it changes while someone is inside.
       city.settle(still ? 1 : Math.min(1, dt * 2.6));
