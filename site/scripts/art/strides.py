@@ -37,7 +37,7 @@ def fk(b):
     return np.array(R),np.array(P)
 glb,src,out=sys.argv[1:4]; S=0.0254/0.45; N=32; M=16
 # name: file, frames, stride length wanted [m]
-PICK=json.loads(sys.argv[4]) if len(sys.argv)>4 else {'walk':['08_08',114,221,1.32],'trot':['35_18',24,116,1.95],'run':['16_46',13,94,2.5]}
+PICK=json.loads(sys.argv[4]) if len(sys.argv)>4 else {'walk':['08_08',114,221,1.48],'trot':['35_18',24,116,2.45],'run':['16_46',13,94,3.6]}
 b=open(glb,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=b[28+n:]
 s=j['skins'][0]; a=j['accessors'][s['inverseBindMatrices']]; v=j['bufferViews'][a['bufferView']]
 W=np.linalg.inv(np.frombuffer(B,'<f4',a['count']*16,v.get('byteOffset',0)+a.get('byteOffset',0)).reshape(-1,4,4).transpose(0,2,1).astype(float))
@@ -118,8 +118,10 @@ for gait,(f,i0,i1,stride) in PICK.items():
     g={k:(np.array(feet[0][k])+np.array(feet[1][k]))/2 for k in('duty','pitch','swing','along','lift','mid','z0','z1','wide','yaw')}
     # Both ends meet: the swing starts as the foot leaves and ends as it lands.
     g['swing'][0]=g['pitch'][-1]; g['swing'][-1]=g['pitch'][0]
-    # The figure has wide shoes, so its feet pass each other a little further apart. A walk always has a moment with both feet down.
-    g['wide'],g['duty'],g['yaw']={'walk':(.085,.56,7),'trot':(.07,g['duty'],5),'run':(.06,g['duty'],4)}[gait]
+    # The figure has wide shoes, so its feet pass each other a little further apart. A walk always has a moment with both feet down, and a fast run hardly touches the ground.
+    g['wide'],g['duty'],g['yaw']={'walk':(.085,.54,7),'trot':(.07,.27,5),'run':(.06,.2,4)}[gait]
+    # At its higher speed the figure takes longer steps than its legs would at the recorded one, so it reaches less far behind.
+    g['mid']=max(g['mid'],{'walk':-1,'trot':-.02,'run':-.02}[gait])
     print(gait,f,'V=%.2f T=%.2f r=%.2f duty=%.2f/%.2f on R=%.2f'%(V,T,r,feet[0]['duty'],feet[1]['duty'],(feet[1]['on']-shift)%1),'travel src*r=%.2f want=%.2f'%(g['z0']-g['z1'],stride*g['duty']),'mid %.3f wide %.3f yaw %.0f'%(g['mid'],g['wide'],g['yaw']),'hips y %.3f..%.3f (rest %.3f)'%(hp[:,1].min(),hp[:,1].max(),pos['Hips'][1]))
     print('  stance',g['pitch'].round(0).astype(int).tolist(),'\n  swing',g['swing'].round(0).astype(int).tolist(),'\n  along',g['along'].round(2).tolist(),'\n  lift',(g['lift']*100).round(1).tolist())
     res[gait]=dict(stride=stride,duty=float(g['duty']),mid=float(g['mid']),wide=float(g['wide']),yaw=float(g['yaw']),pitch=g['pitch'],swing=g['swing'],along=g['along'],lift=g['lift'],hips=hp,bones=loc)

@@ -36,6 +36,24 @@ const LINES = {
 test("a foot on the ground never slides, whatever someone does and on any screen", () => {
   for (const [name, list] of Object.entries(LINES)) for (const fps of [24, 60, 144]) { const w = walk(list, { fps }); assert.ok(w.slip < 1e-9, `${name} at ${fps}: ${w.slip}`); assert.ok(w.reach < 1.1, `${name} at ${fps}: a foot stays ${w.reach} m away`); }
 });
+test("legs never twist, cross or stick out to the side in a turn", () => {
+  const curve = (w, hurry) => [[2, 0, hurry], ...Array.from({ length: 120 }, (_, i) => [0.05, w * i * 0.05, hurry])];
+  for (const [name, list] of Object.entries({ "a walk in a circle": curve(2), "a tight circle": curve(-3), "a run in a circle": curve(1.4, true), "a tight run": curve(3, true), "a corner": LINES["a sharp turn"], "a corner at a run": LINES["a sharp turn at a run"], "a turn right around": LINES["a turn right around"] })) {
+    const gait = gaitOf(() => false), at = { x: 0, y: 0, z: 0, turn: 0 }, steps = stepsOf([SHOE, SHOE], REST); let bank = 0, crossed = 0, n = 0;
+    steps.start(REST.map((r) => ({ x: r.wide, y: SHOE.high, z: 0 })), at, flat, false);
+    for (const [seconds, way, hurry = false] of list) for (let i = 0; i < Math.round(seconds * 60); i++) {
+      gait.step(at, 1 / 60, { way, lean: 1, stick: false, hurry, air: false });
+      bank += (Math.sin(Math.max(-0.26, Math.min(0.26, -gait.going.speed * gait.going.turning * 0.028))) * 0.83 - bank) * (1 - Math.exp(-5 / 60));
+      steps.step(1 / 60, at, gait.going, bank, flat);
+      steps.feet.forEach((f, k) => {
+        const x = f.ax - at.x, z = f.az - at.z, out = (k ? -1 : 1) * (x * Math.cos(at.turn) - z * Math.sin(at.turn) - bank);
+        assert.ok(Math.abs(near(f.turn - at.turn)) < 0.95, `${name}: a foot points ${near(f.turn - at.turn)} away from the body`);
+        assert.ok(out > -0.16 && out < 0.32, `${name}: a foot is ${out} m out to its side`); n++; if (out < -0.05) crossed++;
+      });
+    }
+    assert.ok(crossed / n < 0.03, `${name}: the legs cross ${(100 * crossed) / n}% of the time`);
+  }
+});
 test("a walk always has a foot on the ground, and a run leaves it", () => {
   const slow = walk([[2, 0], [6, 0]]), fast = walk([[3, 0, true], [6, 0, true]]);
   assert.equal(slow.none, 0); assert.ok(slow.both / slow.frames > 0.08, `${slow.both / slow.frames}`); assert.ok(fast.none / fast.frames > 0.15, `${fast.none / fast.frames}`);

@@ -5,7 +5,7 @@ import { type Gear, gearOf } from "./gear/index.ts";
 import type { Worn } from "./kit.ts";
 import { poseOf } from "./gear/pose.ts";
 import { jetsOf } from "./jets.ts";
-import type { Going } from "./gait.ts";
+import { type Going, PACES } from "./gait.ts";
 import { legsOf } from "./legs.ts";
 import { mixOf, stepsOf } from "./steps.ts";
 import { stridesOf } from "./strides.ts";
@@ -16,7 +16,7 @@ type Doing = Clip | "steps";
 /** The movements that were recorded. */
 const CLIPS = ["idle", "run", "jump"] as const;
 /** Someone who gets going leans into it, and into a turn, by so much for every meter per second, every second, and never by more than this, in radians. */
-const PRESS = 0.026, BANK = 0.028, MOST = 0.17;
+const PRESS = 0.02, BANK = 0.028, MOST = 0.17, BANKED = 0.26;
 /** Seconds into the jump clip: leaving the ground, tucked at the top, feet down, and standing again. */
 const OFF = 0.53, TOP = 0.83, DOWN = 1.1, UP = 1.85;
 type Light = ReturnType<typeof buildLight>["uniforms"];
@@ -121,7 +121,7 @@ export async function loadAvatar(folder: string, name: string, renderer: THREE.W
       last.set(body_.x, body_.y, body_.z);
       if (now !== "steps") curb *= Math.exp(-dt * 9);
       else { const low = Math.max(-0.3, Math.min(0.3, steps.low(body_))); curb += (low - curb) * (1 - Math.exp(-dt * 10)); }
-      if (now === "steps") steps.step(dt, body_, going, -Math.sin(bank) * 0.55, ground);
+      if (now === "steps") steps.step(dt, body_, going, Math.sin(bank) * 0.83, ground);
       for (const { g, action } of paces!) { action.timeScale = 0; action.time = steps.phase % 1; action.setEffectiveWeight(on * (1 - stand) * mix[g]); }
       const to = now === "steps" ? 1 : 0;
       grip += Math.sign(to - grip) * Math.min(Math.abs(to - grip), dt / (to ? 0.16 : 0.1));
@@ -180,7 +180,7 @@ export async function loadAvatar(folder: string, name: string, renderer: THREE.W
     go(how: Going, floor: (x: number, z: number) => number = flat) {
       if (!steps || (wearing && jetpack.glide !== undefined)) return this.play(how.speed > 0.3 ? "run" : "idle", Math.max(0.4, how.speed / 8.6));
       going = how; ground = floor; bend = 0;
-      pace = Math.min(1, how.speed / 4.5);
+      pace = Math.min(1, how.speed / PACES.run);
       // Someone who stands still after a jump straightens up first.
       if (landing > 0 && how.speed < 0.3 && !how.aim) return;
       landing = 0;
@@ -223,10 +223,10 @@ export async function loadAvatar(folder: string, name: string, renderer: THREE.W
       tilt += ((hovering ? lean : 0) - tilt) * Math.min(1, dt * 4);
       bent += (bend - bent) * Math.min(1, dt * 8);
       const walks = now === "steps" && !seat, hold = (v: number) => Math.max(-MOST, Math.min(MOST, v)), soft = 1 - Math.exp(-dt * 7);
-      press += ((walks ? hold(going.pull * PRESS) : 0) - press) * soft; bank += ((walks ? hold(-going.speed * going.turning * BANK) : 0) - bank) * soft;
+      press += ((walks ? hold(going.pull * PRESS) : 0) - press) * soft; bank += ((walks ? Math.max(-BANKED, Math.min(BANKED, -going.speed * going.turning * BANK)) : 0) - bank) * (1 - Math.exp(-dt * 5));
       look += ((walks ? Math.max(-0.8, Math.min(0.8, going.off * 0.8)) : 0) - look) * (1 - Math.exp(-dt * 9));
       middle.position.y = 0.9 + (seat ? 0 : (glide ?? 0) * worn);
-      middle.rotation.x = seat ? 0 : -left + open * (0.06 + far * tip) + bent + press + grip * 0.07 * Math.max(0, Math.min(1, (going.speed - 1.6) / 2.4));
+      middle.rotation.x = seat ? 0 : -left + open * (0.06 + far * tip) + bent + press + grip * 0.07 * Math.max(0, Math.min(1, (going.speed - 2.2) / 3.4));
       middle.rotation.z = seat ? 0 : tilt * 0.6 + bank;
       legs?.before();
       craned.forEach((q, i) => neck[i].quaternion.copy(q)); craned.length = 0;

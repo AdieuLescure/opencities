@@ -15,9 +15,9 @@ test("people walk, trot and then run at real speeds, and take a moment to stop",
   const gait = gaitOf(none), at = { x: 0, z: 0, turn: 0 };
   go(gait, at, 0.1); assert.ok(gait.speed < 0.6, `${gait.speed}`);
   go(gait, at, 2); assert.ok(Math.abs(gait.speed - PACES.walk) < 0.01, `${gait.speed}`);
-  go(gait, at, 1, { hurry: true }); assert.ok(Math.abs(gait.speed - PACES.trot) < 0.01, `${gait.speed}`);
+  go(gait, at, 0.75, { hurry: true }); assert.ok(Math.abs(gait.speed - PACES.trot) < 0.05, `${gait.speed}`);
   go(gait, at, 2, { hurry: true }); assert.ok(Math.abs(gait.speed - PACES.run) < 0.01, `${gait.speed}`);
-  const z = at.z; go(gait, at, 1.5, { way: null }); assert.equal(gait.speed, 0); assert.ok(at.z - z > 1 && at.z - z < 3, `${at.z - z}`);
+  const z = at.z; go(gait, at, 1.7, { way: null }); assert.equal(gait.speed, 0); assert.ok(at.z - z > 2 && at.z - z < 4, `${at.z - z}`);
 });
 test("a walk ends in the same spot on a slow and a fast screen", () => {
   const ends = [24, 60, 144].map((fps) => { const gait = gaitOf(none), at = { x: 0, z: 0, turn: 1 }; go(gait, at, 2, {}, fps); go(gait, at, 2, { way: 1.6, hurry: true }, fps); return at; });

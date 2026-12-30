@@ -78,11 +78,11 @@ export function legsOf(body: THREE.Object3D) {
         f.strain = 0;
         if (!f.down) return;
         // Whoever pushes off lifts the heel as far as the leg needs.
-        if (f.used > 0.35) for (let i = 0; i < 24 && f.pitch > -1.15 && gap(l, f) > 0.004; i++) { f.pitch = Math.min(0, f.pitch) - 0.03; f.bend = -f.pitch; ankleOver(l.shoe, f, f.pitch, spot); f.ax = spot.x; f.ay = spot.y; f.az = spot.z; }
+        if (f.used > 0.35) for (let i = 0; i < 40 && f.pitch > -1.15 && gap(l, f) > 0.004; i++) { f.pitch = Math.min(0, f.pitch) - 0.03; f.bend = -f.pitch; ankleOver(l.shoe, f, f.pitch, spot); f.ax = spot.x; f.ay = spot.y; f.az = spot.z; }
         f.strain = gap(l, f); need = Math.max(need, f.strain);
       });
       need = Math.min(SINK, need);
-      sunk = need > sunk ? sunk + (need - sunk) * (1 - Math.exp(-dt * 28)) : sunk + (need - sunk) * (1 - Math.exp(-dt * 9));
+      sunk = need > sunk ? sunk + (need - sunk) * (1 - Math.exp(-dt * 34)) : sunk + (need - sunk) * (1 - Math.exp(-dt * 9));
       const sink = sunk * grip;
       if (sink > 1e-4) { hips.position.y -= sink / unit; hips.updateWorldMatrix(false, false); }
       pair.forEach((l, k) => {
@@ -93,7 +93,7 @@ export function legsOf(body: THREE.Object3D) {
         way.normalize();
         const mid = forward + Math.atan2(Math.sin(f.turn - forward), Math.cos(f.turn - forward)) * 0.55, cos = (a * a + far * far - b * b) / (2 * a * far), sin = Math.sqrt(Math.max(0, 1 - cos * cos));
         // Far behind, the shin points back and the knee down rather than ahead.
-        front.set(Math.sin(mid), 0.25 * Math.max(0, -way.y < 0.5 ? 1 : 0), Math.cos(mid)); front.addScaledVector(way, -front.dot(way)).normalize();
+        front.set(Math.sin(mid), 0.25 * Math.max(0, Math.min(1, (0.65 + way.y) / 0.3)), Math.cos(mid)); front.addScaledVector(way, -front.dot(way)).normalize();
         knee.copy(hip).addScaledVector(way, a * cos).addScaledVector(front, a * sin); to.copy(hip).addScaledVector(way, far);
         stand(l.thigh, frameOf(knee.clone().sub(hip), front, q).multiply(l.thighOwn), grip);
         stand(l.shin, frameOf(to.clone().sub(knee), front, q).multiply(l.shinOwn), grip);
