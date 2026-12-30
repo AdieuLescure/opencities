@@ -72,7 +72,9 @@ export const photo = /* glsl */ `
   vec3 seenFromAbove(vec2 at) {
     #ifdef SHARP
     vec4 sharpest = sharpAt(at);
+    #ifndef FRENCH
     if (sharpest.a > 0.5) return sharpest.rgb;
+    #endif
     #endif
     vec2 to = vec2(at.x, -at.y);
     vec2 mid = to - uMidAt, near = to - uNearAt;
@@ -80,18 +82,28 @@ export const photo = /* glsl */ `
     #ifdef STREAMED_SCENERY
     vec3 c = photoAt(uPhotoFar, to / (2.0 * uWidth.z) + 0.5, uPhotoGrid.z, 2.0);
     c = mix(c, photoAt(uPhotoMid, mid / (2.0 * uWidth.y) + 0.5, uPhotoGrid.y, 1.0), 1.0 - smoothstep(0.86 * uWidth.y, 0.993 * uWidth.y, outMid));
-    return mix(c, photoAt(uPhotoNear, near / (2.0 * uWidth.x) + 0.5, uPhotoGrid.x, 0.0), 1.0 - smoothstep(0.833 * uWidth.x, 0.992 * uWidth.x, outNear));
+    c = mix(c, photoAt(uPhotoNear, near / (2.0 * uWidth.x) + 0.5, uPhotoGrid.x, 0.0), 1.0 - smoothstep(0.833 * uWidth.x, 0.992 * uWidth.x, outNear));
     #else
     vec3 c = texture2D(uPhotoFar, to / (2.0 * uWidth.z) + 0.5).rgb;
     c = mix(c, texture2D(uPhotoMid, mid / (2.0 * uWidth.y) + 0.5).rgb, 1.0 - smoothstep(0.86 * uWidth.y, 0.993 * uWidth.y, outMid));
-    return mix(c, texture2D(uPhotoNear, near / (2.0 * uWidth.x) + 0.5).rgb, 1.0 - smoothstep(0.833 * uWidth.x, 0.992 * uWidth.x, outNear));
+    c = mix(c, texture2D(uPhotoNear, near / (2.0 * uWidth.x) + 0.5).rgb, 1.0 - smoothstep(0.833 * uWidth.x, 0.992 * uWidth.x, outNear));
     #endif
+    #if defined(SHARP) && defined(FRENCH)
+    // Shadows and lone crowns are taken out of the map's own photos (builder/france-photo.mjs) and are still in the sharp ones. Where a sharp one is much darker, the map's own color stays.
+    if (sharpest.a > 0.5) {
+      const vec3 grey = vec3(0.3, 0.59, 0.11); float ours = dot(c, grey), its = dot(sharpest.rgb, grey);
+      return mix(sharpest.rgb, c * mix(0.94, 1.0, smoothstep(0.3, 0.8, its / ours)), (1.0 - smoothstep(0.66, 0.92, its / ours)) * smoothstep(0.20, 0.30, ours));
+    }
+    #endif
+    return c;
   }
   vec3 fromAbove(vec2 at) {
     vec3 c = seenFromAbove(at);
     #ifdef FRENCH
-    // Haze between the plane and the ground turns grass a bluish gray. Only pixels that are clearly greener than they are red or blue get their color back, so streets and roofs keep theirs.
-    c = mix(c, c * vec3(1.07, 1.13, 0.74), smoothstep(0.004, 0.042, c.g - max(c.r, c.b)));
+    // Haze between the plane and the ground lays a bluish gray over everything, most of all over what is dark.
+    c = pow(max(c - vec3(0.078, 0.106, 0.114), 0.0) / vec3(0.844, 0.816, 0.808), vec3(0.85)) * 0.92;
+    // Only pixels that are clearly greener than they are red or blue get their color back, so streets and roofs keep theirs.
+    c = mix(c, c * vec3(1.07, 1.12, 0.72), smoothstep(0.004, 0.042, c.g - max(c.r, c.b)));
     #endif
     return c;
   }
@@ -1250,6 +1262,12 @@ export const treeVertex = /* glsl */ `
     vec3 p = uSimple > 0.5 ? shaped(position) : position;
     float form = coniferForm();
     vSpray = 0.0;
+    // A broad crown is made of a few large boughs, so its outline swells and sinks, and no two are alike.
+    if (form < 0.0 && aLeaf > 0.5) {
+      vec3 q = p * 11.0 + aTree.w * vec3(61.0, 37.0, 83.0); vec2 away = p.xz / max(0.05, length(p.xz));
+      float lump = sin(q.x + 1.7 * sin(q.y * 0.8)) * sin(q.y * 1.1 + q.z) + 0.6 * sin(q.z * 1.9 + q.x * 0.7);
+      p.xz += away * lump * 0.035 * smoothstep(0.02, 0.12, length(p.xz)); p.y += lump * 0.018 * smoothstep(0.3, 0.6, p.y);
+    }
     if (form >= 0.0 && aLeaf > 0.5) {
       vSpray = smoothstep(0.16, 0.27, length(p.xz) / max(0.14, 1.0 - p.y));
       p = whorl(p, p.y, form);
@@ -1278,7 +1296,6 @@ export const treeLight = /* glsl */ `
   flat varying float vTwigs;
   flat varying float vForm;
   float treeGrain() { return fract(52.982 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715)))); }
-  bool twigsHere() { return vTwigs > 0.0 && treeGrain() < vTwigs; }
   uniform float uStorm; uniform float uBloom;
   #ifdef TWIGS
   float flowering = 0.0; // how much of this spray is in flower, which leaves.ts sets first
@@ -1296,6 +1313,8 @@ export const treeLight = /* glsl */ `
     vec3 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x), mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x), mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y), f.z);
   }
+  // Real branches come first and the crown goes after them, in handfuls of leaves. Single dots over the whole tree showed the sky through it, for as long as someone stood at that distance.
+  bool twigsHere() { return vTwigs > 0.5 && noise(vPos * 3.1 + vSeed * 9.0) * 0.8 + 0.2 * treeGrain() < vTwigs * 2.0 - 1.0; }
   ${foliage}
   vec3 treeColor(vec3 tint, float through, vec3 n) {
     vec3 eye = normalize(cameraPosition - vPos);
@@ -1303,6 +1322,13 @@ export const treeLight = /* glsl */ `
     vec3 scale = needles ? vec3(1.7, 3.8, 1.7) : vec3(1.5);
     if (vForm == 0.0 && vLeaf < 0.5) scale = vec3(5.2, 2.1, 5.2);
     float close = 1.0 - smoothstep(350.0, 1100.0, vDist), clump = noise(vPos * scale);
+    #ifndef TWIGS
+    // Clumps of leaves catch the sun on one side and shade the next one, so the crown isn't a smooth ball.
+    if (vLeaf > 0.5 && !needles) {
+      vec3 ax = dFdx(vPos), ay = dFdy(vPos), q1 = cross(ay, n), q2 = cross(n, ax); float size = dot(ax, q1), bump = 1.0 - smoothstep(120.0, 420.0, vDist);
+      if (bump > 0.0 && abs(size) > 1e-9) n = normalize(n - bump * 0.62 * sign(size) * clamp((dFdx(clump) * q1 + dFdy(clump) * q2) / abs(size), -1.6, 1.6));
+    }
+    #endif
     // A cherry in flower. The flowers sit in small sprays with gaps between them, so the sky and the branches show through.
     #ifdef TWIGS
     float bloom = flowering;
@@ -1381,7 +1407,9 @@ export const treeLight = /* glsl */ `
     #ifdef SUNNY
     c *= mix(0.72, 1.0, openness(vPos, n));
     #endif
-    c *= mix(0.62, 1.05, smoothstep(0.25, 0.85, vUp));
+    // Sunlit ground lights a tree from below.
+    c += (vLeaf > 0.5 ? green : bark) * tint * uBeam * vec3(0.17, 0.16, 0.10) * (0.62 - 0.38 * n.y) * (1.0 - uStorm * 0.7);
+    c *= mix(0.74, 1.05, smoothstep(0.25, 0.85, vUp));
     #ifdef FESTIVE
     // Christmas lights: every tree around the middle of town is wrapped, and most others. A tree has one color, and some have all of them.
     if (uFestive > 0.01 && vLeaf > 0.5) {

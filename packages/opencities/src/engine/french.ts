@@ -105,6 +105,45 @@ export const french = /* glsl */ `
   }
 
   /**
+   * The rest of a wall of steel sheet, as on workshops, stores and farm sheds: a concrete base, a trim along the top, sectional doors with panels, small doors and a band of windows. Never shutters.
+   * Which bay has a door is made up, because no record says so.
+   */
+  Front shedFront(Front o, vec2 p, float bay, float wide, float tall, float seed, vec3 light, vec2 w, bool blind, float detail) {
+    float r1 = fract(seed * 7.13), r2 = fract(seed * 3.71 + 0.31), r3 = fract(seed * 11.9 + 0.17), column = floor(bay), one = fr(vec2(column, 5.0) + seed * 1.7), x = (bay - column - 0.5) * wide, px = max(w.x, w.y);
+    vec3 trim = r3 < 0.30 ? vec3(0.27, 0.29, 0.31) : r3 < 0.48 ? vec3(0.24, 0.34, 0.46) : r3 < 0.60 ? vec3(0.30, 0.40, 0.33) : r3 < 0.70 ? vec3(0.47, 0.20, 0.16) : o.paint * 0.86;
+    // Tall sheds have a wall of concrete panels below the sheet, others only a low curb.
+    float foot = r1 < 0.35 && tall > 4.5 ? 1.15 : 0.22, low = 1.0 - smoothstep(foot - w.y, foot + w.y, p.y), damp = fn(vec2(p.x * 0.8, seed)) * 0.5 + fn(p * 3.0) * 0.5;
+    vec3 concrete = vec3(0.62, 0.61, 0.57) * (0.86 + 0.2 * damp) * (1.0 - 0.22 * (1.0 - smoothstep(0.0, 0.5, p.y)));
+    o.paint = mix(o.paint, concrete, low); o.relief *= 1.0 - low;
+    o.paint *= 1.0 - 0.30 * detail * (1.0 - smoothstep(0.0, 0.04 + w.y, abs(p.y - foot)));
+    // Flashing at the top, and rust and dirt that rain draws down from it.
+    float cap = smoothstep(tall - 0.34 - w.y, tall - 0.34 + w.y, p.y);
+    o.paint = mix(o.paint, trim, cap); o.relief *= 1.0 - cap;
+    if (blind || tall < 2.4) return o;
+    // One bay in seven has a large door, one in nine a small one.
+    bool gate = one < 0.15 && tall > 3.3 && wide > 2.6, door = !gate && one > 0.89;
+    if (gate) {
+      float half1 = min(1.9, wide * 0.44), high = min(tall - 0.7, 3.3 + 0.9 * r2), inside2 = inBox(vec2(x, p.y), vec2(0.0, high * 0.5), vec2(half1, high * 0.5), w), rim = inBox(vec2(x, p.y), vec2(0.0, high * 0.5), vec2(half1 + 0.12, high * 0.5 + 0.12), w) - inside2;
+      float slat = fract(p.y / 0.55), groove = 1.0 - smoothstep(0.0, 0.02 + px / 0.55, min(slat, 1.0 - slat)), rib = fract(p.y / 0.11);
+      vec3 face = (r2 < 0.55 ? vec3(0.80, 0.81, 0.80) : r2 < 0.8 ? vec3(0.62, 0.64, 0.65) : trim * 1.1) * (1.0 - 0.30 * detail * groove) * (1.0 - 0.05 * detail * step(0.5, rib)) * (1.0 - 0.16 * (1.0 - smoothstep(0.0, 0.6, p.y)));
+      // A row of small panes at eye height in some of them.
+      float panes = r1 > 0.5 ? inBox(vec2(abs(fract((x + half1) / (half1 * 0.5)) - 0.5) * half1 * 0.5, p.y), vec2(0.0, 1.93), vec2(half1 * 0.17, 0.13), w) * step(abs(x), half1) : 0.0;
+      o.shade *= 1.0 - 0.45 * detail * inside2 * smoothstep(high - 0.22 * clamp(light.y / max(light.z, 0.2), 0.0, 2.0) - 0.02, high, p.y);
+      o.paint = mix(mix(o.paint, trim * 0.9, max(rim, 0.0)), face, inside2); o.relief *= 1.0 - max(inside2, rim);
+      o.pane = panes * inside2; o.glass = vec3(0.10, 0.12, 0.13); o.gloss = 0.3;
+    } else if (door) {
+      float inside2 = inBox(vec2(x, p.y), vec2(0.0, 1.05), vec2(0.48, 1.05), w), rim = inBox(vec2(x, p.y), vec2(0.0, 1.05), vec2(0.55, 1.12), w) - inside2;
+      vec3 face = mix(trim, vec3(0.70, 0.71, 0.71), 0.5) * (1.0 - 0.1 * step(p.y, 0.3)); face = mix(face, vec3(0.15), inBox(vec2(x, p.y), vec2(0.38, 1.05), vec2(0.05, 0.02), w));
+      o.paint = mix(mix(o.paint, trim * 0.8, max(rim, 0.0)), face, inside2); o.relief *= 1.0 - max(inside2, rim);
+    } else if (r2 > 0.62 && tall > 4.2) {
+      // A band of windows or clear sheet high up, for daylight.
+      float at = min(tall - 1.25, 4.2), high = 0.42, inside2 = inBox(vec2(x, p.y), vec2(0.0, at), vec2(wide * 0.47, high), w), bar = 1.0 - smoothstep(0.02, 0.03 + w.x, abs(abs(x) - wide * 0.157));
+      o.paint = mix(o.paint, vec3(0.70, 0.71, 0.70), inside2 * bar); o.pane = inside2 * (1.0 - bar) * 0.95; o.glass = vec3(0.12, 0.15, 0.17); o.gloss = 0.35; o.relief *= 1.0 - inside2;
+    }
+    return o;
+  }
+
+  /**
    * One wall. p: meters along the wall and up it, bay: bays along the wall, wide: meters per bay, tall: up to the gutter, view: toward the eye and light: toward the sun, both as (along, up, out).
    * record: see french.ts. px: meters per pixel. lit: whether the sun reaches this wall at all.
    */
@@ -134,11 +173,21 @@ export const french = /* glsl */ `
       c *= 1.0 - 0.26 * smoothstep(tall - 0.75, tall - 0.05, p.y);
     }
     o.paint = c; o.relief = lean;
+    if (shed) return shedFront(o, p, bay, wide, tall, seed, light, w, blind, detail);
+    // Rain runs from the gutter down a zinc pipe, between two bays every now and then. Only its place is made up.
+    float pipeAt = floor(bay + 0.5), pipeX = (bay - pipeAt) * wide;
+    if (tall > 2.3 && tall < 16.0 && mod(pipeAt + floor(r3 * 5.0), 5.0) < 0.5 && detail > 0.0) {
+      float thrown = -light.x / max(light.z, 0.25) * 0.09, pipe = clamp((0.045 - abs(pipeX)) / w.x + 0.5, 0.0, 1.0), thrown2 = clamp((0.05 - abs(pipeX - thrown)) / (w.x + 0.02) + 0.5, 0.0, 1.0), collar = 1.0 - smoothstep(0.02, 0.03 + w.y, abs(mod(p.y, 1.9) - 0.95));
+      o.shade *= 1.0 - 0.5 * detail * thrown2 * (1.0 - pipe) * clamp(light.z * 4.0, 0.0, 1.0);
+      vec3 zinc = (old ? vec3(0.50, 0.51, 0.51) : vec3(0.66, 0.65, 0.62)) * (1.0 + 0.35 * clamp(pipeX / 0.045, -1.0, 1.0) * sign(light.x)) * (1.0 - 0.25 * collar);
+      if (old && p.y < 1.3) zinc = vec3(0.20, 0.21, 0.21) * (1.0 + 0.3 * clamp(pipeX / 0.045, -1.0, 1.0) * sign(light.x));
+      o.paint = mix(o.paint, zinc, pipe * detail); o.relief *= 1.0 - pipe * detail;
+    }
     float floors = floorsKnown > 0.5 ? floorsKnown : max(1.0, floor(tall / (old ? 3.15 : 2.8) + 0.35));
     float storey = tall / floors;
     if (storey < 2.05) { floors = max(1.0, floor(tall / 2.4)); storey = tall / floors; }
     if (storey > 4.6) { floors = max(1.0, floor(tall / 3.4 + 0.3)); storey = tall / floors; }
-    if (blind || shed && r2 < 0.75 || tall < 2.2 || p.y > tall) return o;
+    if (blind || tall < 2.2 || p.y > tall) return o;
     float level = clamp(floor(p.y / storey), 0.0, floors - 1.0), column = floor(bay);
     vec2 cell = vec2((bay - column - 0.5) * wide, p.y - level * storey);
     float room = fr(vec2(column, level) + seed * 1.3), stack = fr(vec2(column, 3.0) + seed * 2.1);

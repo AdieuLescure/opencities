@@ -345,6 +345,8 @@ What we have learned so far about building cities, towns and national parks, and
 - **When a laser scan has found every tree, say so.** Otherwise the builder fills parks and woods with made-up ones, and Arthur's Seat, which is bare grass, became a forest. `every: true` beside `trees` in the place's file in `builder/cities/` keeps only the real ones, up to 90,000, and takes out the wires over a railway, which look like leaves to a laser.
 - **Look at the country beyond the edge too.** The world's free ground heights have single wrong ones: 884 m on the flat coast across from Edinburgh stood there as a green cone. `noSpikes` in `builder/ground.mjs` now takes out a height that is 400 m above everything around it.
 - **A cliff needs its own shape.** The map has a ground height every 13 m at best, so a rock face turns into a grassy slope. `site/scripts/art/crags.mjs` draws one from a 1 m laser scan as a 3D model and lowers the map's ground beneath it. `edinburgh-castle.mjs` and `salisbury-crags.mjs` show how to use it. Run such a script once after each `npm run new`, or the ground sinks twice.
+- **Let trees change in leaves, not in dots.** A tree near someone swaps its plain crown for real branches. Fading between the two pixel by pixel showed the sky through it, for as long as the person stood there. Now all branches come first, one spray at a time, and then the crown goes in handfuls (`twigsHere` in `shaders.ts`).
+- **Shadows in an aerial photo can be taken out** where a laser scan says what cast them. `builder/france-photo.mjs` does it for places in France.
 
 ## Overpasses and interchanges
 

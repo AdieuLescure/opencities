@@ -157,7 +157,10 @@ export const cropFragment = /* glsl */ `
   void main() {
     // Beside someone the plants themselves stand here, so the surface opens up.
     float away = distance(vPos.xz, uEye.xz);
-    if (uNearby > 0.5 && away < uNearby * (0.5 + 0.42 * roll(floor(vPos.xz * 9.0)))) discard;
+    if (isCrop(vKind, 9.0)) {
+      // A row of vines keeps its mass there, with gaps between the leaves that show the sky.
+      float open = 1.0 - smoothstep(12.0, 45.0, vDist); if (open > 0.0 && soft3(vPos * 8.5) * 0.7 + soft3(vPos * 21.0) * 0.3 < open * mix(0.40, 0.56, smoothstep(0.55, 1.0, abs(vUp - 0.45) * 2.0)) + 0.5 * (1.0 - smoothstep(6.0, 10.0, vDist))) discard;
+    } else if (uNearby > 0.5 && away < uNearby * (0.5 + 0.42 * roll(floor(vPos.xz * 9.0)))) discard;
     vec3 n = normalize(vN); bool top = n.y > 0.5;
     float px = max(length(dFdx(vPos.xz)), length(dFdy(vPos.xz))), across = dot(vPos.xz, vRows.xy) - vRows.w, along = dot(vPos.xz, vec2(-vRows.y, vRows.x)), row = across / vRows.z;
     // The rows of a field, fading where a pixel is as wide as one. Tractors leave two bare tracks every 24 m.
@@ -291,7 +294,8 @@ export const wireFragment = /* glsl */ `
 export const soilVertex = /* glsl */ `
   attribute vec3 aField; attribute vec4 aRows;
   varying vec3 vPos; varying vec3 vN; varying float vDist; varying float vUp; varying float vKind; varying vec4 vRows;
-  void main() { vPos = position + vec3(0.0, aField.x > 23.5 ? 0.03 : aField.x > 20.5 ? 0.075 : aField.x > 19.5 ? 0.05 : 0.035, 0.0); vN = normal; vUp = aField.y; vKind = aField.x; vRows = aRows; vec4 mv = viewMatrix * vec4(vPos, 1.0); vDist = -mv.z;
+  void main() { vPos = position + vec3(0.0, aField.x > 23.5 ? 0.03 : aField.x > 20.5 ? 0.075 : aField.x > 19.5 ? 0.05 : abs(aField.x - 9.0) < 0.5 ? 0.035 - 0.45 : 0.035, 0.0); // The leaves of vines start 45 cm up, and their soil doesn't.
+    vN = normal; vUp = aField.y; vKind = aField.x; vRows = aRows; vec4 mv = viewMatrix * vec4(vPos, 1.0); vDist = -mv.z;
     // The squares of a field are wider than those of the ground, so a small hump would show through. A bit nearer to the eye, the soil still covers the same spot of the picture.
     // Around someone's own feet it stays where it is, or it would cover their shoes.
     mv.xyz *= mix(0.997, aField.x < 19.5 ? 0.94 : 0.988, smoothstep(4.0, 22.0, vDist));
@@ -310,7 +314,10 @@ export const soilFragment = /* glsl */ `
       // A yard, in the color that the photo has there. vRows.x says how much of the ground around here is one.
       bool paved = vKind < 25.5, stone = !paved && vKind < 26.5;
       if (vRows.x < (paved ? 0.44 + 0.12 * soft(vPos.xz * 2.3) : 0.30 + 0.42 * mix(soft(vPos.xz * 2.7), clod, 0.4)) || distance(vPos.xz, uEye.xz) > uNearby * (0.80 + 0.3 * soft(vPos.xz * 0.5)) * (0.94 + 0.06 * roll(floor(vPos.xz * 9.0)))) discard;
-      vec3 seen = fromAbove(vPos.xz), usual = paved ? mix(vec3(0.40, 0.395, 0.385), vec3(0.50, 0.49, 0.47), wide) : stone ? vec3(0.53, 0.50, 0.44) : vec3(0.47, 0.39, 0.29), n = normalize(vN), y = mix(usual, seen, paved ? 0.6 : 0.5);
+      vec3 seen = fromAbove(vPos.xz), usual = paved ? mix(vec3(0.40, 0.395, 0.385), vec3(0.50, 0.49, 0.47), wide) : stone ? vec3(0.53, 0.50, 0.44) : vec3(0.47, 0.39, 0.29), n = normalize(vN);
+      // Green on a hard floor is a tree above it or its light, so only how bright it is counts there.
+      if (paved || stone) seen = mix(seen, usual * clamp(dot(seen, vec3(0.3, 0.59, 0.11)) / 0.40, 0.75, 1.15), smoothstep(0.0, 0.05, seen.g - max(seen.r, seen.b) + 0.01));
+      vec3 y = mix(usual, seen, paved ? 0.6 : 0.5);
       float pebble = roll(floor(vPos.xz * 26.0)) * 0.5 + grit * 0.5;
       if (paved) {
         y *= felt(1.0, 3.2, 1.0, n) * (0.93 + 0.14 * soft(vPos.xz * 0.35));

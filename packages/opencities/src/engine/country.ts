@@ -403,7 +403,17 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
       }
     }
     for (const f of fields) {
-      const { box: [a, b, c, d], crop } = f, R = far.plants; if (a > eye.x + R || c < eye.x - R || b > eye.z + R || d < eye.z - R || crop === VINE) continue;
+      const { box: [a, b, c, d], crop } = f, R = far.plants; if (a > eye.x + R || c < eye.x - R || b > eye.z + R || d < eye.z - R) continue;
+      if (crop === VINE) {
+        // The rows stand as cropsOf lays them. Beside someone they get their stocks, a stake every fifth one, and leaves around the mass that the row keeps.
+        const r = Math.min(R, 15), turn = (f.turn * Math.PI) / 180, [nx, nz] = [-Math.sin(turn), Math.cos(turn)], gap = f.gap || STANDS.vine.rows, across = eye.x * nx + eye.z * nz - f.from, along = -eye.x * nz + eye.z * nx;
+        for (let u = Math.ceil((across - r) / gap); u * gap < across + r; u++) for (let v = Math.ceil(along - r); v < along + r; v++) {
+          const d2 = u * gap + f.from, x = nx * d2 - nz * v, z = nz * d2 + nx * v, away = Math.hypot(x - eye.x, z - eye.z); if (away > r || !within(x - nz * 3, z + nx * 3, f.rings) || !within(x + nz * 3, z - nx * 3, f.rings)) continue;
+          const y = ground(x, z), one = dice(u, v), stake = v % 5 === 0; sprigs.trunks.put(x, y - 0.04, z, stake ? 1.75 : 1.05 + 0.15 * one, one * 6.28, one, 30);
+          for (let l = 0; l < (away < 9 ? 18 : 6); l++) { const p = dice(u + l * 5, v), q = dice(v + l * 3, u), side = l % 2 ? 1 : -1, up = 0.5 + 1.05 * dice(l + u, v * 3); sprigs.leaves.put(x - nz * (p - 0.5) + nx * side * 0.14, y + up, z + nx * (p - 0.5) + nz * side * 0.14, 0.32 + 0.2 * q, Math.atan2(nz * side, nx * side) + (q - 0.5) * 2, p, l % 5 === 4 ? -2 : -1); }
+        }
+        continue;
+      }
       const { rows, step, size } = STANDS[CROPS[crop]], t = (f.turn * Math.PI) / 180, [nx, nz] = [-Math.sin(t), Math.cos(t)], set = crop === MAIZE ? sprigs.maize : crop === SUNFLOWER ? sprigs.sun : crop === SORGHUM ? sprigs.sorghum : crop === SOY || crop === ROWS ? sprigs.bean : sprigs.stalks, line = crop === WHEAT ? 0.42 : crop === MEADOW || crop === FALLOW ? 0.62 : crop === BARLEY || crop === RAPE ? 0.45 : rows;
       const across = eye.x * nx + eye.z * nz, along = -eye.x * nz + eye.z * nx;
       for (let u = Math.ceil((across - R) / line); u * line < across + R; u++) for (let v = Math.ceil((along - R) / step); v * step < along + R; v++) {

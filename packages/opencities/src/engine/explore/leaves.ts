@@ -169,8 +169,9 @@ const fragmentShader = /* glsl */ `
       slope = texture(uBark, vec3(vTwig, vBough.w + 4.0)).rgb;
       tint *= 0.77 + 0.46 * slope.b;
     }
-    float grain = treeGrain();
-    if (grain < vBand.x || grain >= min(vBand.y, vTwigs)) discard;
+    // Whole sprays come and go instead of dots, and all of them stand before the plain crown starts to go. See twigsHere.
+    float grain = vLeaf > 0.5 ? fract(vBough.z * 131.7 + vSeed) : treeGrain();
+    if (grain < vBand.x || grain >= min(vBand.y, vTwigs * 2.0)) discard;
     vec3 bent = along * (slope.r - 0.502) + up * (slope.g - 0.502);
     vec3 n = normalize(normalize(vNormal2) + bent * (vLeaf > 0.5 ? (gl_FrontFacing ? 1.5 : -1.5) : 2.2));
     if (is(13.0) && vLeaf > 0.5) through += 0.16 * pow(max(0.0, dot(n, normalize(uSun + normalize(cameraPosition - vPos)))), 16.0);
