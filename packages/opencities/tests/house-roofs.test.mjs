@@ -5,7 +5,7 @@ import { partGeometry, pitched, ROOF } from "../src/engine/parts.ts";
 import { tilesOf } from "../src/engine/house-roofs.ts";
 import { cut } from "../src/engine/squares.ts";
 
-const look = JSON.parse(readFileSync(new URL("../../../places/br/sao-paulo/style.json", import.meta.url), "utf8")), usual = { ...look, clay: undefined }, tiles = tilesOf(look);
+const look = JSON.parse(readFileSync(new URL("./sample/br/sao-paulo/style.json", import.meta.url), "utf8")), usual = { ...look, clay: undefined }, tiles = tilesOf(look);
 const houses = Array.from({ length: 256 }, (_, i) => {
   const x = i % 16 * 38, y = (i >> 4) * 37, width = i % 3 ? 12 : 22;
   return ["w" + (73415 + i), 8, x, y, x + 27, y, x + 27, y + width, x, y + width];

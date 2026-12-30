@@ -12,7 +12,7 @@ import { withLook } from "../src/look.mjs";
 import { fileURLToPath } from "node:url";
 
 const { bordeaux } = STYLES;
-const own = (place) => withLook(fileURLToPath(new URL(`../../../places/${place}/`, import.meta.url)), {}).look;
+const own = (place) => withLook(fileURLToPath(new URL(`./sample/${place}/`, import.meta.url)), {}).look;
 const edinburgh = own("gb/edinburgh"), paris = own("fr/paris");
 const ground = () => 0;
 const road = roadsOf([[6, -200, -16, 200, -16]]);

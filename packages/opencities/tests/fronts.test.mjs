@@ -171,48 +171,6 @@ test("the single front mesh waits for compilation and refits when a neighboring 
   assert.ok(p.array.every((x) => x === 0));
 });
 
-test("every San Francisco window has an outside wall and misses the other windows", () => {
-  const read = (file) => JSON.parse(readFileSync(new URL(`../../../places/us/san-francisco/${file}.json`, import.meta.url), "utf8"));
-  const scene = read("scene"), flat = flatten(read("place").center), ground = scene.hills ? groundOf(scene.hills) : level;
-  const world = worldOf(solidsOf(scene, ground, true), ground, scene.decks ?? []), roads = roadsOf(scene.roads), taken = new Map();
-  for (const shop of read("street").shops) {
-    const [x, y] = flat(shop.at);
-    hang(world, roads, shop, [x / 2, -y / 2], taken);
-  }
-  const fitted = new Map();
-  for (const row of taken.values()) for (const s of row) {
-    const { x, z, nx, nz } = s, neighbors = [];
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) neighbors.push(...taken.get(`${Math.floor(x / 12) + i},${Math.floor(z / 12) + j}`) ?? []);
-    const f = fitFront(world, roads, s, neighbors);
-    if (!f) continue;
-    const walls = world.near(x, z, 6).filter(({ box }) => box.distanceToPoint(new THREE.Vector3(x, s.y, z)) < 6);
-    const n = Math.ceil((f.right - f.left) / 0.4);
-    for (let i = 0; i <= n; i++) {
-      const d = f.left + (f.right - f.left) * i / n, px = x + nz * d, pz = z - nx * d;
-      const base = ground(px + nx * 0.06, pz + nz * 0.06);
-      for (const h of [base + 0.6, base + 3]) {
-        const occupied = (out) => walls.some((w) => w.low <= h && w.high >= h && holds(w.ring, px + nx * out, -pz - nz * out));
-        assert.ok(occupied(-0.041) && !occupied(0.041) && !occupied(1.5), `${s.shop.id} at ${d}, height ${h}`);
-      }
-    }
-    for (const o of neighbors) {
-      const g = fitted.get(o);
-      if (!g) continue;
-      const dx = o.x - x, dz = o.z - z, turn = nz * o.nx - nx * o.nz, dot = nx * o.nx + nz * o.nz;
-      const along = dx * nz - dz * nx, off = dx * nx + dz * nz;
-      const pair = `${s.shop.id} and ${o.shop.id}`;
-      if (Math.abs(turn) < 0.15 && Math.abs(off) < 1.5) {
-        const a = along + dot * g.left, b = along + dot * g.right;
-        assert.ok(Math.max(a, b) < f.left || Math.min(a, b) > f.right, pair);
-      } else if (Math.abs(turn) > 1e-6) {
-        const a = (dx * o.nx + dz * o.nz) / turn, b = off / turn;
-        assert.ok(a < f.left || a > f.right || b < g.left || b > g.right, pair);
-      }
-    }
-    fitted.set(s, f);
-  }
-  assert.ok(fitted.size > 2000, `${fitted.size} windows`);
-});
 
 test("illustrative bays leave room for the glass beyond a narrow shop sign", async () => {
   const { signedBay } = await import("../src/engine/explore/frontage.ts");

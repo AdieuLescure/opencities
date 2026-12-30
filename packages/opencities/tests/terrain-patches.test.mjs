@@ -6,7 +6,7 @@ import { buildCity } from "../src/engine/build.ts";
 import { buildHills, groundOf } from "../src/engine/hills.ts";
 import { STYLES } from "../src/engine/styles.ts";
 
-const data = JSON.parse(readFileSync(new URL("../../../places/us/philadelphia/scene.json", import.meta.url), "utf8"));
+const data = JSON.parse(readFileSync(new URL("./sample/hills.json", import.meta.url), "utf8"));
 const hills = data.hills;
 const at = (x, z) => new THREE.Vector3(x, 60, z);
 const within = (mesh, x, z) => {

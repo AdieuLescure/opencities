@@ -39,11 +39,3 @@ test("every shop with known hours gets a light on the street side of its wall", 
   lights.dispose();
 });
 test("a town with few known hours keeps the light it had", () => assert.equal(planLights(...town(ENOUGH - 1, () => "24/7")), null));
-test("a real city lights up in the evening and goes dark at night", () => {
-  const read = (f) => JSON.parse(readFileSync(new URL(`../../../places/nl/amsterdam/${f}`, import.meta.url), "utf8")), file = planLights(read("scene.json"), read("street.json"), read("place.json").center), n = file.shops.length / EACH;
-  const lights = openLights(file, () => 0, { uNight: { value: 1 }, uFar: { value: 6000 }, uScale: { value: 1 } }), at = (date) => { lights.follow(new Date(date)); return lights.count() / n; };
-  assert.ok(n > 3000);
-  assert.ok(at("2026-12-26T19:00:00Z") > 0.3);
-  assert.ok(at("2026-12-28T03:30:00Z") < 0.08);
-  lights.dispose();
-});

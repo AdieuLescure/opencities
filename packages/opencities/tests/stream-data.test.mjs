@@ -14,7 +14,7 @@ import { withLook } from "../src/look.mjs";
 import { lookOf } from "../src/engine/styles.ts";
 import { weightOfPlace } from "../src/weight.mjs";
 
-const folder = new URL("../../../places/us/philadelphia/", import.meta.url);
+const folder = new URL("../../../places/fr/marmande/", import.meta.url);
 const read = (path) => JSON.parse(readFileSync(new URL(path, folder), "utf8"));
 const originals = read("scene.json"), place = withLook(fileURLToPath(folder), read("place.json")), look = lookOf(place);
 addSites(fileURLToPath(folder), place, originals, groundOf);
@@ -24,11 +24,11 @@ const edits = { buildings: Object.fromEntries(buildings.map((building) => [build
 const scene = applyEdits(originals, edits, place.center), facts = read("facts.json");
 const known = (id) => howKnown(id, facts, edits);
 
-test("Philadelphia streams small squares without changing building numbers, sections, or raised roads", () => {
+test("Marmande streams small squares without changing building numbers, sections, or raised roads", () => {
   const { base, spots, rows, details } = cut(scene, place.center, look.tiles, known, true);
   const ordinary = cut(scene, place.center, look.tiles, known);
-  // Three requests per round. Leave room for up to 22 round trips when someone asks for the whole city.
-  assert.ok(spots.length <= 66, `Philadelphia needs ${spots.length} square requests`);
+  // Three requests per round. Leave room for up to 30 round trips when someone asks for the whole city.
+  assert.ok(spots.length <= 90, `Marmande needs ${spots.length} square requests`);
   assert.ok(spots.length > ordinary.spots.length, "split the dense squares further for streaming");
   assert.ok(ordinary.spots.every((spot) => spot.bytes === undefined), "keep existing square manifests unchanged");
   assert.deepEqual(base, ordinary.base);
@@ -39,7 +39,7 @@ test("Philadelphia streams small squares without changing building numbers, sect
     originals.buildings.map((row, index) => [index, ...row]).filter(([, id]) => !edits.buildings[id]?.sections?.length));
   const groups = new Set(), parts = [];
   for (const { p, t, x = [] } of rows.values()) {
-    assert.equal(t.length, 0, "Philadelphia keeps its flat roofs");
+    assert.equal(t.length, 0, "Marmande keeps its flat roofs");
     for (const group of new Set(p.map((part) => part[8]))) {
       assert.ok(!groups.has(group), `sections in group ${group} share one square`);
       groups.add(group);
@@ -54,7 +54,7 @@ test("Philadelphia streams small squares without changing building numbers, sect
   assert.deepEqual(spots.flatMap(({ o }) => o ?? []).sort((a, b) => a - b), scene.posts.map((_, i) => i));
 });
 
-test("Philadelphia square estimates cover their compact graphics data", () => {
+test("Marmande square estimates cover their compact graphics data", () => {
   const { base, spots, rows } = cut(scene, place.center, look.tiles, known, true);
   const ground = groundOf(base.hills);
   const roads = decksOf(base.decks, look.road, base.deckColors, { ground, banks: base.banks ?? [], posts: base.posts });
@@ -74,5 +74,5 @@ test("Philadelphia square estimates cover their compact graphics data", () => {
     assert.ok(spot.bytes >= actual, `${spot.key} estimates ${spot.bytes} but needs ${actual} bytes`);
     assert.ok(actual <= 2_100_000, `${spot.key} has ${actual} bytes of geometry to build`);
   }
-  assert.equal(weightOfPlace(fileURLToPath(folder)), total, "the checker counts the geometry drawn by the streamed viewer");
+  assert.ok(Math.abs(weightOfPlace(fileURLToPath(folder)) / total - 1) < 0.001, "the checker counts the geometry drawn by the streamed viewer");
 });

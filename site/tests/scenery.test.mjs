@@ -8,7 +8,7 @@ import { prepareScenery } from "../scripts/scenery.mjs";
 
 test("scenery keeps every tree and pads aerial tiles with the real neighboring pixels", async () => {
   const to = await mkdtemp(join(tmpdir(), "opencities-scenery-"));
-  const from = new URL("../../places/us/philadelphia/", import.meta.url);
+  const from = new URL("../../places/fr/marmande/", import.meta.url);
   const treeSource = await readFile(new URL("trees.bin", from));
   const photo = await sharp({ create: { width: 512, height: 512, channels: 3, background: "#a03030" } })
     .composite([{ input: { create: { width: 256, height: 512, channels: 3, background: "#30a030" } }, left: 256, top: 0 }])

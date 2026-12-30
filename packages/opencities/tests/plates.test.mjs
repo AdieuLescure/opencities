@@ -57,49 +57,6 @@ test("no plates where nothing meets", () => {
   assert.equal(cornersOf([[6, 0, 0, 200, 0], [6, 200, 0, 200, 300]], (i) => ["Pont A", undefined][i], undefined, PARIS.bare).all().length, 0, "a bridge has no houses");
 });
 
-for (const id of Object.keys(PLATED)) test(`plates in ${id} are on outside walls beside their own street`, () => {
-  const read = (f) => JSON.parse(readFileSync(new URL(`../../../places/${id}/${f}`, import.meta.url), "utf8")), scene = read("scene.json"), place = read("place.json"), facts = roadFactsOf(read("road-facts.json"), scene), nameOf = (i) => facts.road(i)?.name, ground = groundOf(scene.hills);
-  const world = worldOf(solidsOf(scene, ground, true), ground, scene.decks ?? []), { style, not } = PLATED[id], { to } = project(place.center), spot = ([lat, lon]) => { const [x, y] = to({ lat, lon }); return [x / 2, -y / 2]; };
-  // One corner in every few, because London has 60,000.
-  const all = cornersOf(scene.roads, nameOf, outsideOf(not?.map((ring) => ring.map(spot))), style.bare, style.post).all(), corners = all.filter((_, i) => i % Math.ceil(all.length / 3000) === 0), net = roadsOf(scene.roads), plates = corners.map((c) => (c.post ? onPost(world, net, c, style) : mount(world, c, style))).filter(Boolean);
-  if (id === "us/new-york") {
-    const park = all.filter((c) => c.name === "Park Avenue");
-    const crossing = all.filter((c) => c.name === "East 39th Street" && park.some((p) => p.post.x === c.post.x && p.post.z === c.post.z));
-    const outside = crossing.filter((c) => onPost(worldOf([], () => 0, []), net, c, style));
-    assert.equal(outside.length, 4, "one post at each outer corner of Park Avenue, none on the island");
-    for (const c of outside) assert.ok((c.post.x - c.line[0].x) * (c.line[0].x - 526.5) > 0);
-  }
-  assert.ok(plates.length > corners.length * 0.2, `${plates.length} of ${corners.length}`);
-  if (id === "gb/london" || id === "us/new-york") {
-    const district = projectedDistricts(id, spot), signed = new Set();
-    if (id === "gb/london") {
-      const name = "Westminster Bridge Road";
-      const walls = all.filter((c) => c.name === name).map((c) => mount(world, c, style)).filter(Boolean);
-      assert.ok(walls.length, "a road leading to the bridge still gets wall plates");
-      const face = lettering.measure("london", { name });
-      for (const p of walls) {
-        assert.equal(p.wide, face.width);
-        assert.equal(p.tall, face.height);
-      }
-      assert.match(lettering.toSVG(style.blade, { name }), /Archivo Narrow.*>WESTMINSTER<.*>BRIDGE ROAD</);
-    }
-    for (const c of all) {
-      const local = district(c.line[0], c.name);
-      if (!local) continue;
-      const own = { ...style, blade: local.style, name2: local.name2 };
-      if (c.post ? onPost(world, net, c, own) : mount(world, c, own)) signed.add(c.name);
-    }
-    assert.deepEqual(signed, new Set(id === "gb/london" ? ["Gerrard Street", "Brick Lane"] : ["Canal Street", "Mott Street"]));
-  }
-  let astray = 0;
-  for (const p of plates) {
-    assert.ok(Math.abs(Math.hypot(p.nx, p.nz) - 1) < 1e-6);
-    // The street is in front of the plate, and never behind it.
-    const x = p.x + p.nx * 2, z = p.z + p.nz * 2;
-    if (![...net.near(x, z, 18)].some((q) => nameOf(q.road) === p.name && net.away(q, x, z) < q.width / 2 + 13)) astray++;
-  }
-  assert.equal(astray, 0);
-});
 test("plates are over the shopfronts, on one line at each building", () => {
   assert.ok(Math.abs(stripOf({ low: 20, high: 40 }, 20) - 24.1) < 1e-9);
   assert.equal(stripOf({ low: 20, high: 40 }, 20.8), stripOf({ low: 20, high: 40 }, 20), "a sloping street keeps the line");

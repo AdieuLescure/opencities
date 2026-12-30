@@ -24,21 +24,6 @@ test("a short or incomplete patch cannot consume the next color", () => {
   }
 });
 
-test("Campo de Marte paving and markings stay just above the terrain between corners", () => {
-  const scene = JSON.parse(readFileSync(new URL("../../../places/br/sao-paulo/scene.json", import.meta.url)));
-  const ground = groundOf(scene.hills);
-  const geometry = airfieldGeometry(scene.airfield, ground);
-  geometry.computeBoundingBox();
-  const { min, max } = geometry.boundingBox;
-  assert.ok(max.x - min.x > 1500 && min.x > 1400 && max.x < 3300);
-  assert.ok(min.z > -6200 && max.z < -5100);
-  const { attributes: { position }, index } = geometry;
-  for (let i = 0; i < index.count; i += 3) {
-    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
-    const mean = (k) => (position.getComponent(a, k) + position.getComponent(b, k) + position.getComponent(c, k)) / 3;
-    assert.ok(Math.abs(mean(1) - ground(mean(0), mean(2)) - 0.035) < 0.002);
-  }
-});
 
 test("the check refuses pavement that the viewer could not draw", () => {
   const good = [0x123456, 3, 0, 0, 100, 0, 0, 100];

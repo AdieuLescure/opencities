@@ -4,7 +4,7 @@ import test from "node:test";
 import { checkInterior, checkInteriorModel } from "../src/check.mjs";
 import { lightsOf } from "../src/engine/room.ts";
 
-const pantheon = JSON.parse(readFileSync(new URL("../../../places/it/rome/interiors/r3374342.json", import.meta.url), "utf8"));
+const pantheon = JSON.parse(readFileSync(new URL("./sample/it/rome/interiors/r3374342.json", import.meta.url), "utf8"));
 const check = (change, building) => checkInterior({ ...pantheon, ...change }, "r3374342.json", new Set(["r3374342"]), building);
 
 test("only public places get an inside", () => {
@@ -38,7 +38,7 @@ const glb = (json) => {
 };
 
 test("a room's model holds everything itself, in plain shapes", () => {
-  assert.deepEqual(checkInteriorModel(readFileSync(new URL("../../../places/it/rome/interiors/r3374342.glb", import.meta.url))), []);
+  assert.deepEqual(checkInteriorModel(readFileSync(new URL("./sample/it/rome/interiors/r3374342.glb", import.meta.url))), []);
   assert.match(checkInteriorModel(Buffer.from("not a model"))[0], /isn't a glTF/);
   assert.match(checkInteriorModel(glb({ buffers: [{ uri: "https://example.org/a.bin" }] }))[0], /another file/);
   assert.match(checkInteriorModel(glb({ images: [{ bufferView: 0 }] }))[0], /pictures/);

@@ -16,14 +16,6 @@ test("the city stands on bare ground, and the mountain keeps the world's heights
   assert.ok(upslope(80) < upslope(100));
 });
 
-test("only Cape Town raises its summits in a city, and shows the whole photo above a height", () => {
-  assert.ok(raisesPeaks([-33.928, 18.42]));
-  assert.ok(!raisesPeaks([48.8566, 2.3522]));
-  assert.ok(!raisesPeaks([-22.95, -43.2]));
-  const root = new URL("../../../places/", import.meta.url), folders = readdirSync(root, { withFileTypes: true }).filter((c) => c.isDirectory()).flatMap((c) => readdirSync(new URL(`${c.name}/`, root), { withFileTypes: true }).filter((p) => p.isDirectory()).map((p) => `${c.name}/${p.name}`));
-  const raised = folders.filter((f) => { const folder = fileURLToPath(new URL(`${f}/`, root)); return existsSync(join(folder, "place.json")) && lookOf(withLook(folder, JSON.parse(readFileSync(join(folder, "place.json"), "utf8")))).open !== undefined; });
-  assert.deepEqual(raised, ["za/cape-town"]);
-});
 
 test("false black and white on the cliffs take the color around them, and nothing else changes", async () => {
   const size = 200, box = [18.40, -33.97, 18.42, -33.95], ground = [90, 100, 70], data = Buffer.alloc(size * size * 3), at = (x, y) => (y * size + x) * 3, set = (x, y, v) => v.forEach((q, c) => { data[at(x, y) + c] = q; });

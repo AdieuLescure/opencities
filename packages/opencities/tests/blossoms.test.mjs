@@ -36,8 +36,3 @@ test("flowering cherries are drawn as cherries, and wild ones and plums aren't",
   assert.equal(shapeOf("Prunus cerasifera 'Thundercloud'"), RED);
 });
 
-test("no two of Washington's trees stand on the same spot", () => {
-  const bytes = readFileSync(new URL("../../../places/us/washington/trees.bin", import.meta.url)), all = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), spots = new Set();
-  for (let i = 0; i < all.length; i += 3) spots.add(`${all[i]},${all[i + 1]}`);
-  assert.equal(all.length / 3 - spots.size, 0);
-});

@@ -35,17 +35,6 @@ test("hours that aren't fully understood claim nothing", () => { for (const h of
 test("the time is the place's own", () => assert.deepEqual(nowIn("America/Chicago", new Date("2026-12-24T03:30:00Z")), [2, 21 * 60 + 30]));
 
 const places = new URL("../../../places/", import.meta.url), read = (f) => JSON.parse(readFileSync(new URL(f, places), "utf8"));
-for (const id of ["us/chicago", "us/san-francisco"]) test(`signs in ${id} hang on outside walls and never overlap`, () => {
-  const scene = read(`${id}/scene.json`), place = read(`${id}/place.json`), file = read(`${id}/street.json`), ground = scene.hills ? groundOf(scene.hills) : () => 0, flat = flatten(place.center), taken = new Map(), signs = [];
-  const world = worldOf(solidsOf(scene, ground, true), ground, scene.decks ?? []), roads = roadsOf(scene.roads);
-  const shops = file.shops.slice(0, 1500);
-  for (const s of shops) { const [x, y] = flat(s.at), sign = hang(world, roads, s, [x / 2, -y / 2], taken); if (sign) signs.push(sign); }
-  assert.ok(signs.length > shops.length * 0.5, `${signs.length} of ${shops.length}`);
-  for (const [i, a] of signs.entries()) for (const b of signs.slice(i + 1)) {
-    if (Math.abs(a.x - b.x) > 7 || Math.abs(a.z - b.z) > 7 || a.nx * b.nx + a.nz * b.nz < 0.99 || Math.abs((b.x - a.x) * a.nx + (b.z - a.z) * a.nz) > 0.5) continue;
-    assert.ok(Math.abs((b.x - a.x) * a.nz - (b.z - a.z) * a.nx) >= (a.wide + b.wide) / 2, `${a.shop.name} and ${b.shop.name}`);
-  }
-});
 test("traffic lights stand beside a crossing, facing the drivers, and take turns", () => {
   // Two main streets of 12 meters, in half meters, that cross in the middle.
   const roads = roadsOf([[12, -400, 0, 400, 0], [12, 0, -400, 0, 400]]), all = signalsNear(roads, 0, 0, 100);

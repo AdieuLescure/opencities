@@ -116,14 +116,14 @@ test("trains move with the clock, and nothing shows inside a tunnel", async () =
   rails.dispose();
 });
 test("Warsaw's railways pass the check, and mistakes are named", () => {
-  const warsaw = JSON.parse(readFileSync(new URL("../../../places/pl/warsaw/rails.json", import.meta.url), "utf8"));
+  const warsaw = JSON.parse(readFileSync(new URL("./sample/pl/warsaw/rails.json", import.meta.url), "utf8"));
   assert.deepEqual(checkRails(warsaw), []); assert.deepEqual(checkRails(small()), []);
   assert.match(checkRails({ tracks: [[7, 1, 2, 3]] })[0], /tracks must be/);
   assert.match(checkRails({ ...small(), trips: [[4, "short", 0]] })[0], /a trip needs/);
   assert.match(checkRails({ ...small(), trains: { short: { cars: ["none"], speed: 20 } } })[0], /train short/);
 });
 test("no two trains in Warsaw are ever in the same place", async () => {
-  const rails = await build(JSON.parse(readFileSync(new URL("../../../places/pl/warsaw/rails.json", import.meta.url), "utf8")));
+  const rails = await build(JSON.parse(readFileSync(new URL("./sample/pl/warsaw/rails.json", import.meta.url), "utf8")));
   for (let t = 0; t < 420; t += 3) { rails.clock(t); const all = rails.trains; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) { const [a, b] = [all[i], all[j]], d = Math.hypot(a.x - b.x, a.z - b.z); assert.ok(d > 2.5 || Math.abs(a.y - b.y) > 3, `${a.name} and ${b.name} meet at ${t} s, ${a.x}, ${a.z}`); } }
   rails.dispose();
 });

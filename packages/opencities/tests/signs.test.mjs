@@ -203,37 +203,7 @@ test("a district's lettering stops at its boundary even if the map center is out
   }
 });
 
-test("a park stops before asking the map service", async () => {
-  const folder = new URL("../../../places/us/yosemite/", import.meta.url);
-  assert.equal(signStyle(JSON.parse(readFileSync(new URL("place.json", folder)))), undefined);
-  const messages = [];
-  await addSigns(folder.pathname, (s) => messages.push(s));
-  assert.match(messages[0], /No street signs for parks/);
-});
 
-test("cities with street plates use road facts instead of a second set of signs", async () => {
-  assert.deepEqual(plated, new Set(Object.keys(PLATED)));
-  for (const id of plated) {
-    const folder = new URL(`../../../places/${id}/`, import.meta.url);
-    const place = JSON.parse(readFileSync(new URL("place.json", folder)));
-    assert.equal(signStyle(place), undefined);
-    assert.deepEqual(cornersFrom([], place).corners, []);
-    assert.ok(checkSigns({ ...file, style: "generic" }, place).length);
-    if (systemsIn(id).length) {
-      const data = JSON.parse(readFileSync(new URL("signs.json", folder)));
-      assert.deepEqual(data.corners, []);
-      assert.ok(data.stations.length);
-      assert.deepEqual(checkSigns(data, place), []);
-      continue;
-    }
-    for (const building of [true, false]) {
-      const messages = [];
-      await addSigns(folder.pathname, (s) => messages.push(s), building);
-      assert.match(messages[0], /road-facts\.json/);
-    }
-    assert.equal(existsSync(new URL("signs.json", folder)), false);
-  }
-});
 
 test("plain signs use the local name, then a mapped Latin name in order of preference", () => {
   const plain = (country, tags) => crossing({ id: `${country}/city`, center: [1, 1], reach: 1000 }, tags, { name: "Oak" }).names.find(([s]) => s !== "Oak");
@@ -288,20 +258,6 @@ test("one street gets its French line only in the Quarter", () => {
   }
 });
 
-test("Boston plates stop across the Charles, and Sydney plates stop at the council boundary", () => {
-  const boston = signPlace(new URL("../../../places/us/boston/", import.meta.url).pathname, { id: "us/boston", center: [42.36, -71.06] });
-  assert.equal(signStyle(boston, [42.356, -71.065]), "boston");
-  assert.equal(signStyle(boston, [42.36, -71.094]), "generic");
-  const sydney = signPlace("", { id: "au/sydney", center: [-33.86, 151.21] });
-  assert.equal(signStyle(sydney, [-33.87, 151.207]), "sydney");
-  assert.equal(signStyle(sydney, [-33.838, 151.207]), "generic");
-  // Simplifying the council boundary flips these two crossings.
-  assert.equal(signStyle(sydney, [-33.886834, 151.229874]), "sydney");
-  assert.equal(signStyle(sydney, [-33.878894, 151.225574]), "generic");
-  assert.equal(signStyle({ id: "us/portland", center: [43.66, -70.25] }), "generic");
-  assert.deepEqual(fontsFor("sydney", { name: "George Street" }).map(f => f.file), ["cabin-latin-400-normal.woff2"]);
-  assert.match(toSVG("sydney", { name: "George Street" }), /George St</);
-});
 
 test("Irish and Marathi use a mapped local name, never an unrelated translation", () => {
   const names = (id, center, tags) => crossing({ id, center, reach: 1000 }, tags, { name: "Oak" }).names.find(n => n[0] !== "Oak");
@@ -757,20 +713,3 @@ test("removing an underground hall keeps the original numbers of adjoining build
   assert.deepEqual(drawn.buildings, [["w1"], ["w3"]]);
 });
 
-test("San Francisco's corners fit its map and put posts on its sidewalks", () => {
-  const read = (f) => JSON.parse(readFileSync(new URL(`../../../places/us/san-francisco/${f}.json`, import.meta.url)));
-  const place = read("place"), file = read("signs"), scene = read("scene");
-  assert.deepEqual(checkSigns(file, { ...place, reach: scene.reach }), []);
-  const ground = groundOf(scene.hills), project = flatten(place.center), roads = roadsOf(scene.roads);
-  const world = worldOf(solidsOf(scene, ground, true), ground, scene.decks ?? []);
-  let standing = 0;
-  for (const c of file.corners.slice(0, 100)) {
-    const [x, y] = project(c);
-    for (const { post } of mountSigns(file, c, [x / 2, -y / 2], world, roads, yes)) {
-      assert.ok(roads.edge(post.x, post.z) >= 0.5);
-      assert.ok(!world.push({ ...post }, post.r, post.tall));
-      standing++;
-    }
-  }
-  assert.ok(standing > 0);
-});

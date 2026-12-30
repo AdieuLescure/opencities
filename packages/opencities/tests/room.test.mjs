@@ -38,7 +38,7 @@ test("a dome rises over the middle of a round hall", () => {
 });
 
 test("someone can walk from the Pantheon's door to its middle", () => {
-  const hall = JSON.parse(readFileSync(new URL("../../../places/it/rome/interiors/r3374342.json", import.meta.url), "utf8"));
+  const hall = JSON.parse(readFileSync(new URL("./sample/it/rome/interiors/r3374342.json", import.meta.url), "utf8"));
   const at = { x: hall.start.at[0], z: -hall.start.at[1] };
   assert.ok(onFloor(hall, at.x, at.z));
   for (let i = 0; i < 200; i++) { at.z += 0.1; keepIn(hall, at, 0.35); }

@@ -28,7 +28,7 @@ const triangles = (list) => {
   return out.sort();
 };
 
-for (const id of ["us/hanover", "us/scottsdale"]) test(`squares of ${id} hold exactly what the whole map draws`, () => {
+for (const id of ["fr/marmande"]) test(`squares of ${id} hold exactly what the whole map draws`, () => {
   const data = bare(read(id)), look = lookOf(withLook(fileURLToPath(new URL(`../../../places/${id}`, import.meta.url)), JSON.parse(readFileSync(new URL(`../../../places/${id}/place.json`, import.meta.url), "utf8")))), ground = groundOf(data.hills), known = () => 0, raised = { ground, banks: data.banks ?? (data.posts && []), posts: data.posts };
   const { flat, tiled, numbers } = pitched(data.buildings, look.tiles, numbersOf(data.buildings.length, data.gone)), { base, spots, rows } = cut(data, centerOf(id), look.tiles);
   const whole = [buildingGeometry({ ...data, buildings: flat }, ground, known, look, numbers), partGeometry([...(data.parts ?? []), ...tiled], known, ground, look), decksOf(data.decks ?? [], look.road, data.deckColors, raised)()];
@@ -87,8 +87,8 @@ test("buildings keep their look when one is drawn by hand, also where some get p
   for (const [id, look] of some) assert.equal(look, whole.get(id), id);
 });
 
-test("squares of London hold every landmark once, just as the whole map draws it", () => {
-  const { models } = read("gb/london"), { base, spots, rows } = cut({ ...bare(read("gb/london")), models }, centerOf("gb/london"), undefined, (id) => (id === models[0].id ? 2 : 0)), all = [...rows.values()], known = () => 0;
+test("squares of Marmande hold every landmark once, just as the whole map draws it", () => {
+  const { models } = read("fr/marmande"), { base, spots, rows } = cut({ ...bare(read("fr/marmande")), models }, centerOf("fr/marmande"), undefined, (id) => (id === models[0].id ? 2 : 0)), all = [...rows.values()], known = () => 0;
   assert.deepEqual(base.models, []);
   assert.deepEqual(all.flatMap((r) => (r.m ?? []).map(([n]) => n)).sort((a, b) => a - b), models.map((_, i) => i));
   assert.deepEqual(triangles(all.flatMap((r) => (r.m ?? []).map(([n, m]) => modelGeometry([m], known, [n])))), triangles([modelGeometry(models, known)]));
@@ -113,6 +113,6 @@ test("squares in view come first, and one that fails doesn't stop the others", a
 });
 
 test("the check knows how much graphics memory a place takes", () => {
-  const mb = weightOfPlace(fileURLToPath(new URL("../../../places/us/hanover", import.meta.url))) / 1e6;
-  assert.ok(mb > 3 && mb < 6, `${mb} MB`);
+  const mb = weightOfPlace(fileURLToPath(new URL("../../../places/fr/marmande", import.meta.url))) / 1e6;
+  assert.ok(mb > 40 && mb < 55, `${mb} MB`);
 });

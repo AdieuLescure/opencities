@@ -68,7 +68,7 @@ test("walking over a sloping lawn keeps roots fixed and leaves the raised path c
 });
 
 test("a phone lawn survives jumps, cancels on drop and yields to neighboring detail", async (t) => {
-  const data = readFileSync(new URL("../../../places/pl/warsaw/near/saxon-garden-small.bin", import.meta.url));
+  const data = readFileSync(new URL("./sample/pl/warsaw/near/saxon-garden-small.bin", import.meta.url));
   t.mock.method(globalThis, "fetch", async () => new Response(data));
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(), at = new THREE.Vector3();
   const box = new THREE.Box3().setFromCenterAndSize(at, new THREE.Vector3(10, 10, 10));
@@ -125,7 +125,7 @@ test("a phone lawn survives jumps, cancels on drop and yields to neighboring det
 });
 
 test("Warsaw keeps blades beside loaded landmarks with little room to spare", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/pl/warsaw${url}`, import.meta.url))));
+  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`./sample/pl/warsaw${url}`, import.meta.url))));
   const renderer = { info: {}, async compileAsync() {} };
   for (const [name, feet, spare] of [
     ["saxon-garden", new THREE.Vector3(0, 0.13, 11.8), 662],
@@ -166,7 +166,7 @@ test("Warsaw keeps blades beside loaded landmarks with little room to spare", as
 });
 
 test("overlapping Saxon lawns share a patch through jumps and small steps in either order", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/pl/warsaw${url}`, import.meta.url))));
+  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`./sample/pl/warsaw${url}`, import.meta.url))));
   const feet = new THREE.Vector3(-281.6, 39.86, -166.7), camera = new THREE.PerspectiveCamera();
   camera.position.copy(feet);
   const box = new THREE.Box3().setFromCenterAndSize(feet, new THREE.Vector3(500, 60, 500));
@@ -230,7 +230,7 @@ test("overlapping Saxon lawns share a patch through jumps and small steps in eit
 
 test("one phone patch follows the walker across Mesa's two lawns in either loading order", async (t) => {
   const names = ["grounds", "north-gardens"];
-  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`../../../places/us/mesa/near/mesa-arizona-temple-${url.split("/").at(-1)}`, import.meta.url))));
+  t.mock.method(globalThis, "fetch", async (url) => new Response(readFileSync(new URL(`./sample/us/mesa/near/mesa-arizona-temple-${url.split("/").at(-1)}`, import.meta.url))));
   const at = new THREE.Vector3(), camera = new THREE.PerspectiveCamera();
   const renderer = { info: {}, async compileAsync() {} };
   for (const order of [names, [...names].reverse()]) {
@@ -267,7 +267,7 @@ test("one phone patch follows the walker across Mesa's two lawns in either loadi
   }
 });
 
-const file = (f) => readFileSync(new URL(`../../../places/gb/london/near/${f}`, import.meta.url));
+const file = (f) => readFileSync(new URL(`./sample/gb/london/near/${f}`, import.meta.url));
 const buffer = (b) => b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
 
 function phone(t, boxes) {
