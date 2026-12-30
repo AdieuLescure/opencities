@@ -5,6 +5,7 @@ import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars,
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
 import { buildLight, type Time } from "./light.ts";
+import { UNDER, WET } from "./explore/wheels.ts";
 import { skyPictures } from "./sky.ts";
 import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
 import { bounds, compact, cornersOf, letGo } from "./corners.ts";
@@ -813,6 +814,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       rural = made;
       scene.add(made.group);
     },
+    /** The hedges, fences and gates that stop people, or null until they are there. */
+    barriers: () => rural?.barriers ?? null,
+    /** What a wheel stands on, and what the weather leaves of its grip. */
+    under: (x: number, z: number) => { const kind = paving?.surface(x, z); return kind && kind !== "verge" ? (kind === "road" ? UNDER.road : UNDER.paved) : rural ? rural.under(x, z) : UNDER.road; },
+    wet: () => (weather ? WET[weather] : 1),
     /** For checks: how much of the country is drawn. */
     countryStatus: () => rural?.status() ?? null,
     /** The trains that run right now, or null where there are none. */

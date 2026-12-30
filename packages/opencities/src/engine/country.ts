@@ -4,6 +4,8 @@ import { castOf } from "./sunny.ts";
 import { bushFragment, bushVertex, cropFragment, cropVertex, meshFragment, meshVertex, poleFragment, poleVertex, soilFragment, soilVertex, sprigFragment, sprigVertex, wireFragment, wireVertex } from "./country-shaders.ts";
 import { CANOPY, CROPS, FENCES, FLOORS, KINDS, LAWN, SECTOR, unpackLow } from "./country-format.mjs";
 import { twigs } from "./explore/twigs.ts";
+import { barriersOf } from "./explore/barriers.ts";
+import { UNDER } from "./explore/wheels.ts";
 import type { Ground } from "./hills.ts";
 
 /**
@@ -486,11 +488,22 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
   };
   /** Whether another street or its sidewalk covers a spot. */
   const paved = (x: number, z: number, own: number) => surface ? ![null, "verge"].includes(surface(x, z)) : close.some((i) => { if (i === own) return false; const [wide, ...l] = roads[i]; for (let k = 2; k + 1 < l.length; k += 2) { const [ax, az, bx, bz] = [l[k - 2] / 2, -l[k - 1] / 2, l[k] / 2, -l[k + 1] / 2], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide / 2 + 0.1) return true; } return false; });
+  const cellAt = (x: number, z: number) => { const i = Math.floor((x + file.half) / SECTOR), j = Math.floor((z + file.half) / SECTOR), s = i >= 0 && j >= 0 && i < side && j < side ? sectors[j * side + i] : null; return s?.cells ? { s, k: Math.floor(z - s.z) * SECTOR + Math.floor(x - s.x) } : null; };
+  const barriers = barriersOf(file, (x, z) => { const c = cellAt(x, z); return c ? c.s.cells![c.k] : 0; }, ground, (x, z) => surface?.(x, z) === "road");
+  /** What a wheel stands on beside the streets. */
+  const under = (x: number, z: number) => {
+    const c = cellAt(x, z), floor = c?.s.floor?.[c.k];
+    if (floor === FLOORS.paved) return UNDER.paved;
+    if (floor === FLOORS.gravel) return UNDER.gravel;
+    if (floor === FLOORS.earth) return UNDER.earth;
+    for (const f of c?.s.here ?? []) if (x > f.box[0] && z > f.box[1] && x < f.box[2] && z < f.box[3] && within(x, z, f.rings)) return f.crop === MEADOW || f.crop === FALLOW ? UNDER.grass : UNDER.earth;
+    return UNDER.grass;
+  };
   let close: number[] = [];
   const clear = (g?: THREE.Group | null) => { if (g) { group.remove(g); for (const m of g.children) (m as THREE.Mesh).geometry.dispose(); } };
   const place = (g: THREE.BufferGeometry | null, paint: THREE.Material) => { if (!g) return null; const m = new THREE.Mesh(g, paint); if (sunny && paint === paints.bush) m.userData.casts = casts.bush; group.add(m); return m; }, drop = (m?: THREE.Mesh | null) => { if (m) { group.remove(m); m.geometry.dispose(); } };
   return {
-    group,
+    group, barriers, under,
     /** For the pictures: how much is still on its way. */
     status: () => ({ loading, settled, leafed: !!leafed, bushes: sectors.filter((s) => s.bush.some(Boolean)).length, crops: sectors.filter((s) => s.crop).length, leaves: sprigs.leaves.count, plants: Object.values(sprigs).reduce((n, s) => n + s.count, 0) - sprigs.leaves.count }),
     /** Draws what lies around the eye, or around what it looks at from the air. A few squares are made in each frame. */

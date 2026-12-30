@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Sprung } from "./wheels.ts";
 import type { buildLight } from "../light.ts";
 import { jetsOf } from "./jets.ts";
 import { lampOf } from "./lamp.ts";
@@ -137,7 +138,7 @@ export async function loadCar(url: string, renderer: THREE.WebGLRenderer, light:
     jump(roll: number) { burst = 0.4; if (roll) left += Math.PI * 2 * roll; },
     land(speed: number) { dip = Math.min(0.16, speed * 0.004); if (speed > 12) burst = Math.max(burst, 0.12); },
     /** `slope` is how much the road rises toward the front, in radians, and `high` is how far below the road is. */
-    pose(dt: number, { x, y, z, heading, speed, wheel, slope, high, air, hovering, boost, rising }: { x: number; y: number; z: number; heading: number; speed: number; wheel: number; slope: number; high: number; air: boolean; /** Held up by its jets. */ hovering: boolean; boost: boolean; rising: number }) {
+    pose(dt: number, { x, y, z, heading, speed, wheel, slope, high, air, hovering, boost, rising, sprung }: { x: number; y: number; z: number; heading: number; speed: number; wheel: number; slope: number; /** How the body sits on its springs, for a car that has them. */ sprung?: Sprung; high: number; air: boolean; /** Held up by its jets. */ hovering: boolean; boost: boolean; rising: number }) {
       group.position.set(x, y, z);
       group.rotation.y = heading;
       spin += (speed / WHEEL) * dt;
@@ -146,8 +147,9 @@ export async function loadCar(url: string, renderer: THREE.WebGLRenderer, light:
       was = speed;
       left -= Math.sign(left) * Math.min(Math.abs(left), dt * (4.5 + Math.abs(left) * 0.9));
       const ease = Math.min(1, dt * 6);
-      lean += ((air ? -wheel * (hovering ? 1 : 0.7) : THREE.MathUtils.clamp(wheel * speed * 0.003, -0.06, 0.06)) - lean) * ease;
-      nose += ((air ? THREE.MathUtils.clamp(-rising * 0.009, -0.25, 0.2) : -slope) - nose) * Math.min(1, dt * (air ? 4 : 14));
+      wheels.forEach((w, i) => { w.turn.position.y = WHEEL + (sprung ? sprung.wheels[i] + (air ? 0 : sprung.pitch * w.turn.position.z - sprung.roll * w.turn.position.x) : 0); });
+      lean += ((air ? -wheel * (hovering ? 1 : 0.7) : sprung ? sprung.roll : THREE.MathUtils.clamp(wheel * speed * 0.003, -0.06, 0.06)) - lean) * (sprung && !air ? 1 : ease);
+      nose += ((air ? THREE.MathUtils.clamp(-rising * 0.009, -0.25, 0.2) : -slope + (sprung?.pitch ?? 0)) - nose) * Math.min(1, dt * (air ? 4 : sprung ? 30 : 14));
       dip *= Math.exp(-dt * 7);
       pivot.position.y = 0.62 - dip;
       pivot.rotation.set(nose, 0, lean + left);

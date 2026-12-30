@@ -41,6 +41,8 @@ import { armsOf, mappedSidewalk, streetsOf } from "./streets.ts";
 import { signalsAt } from "../paving.ts";
 import { takesTrim, trimOf } from "./trim.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
+import { gaitOf, HOP, PACES, VAULT } from "./gait.ts";
+import { UNDER, wheelsOf } from "./wheels.ts";
 import { backOf, EYES, pulled, type Spin, spinFrom, tilted, turned, type View } from "./views.ts";
 
 export type StreetLoading = {
@@ -50,7 +52,7 @@ export type StreetLoading = {
   solids(x: number, z: number): Solid[];
   placed(): void;
 };
-type Setting = { mappedSidewalks?: Place["mappedSidewalks"]; /** Which streets have grass beside them instead of a sidewalk, where someone measured it. */ verges?: Promise<{ verges: number[] }>; fineGround: boolean; furniture?: Furniture; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
+type Setting = { mappedSidewalks?: Place["mappedSidewalks"]; /** Which streets have grass beside them instead of a sidewalk, where someone measured it. */ verges?: Promise<{ verges: number[] }>; fineGround: boolean; /** People move as fast as they really do, and the car has four wheels that can slide. */ lifelike?: boolean; furniture?: Furniture; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
 /** Where someone starts, in the scene's meters. */
 export type Start = { x: number; z: number; facing: number; /** Stands right there, instead of beside the nearest street. */ exact?: boolean; /** How far they look down at first. */ rise?: number; /** Starts hovering in the air at this height, instead of on the ground. */ high?: number; /** At exactly that height, where someone else was, and on the ground if that is where it is. */ hold?: boolean; /** Starts beside a person at an invitation spot. */ beside?: boolean };
 /** Where a flight to a landmark goes: first to a spot with a clear view of it, then toward its middle, `cx` and `cz`, until `left` meters are gone. `cy` is the height of its middle. `over` is the height that clears the buildings on the way, and `peak` the hills. */
@@ -58,6 +60,10 @@ export type Route = { x: number; z: number; high: number; cx: number; cz: number
 /** Where someone with a headset can put themselves down. */
 export type Landing = { x: number; y: number; z: number };
 const RADIUS = 0.35, TALL = 1.8, HAND = 1.5;
+/** From how far away someone walks back to the car they left, in meters. From farther away it comes to them. */
+const NEARBY = 12;
+/** Seconds it takes to climb in or out. */
+const CLIMB_IN = 0.75;
 /** What someone is doing, for the buttons on the screen. */
 export type Doing = { driving: boolean; hovering: boolean; /** On skis. */ skiing: boolean; /** Well above the ground. */ high: boolean; /** Coming down fast. */ diving: boolean };
 
@@ -65,7 +71,7 @@ export type Doing = { driving: boolean; hovering: boolean; /** On skis. */ skiin
 export type Passing = { x: number; y: number; z: number; held: string[]; way: Way; coat: PaintName; /** Which raised road they are on, counted from the lowest, and how many are there. */ deck: { level: number; of: number } | null } & Record<"yaw" | "pitch" | "turn" | "away" | "rising" | "above" | "close" | "jumps" | "from" | "speed" | "sideways" | "forward" | "pace" | "onward" | "ahead", number> & Record<"air" | "soaring" | "high" | "diving" | "pack", boolean>;
 
 /** Someone in the city, on foot or on something to ride, seen from behind, through their own eyes, or circled. */
-export async function explorer({ mappedSidewalks, verges, fineGround, furniture, fonts, signs, tunnels = [], pits, city, renderer, solids, useOf, landmarks, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, postboxes, gardens, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
+export async function explorer({ mappedSidewalks, verges, fineGround, lifelike = false, furniture, fonts, signs, tunnels = [], pits, city, renderer, solids, useOf, landmarks, decks, floors, deckPaths, green, roads, reach, highest, shops: file, id, roadFacts, postboxes, gardens, spot, left, urban, street, cancelled = () => false }: Setting, folder: string, name: string, start: Start) {
   const motorDecks = deckPaths ? decks.filter((_, i) => !deckPaths[i] || deckPaths[i] === "lanes") : decks;
   let walk: number[][] | undefined;
   void file.then((f) => { walk = f?.paths?.walk; });
@@ -79,7 +85,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
       return grass ? { uneven: true, ...(bits! & 1 && { left: false }), ...(bits! & 2 && { right: false }), ...known } : known;
     };
   });
-  const avatar = await loadAvatar(folder, name, renderer, city.light);
+  const avatar = await loadAvatar(folder, name, renderer, city.light, undefined, lifelike);
   if (cancelled()) { avatar.dispose(); return null; }
   const ground = pavedOn(city.ground, floors), walls = worldOf(solids, ground, decks, roofsNear(street ? [] : city.pieces()), tunnels, pits, deckPaths, () => city.rails()?.footing ?? null);
   const pauseEntry = async () => {
@@ -97,7 +103,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
       const base = walls.floor(x, y, z);
       return paving ? paving.floor(x, base, z) : base;
     },
-    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall); return a || b; } };
+    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall), c = city.barriers()?.push(p, radius, tall) ?? false; return a || b || c; } };
   if (await pauseEntry()) return null;
   // Prepare traffic and sidewalk crossings before adding anything to the scene.
   const known = city.paving ? signalsAt(city.paving.signals, streetsNow, (x, z) => !/^(road|curb)$/.test(city.paving!.surface(x, z) ?? "") && walls.floor(x, ground(x, z) + 0.5, z) < ground(x, z) + 0.45, { oneWay: city.oneWay, left }) : undefined;
@@ -127,7 +133,24 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
   const still = () => view === "orbit";
   /** The light on everybody, what this person says, and the other people here, once there are any. */
   let others: ReturnType<typeof othersOf> | null = null, named = true;
-  let drive = driveOf(world);
+  /** Real speeds, until someone chooses to explore quickly. */
+  let calm = lifelike;
+  const wheeled = () => wheelsOf(world, city.under, city.wet);
+  let drive: ReturnType<typeof driveOf> | ReturnType<typeof wheelsOf> = calm ? wheeled() : driveOf(world);
+  /** The walk of someone at real speeds. */
+  const gait = gaitOf((p) => { Object.assign(foot, { x: p.x, y: at.y, z: p.z }); if (!world.push(foot, RADIUS, TALL)) return false; p.x = foot.x; p.z = foot.z; return true; }), foot = { x: 0, y: 0, z: 0 };
+  /** Where the car waits after someone got out of it. */
+  let parked: { x: number; y: number; z: number; turn: number } | null = null;
+  /** Getting in or out of the car: the seconds since it began, how many of them go into walking to the door, and the way there. */
+  let getting: { t: number; walk: number; into: boolean; from: THREE.Vector3; door: THREE.Vector3; way: number } | null = null;
+  /** The car brakes by itself, because someone wants to get out. */
+  let halting = false;
+  /** The point the camera looks at, which follows softly. */
+  const soft = new THREE.Vector3(NaN, 0, 0);
+  /** How much higher the camera looks down, in radians, to see over what stands behind someone. */
+  let lifted = 0;
+  /** How far the shoes stand over the bare ground. */
+  let sole = 0;
   const say = () => tell({ driving, hovering: pack, skiing: Boolean(skis), high, diving });
   /** Skis, while someone wears them. Their code loads the first time. */
   let skis: { kit: typeof import("./ski.ts"); run: import("./ski.ts").Run; gear: import("./ski.ts").Skis; hop: boolean; lean: number; /** After a fall, the snowball they are in, whether they asked to get out, and how long they still take to climb up out of it. */ ball: import("./ski.ts").Ball | null; out: boolean; climb: number; snow: ReturnType<typeof import("./ski.ts").snowOf> } | null = null;
@@ -252,6 +275,16 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
   const jump = () => {
     if (roam || aboard || still() || !ready()) return false;
     finish(false);
+    if (calm && !pack && !skis) {
+      // The car keeps its wheels on the ground, and nobody jumps off thin air.
+      if (driving || air || getting) return false;
+      // Over a low fence or hedge right ahead they climb, and otherwise it is a small jump.
+      const tall = city.barriers()?.ahead(at, turn) ?? 0, over = tall > 0.25 && tall <= VAULT;
+      from = at.y; jumps = 1; air = true;
+      rising = speed = Math.sqrt(2 * FALL * (over ? tall + 0.2 : HOP));
+      if (over) gait.set(Math.max(gait.speed, 2.2), turn);
+      return true;
+    }
     if (skis) {
       // In a snowball, the jump button asks to get out.
       if (skis.ball) { skis.out = true; return false; }
@@ -272,7 +305,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     return true;
   };
   const hover = (on: boolean) => {
-    if (roam || aboard || skis || still()) return;
+    if (roam || aboard || skis || still() || getting || (calm && driving)) return;
     finish(false);
     if (on === pack || (on && !ready())) return;
     pack = on;
@@ -281,9 +314,14 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
   };
   /** Gets on what was chosen, or off it. On an open ride, the person is seen sitting on it. */
   const mount = (on: boolean) => {
-    const already = driving === on;
+    const already = driving === on, waits = calm && !already && !air && !aboard, stood = at.clone(), heading = turn;
+    getting = null; halting = false;
+    // The car they left close by is the one they get into.
+    const own = on && waits && parked && Math.hypot(parked.x - at.x, parked.z - at.z) < NEARBY ? parked : null;
+    if (!on && waits && car) parked = { x: at.x, y: at.y, z: at.z, turn };
+    else if (!already) parked = null;
     driving = on;
-    if (car) car.group.visible = car.jets.visible = on;
+    if (car) car.group.visible = car.jets.visible = on || Boolean(parked);
     avatar.group.visible = !on || Boolean(car!.seat);
     avatar.sit(on ? car!.sit ?? null : null);
     if (on) {
@@ -293,16 +331,40 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     if (already) return;
     const safe = ready();
     if (safe) refresh(at.x, at.z);
-    if (on) {
+    if (own) { at.set(own.x, own.y, own.z); turn = own.turn; drive.set(0, turn); }
+    else if (on) {
       const side = drive.cycling || air || !safe ? null : streetNear(roads, motorDecks, at.x, at.z, { left, facing: turn - Math.PI });
       // From the sidewalk, it starts on the road beside it.
       const lane = side && side.far < 14 && Math.abs((side.y ?? world.ground(side.x, side.z)) - at.y) < 3
         ? streetNear(roads, motorDecks, at.x, at.z, { left, facing: yaw }) : null;
       if (lane && (!street || street.ready(lane.x, lane.z))) placeAt(at.x, at.z, lane);
       else { drive.set(air ? WALK : 0, turn); if (safe) drive.settle(at, turn); }
+    } else if (parked) {
+      // Out on the driver's side, or on the other where a wall is too close.
+      const door = doorOf(parked, stood);
+      at.set(door.x, door.y, door.z);
+      gait.set(0, turn);
+      getting = { t: 0, walk: 0, into: false, from: stood, door, way: heading };
     } else if (safe) world.push(at, RADIUS, TALL);
-    if (on) car!.group.position.copy(at);
+    if (on) {
+      car!.group.position.copy(at); car!.group.rotation.y = turn;
+      if (waits && car!.seat && Math.hypot(stood.x - at.x, stood.z - at.z) < 25) {
+        const door = doorOf({ x: at.x, y: at.y, z: at.z, turn }, stood, true), far = Math.hypot(door.x - stood.x, door.z - stood.z);
+        getting = { t: 0, walk: Math.min(2.5, far / 2.4), into: true, from: stood, door, way: heading };
+        avatar.sit(null);
+      }
+    }
     say();
+  };
+  /** Where someone stands beside a door of the car: the driver's, unless something is in the way there. `close` takes the nearest one. */
+  const doorOf = (c: { x: number; y: number; z: number; turn: number }, stood: THREE.Vector3, close = false) => {
+    const all = [1.5, -1.5].map((side) => {
+      const spot = new THREE.Vector3(c.x + Math.cos(c.turn) * side, c.y, c.z - Math.sin(c.turn) * side), x = spot.x, z = spot.z;
+      world.push(spot, RADIUS, TALL);
+      spot.y = world.floor(spot.x, c.y + 0.3, spot.z);
+      return { spot, off: Math.hypot(spot.x - x, spot.z - z) + Math.abs(spot.y - c.y) * 0.5, far: Math.hypot(spot.x - stood.x, spot.z - stood.z) };
+    });
+    return (all[0].off < 0.4 && !(close && all[1].off < 0.4 && all[1].far < all[0].far) ? all[0] : all[1].off < all[0].off || (close && all[1].far < all[0].far) ? all[1] : all[0]).spot;
   };
   // Whoever comes to someone else arrives a step to their right, so they see each other.
   const step = start.beside ? 1.6 : 0;
@@ -374,7 +436,28 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
   const caster = new THREE.Raycaster();
   const poseCar = (dt: number, floor: number, hovering: boolean, boost: boolean, wheel: number, pedaling = false) => {
     const ground = (o: number) => world.floor(at.x + Math.sin(turn) * o, at.y, at.z + Math.cos(turn) * o), rise = ground(drive.half) - ground(-drive.half);
-    car!.pose(dt, { x: at.x, y: at.y, z: at.z, heading: turn, speed: drive.along(turn), wheel, pedaling, slope: Math.abs(rise) > 1.6 ? 0 : Math.atan(rise / (2 * drive.half)), high: at.y - floor, air, hovering, boost, rising });
+    car!.pose(dt, { x: at.x, y: at.y, z: at.z, heading: turn, speed: drive.along(turn), wheel, pedaling, slope: Math.abs(rise) > 1.6 ? 0 : Math.atan(rise / (2 * drive.half)), high: at.y - floor, air, hovering, boost, rising, sprung: "sprung" in drive ? drive.sprung : undefined });
+  };
+  /** One moment of getting in or out: they walk to the door, and climb over it into the open car. */
+  const climb = (dt: number) => {
+    const g = getting!, was = g.t;
+    g.t += dt;
+    if (g.into && g.t < g.walk) {
+      avatar.group.position.lerpVectors(g.from, g.door, g.t / g.walk);
+      const way = Math.atan2(g.door.x - g.from.x, g.door.z - g.from.z);
+      g.way += Math.atan2(Math.sin(way - g.way), Math.cos(way - g.way)) * Math.min(1, dt * 11);
+      avatar.group.rotation.set(0, g.way, 0, "YXZ");
+      avatar.go(Math.hypot(g.door.x - g.from.x, g.door.z - g.from.z) / Math.max(0.1, g.walk));
+      return;
+    }
+    if (g.into && was < g.walk || (g.into && !was)) avatar.sit(car!.sit ?? null);
+    const k = Math.min(1, (g.t - g.walk) / CLIMB_IN), e = k * k * (3 - 2 * k), seat = car!.seat!, to = seat.getWorldPosition(new THREE.Vector3());
+    avatar.group.position.lerpVectors(g.into ? g.door : to, g.into ? to : g.door, e);
+    avatar.group.position.y += Math.sin(Math.PI * e) * 0.42;
+    const heading = car!.group.rotation.y;
+    avatar.group.rotation.set(0, g.into ? g.way + Math.atan2(Math.sin(heading - g.way), Math.cos(heading - g.way)) * Math.min(1, k * 2) : heading, 0, "YXZ");
+    if (!g.into) avatar.go(0);
+    if (k >= 1) getting = null;
   };
   /** One step with a headset: a calm pace, straight where they look, and up or down only when they ask. */
   const tread = (dt: number, asks: Roam) => {
@@ -405,9 +488,12 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     who.push({ x: at.x, y: at.y, z: at.z, r: RADIUS });
   };
   const poseAvatar = (dt: number) => {
-    if (driving && car!.seat) { car!.seat.getWorldPosition(avatar.group.position); car!.seat.getWorldQuaternion(avatar.group.quaternion); }
+    if (getting && car?.seat) climb(dt);
+    else if (driving && car!.seat) { car!.seat.getWorldPosition(avatar.group.position); car!.seat.getWorldQuaternion(avatar.group.quaternion); }
     else {
       avatar.group.position.copy(at);
+      // Grass and gravel are drawn a little over the ground, and shoes stand on top of them.
+      if (calm && !air && !skis) { const on = city.under(at.x, at.z); sole += ((on === UNDER.road || on === UNDER.paved ? 0 : 0.035) - sole) * Math.min(1, dt * 8); avatar.group.position.y += sole; }
       // Skis lie along the slope.
       const slope = skis && !skis.run.air ? -Math.atan(skis.kit.gradeOf(world, at, turn)) : 0;
       avatar.group.rotation.set(slope, turn, 0, "YXZ");
@@ -474,6 +560,15 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     push(x: number, y: number) { sideways = x; forward = y; },
     /** Again and again without landing, on the way up, falling or hovering. The first one turns hovering on. */
     jump,
+    /** Real speeds, or the quick way to explore: walking and driving many times faster, and jumps over the houses. It gives the new choice. */
+    hurry(on: boolean) {
+      if (!lifelike || calm === !on) return !calm;
+      const speed = drive.along(turn);
+      calm = !on; onward = 0; halting = false;
+      if (!drive.cycling) { drive = calm && (ride === "coupe" || !ride) ? wheeled() : driveOf(world, ride ?? undefined); drive.set(calm ? Math.min(speed, 30) : speed, turn); }
+      gait.set(Math.min(pace, PACES.run), turn);
+      return on;
+    },
     /** Starts or stops hovering. From the ground it jumps first, and it lasts until landing. */
     hover() { hover(!pack); },
     /** Comes down fast for as long as it is on, falling or hovering. It does nothing on the ground, so holding the key to run doesn't cut a jump short. */
@@ -493,9 +588,10 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
           if (!made) return;
           if (request !== asked || closed()) return made.dispose();
           car?.dispose();
-          if (drive.cycling || way === "bike") {
+          parked = null;
+          if (calm || drive.cycling || way === "bike") {
             const speed = drive.along(turn);
-            drive = driveOf(world, way);
+            drive = calm && way === "coupe" ? wheeled() : driveOf(world, way);
             drive.set(speed, turn);
             if (driving && ready()) drive.settle(at, turn);
           }
@@ -506,6 +602,11 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
         now = way;
         mount(true);
       } else {
+        // Nobody gets out of a car that moves.
+        if (calm && driving && !air && Math.abs(drive.along(turn)) > 1) {
+          halting = true;
+          for (let n = 0; n < 200 && halting && Math.abs(drive.along(turn)) > 1; n++) { await new Promise((next) => setTimeout(next, 50)); if (closed() || request !== asked) { halting = false; return; } }
+        }
         mount(false);
         now = way;
         carry = isGear(way);
@@ -673,8 +774,8 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
       if (safe) refresh(at.x, at.z);
       streets.follow(at.x, at.z, contact);
       // Only traffic that could be reached in this step.
-      things.drive(city.cars, at);
-      const ahead = Number(held.has("up")) - Number(held.has("down")) + forward, side = Number(held.has("right")) - Number(held.has("left")) + sideways, hovering = air && pack && rising < 3 && (soaring || at.y - world.floor(at.x, at.y, at.z) > 4), pressed = Math.hypot(ahead, side) > 0.15, flying = air && pack, going = !flying && !driving && pressed, fast = (held.has("fast") && !diving) || Math.hypot(sideways, forward) > 0.92 ? RUN : WALK;
+      things.drive(city.cars, at, !driving && parked ? { x: parked.x, y: parked.y, z: parked.z, sin: Math.sin(parked.turn), cos: Math.cos(parked.turn) } : undefined);
+      const busy = Boolean(getting), ahead = busy ? 0 : Number(held.has("up")) - Number(held.has("down")) + forward, side = busy ? 0 : Number(held.has("right")) - Number(held.has("left")) + sideways, hovering = air && pack && rising < 3 && (soaring || at.y - world.floor(at.x, at.y, at.z) > 4), pressed = Math.hypot(ahead, side) > 0.15, flying = air && pack, going = !flying && !driving && pressed, fast = (held.has("fast") && !diving) || Math.hypot(sideways, forward) > 0.92 ? RUN : WALK;
       if (retryArrival) {
         if (pressed || air || driving || skis || trip || roam || aboard) retryArrival = undefined;
         else if (sidewalk && safe) { retryArrival(); retryArrival = undefined; }
@@ -759,9 +860,13 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
         who.push({ x: at.x, y: at.y, z: at.z, r: s.ball?.radius ?? RADIUS });
       } else if (safe && dt > 0) {
         // A ride that a wall has stopped builds up its speed again.
-        onward = heldFor(driving && !hovering && drive.along(turn) < 5 ? Math.min(onward, 0.5) : onward, ahead > 0.5, dt);
+        onward = calm && !flying ? 0 : heldFor(driving && !hovering && drive.along(turn) < 5 ? Math.min(onward, 0.5) : onward, ahead > 0.5, dt);
         const rush = rushOf(onward), gear = gearOf(onward), run = fast * (1 + (ON_FOOT - 1) * rush) * gear;
-        if (going) {
+        if (calm && !flying && !driving) {
+          const place = { x: at.x, z: at.z, turn };
+          gait.step(place, dt, { way: pressed ? Math.atan2(-Math.sin(yaw) * ahead + Math.cos(yaw) * side, -Math.cos(yaw) * ahead - Math.sin(yaw) * side) : null, lean: Math.min(1, Math.hypot(ahead, side)), stick: Math.hypot(sideways, forward) > 0.15, hurry: held.has("fast"), air });
+          at.x = Math.max(-reach, Math.min(reach, place.x)); at.z = Math.max(-reach, Math.min(reach, place.z)); turn = place.turn;
+        } else if (going) {
           const way = Math.atan2(-Math.sin(yaw) * ahead + Math.cos(yaw) * side, -Math.cos(yaw) * ahead - Math.sin(yaw) * side), off = Math.atan2(Math.sin(way - turn), Math.cos(way - turn));
           turn += off * Math.min(1, dt * 12);
           // Small steps, so nobody runs through a wall when the computer is slow.
@@ -770,10 +875,10 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
           at.x = Math.max(-reach, Math.min(reach, at.x)); at.z = Math.max(-reach, Math.min(reach, at.z));
         }
         const boost = driving && !hovering && !diving && held.has("fast") && ahead > 0;
-        if (driving && !flying) turn = drive.step(at, turn, dt, { gas: Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), boost, air, rush, gear });
+        if (driving && !flying) turn = drive.step(at, turn, dt, { gas: halting ? -Math.sign(drive.along(turn)) * Math.min(1, Math.abs(drive.along(turn))) : Math.max(-1, Math.min(1, ahead)), steer: Math.max(-1, Math.min(1, side)), boost, air, rush, gear, hand: held.has("brake") || busy });
         soaring = hovering;
         // A jump starts with the speed someone has, and takes nothing away from a flight.
-        if (!flying) pace = driving ? drive.along(turn) : going ? run : 0;
+        if (!flying) pace = driving ? drive.along(turn) : calm ? gait.speed : going ? run : 0;
         else {
           // Any direction counts at once, on the way up too. Flying forward, left and right also turn the view, for long curves. With nothing pressed they stay where they are.
           const lean = Math.max(-1, Math.min(1, ahead)), across = Math.max(-1, Math.min(1, side));
@@ -784,6 +889,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
           for (let i = 0; i < n; i++) { at.x += (Math.sin(turn) * pace * dt) / n; at.z += (Math.cos(turn) * pace * dt) / n; if (driving) drive.settle(at, turn); else world.push(at, RADIUS, TALL); }
           // The car keeps this speed when it stops hovering.
           if (driving) drive.set(pace, turn);
+          else gait.set(Math.min(pace, PACES.run), turn);
           at.x = Math.max(-reach, Math.min(reach, at.x)); at.z = Math.max(-reach, Math.min(reach, at.z));
         }
         // A car can leave the edge of the map only as far as people can.
@@ -793,7 +899,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
         floor = driving ? drive.floor(at, turn) : world.floor(at.x, at.y, at.z);
         // Small drops, such as a slope, are walked down instead of fallen.
         if (!air && at.y > floor + 0.5) { air = true; from = at.y; jumps = 0; speed = 1; }
-        if (air) { if (diving) rising = diveOf(rising, dt, ceilingOf(highest, from)); else if (!hovering) rising -= FALL * dt; at.y = liftOf(at.y, rising, floor, dt); if (rising <= 0 && at.y <= floor) { at.y = floor; air = false; if (driving) car!.land(-rising); else if (!pressed) avatar.land(); if (pack) { pack = false; say(); } } } else at.y = floor;
+        if (air) { if (diving) rising = diveOf(rising, dt, ceilingOf(highest, from)); else if (!hovering) rising -= FALL * dt; at.y = liftOf(at.y, rising, floor, dt); if (rising <= 0 && at.y <= floor) { at.y = floor; air = false; if (driving) car!.land(-rising); else if (!pressed && (!calm || rising < -7)) avatar.land(); if (pack) { pack = false; say(); } } } else at.y = floor;
         if (!air) rising = 0;
         // Under a hill, the roof of the tunnel stops them.
         const bore = tunnels.length ? tunnelLevel(tunnels, at.x, before, at.z, 0) : null;
@@ -806,6 +912,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
           alone = Math.max(0, alone - dt);
           if (!hovering && !alone && (drive.along(turn) > 3 || view === "first")) { const off = turn - Math.PI - yaw; yaw += Math.atan2(Math.sin(off), Math.cos(off)) * Math.min(1, dt * 3.5); }
         } else if (air) avatar.fly(rising / speed, at.y - floor);
+        else if (calm && !getting) avatar.go(gait.speed, gait.speed > PACES.trot ? 0.05 : 0);
         else if (going) avatar.play("run", (fast === RUN ? 1.8 : 1.1) + 0.7 * rush, (fast === RUN ? 0.16 : -0.1) + 0.12 * rush);
         else avatar.play("idle");
         poseAvatar(dt);
@@ -858,7 +965,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
         others?.step(dt, at, camera, driving && !car!.seat ? 1.7 : 1, { x: at.x, y: at.y, z: at.z, turn, air, speed: swift, seats: driving ? car!.seats : undefined, sit: driving ? car!.along ?? car!.sit : undefined }, aboard && { body: avatar, on: aboard.id, seat: aboard.seat });
         // After the others, which place this body on another's ride. Nobody sees themselves.
         avatar.group.visible = false;
-        if (car) car.group.visible = driving;
+        if (car) car.group.visible = driving || Boolean(parked);
         bubble.sprite.visible = label.sprite.visible = false;
         // The city keeps loading around the person.
         return aim.set(at.x, at.y + 1.5, at.z);
@@ -871,12 +978,25 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
       close += (Number(hovering) - close) * Math.min(1, dt * 2);
       // On skis the camera falls back with speed, and looks down the slope.
       const steep = skis ? Math.max(0, -Math.atan(skis.kit.gradeOf(world, at, turn))) : 0;
-      const far = ((driving && drive.cycling ? 6.2 : sitting ? 7.4 + (driving ? Math.max(0, drive.along(turn)) * 0.022 : 0) : 4.6 + (!skis ? 0 : skis.ball ? 1.5 + skis.ball.radius * 2 + skis.kit.pace(skis.ball) * 0.09 : 0.8 + skis.run.speed * 0.09)) + 5 * Math.sqrt(above)) * (1 - 0.4 * close), down = Math.min(1.2, pitch + above * 0.12 + steep * 0.8);
-      const back = new THREE.Vector3(...(still() ? backOf(spin.yaw, spin.pitch) : backOf(yaw, down))), want = still() ? spin.far : far;
+      const far = ((driving && drive.cycling ? 6.2 : sitting ? (calm ? 6.4 : 7.4) + (driving ? Math.max(0, drive.along(turn)) * 0.022 : 0) : (calm && !air ? 3.7 : 4.6) + (!skis ? 0 : skis.ball ? 1.5 + skis.ball.radius * 2 + skis.kit.pace(skis.ball) * 0.09 : 0.8 + skis.run.speed * 0.09)) + 5 * Math.sqrt(above)) * (1 - 0.4 * close), down = Math.min(1.2, pitch + above * 0.12 + steep * 0.8);
+      const want = still() ? spin.far : far, hedges = city.barriers();
+      if (calm && !still()) {
+        // The camera follows softly, and a car at speed doesn't leave it behind.
+        if (!(Math.hypot(soft.x - aim.x, soft.y - aim.y, soft.z - aim.z) < 8)) soft.copy(aim);
+        const k = 1 - Math.exp(-dt * (11 + swift * 0.8));
+        soft.x += (aim.x - soft.x) * k; soft.z += (aim.z - soft.z) * k; soft.y += (aim.y - soft.y) * (1 - Math.exp(-dt * 9));
+        aim.copy(soft);
+        // Behind a hedge or a wall it rises until it sees over it.
+        let up = 0;
+        if (hedges && !air) for (; up < 0.9 && down + up < 1.15; up += 0.12) { const [x, y, z] = backOf(yaw, down + up); if (hedges.sight(aim, { x, y, z }, want) > want - 0.2) break; }
+        lifted += (up - lifted) * (1 - Math.exp(-dt * (up > lifted ? 6 : 2)));
+      } else { soft.x = NaN; lifted = 0; }
+      const back = new THREE.Vector3(...(still() ? backOf(spin.yaw, spin.pitch) : backOf(yaw, down + lifted)));
       ray.set(aim, back);
       const wall = pick(ray, world.between(at.x, at.z, at.x + back.x * (want + 0.5), at.z + back.z * (want + 0.5)).filter((s) => !s.site)), hit = new THREE.Vector3();
       let room = want;
       if (wall) { const d = distanceTo(ray, wall); if (d < room + 0.4) room = Math.max(0.15, d - 0.4); }
+      if (hedges) { const free = hedges.sight(aim, back, room); if (free < room) room = Math.max(1.6, free - 0.3); }
       // The camera stops at the inside of a tunnel wall unless the ray goes out a portal.
       const tunnel = tunnels.length ? tunnelAt(tunnels, aim.x, aim.y, aim.z, 0) : null;
       if (tunnel) {
@@ -895,7 +1015,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
       away += (room - away) * Math.min(1, dt * (room < away ? 30 : still() ? 12 : 3));
       // With no room behind, the person would fill the view.
       avatar.group.visible = (!driving || Boolean(car?.seat)) && away > 1.5 && !skis?.ball;
-      if (car) car.group.visible = driving && away > (drive.cycling || still() ? 1.5 : 3);
+      if (car) car.group.visible = Boolean(parked && !driving) || driving && away > (drive.cycling || still() ? 1.5 : 3);
       eye.copy(aim).addScaledVector(back, away);
       const level = tunnels.length ? tunnelLevel(tunnels, eye.x, at.y, eye.z) : null;
       // Out of tunnels, hills and roofs stay out of the way. On skis the camera trails far enough that it sees from close by, or walls beside it would be cut.

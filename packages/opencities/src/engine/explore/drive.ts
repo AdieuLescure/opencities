@@ -15,7 +15,7 @@ function cycleSpeed(speed: number, gas: number, boost: boolean, dt: number) {
   return Math.sign(gas) * Math.min(Math.max(limit, coast), coast + Math.abs(throttle) * (boost ? 13.5 : 9) * dt);
 }
 type Spot = { x: number; y: number; z: number };
-export type Pedals = { gas: number; /** From -1, left, to 1, right. */ steer: number; boost: boolean; air: boolean; /** How much of the extra speed is there, from 0 to 1. */ rush?: number; /** What top gear multiplies the top speed by. */ gear?: number };
+export type Pedals = { gas: number; /** The hand brake, for a car with four wheels. */ hand?: boolean; /** From -1, left, to 1, right. */ steer: number; boost: boolean; air: boolean; /** How much of the extra speed is there, from 0 to 1. */ rush?: number; /** What top gear multiplies the top speed by. */ gear?: number };
 export type Drive = ReturnType<typeof driveOf>;
 
 /** How a ride moves: it grips the road, slides along walls, and keeps its speed through a jump. */
@@ -57,11 +57,28 @@ export function driveOf(world: World, ride?: RideName) {
     for (let a = 0.02; a < 1.3; a += 0.04) for (const s of [1, -1]) if (!over(at.x + Math.sin(way + a * s) * 0.5, at.y, at.z + Math.cos(way + a * s) * 0.5, way + a * s)) return a * s;
     return null;
   };
+  /** Goes on with the speed it has, past walls and along railings. Returns the new heading. */
+  const move = (at: Spot, heading: number, to: number, dt: number, air: boolean, ahead: number) => {
+    const n = Math.max(1, Math.ceil((Math.hypot(vx, vz) * dt) / 0.4));
+    for (let i = 0; i < n; i++) {
+      const { x, z } = at;
+      if (!air && ahead > 1 && at.y - world.ground(x, z) > 1.5 && world.bridge(x, at.y, z) > at.y - 0.8 && over(x, at.y, z, to)) {
+        const off = rail(at, to);
+        if (off !== null) { to += off; const fast = Math.hypot(vx, vz) * (1 - Math.min(0.5, Math.abs(off) * 0.6)); vx = Math.sin(to) * fast; vz = Math.cos(to) * fast; }
+      }
+      at.x += (vx * dt) / n; at.z += (vz * dt) / n;
+      if (!settle(at, to)) { at.x = x; at.z = z; vx *= -0.2; vz *= -0.2; return settle(at, to) ? to : heading; }
+    }
+    return to;
+  };
   return {
-    settle, cycling, ends: ENDS, radius: WIDE, half: cycling ? ENDS[0] : 1.4,
+    settle, move, cycling, ends: ENDS, radius: WIDE, half: cycling ? ENDS[0] : 1.4,
     /** Speed along a heading, in meters per second. */
     along: (heading: number) => vx * Math.sin(heading) + vz * Math.cos(heading),
     set(speed: number, heading: number) { if (cycling) speed = Math.max(-4.5, Math.min(30 / 3.6, speed)); vx = Math.sin(heading) * speed; vz = Math.cos(heading) * speed; },
+    /** Its speed east and south, in meters per second. */
+    get speed(): [number, number] { return [vx, vz]; },
+    set speed([x, z]) { vx = x; vz = z; },
     /** How far the front wheels are turned, in radians. */
     get wheel() { return wheel; },
     /** The road under the car. On a slope that is between its ends, and over an edge the higher end holds it. */
@@ -88,17 +105,7 @@ export function driveOf(world: World, ride?: RideName) {
       let to = heading + turn * dt;
       if (cycling) { vx = Math.sin(to) * ahead; vz = Math.cos(to) * ahead; }
       else { vx = sin * ahead + cos * side; vz = cos * ahead - sin * side; }
-      const n = Math.max(1, Math.ceil((Math.hypot(vx, vz) * dt) / 0.4));
-      for (let i = 0; i < n; i++) {
-        const { x, z } = at;
-        if (!air && ahead > 1 && at.y - world.ground(x, z) > 1.5 && world.bridge(x, at.y, z) > at.y - 0.8 && over(x, at.y, z, to)) {
-          const off = rail(at, to);
-          if (off !== null) { to += off; const fast = Math.hypot(vx, vz) * (1 - Math.min(0.5, Math.abs(off) * 0.6)); vx = Math.sin(to) * fast; vz = Math.cos(to) * fast; }
-        }
-        at.x += (vx * dt) / n; at.z += (vz * dt) / n;
-        if (!settle(at, to)) { at.x = x; at.z = z; vx *= -0.2; vz *= -0.2; return settle(at, to) ? to : heading; }
-      }
-      return to;
+      return move(at, heading, to, dt, air, ahead);
     },
   };
 }
