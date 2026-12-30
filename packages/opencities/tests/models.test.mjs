@@ -213,6 +213,10 @@ test("a bridge's measured heights carry the map's road, and its own piers replac
   const widest = (more) => Math.max(...layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, held: heldBy([{ road: { ...road, along: [[...at(-260, 0), 12], ...road.along.slice(1, -1), [...at(260, 0), 12]], ends: [at(-255, 0), at(255, 0)], ...more } }], p) }).decks.map(([w]) => w));
   assert.equal(widest({ across: 27 }), 27);
   assert.ok(widest({}) < 20);
+  // A model that draws its own roadway keeps the map's out of sight, and as wide as itself.
+  const paved = (more) => { const { decks, deckPaths = {} } = layOut(solved, { wet: () => false, h: 4200, clip: clipLine, simplify, held: heldBy([{ road: { ...road, width: 24, ...more } }], p) }); return Object.entries(deckPaths).map(([i, kind]) => [kind, decks[i][0]]); };
+  assert.deepEqual(paved({ paved: true }), [["model", 24]]);
+  assert.deepEqual(paved({}), []);
   // The road moves to the middle of a bridge that says so, and stays where it is beyond the model's ends.
   const points = [{ x: 0, y: 3 }, { x: 170, y: 3 }], where = () => points.map(({ y }) => Math.round(y * 10) / 10);
   toMiddle(points, [{ road }], p);

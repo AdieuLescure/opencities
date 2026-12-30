@@ -3,7 +3,7 @@ import { STREAMS } from "../engine/country-format.mjs";
 import { inside, METERS } from "./geo.mjs";
 
 export const WATERS = { name: "IGN, BD TOPO", license: "Licence Ouverte 2.0", url: "https://geoservices.ign.fr/bdtopo", used: "Streams, ditches and small bridges" };
-const STEP = 3, /** How far a line may lie from its stream, in meters. */ OFF = 6;
+const STEP = 3, /** How far a line may lie from its stream, in meters. */ OFF = 6, /** The same where the ground falls all the way to it. */ FAR = 20;
 /** The open water of a stream every meter, so nothing slips between two spots. */
 export const openWater = ({ spots }) => spots.flatMap((s, i) => { const n = spots[i + 1]; return s.shut ? [] : !n || n.shut ? [s] : [0, 1 / 3, 2 / 3].map((t) => ({ x: s.x + (n.x - s.x) * t, z: s.z + (n.z - s.z) * t, y: s.y + (n.y - s.y) * t, wide: s.wide + (n.wide - s.wide) * t })); });
 const median = (list) => [...list].sort((a, b) => a - b)[list.length >> 1];
@@ -26,7 +26,10 @@ export function streamsOf(lines, real, side, half, [lat, lon], ponds = []) {
       if (spots.length < 4) continue;
       // The lowest ground across the line, evened out along it, so one low spot doesn't bend the stream.
       const across = spots.map((_, i) => { const a = spots[Math.max(0, i - 2)], b = spots[Math.min(spots.length - 1, i + 2)], long = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [-(b.z - a.z) / long, (b.x - a.x) / long]; });
-      const slid = spots.map((s, i) => { let best = 0, low = Infinity; for (let d = -OFF; d <= OFF; d += 0.5) { const h = up(s.x + across[i][0] * d, s.z + across[i][1] * d) + Math.abs(d) * 0.03; if (h < low) { low = h; best = d; } } return best; });
+      const slid = spots.map((s, i) => { let best = 0, low = Infinity; for (let d = -OFF; d <= OFF; d += 0.5) { const h = up(s.x + across[i][0] * d, s.z + across[i][1] * d) + Math.abs(d) * 0.03; if (h < low) { low = h; best = d; } }
+        // Where the ground still falls at the end of that search, the line lies on the bank. The bed is at the foot of the slope, where the ground rises again.
+        if (OFF - Math.abs(best) < 1) { const way = Math.sign(best); let foot = best, least = low; for (let d = Math.abs(best); d <= FAR + 4; d += 0.5) { const h = up(s.x + across[i][0] * d * way, s.z + across[i][1] * d * way); if (d <= FAR && h < least) { least = h; foot = d * way; } else if (h > least + 0.35) return foot; } }
+        return best; });
       const even = slid.map((_, i) => median(slid.slice(Math.max(0, i - 3), i + 4))), calm = even.map((_, i) => { const l = even.slice(Math.max(0, i - 2), i + 3); return l.reduce((a, b) => a + b, 0) / l.length; });
       for (const [i, s] of spots.entries()) { s.x += across[i][0] * calm[i]; s.z += across[i][1] * calm[i]; s.bed = Math.min(...[-0.8, 0, 0.8].map((d) => up(s.x + across[i][0] * d, s.z + across[i][1] * d))); }
       // The laser saw the road above a culvert. The water passes below it at the height it has on both sides.
@@ -39,6 +42,8 @@ export function streamsOf(lines, real, side, half, [lat, lon], ponds = []) {
         s.shut = !(s.bed < bed[i] + 0.7); s.y = bed[i] + (kind === STREAMS.water ? Math.max(0.03, Math.min(0.12, deep[i] * 0.15)) : 0.02); s.wide = Math.max(kind === STREAMS.water ? 0.8 : 0.6, Math.min(big ? 14 : 5, wide * 0.8));
         if (!s.shut && !(deep[i] >= 0.3)) s.shut = s.flat = true;
       }
+      // Water that flows all year doesn't stop for a few meters where its bed is too flat to see.
+      if (kind === STREAMS.water) for (let i = 1, from; i < spots.length; i++) { if (spots[i].flat && !spots[i - 1].shut) from = i; if (!spots[i].shut && spots[i - 1].flat && from && i - from <= 12 && spots.slice(from, i).every((s) => s.flat)) for (const s of spots.slice(from, i)) s.shut = s.flat = false; if (!spots[i].flat) from = 0; }
       const open = spots.filter((s) => !s.shut).map((s) => s.wide), usual = open.length ? median(open) : 1;
       for (const s of spots) s.wide = Math.round(Math.min(usual * 1.5, Math.max(usual * 0.65, s.wide)) * 10) / 10;
       // Pieces outside the map or inside a drawn pond are left out.

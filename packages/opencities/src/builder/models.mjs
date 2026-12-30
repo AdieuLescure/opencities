@@ -34,7 +34,7 @@ const onLines = (models, p, found) => {
       return best;
     };
     const ends = road.ends.map((q) => nearest(...flat(q)).at);
-    return { nearest, long: s, most: road.width / 2, across: road.across, from: Math.min(...ends), to: Math.max(...ends) };
+    return { nearest, long: s, most: road.width / 2, across: road.across, paved: road.paved, from: Math.min(...ends), to: Math.max(...ends) };
   });
   return lines.length ? (x, y) => { for (const l of lines) { const n = l.nearest(x, y, l.most); if (n) return found(n, l); } } : undefined;
 };
@@ -43,8 +43,8 @@ export const heightsAlong = (models, p) => {
   const all = onLines(models, p, (n) => n.up), inner = onLines(models, p, (n, l) => (n.at > 0 && n.at < l.long ? n.up : undefined));
   return all && ((x, y, inside) => (inside ? inner : all)(x, y));
 };
-/** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. `across` is the full width between the model's own walls, where it has shops or houses along the road. */
-export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to && { across: l.across });
+/** Whether a model of a bridge already holds up the road at a point with its own piers, for `layOut`. Beyond the model's two ends, the map's own posts stay. `across` is the full width between the model's own walls, where it has shops or houses along the road. `paved` is the full width where the model draws the roadway itself. */
+export const heldBy = (models, p) => onLines(models, p, (n, l) => n.at > l.from && n.at < l.to && { across: l.across, paved: l.paved && l.most * 2 });
 
 /** Moves the points of roads, in meters from the map's center, to the middle of a bridge whose model says how far the road reaches `across` it. The map's own line often runs a meter or two to one side, and its low walls would then show beside the model's. */
 export function toMiddle(points, models, p) {

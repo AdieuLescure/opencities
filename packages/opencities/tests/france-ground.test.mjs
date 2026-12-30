@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { floorOf, shapeOf } from "../src/builder/france-cover.mjs";
-import { clearDoors, gradeRoads, relief } from "../src/builder/france-relief.mjs";
+import { clearDoors, clearUnder, gradeRoads, relief } from "../src/builder/france-relief.mjs";
 import { clearBeds, digBeds, mouthsOf, streamsOf } from "../src/builder/france-streams.mjs";
 import { FLOORS, SECTOR, packLow, STREAMS, unpackLow } from "../src/engine/country-format.mjs";
 import { finerOf } from "../src/engine/fine.ts";
@@ -81,4 +81,25 @@ test("a hump at the foot of a house goes, and a slope or a far heap stays", () =
   const heap = (x, z) => 10 + x * 0.1 + (Math.hypot(x, z) < 3 ? 1 : 0) + (Math.hypot(x - 40, z - 40) < 3 ? 1 : 0), real = grid(heap), house = [[3, -5], [12, -5], [12, 5], [3, 5]], spot = (x, z) => ((z + half) / 2) * side + (x + half) / 2;
   assert.ok(clearDoors([house], real, side, half) > 0);
   assert.ok(Math.abs(real[spot(0, 0)] - 10) < 0.3, "the hump by the house"); assert.ok(Math.abs(real[spot(40, 40)] - 15) < 0.01, "the one in the field"); assert.ok(Math.abs(real[spot(8, 0)] - 10.8) < 0.3, "the slope itself");
+});
+
+test("a stream slides to the foot of a high bank, and stays beside a slope that never ends", () => {
+  // The bed lies 12 m from the line, below a bank that falls all the way to it.
+  const bank = (x) => (Math.abs(x) < 1.5 ? 4 : Math.min(10, 4 + (Math.abs(x) - 1.5) * 0.45)), [s] = streamsOf([line([[12, -50], [12, 50]])], grid(bank), side, half, [lat, lon]);
+  assert.ok(s.spots.every((p) => Math.abs(p.x) < 2 && !p.shut)); assert.ok(s.spots.every((p) => p.y < 4.4));
+  const slope = streamsOf([line([[12, -50], [12, 50]])], grid((x) => 10 + x * 0.2), side, half, [lat, lon]);
+  assert.ok(slope.every((t) => t.spots.every((p) => Math.abs(p.x - 12) <= 6.1)));
+});
+
+test("a stream that flows all year crosses a few meters where its bed can't be seen, and a ditch doesn't", () => {
+  // For 28 m in the middle, the land beside it is hardly higher than the bed.
+  const real = grid((x, z) => (Math.abs(x) < 1.5 ? 9.3 : Math.abs(z) < 14 ? 9.45 : 10)), shut = (more) => streamsOf([line([[0, -50], [0, 50]], more)], real, side, half, [lat, lon]).flatMap((s) => s.spots).filter((p) => p.shut && Math.abs(p.z) < 20).length;
+  assert.equal(shut({}), 0); assert.ok(shut({ persistance: "Intermittent" }) > 0);
+});
+
+test("the ground stays below a bridge that draws its own road, and nowhere else", () => {
+  const real = grid(() => 10), at = (x, z, up) => [lat - z / METERS, lon + x / kx, up], road = { width: 8, paved: true, along: [at(-20, 0, 10), at(20, 0, 10)] }, spot = (x, z) => real[((z + half) / 2) * side + (x + half) / 2];
+  assert.equal(clearUnder([{}, { road: { ...road, paved: undefined } }], [lat, lon], real, side, half), 0);
+  assert.ok(clearUnder([{ road }], [lat, lon], real, side, half) > 60);
+  assert.ok(Math.abs(spot(0, 0) - 9.4) < 1e-6 && Math.abs(spot(-18, 4) - 9.4) < 1e-6); assert.equal(spot(0, 8), 10); assert.equal(spot(24, 0), 10);
 });

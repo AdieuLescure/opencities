@@ -492,12 +492,12 @@ export function layOut({ V, h, lines, flat, here }, { wet, h: edge, clip, simpli
     run((a, b) => Math.min(lift(a), lift(b)) < 0.6 && Math.max(lift(a), lift(b)) < 2 && !(l.arched && held((V[a].x + V[b].x) / 2, (V[a].y + V[b].y) / 2)), (path) => { if (!l.surfaceKind || l.surfaceKind === "lanes") lay(ROADS[l.kind], path, l.one, l.walked ? walks : roads); });
     run((a, b) => Math.max(lift(a), lift(b)) > 0.06 && isIn(a) && isIn(b), (path) => {
       if (!l.bridge) banks.push(decks.length);
-      // The model of a small bridge has its own path. People walk on the map's, which stays out of sight.
-      const middle = V[path[path.length >> 1]], kind = l.surfaceKind ?? (l.arched && held(middle.x, middle.y) ? "model" : undefined);
+      // The model of a small bridge has its own path, and a larger one can say that it is `paved`. People walk on the map's, which stays out of sight and is as wide as the model says.
+      const middle = V[path[path.length >> 1]], own = held(middle.x, middle.y), kind = l.surfaceKind ?? (own && (l.arched || own.paved) ? "model" : undefined);
       if (kind) deckPaths[decks.length] = kind;
       if (l.one && l.width >= BUSY) oneWay.decks.push(decks.length);
       // Between the houses or walls of a bridge such as Pulteney Bridge, the road reaches under them, so its low walls don't stand in front. The ramps at its ends do too.
-      const spans = path.map((v) => held(V[v].x, V[v].y) || {}), across = spans.every((s) => s.across) ? spans[0].across : l.width;
+      const spans = path.map((v) => held(V[v].x, V[v].y) || {}), across = spans.every((s) => s.across) ? spans[0].across : kind === "model" && own.paved ? own.paved : l.width;
       decks.push([across === l.width ? Math.round(across * 2) / 2 : across, ...thin(path, V, h, here).flatMap((v) => [...(across === l.width ? half(v) : [n1(V[v].x * 2), n1(V[v].y * 2)]), n1(h[v] * 2)])]);
     });
   }

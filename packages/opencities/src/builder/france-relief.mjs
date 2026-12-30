@@ -1,7 +1,7 @@
 // Embankments, ditches and stream beds of a French place, from the ground that IGN's laser scan measured every meter (LiDAR HD, bare ground). The map's usual heights lie 16 m apart, which flattens all of these.
 // Run it after `opencities new`: node packages/opencities/src/builder/france-relief.mjs places/fr/<place>
 // Squares of the height grid that miss the real ground are cut into 8 by 8 smaller ones. Nothing else about the place changes, and a second run gives the same answer. No account is needed.
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { PATCH } from "../engine/country-format.mjs";
@@ -9,6 +9,7 @@ import { lambert93 } from "./france.mjs";
 import { boxOf, METERS } from "./geo.mjs";
 import { wfs } from "./france-country.mjs";
 import { clearBeds, digBeds, streamsOf } from "./france-streams.mjs";
+import { waterOf } from "./france-water.mjs";
 import { getBytes } from "./net.mjs";
 
 export const SMALL = 8;
@@ -94,10 +95,35 @@ export function gradeRoads(roads, real, side, half) {
   return changed;
 }
 
+/** Lowers the ground below a bridge whose model draws its own roadway, so the banks at both ends don't come through its asphalt. `models` are those of the place. */
+export function clearUnder(models, [lat, lon], real, side, half, below = 0.6) {
+  const gap = (2 * half) / (side - 1), kx = METERS * Math.cos((lat * Math.PI) / 180); let lowered = 0;
+  for (const { road } of models) if (road?.paved) {
+    const line = road.along.map(([a, o, up]) => [(o - lon) * kx, (lat - a) * METERS, up]), [a, b, c, d] = boxOf(line), room = road.width / 2 + 1.2, i = (v) => (v + half) / gap;
+    for (let r = Math.max(0, Math.floor(i(b - room))); r <= Math.min(side - 1, Math.ceil(i(d + room))); r++) for (let q = Math.max(0, Math.floor(i(a - room))); q <= Math.min(side - 1, Math.ceil(i(c + room))); q++) {
+      const x = q * gap - half, z = r * gap - half, k = r * side + q;
+      for (let n = 1; n < line.length; n++) { const [p, s] = [line[n - 1], line[n]], dx = s[0] - p[0], dz = s[1] - p[1], t = ((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz); if (t < 0 || t > 1 || Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z) > room) continue; const top = p[2] + (s[2] - p[2]) * t - below; if (real[k] > top) { real[k] = top; lowered++; } break; }
+    }
+  }
+  return lowered;
+}
+
+const outline = (w) => Array.from({ length: w.length >> 1 }, (_, i) => [w[i * 2] / 2, -w[i * 2 + 1] / 2]);
+/** The lines of streams and rivers around a place, from BD TOPO. */
+const waterLines = (center, half, maxAge = Infinity) => { const n = half / METERS, e = n / Math.cos((center[0] * Math.PI) / 180); return wfs("BDTOPO_V3:troncon_hydrographique", [center[0] - n, center[1] - e, center[0] + n, center[1] + e], maxAge); };
+
 /** The streams of a place on its measured ground. */
 export async function streamsIn(center, hills, real, side, water = [], maxAge = Infinity) {
-  const n = hills.half / METERS, e = n / Math.cos((center[0] * Math.PI) / 180);
-  return streamsOf(await wfs("BDTOPO_V3:troncon_hydrographique", [center[0] - n, center[1] - e, center[0] + n, center[1] + e], maxAge), real, side, hills.half, center, water.map((w) => Array.from({ length: w.length >> 1 }, (_, i) => [w[i * 2] / 2, -w[i * 2 + 1] / 2])));
+  // BD TOPO marks a line inside a water area as made up. The part of it on dry ground is where that area was only the plot of a stream.
+  const lines = (await waterLines(center, hills.half, maxAge)).map((f) => ({ ...f, properties: { ...f.properties, fictif: false } }));
+  return streamsOf(lines, real, side, hills.half, center, water.map(outline));
+}
+
+/** The water areas of a scene without the plots of streams, and with the river up to its measured shore. */
+export async function waterIn(center, hills, real, side, water = []) {
+  const kx = METERS * Math.cos((center[0] * Math.PI) / 180), lines = (await waterLines(center, hills.half)).filter((f) => f.properties.position_par_rapport_au_sol === "0" && f.properties.nature !== "Conduit buse").flatMap(({ geometry: g, properties: p }) => (g.type === "LineString" ? [g.coordinates] : g.coordinates).map((l) => ({ wide: p.classe_de_largeur === "Plus de 50 m", points: l.map(([e, n]) => [(e - center[1]) * kx, (center[0] - n) * METERS]) })));
+  const found = waterOf(water.map(outline), lines, real, side, hills.half);
+  return { ...found, water: found.water.map((r) => r.flatMap(([x, z]) => [Math.round(x * 2), Math.round(-z * 2)])) };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
@@ -106,9 +132,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const real = (await bareGround(place.center, hills.half, side, console.log)).map((v) => v - (hills.low ?? 0));
   if (process.argv[3] === "count") for (const [rough, worst] of [[0.12, 0.45], [0.16, 0.55], [0.2, 0.7], [0.3, 1], [0.35, 9]]) console.log(rough, worst, relief(hills, real, { rough, worst }).fine?.squares.length);
   else {
-    const streams = await streamsIn(place.center, hills, real, side, scene.water), cleared = clearDoors([...(scene.buildings ?? []).map((b) => b.slice(2)), ...(scene.parts ?? []).map((p) => p.slice(10))].map((l) => Array.from({ length: l.length >> 1 }, (_, i) => [l[i * 2] / 2, -l[i * 2 + 1] / 2])), real, side, hills.half), graded = gradeRoads(scene.roads ?? [], real, side, hills.half), must = digBeds(streams, real, side, hills.half, hills.across - 1), forest = join(folder, "trees.bin");
+    const found = await waterIn(place.center, hills, real, side, scene.water); scene.water = found.water;
+    console.log(`${found.plots.length} water areas are only the plots of streams, and ${found.shores} got their measured shore.`);
+    const streams = await streamsIn(place.center, hills, real, side, scene.water), cleared = clearDoors([...(scene.buildings ?? []).map((b) => b.slice(2)), ...(scene.parts ?? []).map((p) => p.slice(10))].map((l) => Array.from({ length: l.length >> 1 }, (_, i) => [l[i * 2] / 2, -l[i * 2 + 1] / 2])), real, side, hills.half), graded = gradeRoads(scene.roads ?? [], real, side, hills.half), under = clearUnder(existsSync(join(folder, "models")) ? readdirSync(join(folder, "models")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, "models", f), "utf8"))) : [], place.center, real, side, hills.half), must = digBeds(streams, real, side, hills.half, hills.across - 1), forest = join(folder, "trees.bin");
     if (existsSync(forest)) { const trees = readFileSync(forest), moved = clearBeds(trees, streams); if (moved) writeFileSync(forest, trees); console.log(`${moved} trunks moved out of the water.`); }
-    console.log(`${graded} spots graded below streets, and ${cleared} humps cleared beside houses.`);
+    console.log(`${graded} spots graded below streets, ${cleared} humps cleared beside houses, and ${under} spots lowered below a bridge's own road.`);
    
     scene.hills = relief(hills, real, { must }); writeFileSync(file, JSON.stringify(scene)); console.log(`${scene.hills.fine?.squares.length ?? 0} of ${(hills.across - 1) ** 2} squares have finer ground.`); }
 }
