@@ -6,7 +6,7 @@ import { nearFragment, nearVertex } from "./near-shaders.ts";
 import { lawn, patchFor } from "./lawn.ts";
 
 /** What the city offers a detailed landmark: its light, and a way to put the plain shape away while the detailed one shows. */
-export type Host = { scene: THREE.Scene; small: boolean; skin: { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> }; swap: (index: number, detailed: boolean) => void; /** Shows a building's sections in place of its simple version, and returns how to put that back. */ sections: (index: number, parts: Part[], known: number) => () => void };
+export type Host = { scene: THREE.Scene; small: boolean; skin: { defines: Record<string, number>; uniforms: Record<string, THREE.IUniform> }; swap: (index: number, detailed: boolean) => void; /** What the shown shape lays on the ground, or nothing once it is gone. */ lay?: (index: number, order?: ArrayLike<number>, corner?: (i: number) => [number, number, number]) => void; /** Shows a building's sections in place of its simple version, and returns how to put that back. */ sections: (index: number, parts: Part[], known: number) => () => void };
 export type Spot = { index: number; name: string; /** Its own spot in the scene. */ at: THREE.Vector3; box: THREE.Box3; /** A building made of sections, which are drawn like the rest of the city. */ sections?: { get: (signal: AbortSignal) => Promise<Part[]>; triangles: number; known: number } };
 /** What detail takes on the graphics chip. */
 export type Cost = { triangles: number; bytes: number };
@@ -315,7 +315,8 @@ export function nearby(spots: Spot[], folder: string, host: Host, wake: () => vo
             return blades?.mesh.visible && distance < blades.size.radius ? distance - 2 : distance;
           } };
         }
-        shown.set(spot.index, { spot, cost: costOf(spot), own, away() { clear(); host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
+        host.lay?.(spot.index, index, (i) => [mesh.position.x + place[i * 4] * head.step, mesh.position.y + place[i * 4 + 1] * head.step, mesh.position.z + place[i * 4 + 2] * head.step]);
+        shown.set(spot.index, { spot, cost: costOf(spot), own, away() { clear(); host.lay?.(spot.index); host.swap(spot.index, false); host.scene.remove(mesh); release(); } });
       } finally {
         if (!mesh.parent) release();
       }

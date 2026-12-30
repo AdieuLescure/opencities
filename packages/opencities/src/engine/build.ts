@@ -15,6 +15,7 @@ import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
 import type { Piece } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
+import { layingOf, sheetOf } from "./laid.ts";
 import { type Model, modelGeometry } from "./models.ts";
 import { type Beam3, landmarkGeometry, type Taper } from "./landmarks.ts";
 import { buildFalls, type Fall } from "./falls.ts";
@@ -325,7 +326,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const frame = { tall: 900 };
   let rural: ReturnType<typeof import("./country.ts").buildCountry> | null = null;
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
-  const ground = groundOf(data.hills), decks = data.decks ?? [];
+  const ground = groundOf(data.hills), decks = data.decks ?? [], laying = layingOf(ground);
   rankStreets(data);
   const detail = buildDetail({ ...extras, cards: Boolean(extras.stream && data.hills?.fine), town: look.photo, open: look.open, conifers: look.conifers, french: look.french, sharp: look.sharp }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
@@ -527,6 +528,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     // These stand alone, so their detailed version can take their place.
     for (const group of heavy) { const simple = p.filter((r) => r[8] === group); step(() => partGeometry(simple, known, ground, look), { PAINT: 1 }, group); }
     if (deckShapes && (spot.d || spot.o)) step(() => deckShapes(spot.d ?? [], spot.o ?? []), { PAINT: 1 });
+    for (const [index, model] of m) steps.push(() => laying.plain(index, model));
     for (const [index, model] of m) step(() => modelGeometry([model], known, [index], true), { PAINT: 1, MODEL: 1 }, index);
     return steps;
   };
@@ -816,6 +818,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** The hedges, fences and gates that stop people, or null until they are there. */
     barriers: () => rural?.barriers ?? null,
+    /** The height of the paving that a landmark draws over the ground, or -Infinity. */
+    laid: laying.at,
     /** What a wheel stands on, and what the weather leaves of its grip. */
     under: (x: number, z: number) => { const kind = paving?.surface(x, z); return kind && kind !== "verge" ? (kind === "road" ? UNDER.road : UNDER.paved) : rural ? rural.under(x, z) : UNDER.road; },
     wet: () => (weather ? WET[weather] : 1),
@@ -855,6 +859,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     closeUp: {
       scene, small: detail.small, skin: { defines: extra.defines, uniforms: { ...lit, ...extra.uniforms } },
       swap(index: number, detailed: boolean) { if (closed) return; if (detailed) hidden.add(index); else hidden.delete(index); const m = landmarks.get(index); if (m) m.visible = !detailed; },
+      /** Tells what a detailed version lays on the ground, or that it is gone. */
+      lay(index: number, order?: ArrayLike<number>, corner?: (i: number) => [number, number, number]) { laying.fine(index, order && corner ? sheetOf(order, corner, ground) : null); },
       /** Puts up all sections of a building in place of its simple version. */
       sections(index: number, parts: Part[], known: number) {
         const own = stand(() => partGeometry(parts, () => known, ground, look), { PAINT: 1 }), plain = [...standing].filter((s) => s.model === index);

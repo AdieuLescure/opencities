@@ -390,6 +390,17 @@ What we have learned so far about building cities, towns and national parks, and
 - **Ratings aren't saved.** Google's terms don't allow its ratings on another map.
 - **Buildings above a street:** a `layer` tag isn't enough to raise one, because people also give it to ordinary buildings over a tunnel. The United States Capitol has one. The map must give the underside's height, call it a bridge, or show a station with a street beneath it. The height is a typical 5 m when the map doesn't say.
 
+### Real speeds on foot and at the wheel
+
+`"solo": true` in `place.json` also makes people move as they really do. F switches to the old, quick exploring and back.
+
+- **On foot**, in `gait.ts`: walking is 1.5 m/s, trotting 3 and running 5.5. Shift trots first and runs after about a second. `stride.ts` makes the trot and the run out of the figure's own sprint, with shorter steps and a straighter back, and measures how fast the feet of each really go, so that shoes don't slide.
+- **What stops people**, in `barriers.ts`: hedges from 0.7 m up, fences, closed gates and poles, from the same files that draw them. Low fences can be jumped. No hedge ever closes a street, because the paving is asked first.
+- **What people stand on**: a landmark's model may draw its own square just over the ground. `laid.ts` finds those flat faces, up to 0.42 m high, and people walk on them. Anything higher is a bench or a wall.
+- **The car**, in `wheels.ts`: four wheels with their own load and grip, in fixed steps of 1/120 second, so it drives the same at 30 and at 144 frames a second. Asphalt, gravel, earth, grass, rain and snow each have a grip. Space is the hand brake. The car stays where it was left.
+
+These numbers were set by hand from common values, and not measured on a real car: 0 to 100 km/h in 6.9 s, and 42 m to stop from 100 km/h on a dry road, 57 m in the rain.
+
 ### What the map says about a street
 
 `road-facts.json` holds what OpenStreetMap says about each street in `scene.json`: its name, which way traffic goes, lanes, the speed limit, and the sidewalk and bike lane on each side. Raised roads have the same facts. `npm run new` and `npm run roads` write it, and `npm run road-facts` reads it again without touching the map.
