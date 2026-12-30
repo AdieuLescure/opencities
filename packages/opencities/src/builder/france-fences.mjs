@@ -9,10 +9,10 @@ export { SOURCE as PLOTS };
 const dice = (a, b) => { const s = Math.sin(Math.round(a) * 12.9898 + Math.round(b) * 78.233) * 43758.5453; return s - Math.floor(s); };
 
 /**
- * `plots` are outlines in meters, `fill` runs a function for each cell of an outline, and the grids have a cell for each meter: `up` plants, `solid` what else stands, `built` houses, `street` roads and paths.
+ * `plots` are outlines in meters, `fill` runs a function for each cell of an outline, and the grids have a cell for each meter: `up` plants, `solid` what else stands, `built` houses, `street` roads and paths. `paved` tells of a spot whether the network of streets covers it, where a place has one.
  * Returns `fences` as [kind, height, ...spots], and `gates` as [kind, x, z, turn, width].
  */
-export function fencesOf({ plots, houses, half, fill, up, solid, built, street }) {
+export function fencesOf({ plots, houses, half, fill, up, solid, built, street, paved = () => false }) {
   const n = half * 2, cell = (x, z) => Math.floor(z + half) * n + Math.floor(x + half), owner = new Int32Array(n * n), done = new Uint8Array(n * n), fences = [], gates = [];
   plots.forEach((p, i) => fill([p.ring], half, (c, r) => { owner[r * n + c] = i + 1; }));
   // A plot counts as a home's when a house stands on it and it's no larger than a big garden.
@@ -26,7 +26,7 @@ export function fencesOf({ plots, houses, half, fill, up, solid, built, street }
       const outside = [1, -1].map((s) => owner[cell(a[0] + (dx * long) / 2 - dz * 1.6 * s, a[1] + (dz * long) / 2 + dx * 1.6 * s)] === o).indexOf(false), sign = outside === 1 ? -1 : 1;
       for (let k = 0; k < count; k++) {
         const t = ((k + 0.5) / count) * long, x = a[0] + dx * t, z = a[1] + dz * t, c = cell(x, z), beyond = [1.6, 3].map((d) => cell(x - dz * d * sign, z + dx * d * sign)), beside = [3, -3].map((d) => cell(x - dz * d, z + dx * d));
-        spots.push({ x, z, dx, dz, edge: i, c, front: beyond.every((q) => !owner[q]), plant: !!around(up, c), built: !!around(built, c), taken: !!around(done, c), solid: around(solid, c) && !beside.some((q) => solid[q]) ? around(solid, c) : 0, road: !!street[c] });
+        spots.push({ x, z, dx, dz, edge: i, c, front: beyond.every((q) => !owner[q]), plant: !!around(up, c), built: !!around(built, c), taken: !!around(done, c), solid: around(solid, c) && !beside.some((q) => solid[q]) ? around(solid, c) : 0, road: !!street[c] || [-0.5, 0, 0.5].some((t) => paved(x + dx * t, z + dz * t) || paved(x + dx * t + dz * 0.25 * sign, z + dz * t - dx * 0.25 * sign)) });
       }
     });
     if (spots.length < 12 || spots.length > 600) continue;

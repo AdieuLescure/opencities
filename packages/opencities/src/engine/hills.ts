@@ -47,7 +47,7 @@ function plainGround(hills: Hills): Ground {
 export const highestOf = (hills?: Hills) => hills ? heightsOf(hills).reduce((a, b) => Math.max(a, b), 0) : 0;
 
 const kept = new WeakMap<Hills, Float32Array>();
-function heightsOf(hills: Hills) {
+export function heightsOf(hills: Hills) {
   let up = kept.get(hills);
   if (!up) {
     up = new Float32Array(hills.steps.length);
@@ -59,7 +59,7 @@ function heightsOf(hills: Hills) {
 }
 
 const keptFiner = new WeakMap<Hills, Map<number, Float32Array>>();
-function finerFor(hills: Hills) {
+export function finerFor(hills: Hills) {
   let finer = keptFiner.get(hills);
   if (!finer) keptFiner.set(hills, (finer = finerOf(hills, heightsOf(hills))));
   return finer;

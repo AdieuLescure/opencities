@@ -37,8 +37,9 @@ Built on 2026-12-30. Each checksum covers all files of a line, in order of their
 node packages/opencities/src/builder/osm-pack.mjs places/fr/marmande .cache/osm-marmande.json.gz
 npm run new -- "Marmande" --at "44.505,0.177" --reach 3800 --extract .cache/osm-marmande.json.gz
 node packages/opencities/src/builder/france-relief.mjs places/fr/marmande
+node packages/opencities/src/builder/france-paving.mjs places/fr/marmande --extract .cache/osm-marmande.json.gz
 node packages/opencities/src/builder/france-country.mjs places/fr/marmande
 npm run truth -- places/fr/marmande
 ```
 
-To get this very map, skip the first line and use the saved `osm-marmande.json.gz`. The third and fourth steps need 7-Zip. Put `"solo": true` back in `place.json` after the second. Behind a proxy, set `NODE_USE_ENV_PROXY=1`.
+To get this very map, skip the first line and use the saved `osm-marmande.json.gz`. The relief and the country need 7-Zip. Put `"solo": true` back in `place.json` after the second. Behind a proxy, set `NODE_USE_ENV_PROXY=1`.

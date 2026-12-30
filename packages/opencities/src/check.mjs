@@ -9,6 +9,7 @@ import { latin, signPlace, signStyle, twoLines } from "./builder/signs.mjs";
 import { addSites } from "./builder/sites.mjs";
 import { CROPS, FENCES } from "./engine/country-format.mjs";
 import { groundOf } from "./engine/hills.ts";
+import { SURFACES } from "./engine/paving-format.mjs";
 import { systemsIn } from "./builder/stations.mjs";
 import { MIN_PEOPLE } from "./builder/places.mjs";
 import { checkPlants } from "./builder/plants.mjs";
@@ -151,6 +152,17 @@ export function checkBridge(b, file) {
 
 const MODEL = ["id", "name", "building", "by", "at", "source", "license", "partly", "hollow", "land", "near", "terrainFit", "replaces", "houses", "open", "road", "notes", "corners", "faces"];
 const OPEN = ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "CC0-1.0", "CC-BY-4.0", "ODbL-1.0"], KINDS = ["plain", "windows", "glass", "stone", "bands", "lit", "flood"];
+/** Whether the network of streets can be read: every tile once, whole numbers only, and exactly as many as its shapes need. */
+export function isPaving(tiles) {
+  if (!Array.isArray(tiles) || !tiles.length || new Set(tiles.map((t) => `${t[0]},${t[1]}`)).size !== tiles.length) return false;
+  return tiles.every((t) => {
+    if (!t.every(Number.isInteger)) return false;
+    let at = 2;
+    for (let kind = 0; kind < SURFACES.length; kind++) for (let shapes = t[at++]; shapes > 0; shapes--) for (let rings = t[at++]; rings > 0; rings--) { const n = t[at++]; if (!(n >= 3)) return false; at += n * 2; }
+    return at === t.length;
+  });
+}
+
 /** The height of a map's lowest ground above its zero. A measured map counts from the sea, so an inland city's is far above it. */
 export function lowestOf(hills) {
   let at = 0, low = Infinity;
@@ -772,6 +784,8 @@ export function checkPlace(folder) {
   if (fine && !(Number.isInteger(fine.across) && fine.across > 1 && (fine.unit === undefined || (Number.isInteger(fine.unit) && fine.unit > 0)) && fine.steps?.length === fine.squares?.length * fine.across ** 2 && fine.squares.every((q, i) => Number.isInteger(q) && (q > 0 || (!i && q >= 0))) && fine.squares.reduce((a, b) => a + b, 0) < cells)) say("scene.json", "\"hills.fine\" needs \"across\", its squares in order, and across × across heights for each of them");
   if (scene.oneWay && !["roads", "decks"].every((k) => scene.oneWay[k]?.every((i) => (scene.ranks?.[k]?.[i] ?? scene[k]?.[i]?.[0]) >= BUSY))) say("scene.json", "\"oneWay\" must be places in the lists of \"roads\" and \"decks\". Run \"npm run roads\" again");
   if (scene.ranks && !(scene.ranks.roads?.length === scene.roads?.length && scene.ranks.decks?.length <= (scene.decks?.length ?? 0) && [...scene.ranks.roads, ...scene.ranks.decks].every((r) => Number.isFinite(r) && r >= 0))) say("scene.json", "\"ranks\" must say what kind of street each of \"roads\" is. Run \"npm run roads\" again");
+  if (scene.paving && !isPaving(scene.paving)) say("scene.json", "\"paving\" must be tiles of whole numbers, each only once. Lay the streets again");
+  if (scene.marks && !["crossings", "signals", "stops", "yields"].every((k) => scene.marks[k]?.every((q) => q.length === 2 && q.every(Number.isFinite)))) say("scene.json", "\"marks\" needs spots of two numbers in \"crossings\", \"signals\", \"stops\" and \"yields\"");
   for (const m of checkJoins(place, scene)) say("place.json", m);
   if (place.pits) { if (!scene.hills) say("place.json", "has \"pits\", which need a map with hills"); else for (const m of checkPits(place.pits, { center: place.center, reach: scene.reach })) say("place.json", m); }
   for (const m of checkWild(scene)) say("scene.json", m);

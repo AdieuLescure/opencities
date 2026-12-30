@@ -21,6 +21,7 @@ import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
 import type { Gate } from "./gates.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
+import { type Marks, type Paving, pavingOf } from "./paving.ts";
 import { sandOnIslands } from "./islets.ts";
 import { buildingFragment, buildingVertex, carFragment, carVertex, FACADE, fallFragment, fallVertex, flatFragment, flatVertex, LIGHT, lightFragment, lightVertex, type Look, shadowFragment, shadowVertex, skyFragment, skyVertex } from "./shaders.ts";
 
@@ -37,6 +38,10 @@ export type SceneData = {
   /** Real sections of some buildings, which take the place of their plain blocks. */
   parts?: Part[];
   roads: [width: number, ...line: number[]][];
+  /** The streets as one network of surfaces that never overlap, tile by tile. See `paving-format.mjs`. Where a place has none, streets are strips along their lines. */
+  paving?: number[][];
+  /** Where the map knows of painted crossings, traffic lights, and signs to stop or give way. */
+  marks?: Marks;
   green: number[][];
   /** Plots of farmland, by how green they are: 0 is bare soil, 1 young crops, 2 lush ones. */
   fields?: [shade: number, ...ring: number[]][];
@@ -345,7 +350,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     Object.assign(sea, { stencilWrite: true, stencilRef: 2, stencilFunc: THREE.NotEqualStencilFunc });
   }
   await rest();
-  let hills: ReturnType<typeof buildHills> | null = null;
+  let hills: ReturnType<typeof buildHills> | null = null, paving: Paving | null = null;
   const farms = FIELDS.map((color, k) => ({ color, rings: (data.fields ?? []).filter(([shade]) => shade === k).map(([, ...r]) => r) })).filter(({ rings }) => rings.length);
   if (data.hills) {
     let since = performance.now();
@@ -354,13 +359,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const shores = async (rings: number[][] = []) => (rings.length ? [await layer(rings, LIGHT.sand, true)] : []);
     const paint = [await layer(data.land, look.ground), await layer(data.green, look.green, true)];
     for (const { rings, color } of farms) paint.push(await layer(rings, color, true));
-    paint.push(...await shores(data.sand), await layer(data.water, LIGHT.water), await layer(data.islands, look.green), ...await shores(sandOnIslands(data.sand, data.islands)), await layer(data.piers, look.ground), { geometry: roadGeometry(data.roads), color: look.road, over: true }, await layer(data.stadiums.map(([, ...r]) => r), "#5f8746", true));
+    paint.push(...await shores(data.sand), await layer(data.water, LIGHT.water), await layer(data.islands, look.green), ...await shores(sandOnIslands(data.sand, data.islands)), await layer(data.piers, look.ground), ...(data.paving ? [] : [{ geometry: roadGeometry(data.roads), color: look.road, over: true as const }]), await layer(data.stadiums.map(([, ...r]) => r), "#5f8746", true));
     // The layers and the ground each take a while on a phone, so the page gets a moment between them.
     await rest();
     // The sharper picture of the middle also has sidewalks, as wide as those that someone sees on foot.
-    const WALK = "#b9b1a2", close = look.close ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
+    const WALK = "#b9b1a2", close = look.close && !data.paving ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
     hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small);
     scene.add(hills.mesh);
+    if (data.paving) {
+      paving = pavingOf({ tiles: data.paving, marks: data.marks, roads: data.roads, hills: data.hills, pits: data.hills.pits }, ground, { defines: extra.defines, uniforms: { uTime: time, ...extra.uniforms, ...sun } }, extras.again);
+      for (const _ of paving.lay()) await pause();
+      scene.add(paving.group);
+    }
     // From low down, a rim of the flat land shows between the hills and the water. On a beach it is sand too.
     if (shore && hills.beaches) { shore.defines.SHORE = 1; Object.assign(shore.uniforms, hills.beaches); }
     if (data.hills?.tunnels) scene.add(liningOf(data.hills.tunnels.filter((t) => !t.bare)));
@@ -559,8 +569,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const [ax, ay, bx, by] = [line[i] / 2, line[i + 1] / 2, line[i + 2] / 2, line[i + 3] / 2], long = Math.hypot(bx - ax, by - ay);
       for (; next < long; next += rank >= 11 ? 26 : 38) {
         const t = next / long, x = ax + (bx - ax) * t - ((by - ay) / long) * side * wide * 0.5, y = ay + (by - ay) * t + ((bx - ax) / long) * side * wide * 0.5;
-        spots.push([x, ground(x, -y) + 8, -y, wide]);
-        lampRanks.push(rank);
+        // Where streets meet, the edge of one lies on the other, and a lamp there would stand on the roadway.
+        const off = side * 1.5, free = !paving || !/^(road|curb)$/.test(paving.surface(x - ((by - ay) / long) * off, -(y + ((bx - ax) / long) * off)) ?? "");
+        if (free) { spots.push([x, ground(x, -y) + 8, -y, wide]); lampRanks.push(rank); }
         side = -side;
       }
       next -= long;
@@ -623,7 +634,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   };
 
   // Traffic on the main roads.
-  const busy = (r: Road) => rankOf(r) >= 9 && Math.hypot(r[1], r[2]) < 5000, single = new Set(data.oneWay?.roads), both = joined(data.roads.filter((r, i) => busy(r) && !single.has(i))), streets = [...both, ...joined(data.roads.filter((r, i) => busy(r) && single.has(i)), true)], routes = streets.map(([, ...r]) => pairs(r));
+  const busy = (r: Road) => rankOf(r) >= 9 && Math.hypot(r[1], r[2]) < 5000, quiet = data.roads.flatMap((r, i) => (busy(r) ? [] : [i])), single = new Set(data.oneWay?.roads), both = joined(data.roads.filter((r, i) => busy(r) && !single.has(i))), streets = [...both, ...joined(data.roads.filter((r, i) => busy(r) && single.has(i)), true)], routes = streets.map(([, ...r]) => pairs(r));
   /** The routes where all traffic goes one way. */
   const oneWay = new Set(routes.slice(both.length)), singleDecks = new Set(data.oneWay?.decks);
   const raised = new Map<THREE.Vector2[], number[]>(), widths = streets.map((s) => s[0]), streetRanks = streets.map(rankOf), country = extras.country ?? "";
@@ -769,6 +780,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       sky.position.copy(eye);
       detail.follow(eye, target, distance, worn);
       hills?.follow?.(eye, target, distance);
+      paving?.follow(eye);
       garlands?.follow(eye, target);
       const size = Math.max(1, distance / 430);
       for (const w of [rain.o, flakes.o]) {
@@ -794,7 +806,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Adds the fields, hedges and power lines of a place that has them. They come after the first view too. */
     async addCountry(file: import("./country.ts").CountryFile, wake: () => void, ready: (what: THREE.Object3D) => Promise<void>) {
-      const { buildCountry } = await import("./country.ts"), made = buildCountry(file, ground, this.skin, { small: detail.small, where: extras.base, wake, roads: data.roads });
+      const { buildCountry } = await import("./country.ts"), made = buildCountry(file, ground, this.skin, { small: detail.small, where: extras.base, wake, roads: data.roads, surface: paving?.surface });
       if (!closed) await ready(made.group);
       if (closed || rural) return made.dispose();
       rural = made;
@@ -889,7 +901,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       scene.add(dressing)
 
     },
-    streets: () => [...streets, ...data.roads.filter((r) => !busy(r))],
+    /** The network of streets, where the place has one, and which of `streets` only run along their line. */
+    paving, oneWay: (road: number) => (road < streets.length ? road >= both.length : single.has(quiet[road - streets.length])),
+    streets: () => [...streets, ...quiet.map((i) => data.roads[i])],
     /** Where each car is while someone roams, and which way it goes. */
     cars: solid,
     trafficState: cars,
@@ -1062,6 +1076,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       for (const o of early.children) ((o as THREE.Mesh).material as THREE.Material).dispose();
       detail.dispose();
       hills?.dispose();
+      paving?.dispose();
       past?.dispose();
       famous?.dispose();
       garlands?.dispose();

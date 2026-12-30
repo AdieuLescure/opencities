@@ -65,7 +65,7 @@ for (const v of jobs) {
         same = now === was && m.draws > d && m.triangles > t && window.busy <= idle ? same + 1 : 0;
         was = now;
       }
-    }, { v, rest: Number(values.wait), most: 60_000 }), new Promise((_, no) => setTimeout(() => no(new Error("took too long")), 240_000))]);
+    }, { v, rest: Number(values.wait), most: 60_000 }), new Promise((_, no) => setTimeout(() => no(new Error("took too long")), 600_000))]);
     await page.screenshot({ path: join(values.out, `${v.name}.png`), timeout: 90_000 });
     const now = await page.evaluate(async (long) => {
       const m = window.made, times = [], from = performance.now();

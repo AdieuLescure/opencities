@@ -38,6 +38,7 @@ import type { SignFile, streetSigns } from "./street-signs.ts";
 import { leavesOf } from "./leaves.ts";
 import { streetFrame } from "../prepare.ts";
 import { armsOf, mappedSidewalk, streetsOf } from "./streets.ts";
+import { signalsAt } from "../paving.ts";
 import { takesTrim, trimOf } from "./trim.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
 import { backOf, EYES, pulled, type Spin, spinFrom, tilted, turned, type View } from "./views.ts";
@@ -88,9 +89,9 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     return true;
   };
   if (await pauseEntry()) return null;
-  const streetsNow = city.streets(), net = roadsOf(streetsNow), things = thingsOf(ground, net);
+  const streetsNow = city.streets(), net = roadsOf(streetsNow), things = thingsOf(ground, net, city.paving?.surface);
   /** Buildings, and also trees, posts and cars. */
-  let paving: ReturnType<typeof streetsOf> | undefined;
+  let paving: Pick<ReturnType<typeof streetsOf>, "floor"> | undefined;
   const world = { ...walls,
     floor(x: number, y: number, z: number) {
       const base = walls.floor(x, y, z);
@@ -99,6 +100,7 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall); return a || b; } };
   if (await pauseEntry()) return null;
   // Prepare traffic and sidewalk crossings before adding anything to the scene.
+  const known = city.paving ? signalsAt(city.paving.signals, streetsNow, (x, z) => !/^(road|curb)$/.test(city.paving!.surface(x, z) ?? "") && walls.floor(x, ground(x, z) + 0.5, z) < ground(x, z) + 0.45, { oneWay: city.oneWay, left }) : undefined;
   const met = net.crossings(net.pieces), long = new Map(net.pieces.map((p) => [p.road, p.from + p.long]));
   const arms = armsOf(roads);
   if (await pauseEntry()) return null;
@@ -176,8 +178,10 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
     finish(false);
     retryArrival = undefined;
     const move = ++moving, paths = walk;
-    const waiting = sides && !sidewalk && !exact && !driving;
-    const side = exact ? null : streetNear(roads, driving ? motorDecks : decks, px, pz, driving ? { left, facing: yaw } : undefined, paths, sidewalk);
+    const waiting = sides && !city.paving && !sidewalk && !exact && !driving;
+    const found = exact ? null : streetNear(roads, driving ? motorDecks : decks, px, pz, driving ? { left, facing: yaw } : undefined, paths, sidewalk);
+    // A network of streets knows its own sidewalks.
+    const walkway = found && found.y === undefined && !driving ? city.paving?.sidewalkNear(found.x, found.z) : null, side = found && walkway ? { ...found, ...walkway } : found;
     if (street && !await street.prepare(side?.x ?? px, side?.z ?? pz)) return false;
     if (closed() || move !== moving) return false;
     placeAt(px, pz, side);
@@ -315,14 +319,14 @@ export async function explorer({ mappedSidewalks, verges, fineGround, furniture,
   const lamp = lampOf(city.light), bubble = bubbleOf(), label = labelOf(), head = new THREE.Vector3();
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
-  const streets = streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits, arms), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country);
+  const streets = city.paving?.walker() ?? streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits, arms), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country, known && { surface: city.paving!.surface, signals: known });
   const fronts = frontages(city.scene, walls, city.district, city.light.uNight, things, net, streets, city.look, (id) => takesShops(id, useOf(id), landmarks));
   paving = streets;
   void verges?.then((v) => { if (!closed()) posts.dark((i) => v.verges[i] === 3); }, () => {});
   if (sides) void sides.then(() => { if (!closed() && sidewalk) streets.sidewalks(sidewalk); });
   const leaves = leavesOf(city, renderer), who: Body[] = [];
   // Traffic follows the same lights that people see.
-  city.obey({ stops: streetsNow.map((_, i) => (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
+  city.obey({ stops: streetsNow.map((_, i) => known ? known.filter((s) => s.road === i).map((s) => ({ at: s.at - s.way * 3, way: s.way, first: s.first })) : (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
   const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.

@@ -323,7 +323,7 @@ function mouthsAt(list: number[][]) {
   return s.index.length ? s.done("aStuff", 1) : null;
 }
 
-export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { small, where, wake, roads }: { small: boolean; where: string; wake: () => void; roads: number[][] }) {
+export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { small, where, wake, roads, surface }: { small: boolean; where: string; wake: () => void; roads: number[][]; /** What a network of streets has at a spot, where a place has one. */ surface?: (x: number, z: number) => string | null }) {
   const far = small ? FAR.small : FAR.large, group = new THREE.Group(), stop = new AbortController(), eye = new THREE.Vector3(1e6, 0, 0), kinds = new Set(file.sectors);
   const own = (reach: number) => ({ ...skin.uniforms, uEye: { value: eye }, uReach: { value: reach }, uPixel: pixel, uNearby: nearby, uTwigs: sheet }), pixel = { value: 0.001 }, nearby = { value: 0 }, sheet: { value: THREE.Texture | null } = { value: null };
   const paints = {
@@ -485,7 +485,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     for (const s of Object.values(sprigs)) s.end(s !== sprigs.leaves || !!sheet.value);
   };
   /** Whether another street or its sidewalk covers a spot. */
-  const paved = (x: number, z: number, own: number) => close.some((i) => { if (i === own) return false; const [wide, ...l] = roads[i]; for (let k = 2; k + 1 < l.length; k += 2) { const [ax, az, bx, bz] = [l[k - 2] / 2, -l[k - 1] / 2, l[k] / 2, -l[k + 1] / 2], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide / 2 + 0.1) return true; } return false; });
+  const paved = (x: number, z: number, own: number) => surface ? ![null, "verge"].includes(surface(x, z)) : close.some((i) => { if (i === own) return false; const [wide, ...l] = roads[i]; for (let k = 2; k + 1 < l.length; k += 2) { const [ax, az, bx, bz] = [l[k - 2] / 2, -l[k - 1] / 2, l[k] / 2, -l[k + 1] / 2], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide / 2 + 0.1) return true; } return false; });
   let close: number[] = [];
   const clear = (g?: THREE.Group | null) => { if (g) { group.remove(g); for (const m of g.children) (m as THREE.Mesh).geometry.dispose(); } };
   const place = (g: THREE.BufferGeometry | null, paint: THREE.Material) => { if (!g) return null; const m = new THREE.Mesh(g, paint); if (sunny && paint === paints.bush) m.userData.casts = casts.bush; group.add(m); return m; }, drop = (m?: THREE.Mesh | null) => { if (m) { group.remove(m); m.geometry.dispose(); } };

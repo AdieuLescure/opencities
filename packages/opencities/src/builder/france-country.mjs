@@ -1,5 +1,6 @@
 // The country around a French town: overhead power lines on their real poles (Enedis and IGN), the crop that farmers declared for each field (RPG), and every hedge, bush and bramble between 0.6 and 3.2 m that IGN's laser scan saw.
 // Run it for a place that has its ground: node packages/opencities/src/builder/france-country.mjs places/fr/<place>
+// Where a place has a network of streets, run `france-paving.mjs` first, because poles, hedges and fences keep off it.
 // It writes `country.json` and the folder `low`, and nothing else about the place changes. No account is needed.
 import { layFrance } from "./france-align.mjs";
 import { wfs } from "./france-shift.mjs";
@@ -10,6 +11,7 @@ import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 import sharp from "sharp";
 import { CANOPY, CROPS, FENCES, FLOORS, KINDS, LAWN, packLow, SECTOR, TALLEST } from "../engine/country-format.mjs";
+import { openTile, surfacesOf } from "../engine/paving-format.mjs";
 import { fencesOf, PLOTS } from "./france-fences.mjs";
 import { lambert93 } from "./france.mjs";
 import { COVER, coverOf } from "./france-cover.mjs";
@@ -125,7 +127,7 @@ export function vergesOf([wide, ...line], leaf, up, half) {
   }
   return seen.map((s, k) => (s < 6 ? -1 : green[k] / s));
 }
-const GRASS = 8;
+export const GRASS = 8;
 /** Where each tree of a `trees.bin` stands, in meters east and south. */
 const treesIn = (file) => { if (!existsSync(file)) return []; const b = readFileSync(file), out = []; for (let i = 0; i + 5 < b.length; i += 6) out.push([b.readInt16LE(i) / 2, -b.readInt16LE(i + 2) / 2]); return out; };
 /** The canopy of woods in tenths of a meter, and 0 elsewhere. A wood is a spot where most of the ground within 12 m is under crowns, and enough of those have no drawn tree within 7 m. Heights are the middle of each spot's own and its neighbors', to one meter, so single twigs don't stick out. */
@@ -143,32 +145,43 @@ export function canopyOf(crowns, trees, half) {
   return out;
 }
 /** How far a pole may be moved, in meters. The register is about that exact, and a pole that stands deeper in a street is on an island, or its spot is wrong. */
-const NUDGE = 2;
+const NUDGE = 2, FARTHEST = 6;
 /**
  * Moves each pole that stands on a roadway or in a building to the closest free spot, in place. `roads` are as in a scene, and `built` says whether a spot is in a building.
+ * `on` says whether a spot is on the roadway or its curb, where a place has a network of streets. Its crossings are wider than its lines.
  * Returns how many moved, and how many have no free spot close by. Those stand as close to the street's edge as they can.
  */
-export function clearPoles(poles, roads, built = () => false) {
+export function clearPoles(poles, roads, built = () => false, on = null) {
   const pieces = new Map(), SIDE = 40, OFF = 0.3;
   for (const [wide, ...l] of roads) for (let i = 2; i + 1 < l.length; i += 2) {
     const [ax, az, bx, bz] = [l[i - 2] / 2, -l[i - 1] / 2, l[i] / 2, -l[i + 1] / 2], far = wide / 2 + 1, piece = [ax, az, bx - ax, bz - az, wide / 2];
     for (let x = Math.floor((Math.min(ax, bx) - far) / SIDE); x <= Math.floor((Math.max(ax, bx) + far) / SIDE); x++) for (let z = Math.floor((Math.min(az, bz) - far) / SIDE); z <= Math.floor((Math.max(az, bz) + far) / SIDE); z++) { const k = `${x},${z}`; if (!pieces.has(k)) pieces.set(k, []); pieces.get(k).push(piece); }
   }
   /** How far a spot lies inside the closest roadway, in meters, and less than nothing outside. */
-  const deep = (x, z) => (pieces.get(`${Math.floor(x / SIDE)},${Math.floor(z / SIDE)}`) ?? []).reduce((most, [ax, az, dx, dz, half]) => { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.max(most, half - Math.hypot(ax + dx * t - x, az + dz * t - z)); }, -9), paved = (x, z, spare) => deep(x, z) > -spare;
+  const deep = (x, z) => (pieces.get(`${Math.floor(x / SIDE)},${Math.floor(z / SIDE)}`) ?? []).reduce((most, [ax, az, dx, dz, half]) => { const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); return Math.max(most, half - Math.hypot(ax + dx * t - x, az + dz * t - z)); }, -9);
+  const paved = on ? (x, z, spare) => on(x, z) || (spare > 0 && [[spare, 0], [-spare, 0], [0, spare], [0, -spare]].some(([a, b]) => on(x + a, z + b))) : (x, z, spare) => deep(x, z) > -spare;
   // A pole is as thick as an arm is long, so it doesn't stand in the wall either.
   const walled = ([x, z]) => [[0, 0], [0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]].some(([a, b]) => built([x + a, z + b]));
+  // On a network of streets no pole stays on the roadway, even where the nearest wall leaves no room beside it.
+  // The file keeps tenths of a meter, so spots are tried as they will be written. First clear of walls too, then at least outside houses.
+  const tenth = (v) => Math.round(v * 10) / 10;
+  const beside = ([x, z]) => {
+    for (const no of [walled, built, () => false]) for (let r = 0.1; r <= FARTHEST; r += 0.1) for (let k = 0; k < 24; k++) { const a = (k / 24) * 2 * Math.PI, q = [tenth(x + Math.cos(a) * r), tenth(z + Math.sin(a) * r)]; if (!on(...q) && !no(q)) return q; }
+    return null;
+  };
   let moved = 0, stuck = 0;
   for (const p of poles) {
+    if (on) [p[0], p[1]] = [tenth(p[0]), tenth(p[1])];
     if (!paved(p[0], p[1], 0) && !built([p[0], p[1]])) continue;
     let spot = null, edge = null, least = deep(p[0], p[1]) - 0.2;
     if (built([p[0], p[1]])) least = 9;
     for (let r = 0.1; r <= NUDGE && !spot; r += 0.1) for (let k = 0; k < 24 && !spot; k++) {
-      const a = (k / 24) * 2 * Math.PI, q = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r];
+      const a = (k / 24) * 2 * Math.PI, at = [p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r], q = on ? at.map(tenth) : at;
       if (walled(q)) continue;
       if (!paved(...q, r < NUDGE - 0.4 ? OFF : 0)) spot = q; else if (deep(...q) < least) { edge = q; least = deep(...q); }
     }
     // Where houses stand right at the roadway, no spot is free, and a pole stands against the wall.
+    if (!spot && on) edge = beside(p) ?? edge;
     if (spot ?? edge) { [p[0], p[1]] = spot ?? edge; moved++; }
     if (!spot) stuck++;
   }
@@ -253,21 +266,34 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
   // Nothing grows on a street or in a house.
   const roads = scene.roads ?? [];
   for (const [wide, ...line] of roads) for (let i = 2; i + 1 < line.length; i += 2) { const a = [line[i - 2] / 2, -line[i - 1] / 2], b = [line[i] / 2, -line[i + 1] / 2], long = Math.hypot(b[0] - a[0], b[1] - a[1]), r = wide / 2 + 0.2; for (let t = 0; t <= long; t += 0.7) { const [x, z] = [a[0] + ((b[0] - a[0]) * t) / long, a[1] + ((b[1] - a[1]) * t) / long]; for (let u = -r; u <= r; u += 0.8) for (let v = -r; v <= r; v += 0.8) if (u * u + v * v <= r * r) { const c = Math.floor(x + u + half), q = Math.floor(z + v + half); if (c >= 0 && q >= 0 && c < n && q < n) plants[q * n + c] = 0; } } }
+  // The network of streets says exactly what is roadway and what is sidewalk. A plant fills its square, so none stands where a corner of one would hang over the curb.
+  const surface = scene.paving && surfacesOf(scene.paving), kindAt = (x, z) => surface?.(x, -z) ?? null, laid = new Uint8Array(scene.paving ? n * n : 0);
+  for (const tile of scene.paving ?? []) for (const [kind, shapes] of Object.entries(openTile(tile).shapes)) if (kind !== "verge") for (const rings of shapes) {
+    for (const [a, b] of kind === "road" || kind === "curb" ? [[0, 0], [0.45, 0], [-0.45, 0], [0, 0.45], [0, -0.45]] : [[0, 0]]) fill(rings.map((r) => Array.from({ length: r.length >> 1 }, (_, i) => [r[i * 2] + a, b - r[i * 2 + 1]])), half, (c, r) => { laid[r * n + c] = 1; });
+  }
+  for (let k = 0; k < laid.length; k++) if (laid[k]) plants[k] = 0;
   const houses = [...(scene.buildings ?? []).map((b) => b.slice(2)), ...(scene.parts ?? []).map((p) => p.slice(10))].map((l) => Array.from({ length: l.length >> 1 }, (_, i) => [l[i * 2] / 2, -l[i * 2 + 1] / 2])), CELL = 40, walls = new Map();
   for (const ring of houses) { fill([ring], half, (c, r) => { plants[r * n + c] = 0; }); const [a, b, c, d] = boxOf(ring); for (let i = Math.floor(a / CELL); i <= Math.floor(c / CELL); i++) for (let j = Math.floor(b / CELL); j <= Math.floor(d / CELL); j++) { const k = `${i},${j}`; if (!walls.has(k)) walls.set(k, []); walls.get(k).push(ring); } }
   const wall = ([x, z]) => { let close = 99; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const ring of walls.get(`${Math.floor(x / CELL) + i},${Math.floor(z / CELL) + j}`) ?? []) ring.forEach((b, k) => { const a = ring.at(k - 1), dx = b[0] - a[0], dz = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1))); close = Math.min(close, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z)); }); return close; };
   const built = (q) => (walls.get(`${Math.floor(q[0] / CELL)},${Math.floor(q[1] / CELL)}`) ?? []).some((ring) => inside(q, ring)), points = (list) => list.map((g) => to(g.coordinates)).filter(within), lines = (list) => list.flatMap((g) => (g.type === "LineString" ? [g.coordinates] : g.coordinates)).map((l) => l.map(to)).filter((l) => l.every(within));
   const net = networkOf({ poles: points(poles), middle: lines(middle), low: lines(low), stations: points(stations) }, { built, wall });
-  const cleared = clearPoles(net.poles, roads, built), dm = (v) => Math.round(v * 10);
+  const cleared = clearPoles(net.poles, roads, built, surface && ((x, z) => /^(road|curb)$/.test(kindAt(x, z) ?? ""))), dm = (v) => Math.round(v * 10);
   // Grass comes up to a country road, and towns have a sidewalk. The infrared photo tells them apart, and where no house stands along a side, nobody built a sidewalk either.
   const verges = roads.map((road) => {
+    if (surface) {
+      // The network has looked already, and what is drawn must agree with it.
+      const open = [0, 0], line = road.slice(1);
+      let all = 0;
+      for (let i = 2; i + 1 < line.length; i += 2) { const [ax, az, bx, bz] = [line[i - 2] / 2, -line[i - 1] / 2, line[i] / 2, -line[i + 1] / 2], long = Math.hypot(bx - ax, bz - az) || 1; for (let t = 1; t < long; t += 5) { all++; for (const [k, sign] of [[0, 1], [1, -1]]) { const d = (road[0] / 2 + 0.6) * sign; if ([null, "verge"].includes(kindAt(ax + ((bx - ax) * t + (bz - az) * d) / long, az + ((bz - az) * t - (bx - ax) * d) / long))) open[k]++; } } }
+      return open.reduce((bits, v, k) => bits | (v > all / 2 ? 1 << k : 0), 0);
+    }
     const seen = vergesOf(road, leaf, up, half), near = [0, 0], line = road.slice(1);
     let all = 0;
     for (let i = 2; i + 1 < line.length; i += 2) { const [ax, az, bx, bz] = [line[i - 2] / 2, -line[i - 1] / 2, line[i] / 2, -line[i + 1] / 2], long = Math.hypot(bx - ax, bz - az) || 1; for (let t = 0; t < long; t += 10) { all++; for (const [k, sign] of [[0, 1], [1, -1]]) { const d = (road[0] / 2 + 14) * sign; if (wall([ax + ((bx - ax) * t + (bz - az) * d) / long, az + ((bz - az) * t - (bx - ax) * d) / long]) < 16) near[k]++; } } }
     return [0, 1].reduce((bits, k) => bits | ((seen[k] >= 0 ? seen[k] > 0.4 || (seen[k] > 0.15 && near[k] < all * 0.2) || !near[k] : near[k] < all * 0.2) ? 1 << k : 0), 0);
   });
   // Where there is a sidewalk, no hedge stands on it.
-  roads.forEach(([w, ...line], k) => { for (let i = 2; i + 1 < line.length; i += 2) { const [ax, az, bx, bz] = [line[i - 2] / 2, -line[i - 1] / 2, line[i] / 2, -line[i + 1] / 2], long = Math.hypot(bx - ax, bz - az) || 1; for (const [bit, sign] of [[1, 1], [2, -1]]) if (!(verges[k] & bit)) for (let t = 0; t <= long; t += 0.6) for (let d = 0; d <= w / 2 + 1.2; d += 0.6) { const c = Math.floor(ax + ((bx - ax) * t + (bz - az) * d * sign) / long + half), r = Math.floor(az + ((bz - az) * t - (bx - ax) * d * sign) / long + half); if (c >= 0 && r >= 0 && c < n && r < n) plants[r * n + c] = 0; } } });
+  if (!surface) roads.forEach(([w, ...line], k) => { for (let i = 2; i + 1 < line.length; i += 2) { const [ax, az, bx, bz] = [line[i - 2] / 2, -line[i - 1] / 2, line[i] / 2, -line[i + 1] / 2], long = Math.hypot(bx - ax, bz - az) || 1; for (const [bit, sign] of [[1, 1], [2, -1]]) if (!(verges[k] & bit)) for (let t = 0; t <= long; t += 0.6) for (let d = 0; d <= w / 2 + 1.2; d += 0.6) { const c = Math.floor(ax + ((bx - ax) * t + (bz - az) * d * sign) / long + half), r = Math.floor(az + ((bz - az) * t - (bx - ax) * d * sign) / long + half); if (c >= 0 && r >= 0 && c < n && r < n) plants[r * n + c] = 0; } } });
   // Tracks of stone and earth that the map doesn't have. A piece that runs along one of its streets or paths is left out.
   const known = new Uint8Array(n * n), street = existsSync(join(folder, "street.json")) ? JSON.parse(readFileSync(join(folder, "street.json"), "utf8")) : {}, walks = (street.paths?.walk ?? []).map((r) => r.slice(1));
   for (const line of [...roads.map((r) => r.slice(1)), ...walks]) for (let i = 2; i + 1 < line.length; i += 2) { const a = [line[i - 2] / 2, -line[i - 1] / 2], b = [line[i] / 2, -line[i + 1] / 2], long = Math.hypot(b[0] - a[0], b[1] - a[1]); for (let t = 0; t <= long; t++) for (let u = -4; u <= 4; u++) for (let v = -4; v <= 4; v++) { const c = Math.floor(a[0] + ((b[0] - a[0]) * t) / (long || 1) + half) + u, r = Math.floor(a[1] + ((b[1] - a[1]) * t) / (long || 1) + half) + v; if (c >= 0 && r >= 0 && c < n && r < n) known[r * n + c] = 1; } }
@@ -283,6 +309,9 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
   const house1 = new Uint8Array(n * n), street1 = new Uint8Array(n * n);
   for (const ring of houses) fill([ring], half, (c, r) => { house1[r * n + c] = 1; });
   for (const [w, ...line] of [...roads, ...(street.paths?.walk ?? []), ...tracks.map(([, w, ...l]) => [w / 10 - 0.6, ...l.map((v, i) => (i % 2 ? -v : v) / 5)])]) for (let i = 2; i + 1 < line.length; i += 2) { const a = [line[i - 2] / 2, -line[i - 1] / 2], b = [line[i] / 2, -line[i + 1] / 2], long = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; for (let t = 0; t <= long; t += 0.7) for (let u = -w / 2; u <= w / 2; u += 0.7) { const c = Math.floor(a[0] + ((b[0] - a[0]) * t - (b[1] - a[1]) * u) / long + half), r = Math.floor(a[1] + ((b[1] - a[1]) * t + (b[0] - a[0]) * u) / long + half); if (c >= 0 && r >= 0 && c < n && r < n) street1[r * n + c] = 1; } }
+  // Fences stand on the limits of plots, where a sidewalk ends, so they ask the network itself.
+  const lanes = laid.length ? street1.slice() : street1;
+  for (let k = 0; k < laid.length; k++) if (laid[k]) street1[k] = 1;
   const wet = new Uint8Array(n * n);
   for (const w of scene.water ?? []) fill([Array.from({ length: w.length >> 1 }, (_, i) => [w[i * 2] / 2, -w[i * 2 + 1] / 2])], half, (c, r) => { wet[r * n + c] = 1; });
   // Streams lie on the measured ground, where france-relief.mjs dug their beds.
@@ -303,11 +332,12 @@ export async function country(folder, { say = console.log, maxAge = Infinity } =
   const near = await wfs("BDTOPO_V3:departement", [center[0], center[1], center[0] + 1e-5, center[1] + 1e-5], maxAge), pieces = near[0] ? await coverOf(center, half, near[0].properties.code_insee, say) : null, floors = {};
   for (const { floor, rings } of pieces ?? []) fill(rings, half, (c, r) => { const k = r * n + c; if (floor === FLOORS.wild ? plants[k] === LAWN || (!plants[k] && !house1[k] && !street1[k] && !wet[k] && !sow[k]) : !plants[k] && !house1[k] && !street1[k] && !wet[k] && !sow[k]) { plants[k] = floor; floors[floor] = (floors[floor] ?? 0) + 1; } });
   const plots = parcelsOfLand.flatMap((f) => f.geometry.coordinates.map((p) => p[0].slice(0, -1).map(to))).filter((r) => r.length > 2 && r.every(within)).map((ring) => ({ ring, area: Math.abs(ring.reduce((s, b, i) => s + ring.at(i - 1)[0] * b[1] - b[0] * ring.at(i - 1)[1], 0)) / 2 }));
-  const { fences, gates } = fencesOf({ plots, houses, half, fill, up, solid, built: house1, street: street1 });
+  const paved = (x, z) => [[0, 0], [0.1, 0], [-0.1, 0], [0, 0.1], [0, -0.1]].every(([a, b]) => ![null, "verge"].includes(kindAt(x + a, z + b)));
+  const { fences, gates } = fencesOf({ plots, houses, half, fill, up, solid, built: house1, street: lanes, ...(surface && { paved }) });
   // A pasture has posts and wires around it, except along a hedge. Only permanent pasture counts, because hay fields are open.
   for (const { geometry, properties: p } of parcels) if (/^(PPH|SPH|SPL)$/.test(p.code_cultu)) for (const poly of geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates) {
     const ring = poly[0].slice(0, -1).map(to); if (!ring.every(within)) continue;
-    ring.forEach((b, i) => { const a = ring.at(i - 1), long = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(long / 4)); let from = null; for (let k = 0; k <= m; k++) { const q = [a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m], c = Math.floor(q[1] + half) * n + Math.floor(q[0] + half), free = ![-2, -1, 0, 1, 2].some((d) => up[c + d] || up[c + d * n] || house1[c + d] || street1[c + d]); if (free && !from) from = q; if (from && (!free || k === m)) { const end = free ? q : [a[0] + ((b[0] - a[0]) * (k - 1)) / m, a[1] + ((b[1] - a[1]) * (k - 1)) / m]; if (Math.hypot(end[0] - from[0], end[1] - from[1]) > 6) fences.push([FENCES.pasture, 11, ...from, ...end]); from = null; } } });
+    ring.forEach((b, i) => { const a = ring.at(i - 1), long = Math.hypot(b[0] - a[0], b[1] - a[1]), m = Math.max(1, Math.round(long / 4)); let from = null; for (let k = 0; k <= m; k++) { const q = [a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m], c = Math.floor(q[1] + half) * n + Math.floor(q[0] + half), free = !paved(...q) && ![-2, -1, 0, 1, 2].some((d) => up[c + d] || up[c + d * n] || house1[c + d] || street1[c + d]); if (free && !from) from = q; if (from && (!free || k === m)) { const end = free ? q : [a[0] + ((b[0] - a[0]) * (k - 1)) / m, a[1] + ((b[1] - a[1]) * (k - 1)) / m]; if (Math.hypot(end[0] - from[0], end[1] - from[1]) > 6) fences.push([FENCES.pasture, 11, ...from, ...end]); from = null; } } });
   }
   const bridges = (await wfs("BDTOPO_V3:construction_lineaire", box, maxAge)).filter((f) => f.properties.nature === "Pont").flatMap((f) => (f.geometry.type === "LineString" ? [f.geometry.coordinates] : f.geometry.coordinates)).map((l) => l.map(to)), mouths = mouthsOf(water, real, side, half, roads, bridges);
   const towers = pylons.map((f) => [...to(f.geometry.coordinates), +f.properties.hauteur || 0]).filter(within);

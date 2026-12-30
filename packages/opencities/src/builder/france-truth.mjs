@@ -12,11 +12,15 @@ import { groundOf } from "../engine/hills.ts";
 import { centerOf, layFrance, pairUp } from "./france-align.mjs";
 import { wfs } from "./france-shift.mjs";
 import { inside, METERS, project } from "./geo.mjs";
+import { openTile, surfacesOf } from "../engine/paving-format.mjs";
+import { unpackLow, CANOPY, LAWN, SECTOR } from "../engine/country-format.mjs";
+import { overlapsOf } from "./street-net.mjs";
 
 /** The most a map may be off. `goal` numbers were promised for Marmande. The rest only keep it from getting worse. */
 export const LIMITS = {
   "houses off the laser, median m": 0.3, "streets off laser and photo, town m": 0.3, "street width off, median m": 0.5, "street more than 1 m too wide, %": 10,
   "ground off, median m": 0.2, "ground under streets off, median m": 0.2, "poles on a roadway, %": 1, "poles in a building, %": 1, "trees on a roadway, %": 0.5, "trees in a building, %": 0.5, "solid buildings missing, %": 2,
+  "street surfaces that overlap, m²": 1, "poles on the paved roadway": 0, "trees on the paved roadway": 0, "hedges on the paved roadway, m²": 0, "fences on the paved roadway": 0,
 };
 const NEAR = 9, ALONG = 0.9, CELL = 40, BIG = 40;
 export const quantile = (list, share) => { const l = [...list].sort((a, b) => a - b); return l.length ? l[Math.floor((l.length - 1) * share)] : NaN; };
@@ -53,6 +57,20 @@ export function compareStreets(streets, records) {
     if (best.wide > 0) wider.push(wide - best.wide);
   }
   return { off, wider, found: all ? off.length / all : 0 };
+}
+
+/** What the network of streets holds, and what stands on its roadway. `low` lists the spots of plants between knee and roof height, one for each square meter. */
+export function measurePaving(tiles, { poles = [], trees = [], fences = [], low = [] } = {}) {
+  const surface = surfacesOf(tiles), on = ([x, y]) => /^(road|curb)$/.test(surface(x, y) ?? ""), sums = {};
+  // A fence stands on the limit between a plot and the street, so it counts from a hand's breadth over it.
+  const deep = ([x, y]) => [[0.2, 0], [-0.2, 0], [0, 0.2], [0, -0.2]].every(([a, b]) => on([x + a, y + b]));
+  let over = 0;
+  for (const t of tiles) {
+    const tile = openTile(t);
+    over += Object.values(overlapsOf(tile)).reduce((a, b) => a + b, 0);
+    for (const [kind, shapes] of Object.entries(tile.shapes)) for (const rings of shapes) sums[kind] = (sums[kind] ?? 0) + Math.abs(rings.reduce((s, r) => { for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) s += (r[j] * r[i + 1] - r[i] * r[j + 1]) / 2; return s; }, 0));
+  }
+  return { "street surfaces that overlap, m²": two(over), ...Object.fromEntries(Object.entries(sums).map(([k, v]) => [`${k}, m²`, Math.round(v)])), "poles on the paved roadway": poles.filter(on).length, "trees on the paved roadway": trees.filter(on).length, "hedges on the paved roadway, m²": low.filter(on).length, "fences on the paved roadway": fences.filter((spots) => spots.some(deep)).length };
 }
 
 const share = (n, all) => (all ? Math.round((n / all) * 10000) / 100 : 0), two = (n) => Math.round(n * 100) / 100;
@@ -126,6 +144,14 @@ if (process.argv[1] === import.meta.filename) {
   const raw = new Int16Array(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length)), trees = Array.from({ length: raw.length / 3 }, (_, i) => [raw[i * 3] / 2, raw[i * 3 + 1] / 2]);
   const { to } = project(center), models = (scene.models ?? []).map((m) => json(`models/${m.name}.json`)?.at).filter(Boolean).map(([lat, lon]) => to({ lat, lon }).map((v) => v / 2));
   const truth = await readTruth(center, scene.reach), { numbers, missing } = measureTruth({ scene, country: json("country.json"), trees, models }, { ...truth, heights: scene.hills ? await heightsOf(scene, center) : [] });
+  if (scene.paving) {
+    const country = json("country.json"), low = [], spots = (country?.fences ?? []).map(([, , ...l]) => { const out = []; for (let i = 2; i + 1 < l.length; i += 2) { const [ax, ay, bx, by] = [l[i - 2] / 10, -l[i - 1] / 10, l[i] / 10, -l[i + 1] / 10], m = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay))); for (let k = 0; k <= m; k++) out.push([ax + ((bx - ax) * k) / m, ay + ((by - ay) * k) / m]); } return out; });
+    for (const name of country?.sectors ?? []) {
+      const [i, j] = name.split("_").map(Number), packed = readFileSync(join(folder, "low", `${name}.bin`)), cells = unpackLow(packed[0] === 0x1f && packed[1] === 0x8b ? gunzipSync(packed) : packed);
+      cells.forEach((v, k) => { if (v > LAWN && v <= CANOPY) low.push([i * SECTOR + (k % SECTOR) + 0.5 - country.half, country.half - j * SECTOR - Math.floor(k / SECTOR) - 0.5]); });
+    }
+    Object.assign(numbers, measurePaving(scene.paving, { poles: Array.from({ length: (country?.poles.length ?? 0) / 3 }, (_, i) => [country.poles[i * 3] / 10, -country.poles[i * 3 + 1] / 10]), trees, fences: spots, low }));
+  }
   const before = values.before && JSON.parse(readFileSync(values.before, "utf8"));
   let failed = 0;
   for (const [name, n] of Object.entries(numbers)) { const most = LIMITS[name], bad = most !== undefined && !(n <= most); failed += bad ? 1 : 0; console.log(`${most === undefined ? "    " : bad ? "FAIL" : "ok  "} ${name.padEnd(40)} ${String(n).padStart(8)}${before ? `   before ${String(before[name] ?? "-").padStart(8)}` : ""}${most === undefined ? "" : `   at most ${most}`}`); }

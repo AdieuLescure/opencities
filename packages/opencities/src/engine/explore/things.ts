@@ -15,7 +15,7 @@ const CELL = 16;
 export const CAR = { wide: 0.95, long: 2.2, tall: 1.4 };
 
 /** The things in the street that stop people and cars, besides buildings. */
-export function thingsOf(ground: Ground, roads: Roads) {
+export function thingsOf(ground: Ground, roads: Roads, surface?: (x: number, z: number) => string | null) {
   const trees = new Map<number, Post[]>(), posts = new Map<number, Post[]>(), boxes = new Map<number, Post[]>(), signs = new Map<number, Post[]>(), hedges = new Map<number, Post[]>(), onRoad = new Map<Post, boolean>();
   const furniture = new Map<number, Post[]>();
   const cars: Block[] = [];
@@ -24,7 +24,7 @@ export function thingsOf(ground: Ground, roads: Roads) {
   const square = (i: number, j: number) => i * 65536 + j, key = (x: number, z: number) => square(Math.floor(x / CELL), Math.floor(z / CELL));
   const put = (into: Map<number, Post[]>, p: Post) => { const k = key(p.x, p.z), l = into.get(k); if (l) l.push(p); else into.set(k, [p]); };
   /** A few recorded trees stand in the drawn road, where they would only be in the way. */
-  const skip = (p: Post) => { let is = onRoad.get(p); if (is === undefined) onRoad.set(p, (is = roads.edge(p.x, p.z) < 0)); return is; };
+  const skip = (p: Post) => { let is = onRoad.get(p); if (is === undefined) onRoad.set(p, (is = surface ? surface(p.x, p.z) === "road" : roads.edge(p.x, p.z) < 0)); return is; };
   return {
     treesNear(x:number,z:number){
       const result:Post[]=[]

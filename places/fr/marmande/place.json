@@ -237,6 +237,12 @@
       "used": "Aerial photos, and where trees stand in parks"
     },
     {
+      "name": "DGFiP, cadastre by IGN",
+      "license": "Licence Ouverte 2.0",
+      "url": "https://geoservices.ign.fr/parcellaire-express-pci",
+      "used": "Outer edges of sidewalks"
+    },
+    {
       "name": "ASP and IGN, RPG",
       "license": "Licence Ouverte 2.0",
       "url": "https://geoservices.ign.fr/rpg",

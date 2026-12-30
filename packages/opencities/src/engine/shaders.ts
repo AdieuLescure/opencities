@@ -1547,12 +1547,25 @@ const wet = /* glsl */ `
 `;
 
 export const streetVertex = /* glsl */ `
-  attribute float aAlong; attribute vec3 aRoad; attribute vec3 aLie; attribute vec3 aWay;
+  attribute float aAlong;
   varying vec4 vRoad; varying vec3 vPos; varying float vDist; varying vec3 vLie; varying vec3 vWay;
+  #ifdef PAVED
+  // A network of streets also says what each surface is, and packs the way its street runs with how the ground lies.
+  attribute vec4 aRoad; attribute vec4 aSide; varying float vKind;
+  #else
+  attribute vec3 aRoad; attribute vec3 aLie; attribute vec3 aWay;
+  #endif
   void main() {
-    vRoad = vec4(aRoad.x/512.0, aRoad.z/128.0, aRoad.y/512.0, aAlong); vLie = aLie; vWay = aWay; vPos = (modelMatrix * vec4(position, 1.0)).xyz;
+    vRoad = vec4(aRoad.x/512.0, aRoad.z/128.0, aRoad.y/512.0, aAlong); vPos = (modelMatrix * vec4(position, 1.0)).xyz;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vDist = -mv.z;
+    #ifdef PAVED
+    vKind = aRoad.w; vLie = vec3(aSide.zw * 0.5, 0.0); vWay = vec3(aSide.xy, 100000.0);
+    // Pulled straight toward the eye it stays where it is in the picture, and wins against the ground it lies on.
+    mv.xyz *= 1.0 - 0.0014 - 0.02 / max(1.0, length(mv.xyz));
+    #else
+    vLie = aLie; vWay = aWay;
+    #endif
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -1567,11 +1580,22 @@ export const streetFragment = /* glsl */ `
   ${fog}
   ${photo}
   ${sunlight}
-  uniform float uWalk; uniform float uStorm;
+  #ifdef PAVED
+  varying float vKind;
+  #define uWalk vKind
+  #else
+  uniform float uWalk;
+  #endif
+  uniform float uStorm;
   varying vec4 vRoad; varying vec3 vPos; varying float vDist;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
   float soft(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + 1.0), f.x), f.y); }
   ${wet}
+  #ifdef PAVED
+  #ifdef FRENCH
+  ${frenchGround}
+  #endif
+  #endif
   // 1 between a and b, with edges one pixel soft.
   float within(float x, float a, float b) { float w = max(fwidth(x), 0.001); return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }
   float stroke(vec2 p, vec2 a, vec2 b) {
@@ -1603,6 +1627,34 @@ export const streetFragment = /* glsl */ `
     vec3 c;
     // Where a place says which of its streets have small setts, every stone lies in rows across its street.
     bool rows = uWalk > 4.5;
+    #ifdef PAVED
+    rows = rows && uWalk < 5.5;
+    float seen = 1.0;
+    if (uWalk > 6.5) {
+      // Paint on the roadway: a crossing's stripes, a line to stop at, or a broken one to give way.
+      float stripe = uWalk < 7.5 ? 1.0 - smoothstep(0.25 - stripeAA, 0.25 + stripeAA, abs(fract(across / ZEBRA) - 0.5)) : uWalk < 8.5 ? 1.0 : 1.0 - smoothstep(0.25 - stripeAA, 0.25 + stripeAA, abs(fract(across) - 0.5));
+      seen = stripe * (0.72 + 0.28 * soft(vPos.xz * 3.0));
+      if (seen < 0.01) discard;
+      c = vec3(0.80, 0.80, 0.77);
+    } else if (uWalk > 5.5) {
+      // Beside a country road, gravel gives way to whatever grows farther out. The photo shows the road itself here, so it is read a step away from it.
+      vec2 away = vec2(vWay.y, -vWay.x) * (across < 0.0 ? -1.0 : 1.0);
+      float out2 = off - half_ + 0.34 * (soft(vPos.xz * 2.1) - 0.5) + 0.16 * (soft(vPos.xz * 7.0) - 0.5);
+      vec3 real = vec3(0.42, 0.42, 0.32);
+      #ifdef PHOTO
+      real = fromAbove(vPos.xz + away * 1.5);
+      #ifdef FRENCH
+      float wide = max(fwidth(vPos.x), fwidth(vPos.z));
+      #ifdef MATTER
+      mtDx = dFdx(vPos.xz); mtDy = dFdy(vPos.xz);
+      #endif
+      real = onFoot(real, vPos.xz, vDist, wide);
+      #endif
+      #endif
+      c = mix(vec3(0.47, 0.43, 0.36) * (0.86 + 0.28 * soft(vPos.xz * 3.7) + 0.2 * grain), real, smoothstep(0.05, 0.6, out2));
+      seen = 1.0 - smoothstep(0.55, 0.95, out2);
+    } else
+    #endif
     if (uWalk > 2.5 && !rows) {
       bool crossing = uWalk > 3.5;
       c = (crossing ? vec3(0.18, 0.45, 0.63) : vec3(0.31, 0.326, 0.335)) * (1.0 + 0.14 * grain);
@@ -1648,7 +1700,7 @@ export const streetFragment = /* glsl */ `
       c *= 1.0 - 0.07 * smoothstep(0.35, 0.95, soft(vPos.xz * vec2(1.3, 1.1) + 9.0)) * (1.0 - 0.7 * smoothstep(0.3, 1.2, edge));
       if (edge < 0.20) {
         float block = floor(along), joint = min(fract(along), 1.0 - fract(along));
-        c = vec3(0.66, 0.65, 0.62) * (0.92 + 0.12 * hash(vec2(block, 3.0)) + 0.16 * fine) * (1.0 - 0.40 * close * (1.0 - smoothstep(0.005, 0.014 + px, joint)));
+        c = vec3(0.66, 0.65, 0.62) * (0.92 + 0.12 * hash(vec2(block, 3.0)) + 0.16 * fine) * (1.0 - 0.40 * close * min(1.0, 0.02 / px) * (1.0 - smoothstep(0.005, 0.014 + px, joint)));
         vec3 face = normalize(cross(dFdx(vPos), dFdy(vPos))); float upright = 1.0 - smoothstep(0.1, 0.6, abs(face.y));
         c *= 1.0 - upright * (0.30 - 0.09 * face.x);
       }
@@ -1675,14 +1727,26 @@ export const streetFragment = /* glsl */ `
       }
     } else {
       float gutter = half_-off;
+      #ifdef PAVED
+      // Where streets meet, the roadway goes on past the edge of each.
+      gutter = mix(2.0, gutter, smoothstep(0.5, 4.0, free));
+      #endif
       float track = abs(abs(off-half_*0.5)-0.86);
       c = vec3(0.192,0.215,0.25)*(1.0+0.34*grain+0.19*smoothstep(0.06,0.57,track)*close);
       #ifdef FRENCH
       {
         // Asphalt that has grayed in the sun. The stones in it show close by, tires polish two tracks, and tar fills the cracks.
         float px = max(fwidth(vPos.x), fwidth(vPos.z)), tight = 1.0 - smoothstep(0.004, 0.03, px), age = hash(floor(vPos.xz / 90.0) + 5.0);
+        #ifdef PAVED
+        // Seen from above, one age may not end along a straight line, and tires leave no single track where streets meet.
+        age = soft(vPos.xz / 90.0 + 5.0);
+        track = mix(0.6, track, smoothstep(0.5, 6.0, free));
+        #endif
         vec2 near2 = mat2(0.8, 0.6, -0.6, 0.8) * mod(vPos.xz, 32.0);
         float stones = hash(floor(near2 * 110.0)) * 0.35 + soft(near2 * 83.0) * 0.35 + soft(near2.yx * 37.0) * 0.3, stains = soft(vPos.xz * 0.5) * 0.5 + soft(vec2(across * 1.4, along * 0.16)) * 0.5;
+        #ifdef PAVED
+        stains = mix(soft(vPos.xz * 0.5) * 0.5 + 0.25, stains, smoothstep(0.5, 6.0, free) * (1.0 - smoothstep(0.15, 0.6, px)));
+        #endif
         #ifdef MATTER
         if (px < 0.09) { mtDx = dFdx(vPos.xz); mtDy = dFdy(vPos.xz); float k = 1.0 - smoothstep(0.04, 0.09, px); vec3 felt = rural ? mix(matterOn(1.0, vPos.xz, 2.6), matterOn(4.0, vPos.xz, 2.4), 0.45) : matterOn(1.0, vPos.xz, 3.2); mtSlope = felt.xy * k; stones = 0.5 + (felt.z - 1.0) * 1.1 * k; tight = 1.0; }
         #endif
@@ -1696,7 +1760,9 @@ export const streetFragment = /* glsl */ `
         if (rural) {
           // A country road is gravel rolled into tar: lighter, coarser, darker where wheels run, and crumbling at its edges.
           float edge = 0.10 + 0.34 * soft(vec2(along * 0.55, across > 0.0 ? 3.0 : 9.0)) * soft(vPos.xz * 2.3);
+          #ifndef PAVED
           if (uWalk < 0.5 && gutter < edge) discard;
+          #endif
           c = mix(vec3(0.46, 0.445, 0.42), vec3(0.56, 0.535, 0.49), age) * (0.84 + 0.26 * stains + (stones - 0.5) * 0.62 * tight) * (1.0 - 0.13 * (1.0 - smoothstep(0.2, 0.7, track)));
           c = mix(c, vec3(0.47, 0.41, 0.33), 0.55 * (1.0 - smoothstep(edge, edge + 0.45, gutter)) * (0.5 + 0.5 * soft(vPos.xz * 3.7)));
         }
@@ -1709,10 +1775,12 @@ export const streetFragment = /* glsl */ `
       // Dashes between lanes, which stop before a crossing.
       if (half_ >= 4.0) line = max(line, within(off, -1.0, 0.07) * within(fract(along / 9.0), 0.0, 0.34) * step(7.0, free));
       if (half_ >= ${FOUR_LANES / 2}) line = max(line, within(abs(off - half_ * 0.5), -1.0, 0.07) * within(fract(along / 9.0), 0.0, 0.34) * step(7.0, free));
+      #ifndef PAVED
       if (half_ >= 3.0 && !rural) {
         line = max(line, within(free, 1.0, 4.0) * (1.0-smoothstep(.25-stripeAA,.25+stripeAA,abs(fract(across / ZEBRA)-.5))) * step(off, half_ - 0.5));
         line = max(line, within(free, 5.2, 5.6) * step(off, half_ - 0.4));
       }
+      #endif
       c = mix(c, vec3(0.80, 0.80, 0.77), line * worn);
     }
     c = mix(c, vec3(0.90, 0.92, 0.95), uSnow * (uWalk > 0.5 ? 0.85 : 0.55));
@@ -1728,7 +1796,11 @@ export const streetFragment = /* glsl */ `
     // Lamplight pools on the street after dark.
     c = c * uGround + c * uNight * vec3(0.62, 0.42, 0.22) * (0.6 + 0.4 * cos(along * 0.2417));
     if (rain > 0.01) c = mirror(c, water, across, along, half_);
+    #ifdef PAVED
+    gl_FragColor = vec4(haze(c, vDist, vPos), seen);
+    #else
     gl_FragColor = vec4(haze(c, vDist, vPos), 1.0 - smoothstep(210.0, 270.0, vDist));
+    #endif
   }
 `;
 
