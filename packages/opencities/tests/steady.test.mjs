@@ -19,3 +19,15 @@ test("a step that doesn't help is taken back, and it waits before the next one",
 test("a hidden tab and a few pieces arriving don't count", () => {
   assert.deepEqual(run(0.5, (_, i) => (i % 40 === 0 ? 4000 : i % 15 === 0 ? 90 : 16.7), 5000), []);
 });
+test("sharpness comes back once the chip has room for it", () => {
+  assert.deepEqual(run(0.5, (s, i) => (i < 1000 ? 45 * s * s : 10), 9000), [0.8, 0.64, 0.8, 1]);
+});
+test("a try that is too much is taken back, and each next one waits longer", () => {
+  // Smooth at 0.8, and slow at full sharpness.
+  const s = steadyOf(0.5), at = [];
+  for (let i = 0; i < 12000; i++) if (s.frame(s.share > 0.9 ? 26 : 16.7)) at.push([i, +s.share.toFixed(2)]);
+  const tries = at.filter(([, share]) => share === 1).map(([i]) => i), back = at.filter(([, share]) => share === 0.8).map(([i]) => i).slice(1);
+  assert.ok(tries.length >= 3 && tries.length <= 5, `${tries.length} tries`);
+  back.forEach((i, k) => assert.ok(i - tries[k] <= 90, "one look is enough to step back"));
+  for (let k = 2; k < tries.length; k++) assert.ok(tries[k] - tries[k - 1] > (tries[k - 1] - tries[k - 2]) * 1.2);
+});

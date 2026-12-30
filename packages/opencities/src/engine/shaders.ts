@@ -1147,7 +1147,7 @@ export const shadowVertex = /* glsl */ `
  * A tree: where it stands, how tall it is with 100 added for each step down the list in tree-shapes.mjs, and a number that varies its shape and color.
  * From far away every tree shares one simple crown, which shaped pulls into its outline, so a street of mixed trees is still drawn in one go.
  */
-const tree = /* glsl */ `
+export const tree = /* glsl */ `
   attribute vec4 aTree;
   attribute float aLeaf;
   attribute vec3 aGround; // the ground's height there, and its slope east and south
@@ -1234,10 +1234,18 @@ export const treeTop = /* glsl */ `
   }
 `;
 
+/** Over how many meters a tree melts from its real shape into a painting of it. */
+const MELT = 30;
 export const treeVertex = /* glsl */ `
   ${treeTop}
   uniform float uSimple;
   varying float vSpray;
+  #if defined(CARDS) || defined(BEYOND)
+  uniform vec4 uNear;
+  #endif
+  #ifdef CARDS
+  flat varying float vGone;
+  #endif
   void main() {
     vec3 p = uSimple > 0.5 ? shaped(position) : position;
     float form = coniferForm();
@@ -1247,6 +1255,13 @@ export const treeVertex = /* glsl */ `
       p = whorl(p, p.y, form);
     }
     plant(p, vec3(0.0), normal, aLeaf);
+    #ifdef CARDS
+    vGone = smoothstep(uNear.w - ${MELT}.0, uNear.w, distance(uNear.xyz, vec3(aTree.x, aGround.x, aTree.y)));
+    #endif
+    #ifdef BEYOND
+    // Close by, the real shape casts the shadow.
+    if (distance(uNear.xyz, vec3(aTree.x, aGround.x, aTree.y)) < uNear.w) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    #endif
   }
 `;
 
@@ -1392,9 +1407,67 @@ export const treeLight = /* glsl */ `
 
 export const treeFragment = /* glsl */ `
   ${treeLight}
+  #ifdef CARDS
+  flat varying float vGone;
+  #endif
   void main() {
     if (twigsHere()) discard;
+    #ifdef CARDS
+    if (vGone > 0.0 && treeGrain() >= 1.0 - vGone) discard;
+    #endif
     gl_FragColor = vec4(treeColor(vec3(1.0), 0.0, normalize(vNormal2)), 1.0);
+  }
+`;
+
+/** A tree far away: two triangles that turn to the eye and carry a painting of its shape. See cards.ts. */
+export const cardVertex = /* glsl */ `
+  ${tree}
+  uniform vec4 uNear; uniform float uRow[17]; uniform float uCrown[20];
+  varying vec3 vAt; varying float vDist; varying vec2 vCorner;
+  flat varying float vTwigs; flat varying float vForm; flat varying float vSeed; flat varying float vShape;
+  flat varying float vRow; flat varying float vTurn; flat varying float vHigh; flat varying float vTall; flat varying float vWide; flat varying vec3 vRight; flat varying vec3 vOver; flat varying vec3 vOut;
+  void main() {
+    vShape = shapeOf(); vForm = coniferForm(); vSeed = fract(aTree.w * 91.7);
+    vec3 foot = vec3(aTree.x, aGround.x, aTree.y);
+    // What is still there as a real shape is left out here, dot by dot.
+    vTwigs = 1.0 - smoothstep(uNear.w - ${MELT}.0, uNear.w, distance(uNear.xyz, foot));
+    vRow = uRow[int(vShape)] + max(0.0, vForm);
+    vTall = (aTree.z - 100.0 * vShape) * uGrown; vWide = uCrown[int(vRow)] * (0.85 + 0.4 * fract(aTree.w * 17.3)) * vTall;
+    vec3 to = cameraPosition - (foot + vec3(0.0, vTall * 0.5, 0.0)); float flatly = max(0.01, length(to.xz)), up = atan(to.y, flatly) + (fract(aTree.w * 57.1) - 0.5) * 0.3;
+    vHigh = up < 0.21 ? 0.0 : up < 0.66 ? 1.0 : up < 1.12 ? 2.0 : 3.0;
+    float lean = vHigh < 0.5 ? 0.0 : vHigh < 1.5 ? 0.42 : vHigh < 2.5 ? 0.9 : 1.35; vec3 side = vec3(to.x, 0.0, to.z) / flatly;
+    vRight = vec3(side.z, 0.0, -side.x); vOver = vec3(0.0, cos(lean), 0.0) - side * sin(lean); vOut = side * cos(lean) + vec3(0.0, sin(lean), 0.0);
+    // Its own turn, seen from here, in turns.
+    vTurn = fract((atan(side.z, side.x) - aTree.w * 43.0) / 6.2831853);
+    vCorner = position.xy;
+    vAt = foot + vec3(0.0, vTall * 0.5, 0.0) + vRight * position.x * vWide + vOver * position.y * (0.5 * cos(lean) * vTall + vWide * sin(lean));
+    vec4 mv = modelViewMatrix * vec4(vAt, 1.0);
+    vDist = -mv.z;
+    // It lies where the front of the crown would, so the ground behind its foot never cuts it.
+    mv.xyz *= 1.0 - min(0.4, vWide * 0.8 / max(1.0, length(mv.xyz)));
+    gl_Position = vTwigs >= 1.0 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * mv;
+  }
+`;
+export const cardFragment = /* glsl */ `
+  ${treeLight.replace("varying vec3 vPos; varying vec3 vNormal2; varying float vDist; varying float vLeaf; varying float vUp; varying float vSeed; varying float vShape;",
+    "vec3 vPos; float vLeaf; float vUp; varying vec3 vAt; varying float vDist; varying vec2 vCorner; flat varying float vSeed; flat varying float vShape;").replace("varying float vSpray;", "float vSpray;")}
+  uniform sampler2D uCards; uniform float uRows;
+  flat varying float vRow; flat varying float vTurn; flat varying float vHigh; flat varying float vTall; flat varying float vWide; flat varying vec3 vRight; flat varying vec3 vOver; flat varying vec3 vOut;
+  void main() {
+    if (twigsHere()) discard;
+    // Between two sides it is one of them in some dots and the other in the rest.
+    float grain = fract(treeGrain() * 7.31 + vSeed), side = mod(floor(vTurn * 10.0 + grain), 10.0);
+    vec2 cells = vec2(40.0, uRows), in1 = vCorner * 0.46, uv = (vec2(vHigh * 10.0 + side, vRow) + 0.5 + in1) / cells;
+    vec2 pixels = vec2(textureSize(uCards, 0)), dx = dFdx(in1) / cells * pixels, dy = dFdy(in1) / cells * pixels;
+    vec4 c = textureLod(uCards, uv, clamp(0.5 * log2(max(dot(dx, dx), dot(dy, dy))) - 0.3, 0.0, 3.0));
+    if (c.a < 0.42) discard;
+    vec2 face = c.xy / c.a * 2.0 - 1.0;
+    float front = sqrt(max(0.0, 1.0 - dot(face, face)));
+    vec3 n = normalize(vRight * face.x + vOver * face.y + vOut * front);
+    vLeaf = step(0.5, c.z / c.a); vSpray = 0.4;
+    vPos = vAt + vOut * front * vWide * 0.7;
+    vUp = clamp(0.5 + 0.5 * vCorner.y * (vHigh < 0.5 ? 1.0 : 0.6) + 0.3 * vOut.y * front, 0.0, 1.0);
+    gl_FragColor = vec4(treeColor(vec3(1.0), 0.0, n), 1.0);
   }
 `;
 

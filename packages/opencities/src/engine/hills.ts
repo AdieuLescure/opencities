@@ -5,6 +5,7 @@ import { CLEARANCE, openings, WALL_HALF, type Tunnel } from "./tunnel.ts";
 import { cornersOf } from "./corners.ts";
 import { picture } from "./detail.ts";
 import { type Fine, finerOf } from "./fine.ts";
+import { groundTiles } from "./ground-tiles.ts";
 import { beyondFragment, LIGHT, terrainFragment, terrainVertex } from "./shaders.ts";
 import { PATCH_CELLS, terrainGrid, terrainPatches } from "./terrain.ts";
 
@@ -119,13 +120,15 @@ export function paintFlat(renderer: THREE.WebGLRenderer, paint: Paint, [west, no
 }
 
 /** The hills, wearing the map's own colors until the photos arrive. `paint` holds the flat layers in the order they are painted. */
-export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false) {
+export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, THREE.IUniform>, cliffs = false, country = false, stream = false, rock?: string, close?: { /** Meters from the center. */ half: number; paint: Paint; walk: string }, small = false, wake?: () => void) {
   const { half, across } = hills, grid = terrainGrid(hills, heightsOf(hills), hills.fine && finerFor(hills));
   const map = { value: null as THREE.Texture | null }, middle = { value: null as THREE.Texture | null };
   const material = new THREE.ShaderMaterial({ defines: { PHOTO: 1, HILLS: 1, ...(uniforms.uPhotoAtlas && { STREAMED_SCENERY: 1 }), ...(uniforms.uSharp && { FRENCH: 1, SHARP: (uniforms.uSharp.value as unknown[]).length }), ...(uniforms.uCloseView && { SUNNY: 1 }), ...(uniforms.uMatter && { MATTER: 1 }), ...(cliffs && { CLIFFS: 1 }), ...(country && { COUNTRY: 1 }), ...(rock && { ROCK: 1 }), ...(hasSand(paint) && { SAND: 1 }), ...(uniforms.uFestive && { FESTIVE: 1 }), ...(hills.level && { LEVEL: 1 }), ...(close && { CLOSE: close.half.toFixed(1) }), ...(small && { FEW_WAVES: 1 }) }, vertexShader: terrainVertex, fragmentShader: terrainFragment, uniforms: { ...uniforms, uPaint: map, uPaintClose: middle, uWalkColor: { value: new THREE.Color(close?.walk) }, uWaterColor: { value: new THREE.Color(LIGHT.water) }, uSandColor: { value: new THREE.Color(LIGHT.sand) }, uHalf: { value: half }, ...(rock && { uRock: { value: new THREE.Color(rock) } }) }, side: THREE.DoubleSide });
   if (hills.tunnels) portals(material, hills.tunnels);
   const below = hills.pits?.length ? pitsOf(hills, hills.pits, material) : null;
-  const patches = stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, grid, groundOf(hills), material) : null;
+  // Measured ground two meters fine is far too much to draw everywhere, so it comes in pieces that turn simpler with distance.
+  const pieces = stream && hills.fine ? groundTiles(hills, grid, groundOf(hills), material, wake) : null;
+  const patches = pieces ?? (stream && across > PATCH_CELLS + 1 ? terrainPatches(hills, grid, groundOf(hills), material) : null);
   const mesh = patches?.mesh ?? new THREE.Mesh(grid.exact({ x0: 0, z0: 0, x1: across - 1, z1: across - 1 }), material);
   if (!patches) {
     mesh.renderOrder = 5;
@@ -140,6 +143,8 @@ export function buildHills(hills: Hills, paint: Paint, uniforms: Record<string, 
     /** What the flat land under the shore needs to know where the beaches are, if there are any. */
     beaches: hasSand(paint) ? { uPaint: map, uHalf: material.uniforms.uHalf, uSandColor: material.uniforms.uSandColor } : null,
     follow: patches?.follow,
+    /** Lays the first, simple version of the ground step by step, where it comes in pieces. */
+    lay: pieces?.lay,
     status: () => patches?.status() ?? null,
     /** Paints the land, parks and streets into one picture, once. Where nothing is painted, the sea shows. */
     draw(renderer: THREE.WebGLRenderer, small: boolean) {

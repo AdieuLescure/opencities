@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { type CardCell, treeCards } from "./cards.ts";
 import { matterOf } from "./matter.ts";
 import { crownCast, sunny } from "./sunny.ts";
 import { fromTheSky } from "./mirror.ts";
@@ -27,7 +28,7 @@ export const CELL = 800;
 const SORTED = 5000;
 
 type Uniforms = Record<string, THREE.IUniform>;
-type Cell = { middle: THREE.Vector3; near: THREE.Mesh[]; far: THREE.Mesh[]; shadow: THREE.Mesh[] };
+type Cell = { middle: THREE.Vector3; near: THREE.Mesh[]; far: THREE.Mesh[]; shadow: THREE.Mesh[]; card?: CardCell };
 
 const edgeOf = (v: THREE.Vector3, seed: number) => 1 + 0.16 * Math.sin(v.x * 5 + seed) * Math.sin(v.y * 4 + seed * 2) + 0.1 * Math.sin(v.z * 7 + seed * 3);
 
@@ -266,6 +267,7 @@ export function treeShapes(conifers = false) {
     return g;
   };
   return {
+    model, usual,
     /** Sorts trees by the shape they need. `spots` holds four numbers for each tree and `feet` three, as the shader reads them. From far away one shape does for nearly all, because the shader pulls it into the outline of each shape. */
     sort(spots: Float32Array, feet: Float32Array) {
       const near = new Map<THREE.BufferGeometry, number[]>(), far = new Map<THREE.BufferGeometry, number[]>();
@@ -305,7 +307,7 @@ const UNPACKS = () => {
   return typeof createImageBitmap === "function" && safari >= 17 && firefox >= 98;
 };
 
-export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5, french, sharp: around, center }: Extras & { town?: number; open?: number; french?: boolean; sharp?: Sharp }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry, uGrown: { value: number }) => THREE.Mesh) {
+export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, christmas, first, scenery, town = 1, open = 1e5, french, sharp: around, center, cards: carded }: Extras & { /** Draws trees far away as paintings of themselves. */ cards?: boolean;  town?: number; open?: number; french?: boolean; sharp?: Sharp }, scene: THREE.Scene, blocks: () => THREE.BufferGeometry[], light: Uniforms, ground: Ground, hilly: boolean, shadowOf: (vertexShader: string, geometry: THREE.BufferGeometry, uGrown: { value: number }) => THREE.Mesh) {
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   blank.needsUpdate = true;
   const small = matchMedia("(pointer: coarse)").matches || innerWidth < 700;
@@ -397,7 +399,10 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   const treeStyle = conifers ? "#define CONIFERS\n" : "";
   /** How trees are drawn close by and far away. Made at the first use, when everything the photos need is there. */
   let bark: THREE.ShaderMaterial[] | undefined;
-  const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } } })))); return bark; };
+  /** How far real trees reach, for a map whose trees turn into paintings beyond that. */
+  const uNear = { value: new THREE.Vector4(0, 0, 0, 0) };
+  let cards: ReturnType<typeof treeCards> | undefined;
+  const barkOf = () => { if (!bark) owned.push(...(bark = [0, 1].map((simple) => new THREE.ShaderMaterial({ defines: carded ? { ...defines, CARDS: 1 } : defines, vertexShader: treeStyle + treeVertex, fragmentShader: treeFragment, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, ...(carded && { uNear }), uSimple: { value: simple } } })))); return bark; };
   const brushOf = () => { const shapes = treeShapes(conifers); owned.push(shapes); const crowns = sunlit ? [0, 1].map((simple) => crownCast(treeStyle, { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uSimple: { value: simple } }, defines)) : []; owned.push(...crowns); return { shapes, materials: barkOf(), crowns }; };
   let brush: ReturnType<typeof brushOf> | undefined;
   /** Plants a list of trees in short steps, and says how to take them away again. */
@@ -418,6 +423,15 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       for (let i = 0; i < numbers.length / 4; i++) {
         const [x, z] = [numbers[i * 4], numbers[i * 4 + 1]];
         if (hilly) under.set([ground(x, z), (ground(x + 8, z) - ground(x - 8, z)) / 16, (ground(x, z + 8) - ground(x, z - 8)) / 16], i * 3);
+      }
+      if (carded) {
+        cards ??= treeCards({ scene, shapes, style: treeStyle, defines, uniforms: { ...light, ...uniforms, uGrown: trees, uWalker: grove.uWalker, uNear }, near: materials[0], small, sunlit: Boolean(sunlit), shadowOf, shadowVertex: treeShadowVertex, grown: trees });
+        const made = cards.plant(spots, under, new THREE.Sphere(new THREE.Vector3(cx, middle + 10, cz), CELL * 0.85));
+        const cell: Cell = { middle: made.middle, near: [made.card], far: [], shadow: [], card: made };
+        own.push(cell);
+        cells.add(cell);
+        grove.change++;
+        return;
       }
       const [near, far] = shapes.sort(spots, under).map((groups, simple) => groups.map(({ model, count, spots, feet }) => {
         const g = new THREE.InstancedBufferGeometry();
@@ -449,6 +463,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       for (const c of own) {
         cells.delete(c);
         grove.change++;
+        if (c.card) { cards!.remove(c.card); continue; }
         scene.remove(...c.near, ...c.far, ...c.shadow);
         for (const m of [...c.near, ...c.far]) m.geometry.dispose();
         for (const m of c.shadow) for (const material of [m.material].flat()) material.dispose();
@@ -510,6 +525,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     /** Gets the photos again after the graphics chip lost them. */
     again(renderer: THREE.WebGLRenderer, done: () => void) {
       photosHere?.restore();
+      cards?.restore();
       if (streaming) { streaming.restore(); done(); }
       else if (loaded) void Promise.all(photosFrom(renderer)).then(done, () => {});
     },
@@ -523,6 +539,8 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
       streaming?.follow(eye, target, distance);
       photosHere?.follow(eye, target, distance);
       sunlit?.follow(eye, target, distance);
+      // A painting costs next to nothing, so woods reach as far as the haze lets anyone see.
+      if (cards) return cards.follow(eye, worn ? most : 9000, shade);
       for (const c of cells) {
         const away = eye.distanceTo(c.middle), close = away < full;
         for (const m of c.near) m.visible = close;
@@ -534,11 +552,12 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     fine: () => (sunlit ? !quick : null),
     setFine(on: boolean) { quick = !on; sunlit?.choose(quick); },
     /** Before a picture is drawn: shadows that have moved. */
-    before(renderer: THREE.WebGLRenderer) { if (!gone) sunlit?.draw(renderer, wake); },
+    before(renderer: THREE.WebGLRenderer) { if (gone) return; cards?.paint(renderer); sunlit?.draw(renderer, wake); },
     dispose() {
       gone = true;
       sunlit?.dispose();
       stuff?.dispose();
+      cards?.dispose();
       photosHere?.dispose();
       streaming?.dispose();
       for (const o of owned) o.dispose();

@@ -326,7 +326,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   let closed = false, rails: Awaited<ReturnType<typeof buildRails>> | null = null;
   const ground = groundOf(data.hills), decks = data.decks ?? [];
   rankStreets(data);
-  const detail = buildDetail({ ...extras, town: look.photo, open: look.open, conifers: look.conifers, french: look.french, sharp: look.sharp }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
+  const detail = buildDetail({ ...extras, cards: Boolean(extras.stream && data.hills?.fine), town: look.photo, open: look.open, conifers: look.conifers, french: look.french, sharp: look.sharp }, scene, () => Array.from(standing, (s) => s.solid.geometry), sun, ground, Boolean(data.hills), shadowOf);
   const extra = { defines: detail.defines, uniforms: detail.uniforms };
   if (detail.uniforms.uMidView) Object.assign(sunView, { uMidView: detail.uniforms.uMidView, uClose: detail.uniforms.uClose });
 
@@ -364,7 +364,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     await rest();
     // The sharper picture of the middle also has sidewalks, as wide as those that someone sees on foot.
     const WALK = "#b9b1a2", close = look.close && !data.paving ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
-    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small);
+    hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small, extras.again);
+    if (hills.lay) for (const _ of hills.lay()) await pause();
     scene.add(hills.mesh);
     if (data.paving) {
       paving = pavingOf({ tiles: data.paving, marks: data.marks, roads: data.roads, hills: data.hills, pits: data.hills.pits }, ground, { defines: extra.defines, uniforms: { uTime: time, ...extra.uniforms, ...sun } }, extras.again);

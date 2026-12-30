@@ -526,7 +526,11 @@ When a photo guides a detail, link the exact openly licensed photo in the pull r
 
 ### Loading squares as people move
 
-Philadelphia alone opts in. The same viewer and preparation step work for other places. The camera chooses which buildings to keep, and in the Bay preview also which trees and aerial details. Ground-level roads, water, exact heights and the paint layer still cover the place.
+Philadelphia and Marmande opt in. The same viewer and preparation step work for other places. The camera chooses which buildings to keep, and in the Bay preview also which trees and aerial details. Ground-level roads, water, exact heights and the paint layer still cover the place.
+
+#### Simple ground and trees far away
+
+A streamed place with finely measured ground (`hills.fine`) also gets its ground in square pieces, in `ground-tiles.ts`. The one under the eye is exact. Farther away a piece leaves out every height that is off by less than a pixel, and it lies as deep as it is off, so it never buries a street. Trees farther than 240 m are two triangles each, in `cards.ts`, with a picture of the real shape painted when the map opens. The picture holds which way each leaf faces and no color, so seasons and lights need nothing extra. Marmande went from 8.3 to 1.6 million triangles in the view over its center.
 
 #### Enable a place
 

@@ -652,11 +652,13 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let headset: Awaited<ReturnType<typeof wear>> | null = null, worn: XRSession | null = null;
   /** Never fewer than one pixel for each of the page's own. */
   const steady = evens ? steadyOf(1 / Math.max(1, Math.min(devicePixelRatio, 2))) : null;
+  /** What someone chose: a quick picture, one that adapts to the chip, or always the sharpest. */
+  let graphics: "fast" | "balanced" | "fine" = "balanced";
   const resize = () => {
     if (worn) return;
     width = Math.max(1, box.clientWidth);
     height = Math.max(1, box.clientHeight);
-    const ratio = Math.min(devicePixelRatio, 2) * (steady?.share ?? 1);
+    const full = Math.min(devicePixelRatio, 2), ratio = graphics === "fine" ? full : graphics === "fast" ? Math.min(1, full) * 0.8 : full * (steady?.share ?? 1);
     renderer.setPixelRatio(ratio);
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
@@ -825,7 +827,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     }
     const elapsed = now - before, dt = Math.max(0, Math.min(0.05, elapsed / 1000 || 0)), follow = still ? 1 : Math.min(1, dt * 9);
     before = now;
-    if (person && !headset && steady?.frame(elapsed)) resize();
+    if (person && !headset && graphics === "balanced" && steady?.frame(elapsed)) resize();
     if (inside) {
       // The room follows the city's time of day, also when it changes while someone is inside.
       city.settle(still ? 1 : Math.min(1, dt * 2.6));
@@ -1500,6 +1502,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     weather(w: "rain" | "snow" | null) { city.setWeather(w); next?.setWeather(w); wake(); },
     /** Whether shadows are drawn finely, or null where a place has only one kind. Without an answer, `fineLight(false)` makes them faster to draw. */
     fineLight(on?: boolean): boolean | null { if (on !== undefined) { city.setFineLight(on); next?.setFineLight(on); wake(); } return city.fineLight(); },
+    /** How much the picture may cost. `fast` draws fewer pixels and quicker shadows, `balanced` gives up sharpness only while the graphics chip is slow, and `fine` never does. */
+    graphics(level: "fast" | "balanced" | "fine") { graphics = level; city.setFineLight(level !== "fast"); next?.setFineLight(level !== "fast"); resize(); wake(); },
     /** Brings out the cherry blossoms, or puts them away. Null follows the calendar, as when a place opens. */
     bloom(on: boolean | null) { city.setBloom(on); next?.setBloom(on); wake(); },
     /** Draw an externally simulated vehicle. The caller supplies every position and decides when to move. */

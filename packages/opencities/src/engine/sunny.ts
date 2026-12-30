@@ -110,7 +110,7 @@ export function sunny(scene: THREE.Scene, light: Record<string, THREE.IUniform>,
       if (!sun.equals(from)) { sun.copy(from); close.old = mid.old = true; }
       if (now - checked > 600) {
         checked = now;
-        let sum = 0, n = 0; for (const m of casters()) { n++; sum += m.id + m.geometry.id * 3 + ((m.geometry as THREE.InstancedBufferGeometry).instanceCount || 0) % 1e6 + ((m as THREE.InstancedMesh).instanceMatrix?.version ?? 0) * 7 + ((m as THREE.InstancedMesh).count || 0); }
+        let sum = 0, n = 0; for (const m of casters()) { if (m.userData.quiet) continue; n++; sum += m.id + m.geometry.id * 3 + ((m.geometry as THREE.InstancedBufferGeometry).instanceCount || 0) % 1e6 + ((m as THREE.InstancedMesh).instanceMatrix?.version ?? 0) * 7 + ((m as THREE.InstancedMesh).count || 0); }
         const is = `${n} ${sum}`; if (is !== seen) { seen = is; close.old = mid.old = sky.old = true; }
       }
       const next = (fast ? [mid] : [close, sky, mid]).filter((v) => v.old && v.reach && now - v.drawn > 90).sort((a, b) => a.drawn - b.drawn)[0];

@@ -1,6 +1,6 @@
 {
   "place": "fr/marmande",
-  "budget": {"million triangles": 24, "draw calls": 340, "shapes MB": 260, "page MB": 540},
+  "budget": {"million triangles": 4, "draw calls": 340, "shapes MB": 90, "page MB": 420},
   "views": [
     {"name": "01-territoire-nord", "map": {"at": [44.503, 0.172], "facing": 20, "rise": 0.75, "distance": 5200}},
     {"name": "02-territoire-sud", "map": {"at": [44.503, 0.172], "facing": 200, "rise": 0.75, "distance": 5200}},
