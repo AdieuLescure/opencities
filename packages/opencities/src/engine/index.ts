@@ -10,6 +10,7 @@ export type { PaintName, Seen, Way } from "./explore/kit.ts";
 export { ME } from "./explore/others.ts";
 export type { View } from "./explore/views.ts";
 export type { Match } from "./hall/index.ts";
+export type { Table } from "./foyer/index.ts";
 export type { Level } from "./hall/match/mind.ts";
 export type { Press, Shown as MatchShown } from "./hall/match/play.ts";
 export { neighborsOf, regions, type Region, type Shown } from "./regions.ts";

@@ -93,7 +93,8 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
       else pitch = tiltedIn(next, pitch);
       view = next;
     },
-    step(dt: number) {
+    /** One moment. False if the last picture can stay. */
+    step(dt: number): boolean | void {
       if (gone) return;
       shine();
       const still = view === "orbit", ahead = still ? 0 : Number(held.has("up")) - Number(held.has("down")) + forward, side = still ? 0 : Number(held.has("right")) - Number(held.has("left")) + sideways;
@@ -157,4 +158,4 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
     leave() { if (gone) return; gone = true; person.dispose(); owned.forEach((o) => o.dispose()); for (const l of lit) l.light.dispose(); },
   };
 }
-export type Interior = Awaited<ReturnType<typeof interiorOf>> & { /** Whether they stand at the doors that lead out, in a room that has some. */ wayOut?: () => boolean; /** Lets the room be heard, in one that has sounds. */ hear?: (on: boolean) => Promise<void>; /** A game that can be played here. */ match?: import("./hall/index.ts").Match };
+export type Interior = Awaited<ReturnType<typeof interiorOf>> & { /** Whether they stand at the doors that lead out, in a room that has some. */ wayOut?: () => boolean; /** Lets the room be heard, in one that has sounds. */ hear?: (on: boolean) => Promise<void>; /** A game that can be played here. */ match?: import("./hall/index.ts").Match; /** A table to sit down at and play on the phone. */ table?: import("./foyer/index.ts").Table; /** What the phone shows then. */ phone?: { name: string; url: string } };

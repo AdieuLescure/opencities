@@ -34,7 +34,11 @@ export type RoomFile = {
   ceiling: { wall: number; dome?: number; niche?: number };
   light?: { day: RoomLight; night?: RoomLight };
   /** The `.glb` file of the room, or the name of one that is built in code. */
-  model?: string; built?: "ladeveze";
+  model?: string; built?: "ladeveze" | "foyer";
+  /** What the phone of whoever sits down here shows: a page on the web, with its name. */
+  phone?: { name: string; url: string };
+  /** Where the picture of what is outside large windows is taken from. */
+  lookout?: [lat: number, lon: number];
 };
 
 /** Whether a spot is on the floor. */

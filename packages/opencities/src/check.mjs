@@ -709,8 +709,8 @@ function checkRoomLight(x, when) {
   return null;
 }
 
-/** Rooms that are built in code, in `engine/hall`. */
-const BUILT = ["ladeveze"];
+/** Rooms that are built in code, in `engine/hall` and `engine/foyer`. */
+const BUILT = ["ladeveze", "foyer"];
 /** Only public places get an inside. `use` is the building's kind, and `homes` the ids in `private` in `place.json`. */
 export function checkInterior(x, file, known, { use, homes = [] } = {}) {
   const bad = [], say = (m) => bad.push(m), meters = (v, n) => Array.isArray(v) && v.length === n && v.every((q) => Number.isFinite(q) && Math.abs(q) < 500);
@@ -732,6 +732,8 @@ export function checkInterior(x, file, known, { use, homes = [] } = {}) {
   if (x.light !== undefined) for (const when of ["day", "night"]) { if (when === "night" && x.light.night === undefined) continue; const m = checkRoomLight(x.light[when], when); if (m) say(m); }
   if (!(x.ceiling?.wall >= 2)) say("\"ceiling\" needs a \"wall\" of 2 meters or more");
   if (x.built !== undefined ? !BUILT.includes(x.built) || x.model !== undefined : x.model !== `${x.id}.glb`) say("\"model\" must be the .glb file of the same name, or \"built\" a room that is built in code");
+  if (x.phone !== undefined && !(text(x.phone?.name, 60) && /^https:\/\/[\w.-]+(\/|$)/.test(x.phone?.url ?? ""))) say("\"phone\" needs a \"name\" and the \"url\" of a page that starts with https");
+  if (x.lookout !== undefined && !spot(x.lookout)) say("\"lookout\", where the picture outside the windows is taken from, must be [latitude, longitude]");
   if (x.walls !== undefined && !(x.walls >= 0 && x.walls <= 25)) say("\"walls\", how near any wall someone can go in, must be from 0 to 25 meters");
   if (!DAY.test(x.checked ?? "")) say("needs \"checked\", the date you looked");
   if (!x.sources?.length) say("needs \"sources\"");

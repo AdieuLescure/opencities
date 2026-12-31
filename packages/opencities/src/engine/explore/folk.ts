@@ -145,7 +145,7 @@ function cloth(uniforms: Record<string, THREE.IUniform>, bones: THREE.IUniform, 
 /** One passer as they are drawn: where they are, their skeleton, and how far from the eye. */
 export type Seen = { at: { x: number; z: number; turn: number }; y: number; puppet?: Puppet; steps: { feet: Foot[]; phase: number }; speed: number };
 /** Draws passers as dressed copies of the avatars, everybody who wears the same at once. `read` gives the files, and `pixels` the points of a picture. */
-export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, most: number, { read, pixels, looks = LOOKS, copies: room = most, plain: simple }: { /** Who there is, if not the people of the street. */ looks?: Look[]; /** How many can wear the same, if several share a skeleton. */ copies?: number; /** Who is only seen from some way off, and so needs no picture. */ plain?: (look: Look) => boolean; read: (file: string) => Promise<Pick<GLTF, "scene" | "animations">>; pixels: (t: THREE.Texture) => Picture | null }) {
+export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, most: number, { read, pixels, looks = LOOKS, copies: room = most, plain: simple, spell = () => SPELL }: { /** How long the page works on their clothes at a time, in milliseconds. */ spell?: () => number; /** Who there is, if not the people of the street. */ looks?: Look[]; /** How many can wear the same, if several share a skeleton. */ copies?: number; /** Who is only seen from some way off, and so needs no picture. */ plain?: (look: Look) => boolean; read: (file: string) => Promise<Pick<GLTF, "scene" | "animations">>; pixels: (t: THREE.Texture) => Picture | null }) {
   const group = new THREE.Group(), JOINTS = 24, table = new Float32Array(JOINTS * 3 * most * 4), bones = { value: new THREE.DataTexture(table, JOINTS * 3, most, THREE.RGBAFormat, THREE.FloatType) };
   bones.value.needsUpdate = true;
   type Drawn = { figure: Figure; look: Look; levels: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; at: THREE.InstancedBufferAttribute }[] };
@@ -183,7 +183,7 @@ export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUnifo
   const under = show(spot, dark, 11);
   scene.add(group);
   /** Does some work a little at a time. */
-  const calmly = async <T,>(work: Generator<void, T>): Promise<T | null> => { for (;;) { for (const until = performance.now() + SPELL; performance.now() < until;) { const step = work.next(); if (step.done) return step.value; } await new Promise((next) => setTimeout(next, 12)); if (gone) return null; } };
+  const calmly = async <T,>(work: Generator<void, T>): Promise<T | null> => { for (;;) { for (const until = performance.now() + spell(); performance.now() < until;) { const step = work.next(); if (step.done) return step.value; } await new Promise((next) => setTimeout(next, 12)); if (gone) return null; } };
   /** Every avatar comes from its own file, one after the other. Then they are dressed, in an order that mixes women, men and children from the start. */
   const ready = (async () => {
     const standing = read("clips/idle.glb"), known = new Map<string, { figure: Figure; body: Body }>(); standing.catch(() => {});

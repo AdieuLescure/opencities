@@ -573,6 +573,8 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
 
   return {
     at, held, go,
+    /** Takes the person out of the picture until their next step, to draw the city without them. */
+    vanish() { avatar.group.visible = avatar.jets.visible = lamp.group.visible = bubble.sprite.visible = label.sprite.visible = false; },
     /** Walls and roofs changed, as when a building shows its detail. */
     resurface(next: Solid[]) { contact = next; walls.setSolids(next, roofsNear(city.pieces())); },
     /** Flies to a landmark by itself, on foot or on a ride, from the ground or the air. It gives true once there, and false if someone takes over. */

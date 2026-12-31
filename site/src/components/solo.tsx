@@ -6,6 +6,7 @@ import { HERE } from "@/lib/early";
 import { mouseLook } from "@/lib/mouse";
 import { Frames } from "./frames";
 import { Handball } from "./handball";
+import { Phone } from "./phone";
 import { SmallMap, Stick } from "./small-map";
 import { useText } from "./text";
 import { type Sky, TimeOfDay, Weather } from "./weather";
@@ -38,7 +39,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
   const area = useRef<HTMLDivElement>(null), mouse = useRef<ReturnType<typeof mouseLook> | null>(null), [held, setHeld] = useState(false), menu = useRef(false);
   /** The building they can go into, the one they are in, and whether the picture is dark in between. */
   const room = useRef<Inside | null>(null), passing = useRef(false), [door, setDoor] = useState<{ id: string; name: string } | null>(null), [indoors, setIndoors] = useState(false), [out, setOut] = useState(false), [dark, setDark] = useState(false);
-  /** Whether they stand at the middle of the court, and whether they play. */
+  /** Whether they stand where something can be played, which is the middle of the court or the free table, and whether they play. */
   const [court, setCourt] = useState(false), [playing, setPlaying] = useState(false), game = useRef(false);
   game.current = playing;
   /** Whoever the keys move: the person in the city, or the same person inside a building. */
@@ -144,12 +145,12 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
     passing.current = false; setDark(false);
   }, crossNow = useRef(cross);
   crossNow.current = cross;
-  /** The menu of a match, from the middle of the court. */
-  const play = () => { if (!room.current?.match?.near() || passing.current || photo) return; mouse.current?.free(); room.current.held.clear(); if (room.current.match.present(true)) setPlaying(true); }, playNow = useRef(play);
+  /** The menu of a match, from the middle of the court, or a seat at the free table. */
+  const play = () => { const { match, table } = room.current ?? {}; if (!room.current || passing.current || photo || playing) return; if (table?.near()) { mouse.current?.free(); if (table.sit(true)) setPlaying(true); return; } if (!match?.near()) return; mouse.current?.free(); room.current.held.clear(); if (match.present(true)) setPlaying(true); }, playNow = useRef(play);
   playNow.current = play;
   useEffect(() => {
     if (state !== "ready") return;
-    const look = setInterval(() => { if (room.current) { setOut(room.current.wayOut?.() ?? true); setCourt(room.current.match?.near() ?? false); } else { const next = city.current?.door() ?? null; setDoor((was) => (was?.id === next?.id ? was : next)); } }, 200);
+    const look = setInterval(() => { if (room.current) { setOut(room.current.wayOut?.() ?? true); setCourt(room.current.match?.near() ?? room.current.table?.near() ?? false); } else { const next = city.current?.door() ?? null; setDoor((was) => (was?.id === next?.id ? was : next)); } }, 200);
     return () => clearInterval(look);
   }, [state]);
   /** Between the real speeds and the quick way to get around. */
@@ -218,6 +219,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
           onPointerMove={(e) => { cursor.current = [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]; const d = drag.current; if (d?.id !== e.pointerId || mouse.current?.held()) return; mover()?.look(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; }}
           onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onWheel={(e) => { if (posing.current) mover()?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }} />
         {playing && room.current?.match && <Handball match={room.current.match} home={placeIn(place, language).name} onClose={() => setPlaying(false)} />}
+        {playing && room.current?.table && room.current.phone && <Phone table={room.current.table} page={room.current.phone} onClose={() => setPlaying(false)} />}
         {photo && <div className="absolute inset-x-3 bottom-10 z-30 mx-auto flex w-fit flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg bg-black/70 px-4 py-2 text-[15px]">
           <span className="text-white/80">{t("walk.photo.keys")}</span>
           <button type="button" disabled={saving} onClick={(e) => { void save(); e.currentTarget.blur(); }} className="min-h-11 rounded-lg bg-white/15 px-4 font-medium">{t("walk.photo.save")}</button>
@@ -246,7 +248,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
         </>}
         {/* The door they stand at. */}
         {(indoors ? out : door && !doing.driving && !aimed) && !big && !photo && !playing && !dark && <p role="status" className="pointer-events-none absolute inset-x-6 top-[56%] z-20 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden"><kbd className={key}>E</kbd> {indoors ? t("walk.exit") : t("walk.enter", { name: door!.name })}</p>}
-        {court && !playing && !photo && !dark && <p role="status" className="pointer-events-none absolute inset-x-6 top-[56%] z-20 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden">{t("handball.near", { key: "J" })}</p>}
+        {court && !playing && !photo && !dark && <p role="status" className="pointer-events-none absolute inset-x-6 top-[56%] z-20 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden">{room.current?.phone ? t("foyer.near", { key: "J", name: room.current.phone.name }) : t("handball.near", { key: "J" })}</p>}
         <div aria-hidden className={`pointer-events-none absolute inset-0 z-40 bg-black transition-opacity ${dark ? "opacity-100" : "opacity-0"}`} style={{ transitionDuration: `${FADE}ms` }} />
         {/* It goes away with the first step. */}
         {help && !big && !photo && <p role="note" className="pointer-events-none absolute start-3 end-3 top-4 mx-auto flex w-fit flex-wrap lg:end-56 lg:start-56 max-lg:top-20 justify-center gap-x-5 gap-y-1 rounded-lg bg-black/70 px-4 py-2 text-[15px] pointer-coarse:hidden">

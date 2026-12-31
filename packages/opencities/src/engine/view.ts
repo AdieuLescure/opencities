@@ -1,4 +1,5 @@
 import { meaning } from "./gesture.ts";
+import { aroundOf } from "./around.ts";
 import { sunFlare } from "./flare.ts";
 import { carVertex } from "./shaders.ts";
 import { vehicleFrame, type VehiclePose } from "./vehicle.ts";
@@ -830,8 +831,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     if (inside) {
       // The room follows the city's time of day, also when it changes while someone is inside.
       city.settle(still ? 1 : Math.min(1, dt * 2.6));
-      inside.step(dt);
-      renderer.render(inside.scene, inside.camera);
+      if (inside.step(dt) !== false || shot) renderer.render(inside.scene, inside.camera);
       for (const t of tags) t.node.style.visibility = "hidden";
       if (shot) { const done = shot; shot = null; keep(done); }
       if (visible && !resting && !frame && !gone()) frame = requestAnimationFrame(draw);
@@ -1721,9 +1721,10 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       const turn = ++entry, who = person, wanted = () => turn === entry && person === who && !gone();
       const room = await get<RoomFile>(`interiors/${building}.json`);
       if (!wanted()) return null;
-      const made: Interior = room.built ? await (await import("./hall/index.ts")).hallOf(folderOfPeople, avatar, renderer, city.light) : await (await import("./interior.ts")).interiorOf(room, `${folder}/interiors/${room.model}`, folderOfPeople, avatar, renderer, city.light);
+      const made: Interior = room.built === "foyer" ? await (await import("./foyer/index.ts")).foyerOf(folderOfPeople, avatar, renderer, city.light, (high) => { who.vanish(); const [e, n] = flat(room.lookout ?? room.door); return aroundOf(renderer, city.scene, new THREE.Vector3(e / 2, who.at.y + high, -n / 2)); }) : room.built ? await (await import("./hall/index.ts")).hallOf(folderOfPeople, avatar, renderer, city.light) : await (await import("./interior.ts")).interiorOf(room, `${folder}/interiors/${room.model}`, folderOfPeople, avatar, renderer, city.light);
       if (!wanted() || worn) { made.leave(); return null; }
       who.held.clear(); who.push(0, 0); who.dive(false);
+      if (room.phone) made.phone = room.phone;
       inside = made;
       wake();
       return made;

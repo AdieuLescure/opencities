@@ -2,12 +2,12 @@
 type At = { /** From -1 on the left to 1. */ pan: number; /** From 0 far away to 1. */ near: number };
 const HERE: At = { pan: 0, near: 1 }, LONG = 5;
 
-export function noiseOf(ctx: AudioContext = new AudioContext()) {
+export function noiseOf(ctx: AudioContext = new AudioContext(), /** How long the echo lasts, as a share of the hall's. */ echoes = 1) {
   const rate = ctx.sampleRate, random = Math.random, out = ctx.createGain(), last = ctx.createDynamicsCompressor(), dry = ctx.createGain(), wet = ctx.createGain(), echo = ctx.createConvolver();
   out.gain.value = 0; out.connect(last); last.connect(ctx.destination); dry.connect(out); echo.connect(wet); wet.connect(out); wet.gain.value = 0.5; dry.connect(echo);
   // A big hall with hard walls: the first echoes come from the walls beside the court, and the rest dies away in almost two seconds, the high tones first.
-  const tail = ctx.createBuffer(2, Math.round(rate * 1.9), rate);
-  for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let soft = 0; for (let i = 0; i < d.length; i++) { const t = i / rate, k = Math.min(0.92, 0.25 + t * 0.55); soft = soft * k + (random() * 2 - 1) * (1 - k); d[i] = t < 0.018 ? 0 : soft * Math.exp(-t * 3.4) * 1.5; } for (const [t, m] of [[0.021, 0.5], [0.034, 0.42], [0.047, 0.32], [0.071, 0.25], [0.112, 0.18]]) d[Math.round((t + c * 0.0021) * rate)] += m; }
+  const tail = ctx.createBuffer(2, Math.round(rate * 1.9 * echoes), rate);
+  for (let c = 0; c < 2; c++) { const d = tail.getChannelData(c); let soft = 0; for (let i = 0; i < d.length; i++) { const t = i / rate, k = Math.min(0.92, 0.25 + t * 0.55); soft = soft * k + (random() * 2 - 1) * (1 - k); d[i] = t < 0.018 ? 0 : soft * Math.exp((-t * 3.4) / echoes) * 1.5; } for (const [t, m] of [[0.021, 0.5], [0.034, 0.42], [0.047, 0.32], [0.071, 0.25], [0.112, 0.18]]) d[Math.round((t + c * 0.0021) * rate)] += m; }
   echo.buffer = tail;
   // Voices have few high tones, so half as many points are enough and take half as long to make.
   const make = (work: (d: Float32Array, rate: number) => void, rate = ctx.sampleRate) => { const b = ctx.createBuffer(1, Math.round(rate * LONG), rate); work(b.getChannelData(0), rate); return b; }, seam = (d: Float32Array, rate: number) => { const n = rate >> 1; for (let i = 0; i < n; i++) { const t = i / n, k = d.length - n + i; d[k] = d[k] * Math.sqrt(1 - t) + d[i] * Math.sqrt(t); } };

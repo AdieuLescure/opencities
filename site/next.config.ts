@@ -1,3 +1,4 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { NextConfig } from "next";
 import { slimOf } from "./scripts/bring.mjs";
@@ -11,6 +12,16 @@ const counts = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN && process.env.NEXT
 const live = process.env.NEXT_PUBLIC_LIVE_URL ? ` ${new URL(process.env.NEXT_PUBLIC_LIVE_URL).origin}` : "";
 /** Where the large map files are, when they aren't on the site itself. See site/scripts/maps.mjs. */
 const maps = process.env.MAPS_URL ? ` ${new URL(process.env.MAPS_URL).origin}` : "";
+/** The pages that a phone inside a building shows, from `phone` in the place's own files. No other page may be framed. */
+const phones = (() => {
+  const root = join(import.meta.dirname, "../places"), found = new Set<string>(), inside = (at: string) => (existsSync(at) ? readdirSync(at, { withFileTypes: true }) : []);
+  for (const country of inside(root)) if (country.isDirectory()) for (const place of inside(join(root, country.name))) for (const room of inside(join(root, country.name, place.name, "interiors"))) {
+    if (!room.name.endsWith(".json")) continue;
+    const { phone } = JSON.parse(readFileSync(join(root, country.name, place.name, "interiors", room.name), "utf8")) as { phone?: { url: string } };
+    if (phone) found.add(` ${new URL(phone.url).origin}`);
+  }
+  return [...found].join("");
+})();
 const open = [{ key: "Access-Control-Allow-Origin", value: "*" }];
 
 /** What a tour badge is drawn from. */
@@ -18,7 +29,7 @@ const BADGES = ["./public/places/index.json", "./public/places/*/*/place.json", 
 const CREDITS = ["./public/places/index.json", "./public/places/merged.json", "./public/places/credits.json", "./public/places/works.json"];
 
 /** What every page may load. France's mapping agency serves the sharp aerial photo of a place whose style has `sharp`. `images` adds hosts of pictures for one page. */
-const csp = (images = "") => ["default-src 'self'", `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`, "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob:${maps}${images}`, "font-src 'self'", `connect-src 'self' blob:${counts}${live}${maps} https://data.geopf.fr`, "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join("; ");
+const csp = (images = "") => ["default-src 'self'", `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`, "style-src 'self' 'unsafe-inline'", `img-src 'self' data: blob:${maps}${images}`, "font-src 'self'", `frame-src 'self'${phones}`, `connect-src 'self' blob:${counts}${live}${maps} https://data.geopf.fr`, "frame-ancestors 'none'", "base-uri 'self'", "form-action 'self'", "object-src 'none'"].join("; ");
 
 /** GitHub usernames that changed, from the old one to the new one. */
 const RENAMED = { Fatmanzbx: "zhou-boxuan" };
