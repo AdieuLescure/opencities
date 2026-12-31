@@ -8,7 +8,7 @@ const STRAIGHT = 0.992;
 const SINK = 0.16;
 
 /** Turns that take a bone's own axes to the axes of the body: along the bone, and the way the knee points. */
-function frameOf(along: THREE.Vector3, knee: THREE.Vector3, out: THREE.Quaternion) {
+export function frameOf(along: THREE.Vector3, knee: THREE.Vector3, out: THREE.Quaternion) {
   const y = along.clone().normalize(), z = knee.clone().addScaledVector(y, -knee.dot(y)).normalize(), x = y.clone().cross(z);
   return out.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, z));
 }

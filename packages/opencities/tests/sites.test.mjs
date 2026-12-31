@@ -3,19 +3,19 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
-import { readExtract } from "../src/builder/extract.mjs";
 import { project } from "../src/builder/geo.mjs";
 import { cornersOf } from "../src/builder/models.mjs";
 import { siteModel } from "../src/builder/site-model.mjs";
 import { groundOf } from "../src/engine/hills.ts";
 import { modelGeometry } from "../src/engine/models.ts";
 
-// Both sites and scene load net, which chooses its cache folder just once.
+// Sites, scene and extract load net, which chooses its cache folder just once.
 const temp = mkdtempSync(join(tmpdir(), "sites-")), cache = process.env.OPENCITIES_CACHE;
 after(() => rmSync(temp, { recursive: true, force: true }));
 process.env.OPENCITIES_CACHE = join(temp, "cache");
 const { addSites, refreshSites, saveSites, vacant, whyNot } = await import("../src/builder/sites.mjs");
 const { buildScene } = await import("../src/builder/scene.mjs");
+const { readExtract } = await import("../src/builder/extract.mjs");
 if (cache === undefined) delete process.env.OPENCITIES_CACHE; else process.env.OPENCITIES_CACHE = cache;
 
 const today = "2026-05-01", timestamp = "2024-05-01T10:20:30Z";

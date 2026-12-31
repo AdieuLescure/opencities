@@ -39,7 +39,7 @@ import { leavesOf } from "./leaves.ts";
 import { streetFrame } from "../prepare.ts";
 import { earsOf, townAt } from "./ears.ts";
 import { cattleOf } from "./cattle.ts";
-import { folkOf } from "./folk.ts";
+import { folkOf, pixelsOf } from "./folk.ts";
 import { MOST as CROWD, passersOf } from "./passers.ts";
 import { hitOf, sizeOf } from "./own.ts";
 import { birdsOf } from "./birds.ts";
@@ -1187,14 +1187,6 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
   };
 }
 
-/** The points of a picture, to change what an avatar wears. */
-function pixelsOf(t: THREE.Texture) {
-  const image = t.image as CanvasImageSource & { width: number; height: number }, canvas = document.createElement("canvas"), pen = canvas.getContext("2d", { willReadFrequently: true });
-  if (!pen || !image?.width) return null;
-  canvas.width = canvas.height = 1024;
-  pen.drawImage(image, 0, 0, 1024, 1024);
-  return { width: 1024, height: 1024, data: pen.getImageData(0, 0, 1024, 1024).data };
-}
 
 /** How far along a ray a building's nearest wall is. */
 function distanceTo(ray: THREE.Ray, s: Solid) {

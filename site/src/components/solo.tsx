@@ -5,6 +5,7 @@ import { type Listed, placeIn } from "@/lib/brand";
 import { HERE } from "@/lib/early";
 import { mouseLook } from "@/lib/mouse";
 import { Frames } from "./frames";
+import { Handball } from "./handball";
 import { SmallMap, Stick } from "./small-map";
 import { useText } from "./text";
 import { type Sky, TimeOfDay, Weather } from "./weather";
@@ -37,6 +38,9 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
   const area = useRef<HTMLDivElement>(null), mouse = useRef<ReturnType<typeof mouseLook> | null>(null), [held, setHeld] = useState(false), menu = useRef(false);
   /** The building they can go into, the one they are in, and whether the picture is dark in between. */
   const room = useRef<Inside | null>(null), passing = useRef(false), [door, setDoor] = useState<{ id: string; name: string } | null>(null), [indoors, setIndoors] = useState(false), [out, setOut] = useState(false), [dark, setDark] = useState(false);
+  /** Whether they stand at the middle of the court, and whether they play. */
+  const [court, setCourt] = useState(false), [playing, setPlaying] = useState(false), game = useRef(false);
+  game.current = playing;
   /** Whoever the keys move: the person in the city, or the same person inside a building. */
   const mover = () => room.current ?? me.current;
   menu.current = big || photo;
@@ -101,7 +105,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
   /** Sounds on or off, kept for the next visit. */
   const listen = () => {
     sound.current = !sound.current;
-    if (!room.current) void me.current?.hear(sound.current);
+    if (room.current) void room.current.hear?.(sound.current); else void me.current?.hear(sound.current);
     setLoud(sound.current); setTold(true);
     try { localStorage.setItem("sound", sound.current ? "on" : "off"); } catch { /* it lasts until the page closes */ }
   };
@@ -134,15 +138,18 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
       const made = await view.enter(to.id, "/avatars", "a").catch((e) => { console.error(e); setCar("failed"); return null; });
       if (view !== city.current) return;
       room.current = made;
-      if (made) { void me.current?.hear(false); setBig(false); setHelp(false); }
+      if (made) { void me.current?.hear(false); if (sound.current) void made.hear?.(true); setBig(false); setHelp(false); }
     } else { view.exit(); room.current = null; void me.current?.hear(sound.current); }
-    setIndoors(Boolean(room.current)); setDoor(null); setOut(false); setAimed(null);
+    setIndoors(Boolean(room.current)); setDoor(null); setOut(false); setCourt(false); setAimed(null);
     passing.current = false; setDark(false);
   }, crossNow = useRef(cross);
   crossNow.current = cross;
+  /** The menu of a match, from the middle of the court. */
+  const play = () => { if (!room.current?.match?.near() || passing.current || photo) return; mouse.current?.free(); room.current.held.clear(); if (room.current.match.present(true)) setPlaying(true); }, playNow = useRef(play);
+  playNow.current = play;
   useEffect(() => {
     if (state !== "ready") return;
-    const look = setInterval(() => { if (room.current) setOut(room.current.wayOut?.() ?? true); else { const next = city.current?.door() ?? null; setDoor((was) => (was?.id === next?.id ? was : next)); } }, 200);
+    const look = setInterval(() => { if (room.current) { setOut(room.current.wayOut?.() ?? true); setCourt(room.current.match?.near() ?? false); } else { const next = city.current?.door() ?? null; setDoor((was) => (was?.id === next?.id ? was : next)); } }, 200);
     return () => clearInterval(look);
   }, [state]);
   /** Between the real speeds and the quick way to get around. */
@@ -170,9 +177,11 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
     const down = (e: KeyboardEvent) => {
       const who = mover(), within = Boolean(room.current);
       if (!who || e.metaKey || e.ctrlKey || e.altKey) return;
-      const once = { Space: () => { if (wheels.current && !quickly.current) who.held.add("brake"); else who.jump(); }, KeyF: hurry, KeyT: () => next.current.hour(), KeyY: () => next.current.weather(), KeyH: () => who.hover(), KeyV: () => void driveNow.current(), KeyE: () => void crossNow.current(), KeyG: change, KeyN: listen, KeyP: () => pose(), Enter: () => { if (posing.current) next.current.save(); }, KeyM: () => setBig((b) => !b), Escape: () => { setBig(false); pose(false); } }[e.code];
+      const once = { Space: () => { if (wheels.current && !quickly.current) who.held.add("brake"); else who.jump(); }, KeyF: hurry, KeyT: () => next.current.hour(), KeyY: () => next.current.weather(), KeyH: () => who.hover(), KeyV: () => void driveNow.current(), KeyE: () => void crossNow.current(), KeyJ: () => playNow.current(), KeyG: change, KeyN: listen, KeyP: () => pose(), Enter: () => { if (posing.current) next.current.save(); }, KeyM: () => setBig((b) => !b), Escape: () => { setBig(false); pose(false); } }[e.code];
       // Inside there is no car, no map and nothing to fly with.
       if (within && /^Key[FHVM]$/.test(e.code)) return;
+      // A match has keys of its own, besides these two.
+      if (game.current && !/^Key[GN]$/.test(e.code)) return;
       // Whoever poses stands still.
       if (posing.current && !/^Key[TYGNP]$|^Enter$|^Escape$/.test(e.code)) return;
       if (once && !(e.code === "Enter" && !posing.current)) { e.preventDefault(); if (!e.repeat) once(); }
@@ -208,6 +217,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
           onPointerDown={(e) => { if (e.pointerType === "mouse" && !menu.current) mouse.current?.hold(true); if (drag.current || mouse.current?.held()) return; drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the pointer is held already */ } }}
           onPointerMove={(e) => { cursor.current = [(e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2]; const d = drag.current; if (d?.id !== e.pointerId || mouse.current?.held()) return; mover()?.look(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; }}
           onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onWheel={(e) => { if (posing.current) mover()?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }} />
+        {playing && room.current?.match && <Handball match={room.current.match} home={placeIn(place, language).name} onClose={() => setPlaying(false)} />}
         {photo && <div className="absolute inset-x-3 bottom-10 z-30 mx-auto flex w-fit flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg bg-black/70 px-4 py-2 text-[15px]">
           <span className="text-white/80">{t("walk.photo.keys")}</span>
           <button type="button" disabled={saving} onClick={(e) => { void save(); e.currentTarget.blur(); }} className="min-h-11 rounded-lg bg-white/15 px-4 font-medium">{t("walk.photo.save")}</button>
@@ -215,7 +225,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
         </div>}
         {!photo && !indoors && <SmallMap low next={NONE} onLeave={ignore} onPerson={ignore} city={city} big={big} onBig={setBig} />}
         {!photo && <Frames />}
-        {!big && !photo && <>
+        {!big && !photo && !playing && <>
           <div className="glass absolute top-[18px] right-3 z-30 flex rounded-lg"><TimeOfDay time={time} onChange={hour} below /><Weather sky={sky} onChange={weather} below />
             <button type="button" aria-label={t("walk.view.photo")} title={`${t("walk.view.photo")} (P)`} onClick={(e) => { pose(true); e.currentTarget.blur(); }} className="grid size-11 place-items-center rounded-lg">
               <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z" /><circle cx="12" cy="13" r="3.4" /></svg>
@@ -227,6 +237,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
           {/* A computer has keys for these. */}
           <div className="absolute right-4 bottom-14 z-30 hidden gap-2 pointer-coarse:flex">
             {doing.high && <button className={touch} onPointerDown={() => me.current?.dive(true)} onPointerUp={() => me.current?.dive(false)} onPointerCancel={() => me.current?.dive(false)}>{t("walk.down")}</button>}
+            {court && <button className={`${touch} text-[#f3c56b]`} onClick={play}>{t("handball.play")}</button>}
             {(indoors ? out : door && !doing.driving) && <button className={`${touch} text-[#f3c56b]`} onClick={() => void cross()}>{indoors ? t("walk.exit") : t("walk.enter", { name: door!.name })}</button>}
             {!indoors && <><button className={`${touch} ${aimed ? "text-[#f3c56b]" : ""}`} onPointerDown={() => void drive()}>{t(doing.driving ? "walk.way.walk" : aimed === "bike" ? "walk.way.bike" : "walk.way.coupe")}</button>
             <button className={`${touch} ${doing.hovering ? "text-[#f3c56b]" : ""}`} aria-pressed={doing.hovering} onPointerDown={() => me.current?.hover()}>Jetpack</button></>}
@@ -234,16 +245,17 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
           </div>
         </>}
         {/* The door they stand at. */}
-        {(indoors ? out : door && !doing.driving && !aimed) && !big && !photo && !dark && <p role="status" className="pointer-events-none absolute inset-x-6 top-[56%] z-20 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden"><kbd className={key}>E</kbd> {indoors ? t("walk.exit") : t("walk.enter", { name: door!.name })}</p>}
+        {(indoors ? out : door && !doing.driving && !aimed) && !big && !photo && !playing && !dark && <p role="status" className="pointer-events-none absolute inset-x-6 top-[56%] z-20 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden"><kbd className={key}>E</kbd> {indoors ? t("walk.exit") : t("walk.enter", { name: door!.name })}</p>}
+        {court && !playing && !photo && !dark && <p role="status" className="pointer-events-none absolute inset-x-6 top-[56%] z-20 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden">{t("handball.near", { key: "J" })}</p>}
         <div aria-hidden className={`pointer-events-none absolute inset-0 z-40 bg-black transition-opacity ${dark ? "opacity-100" : "opacity-0"}`} style={{ transitionDuration: `${FADE}ms` }} />
         {/* It goes away with the first step. */}
         {help && !big && !photo && <p role="note" className="pointer-events-none absolute start-3 end-3 top-4 mx-auto flex w-fit flex-wrap lg:end-56 lg:start-56 max-lg:top-20 justify-center gap-x-5 gap-y-1 rounded-lg bg-black/70 px-4 py-2 text-[15px] pointer-coarse:hidden">
           <span><kbd className={key}>↑ ← ↓ →</kbd></span><span><kbd className={key}>{t("walk.space")}</kbd> {t("walk.jump")}</span><span><kbd className={key}>H</kbd> Jetpack</span><span><kbd className={key}>V</kbd> {t("walk.way.coupe")} / {t("walk.way.bike")}</span><span><kbd className={key}>{t("walk.shift")}</kbd> {t("walk.run")}</span><span><kbd className={key}>F</kbd> {t("walk.quick")}</span><span><kbd className={key}>T</kbd> {t("time")}</span><span><kbd className={key}>Y</kbd> {t("weather")}</span><span><kbd className={key}>N</kbd> {t("walk.sound")}</span><span><kbd className={key}>P</kbd> {t("walk.view.photo")}</span><span><kbd className={key}>G</kbd> {t("graphics", { level: t(`graphics.${graphics.current}`) })}</span>
         </p>}
-        {held && !doing.driving && !big && !photo && <span aria-hidden className={`pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-1/2 rounded-full border border-black/60 transition-[width,height] ${aimed ? "size-3 bg-[#f3c56b]" : "size-1.5 bg-white/90"}`} />}
+        {held && !doing.driving && !big && !photo && !playing && <span aria-hidden className={`pointer-events-none absolute top-1/2 left-1/2 z-20 -translate-1/2 rounded-full border border-black/60 transition-[width,height] ${aimed ? "size-3 bg-[#f3c56b]" : "size-1.5 bg-white/90"}`} />}
         {aimed && !doing.driving && !big && !photo && <p role="status" className="pointer-events-none absolute inset-x-6 top-[56%] z-20 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden"><kbd className={key}>V</kbd> {t(`walk.way.${aimed}`)}</p>}
         {missed && !doing.driving && !big && !photo && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-center text-[15px]">{t("walk.aim")}</p>}
-        {!held && !big && !photo && <p role="note" className="pointer-events-none absolute inset-x-6 bottom-14 z-20 mx-auto w-fit rounded-lg bg-black/70 px-4 py-2 text-center text-[15px] pointer-coarse:hidden">{t("walk.mouse")}</p>}
+        {!held && !big && !photo && !playing && <p role="note" className="pointer-events-none absolute inset-x-6 bottom-14 z-20 mx-auto w-fit rounded-lg bg-black/70 px-4 py-2 text-center text-[15px] pointer-coarse:hidden">{t("walk.mouse")}</p>}
         {told && !level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t(loud ? "walk.sound.on" : "walk.sound.off")}</p>}
         {level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t("graphics", { level: t(`graphics.${level}`) })}</p>}
         {quick !== null && !level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t(quick ? "walk.quick" : "walk.real")}</p>}

@@ -83,19 +83,22 @@ function play(bones: THREE.Bone[], tape: Tape, count: number, at: number, much: 
   });
 }
 
+/** What a player on a court does with the body besides running. */
+export type Moves = { lower: number; back(bones: THREE.Bone[]): void; arms(bones: THREE.Bone[]): void };
 export type Puppet = ReturnType<typeof puppetOf>;
 /** The skeleton of one passer. Their feet are planned like those of whoever explores, and the same legs stand on them. It is always as large as whoever explores: for a child, all spots and speeds are divided by the child's size, and the figure is made smaller when it is drawn. So a child takes shorter and quicker steps, and no shoe slides. */
 export function puppetOf(figure: Figure, look: Look, size: number, /** So that not everybody breathes at once, from 0 to 1. */ start = 0) {
   const stage = new THREE.Group(), body = clone(figure.body), skin = skinIn(body)!, bones = skin.skeleton.bones, back = skin.skeleton.boneInverses.map((m) => m.clone().multiply(skin.bindMatrix)), m = new THREE.Matrix4();
   stage.add(body); stage.updateMatrixWorld(true);
   const legs = legsOf(body)!, rows = new Float32Array(bones.length * 12);
+  const unit = bones.find((b) => b.name === "Hips")!.parent!.getWorldScale(new THREE.Vector3()).y;
   let time = start * figure.long;
   return {
     figure, look, size, bones, shoes: legs.shoes as [Shoe, Shoe], rest: REST,
     /** Where every bone is, as the three rows that move a corner of the figure, seen from the spot where they stand. */
     rows,
     /** One moment: `phase` counts rounds of two steps, and `speed` is in meters per second. All of it is divided by `size`. */
-    pose(dt: number, at: { x: number; y: number; z: number; turn: number }, feet: Foot[], phase: number, speed: number) {
+    pose(dt: number, at: { x: number; y: number; z: number; turn: number }, feet: Foot[], phase: number, speed: number, /** Changes the back before the legs are stood on the feet, and the arms and the head after it. `lower` bends the knees, in meters. */ more?: Moves) {
       time += dt;
       const stood = 1 - Math.min(1, speed / 0.9) ** 1.4;
       play(bones, figure.stands, STANDS, time / figure.long, 1);
@@ -105,8 +108,10 @@ export function puppetOf(figure: Figure, look: Look, size: number, /** So that n
       if (run > 0) play(bones, figure.runs, WALKS, phase, run, figure.moves, figure.carried);
       stage.position.set(at.x, at.y, at.z); stage.rotation.y = at.turn;
       stage.updateMatrixWorld(true);
-      legs.stand(feet, at.turn, 1, dt, figure.taller * stood);
+      more?.back(bones);
+      legs.stand(feet, at.turn, 1, dt, figure.taller * stood - (more ? more.lower / unit : 0));
       stage.updateMatrixWorld(true);
+      more?.arms(bones);
       bones.forEach((b, i) => {
         const e = m.multiplyMatrices(b.matrixWorld, back[i]).elements, o = i * 12;
         rows[o] = e[0]; rows[o + 1] = e[4]; rows[o + 2] = e[8]; rows[o + 3] = e[12] - at.x;
@@ -140,33 +145,36 @@ function cloth(uniforms: Record<string, THREE.IUniform>, bones: THREE.IUniform, 
 /** One passer as they are drawn: where they are, their skeleton, and how far from the eye. */
 export type Seen = { at: { x: number; z: number; turn: number }; y: number; puppet?: Puppet; steps: { feet: Foot[]; phase: number }; speed: number };
 /** Draws passers as dressed copies of the avatars, everybody who wears the same at once. `read` gives the files, and `pixels` the points of a picture. */
-export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, most: number, { read, pixels }: { read: (file: string) => Promise<Pick<GLTF, "scene" | "animations">>; pixels: (t: THREE.Texture) => Picture | null }) {
+export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, most: number, { read, pixels, looks = LOOKS, copies: room = most, plain: simple }: { /** Who there is, if not the people of the street. */ looks?: Look[]; /** How many can wear the same, if several share a skeleton. */ copies?: number; /** Who is only seen from some way off, and so needs no picture. */ plain?: (look: Look) => boolean; read: (file: string) => Promise<Pick<GLTF, "scene" | "animations">>; pixels: (t: THREE.Texture) => Picture | null }) {
   const group = new THREE.Group(), JOINTS = 24, table = new Float32Array(JOINTS * 3 * most * 4), bones = { value: new THREE.DataTexture(table, JOINTS * 3, most, THREE.RGBAFormat, THREE.FloatType) };
   bones.value.needsUpdate = true;
   type Drawn = { figure: Figure; look: Look; levels: { mesh: THREE.Mesh; geometry: THREE.InstancedBufferGeometry; at: THREE.InstancedBufferAttribute }[] };
   const drawn: Drawn[] = [], bodies: THREE.Object3D[] = [], owned: { dispose(): void }[] = [bones.value], rows = new Map<Seen, number>(), free = Array.from({ length: most }, (_, i) => most - 1 - i);
-  let waiting = LOOKS.length, gone = false, turn = 0;
-  const plain = cloth(uniforms, bones, null), copies = (g: THREE.InstancedBufferGeometry) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(most * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute("iAt", at); g.instanceCount = 0; return at; };
+  let waiting = looks.length, gone = false, turn = 0; const eager: { count: number; go: () => void }[] = [];
+  const tell = () => { for (const e of eager.splice(0)) if (looks.length - waiting >= e.count || gone) e.go(); else eager.push(e); };
+  const plain = cloth(uniforms, bones, null), copies = (g: THREE.InstancedBufferGeometry) => { const at = new THREE.InstancedBufferAttribute(new Float32Array(room * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute("iAt", at); g.instanceCount = 0; return at; };
   owned.push(plain);
   const show = (geometry: THREE.InstancedBufferGeometry, material: THREE.Material, order: number) => { const mesh = new THREE.Mesh(geometry, material); mesh.frustumCulled = false; mesh.renderOrder = order; mesh.visible = false; group.add(mesh); owned.push(geometry); return mesh; };
   const bytes = (from: Float32Array) => Int8Array.from(from, (v) => Math.round(v * 127)), shares = (from: Float32Array) => Uint16Array.from(from, (v) => Math.round(v * 65535));
-  const add = (figure: Figure, look: Look, shapes: Shape[], uv: Float32Array, picture: Uint8Array) => {
+  const add = (figure: Figure, look: Look, shapes: Shape[], uv: Float32Array, picture: Uint8Array | null) => {
+    if (!picture) { drawn.push({ figure, look, levels: shapes.map((s) => levelOf(s, plain, false, 0)) }); return; }
     // The city works in screen colors, so the picture is used as it is.
     const map = new THREE.DataTexture(picture, WIDE, WIDE); map.wrapS = map.wrapT = THREE.RepeatWrapping; map.magFilter = THREE.LinearFilter; map.minFilter = THREE.LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true;
     // The graphics card keeps it, so the page doesn't have to.
     map.onUpdate = () => { map.onUpdate = null; map.image = { data: null as never, width: WIDE, height: WIDE }; };
     const textured = cloth(uniforms, bones, map), own = figure.whole.position.length / 3;
     owned.push(map, textured);
-    drawn.push({ figure, look, levels: shapes.map((s, i) => {
-      const geometry = new THREE.InstancedBufferGeometry(), color = new Uint8Array((s.color.length / 3) * 4);
-      for (let k = 0; k < color.length / 4; k++) { for (let c = 0; c < 3; c++) color[k * 4 + c] = Math.round(Math.max(0, Math.min(1, s.color[k * 3 + c])) * 255); color[k * 4 + 3] = !i && k < own ? 0 : 255; }
-      geometry.setAttribute("position", new THREE.BufferAttribute(s.position, 3)); geometry.setAttribute("normal", new THREE.BufferAttribute(bytes(s.normal), 3, true)); geometry.setAttribute("color", new THREE.BufferAttribute(color, 4, true));
-      geometry.setAttribute("aBone", new THREE.BufferAttribute(s.bone, 4)); geometry.setAttribute("aWeight", new THREE.BufferAttribute(shares(s.weight), 4, true));
-      if (!i) geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-      geometry.setIndex(new THREE.BufferAttribute(s.position.length / 3 < 65536 ? Uint16Array.from(s.index) : s.index, 1));
-      const at = copies(geometry);
-      return { geometry, at, mesh: show(geometry, i ? plain : textured, 12) };
-    }) });
+    drawn.push({ figure, look, levels: shapes.map((s, i) => levelOf(s, i ? plain : textured, !i, own, uv)) });
+  };
+  const levelOf = (s: Shape, material: THREE.Material, pictured: boolean, own: number, uv?: Float32Array) => {
+    const geometry = new THREE.InstancedBufferGeometry(), color = new Uint8Array((s.color.length / 3) * 4);
+    for (let k = 0; k < color.length / 4; k++) { for (let c = 0; c < 3; c++) color[k * 4 + c] = Math.round(Math.max(0, Math.min(1, s.color[k * 3 + c])) * 255); color[k * 4 + 3] = pictured && k < own ? 0 : 255; }
+    geometry.setAttribute("position", new THREE.BufferAttribute(s.position, 3)); geometry.setAttribute("normal", new THREE.BufferAttribute(bytes(s.normal), 3, true)); geometry.setAttribute("color", new THREE.BufferAttribute(color, 4, true));
+    geometry.setAttribute("aBone", new THREE.BufferAttribute(s.bone, 4)); geometry.setAttribute("aWeight", new THREE.BufferAttribute(shares(s.weight), 4, true));
+    if (pictured) geometry.setAttribute("uv", new THREE.BufferAttribute(uv!, 2));
+    geometry.setIndex(new THREE.BufferAttribute(s.position.length / 3 < 65536 ? Uint16Array.from(s.index) : s.index, 1));
+    const at = copies(geometry);
+    return { geometry, at, mesh: show(geometry, material, 12) };
   };
   // A soft dark spot under everybody, as under whoever explores.
   const spot = new THREE.InstancedBufferGeometry(), disc = new THREE.CircleGeometry(0.42, 20).rotateX(-Math.PI / 2); spot.setAttribute("position", disc.getAttribute("position")); spot.setIndex(disc.index);
@@ -179,7 +187,7 @@ export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUnifo
   /** Every avatar comes from its own file, one after the other. Then they are dressed, in an order that mixes women, men and children from the start. */
   const ready = (async () => {
     const standing = read("clips/idle.glb"), known = new Map<string, { figure: Figure; body: Body }>(); standing.catch(() => {});
-    const files = PEOPLE.map((p) => { const f = read(`${p}.glb`); f.catch(() => {}); return [p, f] as const; });
+    const files = PEOPLE.filter((p) => looks.some((l) => l.who === p)).map((p) => { const f = read(`${p}.glb`); f.catch(() => {}); return [p, f] as const; });
     for (const [who, file] of files) {
       try {
         const [{ scene: body }, { animations }] = await Promise.all([file, standing]);
@@ -192,19 +200,21 @@ export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUnifo
         known.set(who, { figure, body: read_ }); map.dispose(); (map.image as Partial<ImageBitmap> | null)?.close?.();
       } catch (e) { console.warn("A passer:", e); }
     }
-    for (let i = 0; i < LOOKS.length; i++) {
-      const look = LOOKS[(i * 7) % LOOKS.length], one = known.get(look.who);
+    for (let i = 0; i < looks.length; i++) {
+      const look = looks === LOOKS ? looks[(i * 7) % looks.length] : looks[i], one = known.get(look.who);
       try {
-        const made = one && await calmly((function* () { const m = yield* dressWork(one.body, look), few: Shape[] = []; for (const c of COARSE) { yield; few.push(coarser(m.shape, c)); } yield; return { ...m, few }; })());
+        const made = one && await calmly((function* () { const m = yield* dressWork(one.body, look, simple?.(look)), few: Shape[] = []; for (const c of COARSE) { yield; few.push(coarser(m.shape, c)); } yield; return { ...m, few }; })());
         if (gone) return;
-        if (made) add(one.figure, look, [made.shape, ...made.few], made.uv, made.picture);
+        if (made) add(one.figure, look, made.picture ? [made.shape, ...made.few] : [made.few[0], ...made.few], made.uv, made.picture);
       } catch (e) { console.warn("A passer:", e); }
-      waiting--;
+      waiting--; tell();
     }
-  })();
+  })().finally(() => { waiting = 0; tell(); });
   const leave = (p: Seen) => { const row = rows.get(p); if (row !== undefined) { rows.delete(p); free.push(row); } };
   return {
     group, ready,
+    /** Once the first ones of the list are dressed, or nobody more will be. */
+    dressed: (count: number) => new Promise<void>((go) => { eager.push({ count, go }); tell(); }),
     /** Whether somebody can be drawn already, with enough different people for a street. */
     get here() { return drawn.length > 0 && (waiting <= 0 || drawn.length >= ENOUGH); },
     /** Whether everybody is dressed. Until then the street fills one by one. */
@@ -221,6 +231,16 @@ export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUnifo
       return puppetOf(figure, look, look.size * (0.98 + random() * 0.04), random());
     },
     leave,
+    /** The skeleton of one certain person, or null if they aren't dressed yet. */
+    puppet(look: Look, start = 0) { const d = drawn.find((q) => q.look === look); return d ? puppetOf(d.figure, look, look.size, start) : null; },
+    /** Draws exactly those who are given, for a match. `moved` holds the skeletons that have changed and the row each of them has, and several people may share a row. The lowest level is the finest. */
+    show(moved: { row: number; puppet: Puppet }[], people: { look: Look; row: number; x: number; y: number; z: number; level: number }[]) {
+      for (const d of drawn) for (const l of d.levels) l.geometry.instanceCount = 0;
+      for (const { row, puppet } of moved) table.set(puppet.rows.subarray(0, JOINTS * 12), row * JOINTS * 12);
+      for (const p of people) { const l = drawn.find((d) => d.look === p.look)?.levels[p.level]; if (l && l.geometry.instanceCount < room) l.at.setXYZW(l.geometry.instanceCount++, p.x, p.y, p.z, p.row); }
+      for (const d of drawn) for (const l of d.levels) { l.mesh.visible = l.geometry.instanceCount > 0; if (l.mesh.visible) l.at.needsUpdate = true; }
+      if (moved.length) bones.value.needsUpdate = true;
+    },
     /** Moves and draws everybody in view. `eye` is where the camera is and where it looks. */
     draw(people: Seen[], dt: number, eye: { x: number; z: number; dx: number; dz: number }) {
       for (const p of rows.keys()) if (!people.includes(p)) leave(p);
@@ -249,3 +269,11 @@ export function folkOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUnifo
 }
 /** Where each passer was when they last moved, since those far away move in every other picture. */
 const places = new WeakMap<Seen, [number, number, number]>();
+/** The points of a picture, to change what an avatar wears. */
+export function pixelsOf(t: THREE.Texture) {
+  const image = t.image as CanvasImageSource & { width: number; height: number }, canvas = document.createElement("canvas"), pen = canvas.getContext("2d", { willReadFrequently: true });
+  if (!pen || !image?.width) return null;
+  canvas.width = canvas.height = 1024;
+  pen.drawImage(image, 0, 0, 1024, 1024);
+  return { width: 1024, height: 1024, data: pen.getImageData(0, 0, 1024, 1024).data };
+}

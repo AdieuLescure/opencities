@@ -61,3 +61,4 @@ input, select { font: inherit; }
 .shared-tick { stroke-dasharray: 1; animation: shared-tick .3s .42s ease-out backwards; }
 @media (prefers-reduced-motion: reduce) { .shared, .shared-ring, .shared-tick { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .flap-top { display: none; } .flap-bottom { animation: none; } }
+@keyframes handball { from { opacity: 0; transform: scale(.85); } }

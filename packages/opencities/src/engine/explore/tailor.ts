@@ -204,7 +204,7 @@ function sewing(b: Body, base: Shape) {
 }
 
 /** Dresses a body. Gives the figure, with corners added at its end, and the picture for the corners that it had before. */
-export function* dressWork(b: Body, look: Look): Generator<void, { shape: Shape; uv: Float32Array; picture: Uint8Array }> {
+export function* dressWork(b: Body, look: Look, /** Leaves out the picture, for someone who is only seen from some way off. */ plain = false): Generator<void, { shape: Shape; uv: Float32Array; picture: Uint8Array | null }> {
   const { J } = b, n = b.shape.position.length / 3, position = b.shape.position.slice(), normal = b.shape.normal.slice(), top = look.top, legs = look.legs, low = J.Hips[1], high = J.neck[1] - low, H = J.Head;
   const hooded = top.kind === "hoodie", jeans = legs.kind === "jeans", sleeve = top.sleeve ?? (hooded ? 2.2 : top.kind === "tee" ? 0.62 : top.kind === "tank" ? -1 : 2.1), hem = legs.kind === "shorts" ? legs.hem ?? 0.85 : legs.kind === "skirt" ? 0.25 : 2.2, thick = { hoodie: 0.02, tee: 0.011, tank: 0.005, sweat: 0.019, shirt: 0.014, jacket: 0.024, puffer: 0.036 }[top.kind];
   const loose = { jeans: 0.014, chinos: 0.012, shorts: 0.016, leggings: 0.002, joggers: 0.016, wide: 0.02, skirt: -0.004 }[legs.kind];
@@ -329,6 +329,7 @@ export function* dressWork(b: Body, look: Look): Generator<void, { shape: Shape;
   const spot: V = [0, 0, 0], tint = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) { for (let k = 0; k < 3; k++) spot[k] = position[i * 3 + k]; tint.set(Array.from(paint(b.what[i], spot, b.reach[i], b.seen[i]), (v) => hold(v)), i * 3); }
   shape.color.set(tint);
+  if (plain) return { shape, uv, picture: null };
   const picture = new Uint8Array(WIDE * WIDE * 4), own: V = [0, 0, 0], N = WIDE * WIDE;
   for (let o = 0; o < N; o++) { if (!(o & 8191)) yield; const q = o * 4; picture[q + 3] = 255; if (!b.part[o]) { picture[q] = picture[q + 1] = picture[q + 2] = 128; continue; } const f = b.from[o], [u, v, w] = [b.shape.index[f] * 3, b.shape.index[f + 1] * 3, b.shape.index[f + 2] * 3], wv = b.lies[o * 2], ww = b.lies[o * 2 + 1], wu = 1 - wv - ww;
     for (let k = 0; k < 3; k++) { spot[k] = position[u + k] * wu + position[v + k] * wv + position[w + k] * ww; own[k] = b.own[o * 3 + k] / 255; } const c = paint(b.part[o], spot, b.arm[o], own); for (let k = 0; k < 3; k++) picture[q + k] = hold(c[k]) * 255; }

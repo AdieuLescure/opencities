@@ -71,3 +71,19 @@ test("shoes stand on slopes, curbs and stairs, and not in them", () => {
   const down = (x, z) => -stairs(x, z);
   for (const ground of [curb, stairs, down]) { const w = walk([[5, 0]], { ground, steep: (p) => (ground !== curb && p.z > 0.8 ? 0.5 : 0) }); assert.ok(w.low < 0.02, `an end of a shoe is ${w.low} m in a stair`); assert.equal(w.slip < 1e-9, true); }
 });
+test("someone who goes sideways or backward and keeps facing the ball plants the feet all the same", () => {
+  for (const way of [Math.PI / 2, -Math.PI / 2, Math.PI, 2.4, 0.9]) for (const speed of [0.8, 1.8, 3]) {
+    const at = { x: 0, y: 0, z: 0, turn: 0.4 }, steps = stepsOf([SHOE, SHOE], REST), dt = 1 / 60; let slip = 0, reach = 0, lands = 0, crossed = 0;
+    steps.start(REST.map((r) => ({ x: r.wide, y: SHOE.high, z: 0 })), at, flat, false); let was = steps.feet.map((f) => ({ ...f }));
+    for (let i = 0; i < 480; i++) {
+      const v = i > 380 ? 0 : Math.min(speed, i * dt * 6); at.x += Math.sin(at.turn + way) * v * dt; at.z += Math.cos(at.turn + way) * v * dt;
+      steps.step(dt, at, { speed: v, aim: i > 370 ? 0 : speed, pull: 6, turning: 0, off: 0, way }, 0, flat);
+      steps.feet.forEach((f, k) => {
+        const b = was[k], ball = (g) => [g.x + Math.sin(g.turn) * SHOE.toe, g.z + Math.cos(g.turn) * SHOE.toe], [x, z] = ball(f), [u, w] = ball(b); if (f.down && b.down) slip = Math.max(slip, Math.hypot(x - u, z - w)); if (f.down && !b.down) lands++;
+        const X = f.ax - at.x, Z = f.az - at.z; reach = Math.max(reach, Math.hypot(X, Z)); if ((k ? -1 : 1) * (X * Math.cos(at.turn) - Z * Math.sin(at.turn)) < -0.2) crossed++;
+      });
+      was = steps.feet.map((f) => ({ ...f }));
+    }
+    const name = `${way.toFixed(1)} at ${speed}`; assert.ok(slip < 1e-9, `${name}: a foot slides ${slip}`); assert.ok(reach < 1.1, `${name}: a foot is ${reach} m away`); assert.ok(lands > 8, `${name}: ${lands} steps`); assert.ok(crossed / 960 < 0.05, `${name}: the legs cross ${crossed / 9.6}%`);
+  }
+});

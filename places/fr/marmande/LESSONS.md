@@ -81,3 +81,14 @@
 - **A guess:** where the 120 seats of the register stand. The photos show most of both long walls, without any. Correct `STANDS` in `plan.ts` once someone knows.
 - **Our own banners.** The real ones advertise shops and show people.
 - **On a landing, the camera looks past the building's outline,** which is all around whoever stands there (`explore/index.ts`). Before that, it stuck to their head at the door.
+
+## The handball match in the sports hall
+
+- **The game knows nothing of pictures.** `engine/hall/match/game.ts` holds the rules, the ball and the players, in meters from the middle of the court, and draws nothing. So `tests/handball.test.mjs` plays whole matches in under a second each, and the same seed always gives the same match. Try a change of the rules there first.
+- **`mind.ts` decides for everybody whom nobody plays.** A level changes what a team sees, how soon, how exactly, and whether it helps out, never how fast people run. Compare levels over a dozen seeds: one match says nothing.
+- **A restart is where a match gets stuck.** Two causes looked the same. A spot that was a player, not a copy of where they stood, ran on with them. And whoever fetches the ball has to be let through, or they stay pinned between two others. Scan a hundred matches with somebody who presses keys, not only the computer against itself.
+- **A test in slow software rendering plays in slow motion,** because a picture never moves the game on by more than a twentieth of a second. Shorten the match instead.
+- **People are the passers-by of the town** (`explore/folk.ts`) in other clothes. `crew.ts` and `arms.ts` add what a match needs on top of their walk: arms that hold, throw, catch and save. Sidesteps and steps backward plant their feet like every other step.
+- **The camera needs the ball and the player.** One that only followed the ball lost whoever was played as soon as a keeper went to fetch it.
+- **Every sound is made in `noise.ts`,** from noise and tones. There is no recording and no music.
+- The match is a small one: six against six, twice four minutes, no substitutions, no two-minute penalties, and passive play shown as a countdown. The visitors and all banners are invented.

@@ -58,6 +58,8 @@ export function ankleOver(shoe: Shoe, f: { x: number; y: number; z: number; turn
   out.x = f.x + Math.sin(f.turn) * on; out.z = f.z + Math.cos(f.turn) * on; out.y = f.y + ahead * ss + up * sc;
   return out;
 }
+/** How much further out a foot may be for someone who goes sideways, in meters. */
+const aside = (g: Going) => (g.way ? Math.abs(Math.sin(g.way)) * Math.min(0.34, g.speed * 0.12) : 0);
 /** How far the lowest part of a shoe hangs under the ankle. */
 const hangs = (s: Shoe, pitch: number, bend: number) => {
   const y = (z: number, h: number, a: number) => z * Math.sin(a) + h * Math.cos(a), toe = y(s.toe, s.toeHigh - s.high, pitch);
@@ -92,13 +94,13 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
   const then = { x: 0, z: 0, turn: 0, speed: 0 };
   /** Where the body will be after `t` seconds, if the one who moves it keeps asking for the same. It goes along a curve while it turns. */
   const go = (from: { x: number; z: number; turn: number; speed: number }, t: number, going: Going, left: { off: number; turning: number }) => {
-    const n = Math.max(1, Math.ceil(t / 0.05)), d = t / n, pull = Math.max(2, Math.abs(going.pull)), drift = going.drift ?? 0;
+    const n = Math.max(1, Math.ceil(t / 0.05)), d = t / n, way = going.way ?? 0, pull = Math.max(2, Math.abs(going.pull)), drift = going.drift ?? 0;
     Object.assign(then, from);
     for (let i = 0; i < n; i++) {
       then.speed += Math.max(-pull * d, Math.min(pull * d, going.aim - then.speed));
       const most = twistAt(then.speed), want = Math.max(-most, Math.min(most, left.off * TOWARD + drift));
       left.turning += (want - left.turning) * (1 - Math.exp(-d * 18)); left.off += (drift - left.turning) * d;
-      then.turn += left.turning * d; then.x += Math.sin(then.turn) * then.speed * d; then.z += Math.cos(then.turn) * then.speed * d;
+      then.turn += left.turning * d; then.x += Math.sin(then.turn + way) * then.speed * d; then.z += Math.cos(then.turn + way) * then.speed * d;
     }
     return then;
   };
@@ -115,12 +117,12 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
     if (!f.goal) f.goal = { x, z, turn: b.turn + out, left: 0, ahead: 0 };
     else { f.goal.x += (x - f.goal.x) * by; f.goal.z += (z - f.goal.z) * by; f.goal.turn += near(b.turn + out - f.goal.turn) * by; }
     // Whatever the way changes to, a foot never lands across the other leg or far out to the side.
-    const c = Math.cos(a.turn), s = Math.sin(a.turn), far = ((f.goal.x - a.x) * c - (f.goal.z - a.z) * s - bank) * side, more = Math.max(-0.02, Math.min(0.24, far)) - far;
+    const c = Math.cos(a.turn), s = Math.sin(a.turn), far = ((f.goal.x - a.x) * c - (f.goal.z - a.z) * s - bank) * side, more = Math.max(-0.02, Math.min(0.24 + aside(going), far)) - far;
     if (more) { f.goal.x += c * more * side; f.goal.z -= s * more * side; }
     lay(k, f.goal.x, f.goal.z, f.goal.turn, body, ground, f.way > 0.1 ? (2 * dt) / Math.max(dt, t) : 1);
     const dx = spot.x - a.x, dz = spot.z - a.z;
     f.goal.left = dx * c - dz * s; f.goal.ahead = dx * s + dz * c;
-    return Math.hypot(a.x - body.x, a.z - body.z);
+    return Math.hypot(a.x - body.x, a.z - body.z) * Math.cos(going.way ?? 0);
   };
   const lift = (f: Foot, part: number, body: Body, settling = false) => { const x = f.ax - body.x, z = f.az - body.z; f.left = x * Math.cos(body.turn) - z * Math.sin(body.turn); f.ahead = x * Math.sin(body.turn) + z * Math.cos(body.turn); f.down = false; f.way = 0; f.part = Math.max(0.12, part); f.settling = settling; f.over = -1; f.shift = f.room = f.clear = f.gone = 0; f.goal = null; Object.assign(f.from, { x: f.ax, y: f.ay, z: f.az, pitch: f.pitch, turn: f.turn, bend: f.bend }); };
   const put = (f: Foot) => { f.down = true; f.settling = false; Object.assign(f, spot); };
@@ -147,7 +149,7 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
     },
     /** One moment. `bank` moves the feet out to the side, in meters, for someone who leans into a turn. */
     step(dt: number, body: Body, going: Going, bank: number, ground: (x: number, z: number) => number) {
-      const { speed, aim } = going, mix = mixOf(speed), moves = speed > 0.06 || aim > 0;
+      const { speed, aim } = going, askew = Math.min(1, Math.abs(going.way ?? 0) / (Math.PI / 2)), out_ = aside(going), roll = 1 - 0.75 * askew, mix = mixOf(speed), moves = speed > 0.06 || aim > 0;
       const sin = Math.sin(body.turn), cos = Math.cos(body.turn);
       if (moves && !moving) {
         // The foot that is further behind goes first. One that is in the air already goes on.
@@ -158,7 +160,7 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
       }
       duty = GAITS.reduce((n, g) => n + RECORDED[g].duty * mix[g], 0) + Math.max(0, PACES.walk - speed) * 0.045;
       if (moving) {
-        rate = Math.max(1 / LONGEST, speed / Math.max(0.05, strideAt(speed)));
+        rate = Math.max(1 / LONGEST, speed / Math.max(0.05, strideAt(speed) * (1 - 0.42 * askew)));
         // Stairs and steep streets take short steps.
         rate *= 1 + 0.9 * Math.max(0, (going.steep ?? 0) - 0.1);
         // Whoever brakes hard takes short, quick steps.
@@ -178,7 +180,7 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
         if (moving && f.down && p >= duty) lift(f, 1 - p, body);
         else if (moving && f.down && p < duty) {
           // A foot that is left too far behind, or under the other leg, or too far out, leaves early.
-          const x = f.ax - body.x, z = f.az - body.z, out = (k ? -1 : 1) * (x * cos - z * sin - bank), behind = -(x * sin + z * cos), off = behind > 0.52 || ((out < -0.07 || out > 0.27) && speed > 0.5);
+          const x = f.ax - body.x, z = f.az - body.z, out = (k ? -1 : 1) * (x * cos - z * sin - bank), behind = -(x * sin + z * cos), off = (askew > 0.6 ? Math.abs(behind) : behind) > 0.52 || ((out < -0.07 - out_ || out > 0.27 + out_) && speed > 0.5);
           if ((f.strain > 0.004 && f.pitch < -1.1) || (f.strain > 0.03 && !other.down && speed > 2.2 && p > duty * 0.4) || (f.strain > 0.02 && (other.down ? p > duty * 0.4 : duty < 0.5 && p > duty * 0.8)) || (off && (other.down ? p > duty * 0.35 : speed > 2.2 && p > duty * 0.5))) lift(f, 1 - p, body);
           else {
             // Someone who turns sharply spins on the ball of the foot. That spot stays where it is.
@@ -194,7 +196,7 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
           // A step has to end when the foot's own round starts again.
           if (f.settling) f.way = Math.min(1, f.way + dt / SETTLE); else f.way = Math.min(1, f.way + (rate * dt) / f.part);
           const w = f.way, lasts = f.settling ? (1 - w) * SETTLE : ((1 - w) * f.part) / Math.max(rate, 1 / LONGEST);
-          const ahead_ = land(k, lasts, body, going, bank, ground, dt); f.gone += speed * dt;
+          const ahead_ = land(k, lasts, body, going, bank, ground, dt); f.gone += speed * Math.cos(going.way ?? 0) * dt;
           // What rises on the way is looked at again and again, because the spot where it lands moves while the body turns or slows down.
           if (w < 0.8) {
             const a = ground(f.from.x, f.from.z), dx = spot.x - f.from.x, dz = spot.z - f.from.z, far = Math.max(0.2, Math.hypot(dx, dz)), tip = shoes[k].tip; let over = 0;
@@ -202,7 +204,7 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
             f.over = f.over < 0 ? over : f.over + (over - f.over) * (1 - Math.exp(-dt * 14));
           }
           let along = 0, high = 0, pitch = 0, lands = 0, leaves = 0;
-          const m = f.settling ? { walk: 1, trot: 0, run: 0 } : mix, small = f.settling ? 0.3 : Math.max(0.3, Math.min(1, speed / 1.2));
+          const m = f.settling ? { walk: 1, trot: 0, run: 0 } : mix, small = f.settling ? 0.3 : Math.max(0.3, Math.min(1, speed / 1.2)) * roll;
           for (const g of GAITS) if (m[g]) { const r = RECORDED[g]; along += (w + (read(r.along, w) - w) * (SWING[g] + (1 - SWING[g]) * smooth(0.6, 1, w))) * m[g]; high += read(r.lift, w) * m[g] * small; pitch += read(r.air, w) * m[g] * small; lands += r.down[0] * m[g] * small; leaves += r.air[0] * m[g] * small; }
           high += f.over * Math.sin(Math.PI * w) ** 0.6;
           ankleOver(shoes[k], spot, lands, end);
@@ -221,7 +223,7 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
           if (w >= 1) { put(f); f.pitch = lands; f.used = 0; if (p > 0.9) p = 0; this.struck?.(k); }
         }
         if (f.down) {
-          const u = f.used = moving ? Math.max(0, Math.min(1, p / duty)) : 0, small = Math.max(0.3, Math.min(1, speed / 1.2));
+          const u = f.used = moving ? Math.max(0, Math.min(1, p / duty)) : 0, small = Math.max(0.3, Math.min(1, speed / 1.2)) * roll;
           let pitch = 0;
           if (moving) for (const g of GAITS) if (mix[g]) pitch += read(RECORDED[g].down, u) * mix[g] * small;
           // Someone who comes to rest puts the whole shoe down.
