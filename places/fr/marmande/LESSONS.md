@@ -58,3 +58,5 @@
 - **A tree isn't grass.** Paved yards took 60% of their color from the photo, so asphalt under trees was green. On a hard floor green now counts only for how bright it is.
 - **Give a shed the front of a shed.** One in four walls of steel sheet had the windows and shutters of a house. Now they have a concrete base, sectional doors, small doors or a band of windows. Which wall has which is a guess, because no record says it.
 - **Look at a crop from between its rows.** Vines vanished within 30 m of someone, and their soil lay 45 cm over the ground and hid people's legs. Every picture from the air looked right.
+- **Mist belongs to the river.** At sunrise it lies over the Garonne at 9 m on the map's own scale and thins out within 6 m of height, so the town at 15 m keeps a clear view and the hills stand above it. How often there is mist, and how thick, is a guess.
+- **A small window tests another town.** Under 700 pixels wide the viewer takes the phone's version, without fine shadows or sharp photos. Take test pictures at 960 pixels or more.

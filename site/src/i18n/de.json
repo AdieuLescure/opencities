@@ -271,6 +271,8 @@
   "time.afternoon": "Nachmittag",
   "time.sunset": "Sonnenuntergang",
   "time.night": "Nacht",
+  "time.now": "Jetzt, wie in echt",
+  "time.day": "Ein Tag in 24 Minuten",
   "time.open": "Beleuchtete Läden haben gerade geöffnet. Ortszeit: {time}.",
   "music": "Musik",
   "music.on": "Musik einschalten",

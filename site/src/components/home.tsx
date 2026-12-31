@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type ShopCard, type Shown, type Time } from "opencities/engine";
+import { type CityView, type Landmark, mountCity, type Options, type Picked, type Region, type ShopCard, type Shown, type Clock } from "opencities/engine";
 import { Music } from "./music";
 import { NearButton, type OnNear, remember } from "./near";
 import { Weekly } from "./weekly";
@@ -72,8 +72,8 @@ export function Home({ places: all, id, page, building, touring, onGo }: { place
   // Shown once, the first time someone touches the map.
   const [hint, setHint] = useState<"new" | "shown" | "done">("new");
   useEffect(() => { if (hint !== "shown") return; const t = setTimeout(() => setHint("done"), 5000); return () => clearTimeout(t); }, [hint]);
-  const [time, setTime] = useState<Time>("afternoon"), timeNow = useRef<Time>("afternoon");
-  const pass = (to: Time) => {
+  const [time, setTime] = useState<Clock>("afternoon"), timeNow = useRef<Clock>("afternoon");
+  const pass = (to: Clock) => {
     timeNow.current = to; setTime(to); city.current?.time(to);
     const zone = city.current?.place.clock;
     setNote(to === "night" && zone ? { clock: new Intl.DateTimeFormat(localeOf(language), { hour: "numeric", minute: "2-digit", timeZone: zone }).format() } : null);

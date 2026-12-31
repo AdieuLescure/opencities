@@ -271,6 +271,8 @@
   "time.afternoon": "下午",
   "time.sunset": "日落",
   "time.night": "夜晚",
+  "time.now": "现在的真实时间",
+  "time.day": "24 分钟过一天",
   "time.open": "亮灯的店铺正在营业。当地时间：{time}",
   "music": "音乐",
   "music.on": "打开音乐",

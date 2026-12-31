@@ -1,5 +1,5 @@
 "use client";
-import type { Blossoms as Days, Time } from "opencities/engine";
+import type { Blossoms as Days, Clock } from "opencities/engine";
 import { inBloom } from "opencities/season";
 import type { Key } from "@/lib/language";
 import { useText } from "./text";
@@ -14,12 +14,14 @@ const SKIES: Choice<Sky>[] = [
   { value: "snow", name: "weather.snowy", d: `${CLOUD}M8 19v.01M12 19v.01M16 19v.01M10 21.8v.01M14 21.8v.01` },
 ];
 const LOW = "M3 18h18M7 18a5 5 0 0 1 10 0M4.5 12l1.4 1M19.5 12l-1.4 1";
-const TIMES: Choice<Time>[] = [
+const TIMES: Choice<Clock>[] = [
   { value: "sunrise", name: "time.sunrise", d: `${LOW}M12 9.5V3.5M9.5 6L12 3.5 14.5 6` },
   { value: "noon", name: "time.noon", d: "M12 6.5a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 1.5v2M5.5 10.5h-2M20.5 10.5h-2M7.4 5.9L6 4.5M16.6 5.9L18 4.5M4 20h16" },
   { value: "afternoon", name: "time.afternoon", d: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3.5 2" },
   { value: "sunset", name: "time.sunset", d: `${LOW}M12 3.5v6M9.5 7L12 9.5 14.5 7` },
   { value: "night", name: "time.night", d: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" },
+  { value: "now", name: "time.now", d: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 9.5V12l1.8 1.2M12 2v2M12 20v2M2 12h2M20 12h2" },
+  { value: "day", name: "time.day", d: "M20 12a8 8 0 1 1-2.6-5.9M20 3.5v4h-4M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z" },
 ];
 const Icon = ({ d }: { d: string }) => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d={d} /></svg>;
 
@@ -55,7 +57,7 @@ export const Weather = ({ sky, onChange, below, blossoms }: { sky: Sky; onChange
   <Menu label="weather" choices={SKIES} value={sky} onChange={onChange} below={below}>{blossoms && ((close) => <Blossoms {...blossoms} onChange={(on) => { blossoms.onChange(on); close(); }} />)}</Menu>
 );
 /** The time of day, and whether shadows are drawn finely, where a place has them. */
-export const TimeOfDay = ({ time, onChange, below, fine }: { time: Time; onChange: (time: Time) => void; below?: boolean; fine?: { on: boolean; onChange: (on: boolean) => void } }) => (
+export const TimeOfDay = ({ time, onChange, below, fine }: { time: Clock; onChange: (time: Clock) => void; below?: boolean; fine?: { on: boolean; onChange: (on: boolean) => void } }) => (
   <Menu label="time" choices={TIMES} value={time} onChange={onChange} below={below}>{fine && ((close) => <Shadows on={fine.on} onChange={(on) => { fine.onChange(on); close(); }} />)}</Menu>
 );
 const CAST = "M12 3a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM4 20h16M7 17h13";

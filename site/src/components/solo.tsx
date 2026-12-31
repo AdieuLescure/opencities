@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { type CityView, mountCity, type Place, type Time } from "opencities/engine";
+import { type CityView, mountCity, type Place, type Clock } from "opencities/engine";
 import { type Listed, placeIn } from "@/lib/brand";
 import { HERE } from "@/lib/early";
 import { Frames } from "./frames";
@@ -15,14 +15,14 @@ const GRAPHICS = ["balanced", "fine", "fast"] as const;
 type Graphics = (typeof GRAPHICS)[number];
 /** What was chosen last time on this device. */
 const chosen = (): Graphics => { try { const kept = localStorage.getItem("graphics"); return GRAPHICS.find((g) => g === kept) ?? (localStorage.getItem("fast-shadows") === "1" ? "fast" : "balanced"); } catch { return "balanced"; } };
-const SKIES: Sky[] = [null, "rain", "snow"], TIMES: Time[] = ["sunrise", "noon", "afternoon", "sunset", "night"];
+const SKIES: Sky[] = [null, "rain", "snow"], TIMES: Clock[] = ["sunrise", "noon", "afternoon", "sunset", "night", "now", "day"];
 type Walker = NonNullable<Awaited<ReturnType<CityView["explore"]>>>;
 /** A place with `solo` opens as a game: someone stands at its starting spot, with a jetpack, a black car and the small map, and there are no menus. */
 export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["walk"]> }) {
   const { t, language } = useText(), box = useRef<HTMLDivElement>(null), city = useRef<CityView | null>(null), me = useRef<Walker | null>(null), said = useRef("");
   const [state, setState] = useState<"loading" | "ready" | "failed" | "no3d">("loading"), [attempt, setAttempt] = useState(0), [help, setHelp] = useState(true), [big, setBig] = useState(false), [tiles, setTiles] = useState(false);
   const [doing, setDoing] = useState({ driving: false, hovering: false, high: false, diving: false }), [car, setCar] = useState<"none" | "loading" | "failed">("none"), wheels = useRef(false), drag = useRef<{ id: number; x: number; y: number } | null>(null);
-  const [near, setNear] = useState(false), [level, setLevel] = useState<Graphics | null>(null), graphics = useRef<Graphics>("balanced"), [sky, setSky] = useState<Sky>(null), [time, setTime] = useState<Time>("afternoon"), [quick, setQuick] = useState<boolean | null>(null), quickly = useRef(false), note = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const [near, setNear] = useState(false), [level, setLevel] = useState<Graphics | null>(null), graphics = useRef<Graphics>("balanced"), [sky, setSky] = useState<Sky>(null), [time, setTime] = useState<Clock>("afternoon"), [quick, setQuick] = useState<boolean | null>(null), quickly = useRef(false), note = useRef<ReturnType<typeof setTimeout>>(undefined);
   said.current = t("map.label", { place: placeIn(place, language).name });
 
   useEffect(() => {
@@ -74,7 +74,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
     setLevel(to);
     try { localStorage.setItem("graphics", to); } catch { /* it lasts until the page closes */ }
   };
-  const weather = (to: Sky) => { setSky(to); city.current?.weather(to); }, hour = (to: Time) => { setTime(to); city.current?.time(to); }, next = useRef({ weather: () => {}, hour: () => {} });
+  const weather = (to: Sky) => { setSky(to); city.current?.weather(to); }, hour = (to: Clock) => { setTime(to); city.current?.time(to); }, next = useRef({ weather: () => {}, hour: () => {} });
   next.current = { weather: () => weather(SKIES[(SKIES.indexOf(sky) + 1) % SKIES.length]), hour: () => hour(TIMES[(TIMES.indexOf(time) + 1) % TIMES.length]) };
   /** Between the real speeds and the quick way to get around. */
   const hurry = () => {

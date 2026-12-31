@@ -336,6 +336,8 @@ export function leavesOf(city: City, renderer: THREE.WebGLRenderer) {
     pictures = loaded;
     const cover = !!renderer.getContext().getContextAttributes()?.antialias;
     const settings = { vertexShader, fragmentShader, side: THREE.DoubleSide, alphaToCoverage: cover, alphaTest: 0.5,
+      // The picture stays solid at a leaf's edge, or the page behind it would shine through.
+      blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
       defines: { ...skin.defines, TWIGS: 1, ...(grove.usual === CONE && { CONIFERS: 1 }), ...(cover && { COVER: 1 }) },
       uniforms: { ...skin.uniforms, uWalker, uGrown, uWind, uTwigs: { value: loaded.sheet }, uSlopes: { value: loaded.bumps }, uBark: { value: loaded.bark } } };
     material = new THREE.ShaderMaterial(settings);

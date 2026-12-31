@@ -7,7 +7,7 @@ import { picture, treeShapes } from "./detail.ts";
 import { frontOf, pairs } from "./facades.ts";
 import { tileOf } from "./grid.ts";
 import { type Deck, decksOf, type Ground, paintFlat } from "./hills.ts";
-import { buildLight, type Time } from "./light.ts";
+import { buildLight, type Moment, type Time } from "./light.ts";
 import { skyPictures } from "./sky.ts";
 import { type Part, partGeometry } from "./parts.ts";
 import { treeVariation } from "./scenery-format.mjs";

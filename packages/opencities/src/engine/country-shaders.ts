@@ -15,8 +15,12 @@ const chance = /* glsl */ `
 const lit = /* glsl */ `
   uniform float uStorm;
   vec3 lightOn(vec3 c, vec3 n, float through) {
-    float sun = (max(dot(n, uSun) * 0.75 + 0.25, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
-    return c * (uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) * mix(0.45, 1.0, openness(vPos, n)) + uBeam * sun * 0.72);
+    float sun = (max(dot(n, uSun) * 0.85 + 0.15, 0.0) + through) * (1.0 - uStorm * 0.75) * reached(vPos, n);
+    return c * sunned(uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) * mix(0.55, 1.0, openness(vPos, n)), uBeam * 0.72, sun)
+    #ifdef FRENCH
+      + c * uNight * vec3(1.05, 0.72, 0.38) * lamplit(vPos.xz) * (0.35 + 0.65 * max(n.y, 0.0)) * exp(-max(vUp, 0.0) / 9.0)
+    #endif
+    ;
   }
 `;
 const head = /* glsl */ `

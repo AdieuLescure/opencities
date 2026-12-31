@@ -12,6 +12,7 @@ import type { Ground } from "./hills.ts";
 import { sceneryStream, type Scenery } from "./scenery.ts";
 import { treeVariation } from "./scenery-format.mjs";
 import { BANYAN, CHERRY, KANZAN, LAYERED, SLENDER, COLUMN, CONE, LIVEOAK, OPEN, OVAL, PALM, PARASOL, SPREADING, RED, ROUND, UMBRELLA, USUAL } from "./tree-shapes.mjs";
+import { lampUniforms } from "./lamps.ts";
 import { treeFragment, treeShadowVertex, treeVertex } from "./shaders.ts";
 export type { Scenery } from "./scenery.ts";
 
@@ -315,6 +316,8 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
   const uniforms: Uniforms = { uPhotoNear: { value: blank }, uPhotoMid: { value: blank }, uPhotoFar: { value: blank }, uPhoto: ready, uTown: { value: town }, uOpen: { value: open }, uWidth: { value: new THREE.Vector3(...(photos ?? [1, 2, 3])) }, uNearAt: { value: new THREE.Vector2(...(spots?.near ?? [0, 0])) }, uMidAt: { value: new THREE.Vector2(...(spots?.mid ?? [0, 0])) }, uSunMap: { value: blank }, uSunView: { value: new THREE.Matrix4() }, uShaded: shaded, ...(!small && { uTops: { value: blank }, uTopsAt: { value: new THREE.Vector4(0, 0, 1, 0) } }), ...(hilly && { uWideMap: { value: blank }, uWideView: { value: new THREE.Matrix4() } }) };
   const defines: Record<string, number> = { PHOTO: 1, ...(!small && { MIRROR: 1 }), ...(hilly && { HILLS: 1 }), ...(christmas && { FESTIVE: 1 }) };
   if (french) defines.FRENCH = 1;
+  const lamps = french ? lampUniforms() : null;
+  if (lamps) Object.assign(uniforms, lamps.uniforms);
   // Shadows of everything that stands, down to a gate. They need a real graphics chip and ground with heights.
   const sunlit = french && hilly && !small ? sunny(scene, light, ground) : null;
   if (sunlit) { defines.SUNNY = 1; delete uniforms.uSunView; Object.assign(uniforms, sunlit.uniforms); }
@@ -488,6 +491,8 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     /** Trees and their shadows as a shape that shows nothing, so the graphics chip can prepare them before the first one is planted. */
     sample(nothing: THREE.BufferGeometry) { const shadow = shadowOf(treeStyle + treeShadowVertex, nothing, trees); shadow.removeFromParent(); return [new THREE.Mesh(nothing, barkOf()[0]), shadow]; },
     small,
+    /** Lets the street lamps light the ground around them. */
+    lit: lamps?.fill ?? (() => {}),
     grove,
     trees: () => streaming ? streaming.trees() : planted,
     sharpStatus: () => photosHere?.status() ?? null,
@@ -556,6 +561,7 @@ export function buildDetail({ base, photos, spots, focus = [[0, 0]], conifers, c
     dispose() {
       gone = true;
       sunlit?.dispose();
+      lamps?.dispose();
       stuff?.dispose();
       cards?.dispose();
       photosHere?.dispose();

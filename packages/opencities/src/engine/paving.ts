@@ -376,6 +376,8 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
     /** What lies at a spot in the scene: the kind of surface, or null beside the streets. */
     surface,
     lift: (x: number, z: number) => lift(surface(x, z), x, z),
+    /** Whether a road mostly runs between verges, out in the country. */
+    rural,
     /** The closest spot with room for a person on a sidewalk, or null where none is within reach. */
     sidewalkNear(x: number, z: number, far = 30) {
       for (let r = 0; r <= far; r += 0.5) for (let k = 0, n = Math.max(1, Math.round(r * 6)); k < n; k++) {

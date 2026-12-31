@@ -2,7 +2,7 @@
  * Holo sky blending and Milky Way, Copyright (c) 2026 andyszy. MIT, see DATA-LICENSE.md. */
 import * as THREE from "three";
 import { aside } from "./aside.ts";
-import { HOURS, type Time } from "./light.ts";
+import { HOURS, type Moment, type Time } from "./light.ts";
 import type { skyUniforms } from "./sky.ts";
 import { prepare } from "./prepare.ts";
 
@@ -147,18 +147,23 @@ export function heaven(renderer: THREE.WebGLRenderer, sky: ReturnType<typeof sky
     });
   }
   paint(front, true);
-  let hour: Time | undefined, piece = 0, clock = 300, rest = 0, fade = .6;
-  function first(t: Time) {
-    hour = t;
-    const night = t === "night", sun = u.uSun.value.set(...HOURS[t].disc).normalize();
-    const elevation = night ? -9 : THREE.MathUtils.radToDeg(Math.asin(sun.y));
-    const [top, low, light] = skyLight(elevation, t === "sunrise");
+  let hour: Time | Moment | undefined, piece = 0, clock = 300, rest = 0, fade = .6;
+  /** Sets the light of the picture that is drawn next. */
+  function aim(t: Time | Moment) {
+    const named = typeof t === "string", h = named ? HOURS[t] : t, sun = u.uSun.value.set(...h.disc).normalize(), ease = THREE.MathUtils.smoothstep, mix = THREE.MathUtils.lerp;
+    // The moon hangs high, and then the sun is far below the horizon.
+    const elevation = named ? (t === "night" ? -9 : THREE.MathUtils.radToDeg(Math.asin(sun.y))) : t.high, night = named ? Number(t === "night") : 1 - ease(elevation, -9, -4);
+    const [top, low, light] = skyLight(elevation, named ? t === "sunrise" : t.morning);
     u.uTop.value.copy(top);
     u.uLow.value.copy(low);
     u.uLight.value.copy(light);
-    u.uAir.value.set(night ? .16 : 13, night ? 1.2 : 1, .03, night ? .018 : 0);
-    u.uCloud.value.set(night ? .26 : .38, night ? 900 : 1100, .016, night ? .25 : .45);
-    u.uMore.value.set(night ? .08 : t === "afternoon" ? 1.25 : .8, 1100, .2, night ? .35 : elevation < 12 ? .76 : .16);
+    u.uAir.value.set(13 * (.16 / 13) ** night, mix(1, 1.2, night), .03, .018 * night);
+    u.uCloud.value.set(mix(.38, .26, night), mix(1100, 900, night), .016, mix(.45, .25, night));
+    u.uMore.value.set(mix(named ? (t === "afternoon" ? 1.25 : .8) : mix(.8, 1.15, ease(elevation, 4, 18)), .08, night), 1100, .2, mix(named ? (elevation < 12 ? .76 : .16) : mix(.76, .16, ease(elevation, 7, 18)), .35, night));
+  }
+  function first(t: Time | Moment) {
+    hour = t;
+    aim(t);
     u.uTime.value = clock;
     u.uFine.value = still ? 1 : 0;
     const size = still ? width : 512;
@@ -170,9 +175,13 @@ export function heaven(renderer: THREE.WebGLRenderer, sky: ReturnType<typeof sky
     fade = .6;
   }
   return {
-    update(t: Time, dt: number, latitude: number) {
+    update(t: Time | Moment, dt: number, latitude: number) {
       if (!ready) return;
       equator(latitude, sky.uEquator.value);
+      if (hour !== t && !still && typeof t === "object" && typeof hour === "object" && Math.abs(t.high - hour.high) < 3 && t.high > -4.5 === hour.high > -4.5) {
+        // The sun moved on a little: the next picture shows it, and comes soon.
+        hour = t; rest = Math.min(rest, 2.5); fade = Math.min(fade, 2.5);
+      }
       if (hour !== t) {
         // Hide the old disc and its cloud lighting before the shadows turn.
         sky.uDrawn.value = still ? 0 : Math.max(0, sky.uDrawn.value - dt * 3);
@@ -186,6 +195,7 @@ export function heaven(renderer: THREE.WebGLRenderer, sky: ReturnType<typeof sky
       const columns = width / 64, count = columns * columns / 4;
       if (piece < count) {
         if (!piece) {
+          aim(hour!);
           back.setSize(width, width / 4);
           back.scissorTest = true;
           u.uTime.value = clock;

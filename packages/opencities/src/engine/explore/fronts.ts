@@ -1,4 +1,5 @@
 // Adapted from Jetpack City, src/scene/materials.ts, src/shared/locals.ts and src/worker/trim.ts. Copyright (c) 2026 dannomayernotabot, MIT (see DATA-LICENSE.md).
+import { sunned } from "../shaders.ts";
 import * as THREE from "three";
 import type { Solid } from "../pick.ts";
 import type { World } from "./collide.ts";
@@ -182,6 +183,7 @@ const vertex = /* glsl */ `
 
 const fragment = /* glsl */ `
   uniform vec3 uSun, uBeam, uShade, uHorizon, uSky, uMid, uGlare, uDisc;
+  ${sunned}
   uniform float uNight, uStorm, uSnow, uFar;
   varying vec3 vWorld; varying vec4 vLocal; varying float vAway, vDist;
   flat varying vec4 vShop; flat varying vec3 vN, vPaint; varying float vOpen;
@@ -501,7 +503,7 @@ const fragment = /* glsl */ `
     float face = vShop.z;
     vec3 n = gl_FrontFacing ? vN : -vN;
     float sun = max(dot(n,uSun),0.) * (1. - uStorm * .75);
-    vec3 light = uShade * mix(vec3(.50,.54,.62),vec3(.64,.68,.75),.5 + .5 * n.y) + uBeam * sun * .62;
+    vec3 light = sunned(uShade * mix(vec3(.50,.54,.62),vec3(.64,.68,.75),.5 + .5 * n.y), uBeam * .62, sun);
     light += vec3(.41,.27,.14) * uNight;
     vec3 c = vPaint * light;
     if (face == 0.) c = window_(vLocal.xy,vLocal.zw,light,s);

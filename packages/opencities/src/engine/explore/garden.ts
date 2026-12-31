@@ -1,3 +1,4 @@
+import { sunned } from "../shaders.ts";
 import * as THREE from "three";
 import { unpack, USUAL } from "../garden-kinds.mjs";
 import type { World } from "./collide.ts";
@@ -311,10 +312,11 @@ export function roomOf(roads: Pick<Roads, "near" | "away">, world: Pick<World, "
 }
 
 const lit = /* glsl */ `
+  ${sunned}
   uniform vec3 uSun, uBeam, uShade, uHorizon; uniform float uStorm, uFar, uSnow;
   vec3 lit(vec3 c, vec3 n, float open) {
     c = mix(c, vec3(0.93, 0.95, 0.98), uSnow * smoothstep(-0.1, 0.6, n.y) * open * 0.85);
-    return c * (uShade * 0.85 * (0.35 + 0.65 * open) + uBeam * 0.42 * max(dot(n, uSun) * 0.75 + 0.25, 0.0) * open * (1.0 - uStorm * 0.75));
+    return c * sunned(uShade * 0.85 * (0.35 + 0.65 * open), uBeam * 0.42, max(dot(n, uSun) * 0.85 + 0.15, 0.0) * open * (1.0 - uStorm * 0.75));
   }
   vec3 far(vec3 c, float d) { return mix(c, uHorizon, smoothstep(uFar * 0.32, uFar * 1.25, d)); }`;
 const cardVertex = /* glsl */ `

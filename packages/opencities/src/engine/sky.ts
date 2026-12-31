@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Time } from "./light.ts";
+import type { Moment, Time } from "./light.ts";
 
 /** The color of the air in each direction, for the haze and for the sky where they meet. Needs uHorizon, uGlare and uDisc. */
 export const horizon = /* glsl */ `
@@ -84,7 +84,7 @@ export function skyPictures() {
     return works;
   };
   const uniforms = skyUniforms();
-  let hour: Time = "afternoon", started = false, closed = false;
+  let hour: Time | Moment = "afternoon", started = false, closed = false;
   let pictures: ReturnType<typeof import("./heaven.ts").heaven> | undefined;
   function reset() {
     pictures?.dispose();
@@ -95,7 +95,7 @@ export function skyPictures() {
   }
   return {
     uniforms, check,
-    set(t: Time) { hour = t; },
+    set(t: Time | Moment) { hour = t; },
     update(renderer: THREE.WebGLRenderer, dt: number, latitude: number, still: boolean, wake: () => void) {
       if (pictures) return pictures.update(hour, dt, latitude);
       if (started || closed) return;

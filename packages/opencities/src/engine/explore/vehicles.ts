@@ -55,7 +55,7 @@ const fragment = /* glsl */ `
     vec3 n = normalize(vOut);
     float sun = max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75), part = floor(vPart + 0.5);
     // Creases and wheel arches are darker, as measured when the shapes were made.
-    vec3 light = (uShade * (0.68 + 0.12 * n.y) + uBeam * 0.45 * sun) * vOpen;
+    vec3 light = sunned(uShade * (0.68 + 0.12 * n.y), uBeam * 0.45, sun) * vOpen;
     vec3 c = vec3(0.022), lit = vec3(0.0);
     float gloss = 0.02, rise = 0.1, spark = 0.0;
     float away = length(vRay), front = step(0.0, vAt.z), facing = max(dot(n, -vRay / max(away, 0.001)), 0.0);

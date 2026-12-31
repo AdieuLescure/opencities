@@ -271,6 +271,8 @@
   "time.afternoon": "Iltapäivä",
   "time.sunset": "Auringonlasku",
   "time.night": "Yö",
+  "time.now": "Nyt, kuten oikeasti",
+  "time.day": "Päivä 24 minuutissa",
   "time.open": "Valaistut liikkeet ovat nyt auki. Paikallinen aika: {time}.",
   "music": "Musiikki",
   "music.on": "Soita musiikkia",

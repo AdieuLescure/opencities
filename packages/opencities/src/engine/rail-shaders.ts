@@ -153,7 +153,7 @@ export const trainFragment = /* glsl */ `
     if (sun > 0.0) sun *= reached(vPos, n);
     #endif
     c = mix(c, vec3(1.0), uSnow * 0.7 * smoothstep(0.5, 0.9, n.y));
-    vec3 lit = mix(c * (uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y) + uBeam * sun * 0.66), dark * (0.35 + 0.65 * uShade), glass);
+    vec3 lit = mix(c * sunned(uShade * mix(vec3(0.50, 0.54, 0.62), vec3(0.64, 0.68, 0.75), 0.5 + 0.5 * n.y), uBeam * 0.66, sun), dark * (0.35 + 0.65 * uShade), glass);
     lit += uGlare * pow(max(dot(reflect(-eye, n), normalize(uDisc)), 0.0), 40.0) * 0.35 * (1.0 - uStorm) * step(0.5, y);
     if (uCar.z < 0.5) lit = mix(lit, vec3(1.0, 0.84, 0.58), glass * uNight * 0.9 * step(nose, 0.05));
     lit = mix(lit, vec3(1.0, 0.96, 0.84), lamp * (0.45 + 0.55 * uNight));

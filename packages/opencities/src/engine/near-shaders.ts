@@ -163,7 +163,7 @@ export const nearFragment = /* glsl */ `
     vec3 ambient = uShade * skylight(n) * sky;
     // Light the ground sends back up warms the underside of ledges.
     ambient += uBeam * vec3(0.10, 0.085, 0.06) * (0.5 - 0.5 * n.y) * open;
-    vec3 lit = paint * (ambient + uBeam * sun * 0.74);
+    vec3 lit = paint * sunned(ambient, uBeam * 0.74, sun);
     // Pale stone in full sun keeps its joints and carving instead of turning white.
     lit = mix(lit, 0.72 + 0.3 * (1.0 - exp(-(lit - 0.72) / 0.3)), step(0.72, lit));
     if (shine > 0.0) {

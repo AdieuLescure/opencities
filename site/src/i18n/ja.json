@@ -271,6 +271,8 @@
   "time.afternoon": "午後",
   "time.sunset": "日の入り",
   "time.night": "夜",
+  "time.now": "今の実際の時刻",
+  "time.day": "24分で一日",
   "time.open": "明かりのついた店は今営業中です。現地時刻：{time}",
   "music": "音楽",
   "music.on": "音楽をオンにする",

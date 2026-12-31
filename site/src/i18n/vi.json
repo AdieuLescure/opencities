@@ -271,6 +271,8 @@
   "time.afternoon": "Buổi chiều",
   "time.sunset": "Hoàng hôn",
   "time.night": "Ban đêm",
+  "time.now": "Bây giờ, như thật",
+  "time.day": "Một ngày trong 24 phút",
   "time.open": "Các cửa hàng sáng đèn đang mở cửa. Giờ địa phương: {time}.",
   "music": "Âm nhạc",
   "music.on": "Bật nhạc",

@@ -15,7 +15,8 @@ import { type Framed, framedOn } from "./summit.ts";
 import type { Part } from "./parts.ts";
 import { applyEdits, type Business, type Edits, type Facts, flatten, howKnown, type Landmark, type Place, type Sight } from "./data.ts";
 import { readFacts } from "./facts.ts";
-import type { Time } from "./light.ts";
+import type { Clock, Moment, Time } from "./light.ts";
+import { dawnOf, momentOf } from "./sun-clock.ts";
 import { apart, beside, blocksOf, holds, only, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
 import { prepare as prepareFor } from "./prepare.ts";
 import { type Car, drivesLeft } from "./traffic.ts";
@@ -162,6 +163,8 @@ export function landingChecks(resolve: () => void) {
 }
 
 async function start(el: HTMLElement, { place: id, base = "https://opencities.dev/places", trafficUrl, label, onPick, onStop, onTileError, streamBuildings, requireSquares, steady: evens, camera: initialPose, onEdge, preloaded }: Options, life: AbortController) {
+  /** Moves the sun on, while it follows the clock. */
+  let ticking: ReturnType<typeof setInterval> | undefined;
   const started = performance.now();
   const gone = () => life.signal.aborted;
   const folder = `${base}/${id}`;
@@ -1207,6 +1210,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     cancelLanding();
     buildingStream?.dispose();
     finishingStream?.dispose();
+    clearInterval(ticking);
     clearTimeout(shadeTimer);
     for (const { mounted } of held.values()) mounted.dispose();
     held.clear();
@@ -1498,7 +1502,14 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** Tints every building by how much is known about it. */
     needsHelp(show: boolean) { city.setHelp(show); next?.setHelp(show); wake(); },
     /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
-    time(t: Time) { city.setTime(t); next?.setTime(t); wake(); },
+    time(t: Clock) {
+      clearInterval(ticking);
+      const send = (m: Time | Moment) => { city.setTime(m); next?.setTime(m); wake(); };
+      if (t !== "now" && t !== "day") return send(t);
+      // A day takes 24 minutes and starts at dawn.
+      const start = Date.now(), from = t === "day" ? dawnOf(start, ...place.center) : start, fast = t === "day" ? 60 : 1, tick = () => send(momentOf(from + (Date.now() - start) * fast, ...place.center));
+      tick(); ticking = setInterval(tick, t === "day" ? 500 : 30_000);
+    },
     weather(w: "rain" | "snow" | null) { city.setWeather(w); next?.setWeather(w); wake(); },
     /** Whether shadows are drawn finely, or null where a place has only one kind. Without an answer, `fineLight(false)` makes them faster to draw. */
     fineLight(on?: boolean): boolean | null { if (on !== undefined) { city.setFineLight(on); next?.setFineLight(on); wake(); } return city.fineLight(); },

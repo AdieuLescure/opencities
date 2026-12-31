@@ -10,5 +10,5 @@ export type { PaintName, Seen, Way } from "./explore/kit.ts";
 export { ME } from "./explore/others.ts";
 export type { View } from "./explore/views.ts";
 export { neighborsOf, regions, type Region, type Shown } from "./regions.ts";
-export { type Time } from "./light.ts";
+export { type Clock, type Time } from "./light.ts";
 export { STYLES } from "./styles.ts";

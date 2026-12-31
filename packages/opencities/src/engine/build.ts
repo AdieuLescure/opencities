@@ -4,7 +4,7 @@ import { isMeasured, rankOf, rankStreets, sidewalkOf } from "./road-rank.ts";
 import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
 import { kindOf, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
-import { buildLight, type Time } from "./light.ts";
+import { buildLight, type Moment, type Time } from "./light.ts";
 import { UNDER, WET } from "./explore/wheels.ts";
 import { skyPictures } from "./sky.ts";
 import { BAY, bayOf, facadeOf, frontOf, pairs, rollOf } from "./facades.ts";
@@ -564,8 +564,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
 
   // Street lamps on both sides of every street, nearest the center first. They are only drawn after dark.
   const spots: [x: number, y: number, z: number, wide: number][] = [], lampRanks: number[] = [], glow = { value: 0 };
-  const nearest = (look.country ? [] : data.roads).map((road) => ({ road, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
-  for (const { road } of nearest) {
+  const nearest = (look.country ? [] : data.roads).map((road, i) => ({ road, i, away: Math.hypot(road[1], road[2]) })).sort((a, b) => a.away - b.away);
+  for (const { road, i: which } of nearest) {
+    // Nobody lights a road between fields.
+    if (paving?.rural(which)) continue;
     const [wide, ...line] = road, rank = rankOf(road);
     if (spots.length > (detail.small ? 7000 : 20000)) break;
     let next = 20, side = 1;
@@ -590,6 +592,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     lamps.geometry.attributes.aSize.setX(i, lampRanks[i] >= 11 ? 17 : 13);
   });
   scene.add(lamps);
+  if (look.french && data.hills) detail.lit(spots, data.hills.half, detail.small ? 1024 : 2048);
 
   await rest();
 
@@ -1006,7 +1009,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     setHelp(on: boolean) {
       help = on ? 1 : 0;
     },
-    setTime(t: Time) {
+    setTime(t: Time | Moment) {
       light.set(t);
       pictures.set(t);
     },

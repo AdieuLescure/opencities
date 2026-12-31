@@ -271,6 +271,8 @@
   "time.afternoon": "Sore",
   "time.sunset": "Matahari terbenam",
   "time.night": "Malam",
+  "time.now": "Sekarang, seperti aslinya",
+  "time.day": "Sehari dalam 24 menit",
   "time.open": "Toko yang menyala sedang buka sekarang. Waktu setempat: {time}.",
   "music": "Musik",
   "music.on": "Putar musik",
