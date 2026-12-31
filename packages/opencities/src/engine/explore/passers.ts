@@ -38,6 +38,20 @@ export function pathsAlong(p: Piece, side: 1 | -1, { surface, free }: Land): Pat
   end(p.long + 1);
   return out;
 }
+/** A painted crossing as the streets know it. `busy` counts who wants to cross or does, and cars stop for them. */
+export type Crossing = { x: number; z: number; dx: number; dz: number; width: number; busy: number };
+export type Crossings = { list: Crossing[]; /** Whether every car near it has stopped or is this many seconds away. */ clear: (c: never, seconds: number) => boolean };
+/** The way over a crossing, from one sidewalk to the other. */
+export type Over = Path & { over: Crossing };
+/** Null where one side has no sidewalk to come from or to go to. */
+export function overOf(c: Crossing, { surface, free }: Land): Over | null {
+  const end = (side: 1 | -1) => { for (let o = Math.max(1, c.width / 2 - 0.6); o < c.width / 2 + 3.2; o += 0.15) { const x = c.x - c.dz * o * side, z = c.z + c.dx * o * side, x2 = x - c.dz * 0.45 * side, z2 = z + c.dx * 0.45 * side; if (surface(x, z) === "walk" && surface(x2, z2) === "walk") return free(x2, z2) ? { x: x2, z: z2 } : null; } return null; };
+  const a = end(1), b = end(-1);
+  if (!a || !b) return null;
+  const long = Math.hypot(b.x - a.x, b.z - a.z), n = Math.max(2, Math.round(long));
+  return { id: `over ${c.x.toFixed(1)},${c.z.toFixed(1)}`, over: c, line: Array.from({ length: n + 1 }, (_, i) => ({ x: a.x + ((b.x - a.x) * i) / n, z: a.z + ((b.z - a.z) * i) / n })) };
+}
+
 /** Whether someone can go straight from one spot to another without leaving the sidewalk. */
 export function joined(a: Spot, b: Spot, { surface, free }: Land) {
   const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.3);
@@ -55,7 +69,7 @@ const TOPS = [0x2f3b4d, 0x5b6470, 0x8a3b34, 0x3e5a46, 0xb9ad98, 0x22262b, 0x6d5a
 export type Passer = ReturnType<typeof passerOf>;
 /** One person on foot. Their steps are planned like those of whoever explores, so a shoe on the ground stays where it is. */
 export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land: Land, push: (p: Moving, me: object) => boolean) {
-  const at: Moving = { ...path.line[i], turn: 0 }, me = { at, looks, path, i, way, waits: 0, sunk: 0, gone: 0, step, near: Infinity, get speed() { return gait.speed; }, get feet() { return steps.feet; }, steps: null as unknown as ReturnType<typeof stepsOf>, y: 0, knees: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] };
+  const at: Moving = { ...path.line[i], turn: 0 }, me = { at, looks, path, i, way, waits: 0, /** Stands at the curb until the cars let them pass. */ hold: false, /** The crossing they are on, and the last one they came to. */ over: null as Over | null, /** Counts to 1 while they look left and right. */ ready: 0, last: null as Over | null, sunk: 0, gone: 0, step, near: Infinity, get speed() { return gait.speed; }, get feet() { return steps.feet; }, steps: null as unknown as ReturnType<typeof stepsOf>, y: 0, knees: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] };
   const s = looks.size, shoe: Shoe = { high: SHOE.high * s, heel: SHOE.heel * s, toe: SHOE.toe * s, toeHigh: SHOE.toeHigh * s, tip: SHOE.tip * s };
   const steps = stepsOf([shoe, shoe], [0, 1].map((k) => ({ wide: (k ? -1 : 1) * 0.1 * s, ahead: k ? 0.05 : 0, out: (k ? -1 : 1) * 0.14 }))), gait = gaitOf((p) => push(p, me));
   me.steps = steps;
@@ -100,7 +114,7 @@ export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land:
       if (n < 0 || n >= me.path.line.length) {
         const before = me.path;
         onward(me);
-        if (me.path === before) me.i = Math.max(0, Math.min(before.line.length - 1, me.i + me.way));
+        if (me.path === before && !me.over) me.i = Math.max(0, Math.min(before.line.length - 1, me.i + me.way));
         to = me.path.line[me.i];
         break;
       }
@@ -108,17 +122,18 @@ export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land:
     }
     let dx = to.x - at.x, dz = to.z - at.z; const far = Math.hypot(dx, dz) || 1; dx /= far; dz /= far;
     // Everybody keeps a little to the right, and more so while somebody comes toward them.
-    let aside = 0.18, wait = false;
+    let aside = me.over ? 0.45 : 0.18, wait = me.hold;
     for (const o of others) {
       const ox = o.x - at.x, oz = o.z - at.z, ahead = ox * dx + oz * dz, side = -ox * dz + oz * dx;
       if (ahead < 0.1 || ahead > 2.6 + o.r || Math.abs(side) > 0.5 + o.r) continue;
       aside = Math.max(aside, side > 0.35 ? -0.35 : 0.55);
-      if (ahead < 0.55 + o.r && Math.abs(side) < 0.3 + o.r) wait = true;
+      // On a crossing they pass closer by each other, since nobody can stay in the street.
+      if (ahead < (me.over ? 0.2 : 0.55) + o.r && Math.abs(side) < (me.over && me.waits > 0.6 ? -1 : 0.3) + o.r) wait = true;
     }
-    const tx = to.x - dz * aside, tz = to.z + dx * aside, on = land.surface(tx, tz) === "walk";
+    const tx = to.x - dz * aside, tz = to.z + dx * aside, on = Boolean(me.over) || land.surface(tx, tz) === "walk";
     me.waits = wait ? me.waits + dt : 0;
-    // Whoever has waited a while turns round.
-    if (me.waits > 3) { me.way = me.way === 1 ? -1 : 1; me.waits = 0; }
+    // Whoever has waited a while turns round, but not in the middle of the street.
+    if (me.waits > 3 && !me.over) { me.way = me.way === 1 ? -1 : 1; me.i = Math.max(0, Math.min(me.path.line.length - 1, me.i + 2 * me.way)); me.waits = 0; }
     gait.step(at, dt, { way: wait ? null : Math.atan2((on ? tx : to.x) - at.x, (on ? tz : to.z) - at.z), lean: (looks.pace / PACES.walk) * 0.6, stick: true, hurry: false, air: false });
     const y = land.ground(at.x, at.z);
     me.y += (y - me.y) * (1 - Math.exp(-dt * 12));
@@ -219,8 +234,8 @@ const fragment = /* glsl */ `
 /** How many people are out: more in the middle of town, few at night and in the rain. It is a guess for every 100 m of sidewalk. */
 export const crowdOf = (town: number, night: number, wet: number) => (0.25 + 1.75 * town * town) * (1 - 0.88 * night) * (1 - 0.55 * Math.min(1, wet));
 
-/** The people on the sidewalks around whoever explores. They walk to and fro where the map has a sidewalk, never on the roadway, and are all drawn at once. */
-export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, roads: Pick<Roads, "near">, land: Land, { random = Math.random, town }: { random?: () => number; /** How built up a spot is, from 0 to 1. */ town: (x: number, z: number) => number }) {
+/** The people on the sidewalks around whoever explores. They walk to and fro where the map has a sidewalk, cross the street only where a crossing is painted, and are all drawn at once. */
+export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, roads: Pick<Roads, "near">, land: Land, { random = Math.random, town, crossings }: { random?: () => number; crossings?: Crossings | null; /** How built up a spot is, from 0 to 1. */ town: (x: number, z: number) => number }) {
   const g = figure(), sizes = { iAt: 4, iBody: 4, iKneeL: 4, iKneeR: 4, iFootL: 4, iFootR: 4, iArms: 4, iPaint: 4, iHas: 3 }, set = Object.fromEntries(Object.entries(sizes).map(([n, s]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * s), s).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return [n, a]; })) as Record<keyof typeof sizes, THREE.InstancedBufferAttribute>;
   const paint = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, transparent: true }), mesh = new THREE.Mesh(g, paint);
   mesh.frustumCulled = false; mesh.renderOrder = 12; g.instanceCount = 0; mesh.visible = false; scene.add(mesh);
@@ -231,10 +246,38 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
   const push = (p: Moving) => { let hit = false; for (const o of pushes) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz); if (d < o.r + 0.24 && d > 1e-4) { p.x = o.x + (dx / d) * (o.r + 0.24); p.z = o.z + (dz / d) * (o.r + 0.24); hit = true; } } return hit; };
   /** At the end of a sidewalk they go on along another one that it runs into, or turn round. */
   const onward = (me: Passer) => {
+    if (me.over) return;
     const end = me.path.line[me.i], next = paths.flatMap((p) => (p === me.path ? [] : [[p, 0, 1], [p, p.line.length - 1, -1]] as [Path, number, 1 | -1][])).filter(([p, i]) => Math.hypot(p.line[i].x - end.x, p.line[i].z - end.z) < 7 && joined(end, p.line[i], land));
     if (next.length) { const [p, i, way] = pick(next); me.path = p; me.i = i; me.way = way; } else me.way = me.way === 1 ? -1 : 1;
   };
+  /** The crossings around, and who wants to use one. */
+  let overs: Over[] = []; const seen = new Map<Crossing, Over | null>();
+  const leave = (me: Passer) => { if (me.over) { if (me.over.over.busy > 0) me.over.over.busy--; me.over = null; me.hold = false; } };
+  const crossing = (me: Passer, dt: number) => {
+    if (!me.over) {
+      // Each time somebody comes by a crossing, they choose once whether to use it.
+      const near = overs.find((o) => Math.min(Math.hypot(o.line[0].x - me.at.x, o.line[0].z - me.at.z), Math.hypot(o.line.at(-1)!.x - me.at.x, o.line.at(-1)!.z - me.at.z)) < 1.5);
+      if (!near) { me.last = null; return; }
+      if (near === me.last) return;
+      me.last = near;
+      if (random() > 0.45) return;
+      const first = Math.hypot(near.line[0].x - me.at.x, near.line[0].z - me.at.z) < 1.5;
+      me.over = near; me.path = near; me.i = first ? 0 : near.line.length - 1; me.way = first ? 1 : -1; me.hold = false; me.waits = 0; me.ready = 0; near.over.busy++;
+      return;
+    }
+    const l = me.over.line, from = me.way > 0 ? l[0] : l.at(-1)!, to = me.way > 0 ? l.at(-1)! : l[0], gone = ((me.at.x - from.x) * (to.x - from.x) + (me.at.z - from.z) * (to.z - from.z)) / (Math.hypot(to.x - from.x, to.z - from.z) || 1), long = Math.hypot(to.x - from.x, to.z - from.z);
+    if (me.ready < 1) {
+      // They look first, and go once the cars have stopped or are far away.
+      me.hold = gone > -0.35; if (me.hold) me.ready += crossings!.clear(me.over.over as never, long / 1.1 + 1.5) ? dt * 1.6 : -me.ready;
+      if (me.ready >= 1) me.hold = false;
+    } else if (gone > long - 0.5) {
+      const here = paths.flatMap((p) => { let k = -1, best = 3; p.line.forEach((q, i) => { const d = Math.hypot(q.x - me.at.x, q.z - me.at.z); if (d < best) { best = d; k = i; } }); return k < 0 ? [] : [{ p, k, best }]; }).sort((a, b) => a.best - b.best)[0];
+      const over = me.over; leave(me); me.last = over;
+      if (here) { me.path = here.p; me.i = here.k; me.way = random() < 0.5 ? 1 : -1; }
+    }
+  };
   const gather = (x: number, z: number) => {
+    overs = (crossings?.list ?? []).flatMap((c) => { if (Math.hypot(c.x - x, c.z - z) > SEEN + 20) { seen.delete(c); return []; } let o = seen.get(c); if (o === undefined) seen.set(c, (o = overOf(c, land))); return o ? [o] : []; });
     const keep = new Set<string>(), out: Path[] = [];
     todo.length = 0;
     for (const p of roads.near(x, z, SEEN)) for (const side of [1, -1] as const) { const key = `${p.road},${p.from},${side}`; keep.add(key); const l = known.get(key); if (l) out.push(...l); else todo.push([p, side, key]); }
@@ -244,15 +287,15 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
   const looks = (): Looks => { const long = random() < 0.45; return { size: (long ? 0.95 : 1.02) * (0.95 + random() * 0.09), pace: 1.12 + random() * 0.42, top: pick(TOPS), legs: pick(LEGS), hair: pick(HAIR), skin: pick(SKIN), long, coat: random() < 0.35, bag: random() < 0.3 }; };
   return {
     people, mesh,
-    get paths() { return paths; },
+    get paths() { return paths; }, get overs() { return overs; },
     /** `solid` is whoever explores, or their car, with how wide it is. `air` says how dark and how wet it is. */
     follow(x: number, z: number, high: number, dt: number, solid: { x: number; z: number; r: number }[], air: { night: number; rain: number; snow: number }) {
-      if (Math.hypot(x - cx, z - cz) > 25) { if (Math.hypot(x - cx, z - cz) > SEEN) { first = true; people.length = 0; } cx = x; cz = z; gather(x, z); dense = town(x, z); }
+      if (Math.hypot(x - cx, z - cz) > 25) { if (Math.hypot(x - cx, z - cz) > SEEN) { first = true; people.forEach(leave); people.length = 0; } cx = x; cz = z; gather(x, z); dense = town(x, z); }
       // A few stretches in each picture, so nobody notices the work.
       for (const until = performance.now() + (first ? 6 : 0.7); todo.length && performance.now() < until;) { const [p, side, key] = todo.pop()!, l = pathsAlong(p, side, land); known.set(key, l); paths.push(...l); for (const q of l) long += q.line.length; }
       if (!dt) return;
       const want = high > 60 ? 0 : Math.min(MOST, Math.round((long / 100) * crowdOf(dense, air.night, Math.max(air.rain, air.snow * 0.6))));
-      for (let i = people.length; i--;) { const p = people[i], d = p.near = Math.hypot(p.at.x - x, p.at.z - z); if (d > SEEN + 15 || (people.length > want + 2 && d > FRESH)) people.splice(i, 1); }
+      for (let i = people.length; i--;) { const p = people[i], d = p.near = Math.hypot(p.at.x - x, p.at.z - z); if (d > SEEN + 15 || (people.length > want + 2 && d > FRESH)) { leave(p); people.splice(i, 1); } }
       // The first ones may stand anywhere. Later ones come from far enough away.
       if (!todo.length && paths.length) {
         for (let tries = first ? MOST * 3 : 2; tries-- && people.length < want;) {
@@ -265,6 +308,7 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
       pushes.length = 0; pushes.push(...solid);
       people.forEach((p, n) => {
         const others = solid.concat(people.flatMap((q) => (q !== p && Math.abs(q.at.x - p.at.x) < 3 && Math.abs(q.at.z - p.at.z) < 3 ? [{ x: q.at.x, z: q.at.z, r: 0.22 }] : [])));
+        if (overs.length || p.over) crossing(p, dt);
         p.step(dt, others, onward);
         const { at, looks: l } = p, s = l.size, sin = Math.sin(at.turn), cos = Math.cos(at.turn), own = (q: { x: number; y: number; z: number }) => { const dx = q.x - at.x, dz = q.z - at.z; return [dx * cos - dz * sin, q.y - p.y, dx * sin + dz * cos] as const; }, much = Math.min(1, p.speed / 1.3), beat = Math.cos(p.steps.phase * 2 * Math.PI);
         const [kl, kr] = p.knees.map(own), [fl, fr] = p.feet.map((f) => own({ x: f.ax, y: f.ay, z: f.az })), [a, b] = p.feet;
@@ -284,6 +328,6 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
       for (const q of people) { const dx = p.x - q.at.x, dz = p.z - q.at.z, d = Math.hypot(dx, dz), r = radius + 0.18; if (d < r && d > 1e-4) { p.x = q.at.x + (dx / d) * r; p.z = q.at.z + (dz / d) * r; hit = true; } }
       return hit;
     },
-    dispose() { mesh.removeFromParent(); g.dispose(); paint.dispose(); people.length = 0; },
+    dispose() { mesh.removeFromParent(); g.dispose(); paint.dispose(); people.forEach(leave); people.length = 0; },
   };
 }

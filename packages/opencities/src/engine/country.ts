@@ -3,6 +3,7 @@ import { streamsOf } from "./streams.ts";
 import { castOf } from "./sunny.ts";
 import { bushFragment, bushVertex, cropFragment, cropVertex, meshFragment, meshVertex, poleFragment, poleVertex, soilFragment, soilVertex, sprigFragment, sprigVertex, wireFragment, wireVertex } from "./country-shaders.ts";
 import { CANOPY, CROPS, FENCES, FLOORS, KINDS, LAWN, SECTOR, unpackLow } from "./country-format.mjs";
+import { pasturesOf } from "./explore/cattle.ts";
 import { twigs } from "./explore/twigs.ts";
 import { barriersOf } from "./explore/barriers.ts";
 import { UNDER } from "./explore/wheels.ts";
@@ -514,6 +515,8 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
   const place = (g: THREE.BufferGeometry | null, paint: THREE.Material) => { if (!g) return null; const m = new THREE.Mesh(g, paint); if (sunny && paint === paints.bush) m.userData.casts = casts.bush; group.add(m); return m; }, drop = (m?: THREE.Mesh | null) => { if (m) { group.remove(m); m.geometry.dispose(); } };
   return {
     group, barriers, under,
+    /** The meadows with a pasture fence, where cattle can be. */
+    pastures: pasturesOf(fields.filter((f) => f.crop === CROPS.indexOf("meadow")), file.fences.filter((f) => f[0] === FENCES.pasture).map(([, , a, b, c, d]) => [a / 10, b / 10, c / 10, d / 10])),
     /** For the pictures: how much is still on its way. */
     status: () => ({ loading, settled, leafed: !!leafed, bushes: sectors.filter((s) => s.bush.some(Boolean)).length, crops: sectors.filter((s) => s.crop).length, leaves: sprigs.leaves.count, plants: Object.values(sprigs).reduce((n, s) => n + s.count, 0) - sprigs.leaves.count }),
     /** Draws what lies around the eye, or around what it looks at from the air. A few squares are made in each frame. */

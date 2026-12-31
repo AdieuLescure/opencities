@@ -65,7 +65,7 @@ export function earsOf(city: City, near: (x: number, z: number, r: number) => So
       Object.assign(around, city.air(), { high: who.high, speed: who.swift });
       if ((since += dt) > 0.1) {
         passing.length = 0;
-        city.cars.forEach((c, i) => { if (Math.abs(c.x - x) < 110 && Math.abs(c.z - z) < 110) passing.push({ id: i, x: c.x, z: c.z, speed: city.trafficState[i].now }); });
+        city.cars.forEach((c, i) => { if (city.trafficState[i] && Math.abs(c.x - x) < 110 && Math.abs(c.z - z) < 110) passing.push({ id: i, x: c.x, z: c.z, speed: city.trafficState[i].now }); });
         const count = new Map<string, number>();
         for (const t of city.rails()?.trains ?? []) {
           const n = count.get(t.name) ?? 0, id = `${t.name} ${n}`, w = were.get(id), moved = w ? Math.hypot(t.x - w.x, t.z - w.z) / since : 0;

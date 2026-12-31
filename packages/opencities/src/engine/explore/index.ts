@@ -38,6 +38,7 @@ import type { SignFile, streetSigns } from "./street-signs.ts";
 import { leavesOf } from "./leaves.ts";
 import { streetFrame } from "../prepare.ts";
 import { earsOf, townAt } from "./ears.ts";
+import { cattleOf } from "./cattle.ts";
 import { passersOf } from "./passers.ts";
 import { birdsOf } from "./birds.ts";
 import { markOf, tracksOf } from "./marks.ts";
@@ -56,7 +57,7 @@ export type StreetLoading = {
   solids(x: number, z: number): Solid[];
   placed(): void;
 };
-type Setting = { /** The outlines of rivers and lakes, to hear them. */ water?: number[][]; mappedSidewalks?: Place["mappedSidewalks"]; /** Which streets have grass beside them instead of a sidewalk, where someone measured it. */ verges?: Promise<{ verges: number[] }>; fineGround: boolean; /** People move as fast as they really do, and the car has four wheels that can slide. */ lifelike?: boolean; furniture?: Furniture; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
+type Setting = { /** The outlines of rivers and lakes, to hear them. */ water?: number[][]; mappedSidewalks?: Place["mappedSidewalks"]; /** Which streets have grass beside them instead of a sidewalk, where someone measured it. */ verges?: Promise<{ verges: number[] }>; fineGround: boolean; /** People move as fast as they really do, and the car has four wheels that can slide. */ lifelike?: boolean; furniture?: Furniture; fonts: string; signs?: () => Promise<SignFile>; tunnels?: Tunnel[]; pits?: Pit[]; street?: StreetLoading; cancelled?: () => boolean; city: Awaited<ReturnType<typeof buildCity>>; solids: Solid[]; /** What the map says a building is for, and which are landmarks, to choose who gets a drawn row of shops. */ useOf: (id: string) => string | undefined; landmarks: ReadonlySet<string>; decks: Deck[]; floors?: Deck[]; deckPaths?: DeckPaths; renderer: THREE.WebGLRenderer; green: number[][]; roads: [width: number, ...line: number[]][]; reach: number; /** The highest ground on the map, in meters. */ highest: number; /** People drive on the left here. */ left: boolean; /** One jump goes less high here than in nature. */ urban: boolean; /** The place's shops, and where a latitude and longitude are in the scene. */ shops: Promise<ShopFile | null>; /** Which place this is, such as `gb/london`, and what the map says about each street, for plates and sidewalks. */ id: string; roadFacts: () => Promise<{ road: (i: number) => Pick<RoadFacts, "name" | "sidewalk" | "speed"> | undefined } | null>; /** The place's postboxes. */ postboxes?: Promise<BoxFile | null>; /** The place's hedges, shrubs and flower beds, when it has any. */ gardens?: Promise<GardenFile | null>; spot: (at: [number, number]) => readonly [x: number, z: number] };
 /** Where someone starts, in the scene's meters. */
 export type Start = { x: number; z: number; facing: number; /** Stands right there, instead of beside the nearest street. */ exact?: boolean; /** How far they look down at first. */ rise?: number; /** Starts hovering in the air at this height, instead of on the ground. */ high?: number; /** At exactly that height, where someone else was, and on the ground if that is where it is. */ hold?: boolean; /** Starts beside a person at an invitation spot. */ beside?: boolean };
 /** Where a flight to a landmark goes: first to a spot with a clear view of it, then toward its middle, `cx` and `cz`, until `left` meters are gone. `cy` is the height of its middle. `over` is the height that clears the buildings on the way, and `peak` the hills. */
@@ -107,9 +108,9 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       const base = walls.floor(x, y, z);
       return paving ? paving.floor(x, base, z) : base;
     },
-    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall), c = city.barriers()?.push(p, radius, tall) ?? false, d = !driving && Math.abs(p.y - ground(p.x, p.z)) < 1.2 && (passers?.push(p, radius) ?? false); return a || b || c || d; } };
+    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall), c = city.barriers()?.push(p, radius, tall) ?? false, d = !driving && Math.abs(p.y - ground(p.x, p.z)) < 1.2 && (passers?.push(p, radius) ?? false), e = Math.abs(p.y - ground(p.x, p.z)) < 1.4 && (cattle?.push(p, radius) ?? false); return a || b || c || d || e; } };
   /** The people on the sidewalks, where the map says where those are. */
-  let passers: ReturnType<typeof passersOf> | undefined;
+  let passers: ReturnType<typeof passersOf> | undefined, cattle: ReturnType<typeof cattleOf> | undefined;
   if (await pauseEntry()) return null;
   // Prepare traffic and sidewalk crossings before adding anything to the scene.
   const known = city.paving ? signalsAt(city.paving.signals, streetsNow, (x, z) => !/^(road|curb)$/.test(city.paving!.surface(x, z) ?? "") && walls.floor(x, ground(x, z) + 0.5, z) < ground(x, z) + 0.45, { oneWay: city.oneWay, left }) : undefined;
@@ -405,13 +406,15 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
   const birds = city.paving && birdsOf(city.scene, surface, ground), tracks = city.paving && tracksOf(city.scene, surface, (x, y, z) => world.floor(x, y, z));
   if (city.paving) {
     const { surface: laid, lift } = city.paving, still_ = { x: 0, y: 0, z: 0 };
+    const free = (x: number, z: number, wide = 0.3) => { Object.assign(still_, { x, y: ground(x, z), z }); return walls.floor(x, still_.y + 0.5, z) < still_.y + 0.45 && !things.push(still_, wide, 1.8) && !walls.push(still_, wide, 1.8) && !city.barriers()?.push(still_, wide, 1.8); };
+    cattle = cattleOf(city.scene, surface, city.pastures, { ground, free: (x, z) => free(x, z, 0.8) });
     passers = passersOf(city.scene, surface, net, {
-      surface: laid, ground: (x, z) => ground(x, z) + lift(x, z),
-      free(x, z) { Object.assign(still_, { x, y: ground(x, z), z }); return walls.floor(x, still_.y + 0.5, z) < still_.y + 0.45 && !things.push(still_, 0.3, 1.8) && !walls.push(still_, 0.3, 1.8) && !city.barriers()?.push(still_, 0.3, 1.8); },
-    }, { town: (x, z) => townAt(walls.near, x, z) });
+      surface: laid, ground: (x, z) => ground(x, z) + lift(x, z), free,
+    }, { town: (x, z) => townAt(walls.near, x, z), crossings: city.town && { list: city.town.zebras, clear: city.town.clear } });
   }
   // Traffic follows the same lights that people see.
   city.obey({ stops: streetsNow.map((_, i) => known ? known.filter((s) => s.road === i).map((s) => ({ at: s.at - s.way * 3, way: s.way, first: s.first })) : (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
+  if (city.town) void roadFacts().then((facts) => { if (facts && !closed()) city.town!.limits((key) => { const v = key >= 0 ? facts.road(key)?.speed : undefined; return v && (v.unit === "mph" ? v.limit * 1.609 : v.limit); }); }, () => {});
   const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
   // Signs go up when the list arrives. Without it, the streets work as before.
@@ -509,6 +512,19 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     // Cars see them too.
     who.length = 0;
     who.push({ x: at.x, y: at.y, z: at.z, r: RADIUS });
+    for (const p of passers?.people ?? []) if (p.over && !p.hold) who.push({ x: p.at.x, y: p.y, z: p.at.z, r: 0.3 });
+  };
+  /** The crossing that whoever explores stands at or walks over. Cars let them pass too. */
+  let crossing: { busy: number } | null = null;
+  const cross = () => {
+    const near = driving || air || aboard || skis || Math.abs(at.y - ground(at.x, at.z)) > 1.5 ? undefined : city.town?.zebras.find((z) => {
+      const dx = at.x - z.x, dz = at.z - z.z, along = dx * z.dx + dz * z.dz, side = -dx * z.dz + dz * z.dx, off = Math.abs(side) - z.width / 2;
+      // From the curb they have to face the street. On the roadway it doesn't matter.
+      return Math.abs(along) < 2 && off < 1.1 && (off < 0 || (Math.sin(turn) * -z.dz + Math.cos(turn) * z.dx) * -Math.sign(side) > 0.6);
+    }) ?? null;
+    if ((near ?? null) === crossing) return;
+    if (crossing) crossing.busy--;
+    crossing = near ?? null; if (crossing) crossing.busy++;
   };
   const poseAvatar = (dt: number) => {
     if (getting && car?.seat) climb(dt);
@@ -727,7 +743,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     /** What there is to hear at this spot. */
     get heard() { return ears.around; },
     /** The people on the sidewalks around, to look at while testing. */
-    get passers() { return passers; },
+    get passers() { return passers; }, get cattle() { return cattle; },
     /** A name over this person. */
     name: label.name,
     /** Whether names show on this screen, over everybody here and on the map. It changes nothing for others. */
@@ -967,6 +983,9 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
         // With the hand brake only the back wheels lock.
         tracks.follow(driving && calm && !air && !drive.cycling && "sprung" in drive ? WHEELS.map(([a, b], i) => { const x = at.x + s * a + c * b, z = at.z + c * a - s * b, on = city.under(x, z), soft = on !== UNDER.road && on !== UNDER.paved; return { x, z, soft, much: markOf(soft, held.has("brake") && i < 2 ? 0 : slide, pace) }; }) : null, at.y);
       }
+      if (dt) cross();
+      city.parkNear(at.x, at.z);
+      cattle?.follow(at.x, at.z, dt, city.air());
       passers?.follow(at.x, at.z, at.y - floor, dt, driving ? drive.ends.map((o) => ({ x: at.x + Math.sin(turn) * o, z: at.z + Math.cos(turn) * o, r: drive.radius })) : [{ x: at.x, z: at.z, r: RADIUS }], city.air());
       posts.follow(at.x, at.z, dt);
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
@@ -1081,7 +1100,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); ears.dispose(); passers?.dispose(); birds?.dispose(); tracks?.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; if (crossing) { crossing.busy--; crossing = null; } moving++; asked++; city.obey(null); ears.dispose(); passers?.dispose(); cattle?.dispose(); birds?.dispose(); tracks?.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
   };
 }
 

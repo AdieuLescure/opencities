@@ -386,6 +386,8 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
     signals: marks?.signals ?? [],
     /** Stop and yield signs, where the map knows of them. */
     halts,
+    /** The painted crossings, each in the middle of its street, with the way the street goes. */
+    zebras: zebras.filter(({ p }) => p.width >= 3).map(({ p, s }) => ({ x: p.ax + p.dx * s, z: p.az + p.dz * s, dx: p.dx, dz: p.dz, width: p.width })),
     /** What lies at a spot in the scene: the kind of surface, or null beside the streets. */
     surface,
     lift: (x: number, z: number) => lift(surface(x, z), x, z),

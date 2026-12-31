@@ -1,3 +1,5 @@
+import { PAINTS } from "./parked-format.mjs";
+
 /** Half the length and width without mirrors, and the full height, in meters. */
 export type Kind = {
   body: "saloon" | "hatchback" | "pickup" | "offroad" | "bus";
@@ -42,4 +44,11 @@ export function kindOf(country: string, seed: number, bus: boolean) {
   let pick = seed * sum, k = 0;
   while (k < count - 1 && (pick -= mix[k]) >= 0) k++;
   return k;
+}
+
+/** The seed that gives a car one of the paints. `dice` runs from 0 to 1. */
+export function seedFor(paint: number, dice: number) {
+  // Any number between these two gives the paint.
+  const whole = Math.floor(dice * 613), low = (paint + 0.1) / PAINTS.length;
+  return (whole + low + (0.8 / PAINTS.length) * ((dice * 7919) % 1)) / 613;
 }

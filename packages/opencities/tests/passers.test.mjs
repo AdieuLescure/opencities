@@ -65,3 +65,17 @@ test("people keep apart and step out of the way of a car", () => {
   assert.equal(hit, 0);
   assert.ok(close / n < 0.004, `${close} of ${n} times inside another`);
 });
+
+test("people cross at a painted crossing, only when the cars let them", () => {
+  const zebra = { x: 0, z: 0, dx: 1, dz: 0, width: 6, busy: 0 }; let free = false, on = 0, over = 0, most = 0;
+  const all = passersOf(new THREE.Scene(), {}, { near: () => [piece] }, land, { random: seeded(9), town: () => 1, crossings: { list: [zebra], clear: () => free } }), side = new Map(), me = [{ x: 0, z: 60, r: 0.3 }], day = { night: 0, rain: 0, snow: 0 };
+  const run = (s) => { for (let i = 0; i < s * 30; i++) { all.follow(0, 0, 0, 1 / 30, me, day); most = Math.max(most, zebra.busy); for (const p of all.people) { const { x, z } = p.at; if (Math.abs(z) < 2.9) { on++; assert.ok(Math.abs(x) < 4, "only on the crossing"); } else { const s_ = Math.sign(z); if (side.has(p) && side.get(p) !== s_) over++; side.set(p, s_); } } } };
+  run(240); assert.equal(on, 0, "nobody steps onto the roadway"); assert.ok(most > 0, "but some want to cross");
+  free = true; run(1500); assert.ok(over > 2, `${over} crossed`); assert.ok(on > 100 && zebra.busy <= 1, "and nobody is left waiting");
+});
+
+test("nobody stays stuck where a sidewalk ends", () => {
+  const all = people(9), day = { night: 0, rain: 0, snow: 0 }, still = new Map(); let worst = 0;
+  for (let i = 0; i < 480 * 30; i++) { all.follow(0, 0, 0, 1 / 30, [{ x: 0, z: 60, r: 0.3 }], day); for (const p of all.people) { const was = still.get(p); if (!was || Math.hypot(was.x - p.at.x, was.z - p.at.z) > 1.5) still.set(p, { x: p.at.x, z: p.at.z, i }); else worst = Math.max(worst, i - was.i); } }
+  assert.ok(worst < 40 * 30, `someone stands for ${worst / 30} s`);
+});

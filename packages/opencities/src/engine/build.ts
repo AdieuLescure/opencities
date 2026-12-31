@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { flowers } from "./season.ts";
 import { isMeasured, rankOf, rankStreets, sidewalkOf } from "./road-rank.ts";
 import { type Car, copyTraffic, fitBuses, joined, laneCenter, lanesOf, moveCars, type Road, type Rules } from "./traffic.ts";
-import { kindOf, seedOf } from "./fleet-kinds.ts";
+import { kindOf, seedFor, seedOf } from "./fleet-kinds.ts";
 import { placement, spotOf } from "./lanes.ts";
 import { buildLight, type Moment, type Time } from "./light.ts";
 import { UNDER, WET } from "./explore/wheels.ts";
@@ -22,9 +22,10 @@ import { buildFalls, type Fall } from "./falls.ts";
 import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
 import type { Gate } from "./gates.ts";
-import { crossingsOf } from "./crossings.ts";
+import { type Driver, lanesFrom, townTraffic, type Way } from "./network.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
 import { type Marks, type Paving, pavingOf } from "./paving.ts";
+import { PAINTS, parkedOf } from "./parked-format.mjs";
 import { sandOnIslands } from "./islets.ts";
 import { buildingFragment, buildingVertex, carFragment, carVertex, FACADE, fallFragment, fallVertex, flatFragment, flatVertex, LIGHT, lightFragment, lightVertex, type Look, shadowFragment, shadowVertex, skyFragment, skyVertex } from "./shaders.ts";
 
@@ -43,6 +44,8 @@ export type SceneData = {
   roads: [width: number, ...line: number[]][];
   /** The streets as one network of surfaces that never overlap, tile by tile. See `paving-format.mjs`. Where a place has none, streets are strips along their lines. */
   paving?: number[][];
+  /** Cars that stand still, as the aerial photo shows them. See `parked-format.mjs`. */
+  parked?: number[];
   /** Where the map knows of painted crossings, traffic lights, and signs to stop or give way. */
   marks?: Marks;
   green: number[][];
@@ -662,7 +665,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   // A car starts its route again at the end. On a one-way piece this short, that would look like jumping back and forth.
   const room = totals.map((t, r) => (t < 100 && oneWay.has(routes[r]) ? 0 : t));
   const all = room.reduce((a, b) => a + b, 0);
-  const wanted = Math.min(900, Math.round(all / (data.paving ? 60 : 38)));
+  const wanted = data.paving ? 0 : Math.min(900, Math.round(all / 38));
   let random = 7;
   const rand = () => (random = (random * 16807) % 2147483647) / 2147483647;
   while (cars.length < wanted) {
@@ -673,22 +676,53 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const seed = seedOf(cars.length, r, at), kind = kindOf(country, (seed * 997) % 1, streetRanks[r] >= 13 && totals[r] >= 400);
     cars.push({ points: routes[r], heights: raised.get(routes[r]), lengths: weights[r], total: totals[r], at, speed: one ? speed : way * speed, now: 9, route: r, offset: laneCenter(widths[r]), ...(one && { lane: way }), kind, seed, rolled: 0, brake: 0 });
   }
-  // A town with its streets as surfaces is seen from close by, so its cars also take turns where streets meet.
-  const cross = data.paving ? crossingsOf(cars, ground, extras.left) : null;
-  cross?.seat(rand);
   fitBuses(cars, country);
-  cross?.settle();
+  // A town with its streets as surfaces is seen from close by, so its cars know the whole network: they turn, take turns and never vanish.
+  const town = data.paving ? townOf() : null;
+  function townOf() {
+    const plain = (l: readonly number[], every = 2) => l.filter((_, i) => i % every < 2).map((v) => v / 2), one = new Set(data.oneWay?.roads);
+    const ways: Way[] = data.roads.map((r, key) => ({ key, width: r[0], rank: rankOf(r), one: one.has(key), line: plain(r.slice(1)) }));
+    decks.forEach((d, i) => { if (!data.deckPaths?.[i] || data.deckPaths[i] === "lanes") ways.push({ key: -2 - i, width: d[0], rank: rankOf(d), one: singleDecks.has(i), line: plain(d.slice(1), 3), heights: d.slice(1).filter((_, k) => k % 3 === 2).map((up) => up / 2) }); });
+    const made = townTraffic(lanesFrom(ways, { reach: data.roads.reduce((m, r) => { for (let i = 1; i < r.length; i++) m = Math.max(m, Math.abs(r[i])); return m; }, 0) / 2, ground, left: extras.left }), { ground, country, random: rand });
+    if (paving) { made.halts(paving.halts); made.cross(paving.zebras); }
+    return made;
+  }
   // Real car proportions, in the scene's half meters.
   const body: THREE.BufferGeometry = new THREE.BoxGeometry(3.8, 3, 9).translate(0, 1.6, 0);
-  const traffic = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>(body, new THREE.ShaderMaterial({ vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }), cars.length);
+  const movers = town ? town.cars.length : cars.length;
+  /** Cars that stand where the photo saw them, unless the traffic needs the room. */
+  const parked = town && data.parked ? town.beside(parkedOf(data.parked)).map(({ x, z, turn, paint }, i) => {
+    const dice = seedOf(i, 7, x + z), kind = kindOf(country, (dice * 997) % 1, false), sin = Math.sin(turn), cos = Math.cos(turn), lift = (o: number) => ground(x + sin * o, z + cos * o) + (paving?.lift(x + sin * o, z + cos * o) ?? 0), front = lift(1.3), back = lift(-1.3);
+    return { ...spotOf({ kind, seed: seedFor(paint, dice) } as Car), x, y: (front + back) / 2, z, sin, cos, pitch: Math.atan2(front - back, 2.6), parked: true, paint };
+  }) : [];
+  const traffic = new THREE.InstancedMesh<THREE.BufferGeometry, THREE.ShaderMaterial>(body, new THREE.ShaderMaterial({ vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }), movers + parked.length);
   traffic.frustumCulled = false;
   const paints = ["#f1f1ef", "#34363c", "#b8bcc3", "#8f2f28", "#3a557f"].map((c) => new THREE.Color(c));
-  cars.forEach((_, i) => traffic.setColorAt(i, paints[i % paints.length]));
-  const seat = new THREE.Object3D();
+  for (let i = 0; i < movers; i++) traffic.setColorAt(i, paints[i % paints.length]);
+  const seat = new THREE.Object3D(), tint = new THREE.Color();
   let real = false;
   const near = { body: carGeometry(), paint: new THREE.ShaderMaterial({ defines: { CLOSE: 1 }, vertexShader: carVertex, fragmentShader: carFragment, uniforms: { ...light.uniforms, uFar } }) }, far = { body, paint: traffic.material };
   // High in the mountains there may be no road at all, and an empty list of cars can't be drawn.
-  if (cars.length) scene.add(traffic);
+  if (movers) scene.add(traffic);
+  /** Parked cars keep their own size on the map too, because the ground shows real ones of that size beside them. */
+  const park = () => parked.forEach((p, i) => {
+    const c = tint.set(PAINTS[p.paint]); c.r += 2; traffic.setColorAt(movers + i, c);
+    seat.position.set(p.x, p.y, p.z); seat.rotation.set(-p.pitch, Math.atan2(p.sin, p.cos), 0, "YXZ");
+    if (real) seat.scale.set(p.wide / 1.82, p.tall / 2.86, p.long / 4.5); else seat.scale.set(p.wide / 1.9, p.tall / 3.1, p.long / 4.5);
+    seat.updateMatrix(); traffic.setMatrixAt(movers + i, seat.matrix);
+  });
+  park();
+  /** On foot only the parked cars within sight are drawn: those come first in the list, and the rest isn't counted. */
+  const REACH = 800, MOVED = 80;
+  let parkedAt: { x: number; z: number } | null = null;
+  const parkNear = (x: number, z: number) => {
+    if (!parked.length || (parkedAt && Math.hypot(parkedAt.x - x, parkedAt.z - z) < MOVED)) return;
+    parkedAt = { x, z };
+    const far = (p: { x: number; z: number }) => Math.hypot(p.x - x, p.z - z) > REACH + MOVED, close = parked.filter((p) => !far(p)), rest = parked.filter(far);
+    [...close, ...rest].forEach((p, i) => { parked[i] = p; solid[movers + i] = p; });
+    traffic.count = movers + close.length;
+    park(); traffic.instanceMatrix.needsUpdate = true; if (traffic.instanceColor) traffic.instanceColor.needsUpdate = true;
+  };
 
   // Weather: streaks for rain, flakes for snow.
   const fall = (count: number, streak: boolean) => {
@@ -715,9 +749,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const rain = fall(5000, true), flakes = fall(6000, false);
   let weather: "rain" | "snow" | null = null, flowering = bloom.value;
 
-  let rules: Rules | null = null, lanes: Car[][] = cross ? lanesOf(cars) : [], gates: Gate[][] | null = null;
+  let rules: Rules | null = null, lanes: Car[][] = [], gates: Gate[][] | null = null;
   /** Where each car is, for people who bump into it. */
-  const solid = cars.map(spotOf);
+  const solid = town ? town.cars.map((c) => { const s = spotOf({ kind: c.kind, seed: c.seed } as Car); town.place(c, s, 0); return s; }).concat(parked) : cars.map(spotOf);
   let place: ReturnType<typeof placement> | undefined;
   let fleet: Awaited<ReturnType<typeof import("./explore/vehicles.ts").vehiclesOf>> | undefined, wanting = false, visit = 0;
   const leave = () => { visit++; wanting = false; fleet?.dispose(); fleet = undefined; };
@@ -728,9 +762,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     if (turn !== visit) made.dispose(); else fleet = made;
   };
   const drive = (dt: number) => {
-    moveCars(cars, dt, rules, lanes, gates, cross);
-    for (let i = 0; i < cars.length; i++) {
+    if (town) town.step(dt, rules && { round: rules.round.value });
+    else moveCars(cars, dt, rules, lanes, gates);
+    for (let i = 0; i < movers; i++) {
       const c = cars[i];
+      if (town) {
+        const p = solid[i];
+        town.place(town.cars[i], p, dt, rules?.who);
+        seat.position.set(p.x, p.y, p.z); seat.rotation.set(-p.pitch, Math.atan2(p.sin, p.cos), 0, "YXZ");
+        if (real) seat.scale.set(p.wide / 1.82, p.tall / 2.86, p.long / 4.5); else seat.scale.set(0.8, 1, 1);
+        seat.updateMatrix(); traffic.setMatrixAt(i, seat.matrix);
+        continue;
+      }
       if (real) {
         const p = solid[i];
         place!(i, p, dt, rules?.who);
@@ -812,6 +855,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       scene.add(made.group);
       // Cars wait where a street crosses the tracks.
       const streets: { points: THREE.Vector2[]; heights?: number[] }[] = [];
+      if (town) {
+        const found = made.cross(town.lanes.map((l) => ({ points: Array.from(l.x, (x, i) => new THREE.Vector2(x, -l.z[i])), heights: l.y ? Array.from(l.y) : undefined })));
+        town.lanes.forEach((l, i) => { l.gates = (found?.[i] ?? []).filter((g) => g.way === 1); });
+        return;
+      }
       for (const c of cars) streets[c.route] ??= c;
       gates = made.cross(Array.from(streets, (s) => s ?? { points: [] }));
       if (gates) lanes = lanesOf(cars);
@@ -833,6 +881,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     wet: () => (weather ? WET[weather] : 1),
     /** The hour and the weather for whoever listens: 1 after dark, the sine of the sun's height, and shares of rain and snow. */
     air: () => ({ night: light.uniforms.uNight.value, sun: Math.max(0, light.uniforms.uDisc.value.y), rain: storm.value * (1 - snow.value), snow: snow.value }),
+    /** Tells which parked cars are worth drawing for someone on the ground. */
+    parkNear,
+    /** Where cattle can be, once the country has loaded. */
+    pastures: () => rural?.pastures ?? null,
     /** For checks: how much of the country is drawn. */
     countryStatus: () => rural?.status() ?? null,
     /** The trains that run right now, or null where there are none. */
@@ -840,9 +892,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Draws things at their real size, for someone standing in the street. */
     close(on: boolean) {
       if (on === real) return;
-      real = on; famous?.close(on); traffic.geometry = on ? near.body : far.body; traffic.material = on ? near.paint : far.paint;
+      real = on; parkedAt = null; traffic.count = movers + parked.length; park(); if (traffic.instanceColor) traffic.instanceColor.needsUpdate = true; famous?.close(on); traffic.geometry = on ? near.body : far.body; traffic.material = on ? near.paint : far.paint;
       if (on) {
-        place ??= placement(cars, ground, extras.left);
+        if (!town) place ??= placement(cars, ground, extras.left);
         // The map next door has traffic too, but no lights of its own.
         if (!rules) this.obey({ stops: [], round: { value: 0 } });
         drive(0);
@@ -850,7 +902,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Show plain cars for the first street view, and wherever the models aren't available. */
     showTraffic(camera: THREE.Camera, url?: string, around?: number) {
-      if (!real || closed || !url || !cars.length) return;
+      if (!real || closed || !url || !movers) return;
       if (fleet) fleet.show(camera, around);
       else if (!wanting) {
         wanting = true;
@@ -929,12 +981,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     streets: () => [...streets, ...quiet.map((i) => data.roads[i])],
     /** Where each car is while someone roams, and which way it goes. */
     cars: solid,
-    trafficState: cars,
+    trafficState: (town ? town.cars : cars) as readonly (Car | Driver)[],
     /** Match the last picture of this map, including which cars can be bumped into. */
-    resumeTraffic(previous: Car[]) {
-      if (!copyTraffic(cars, previous)) return;
-      cross?.settle();
-      if (rules || gates || cross) lanes = lanesOf(cars);
+    resumeTraffic(previous: readonly (Car | Driver)[]) {
+      if (town ? !town.resume(previous as Driver[]) : !copyTraffic(cars, previous as Car[])) return;
+      if (rules || gates) lanes = lanesOf(cars);
       drive(0);
     },
     /** The trees, once they have loaded. */
@@ -948,7 +999,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     sharpStatus: detail.sharpStatus,
     retryScenery: detail.retryScenery,
     /** Makes traffic stop at red lights, behind other cars and for people, or not. */
-    obey(next: Rules | null) { rules = next; if (!next) for (const c of cars) c.clear = undefined; lanes = next || gates || cross ? lanesOf(cars) : []; },
+    obey(next: Rules | null) { rules = next; if (!next) for (const c of town?.cars ?? cars) c.clear = undefined; lanes = next || gates ? lanesOf(cars) : []; if (town && next) town.lights(this.streets(), next.stops); },
+    /** The traffic of a town that knows its network: where people cross, and how fast cars may go. */
+    town,
     /** Hides the lights of the lamps in this list far below the ground, and shows all others. */
     dim(which: Set<number>) { const at = lamps.geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; },
     /** Everything built, in pieces that give their triangle corners when asked. */

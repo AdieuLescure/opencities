@@ -1947,9 +1947,11 @@ export const streetFragment = /* glsl */ `
 `;
 
 export const carVertex = /* glsl */ `
-  varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt; varying vec3 vPos;
+  varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt; varying vec3 vPos; varying float vAwake;
   void main() {
-    vColor = instanceColor; vAt = position; vPos = (instanceMatrix * vec4(position, 1.0)).xyz;
+    // Two more red than there can be marks a parked car, whose lights are off.
+    vAwake = 1.0 - step(1.5, instanceColor.r);
+    vColor = instanceColor - vec3(2.0 - 2.0 * vAwake, 0.0, 0.0); vAt = position; vPos = (instanceMatrix * vec4(position, 1.0)).xyz;
     vN = normalize(mat3(instanceMatrix) * normal);
     vUp = position.y; vEnd = normal.z;
     vec4 mv = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
@@ -1961,7 +1963,7 @@ export const carVertex = /* glsl */ `
 export const carFragment = /* glsl */ `
   ${fog}
   varying vec3 vPos;
-  varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt;
+  varying vec3 vColor; varying vec3 vN; varying float vUp; varying float vEnd; varying float vDist; varying vec3 vAt; varying float vAwake;
   void main() {
     // Dark glass around the upper half, body color on the roof and below.
     vec3 c = vN.y < 0.5 && vUp > 1.7 ? vec3(0.16, 0.19, 0.23) : vColor;
@@ -1976,7 +1978,7 @@ export const carFragment = /* glsl */ `
     bool lamp = abs(vEnd) > 0.5 && vUp < 1.8;
     #endif
     // Headlights in front, tail lights behind.
-    if (lamp) c = mix(c, vEnd > 0.0 ? vec3(1.0, 0.93, 0.78) : vec3(0.85, 0.10, 0.06), uNight);
+    if (lamp) c = mix(c, vEnd > 0.0 ? vec3(1.0, 0.93, 0.78) : vec3(0.85, 0.10, 0.06), uNight * vAwake);
     gl_FragColor = vec4(haze(c, vDist, vPos), 1.0);
   }
 `;

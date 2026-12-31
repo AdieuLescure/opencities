@@ -19,7 +19,7 @@ import type { Clock, Moment, Time } from "./light.ts";
 import { dawnOf, momentOf } from "./sun-clock.ts";
 import { apart, beside, blocksOf, holds, only, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
 import { prepare as prepareFor } from "./prepare.ts";
-import { type Car, drivesLeft } from "./traffic.ts";
+import { drivesLeft } from "./traffic.ts";
 import { steadyOf } from "./steady.ts";
 import { tilesOf } from "./house-roofs.ts";
 import { lookOf } from "./styles.ts";
@@ -703,7 +703,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   const clearVehicle = (ride: VehicleFrame) => {
     if (!traffic) return;
     let changed = false;
-    for (let i = 0; i < traffic.count; i++) {
+    for (let i = 0; i < city.trafficState.length; i++) {
       traffic.getMatrixAt(i, trafficMatrix);
       const elements = trafficMatrix.elements;
       if (Math.abs(elements[13] - ride.y) >= 4 || Math.hypot(elements[12] - ride.x, elements[14] - ride.z) >= 9 + Math.max(0, city.cars[i].long - 2.2)) continue;
@@ -1758,7 +1758,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** The same traffic appears in the neighbor's picture and in its own map. */
     traffic(id: string) { return id === place.id ? city.trafficState : next?.traffic(id); },
     /** Puts the person already waiting in this map exactly where they were in another one. */
-    take({ at, ...rest }: Omit<Passing, "x" | "z"> & { at: [lat: number, lon: number] }, from?: { place: Place; traffic(id: string): Car[] | undefined }) {
+    take({ at, ...rest }: Omit<Passing, "x" | "z"> & { at: [lat: number, lon: number] }, from?: { place: Place; traffic(id: string): Awaited<ReturnType<typeof buildCity>>["trafficState"] | undefined }) {
       if (from) {
         const ahead = from.traffic(place.id), behind = from.traffic(from.place.id);
         if (ahead) city.resumeTraffic(ahead);

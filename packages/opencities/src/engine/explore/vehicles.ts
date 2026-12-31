@@ -3,6 +3,7 @@ import * as THREE from "three";
 import { KINDS, type Kind } from "../fleet-kinds.ts";
 import type { VehicleSpot } from "../lanes.ts";
 import type { buildLight } from "../light.ts";
+import { PAINTS } from "../parked-format.mjs";
 import { fog } from "../shaders.ts";
 
 type Light = ReturnType<typeof buildLight>["uniforms"];
@@ -10,7 +11,7 @@ type Piece = [start: number, count: number];
 type Shape = { pos: Piece; nor: Piece; part: Piece; hub: Piece; index: Piece };
 type Body = { id: Kind["body"]; long: number; lods: Shape[] };
 
-const paints = ["#efefeb", "#f7f7f4", "#e2e4e6", "#28292d", "#323439", "#595b60", "#74787e", "#989ca1", "#b9bcc1", "#ced0cf", "#364e70", "#96332e", "#35584a"].map((c) => new THREE.Color(c));
+const paints = PAINTS.map((c) => new THREE.Color(c));
 /** The same seed also picks the kind, so use a different part of it. */
 export function paintOf(kind: number, seed: number) {
   const pick = (seed * 613) % 1;
@@ -26,8 +27,8 @@ export function levelOf(distance: number, last: number, small: boolean) {
 
 const vertex = /* glsl */ `
   attribute float part; attribute vec2 hub; attribute vec3 drive; attribute vec4 bend;
-  uniform vec3 uSize;
-  varying vec3 vColor, vOut, vRay, vAt; varying float vPart, vBrake, vDist, vOpen;
+  uniform vec3 uSize; uniform float uNight;
+  varying vec3 vColor, vOut, vRay, vAt; varying float vPart, vBrake, vBlink, vNight, vDist, vOpen;
   void main() {
     vec3 p = position / 4000.0, n = bend.xyz;
     if (hub.x > 0.0) {
@@ -36,7 +37,9 @@ const vertex = /* glsl */ `
       p.yz = center + turn * (p.yz - center);
       n.yz = turn * n.yz;
     }
-    vAt = p; vPart = part; vOpen = bend.w / 2047.0; vColor = instanceColor; vBrake = drive.z;
+    vAt = p; vPart = part; vOpen = bend.w / 2047.0; vColor = instanceColor; 
+    // One number says it all: below zero the car is parked, up to 1 it brakes, and 2 or 4 more is a lit indicator on its left or right.
+    vBrake = drive.z < 0.0 ? 0.0 : mod(drive.z, 2.0); vBlink = drive.z < 1.5 ? 0.0 : drive.z < 3.5 ? 1.0 : -1.0; vNight = drive.z < 0.0 ? 0.0 : uNight;
     vOut = normalize(mat3(instanceMatrix) * (n / uSize));
     vec4 world = modelMatrix * instanceMatrix * vec4(p * uSize, 1.0);
     vRay = world.xyz - cameraPosition;
@@ -45,12 +48,12 @@ const vertex = /* glsl */ `
   }`;
 
 const colors = /* glsl */ `
-  const vec3 HEADLIGHT = vec3(1.0, 0.94, 0.80), TAILLIGHT = vec3(1.0, 0.036, 0.012);`;
+  const vec3 HEADLIGHT = vec3(1.0, 0.94, 0.80), TAILLIGHT = vec3(1.0, 0.036, 0.012), AMBER = vec3(1.0, 0.30, 0.01);`;
 
 const fragment = /* glsl */ `
   ${fog} ${colors}
   uniform vec3 uSky; uniform float uHalf, uStorm; uniform vec4 uLamps;
-  varying vec3 vColor, vOut, vRay, vAt; varying float vPart, vBrake, vDist, vOpen;
+  varying vec3 vColor, vOut, vRay, vAt; varying float vPart, vBrake, vBlink, vNight, vDist, vOpen;
   void main() {
     vec3 n = normalize(vOut);
     float sun = max(dot(n, uSun), 0.0) * (1.0 - uStorm * 0.75), part = floor(vPart + 0.5);
@@ -65,9 +68,9 @@ const fragment = /* glsl */ `
     else if (part == 3.0) { c = vec3(0.52, 0.53, 0.55); gloss = 0.16; rise = 0.35; spark = 0.4; }
     else if (part == 4.0) { c = vec3(0.80, 0.81, 0.77); gloss = 0.0; }
     else if (part == 6.0) { c = vec3(0.34, 0.35, 0.37); gloss = 0.45; rise = 0.4; spark = 0.6; }
-    else if (part == 7.0) { c = vec3(0.78, 0.80, 0.83); gloss = 0.10; rise = 0.5; spark = 1.0; lit = HEADLIGHT * front * (0.08 + uNight * (0.75 + 0.75 * facing)); }
-    else if (part == 8.0) { c = vec3(0.30, 0.007, 0.009); gloss = 0.06; rise = 0.5; spark = 1.0; lit = TAILLIGHT * (0.03 + (0.43 * uNight + 0.85 * vBrake) * (0.65 + 0.35 * facing)); }
-    else if (part == 9.0) { c = vec3(0.62, 0.19, 0.02); gloss = 0.06; rise = 0.5; spark = 1.0; }
+    else if (part == 7.0) { c = vec3(0.78, 0.80, 0.83); gloss = 0.10; rise = 0.5; spark = 1.0; lit = HEADLIGHT * front * (0.08 + vNight * (0.75 + 0.75 * facing)); }
+    else if (part == 8.0) { c = vec3(0.30, 0.007, 0.009); gloss = 0.06; rise = 0.5; spark = 1.0; lit = TAILLIGHT * (0.03 + (0.43 * vNight + 0.85 * vBrake) * (0.65 + 0.35 * facing)); }
+    else if (part == 9.0) { c = vec3(0.62, 0.19, 0.02); gloss = 0.06; rise = 0.5; spark = 1.0; lit = AMBER * step(0.1, vAt.x * vBlink) * (0.8 + 0.4 * facing); }
     else if (part == 10.0) { c = vec3(0.045, 0.048, 0.054); gloss = 0.08; rise = 0.5; spark = 1.0; }
     // Door lines fade into the paint before they are too thin to draw.
     else if (part == 11.0) { float thin = smoothstep(5.0, 17.0, away); c = mix(vec3(0.006), vColor, thin); gloss = 0.075 * thin; rise = 0.5 * thin; spark = thin; }
@@ -83,10 +86,13 @@ const fragment = /* glsl */ `
     // From far away a lamp is smaller than a pixel, so let it spread.
     vec2 aside = vec2(abs(vAt.x), vAt.y) - mix(uLamps.zw, uLamps.xy, front), offset = aside / vec2(0.20, 0.13);
     float end = step(uHalf - 0.85, abs(vAt.z)), spot = (1.0 - smoothstep(0.18, 1.0, dot(offset, offset))) * end;
-    vec3 glow = front > 0.5 ? HEADLIGHT * (0.08 + 1.3 * uNight) : TAILLIGHT * (0.05 + 0.43 * uNight + 0.85 * vBrake);
+    vec3 glow = front > 0.5 ? HEADLIGHT * (0.08 + 1.3 * vNight) : TAILLIGHT * (0.05 + 0.43 * vNight + 0.85 * vBrake);
     // After dark a lamp also lights the glass and the paint around it.
-    c += (front > 0.5 ? HEADLIGHT * 0.20 : TAILLIGHT * (0.10 + 0.14 * vBrake)) * uNight * exp(-dot(aside, aside) / 0.035) * end;
+    c += (front > 0.5 ? HEADLIGHT * 0.20 : TAILLIGHT * (0.10 + 0.14 * vBrake)) * vNight * exp(-dot(aside, aside) / 0.035) * end;
     c += mix(lit, glow * spot, smoothstep(42.0, 78.0, away));
+    // An indicator is smaller still, so it spreads from the outer corner.
+    offset = (aside - vec2(0.16, 0.0)) / vec2(0.18, 0.12);
+    c += AMBER * step(0.1, vAt.x * vBlink) * end * (1.0 - smoothstep(0.1, 1.0, dot(offset, offset))) * smoothstep(12.0, 40.0, away) * 0.9;
     gl_FragColor = vec4(haze(c, vDist, cameraPosition + vRay), 1.0);
   }`;
 
@@ -267,6 +273,8 @@ async function borrow(url: string) {
 }
 
 const FINE = 8;
+/** Indicators flash about 90 times a minute, each car in its own time. */
+const blink = (seed: number) => (performance.now() / 667 + seed * 7) % 1 < 0.55;
 
 /** Trade the plain cars for models only while someone roams. */
 export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMesh, cars: readonly VehicleSpot[], light: Light, far: THREE.IUniform<number>, storm: THREE.IUniform<number>, small: boolean, url: string) {
@@ -342,6 +350,8 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
       return;
     }
     for (let i = 0; i < meshes.length; i++) meshes[i].count = 0;
+    // Cars on the move write their place again in every frame. Parked ones come back here.
+    for (let j = 0; j < shown; j++) { const i = visible[j], y = 16 * i + 13; if (plain.array[y] === -10000) { plain.array[y] = heights[i]; if (cars[i].parked) plain.needsUpdate = true; } }
     if (around === undefined) frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const eye = camera.position, night = light.uNight.value > 0.01;
     let fine = 0;
@@ -378,8 +388,8 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
       matrix.set(cos, -sin * s, sin * c, x, 0, c, s, y, -sin, -cos * s, cos * c, z, 0, 0, 0, 1);
       const m = meshes[kind * 3 + levels[i]], slot = m.count++;
       m.setMatrixAt(slot, matrix); m.setColorAt(slot, paintOf(kind, car.seed));
-      m.geometry.attributes.drive.setXYZ(slot, Math.cos(spin), Math.sin(spin), car.brake);
-      if (night) {
+      m.geometry.attributes.drive.setXYZ(slot, Math.cos(spin), Math.sin(spin), car.parked ? -1 : Math.min(1, car.brake) + (car.sign && blink(car.seed) ? (car.sign > 0 ? 2 : 4) : 0));
+      if (night && !car.parked) {
         const [hx, hy, hz, tx, ty, tz] = lamps[kind], k = glow.count++;
         glow.setMatrixAt(k, matrix);
         glow.geometry.attributes.head.setXYZW(k, hx, hy, hz, 0); glow.geometry.attributes.tail.setXYZW(k, tx, ty, tz, car.brake);

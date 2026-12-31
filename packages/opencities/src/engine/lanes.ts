@@ -5,6 +5,8 @@ import { type Body, type Car, clearAhead } from "./traffic.ts";
 export type VehicleSpot = {
   x: number; y: number; z: number; sin: number; cos: number; pitch: number;
   long: number; wide: number; tall: number; kind: number; seed: number; rolled: number; brake: number;
+  /** Which indicator is on: 1 left, -1 right. */ sign?: number;
+  /** It stands here for good, with its lights off. */ parked?: boolean;
 };
 
 export function spotOf(c: Car): VehicleSpot {
@@ -60,12 +62,6 @@ function axle(line: Point[], at: number, out: Axle, ground: Ground, raised: bool
   out.x = a.x + (b.x - a.x) * t + ease * p.tx;
   out.z = a.z + (b.z - a.z) * t + ease * p.tz;
   out.y = raised ? a.y + (b.y - a.y) * t : ground(out.x, out.z);
-}
-
-/** Where the middle of a car is along its own lane, also a little past both ends. */
-export function pathOf(c: Car, ground: Ground, left = false) {
-  const line = lineOf(c, (c.lane ?? Math.sign(c.speed)) * (left ? -1 : 1)), out: Axle = { x: 0, y: 0, z: 0, segment: 0 };
-  return (at: number) => { axle(line, at, out, ground, !!c.heights); return { x: out.x, y: out.y, z: out.z }; };
 }
 
 /** One line per side of each road. Each axle remembers the last piece it was on. */
