@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { type CityView, mountCity, type Place, type Clock } from "opencities/engine";
 import { type Listed, placeIn } from "@/lib/brand";
 import { HERE } from "@/lib/early";
+import { mouseLook } from "@/lib/mouse";
 import { Frames } from "./frames";
 import { SmallMap, Stick } from "./small-map";
 import { useText } from "./text";
@@ -29,6 +30,9 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
   const [photo, setPhoto] = useState(false), posing = useRef(false), [saving, setSaving] = useState(false);
   /** `loud` is what they chose, and `told` says so for a moment. */
   const [loud, setLoud] = useState(true), [told, setTold] = useState(false), sound = useRef(true);
+  /** The mouse turns the view by itself while it is held. A map or a picture needs the pointer back. */
+  const area = useRef<HTMLDivElement>(null), mouse = useRef<ReturnType<typeof mouseLook> | null>(null), [held, setHeld] = useState(false), menu = useRef(false);
+  menu.current = big || photo;
   said.current = t("map.label", { place: placeIn(place, language).name });
 
   useEffect(() => {
@@ -129,12 +133,20 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
       // Whoever poses stands still.
       if (posing.current && !/^Key[TYGNP]$|^Enter$|^Escape$/.test(e.code)) return;
       if (once && !(e.code === "Enter" && !posing.current)) { e.preventDefault(); if (!e.repeat) once(); }
-      if (KEYS[e.code]) { e.preventDefault(); who.held.add(KEYS[e.code]); if (KEYS[e.code] === "fast" && !e.repeat) who.dive(true); setHelp(false); }
+      if (KEYS[e.code]) { e.preventDefault(); who.held.add(KEYS[e.code]); if (!e.repeat && !menu.current) mouse.current?.hold(false); if (KEYS[e.code] === "fast" && !e.repeat) who.dive(true); setHelp(false); }
     };
     const up = (e: KeyboardEvent) => { if (e.code === "Space") me.current?.held.delete("brake"); if (KEYS[e.code]) me.current?.held.delete(KEYS[e.code]); if (KEYS[e.code] === "fast") me.current?.dive(false); }, stop = () => { me.current?.held.clear(); me.current?.dive(false); };
     addEventListener("keydown", down); addEventListener("keyup", up); addEventListener("blur", stop);
     return () => { removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", stop); };
   }, [state]);
+
+  useEffect(() => {
+    if (state !== "ready" || !area.current) return;
+    const made = mouseLook(area.current, document, (dx, dy) => me.current?.look(dx, dy), (now) => { setHeld(now); if (now) drag.current = null; });
+    mouse.current = made;
+    return () => { mouse.current = null; made.dispose(); setHeld(false); };
+  }, [state]);
+  useEffect(() => { if (big || photo) mouse.current?.free(); }, [big, photo]);
 
   // A browser stays silent until the first key or click.
   useEffect(() => {
@@ -149,9 +161,9 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
     <div className="fixed inset-0 overflow-hidden bg-[#0a0a0a] text-white">
       <div ref={box} className="absolute inset-0 isolate" />
       {state === "ready" ? <>
-        <div role="application" aria-label={t("walk.keys")} className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
-          onPointerDown={(e) => { if (drag.current) return; drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
-          onPointerMove={(e) => { const d = drag.current; if (d?.id !== e.pointerId) return; me.current?.look(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; }}
+        <div ref={area} role="application" aria-label={`${t("walk.keys")}. ${t("walk.mouse")}`} className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
+          onPointerDown={(e) => { if (e.pointerType === "mouse" && !menu.current) mouse.current?.hold(true); if (drag.current || mouse.current?.held()) return; drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* the pointer is held already */ } }}
+          onPointerMove={(e) => { const d = drag.current; if (d?.id !== e.pointerId || mouse.current?.held()) return; me.current?.look(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; }}
           onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onWheel={(e) => { if (posing.current) me.current?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }} />
         {photo && <div className="absolute inset-x-3 bottom-10 z-30 mx-auto flex w-fit flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg bg-black/70 px-4 py-2 text-[15px]">
           <span className="text-white/80">{t("walk.photo.keys")}</span>
@@ -181,6 +193,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
         {help && !big && !photo && <p role="note" className="pointer-events-none absolute start-3 end-3 top-4 mx-auto flex w-fit flex-wrap lg:end-56 lg:start-56 max-lg:top-20 justify-center gap-x-5 gap-y-1 rounded-lg bg-black/70 px-4 py-2 text-[15px] pointer-coarse:hidden">
           <span><kbd className={key}>↑ ← ↓ →</kbd></span><span><kbd className={key}>{t("walk.space")}</kbd> {t("walk.jump")}</span><span><kbd className={key}>H</kbd> Jetpack</span><span><kbd className={key}>V</kbd> {t("walk.way.coupe")}</span><span><kbd className={key}>{t("walk.shift")}</kbd> {t("walk.run")}</span><span><kbd className={key}>F</kbd> {t("walk.quick")}</span><span><kbd className={key}>T</kbd> {t("time")}</span><span><kbd className={key}>Y</kbd> {t("weather")}</span><span><kbd className={key}>N</kbd> {t("walk.sound")}</span><span><kbd className={key}>P</kbd> {t("walk.view.photo")}</span><span><kbd className={key}>G</kbd> {t("graphics", { level: t(`graphics.${graphics.current}`) })}</span>
         </p>}
+        {!held && !big && !photo && <p role="note" className="pointer-events-none absolute inset-x-6 bottom-14 z-20 mx-auto w-fit rounded-lg bg-black/70 px-4 py-2 text-center text-[15px] pointer-coarse:hidden">{t("walk.mouse")}</p>}
         {told && !level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t(loud ? "walk.sound.on" : "walk.sound.off")}</p>}
         {level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t("graphics", { level: t(`graphics.${level}`) })}</p>}
         {quick !== null && !level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t(quick ? "walk.quick" : "walk.real")}</p>}

@@ -507,14 +507,26 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
   const paved = (x: number, z: number, own: number) => surface ? ![null, "verge"].includes(surface(x, z)) : close.some((i) => { if (i === own) return false; const [wide, ...l] = roads[i]; for (let k = 2; k + 1 < l.length; k += 2) { const [ax, az, bx, bz] = [l[k - 2] / 2, -l[k - 1] / 2, l[k] / 2, -l[k + 1] / 2], dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(ax + dx * t - x, az + dz * t - z) < wide / 2 + 0.1) return true; } return false; });
   const cellAt = (x: number, z: number) => { const i = Math.floor((x + file.half) / SECTOR), j = Math.floor((z + file.half) / SECTOR), s = i >= 0 && j >= 0 && i < side && j < side ? sectors[j * side + i] : null; return s?.cells ? { s, k: Math.floor(z - s.z) * SECTOR + Math.floor(x - s.x) } : null; };
   const barriers = barriersOf(file, (x, z) => { const c = cellAt(x, z); return c ? c.s.cells![c.k] : 0; }, ground, (x, z) => surface?.(x, z) === "road");
-  /** What a wheel stands on beside the streets. */
+  /** Whether sidewalks or squares are close, as in a town. Out in the country, roads run between verges. */
+  const towns = new Map<number, boolean>(), inTown = (x: number, z: number) => {
+    const i = Math.floor(x / 16), j = Math.floor(z / 16), k = (i + 4096) * 8192 + j + 4096;
+    let is = towns.get(k);
+    if (is === undefined) {
+      is = false;
+      for (const r of [0, 16, 32, 48, 64, 96, 128]) for (let a = 0; a < 12 && !is; a++) is = /^(walk|plaza)$/.test(surface?.(i * 16 + 8 + Math.cos(a * 0.5236) * r, j * 16 + 8 + Math.sin(a * 0.5236) * r) ?? "");
+      towns.set(k, is);
+    }
+    return is;
+  };
+  /** What a wheel stands on beside the streets. The photo shows where grass grows, so bare ground in a town is a yard or a car park. */
   const under = (x: number, z: number) => {
     const c = cellAt(x, z), floor = c?.s.floor?.[c.k];
     if (floor === FLOORS.paved) return UNDER.paved;
     if (floor === FLOORS.gravel) return UNDER.gravel;
     if (floor === FLOORS.earth) return UNDER.earth;
     for (const f of c?.s.here ?? []) if (x > f.box[0] && z > f.box[1] && x < f.box[2] && z < f.box[3] && within(x, z, f.rings)) return f.crop === MEADOW || f.crop === FALLOW ? UNDER.grass : UNDER.earth;
-    return UNDER.grass;
+    if (surface?.(x, z) === "verge" || (c && c.s.cells![c.k])) return UNDER.grass;
+    return inTown(x, z) ? UNDER.paved : c ? UNDER.earth : UNDER.grass;
   };
   let close: number[] = [];
   const clear = (g?: THREE.Group | null) => { if (g) { group.remove(g); for (const m of g.children) (m as THREE.Mesh).geometry.dispose(); } };

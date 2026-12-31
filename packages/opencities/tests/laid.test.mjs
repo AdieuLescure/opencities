@@ -23,3 +23,12 @@ test("the detailed shape stands in for the plain one while it is there", () => {
   laying.fine(4, null);
   assert.ok(Math.abs(laying.at(0, 0) - 0.1) < 1e-9);
 });
+
+test("a landmark tells its lawn from its paving, also after its detail has gone", () => {
+  const laying = layingOf(() => 0), at = slab(1).flatMap(([x, y, z]) => [x * 10, y, -z * 10]), corners = at.map((v, i) => v - (i > 2 ? at[i - 3] : 0)), spots = slab(0.13), [x, , z] = [0, 1, 2].map((k) => (spots[0][k] + spots[1][k] + spots[2][k]) / 3);
+  laying.plain(4, { corners, faces: [["#aaa", "plain", ...order]] });
+  assert.equal(laying.kind(x, z), "hard"); assert.equal(laying.kind(900, 900), null);
+  const fine = sheetOf(order, (i) => spots[i], () => 0);
+  laying.fine(4, fine, fine); assert.equal(laying.kind(x, z), "lawn");
+  laying.fine(4, null); assert.equal(laying.kind(x, z), "lawn");
+});

@@ -152,6 +152,7 @@
   "walk.vr.loading": "Käynnistetään VR...",
   "walk.vr.help": "Vasen sauva: kävele\nOikea sauva: käänny\nPidä liipaisinta ja päästä irti: hyppää paikkaan\nSivupainike: nopeammin\nA: ylös, B: alas\nX: näytä tai piilota tämä\nPidä Y painettuna: poistu VR-tilasta",
   "walk.keys": "Liiku WASD- tai nuolinäppäimillä, katsele ympärillesi vetämällä, juokse Shiftillä. Nouse korkeammalle painamalla välilyöntiä toistuvasti. Napsauta rakennusta tai kaupan kylttiä, niin näet tiedot",
+  "walk.mouse": "Napsauta, niin voit katsella ympärillesi hiirellä. Esc vapauttaa osoittimen",
   "walk.keys.drive": "W ajaa, S jarruttaa, A ja D ohjaavat, Shift kiihdyttää. Auto osaa myös hypätä ja leijua",
   "walk.touch": "Nouse korkeammalle napauttamalla Hyppää toistuvasti. Napauta rakennusta tai kaupan kylttiä, niin näet tiedot",
   "walk.touch.drive": "Aja työntämällä ohjainta ylös, jarruta vetämällä alas. Auto osaa myös hypätä ja leijua",

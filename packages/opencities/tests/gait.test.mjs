@@ -72,6 +72,26 @@ test("a car leans out of a bend, dips when it brakes, and stands still on its ow
   c.set(3, h); drive(c, at, h, 12, {}); assert.ok(Math.abs(c.along(h)) < 0.05, `${c.along(h)}`);
 });
 
+/** Full lock at a steady speed: how wide the bend is after a second, in meters, and how far the car points away from where it goes at most, in radians. */
+const bend = (under, kmh) => {
+  const c = car(under), at = { x: 0, y: 0, z: 0 }; c.set(kmh / 3.6, 0); let h = 0, off = 0; const wide = [];
+  for (let i = 0; i < 150; i++) { const { x, z } = at, was = h; h = c.step(at, h, 1 / 60, { gas: c.along(h) < kmh / 3.6 ? 0.6 : 0, steer: 1, boost: false, air: false }); const far = Math.hypot(at.x - x, at.z - z), way = Math.atan2(at.x - x, at.z - z) - h; off = Math.max(off, Math.abs(Math.atan2(Math.sin(way), Math.cos(way)))); if (i > 60) wide.push(far / Math.abs(h - was)); }
+  return { wide: wide.reduce((a, b) => a + b, 0) / wide.length, off };
+};
+test("a car holds the road in a bend, and runs wide on earth and grass", () => {
+  const [road, paved, gravel, earth, grass] = ["road", "paved", "gravel", "earth", "grass"].map((k) => bend(UNDER[k], 50));
+  assert.ok(road.wide < 16 && road.off < 0.1, JSON.stringify(road)); assert.ok(paved.wide < 18, `${paved.wide}`);
+  assert.ok(gravel.wide > road.wide * 1.8 && earth.wide > gravel.wide && grass.wide > earth.wide && grass.wide < 70, `${[road, gravel, earth, grass].map((b) => b.wide)}`);
+  assert.ok(bend(UNDER.road, 90).wide < 70 && bend(UNDER.road, 90).off < 0.1);
+});
+test("a car never spins out on its own, and goes straight again when the wheel is let go", () => {
+  for (const under of Object.values(UNDER)) { const c = car(under), at = { x: 0, y: 0, z: 0 }; c.set(20, 0); let h = drive(c, at, 0, 0.7, { gas: 0.4, steer: 1 }); h = drive(c, at, h, 1, { gas: 0.4, steer: -1 }); h = drive(c, at, h, 2, { gas: 0.4 }); const was = h; h = drive(c, at, h, 1, { gas: 0.4 }); assert.ok(Math.abs(h - was) < 0.02, `${h - was}`); }
+});
+test("a field keeps a car well under its speed on the road", () => {
+  const top = (under) => { const c = car(under); return c.along(drive(c, { x: 0, y: 0, z: 0 }, 0, 40, { gas: 1 })) * 3.6; };
+  const [road, earth, grass] = [UNDER.road, UNDER.earth, UNDER.grass].map(top); assert.ok(road > 180 && earth < 140 && grass < earth && grass > 80, `${[road, earth, grass]}`);
+});
+
 const place = new URL("../../../places/fr/marmande/", import.meta.url);
 test("the closed gates of Marmande stop people", { skip: !existsSync(new URL("country.json", place)) }, () => {
   const file = JSON.parse(readFileSync(new URL("country.json", place), "utf8")), cells = new Map();

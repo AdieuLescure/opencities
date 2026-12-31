@@ -31,8 +31,8 @@ export function prepareDemand(spots: Spot[], hills?: Hills): Square[] {
   });
 }
 
-/** Use the actual projection, including lens offset and the ground near the lower edge. */
-export function demandFor(squares: Square[], camera: THREE.PerspectiveCamera, focus: THREE.Vector3, goal: THREE.Vector3, far: number) {
+/** Use the actual projection, including lens offset and the ground near the lower edge. `keep` is how many squares out of view may stay, and how near they must be. */
+export function demandFor(squares: Square[], camera: THREE.PerspectiveCamera, focus: THREE.Vector3, goal: THREE.Vector3, far: number, keep = { squares: 6, within: 1000 }) {
   const projection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
   const frustum = new THREE.Frustum().setFromProjectionMatrix(projection);
   const next = new THREE.Vector3().subVectors(goal, focus).clampLength(0, 800).add(focus);
@@ -42,7 +42,7 @@ export function demandFor(squares: Square[], camera: THREE.PerspectiveCamera, fo
     const { bounds } = square, eyes = bounds.distanceToPoint(camera.position);
     const now = distance(focus, bounds), soon = distance(next, bounds);
     if (eyes <= far && frustum.intersectsBox(bounds)) seen.push({ square, score: eyes + now * 0.3 });
-    else if (Math.min(eyes, now, soon) < 1000) {
+    else if (Math.min(eyes, now, soon) < keep.within) {
       const candidate = { square, score: soon + eyes * 0.25 };
       if (soon < 400 && soon + 80 < now) ahead.push(candidate);
       warm.push(candidate);
@@ -52,6 +52,6 @@ export function demandFor(squares: Square[], camera: THREE.PerspectiveCamera, fo
   const nextThree = sorted(ahead).slice(0, 3);
   return {
     ranked: [...sorted(seen), ...nextThree].map(({ square: { key, bytes } }) => ({ key, bytes })),
-    warm: sorted(warm).filter((s) => !nextThree.includes(s)).slice(0, 6).map(({ square }) => square.key),
+    warm: sorted(warm).filter((s) => !nextThree.includes(s)).slice(0, keep.squares).map(({ square }) => square.key),
   };
 }

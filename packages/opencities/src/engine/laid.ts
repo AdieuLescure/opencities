@@ -50,11 +50,20 @@ export function heightOn(sheet: Sheet, x: number, z: number) {
 
 /** What landmarks lay on the ground, by their number. A detailed shape stands in for the plain one while it is shown. */
 export function layingOf(ground: Ground) {
-  const plain = new Map<number, Sheet>(), fine = new Map<number, Sheet>();
+  const plain = new Map<number, Sheet>(), fine = new Map<number, Sheet>(), lawns = new Map<number, Sheet>();
+  const at = (x: number, z: number) => { let up = -Infinity; for (const [index, sheet] of plain) up = Math.max(up, heightOn(fine.get(index) ?? sheet, x, z)); return up; };
   return {
     plain(index: number, model: Model) { if (!plain.has(index)) plain.set(index, plainSheet(model, ground)); },
-    fine(index: number, sheet: Sheet | null) { if (sheet) fine.set(index, sheet); else fine.delete(index); },
+    /** `lawn` is the part of it that is grass. It stays known after the detail has gone, because the ground doesn't change. */
+    fine(index: number, sheet: Sheet | null, lawn?: Sheet) { if (sheet) fine.set(index, sheet); else fine.delete(index); if (lawn) lawns.set(index, lawn); },
     /** The height of what is laid over a spot, or -Infinity. */
-    at(x: number, z: number) { let up = -Infinity; for (const [index, sheet] of plain) up = Math.max(up, heightOn(fine.get(index) ?? sheet, x, z)); return up; },
+    at,
+    /** Whether a landmark lays grass or something hard on a spot, or null where it lays nothing. */
+    kind(x: number, z: number): "lawn" | "hard" | null {
+      let grass = -Infinity;
+      for (const sheet of lawns.values()) grass = Math.max(grass, heightOn(sheet, x, z));
+      const up = at(x, z);
+      return grass > -Infinity && grass >= up - 0.01 ? "lawn" : up > -Infinity ? "hard" : null;
+    },
   };
 }

@@ -627,3 +627,14 @@ test("a file that is cut short is refused", () => {
 test("each detailed landmark needs a full file and a small one, and nothing else", () => {
   assert.match(checkNear(["a"], ["a.bin", "b.bin"], () => file("tower-bridge.bin")).join(), /b\.bin belongs to no model.*a-small\.bin is missing/);
 });
+
+test("a landmark whose part of the map leaves takes no other one with it", async () => {
+  const at = new THREE.Vector3(), camera = new THREE.PerspectiveCamera(), renderer = { info: {}, async compileAsync() {} }, gone = [];
+  const spots = [0, 1].map((index) => ({ index, name: `n${index}`, at, box: new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(index * 30, 0, -40), new THREE.Vector3(10, 10, 10)), sections: { triangles: 1000, known: 0, get: async () => [] } }));
+  const close = nearby(spots, "", { scene: new THREE.Scene(), small: false, skin: { defines: {}, uniforms: { uSun: { value: at }, uSnow: { value: 0 } } }, swap() {}, sections: (index) => () => gone.push(index) }, () => {});
+  const settle = async () => { for (let i = 0; i < 6; i++) { close.step(renderer, camera); await new Promise(setImmediate); } };
+  await settle();
+  close.forget(spots.splice(1, 1)[0]); await settle();
+  assert.deepEqual(gone, [1]);
+  close.dispose(); assert.deepEqual(gone, [1, 0]);
+});

@@ -50,3 +50,10 @@ test("a slope is bounded locally to its own grid heights in meters", () => {
   assert.equal(high.bounds.min.y, 100);
   assert.equal(high.bounds.max.y, 120);
 });
+
+test("someone who turns around keeps the squares behind them, as far as they are told to", () => {
+  const eye = new THREE.Vector3(0, 2, 0), camera = cameraAt(0, 2, 0, new THREE.Vector3(0, 2, -100), 1.6);
+  const squares = prepareDemand([square("ahead", 0, -400), ...Array.from({ length: 12 }, (_, i) => square(`back${i}`, (i % 4) * 300 - 450, 700 + Math.floor(i / 4) * 600))]);
+  assert.equal(demandFor(squares, camera, eye, eye, 4000).warm.length, 4);
+  assert.equal(demandFor(squares, camera, eye, eye, 4000, { squares: 96, within: 4000 }).warm.length, 12);
+});

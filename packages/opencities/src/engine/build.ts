@@ -883,7 +883,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** The height of the paving that a landmark draws over the ground, or -Infinity. */
     laid: laying.at,
     /** What a wheel stands on, and what the weather leaves of its grip. */
-    under: (x: number, z: number) => { const kind = paving?.surface(x, z); return kind && kind !== "verge" ? (kind === "road" ? UNDER.road : UNDER.paved) : rural ? rural.under(x, z) : UNDER.road; },
+    under: (x: number, z: number) => {
+      const laid = laying.kind(x, z), kind = paving?.surface(x, z);
+      if (laid) return laid === "lawn" ? UNDER.grass : kind === "road" ? UNDER.road : UNDER.paved;
+      return kind && kind !== "verge" ? (kind === "road" ? UNDER.road : UNDER.paved) : rural ? rural.under(x, z) : UNDER.road;
+    },
     wet: () => (weather ? WET[weather] : 1),
     /** The hour and the weather for whoever listens: 1 after dark, the sine of the sun's height, and shares of rain and snow. */
     air: () => ({ night: light.uniforms.uNight.value, sun: Math.max(0, light.uniforms.uDisc.value.y), rain: storm.value * (1 - snow.value), snow: snow.value }),
@@ -928,7 +932,10 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       scene, small: detail.small, skin: { defines: extra.defines, uniforms: { ...lit, ...extra.uniforms } },
       swap(index: number, detailed: boolean) { if (closed) return; if (detailed) hidden.add(index); else hidden.delete(index); const m = landmarks.get(index); if (m) m.visible = !detailed; },
       /** Tells what a detailed version lays on the ground, or that it is gone. */
-      lay(index: number, order?: ArrayLike<number>, corner?: (i: number) => [number, number, number]) { laying.fine(index, order && corner ? sheetOf(order, corner, ground) : null); },
+      lay(index: number, order?: ArrayLike<number>, corner?: (i: number) => [number, number, number], lawn?: (i: number) => boolean) {
+        const grass = order && lawn ? Array.from(order).filter((_, k) => lawn(order[k - (k % 3)])) : [];
+        laying.fine(index, order && corner ? sheetOf(order, corner, ground) : null, corner && grass.length ? sheetOf(grass, corner, ground) : undefined);
+      },
       /** Puts up all sections of a building in place of its simple version. */
       sections(index: number, parts: Part[], known: number) {
         const own = stand(() => partGeometry(parts, () => known, ground, look), { PAINT: 1 }), plain = [...standing].filter((s) => s.model === index);

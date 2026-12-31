@@ -742,7 +742,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   // Landmarks with a detailed version show it when the view comes close.
   let close: ReturnType<typeof import("./near.ts").nearby> | null = null;
   const sights: import("./near.ts").Spot[] = [];
-  let looking = false, closeEpoch = 0;
+  let looking = false;
   const rewall = (rows: Rows) => {
     every = null;
     wallVersion++;
@@ -772,22 +772,14 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     }
     if (!sights.length || !opened || looking || gone()) return;
     looking = true;
-    const epoch = closeEpoch;
-    import("./near.ts").then(({ nearby }) => { if (!gone() && epoch === closeEpoch) { close = nearby(sights, `${files}/near`, city.closeUp, wake, next?.teach); wake(); } }, () => {});
+    import("./near.ts").then(({ nearby }) => { if (!gone()) { close = nearby(sights, `${files}/near`, city.closeUp, wake, next?.teach); wake(); } }, () => {});
   };
+  /** Puts away the detail of a square's own landmarks. Those of other squares stay, or they would all vanish and come back one by one. */
   const dropCloseUp = (rows: Rows) => {
-    const before = sights.length;
     for (const index of [...(rows.m ?? []).filter(([, model]) => model.near).map(([i]) => i), ...(rows.x ?? []).map(([group]) => group)]) {
       const at = sights.findIndex((s) => s.index === index);
-      if (at >= 0) sights.splice(at, 1);
+      if (at >= 0) close?.forget(sights.splice(at, 1)[0]);
     }
-    if (sights.length === before) return;
-    // The detailed landmark loader follows resident squares.
-    closeEpoch++;
-    close?.dispose();
-    close = null;
-    looking = false;
-    closeUp();
   };
   let revealed = false;
   let deadline: number | undefined;
@@ -1025,12 +1017,14 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     solids: streetSolids,
     placed() { releaseLanding = true; },
   };
+  // Someone who looks around turns away from squares and back within a second. A computer keeps them all, as far as the budget goes.
+  const keepSquares = () => (city.closeUp.small ? { squares: 6, within: 1000 } : { squares: 96, within: Math.max(1000, person ? city.far.value * 1.25 : 0) });
   const updateDemand = () => {
     if (!buildingStream || assembly.assembling) return;
     const ride = vehicle?.frame;
     if (ride) nextFocus.copy(look);
     else nextFocus.set(goal.x, look.y, goal.z);
-    const { ranked, warm } = demandFor(demand, camera, look, nextFocus, city.far.value * 1.25);
+    const { ranked, warm } = demandFor(demand, camera, look, nextFocus, city.far.value * 1.25, keepSquares());
     if (!person && !landing && !ride) { buildingStream.update(ranked, warm); return; }
     const who = ride ?? (person && { x: person.at.x, z: person.at.z, facing: person.facing(), speed: person.speed() });
     const near = streetDemand(demand, who, landing);
@@ -1245,7 +1239,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   try {
     if (streaming) {
       for (const step of city.first()) { step(); await breath(); life.signal.throwIfAborted(); }
-      buildingStream = stream({ budget: city.closeUp.small ? 90_000_000 : 150_000_000, requests: 6, load: loadSquare, mount: mountSquare, change });
+      buildingStream = stream({ budget: city.closeUp.small ? 90_000_000 : 150_000_000, requests: 6, warm: keepSquares().squares, load: loadSquare, mount: mountSquare, change });
       aim();
       city.far.value = Math.max(hazeAt(cam.distance), air);
       updateDemand();

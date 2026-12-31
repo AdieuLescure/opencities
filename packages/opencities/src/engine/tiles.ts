@@ -4,6 +4,7 @@ export type Mounted = { bytes: number; dispose: () => void };
 type Timer = ReturnType<typeof setTimeout>;
 type Request = { controller: AbortController; deadline: Timer };
 
+/** How many squares out of view are kept, unless told otherwise. */
 const MAX_WARM = 6;
 /** How long to wait before each new try, in milliseconds. */
 const RETRY_DELAYS = [1000, 3000];
@@ -17,6 +18,8 @@ export function stream<T>(options: {
   timeout?: number;
   /** The most downloads at once. */
   requests?: number;
+  /** The most squares out of view to keep, as far as the budget allows. */
+  warm?: number;
 }) {
   const mounted = new Map<string, Mounted>();
   const measured = new Map<string, number>();
@@ -130,7 +133,7 @@ export function stream<T>(options: {
 
     let warmCount = 0;
     for (const key of warm) {
-      if (warmCount === MAX_WARM) break;
+      if (warmCount === (options.warm ?? MAX_WARM)) break;
       if (ranked.has(key) || keep.has(key)) continue;
       const tile = mounted.get(key);
       if (!tile || tile.bytes > remaining) continue;

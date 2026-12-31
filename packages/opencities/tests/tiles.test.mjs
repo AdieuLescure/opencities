@@ -341,3 +341,16 @@ test('recovery clears failures outside demand without restarting a hidden reques
   assert.equal(tiles.keys().at(-1), 'offscreen');
   assert.equal(tiles.requests.length, 4);
 });
+
+test('a computer can keep more squares out of view, as far as the budget goes', async t => {
+  const keys = Array.from({ length: 12 }, (_, i) => `k${i}`), tiles = fixture(t, { warm: 48, budget: 10, requests: 12 });
+  tiles.update(demands(...keys.slice(0, 10)), []);
+  await setImmediate();
+  for (const request of tiles.requests) request.resolve(1);
+  await setImmediate();
+  tiles.update(demands('k0'), keys);
+  assert.equal(tiles.status().active.length, 10);
+  assert.deepEqual(tiles.drops, []);
+  tiles.update([{ key: 'k11', bytes: 4 }], keys);
+  assert.equal(tiles.status().active.length, 6);
+});

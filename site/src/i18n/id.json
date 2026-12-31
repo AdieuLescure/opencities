@@ -152,6 +152,7 @@
   "walk.vr.loading": "Memulai VR...",
   "walk.vr.help": "Stik kiri: berjalan\nStik kanan: berputar\nTahan lalu lepas pelatuk: lompat ke suatu titik\nTombol samping: lebih cepat\nA: naik, B: turun\nX: tampilkan atau sembunyikan ini\nTahan Y: keluar dari VR",
   "walk.keys": "WASD atau panah untuk bergerak, seret untuk melihat sekeliling, Shift untuk berlari. Tekan spasi berulang kali untuk naik lebih tinggi. Klik bangunan atau papan nama toko untuk detailnya",
+  "walk.mouse": "Klik untuk melihat sekeliling dengan mouse. Esc melepaskan kursor",
   "walk.keys.drive": "W untuk melaju, S untuk mengerem, A dan D untuk berbelok, Shift untuk ngebut. Mobil ini juga bisa melompat dan melayang",
   "walk.touch": "Ketuk Lompat berulang kali untuk naik lebih tinggi. Ketuk bangunan atau papan nama toko untuk detailnya",
   "walk.touch.drive": "Dorong tuas ke atas untuk melaju, ke bawah untuk mengerem. Mobil ini juga bisa melompat dan melayang",

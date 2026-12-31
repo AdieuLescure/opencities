@@ -67,3 +67,4 @@
 - **15 stop signs and 28 yield signs** stand, of 41 and 54 on the map. The others are marked in the middle of a crossing or far from one, so they don't say who waits.
 - **The Garonne is 480 m from the edge of town,** so nobody hears it from the streets. Which birds sing, how many frogs there are and that the churches strike the hour and once at half past are guesses.
 - **In the middle of town 34 people walk** along 1.9 km of sidewalk within 120 m. Country roads have no sidewalk, so nobody walks there.
+- **A car park isn't a meadow.** Whatever had no floor in the land cover used to drive like grass, 83% of the ground around the station. Lawns come from the aerial photo, so bare ground within 128 m of a sidewalk is now hard, and bare ground in the country is earth. Railway yards count as hard too, which is a guess.
