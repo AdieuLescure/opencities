@@ -8,9 +8,9 @@
 "w534080535":{"name":"Serres Perrinots","height":4.2,"use":"greenhouse"},
 "w618766612":{"name":"Serres Perrinots","use":"greenhouse"},
 "w155588769":{"name":"Église Sainte-Quitterie","height":7,"use":"church","wikidata":"Q60386420"},
-"w155656134":{"name":"Bâtiment 3","height":10.5},
+"w155656134":{"name":"Lycée Val de Garonne, classrooms","height":10.5},
 "w155712031":{"name":"Central téléphonique","use":"service","height":9.7},
-"w155712547":{"name":"Réfectoire","height":7.7},
+"w155712547":{"name":"Lycée Val de Garonne, dining hall"},
 "w155588973":{"name":"Ets Didier Sinsou","height":4.6},
 "w155589063":{"name":"Église Saint-Pierre","height":6.7,"use":"church","wikidata":"Q60390054"},
 "w155590789":{"name":"Sama"},
@@ -61,8 +61,8 @@
 "w581125097":{"name":"Tridome","height":6.9,"use":"retail"},
 "w1078555153":{"name":"KFC","height":4,"use":"fast_food","website":"https://www.kfc.fr/nos-restaurants/kfc-marmande"},
 "w1480616030":{"name":"Decathlon","use":"retail","website":"https://www.decathlon.fr/store-view/magasin-de-sports-marmande-0070032500325"},
-"w155656812":{"name":"Gymnase","height":8.9},
-"w155656930":{"name":"Bâtiment 13","height":7.9},
+"w155656812":{"name":"Lycée Val de Garonne, sports hall","height":8.9},
+"w155656930":{"name":"Lycée Val de Garonne, foyer"},
 "w155660244":{"name":"France Travail","height":4.3,"use":"government","website":"https://lannuaire.service-public.gouv.fr/nouvelle-aquitaine/lot-et-garonne/52c8cf3b-d361-4485-8c97-ea5dd2cb7764"},
 "w155662417":{"name":"E.Leclerc Express","height":6.7,"website":"https://www.e.leclerc/mag/e-leclerc-express-marmande"},
 "w155682374":{"name":"TNT","height":4.7,"use":"nightclub","website":"http://www.tnt-marmande.fr/"},
@@ -85,5 +85,9 @@
 "r2091196":{"name":"Riou Glass VERAQUI","height":7.2},
 "w155591508":{"name":"Cloître de l'église Notre-Dame"},
 "w155712582":{"name":"Gare de Marmande"},
-"w254337705":{"name":"Pont Renaud Jean"}
+"w254337705":{"name":"Pont Renaud Jean"},
+"w155660543":{"name":"Lycée Val de Garonne, white block and low wings"},
+"w155663446":{"name":"Lycée Val de Garonne, workshops"},
+"w155712571":{"name":"Lycée Val de Garonne, south building"},
+"w155717008":{"name":"Lycée Val de Garonne, building by the gate"}
 }
