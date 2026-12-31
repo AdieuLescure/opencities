@@ -1,0 +1,23 @@
+{
+  "id": "w155661176",
+  "name": "Salle Jacques-Ladévèze",
+  "by": "AdieuLescure",
+  "door": [44.505511, 0.1610348],
+  "reach": 2.6,
+  "walls": 0,
+  "built": "ladeveze",
+  "start": { "at": [21, 10.2], "facing": 270 },
+  "outline": [[-22.12, -12.35], [22.12, -12.35], [22.12, 12.35], [-22.12, 12.35]],
+  "ceiling": { "wall": 6.6 },
+  "public": {
+    "source": "https://repertoire-equipements-sportifs.fr/france/nouvelle-aquitaine/lot-et-garonne/47157/marmande/complexe-sportif-jacques-ladeveze/salle-multisports/e002i471570014.html",
+    "checked": "2026-12-31"
+  },
+  "sources": [
+    "https://repertoire-equipements-sportifs.fr/france/nouvelle-aquitaine/lot-et-garonne/47157/marmande/complexe-sportif-jacques-ladeveze/salle-multisports/e002i471570014.html",
+    "https://geoservices.ign.fr/lidarhd"
+  ],
+  "license": "MIT",
+  "checked": "2026-12-31",
+  "notes": "Built in code by packages/opencities/src/engine/hall. Here, east is along the hall toward the entrance and north is toward the alley. Measured from outside in IGN's laser scan: length, width, slope, the 16 bays, windows and fire exits. The register gives 44 by 25 m, 6 m under the trusses, a wooden floor and 120 seats. Trusses, lamps, the duct, doors and colors are estimated from a visitor's photos. Where the seats stand is a guess. The banners are our own, because the real ones advertise shops and show people."
+}

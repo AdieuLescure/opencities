@@ -71,3 +71,13 @@
 - **A car park isn't a meadow.** Whatever had no floor in the land cover used to drive like grass, 83% of the ground around the station. Lawns come from the aerial photo, so bare ground within 128 m of a sidewalk is now hard, and bare ground in the country is earth. Railway yards count as hard too, which is a guess.
 - **Read a landmark's shape from the raw laser points when nobody has photographed it.** No open photo shows the outside of the Salle Jacques-Ladévèze. The points of the scan, turned along its walls, gave its 19 bays of 2.77 m, the depth and sills of its windows, the stepped wall and canopy on Rue du Stade, and the landings. `site/scripts/art/marmande-ladeveze.mjs` draws them. Points can't tell the color of a wall or what a door looks like, so those are guesses, and the model's notes say which.
 - **A landing isn't a hedge.** The height map saw the edges of the hall's walls and landings as seven bushes, where the raw points have bare ground, and two poles stood on its steps. `builder/clear.mjs` now takes both away when a landmark goes on the map. `france-country.mjs` puts them back, so run the landmark's script again after it.
+
+## Inside the Jacques Ladévèze sports hall
+
+- **It is built in code,** in `packages/opencities/src/engine/hall`: `plan.ts` has every measure and all rules on where people and the camera can be, `build.ts` the shapes, `surface.ts` the light and the parquet, and `banners.ts` the cloths and the scoreboard. It is five draws and about 21,000 triangles, and loads only when someone goes in.
+- **Its measures come from outside.** The laser scan sees no inside, but the hall is one bay of 2.765 m, sixteen times. Photos of the inside gave the rest: the windows, whose size is known, are the ruler. To compare, put the camera at x -21.9, y 0.9, z -8.95 with a view of 41.5°, looking at -4.94, 0.46, -4.4.
+- **The lines are painted in the floor's shader,** so nothing floats or flickers, and they stay sharp up close. Where a handball line crosses another sport's, the other one stops 5 cm before it, as in the real hall.
+- **The varnish mirrors a formula, not a picture:** walls, windows and lamps are planes, so each pixel works out what it would see. People don't show in it yet. They only take the shine away.
+- **A guess:** where the 120 seats of the register stand. The photos show most of both long walls, without any. Correct `STANDS` in `plan.ts` once someone knows.
+- **Our own banners.** The real ones advertise shops and show people.
+- **On a landing, the camera looks past the building's outline,** which is all around whoever stands there (`explore/index.ts`). Before that, it stuck to their head at the door.

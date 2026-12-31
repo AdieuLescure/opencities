@@ -709,6 +709,8 @@ function checkRoomLight(x, when) {
   return null;
 }
 
+/** Rooms that are built in code, in `engine/hall`. */
+const BUILT = ["ladeveze"];
 /** Only public places get an inside. `use` is the building's kind, and `homes` the ids in `private` in `place.json`. */
 export function checkInterior(x, file, known, { use, homes = [] } = {}) {
   const bad = [], say = (m) => bad.push(m), meters = (v, n) => Array.isArray(v) && v.length === n && v.every((q) => Number.isFinite(q) && Math.abs(q) < 500);
@@ -729,7 +731,8 @@ export function checkInterior(x, file, known, { use, homes = [] } = {}) {
   }
   if (x.light !== undefined) for (const when of ["day", "night"]) { if (when === "night" && x.light.night === undefined) continue; const m = checkRoomLight(x.light[when], when); if (m) say(m); }
   if (!(x.ceiling?.wall >= 2)) say("\"ceiling\" needs a \"wall\" of 2 meters or more");
-  if (x.model !== `${x.id}.glb`) say("\"model\" must be the .glb file of the same name");
+  if (x.built !== undefined ? !BUILT.includes(x.built) || x.model !== undefined : x.model !== `${x.id}.glb`) say("\"model\" must be the .glb file of the same name, or \"built\" a room that is built in code");
+  if (x.walls !== undefined && !(x.walls >= 0 && x.walls <= 25)) say("\"walls\", how near any wall someone can go in, must be from 0 to 25 meters");
   if (!DAY.test(x.checked ?? "")) say("needs \"checked\", the date you looked");
   if (!x.sources?.length) say("needs \"sources\"");
   for (const s of x.sources ?? []) { const m = link(s, "a source"); if (m) say(m); }
@@ -822,7 +825,7 @@ export function checkPlace(folder) {
     }
     if (!f.endsWith(".json")) { say(where, "isn't a file we use"); continue; }
     edits++;
-    try { for (const m of checkInterior(read(where), f, known, { use: names[f.slice(0, -5)]?.use, homes: Array.isArray(place.private) ? place.private : [] })) say(where, m); if (!existsSync(join(inside, f.replace(/json$/, "glb")))) say(where, "has no .glb model"); } catch (e) { say(where, `can't be read: ${e.message}`); }
+    try { for (const m of checkInterior(read(where), f, known, { use: names[f.slice(0, -5)]?.use, homes: Array.isArray(place.private) ? place.private : [] })) say(where, m); if (!read(where).built && !existsSync(join(inside, f.replace(/json$/, "glb")))) say(where, "has no .glb model"); } catch (e) { say(where, `can't be read: ${e.message}`); }
   }
   for (const [kind, test] of [["buildings", checkBuilding], ["businesses", checkBusiness], ["bridges", checkBridge], ["models", checkModel]]) {
     if (!existsSync(join(folder, kind))) continue;

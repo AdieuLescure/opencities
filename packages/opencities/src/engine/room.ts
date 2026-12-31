@@ -33,7 +33,8 @@ export type RoomFile = {
   /** How high the walls are, how wide the half ball over them is, and how high it is outside that half ball, as in a niche. */
   ceiling: { wall: number; dome?: number; niche?: number };
   light?: { day: RoomLight; night?: RoomLight };
-  model: string;
+  /** The `.glb` file of the room, or the name of one that is built in code. */
+  model?: string; built?: "ladeveze";
 };
 
 /** Whether a spot is on the floor. */

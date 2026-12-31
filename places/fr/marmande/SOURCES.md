@@ -43,3 +43,7 @@ npm run truth -- places/fr/marmande
 ```
 
 To get this very map, skip the first line and use the saved `osm-marmande.json.gz`. The relief and the country need 7-Zip. Put `"solo": true` back in `place.json` after the second. Behind a proxy, set `NODE_USE_ENV_PROXY=1`.
+
+## Inside the Jacques Ladévèze sports hall
+
+The size of the playing area, the height under the trusses, the wooden floor, the number of seats and the year come from the [register of sports facilities](https://repertoire-equipements-sportifs.fr/france/nouvelle-aquitaine/lot-et-garonne/47157/marmande/complexe-sportif-jacques-ladeveze/salle-multisports/e002i471570014.html), read on 2026-12-31. The bays, windows and slope come from IGN's laser scan. Photos of the inside, shown by the maintainer, gave the proportions and colors. No picture was copied.

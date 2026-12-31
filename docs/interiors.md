@@ -46,11 +46,13 @@ Both go in `places/<country>/<place>/interiors/`, named after the building's map
 | --- | --- |
 | `id`, `name`, `by` | The building's map id, its name and your GitHub username |
 | `door`, `reach` | The entrance as `[latitude, longitude]`, and how near it someone can go in, 1 to 60 meters. Within 25 meters of any wall works too |
+| `walls` | Optional. How near any wall someone can go in, from 0 to 25 meters. With 0, only the door leads in |
 | `start` | `{ "at": [east, north], "facing": 180 }`, where people arrive. `facing` is a compass direction. It must be on the floor |
 | `outline` | The corners of the floor people can walk on |
 | `columns` | Optional `[east, north, radius]` of round things to walk around |
 | `ceiling` | `wall` is the walls' height. For a round dome, add `dome`, its radius, and `niche`, the height outside it |
 | `model` | The `.glb` file's name |
+| `built` | Instead of `model`: the name of a room that is built in code, for one that needs more than plain colors, such as `ladeveze`, the sports hall in `packages/opencities/src/engine/hall`. Then there is no `.glb`. A new one also needs its name in `BUILT` in `check.mjs` |
 | `light` | Optional. The room's own light, as below |
 | `public` | `{ "source": "https://...", "checked": "2026-12-26" }`, the page that says anyone may visit |
 | `sources`, `license`, `checked`, `notes` | Where it comes from, an open license, the date you looked, and what you estimated |

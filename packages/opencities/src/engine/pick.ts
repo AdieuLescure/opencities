@@ -115,15 +115,15 @@ export const apart = (ring: { x: number; y: number }[], x: number, y: number) =>
 
 /** How near its walls someone can go into a building, in meters. */
 export const BESIDE = 25;
-/** The closest building that someone on the street can go into, from any side. Near its door counts too, also while its walls are still loading. */
-export function beside<T extends { id: string; reach: number }>(buildings: T[], doorOf: (b: T) => [x: number, y: number], solids: () => Solid[], x: number, y: number): T | null {
+/** The closest building that someone on the street can go into, from any side. Near its door counts too, also while its walls are still loading. With `walls` at 0, only its door counts. */
+export function beside<T extends { id: string; reach: number; walls?: number }>(buildings: T[], doorOf: (b: T) => [x: number, y: number], solids: () => Solid[], x: number, y: number): T | null {
   let best: T | null = null, near = Infinity;
   for (const b of buildings) {
     const [dx, dy] = doorOf(b), door = Math.hypot(dx - x, dy - y);
     // Far from the door is far from the building, so nothing else has to be looked at.
     if (door > 500) continue;
     const wall = solids().reduce((m, s) => (s.id === b.id ? Math.min(m, apart(s.ring, x, y)) : m), Infinity), far = Math.min(wall, door);
-    if ((wall < BESIDE || door < b.reach) && far < near) [near, best] = [far, b];
+    if ((wall < (b.walls ?? BESIDE) || door < b.reach) && far < near) [near, best] = [far, b];
   }
   return best;
 }

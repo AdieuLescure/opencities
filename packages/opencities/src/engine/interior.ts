@@ -157,4 +157,4 @@ export async function interiorOf(room: RoomFile, url: string, folder: string, av
     leave() { if (gone) return; gone = true; person.dispose(); owned.forEach((o) => o.dispose()); for (const l of lit) l.light.dispose(); },
   };
 }
-export type Interior = Awaited<ReturnType<typeof interiorOf>>;
+export type Interior = Awaited<ReturnType<typeof interiorOf>> & { /** Whether they stand at the doors that lead out, in a room that has some. */ wayOut?: () => boolean };

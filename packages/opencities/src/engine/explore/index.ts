@@ -7,7 +7,7 @@ import { CLEARANCE, type Tunnel, tunnelAt, tunnelLevel, WALL_HALF } from "../tun
 import { addTraveler } from "../beside.ts";
 import type { buildCity } from "../build.ts";
 import type { Deck, DeckPaths } from "../hills.ts";
-import { pick, type Solid } from "../pick.ts";
+import { pick, type Solid, holds } from "../pick.ts";
 import { type Body, stopsOf } from "../traffic.ts";
 import { loadAvatar } from "./avatar.ts";
 import { besideOf } from "./beside.ts";
@@ -1137,9 +1137,12 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       } else { soft.x = NaN; lifted = aside = 0; }
       const back = new THREE.Vector3(...(still() ? backOf(spin.yaw, spin.pitch) : backOf(yaw, down + lifted)));
       ray.set(aim, back);
-      const wall = pick(ray, world.between(at.x, at.z, at.x + back.x * (want + 0.5), at.z + back.z * (want + 0.5)).filter((s) => !s.site)), hit = new THREE.Vector3();
+      // On the steps or the landing of a building, its outline is all around them. Then only the parts that really stand there are in the way.
+      const around = world.between(at.x, at.z, at.x + back.x * (want + 0.5), at.z + back.z * (want + 0.5)).filter((s) => !s.site), on = around.filter((s) => holds(s.ring, at.x, -at.z));
+      const wall = pick(ray, on.length ? around.filter((s) => !on.includes(s)) : around), hit = new THREE.Vector3();
       let room = want;
       if (wall) { const d = distanceTo(ray, wall); if (d < room + 0.4) room = Math.max(0.15, d - 0.4); }
+      if (on.length) for (let d = 0.4; d < room + 0.3; d += 0.15) if (world.push({ x: aim.x + back.x * d, y: aim.y + back.y * d - 0.1, z: aim.z + back.z * d }, 0.15, 0.2)) { room = Math.max(0.15, Math.min(room, d - 0.4)); break; }
       if (hedges) { const free = hedges.sight(aim, back, room); if (free < room) room = Math.max(1.6, free - 0.3); }
       // The camera stops at the inside of a tunnel wall unless the ray goes out a portal.
       const tunnel = tunnels.length ? tunnelAt(tunnels, aim.x, aim.y, aim.z, 0) : null;

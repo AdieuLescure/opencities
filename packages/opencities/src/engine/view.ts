@@ -1719,9 +1719,9 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     async enter(building: string, folderOfPeople: string, avatar: string) {
       if (!person || inside || worn || gone()) return null;
       const turn = ++entry, who = person, wanted = () => turn === entry && person === who && !gone();
-      const [{ interiorOf }, room] = await Promise.all([import("./interior.ts"), get<RoomFile>(`interiors/${building}.json`)]);
+      const room = await get<RoomFile>(`interiors/${building}.json`);
       if (!wanted()) return null;
-      const made = await interiorOf(room, `${folder}/interiors/${room.model}`, folderOfPeople, avatar, renderer, city.light);
+      const made: Interior = room.built ? await (await import("./hall/index.ts")).hallOf(folderOfPeople, avatar, renderer, city.light) : await (await import("./interior.ts")).interiorOf(room, `${folder}/interiors/${room.model}`, folderOfPeople, avatar, renderer, city.light);
       if (!wanted() || worn) { made.leave(); return null; }
       who.held.clear(); who.push(0, 0); who.dive(false);
       inside = made;
