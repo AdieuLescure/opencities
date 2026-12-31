@@ -15,12 +15,12 @@ const TURNS = [[0, 4.6], [PACES.walk, 3.3], [PACES.trot, 2.4], [PACES.run, 1.6]]
 /** How high someone jumps from the ground, in meters, and the tallest thing they can climb over with their hands. */
 export const HOP = 0.55, VAULT = 1.55;
 
-export type Asked = { /** Which way, in radians as for `turn`, or null to stand still. */ way: number | null; /** How far a thumb stick is pushed, up to 1. Keys give 1. */ lean: number; /** Whether a stick asks, which chooses the pace by itself. */ stick: boolean; hurry: boolean; air: boolean; /** How much the ground rises or falls ahead, as a share of the way: 0.5 on stairs. */ steep?: number };
+export type Asked = { /** Which way, in radians as for `turn`, or null to stand still. */ way: number | null; /** How far a thumb stick is pushed, up to 1. Keys give 1. */ lean: number; /** Whether a stick asks, which chooses the pace by itself. */ stick: boolean; hurry: boolean; air: boolean; /** How much the ground rises or falls ahead, as a share of the way: 0.5 on stairs. */ steep?: number; /** Goes at just this speed, in meters per second, whatever the stick says. */ pace?: number };
 /** How someone moves right now: the steps and the body follow from this. */
 export type Going = { /** Meters per second, and the speed they are changing to. */ speed: number; aim: number; /** How quickly the speed changes, up or down, in meters per second, every second. */ pull: number; /** How fast they turn, in radians per second, and how far they still have to turn. */ turning: number; off: number; /** How fast the way they want to go turns by itself, as when the camera moves along. */ drift?: number; /** How steep the ground is. */ steep?: number };
 /** The speed someone asks for. */
-export const paceOf = ({ way, lean, stick, hurry }: Asked, /** How long they have been in a hurry. */ warm: number) =>
-  way === null ? 0 : stick ? (lean < 0.6 ? PACES.walk * Math.max(0.5, lean / 0.6) : lean < 0.92 ? PACES.trot : PACES.run) : hurry ? (warm < WARM ? PACES.trot : PACES.run) : PACES.walk;
+export const paceOf = ({ way, lean, stick, hurry, pace }: Asked, /** How long they have been in a hurry. */ warm: number) =>
+  way === null ? 0 : pace !== undefined ? pace : stick ? (lean < 0.6 ? PACES.walk * Math.max(0.5, lean / 0.6) : lean < 0.92 ? PACES.trot : PACES.run) : hurry ? (warm < WARM ? PACES.trot : PACES.run) : PACES.walk;
 
 const near = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), hold = (v: number, most: number) => Math.max(-most, Math.min(most, v));
 /** How fast someone turns at a speed, at most. */

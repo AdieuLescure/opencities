@@ -540,7 +540,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     // Cars see them too.
     who.length = 0;
     who.push({ x: at.x, y: at.y, z: at.z, r: RADIUS });
-    for (const p of passers?.people ?? []) if (p.over && !p.hold) who.push({ x: p.at.x, y: p.y, z: p.at.z, r: 0.3 });
+    for (const p of passers?.people ?? []) if (p.street) who.push({ x: p.at.x, y: p.y, z: p.at.z, r: 0.3 });
   };
   let left_: ReturnType<typeof standing> = [], since = 0;
   /** The crossing that whoever explores stands at or walks over. Cars let them pass too. */
@@ -1184,13 +1184,13 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
   };
 }
 
-/** The points of a picture, to give the simpler figures their colors. */
+/** The points of a picture, to change what an avatar wears. */
 function pixelsOf(t: THREE.Texture) {
   const image = t.image as CanvasImageSource & { width: number; height: number }, canvas = document.createElement("canvas"), pen = canvas.getContext("2d", { willReadFrequently: true });
   if (!pen || !image?.width) return null;
-  canvas.width = canvas.height = 256;
-  pen.drawImage(image, 0, 0, 256, 256);
-  return { width: 256, height: 256, data: pen.getImageData(0, 0, 256, 256).data };
+  canvas.width = canvas.height = 1024;
+  pen.drawImage(image, 0, 0, 1024, 1024);
+  return { width: 1024, height: 1024, data: pen.getImageData(0, 0, 1024, 1024).data };
 }
 
 /** How far along a ray a building's nearest wall is. */

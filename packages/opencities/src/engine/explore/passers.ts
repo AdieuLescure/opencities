@@ -16,6 +16,8 @@ const NARROW = 0.9, INSIDE = 1.1, SHORT = 14;
 export const SEEN = 120, FRESH = 75;
 /** The most people at once. */
 export const MOST = 40;
+/** How many grown-ups out of a hundred have a child with them. */
+const FAMILIES = 30;
 
 /** The sidewalk along one side of a street, as the middle of where people walk. It breaks off where there is none, or where something stands in the way. */
 export function pathsAlong(p: Piece, side: 1 | -1, { surface, free }: Land): Path[] {
@@ -67,20 +69,22 @@ const SHOE: Shoe = { high: 0.08, heel: -0.06, toe: 0.12, toeHigh: 0.03, tip: 0.1
 type Looks = { size: number; pace: number; top: number; legs: number; hair: number; skin: number; long: boolean; coat: boolean; bag: boolean };
 const TOPS = [0x2f3b4d, 0x5b6470, 0x8a3b34, 0x3e5a46, 0xb9ad98, 0x22262b, 0x6d5a78, 0xc7c9cc, 0x9a6b3f, 0x3f6f8c], LEGS = [0x26313f, 0x1f2226, 0x4a5568, 0x6b6354, 0x3a3f45, 0x7d7262], HAIR = [0x2a1d16, 0x15110f, 0x5a3a22, 0x8a6a42, 0x9b9a98, 0xd0cec8], SKIN = [0xe3b594, 0xd19d78, 0xb07a55, 0x7d5238, 0xefc7aa];
 
+/** The grown-up of a child, or the child of a grown-up. */
+type Kin = { at: Moving; readonly speed: number; over: Over | null };
 export type Passer = ReturnType<typeof passerOf>;
 /** One person on foot. Their steps are planned like those of whoever explores, so a shoe on the ground stays where it is. */
-export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land: Land, push: (p: Moving, me: object) => boolean, /** The skeleton of an avatar, for someone who looks like whoever explores. */ puppet?: Puppet) {
-  const at: Moving = { ...path.line[i], turn: 0 }, me = { at, puppet, looks, path, i, way, waits: 0, /** Stands at the curb until the cars let them pass. */ hold: false, /** The crossing they are on, and the last one they came to. */ over: null as Over | null, /** Counts to 1 while they look left and right. */ ready: 0, last: null as Over | null, sunk: 0, gone: 0, step, near: Infinity, get speed() { return gait.speed; }, get feet() { return steps.feet; }, steps: null as unknown as ReturnType<typeof stepsOf>, y: 0, knees: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] };
-  const s = looks.size, shoe: Shoe = { high: SHOE.high * s, heel: SHOE.heel * s, toe: SHOE.toe * s, toeHigh: SHOE.toeHigh * s, tip: SHOE.tip * s };
+export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land: Land, push: (p: Moving, me: object) => boolean, /** The skeleton of an avatar, for someone with the build of whoever explores. */ puppet?: Puppet, /** The grown-up whom this child stays with. */ lead: Kin | null = null) {
+  const at: Moving = { ...path.line[i], turn: 0 }, me = { at, puppet, looks, lead, /** The child that is with them. */ child: null as Kin | null, /** On which side of the grown-up a child walks, or 0 for behind. */ side: (i % 2 ? 1 : -1) as number, /** Whether cars have to look out for them. */ street: false, /** The crossing that stays busy a moment longer, until their child is over it too. */ still: null as { over: Over; t: number } | null, path, i, way, waits: 0, /** Stands at the curb until the cars let them pass. */ hold: false, /** The crossing they are on, and the last one they came to. */ over: null as Over | null, /** Counts to 1 while they look left and right. */ ready: 0, last: null as Over | null, sunk: 0, gone: 0, step, near: Infinity, get speed() { return gait.speed; }, /** For an avatar, all spots are divided by its size. */ get feet() { return steps.feet; }, steps: null as unknown as ReturnType<typeof stepsOf>, y: 0, knees: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] };
+  const s = looks.size, /** The steps of an avatar are planned as if it were as large as whoever explores. */ n = puppet?.size ?? 1, shoe: Shoe = { high: SHOE.high * s, heel: SHOE.heel * s, toe: SHOE.toe * s, toeHigh: SHOE.toeHigh * s, tip: SHOE.tip * s };
   const steps = stepsOf(puppet?.shoes ?? [shoe, shoe], puppet?.rest ?? [0, 1].map((k) => ({ wide: (k ? -1 : 1) * 0.1 * s, ahead: k ? 0.05 : 0, out: (k ? -1 : 1) * 0.14 }))), gait = gaitOf((p) => push(p, me));
   me.steps = steps;
   const next = path.line[Math.max(0, Math.min(path.line.length - 1, i + way))];
   at.turn = Math.atan2(next.x - at.x, next.z - at.z);
   me.y = land.ground(at.x, at.z);
-  const body = { x: 0, y: 0, z: 0, turn: 0 }, sync = () => { body.x = at.x; body.z = at.z; body.turn = at.turn; body.y = me.y; };
+  const body = { x: 0, y: 0, z: 0, turn: 0 }, sync = () => { body.x = at.x / n; body.z = at.z / n; body.turn = at.turn; body.y = me.y / n; }, ground = (x: number, z: number) => land.ground(x * n, z * n) / n;
   sync();
   gait.set(0, at.turn);
-  steps.start([0, 1].map((k) => ({ x: at.x + Math.cos(at.turn) * (k ? -0.1 : 0.1), y: me.y + (puppet?.shoes[k] ?? shoe).high, z: at.z - Math.sin(at.turn) * (k ? -0.1 : 0.1) })), body, land.ground, false);
+  steps.start([0, 1].map((k) => ({ x: body.x + Math.cos(at.turn) * (k ? -0.1 : 0.1), y: body.y + (puppet?.shoes[k] ?? shoe).high, z: body.z - Math.sin(at.turn) * (k ? -0.1 : 0.1) })), body, ground, false);
   const spot = { x: 0, y: 0, z: 0 };
   function pose(dt: number) {
     // An avatar stands on the same feet with its own legs, once it is drawn.
@@ -108,11 +112,43 @@ export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land:
       Object.assign(me.knees[k], { x: h.x + ux * a + (px / l) * out, y: y + uy * a + (py / l) * out, z: h.z + uz * a + (pz / l) * out });
     });
   }
+  type Other = { x: number; z: number; r: number; /** How they move, in meters per second. */ vx?: number; vz?: number };
+  const walkable = (x: number, z: number) => land.surface(x, z) === "walk" && land.free(x, z);
   /** One moment. `others` are the people they keep clear of, with how wide each is. */
-  function step(dt: number, others: Iterable<{ x: number; z: number; r: number }>, onward: (me: Passer) => void) {
-    // They look a little ahead, so they cut no corner and don't sway from meter to meter.
+  function step(dt: number, others: Iterable<Other>, onward: (me: Passer) => void) {
+    const { way, pace } = me.lead ? along(dt, me.lead, others) : wander(dt, others, onward);
+    gait.step(at, dt, { way, pace, lean: 0, stick: true, hurry: false, air: false });
+    const y = land.ground(at.x, at.z), going = gait.going;
+    me.y += (y - me.y) * (1 - Math.exp(-dt * 12));
+    sync();
+    steps.step(dt, body, n === 1 ? going : { ...going, speed: going.speed / n, aim: going.aim / n, pull: going.pull / n }, 0, ground);
+    pose(dt);
+  }
+  /** A child walks beside its grown-up where there is room, and behind them otherwise. */
+  function along(dt: number, l: Kin, others: Iterable<Other>) {
+    const fx = Math.sin(l.at.turn), fz = Math.cos(l.at.turn), spot = (side: number) => ({ x: l.at.x - fz * side * 0.5 - fx * (side ? 0.2 : 0.85), z: l.at.z + fx * side * 0.5 - fz * (side ? 0.2 : 0.85) }), room = (side: number) => { const p = spot(side); return l.over ? side === me.side : walkable(p.x, p.z) && walkable(p.x + fx * 0.6, p.z + fz * 0.6); };
+    // They make room for whoever comes toward them or runs up from behind.
+    let busy = false; for (const o of others) if (o.vx !== undefined && Math.hypot(o.x - l.at.x, o.z - l.at.z) < 4 && Math.hypot(o.vx - fx * l.speed, o.vz! - fz * l.speed) > 0.7) busy = true;
+    if (busy) me.side = 0; else if (!me.side || !room(me.side)) me.side = [1, -1].find(room) ?? 0;
+    const to = spot(me.side), dx = to.x - at.x, dz = to.z - at.z, far = Math.hypot(dx, dz), ahead = dx * fx + dz * fz;
+    if (l.speed < 0.15 && far < 0.4) return { way: null, pace: 0 };
+    // From farther off they hurry straight there. Close by they only keep up.
+    const aim = far > 1.6 ? 0 : 1, pace = Math.min(2.8, far > 1.6 ? l.speed + far : Math.max(0, l.speed + ahead * 1.6));
+    let x = dx + fx * aim, z = dz + fz * aim, d = Math.hypot(x, z) || 1, wait = pace < 0.3, met = false, step = 0;
+    x /= d; z /= d;
+    // They go around whoever comes toward them, and stop for a moment when that is too close.
+    for (const o of others) { const ox = o.x - at.x, oz = o.z - at.z, front = ox * x + oz * z, side = -ox * z + oz * x; if (front < 0 || front > 1.7 + o.r || Math.abs(side) > 0.28 + o.r) continue; if (!step) step = [side > 0 ? -1 : 1, side > 0 ? 1 : -1].find((k) => walkable(at.x + x * 0.7 - z * k * 0.45, at.z + z * 0.7 + x * k * 0.45)) ?? 0; if (front < 0.34 + o.r && Math.abs(side) < 0.14 + o.r) met = true; }
+    if (step && !l.over) { d = Math.hypot(1, 0.65); [x, z] = [(x - z * step * 0.65) / d, (z + x * step * 0.65) / d]; }
+    me.waits = met ? me.waits + dt : 0;
+    if (met && me.waits < 0.4) wait = true;
+    return { way: wait ? null : Math.atan2(x, z), pace: met ? Math.min(0.7, pace) : pace };
+  }
+  /** Everybody else goes along the sidewalks. */
+  function wander(dt: number, others: Iterable<Other>, onward: (me: Passer) => void) {
+    // They look a little ahead, and farther at a run, so they cut no corner and don't sway from meter to meter.
+    const sight = 1.4 + Math.max(0, gait.speed - 1.6) * 0.8;
     let to = me.path.line[me.i];
-    while (Math.hypot(to.x - at.x, to.z - at.z) < 1.4) {
+    while (Math.hypot(to.x - at.x, to.z - at.z) < sight) {
       const n = me.i + me.way;
       if (n < 0 || n >= me.path.line.length) {
         const before = me.path;
@@ -124,25 +160,38 @@ export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land:
       me.i = n; to = me.path.line[n];
     }
     let dx = to.x - at.x, dz = to.z - at.z; const far = Math.hypot(dx, dz) || 1; dx /= far; dz /= far;
+    // Nobody runs up to a crossing, and whoever has a child along waits for it.
+    const lost = me.child && !me.over && Math.hypot(me.child.at.x - at.x, me.child.at.z - at.z) > 3;
+    let pace = me.over && me.ready < 1 ? Math.min(looks.pace, 1.4) : looks.pace, past: Spot | null = null, near = Infinity, met: Other | null = null;
     // Everybody keeps a little to the right, and more so while somebody comes toward them.
     let aside = me.over ? 0.45 : 0.18, wait = me.hold;
     for (const o of others) {
-      const ox = o.x - at.x, oz = o.z - at.z, ahead = ox * dx + oz * dz, side = -ox * dz + oz * dx;
-      if (ahead < 0.1 || ahead > 2.6 + o.r || Math.abs(side) > 0.5 + o.r) continue;
+      const ox = o.x - at.x, oz = o.z - at.z, ahead = ox * dx + oz * dz, side = -ox * dz + oz * dx, same = (o.vx ?? 0) * dx + (o.vz ?? 0) * dz, reach = 2.6 + o.r + Math.max(0, gait.speed - 1.6);
+      if (ahead < 0.1 || ahead > reach || Math.abs(side) > 0.5 + o.r) continue;
       aside = Math.max(aside, side > 0.35 ? -0.35 : 0.55);
+      // Whoever is faster goes past, on the side with room, or stays behind at the other's pace.
+      const faster = !me.over && o.vx !== undefined && same > -0.2 && looks.pace > same + 0.15;
+      if (faster && ahead < near) {
+        // Those who walk side by side are passed together.
+        const wide = 0.42 + o.r, spots = [...others].flatMap((p) => (Math.hypot(p.x - o.x, p.z - o.z) < 1.3 ? [1, -1].map((k) => ({ x: p.x + dx * 0.4 - dz * k * wide, z: p.z + dz * 0.4 + dx * k * wide })) : []));
+        const open = spots.filter((p) => [-0.8, 0, 0.8].every((f) => walkable(p.x + dx * f, p.z + dz * f)) && ![...others].some((q) => Math.abs((q.x - p.x) * dx + (q.z - p.z) * dz) < 1 && Math.abs((q.x - p.x) * dz - (q.z - p.z) * dx) < 0.3 + q.r));
+        const aslant = (p: Spot) => Math.abs((p.x - at.x) * dz - (p.z - at.z) * dx);
+        near = ahead; past = open.sort((p, q) => aslant(p) - aslant(q))[0] ?? null;
+        if (Math.abs(side) < 0.18 + o.r && ahead < 0.95 + o.r + gait.speed * (past ? 0.15 : 0.4)) pace = Math.min(pace, Math.max(0.5, same + (past ? 0.5 : 0)));
+      }
       // On a crossing they pass closer by each other, since nobody can stay in the street.
-      if (ahead < (me.over ? 0.2 : 0.55) + o.r && Math.abs(side) < (me.over && me.waits > 0.6 ? -1 : 0.3) + o.r) wait = true;
+      if (ahead < (me.over ? 0.2 : 0.55) + o.r && Math.abs(side) < (me.over && me.waits > 0.6 ? -1 : faster ? 0.12 : 0.3) + o.r) { wait = true; met = o; }
     }
-    const tx = to.x - dz * aside, tz = to.z + dx * aside, on = Boolean(me.over) || land.surface(tx, tz) === "walk";
+    const tx = past ? past.x : to.x - dz * aside, tz = past ? past.z : to.z + dx * aside, on = Boolean(me.over) || land.surface(tx, tz) === "walk";
     me.waits = wait ? me.waits + dt : 0;
+    // Two who stand in front of each other step aside after a moment, where there is room.
+    if (met && me.waits > 0.5 && !me.hold && !me.over && !lost) {
+      const o = met as Other, side = -(o.x - at.x) * dz + (o.z - at.z) * dx, q = [side > 0 ? -1 : 1, side > 0 ? 1 : -1].map((k) => ({ x: at.x + dx * 0.3 - dz * k * 0.6, z: at.z + dz * 0.3 + dx * k * 0.6 })).find((p) => walkable(p.x, p.z) && ![...others].some((n) => Math.hypot(n.x - p.x, n.z - p.z) < 0.25 + n.r));
+      if (q) return { way: Math.atan2(q.x - at.x, q.z - at.z), pace: 0.8 };
+    }
     // Whoever has waited a while turns round, but not in the middle of the street.
     if (me.waits > 3 && !me.over) { me.way = me.way === 1 ? -1 : 1; me.i = Math.max(0, Math.min(me.path.line.length - 1, me.i + 2 * me.way)); me.waits = 0; }
-    gait.step(at, dt, { way: wait ? null : Math.atan2((on ? tx : to.x) - at.x, (on ? tz : to.z) - at.z), lean: (looks.pace / PACES.walk) * 0.6, stick: true, hurry: false, air: false });
-    const y = land.ground(at.x, at.z);
-    me.y += (y - me.y) * (1 - Math.exp(-dt * 12));
-    sync();
-    steps.step(dt, body, gait.going, 0, land.ground);
-    pose(dt);
+    return { way: wait || lost ? null : Math.atan2((on ? tx : to.x) - at.x, (on ? tz : to.z) - at.z), pace };
   }
   pose(0);
   return me;
@@ -246,7 +295,7 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
   let paths: Path[] = [], long = 0, cx = Infinity, cz = Infinity, dense = 0, first = true;
   const pick = <T>(l: T[]) => l[Math.floor(random() * l.length)], pushes: { x: number; z: number; r: number }[] = [];
   /** Nobody walks through a car or through whoever explores: they step out of the way. */
-  const push = (p: Moving) => { let hit = false; for (const o of pushes) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz); if (d < o.r + 0.24 && d > 1e-4) { p.x = o.x + (dx / d) * (o.r + 0.24); p.z = o.z + (dz / d) * (o.r + 0.24); hit = true; } } return hit; };
+  const push = (p: Moving, me: object) => { let hit = false; const { lead } = me as Passer; for (const o of lead ? [...pushes, { x: lead.at.x, z: lead.at.z, r: 0.08 }] : pushes) { const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz); if (d < o.r + 0.24 && d > 1e-4) { p.x = o.x + (dx / d) * (o.r + 0.24); p.z = o.z + (dz / d) * (o.r + 0.24); hit = true; } } return hit; };
   /** At the end of a sidewalk they go on along another one that it runs into, or turn round. */
   const onward = (me: Passer) => {
     if (me.over) return;
@@ -255,7 +304,7 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
   };
   /** The crossings around, and who wants to use one. */
   let overs: Over[] = []; const seen = new Map<Crossing, Over | null>();
-  const leave = (me: Passer) => { if (me.over) { if (me.over.over.busy > 0) me.over.over.busy--; me.over = null; me.hold = false; } };
+  const done = (o: Over) => { if (o.over.busy > 0) o.over.busy--; }, leave = (me: Passer, later = false) => { if (me.over) { if (later && me.child && !me.still) me.still = { over: me.over, t: 2 }; else done(me.over); me.over = null; me.hold = false; } if (!later && me.still) { done(me.still.over); me.still = null; } };
   const crossing = (me: Passer, dt: number) => {
     if (!me.over) {
       // Each time somebody comes by a crossing, they choose once whether to use it.
@@ -275,7 +324,7 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
       if (me.ready >= 1) me.hold = false;
     } else if (gone > long - 0.5) {
       const here = paths.flatMap((p) => { let k = -1, best = 3; p.line.forEach((q, i) => { const d = Math.hypot(q.x - me.at.x, q.z - me.at.z); if (d < best) { best = d; k = i; } }); return k < 0 ? [] : [{ p, k, best }]; }).sort((a, b) => a.best - b.best)[0];
-      const over = me.over; leave(me); me.last = over;
+      const over = me.over; leave(me, true); me.last = over;
       if (here) { me.path = here.p; me.i = here.k; me.way = random() < 0.5 ? 1 : -1; }
     }
   };
@@ -293,26 +342,39 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
     get paths() { return paths; }, get overs() { return overs; },
     /** `solid` is whoever explores, or their car, with how wide it is. `air` says how dark and how wet it is. */
     follow(x: number, z: number, high: number, dt: number, solid: { x: number; z: number; r: number }[], air: { night: number; rain: number; snow: number }, /** Where the camera is and where it looks. */ eye = { x, z, dx: 0, dz: 0 }) {
-      if (Math.hypot(x - cx, z - cz) > 25) { if (Math.hypot(x - cx, z - cz) > SEEN) { first = true; people.forEach(leave); people.length = 0; } cx = x; cz = z; gather(x, z); dense = town(x, z); }
+      if (Math.hypot(x - cx, z - cz) > 25) { if (Math.hypot(x - cx, z - cz) > SEEN) { first = true; for (const p of people) leave(p); people.length = 0; } cx = x; cz = z; gather(x, z); dense = town(x, z); }
       // A few stretches in each picture, so nobody notices the work.
       for (const until = performance.now() + (first ? 6 : 0.7); todo.length && performance.now() < until;) { const [p, side, key] = todo.pop()!, l = pathsAlong(p, side, land); known.set(key, l); paths.push(...l); for (const q of l) long += q.line.length; }
       if (!dt) return;
       const want = high > 60 ? 0 : Math.min(MOST, Math.round((long / 100) * crowdOf(dense, air.night, Math.max(air.rain, air.snow * 0.6))));
-      for (let i = people.length; i--;) { const p = people[i], d = p.near = Math.hypot(p.at.x - x, p.at.z - z); if (d > SEEN + 15 || (people.length > want + 2 && d > FRESH)) { leave(p); people.splice(i, 1); } }
+      // A child comes and goes with its grown-up.
+      for (const p of [...people]) { const d = p.near = Math.hypot(p.at.x - x, p.at.z - z); if (!p.lead && (d > SEEN + 15 || (people.length > want + 2 && d > FRESH))) for (const q of people.filter((q) => q === p || q.lead === p)) { leave(q); people.splice(people.indexOf(q), 1); } }
       // The first ones may stand anywhere. Later ones come from far enough away.
       if (!todo.length && paths.length && (!folk || folk.here || folk.failed)) {
-        for (let tries = first ? MOST * 3 : 2; tries-- && people.length < want;) {
+        // While they are still being dressed, new ones come where nobody looks, or some way off.
+        const filling = !first && folk?.here && !folk.complete;
+        for (let tries = first ? MOST * 3 : filling ? 12 : 2; tries-- && people.length < want;) {
           const p = pick(paths), i = Math.floor(random() * p.line.length), s = p.line[i], d = Math.hypot(s.x - x, s.z - z);
-          if (d > SEEN || d < (first ? 6 : FRESH) || people.some((q) => Math.hypot(q.at.x - s.x, q.at.z - s.z) < 2.5)) continue;
-          const l = looks(), puppet = folk?.here ? folk.dress(l.size, people, random) : undefined;
-          people.push(passerOf(p, i, random() < 0.5 ? 1 : -1, l, land, push, puppet));
+          if (d > SEEN || d < (first ? 6 : !filling ? FRESH : (s.x - eye.x) * eye.dx + (s.z - eye.z) * eye.dz < -2 ? 10 : 45) || people.some((q) => Math.hypot(q.at.x - s.x, q.at.z - s.z) < 2.5)) continue;
+          const way = random() < 0.5 ? 1 : -1, dressed = (child: boolean) => { const puppet = folk?.here ? folk.dress(child, people, random) : null, l = looks(); return puppet ? { puppet, l: { ...l, size: puppet.size, pace: puppet.look.runs ? 2.9 + random() * 0.6 : (puppet.look.pace ?? 1.3) * (0.95 + random() * 0.1) } } : { puppet: undefined, l }; };
+          const { puppet, l } = dressed(false);
+          if (folk?.here && !puppet) break;
+          const one = passerOf(p, i, way, l, land, push, puppet);
+          people.push(one);
+          const back = p.line[i - way];
+          if (!puppet || puppet.look.runs || !back || people.length >= want || random() * 100 > FAMILIES) continue;
+          const small = dressed(true);
+          if (!small.puppet) continue;
+          l.pace = Math.min(l.pace, 1.2); const child = passerOf(p, i - way, way, small.l, land, push, small.puppet, one); one.child = child; people.push(child);
         }
         first = false;
       }
       pushes.length = 0; pushes.push(...solid);
       people.forEach((p, n) => {
-        const others = solid.concat(people.flatMap((q) => (q !== p && Math.abs(q.at.x - p.at.x) < 3 && Math.abs(q.at.z - p.at.z) < 3 ? [{ x: q.at.x, z: q.at.z, r: 0.22 }] : [])));
-        if (overs.length || p.over) crossing(p, dt);
+        const reach = 3 + p.speed, others = (solid as { x: number; z: number; r: number; vx?: number; vz?: number }[]).concat(people.flatMap((q) => (q !== p && q !== p.lead && q !== p.child && Math.abs(q.at.x - p.at.x) < reach && Math.abs(q.at.z - p.at.z) < reach ? [{ x: q.at.x, z: q.at.z, r: 0.22, vx: Math.sin(q.at.turn) * q.speed, vz: Math.cos(q.at.turn) * q.speed }] : [])));
+        if (!p.lead && (overs.length || p.over)) crossing(p, dt);
+        if (p.still && (p.still.t -= dt) < 0) { done(p.still.over); p.still = null; }
+        p.street = Boolean(p.over && !p.hold) || Boolean(p.lead && land.surface(p.at.x, p.at.z) === "road");
         p.step(dt, others, onward);
         if (p.puppet) return;
         const { at, looks: l } = p, s = l.size, sin = Math.sin(at.turn), cos = Math.cos(at.turn), own = (q: { x: number; y: number; z: number }) => { const dx = q.x - at.x, dz = q.z - at.z; return [dx * cos - dz * sin, q.y - p.y, dx * sin + dz * cos] as const; }, much = Math.min(1, p.speed / 1.3), beat = Math.cos(p.steps.phase * 2 * Math.PI);
@@ -334,6 +396,6 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
       for (const q of people) { const dx = p.x - q.at.x, dz = p.z - q.at.z, d = Math.hypot(dx, dz), r = radius + 0.18; if (d < r && d > 1e-4) { p.x = q.at.x + (dx / d) * r; p.z = q.at.z + (dz / d) * r; hit = true; } }
       return hit;
     },
-    dispose() { folk?.dispose(); mesh.removeFromParent(); g.dispose(); paint.dispose(); people.forEach(leave); people.length = 0; },
+    dispose() { folk?.dispose(); mesh.removeFromParent(); g.dispose(); paint.dispose(); for (const p of people) leave(p); people.length = 0; },
   };
 }

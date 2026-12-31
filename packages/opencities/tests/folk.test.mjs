@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { coarser } from "../src/engine/explore/folk.ts";
+import { coarser } from "../src/engine/explore/tailor.ts";
 
 test("a figure from farther away has fewer shapes, the same size and the same colors", () => {
   const g = new THREE.SphereGeometry(0.5, 60, 40), n = g.attributes.position.count, position = Float32Array.from(g.attributes.position.array);
