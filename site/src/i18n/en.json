@@ -153,6 +153,7 @@
   "walk.vr.help": "Left stick: walk\nRight stick: turn\nHold the trigger and let go: jump to a spot\nGrip: go faster\nA: up, B: down\nX: show or hide this\nHold Y: leave VR",
   "walk.keys": "WASD or arrows to move, drag to look, Shift to run. Press Space again and again to go higher. Click a building or a shop sign for details",
   "walk.mouse": "Click to look around with the mouse. Esc frees the pointer",
+  "walk.aim": "Go up to your car or your bike, point at it and press V. The map shows where they are",
   "walk.keys.drive": "W to go, S to brake, A and D to steer, Shift for a boost. The car can jump and hover too",
   "walk.touch": "Tap Jump again and again to go higher. Tap a building or a shop sign for details",
   "walk.touch.drive": "Push the stick up to go, down to brake. The car can jump and hover too",

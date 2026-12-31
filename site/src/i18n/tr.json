@@ -153,6 +153,7 @@
   "walk.vr.help": "Sol çubuk: yürü\nSağ çubuk: dön\nTetiği basılı tut ve bırak: bir noktaya atla\nYan düğme: daha hızlı git\nA: yukarı, B: aşağı\nX: bu listeyi göster veya gizle\nY'yi basılı tut: VR'den çık",
   "walk.keys": "Hareket için WASD veya oklar, etrafa bakmak için sürükle, koşmak için Shift. Daha yükseğe çıkmak için boşluk tuşuna art arda bas. Ayrıntılar için bir binaya veya dükkân tabelasına tıkla",
   "walk.mouse": "Fareyle etrafa bakmak için tıkla. Esc imleci serbest bırakır",
+  "walk.aim": "Arabanıza veya bisikletinize yaklaşın, ona nişan alın ve V'ye basın. Harita nerede olduklarını gösterir",
   "walk.keys.drive": "Gitmek için W, fren için S, dönmek için A ve D, hızlanmak için Shift. Araba zıplayabilir ve havada süzülebilir",
   "walk.touch": "Daha yükseğe çıkmak için Zıpla düğmesine art arda dokun. Ayrıntılar için bir binaya veya dükkân tabelasına dokun",
   "walk.touch.drive": "Gitmek için kolu yukarı, fren için aşağı it. Araba zıplayabilir ve havada süzülebilir",

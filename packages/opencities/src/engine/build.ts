@@ -26,6 +26,7 @@ import { type Driver, lanesFrom, townTraffic, type Way } from "./network.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
 import { lampOf } from "./explore/lamp.ts";
 import { type Marks, type Paving, pavingOf } from "./paving.ts";
+import { passBy } from "./explore/own.ts";
 import { PAINTS, parkedOf } from "./parked-format.mjs";
 import { sandOnIslands } from "./islets.ts";
 import { buildingFragment, buildingVertex, carFragment, carVertex, FACADE, fallFragment, fallVertex, flatFragment, flatVertex, LIGHT, lightFragment, lightVertex, type Look, shadowFragment, shadowVertex, skyFragment, skyVertex } from "./shaders.ts";
@@ -768,11 +769,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const drive = (dt: number) => {
     if (town) town.step(dt, rules && { round: rules.round.value });
     else moveCars(cars, dt, rules, lanes, gates);
+    const left = town && rules?.left?.();
     for (let i = 0; i < movers; i++) {
       const c = cars[i];
       if (town) {
         const p = solid[i];
         town.place(town.cars[i], p, dt, rules?.who);
+        if (left?.length) passBy(p, left);
         seat.position.set(p.x, p.y, p.z); seat.rotation.set(-p.pitch, Math.atan2(p.sin, p.cos), 0, "YXZ");
         if (real) seat.scale.set(p.wide / 1.82, p.tall / 2.86, p.long / 4.5); else seat.scale.set(0.8, 1, 1);
         seat.updateMatrix(); traffic.setMatrixAt(i, seat.matrix);

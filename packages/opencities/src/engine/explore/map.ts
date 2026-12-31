@@ -3,7 +3,9 @@ import { sandOnIslands } from "../islets.ts";
 import { rankOf } from "../road-rank.ts";
 import type { Solid } from "../pick.ts";
 
-type Person = { at: { x: number; z: number }; facing: () => number; go: (x: number, z: number) => void; /** Goes to a spot on another map. */ leave?: (x: number, z: number, city?: string) => void; /** The other people here. */ others?: () => Dot[]; /** Goes to one of them. */ visit?: (id: string) => void };
+type Person = { at: { x: number; z: number }; facing: () => number; go: (x: number, z: number) => void; /** Goes to a spot on another map. */ leave?: (x: number, z: number, city?: string) => void; /** The other people here. */ others?: () => Dot[]; /** Goes to one of them. */ visit?: (id: string) => void; /** What belongs to the person and waits somewhere, and how far away it is in meters. */ owned?: () => Owned[] };
+/** `far` is written beside it, and `way` chooses its sign. */
+type Owned = { way: string; x: number; z: number; far: number };
 type Dot = { id: string; name: string; x: number; z: number };
 /** A city someone can go on to, and where its middle is on this map. */
 type Next = { id: string; name: string; x: number; y: number };
@@ -76,7 +78,8 @@ export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Sol
     if (Math.hypot(person.at.x - px, person.at.z - pz) > 0.5) { px = person.at.x; pz = person.at.z; follow = true; }
     if (follow && !fingers.size) { cx = person.at.x; cy = person.at.z; }
     if (person.others && now - looked > LOOK) { looked = now; dots = person.others(); moves = dots.map((d) => `${d.id} ${d.name} ${d.x.toFixed(1)} ${d.z.toFixed(1)}`).join(); }
-    const facing = person.facing(), state = [cx, cy, per, person.at.x, person.at.z, facing, w, h, labels, moves].map((v) => (typeof v === "number" ? v.toFixed(2) : v)).join();
+    const mine = (waiting = person.owned?.() ?? []);
+    const facing = person.facing(), state = [cx, cy, per, person.at.x, person.at.z, facing, w, h, labels, moves, mine.map((o) => `${o.way} ${o.x.toFixed(1)} ${o.z.toFixed(1)} ${Math.round(o.far)}`).join()].map((v) => (typeof v === "number" ? v.toFixed(2) : v)).join();
     const off = Math.max(Math.abs(cx - drawn.x) / per / w, Math.abs(cy - drawn.y) / per / h), resized = drawn.w !== w || drawn.h !== h;
     // While zooming, the last picture is stretched, and drawn again when it settles.
     const stale = changed() || resized || !(off < MARGIN * 0.9) || (drawn.per !== per && now > sharpAt);
@@ -93,6 +96,7 @@ export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Sol
     point(w, h);
     mark(w, h);
     if (labels) label(w, h);
+    own(w, h);
     // An arrow for the person, with a light cone where they look.
     out.save();
     out.translate(w / 2 + (person.at.x - cx) / per, h / 2 + (person.at.z - cy) / per);
@@ -132,6 +136,32 @@ export function smallMap(canvas: HTMLCanvasElement, data: SceneData, solids: Sol
     marks = dots.map((d) => ({ id: d.id, name: d.name, x: w / 2 + (d.x - cx) / per, y: h / 2 + (d.z - cy) / per })).filter((d) => d.x > -r && d.x < w + r && d.y > -r && d.y < h + r);
     out.fillStyle = INK.other; out.strokeStyle = "#fff"; out.lineWidth = 2;
     for (const d of marks) { out.beginPath(); out.arc(d.x, d.y, r, 0, Math.PI * 2); out.fill(); out.stroke(); }
+  };
+  /** The car and the bike of the person, with how far away they are. Past the edge of the map they wait at the edge, in the direction they are in. */
+  let waiting: Owned[] = [];
+  const SIGNS: Record<string, { color: string; draw: () => void }> = {
+    coupe: { color: "#16171a", draw() { out.beginPath(); out.moveTo(-6, 2.5); out.lineTo(-6, -0.5); out.lineTo(-4.4, -1); out.lineTo(-2.8, -4); out.lineTo(2.8, -4); out.lineTo(4.4, -1); out.lineTo(6, -0.5); out.lineTo(6, 2.5); out.closePath(); out.fill(); for (const x of [-3.4, 3.4]) { out.beginPath(); out.arc(x, 2.7, 1.7, 0, Math.PI * 2); out.fill(); } } },
+    bike: { color: "#8a5a00", draw() { out.lineWidth = 1.4; for (const x of [-3.7, 3.7]) { out.beginPath(); out.arc(x, 1.6, 2.6, 0, Math.PI * 2); out.stroke(); } out.beginPath(); out.moveTo(-3.7, 1.6); out.lineTo(-1.4, -2.4); out.lineTo(2.4, -2.4); out.lineTo(0, 1.6); out.closePath(); out.moveTo(3.7, 1.6); out.lineTo(1.9, -4.2); out.lineTo(3.4, -4.2); out.moveTo(-2.4, -3.6); out.lineTo(-0.6, -3.6); out.stroke(); } },
+  };
+  const own = (w: number, h: number) => {
+    const size = labels ? 14 : 12, used: [number, number, number][] = [];
+    out.save();
+    out.font = `600 ${labels ? 14 : 12}px system-ui, sans-serif`; out.textAlign = "center"; out.lineJoin = "round"; out.lineCap = "round";
+    for (const o of waiting) {
+      const sign = SIGNS[o.way] ?? SIGNS.coupe, says = `${Math.round(o.far).toLocaleString(document.documentElement.lang || undefined)} m`, half = Math.max(size, out.measureText(says).width / 2) + 4;
+      const dx = (o.x - cx) / per, dy = (o.z - cy) / per, k = Math.min(1, (w / 2 - half - 2) / Math.max(1e-6, Math.abs(dx)), (dy < 0 ? h / 2 - size - 4 : h / 2 - size - 20) / Math.max(1e-6, Math.abs(dy)));
+      let x = w / 2 + dx * k, y = h / 2 + dy * k;
+      // The buttons of the map stay free.
+      if (labels) { if (x > w - 62 - half && y < 172) x = w - 62 - half; if (x < 270 + half && y < 74) y = 74; } else if (x > w - 34 - size && y < 34 + size) y = 34 + size;
+      // Two of them in the same direction stand one over the other.
+      for (const [a, b, c] of used) if (Math.abs(a - x) < c + half && Math.abs(b - y) < 2 * size + 16) y = b + (b > h / 2 ? -1 : 1) * (2 * size + 18);
+      used.push([x, y, half]);
+      out.fillStyle = sign.color; out.strokeStyle = "#fff"; out.lineWidth = 2;
+      out.beginPath(); out.arc(x, y, size, 0, Math.PI * 2); out.fill(); out.stroke();
+      out.save(); out.translate(x, y); out.scale(size / 12, size / 12); out.fillStyle = out.strokeStyle = "#fff"; sign.draw(); out.restore();
+      out.strokeStyle = "rgba(255,255,255,.95)"; out.lineWidth = 4; out.strokeText(says, x, y + size + 13); out.fillStyle = INK.text; out.fillText(says, x, y + size + 13);
+    }
+    out.restore();
   };
   const label = (w: number, h: number) => {
     // Nothing is written over the arrow.

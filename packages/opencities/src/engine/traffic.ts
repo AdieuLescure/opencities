@@ -9,7 +9,7 @@ export const FOUR_LANES = 12.8;
 export const laneCenter = (width: number) => width / (width >= FOUR_LANES ? 8 : 4);
 /** A place a car stops when the light is red: how far along its route, for cars going forward (1) or back (-1). */
 export type Stop = { at: number; way: 1 | -1; first: boolean };
-export type Rules = { stops: Stop[][]; /** Seconds into the round of the lights. */ round: { value: number }; /** Who is in the street right now. */ who?: Body[] };
+export type Rules = { stops: Stop[][]; /** Seconds into the round of the lights. */ round: { value: number }; /** Who is in the street right now. */ who?: Body[]; /** The cars and bikes that someone left, which traffic drives around. */ left?: () => import("./explore/own.ts").Left[] };
 export type Car = {
   points: Vector2[]; /** Set on a bridge, whose road leaves the ground. */ heights?: number[]; lengths: number[]; total: number; at: number;
   /** The usual speed. Below zero goes back along the line. */ speed: number;

@@ -31,6 +31,18 @@ function wear(outfit: THREE.Object3D, head: THREE.Object3D) {
   face.bind(new THREE.Skeleton(face.skeleton.bones.map((b) => bones.get(b.name)!), face.skeleton.boneInverses), face.bindMatrix);
 }
 
+/** Someone at rest was recorded with the arms held away from the body. They hang down for whoever walks at real speeds. */
+export function eased(body: THREE.Object3D, clip: THREE.AnimationClip) {
+  const made = clip.clone(), q = new THREE.Quaternion();
+  for (const [side, by] of [["Left", -0.2], ["Right", 0.2]] as const) {
+    const arm = body.getObjectByName(`${side}Arm`), track = made.tracks.find((t) => t.name === `${side}Arm.quaternion`);
+    if (!arm?.parent || !track) continue;
+    const over = arm.parent.getWorldQuaternion(new THREE.Quaternion()), turn = over.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), by)).multiply(over);
+    for (let i = 0; i < track.values.length; i += 4) q.fromArray(track.values, i).premultiply(turn).toArray(track.values, i);
+  }
+  return made;
+}
+
 /** A person, about 1.7 meters tall. Every avatar has the same skeleton, so one set of movements fits all of them. A name such as "a+astronaut" puts person "a" in another outfit. The light on them comes from `lampOf`. `shelf` holds files that several people share. */
 export async function loadAvatar(folder: string, name: string, renderer: THREE.WebGLRenderer, lights: Light, shelf?: { get(url: string): Promise<{ scene: THREE.Object3D; animations: THREE.AnimationClip[] }> }, /** Also learns to walk, trot and run at real speeds, with feet that stay where they are put. */ strides = false) {
   const loader = new GLTFLoader(), read = (url: string) => shelf?.get(url) ?? loader.loadAsync(url), [person, outfit] = name.split("+");
@@ -68,18 +80,7 @@ export async function loadAvatar(folder: string, name: string, renderer: THREE.W
   // Leaning into a turn comes after leaning forward.
   middle.rotation.order = "ZXY";
   group.add(middle, dot);
-  /** Someone at rest was recorded with the arms held away from the body. They hang down for whoever walks at real speeds. */
-  const eased = (clip: THREE.AnimationClip) => {
-    const made = clip.clone(), q = new THREE.Quaternion();
-    for (const [side, by] of [["Left", -0.2], ["Right", 0.2]] as const) {
-      const arm = body.getObjectByName(`${side}Arm`), track = made.tracks.find((t) => t.name === `${side}Arm.quaternion`);
-      if (!arm?.parent || !track) continue;
-      const over = arm.parent.getWorldQuaternion(new THREE.Quaternion()), turn = over.clone().invert().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), by)).multiply(over);
-      for (let i = 0; i < track.values.length; i += 4) q.fromArray(track.values, i).premultiply(turn).toArray(track.values, i);
-    }
-    return made;
-  };
-  const mixer = new THREE.AnimationMixer(body), actions = Object.fromEntries(CLIPS.map((c, i) => [c, mixer.clipAction(legs && c === "idle" ? eased(clips[i].animations[0]) : clips[i].animations[0])])) as Record<Clip, THREE.AnimationAction>;
+  const mixer = new THREE.AnimationMixer(body), actions = Object.fromEntries(CLIPS.map((c, i) => [c, mixer.clipAction(legs && c === "idle" ? eased(body, clips[i].animations[0]) : clips[i].animations[0])])) as Record<Clip, THREE.AnimationAction>;
   const root = body.getObjectByName("Hips")?.parent, made = legs && root ? stridesOf(1 / root.getWorldScale(new THREE.Vector3()).y, legs.high) : null, paces = made && (["walk", "trot", "run"] as const).map((g) => ({ g, action: mixer.clipAction(made[g]) }));
   // Standing still is as straight as it was recorded, with the feet a little apart.
   const steps = legs && made ? stepsOf(legs.shoes, legs.pair.map((l, k) => ({ wide: (k ? -1 : 1) * 0.105, ahead: k ? 0.065 : 0.005, out: (k ? -1 : 1) * (k ? 0.24 : 0.12) }))) : null;

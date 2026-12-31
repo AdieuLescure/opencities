@@ -153,6 +153,7 @@
   "walk.vr.help": "Linker Stick: gehen\nRechter Stick: drehen\nTrigger halten und loslassen: zu einer Stelle springen\nGrifftaste: schneller\nA: hoch, B: runter\nX: diese Liste ein- oder ausblenden\nY halten: VR beenden",
   "walk.keys": "WASD oder Pfeiltasten zum Bewegen, ziehen zum Umsehen, Umschalt zum Rennen. Drücke mehrmals die Leertaste, um höher zu kommen. Klicke auf ein Gebäude oder Ladenschild für Details",
   "walk.mouse": "Klicke, um dich mit der Maus umzusehen. Esc gibt den Zeiger frei",
+  "walk.aim": "Gehen Sie zu Ihrem Auto oder Fahrrad, zielen Sie darauf und drücken Sie V. Die Karte zeigt, wo beide stehen",
   "walk.keys.drive": "W zum Fahren, S zum Bremsen, A und D zum Lenken, Umschalt für mehr Tempo. Das Auto kann auch springen und schweben",
   "walk.touch": "Tippe mehrmals auf Springen, um höher zu kommen. Tippe auf ein Gebäude oder Ladenschild für Details",
   "walk.touch.drive": "Stick nach oben zum Fahren, nach unten zum Bremsen. Das Auto kann auch springen und schweben",

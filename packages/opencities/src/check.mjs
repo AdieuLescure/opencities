@@ -769,6 +769,7 @@ export function checkPlace(folder) {
   for (const m of checkStyleName(place, ownStyle, Object.keys(STYLES), placeFolders().filter((f) => existsSync(join(f, "place.json")) && JSON.parse(readFileSync(join(f, "place.json"), "utf8")).style === place.style))) say("place.json", m);
   if (!["city", "park"].includes(place.kind)) say("place.json", "\"kind\" must be city or park");
   if (place.solo !== undefined && !(place.solo === true && spot(place.walk?.at))) say("place.json", "\"solo\" must be true, and needs a \"walk\" to start from");
+  for (const k of ["car", "bike"]) if (place.walk?.[k] !== undefined && !(spot(place.walk[k]?.at) && Number.isFinite(place.walk[k].facing))) say("place.json", `"walk.${k}" needs "at", as [latitude, longitude], and "facing" in degrees`);
   if (place.blossoms) for (const m of checkBlossoms(place.blossoms)) say("place.json", m);
   if (place.named) for (const m of checkNamed(place.named)) say("place.json", m);
   if (place.mappedSidewalks !== undefined) for (const m of checkMappedSidewalks(place.mappedSidewalks)) say("place.json", m);

@@ -153,6 +153,7 @@
   "walk.vr.help": "Stick gauche : marcher\nStick droit : tourner\nMaintenir puis relâcher la gâchette : aller à un endroit\nBouton latéral : aller plus vite\nA : monter, B : descendre\nX : afficher ou masquer cette liste\nMaintenir Y : quitter la VR",
   "walk.keys": "WASD ou flèches pour bouger, glisser pour regarder, Maj pour courir. Appuyez plusieurs fois sur Espace pour monter plus haut. Cliquez sur un bâtiment ou une enseigne pour en savoir plus",
   "walk.mouse": "Cliquez pour tourner la caméra avec la souris. Échap libère le pointeur",
+  "walk.aim": "Approchez-vous de votre voiture ou de votre vélo, visez-le et appuyez sur V. La carte montre où ils sont",
   "walk.keys.drive": "W pour avancer, S pour freiner, A et D pour tourner, Maj pour accélérer. La voiture saute et flotte aussi",
   "walk.touch": "Touchez Sauter plusieurs fois pour monter plus haut. Touchez un bâtiment ou une enseigne pour en savoir plus",
   "walk.touch.drive": "Manette vers le haut pour avancer, vers le bas pour freiner. La voiture saute et flotte aussi",

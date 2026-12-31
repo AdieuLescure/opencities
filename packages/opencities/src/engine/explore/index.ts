@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Place } from "../data.ts";
 import type { RoadFacts } from "../road-facts.ts";
 import type { Pit } from "../pit.ts";
@@ -38,7 +39,9 @@ import { leavesOf } from "./leaves.ts";
 import { streetFrame } from "../prepare.ts";
 import { earsOf, townAt } from "./ears.ts";
 import { cattleOf } from "./cattle.ts";
-import { passersOf } from "./passers.ts";
+import { folkOf } from "./folk.ts";
+import { MOST as CROWD, passersOf } from "./passers.ts";
+import { hitOf, sizeOf } from "./own.ts";
 import { birdsOf } from "./birds.ts";
 import { markOf, tracksOf } from "./marks.ts";
 import { armsOf, mappedSidewalk, streetsOf } from "./streets.ts";
@@ -66,6 +69,10 @@ export type Landing = { x: number; y: number; z: number };
 const RADIUS = 0.35, TALL = 1.8, HAND = 1.5;
 /** From how far away someone walks back to the car they left, in meters. From farther away it comes to them. */
 const NEARBY = 12;
+/** From how far away someone gets on a ride of their own, in meters. */
+const REACH = 6;
+/** How far the camera moves to the side to look past someone's head, in meters. */
+const SHOULDER = 0.6;
 /** Seconds it takes to climb in or out. */
 const CLIMB_IN = 0.75;
 /** What someone is doing, for the buttons on the screen. */
@@ -154,6 +161,21 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
   const gradeAt = (way: number) => { const x = Math.sin(way) * 0.5, z = Math.cos(way) * 0.5, rise = world.floor(at.x + x, at.y, at.z + z) - world.floor(at.x - x, at.y, at.z - z); return Math.abs(rise) > 0.8 ? 0 : Math.abs(rise) < 0.2 ? 0 : rise; };
   /** Where the car waits after someone got out of it. */
   let parked: { x: number; y: number; z: number; turn: number } | null = null;
+  /** The rides that belong to whoever explores, each only once. They stay where they were left, and `spot` is null for the one in use. */
+  const kept = new Map<RideName, { ride: Ride; coat: PaintName; spot: { x: number; y: number; z: number; turn: number } | null; /** Whether someone has been on it. */ used?: boolean }>();
+  const owns = () => Boolean(ride && car && kept.get(ride)?.ride === car);
+  /** The rides that stand somewhere, as something to walk around. */
+  const standing = () => {
+    const list = [...kept].flatMap(([way, k]) => (k.spot ? [{ ...k.spot, ...sizeOf(way), sin: Math.sin(k.spot.turn), cos: Math.cos(k.spot.turn) }] : []));
+    if (!driving && parked && !owns()) list.push({ ...parked, ...sizeOf("coupe"), sin: Math.sin(parked.turn), cos: Math.cos(parked.turn) });
+    return list;
+  };
+  /** Puts a ride down where it stays: still, with its wheels on the ground. */
+  const rest = (k: { ride: Ride; spot: { x: number; y: number; z: number; turn: number } | null }, way: RideName) => {
+    if (!k.spot) return;
+    const { x, y, z, turn: heading } = k.spot, half = way === "bike" ? 0.92 : 1.4, on = (o: number) => world.floor(x + Math.sin(heading) * o, y + 0.5, z + Math.cos(heading) * o), rise = on(half) - on(-half);
+    k.ride.pose(1, { x, y, z, heading, speed: 0, wheel: 0, slope: Math.abs(rise) > 1.6 ? 0 : Math.atan(rise / (2 * half)), high: 0, air: false, hovering: false, boost: false, rising: 0 });
+  };
   /** Getting in or out of the car: the seconds since it began, how many of them go into walking to the door, and the way there. */
   let getting: { t: number; walk: number; into: boolean; from: THREE.Vector3; door: THREE.Vector3; way: number } | null = null;
   /** The car brakes by itself, because someone wants to get out. */
@@ -332,9 +354,11 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     const already = driving === on, waits = calm && !already && !air && !aboard, stood = at.clone(), heading = turn;
     getting = null; halting = false;
     // The car they left close by is the one they get into.
-    const own = on && waits && parked && Math.hypot(parked.x - at.x, parked.z - at.z) < NEARBY ? parked : null;
-    if (!on && waits && car) parked = { x: at.x, y: at.y, z: at.z, turn };
+    const own = on && parked && (owns() ? !already : waits && Math.hypot(parked.x - at.x, parked.z - at.z) < NEARBY) ? parked : null;
+    // Their own ride stays wherever they get off, also in the middle of quick exploring. In the air it comes down right there.
+    if (!on && !already && car && (waits || owns())) parked = { x: at.x, y: air ? drive.floor(at, turn) : at.y, z: at.z, turn };
     else if (!already) parked = null;
+    if (!already && owns()) { const k = kept.get(ride!)!; k.spot = on ? null : parked; k.used = true; if (!on) rest(k, ride!); }
     driving = on;
     if (car) car.group.visible = car.jets.visible = on || Boolean(parked);
     avatar.group.visible = !on || Boolean(car!.seat);
@@ -354,12 +378,12 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
         ? streetNear(roads, motorDecks, at.x, at.z, { left, facing: yaw }) : null;
       if (lane && (!street || street.ready(lane.x, lane.z))) placeAt(at.x, at.z, lane);
       else { drive.set(air ? WALK : 0, turn); if (safe) drive.settle(at, turn); }
-    } else if (parked) {
+    } else if (parked && !air) {
       // Out on the driver's side, or on the other where a wall is too close.
       const door = doorOf(parked, stood);
       at.set(door.x, door.y, door.z);
       gait.set(0, turn);
-      getting = { t: 0, walk: 0, into: false, from: stood, door, way: heading };
+      if (waits) getting = { t: 0, walk: 0, into: false, from: stood, door, way: heading };
     } else if (safe) world.push(at, RADIUS, TALL);
     if (on) {
       car!.group.position.copy(at); car!.group.rotation.y = turn;
@@ -373,7 +397,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
   };
   /** Where someone stands beside a door of the car: the driver's, unless something is in the way there. `close` takes the nearest one. */
   const doorOf = (c: { x: number; y: number; z: number; turn: number }, stood: THREE.Vector3, close = false) => {
-    const all = [1.5, -1.5].map((side) => {
+    const all = (ride === "bike" ? [0.7, -0.7] : [1.5, -1.5]).map((side) => {
       const spot = new THREE.Vector3(c.x + Math.cos(c.turn) * side, c.y, c.z - Math.sin(c.turn) * side), x = spot.x, z = spot.z;
       world.push(spot, RADIUS, TALL);
       spot.y = world.floor(spot.x, c.y + 0.3, spot.z);
@@ -409,10 +433,12 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     cattle = cattleOf(city.scene, surface, city.pastures, { ground, free: (x, z) => free(x, z, 0.8) });
     passers = passersOf(city.scene, surface, net, {
       surface: laid, ground: (x, z) => ground(x, z) + lift(x, z), free,
-    }, { town: (x, z) => townAt(walls.near, x, z), crossings: city.town && { list: city.town.zebras, clear: city.town.clear } });
+    }, { folk: folkOf(city.scene, surface, CROWD, { read: (file) => new GLTFLoader().loadAsync(`${folder}/${file}`), pixels: pixelsOf }), town: (x, z) => townAt(walls.near, x, z), crossings: city.town && { list: city.town.zebras, clear: city.town.clear } });
   }
+  /** Where the camera is and where it looks, so that nobody behind it is moved. */
+  const eyeNow = () => { const e = lens?.matrixWorld.elements; return e ? { x: e[12], z: e[14], dx: -e[8], dz: -e[10] } : undefined; };
   // Traffic follows the same lights that people see.
-  city.obey({ stops: streetsNow.map((_, i) => known ? known.filter((s) => s.road === i).map((s) => ({ at: s.at - s.way * 3, way: s.way, first: s.first })) : (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
+  city.obey({ stops: streetsNow.map((_, i) => known ? known.filter((s) => s.road === i).map((s) => ({ at: s.at - s.way * 3, way: s.way, first: s.first })) : (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who, left: () => left_ });
   if (city.town) void roadFacts().then((facts) => { if (facts && !closed()) city.town!.limits((key) => { const v = key >= 0 ? facts.road(key)?.speed : undefined; return v && (v.unit === "mph" ? v.limit * 1.609 : v.limit); }); }, () => {});
   const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
   let shops: ReturnType<typeof shopsOf> | null = null, plates: ReturnType<typeof platesOf> | null = null, lens: THREE.PerspectiveCamera | null = null;
@@ -475,8 +501,11 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       { const speed = Math.hypot(g.door.x - g.from.x, g.door.z - g.from.z) / Math.max(0.1, g.walk); avatar.go({ speed, aim: speed, pull: 0, turning: 0, off: 0 }, shod); }
       return;
     }
-    if (g.into && was < g.walk || (g.into && !was)) avatar.sit(car!.sit ?? null);
-    const k = Math.min(1, (g.t - g.walk) / CLIMB_IN), e = k * k * (3 - 2 * k), seat = car!.seat!, to = seat.getWorldPosition(new THREE.Vector3());
+    const k = Math.min(1, (g.t - g.walk) / CLIMB_IN), before = Math.max(0, (was - g.walk) / CLIMB_IN), hands = typeof car!.sit === "function" ? 0.6 : 0;
+    // On a bike the hands and feet go where they belong once the person is over it.
+    if (g.into && k >= hands && (before < hands || !before)) avatar.sit(car!.sit ?? null);
+    if (g.into && k < hands) avatar.go({ speed: 0, aim: 0, pull: 0, turning: 0, off: 0 }, shod);
+    const e = k * k * (3 - 2 * k), seat = car!.seat!, to = seat.getWorldPosition(new THREE.Vector3());
     avatar.group.position.lerpVectors(g.into ? g.door : to, g.into ? to : g.door, e);
     avatar.group.position.y += Math.sin(Math.PI * e) * 0.42;
     const heading = car!.group.rotation.y;
@@ -513,6 +542,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     who.push({ x: at.x, y: at.y, z: at.z, r: RADIUS });
     for (const p of passers?.people ?? []) if (p.over && !p.hold) who.push({ x: p.at.x, y: p.y, z: p.at.z, r: 0.3 });
   };
+  let left_: ReturnType<typeof standing> = [], since = 0;
   /** The crossing that whoever explores stands at or walks over. Cars let them pass too. */
   let crossing: { busy: number } | null = null;
   const cross = () => {
@@ -619,13 +649,22 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       const request = ++asked;
       // On someone else's ride, the choice waits until they get off.
       if (aboard) { if (!isRide(way)) { now = way; carry = isGear(way); } return; }
-      if (isRide(way)) {
+      const mine = isRide(way) && kept.get(way);
+      if (mine) {
+        if (driving) return;
+        // Their own one: they get into it where it stands.
+        parked = mine.spot; car = mine.ride; ride = way; coat = mine.coat;
+        drive = calm && way === "coupe" ? wheeled() : driveOf(world, way);
+        carry = false; now = way;
+        if (pack) hover(false);
+        mount(true);
+      } else if (isRide(way)) {
         if (way !== ride || paint !== coat) {
           const made = await loadRide(way, paint, url, renderer, city.light).catch((e) => { if (request === asked && !closed()) throw e; });
           // Something else was chosen while it loaded, or the city was left.
           if (!made) return;
           if (request !== asked || closed()) return made.dispose();
-          car?.dispose();
+          if (!owns()) car?.dispose();
           parked = null;
           if (calm || drive.cycling || way === "bike") {
             const speed = drive.along(turn);
@@ -651,6 +690,36 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
         avatar.wear(isGear(way) ? way : "jetpack");
         if (!carry) hover(false);
       }
+    },
+    /** Gives them a ride of their own, which stands at a spot until they get on it, and stays wherever they leave it. There is only one of each. */
+    async own(way: RideName, paint: PaintName, url: string, spot: { x: number; z: number; turn: number }) {
+      if (closed() || kept.has(way)) return;
+      const made = await loadRide(way, paint, url, renderer, city.light);
+      if (closed() || kept.has(way)) return made.dispose();
+      const k: { ride: Ride; coat: PaintName; spot: { x: number; y: number; z: number; turn: number } | null; used?: boolean } = { ride: made, coat: paint, spot: { ...spot, y: world.ground(spot.x, spot.z) } };
+      kept.set(way, k);
+      rest(k, way);
+      addTraveler(city.scene, made.group, made.jets);
+    },
+    /** Their own rides that stand somewhere, with how many meters away each is. The one they are on isn't among them. */
+    owned: () => [...kept].flatMap(([way, k]) => (k.spot && !(getting?.into && way === ride) ? [{ way, x: k.spot.x, z: k.spot.z, far: Math.hypot(k.spot.x - at.x, k.spot.z - at.z) }] : [])),
+    /** Which of their own rides is under a spot on the screen, from -1 to 1 each way, and close enough to get on. `loose` takes the nearest one, for a screen without a pointer. */
+    aimed(x = 0, y = 0, loose = false): RideName | null {
+      if (!lens || driving || aboard || roam || skis || getting || air || still()) return null;
+      caster.setFromCamera(new THREE.Vector2(x, y), lens);
+      const { origin: o, direction: d } = caster.ray;
+      let best: RideName | null = null, near = Infinity;
+      for (const [way, k] of kept) {
+        if (!k.spot || Math.abs(k.spot.y - at.y) > 2.5) continue;
+        const size = sizeOf(way), dx = at.x - k.spot.x, dz = at.z - k.spot.z, sin = Math.sin(k.spot.turn), cos = Math.cos(k.spot.turn), gap = Math.hypot(Math.max(0, Math.abs(dx * sin + dz * cos) - size.long), Math.max(0, Math.abs(dx * cos - dz * sin) - size.wide));
+        if (gap > REACH) continue;
+        const far = loose ? gap : hitOf(o, d, k.spot, size, way === "bike" ? 0.4 : 0.2);
+        if (!(far < near)) continue;
+        const wall = loose ? undefined : pick(caster.ray, world.between(o.x, o.z, o.x + d.x * far, o.z + d.z * far).filter((s) => !s.site));
+        if (wall && distanceTo(caster.ray, wall) < far) continue;
+        best = way; near = far;
+      }
+      return best;
     },
     /** Puts skis on where they are, on foot, or takes them off. */
     async ski(on: boolean) {
@@ -818,7 +887,16 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       if (safe) refresh(at.x, at.z);
       streets.follow(at.x, at.z, contact);
       // Only traffic that could be reached in this step.
-      things.drive(city.cars, at, !driving && parked ? { x: parked.x, y: parked.y, z: parked.z, sin: Math.sin(parked.turn), cos: Math.cos(parked.turn) } : undefined);
+      left_ = standing();
+      things.drive(city.cars, at, left_);
+      // Nobody can make out a car so far away, and it has many parts.
+      if (since > 0.4) since = 0;
+      for (const [way, k] of kept) if (k.spot) {
+        const far = Math.hypot(k.spot.x - at.x, k.spot.z - at.z);
+        k.ride.group.visible = far < (way === "bike" ? 300 : 900);
+        // The ground gets its finer shape as someone comes closer. A ride that nobody has used yet follows it all the way, and one that was left on a bridge or a roof stays there.
+        if (far < 90 && safe && (since += dt) > 0.4) { const y = k.used ? world.floor(k.spot.x, k.spot.y + 0.5, k.spot.z) : world.ground(k.spot.x, k.spot.z), off = Math.abs(y - k.spot.y); if (off > 0.01 && (!k.used || off < 1.2)) { k.spot.y = y; rest(k, way); } }
+      }
       const busy = Boolean(getting), ahead = busy ? 0 : Number(held.has("up")) - Number(held.has("down")) + forward, side = busy ? 0 : Number(held.has("right")) - Number(held.has("left")) + sideways, hovering = air && pack && rising < 3 && (soaring || at.y - world.floor(at.x, at.y, at.z) > 4), pressed = Math.hypot(ahead, side) > 0.15, flying = air && pack, going = !flying && !driving && pressed, fast = (held.has("fast") && !diving) || Math.hypot(sideways, forward) > 0.92 ? RUN : WALK;
       if (retryArrival) {
         if (pressed || air || driving || skis || trip || roam || aboard) retryArrival = undefined;
@@ -985,7 +1063,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       if (dt) cross();
       city.parkNear(at.x, at.z);
       cattle?.follow(at.x, at.z, dt, city.air());
-      passers?.follow(at.x, at.z, at.y - floor, dt, driving ? drive.ends.map((o) => ({ x: at.x + Math.sin(turn) * o, z: at.z + Math.cos(turn) * o, r: drive.radius })) : [{ x: at.x, z: at.z, r: RADIUS }], city.air());
+      passers?.follow(at.x, at.z, at.y - floor, dt, left_.flatMap((c) => (Math.abs(c.x - at.x) + Math.abs(c.z - at.z) > 200 ? [] : (c.long > 1.5 ? [1.45, 0, -1.45] : [0.7, -0.7]).map((o) => ({ x: c.x + c.sin * o, z: c.z + c.cos * o, r: c.wide })))).concat(driving ? drive.ends.map((o) => ({ x: at.x + Math.sin(turn) * o, z: at.z + Math.cos(turn) * o, r: drive.radius })) : [{ x: at.x, z: at.z, r: RADIUS }]), city.air(), eyeNow());
       posts.follow(at.x, at.z, dt);
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
@@ -1021,7 +1099,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
         others?.step(dt, at, camera, driving && !car!.seat ? 1.7 : 1, { x: at.x, y: at.y, z: at.z, turn, air, speed: swift, seats: driving ? car!.seats : undefined, sit: driving ? car!.along ?? car!.sit : undefined }, aboard && { body: avatar, on: aboard.id, seat: aboard.seat });
         // After the others, which place this body on another's ride. Nobody sees themselves.
         avatar.group.visible = false;
-        if (car) car.group.visible = driving || Boolean(parked);
+        if (car && !(owns() && !driving)) car.group.visible = driving || Boolean(parked);
         bubble.sprite.visible = label.sprite.visible = false;
         // The city keeps loading around the person.
         return aim.set(at.x, at.y + 1.5, at.z);
@@ -1043,9 +1121,12 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
         soft.x += (aim.x - soft.x) * k; soft.z += (aim.z - soft.z) * k; soft.y += (aim.y - soft.y) * (1 - Math.exp(-dt * 9));
         aim.copy(soft);
         // Beside a hedge it looks past it over a shoulder, and behind one it rises until it sees over it.
-        let up = 0, over = 0;
+        let up = 0;
         const rx = Math.cos(yaw), rz = -Math.sin(yaw), free = (o: number) => { const [x, y, z] = backOf(yaw, down); return hedges!.sight({ x: aim.x + rx * o, y: aim.y, z: aim.z + rz * o }, { x, y, z }, want) > want - 0.2; };
-        if (hedges && !air && !free(0)) {
+        // Close to a ride of their own it looks over a shoulder, so that nobody's head is in front of what they point at.
+        const beside = !sitting && !air && left_.some((c) => Math.hypot(c.x - at.x, c.z - at.z) < REACH + 3) ? [SHOULDER, -SHOULDER].find((o) => !world.push({ x: aim.x + rx * o, y: at.y, z: aim.z + rz * o }, 0.2, TALL) && !(o < 0 && aside > 0.1)) : 0;
+        let over = beside ?? 0;
+        if (hedges && !air && !free(over)) {
           const first = aside < 0 ? -1 : 1, next = sitting ? undefined : [0.5, -0.5, 0.9, -0.9].map((o) => o * first).find((o) => free(o) && !world.push({ x: aim.x + rx * o, y: at.y, z: aim.z + rz * o }, 0.2, TALL));
           if (next !== undefined) over = next;
           else for (; up < 0.9 && down + up < 1.15; up += 0.12) { const [x, y, z] = backOf(yaw, down + up); if (hedges.sight(aim, { x, y, z }, want) > want - 0.2) break; }
@@ -1078,7 +1159,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       away += (room - away) * Math.min(1, dt * (room < away ? 30 : still() ? 12 : 3));
       // With no room behind, the person would fill the view.
       avatar.group.visible = (!driving || Boolean(car?.seat)) && away > 1.5 && !skis?.ball;
-      if (car) car.group.visible = Boolean(parked && !driving) || driving && away > (drive.cycling || still() ? 1.5 : 3);
+      if (car && !(owns() && !driving)) car.group.visible = Boolean(parked && !driving) || driving && away > (drive.cycling || still() ? 1.5 : 3);
       eye.copy(aim).addScaledVector(back, away);
       const level = tunnels.length ? tunnelLevel(tunnels, eye.x, at.y, eye.z) : null;
       // Out of tunnels, hills and roofs stay out of the way. On skis the camera trails far enough that it sees from close by, or walls beside it would be cut.
@@ -1099,8 +1180,17 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; if (crossing) { crossing.busy--; crossing = null; } moving++; asked++; city.obey(null); ears.dispose(); passers?.dispose(); cattle?.dispose(); birds?.dispose(); tracks?.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.rest(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; if (crossing) { crossing.busy--; crossing = null; } moving++; asked++; city.obey(null); ears.dispose(); passers?.dispose(); cattle?.dispose(); birds?.dispose(); tracks?.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.rest(); avatar.dispose(); if (!owns()) car?.dispose(); for (const k of kept.values()) k.ride.dispose(); kept.clear(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
   };
+}
+
+/** The points of a picture, to give the simpler figures their colors. */
+function pixelsOf(t: THREE.Texture) {
+  const image = t.image as CanvasImageSource & { width: number; height: number }, canvas = document.createElement("canvas"), pen = canvas.getContext("2d", { willReadFrequently: true });
+  if (!pen || !image?.width) return null;
+  canvas.width = canvas.height = 256;
+  pen.drawImage(image, 0, 0, 256, 256);
+  return { width: 256, height: 256, data: pen.getImageData(0, 0, 256, 256).data };
 }
 
 /** How far along a ray a building's nearest wall is. */

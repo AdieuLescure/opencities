@@ -76,9 +76,9 @@ export function thingsOf(ground: Ground, roads: Roads, surface?: (x: number, z: 
       return true;
     },
     /** The traffic close enough to touch. */
-    drive(list: Block[], at?: Spot, /** A car that someone left. */ left?: Block) {
+    drive(list: Block[], at?: Spot, /** Cars and bikes that someone left. */ left: Block[] = []) {
       cars.length = 0;
-      if (left) cars.push(left);
+      cars.push(...left);
       for (const c of list) {
         const reach = 14 + Math.max(0, (c.long ?? CAR.long) - CAR.long);
         if (!at || (Math.abs(c.x - at.x) < reach && Math.abs(c.z - at.z) < reach)) cars.push(c);

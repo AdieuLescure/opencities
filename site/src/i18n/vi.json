@@ -153,6 +153,7 @@
   "walk.vr.help": "Cần trái: đi bộ\nCần phải: xoay\nGiữ rồi thả cò: nhảy đến một điểm\nNút bên hông: đi nhanh hơn\nA: lên, B: xuống\nX: hiện hoặc ẩn danh sách này\nGiữ Y: thoát VR",
   "walk.keys": "WASD hoặc phím mũi tên để di chuyển, kéo để nhìn quanh, Shift để chạy. Nhấn phím cách liên tục để lên cao hơn. Nhấp vào tòa nhà hoặc biển hiệu để xem chi tiết",
   "walk.mouse": "Nhấp để nhìn quanh bằng chuột. Esc thả con trỏ",
+  "walk.aim": "Đến gần ô tô hoặc xe đạp của bạn, hướng vào nó rồi nhấn V. Bản đồ cho biết chúng ở đâu",
   "walk.keys.drive": "W để chạy, S để phanh, A và D để rẽ, Shift để tăng tốc. Xe còn có thể nhảy và bay lơ lửng",
   "walk.touch": "Chạm Nhảy liên tục để lên cao hơn. Chạm vào tòa nhà hoặc biển hiệu để xem chi tiết",
   "walk.touch.drive": "Đẩy cần lên để chạy, kéo xuống để phanh. Xe còn có thể nhảy và bay lơ lửng",

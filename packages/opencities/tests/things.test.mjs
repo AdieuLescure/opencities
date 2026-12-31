@@ -44,6 +44,13 @@ test("nobody ends up inside a car, and a leap goes over it", () => {
   assert.equal(things.push({ x: 0, y: 2, z: 0 }, 0.35, 1.8), false);
   assert.equal(things.push({ x: 0, y: 0, z: 2 }, 0.35, 1.8), false);
 });
+test("a car that someone left in the street stays solid", () => {
+  const things = thingsOf(flat, none);
+  things.drive([], { x: 0, y: 0, z: 0 }, [{ x: 3, y: 0, z: 0, sin: 1, cos: 0, long: 2.25, wide: 0.95 }]);
+  const p = { x: 3, y: 0, z: 0.5 };
+  assert.ok(things.push(p, 0.35, 1.8));
+  assert.ok(Math.abs(p.z - 1.3) < 1e-6 || Math.abs(p.x - 3) >= 2.59, `${p.x} ${p.z}`);
+});
 test("a bus stops people at its own sides, ends and roof, even on a long step", () => {
   const things = thingsOf(flat, none), bus = { ...KINDS[5], x: 15, y: 1, z: 0, sin: 1, cos: 0 };
   things.drive([bus], { x: 0, y: 1, z: 0 });

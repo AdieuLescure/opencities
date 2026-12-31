@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { folkOf, Puppet } from "./folk.ts";
 import { gaitOf, PACES } from "./gait.ts";
 import type { Piece, Roads } from "./roads.ts";
 import { ankleOver, type Foot, type Shoe, stepsOf } from "./steps.ts";
@@ -68,10 +69,10 @@ const TOPS = [0x2f3b4d, 0x5b6470, 0x8a3b34, 0x3e5a46, 0xb9ad98, 0x22262b, 0x6d5a
 
 export type Passer = ReturnType<typeof passerOf>;
 /** One person on foot. Their steps are planned like those of whoever explores, so a shoe on the ground stays where it is. */
-export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land: Land, push: (p: Moving, me: object) => boolean) {
-  const at: Moving = { ...path.line[i], turn: 0 }, me = { at, looks, path, i, way, waits: 0, /** Stands at the curb until the cars let them pass. */ hold: false, /** The crossing they are on, and the last one they came to. */ over: null as Over | null, /** Counts to 1 while they look left and right. */ ready: 0, last: null as Over | null, sunk: 0, gone: 0, step, near: Infinity, get speed() { return gait.speed; }, get feet() { return steps.feet; }, steps: null as unknown as ReturnType<typeof stepsOf>, y: 0, knees: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] };
+export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land: Land, push: (p: Moving, me: object) => boolean, /** The skeleton of an avatar, for someone who looks like whoever explores. */ puppet?: Puppet) {
+  const at: Moving = { ...path.line[i], turn: 0 }, me = { at, puppet, looks, path, i, way, waits: 0, /** Stands at the curb until the cars let them pass. */ hold: false, /** The crossing they are on, and the last one they came to. */ over: null as Over | null, /** Counts to 1 while they look left and right. */ ready: 0, last: null as Over | null, sunk: 0, gone: 0, step, near: Infinity, get speed() { return gait.speed; }, get feet() { return steps.feet; }, steps: null as unknown as ReturnType<typeof stepsOf>, y: 0, knees: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }] };
   const s = looks.size, shoe: Shoe = { high: SHOE.high * s, heel: SHOE.heel * s, toe: SHOE.toe * s, toeHigh: SHOE.toeHigh * s, tip: SHOE.tip * s };
-  const steps = stepsOf([shoe, shoe], [0, 1].map((k) => ({ wide: (k ? -1 : 1) * 0.1 * s, ahead: k ? 0.05 : 0, out: (k ? -1 : 1) * 0.14 }))), gait = gaitOf((p) => push(p, me));
+  const steps = stepsOf(puppet?.shoes ?? [shoe, shoe], puppet?.rest ?? [0, 1].map((k) => ({ wide: (k ? -1 : 1) * 0.1 * s, ahead: k ? 0.05 : 0, out: (k ? -1 : 1) * 0.14 }))), gait = gaitOf((p) => push(p, me));
   me.steps = steps;
   const next = path.line[Math.max(0, Math.min(path.line.length - 1, i + way))];
   at.turn = Math.atan2(next.x - at.x, next.z - at.z);
@@ -79,9 +80,11 @@ export function passerOf(path: Path, i: number, way: 1 | -1, looks: Looks, land:
   const body = { x: 0, y: 0, z: 0, turn: 0 }, sync = () => { body.x = at.x; body.z = at.z; body.turn = at.turn; body.y = me.y; };
   sync();
   gait.set(0, at.turn);
-  steps.start([0, 1].map((k) => ({ x: at.x + Math.cos(at.turn) * (k ? -0.1 : 0.1), y: me.y + shoe.high, z: at.z - Math.sin(at.turn) * (k ? -0.1 : 0.1) })), body, land.ground, false);
+  steps.start([0, 1].map((k) => ({ x: at.x + Math.cos(at.turn) * (k ? -0.1 : 0.1), y: me.y + (puppet?.shoes[k] ?? shoe).high, z: at.z - Math.sin(at.turn) * (k ? -0.1 : 0.1) })), body, land.ground, false);
   const spot = { x: 0, y: 0, z: 0 };
   function pose(dt: number) {
+    // An avatar stands on the same feet with its own legs, once it is drawn.
+    if (puppet) return;
     const sin = Math.sin(at.turn), cos = Math.cos(at.turn), upper = THIGH * s, lower = SHIN * s, long = (upper + lower) * 0.994, top = me.y + HIP * s;
     const hip = (k: number) => ({ x: at.x + cos * (k ? -1 : 1) * APART * s, z: at.z - sin * (k ? -1 : 1) * APART * s });
     const gap = (f: Foot, k: number) => { const h = hip(k), flat = Math.hypot(f.ax - h.x, f.az - h.z); return top - (f.ay + Math.sqrt(Math.max(0, long * long - flat * flat))); };
@@ -235,7 +238,7 @@ const fragment = /* glsl */ `
 export const crowdOf = (town: number, night: number, wet: number) => (0.25 + 1.75 * town * town) * (1 - 0.88 * night) * (1 - 0.55 * Math.min(1, wet));
 
 /** The people on the sidewalks around whoever explores. They walk to and fro where the map has a sidewalk, cross the street only where a crossing is painted, and are all drawn at once. */
-export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, roads: Pick<Roads, "near">, land: Land, { random = Math.random, town, crossings }: { random?: () => number; crossings?: Crossings | null; /** How built up a spot is, from 0 to 1. */ town: (x: number, z: number) => number }) {
+export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUniform>, roads: Pick<Roads, "near">, land: Land, { random = Math.random, town, crossings, folk }: { /** Draws them as avatars. Without it they are plain figures. */ folk?: ReturnType<typeof folkOf>; random?: () => number; crossings?: Crossings | null; /** How built up a spot is, from 0 to 1. */ town: (x: number, z: number) => number }) {
   const g = figure(), sizes = { iAt: 4, iBody: 4, iKneeL: 4, iKneeR: 4, iFootL: 4, iFootR: 4, iArms: 4, iPaint: 4, iHas: 3 }, set = Object.fromEntries(Object.entries(sizes).map(([n, s]) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(MOST * s), s).setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, a); return [n, a]; })) as Record<keyof typeof sizes, THREE.InstancedBufferAttribute>;
   const paint = new THREE.ShaderMaterial({ vertexShader: vertex, fragmentShader: fragment, uniforms, transparent: true }), mesh = new THREE.Mesh(g, paint);
   mesh.frustumCulled = false; mesh.renderOrder = 12; g.instanceCount = 0; mesh.visible = false; scene.add(mesh);
@@ -289,7 +292,7 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
     people, mesh,
     get paths() { return paths; }, get overs() { return overs; },
     /** `solid` is whoever explores, or their car, with how wide it is. `air` says how dark and how wet it is. */
-    follow(x: number, z: number, high: number, dt: number, solid: { x: number; z: number; r: number }[], air: { night: number; rain: number; snow: number }) {
+    follow(x: number, z: number, high: number, dt: number, solid: { x: number; z: number; r: number }[], air: { night: number; rain: number; snow: number }, /** Where the camera is and where it looks. */ eye = { x, z, dx: 0, dz: 0 }) {
       if (Math.hypot(x - cx, z - cz) > 25) { if (Math.hypot(x - cx, z - cz) > SEEN) { first = true; people.forEach(leave); people.length = 0; } cx = x; cz = z; gather(x, z); dense = town(x, z); }
       // A few stretches in each picture, so nobody notices the work.
       for (const until = performance.now() + (first ? 6 : 0.7); todo.length && performance.now() < until;) { const [p, side, key] = todo.pop()!, l = pathsAlong(p, side, land); known.set(key, l); paths.push(...l); for (const q of l) long += q.line.length; }
@@ -297,11 +300,12 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
       const want = high > 60 ? 0 : Math.min(MOST, Math.round((long / 100) * crowdOf(dense, air.night, Math.max(air.rain, air.snow * 0.6))));
       for (let i = people.length; i--;) { const p = people[i], d = p.near = Math.hypot(p.at.x - x, p.at.z - z); if (d > SEEN + 15 || (people.length > want + 2 && d > FRESH)) { leave(p); people.splice(i, 1); } }
       // The first ones may stand anywhere. Later ones come from far enough away.
-      if (!todo.length && paths.length) {
+      if (!todo.length && paths.length && (!folk || folk.here || folk.failed)) {
         for (let tries = first ? MOST * 3 : 2; tries-- && people.length < want;) {
           const p = pick(paths), i = Math.floor(random() * p.line.length), s = p.line[i], d = Math.hypot(s.x - x, s.z - z);
           if (d > SEEN || d < (first ? 6 : FRESH) || people.some((q) => Math.hypot(q.at.x - s.x, q.at.z - s.z) < 2.5)) continue;
-          people.push(passerOf(p, i, random() < 0.5 ? 1 : -1, looks(), land, push));
+          const l = looks(), puppet = folk?.here ? folk.dress(l.size, people, random) : undefined;
+          people.push(passerOf(p, i, random() < 0.5 ? 1 : -1, l, land, push, puppet));
         }
         first = false;
       }
@@ -310,6 +314,7 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
         const others = solid.concat(people.flatMap((q) => (q !== p && Math.abs(q.at.x - p.at.x) < 3 && Math.abs(q.at.z - p.at.z) < 3 ? [{ x: q.at.x, z: q.at.z, r: 0.22 }] : [])));
         if (overs.length || p.over) crossing(p, dt);
         p.step(dt, others, onward);
+        if (p.puppet) return;
         const { at, looks: l } = p, s = l.size, sin = Math.sin(at.turn), cos = Math.cos(at.turn), own = (q: { x: number; y: number; z: number }) => { const dx = q.x - at.x, dz = q.z - at.z; return [dx * cos - dz * sin, q.y - p.y, dx * sin + dz * cos] as const; }, much = Math.min(1, p.speed / 1.3), beat = Math.cos(p.steps.phase * 2 * Math.PI);
         const [kl, kr] = p.knees.map(own), [fl, fr] = p.feet.map((f) => own({ x: f.ax, y: f.ay, z: f.az })), [a, b] = p.feet;
         set.iAt.setXYZW(n, at.x, p.y, at.z, s); set.iBody.setXYZW(n, HIP * s - p.sunk, 0.03 * much, 0.09 * much * beat, at.turn);
@@ -319,6 +324,7 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
         set.iArms.setXYZW(n, 0.04 - beat * 0.36 * much, 0.04 + beat * 0.36 * much, 0.16 + (0.14 - beat * 0.12) * much, 0.16 + (0.14 + beat * 0.12) * much);
         set.iPaint.setXYZW(n, l.top, l.legs, l.hair, l.skin); set.iHas.setXYZ(n, +l.long, +l.coat, +l.bag);
       });
+      if (folk?.here) { folk.draw(people, dt, eye); return; }
       g.instanceCount = people.length; mesh.visible = people.length > 0;
       for (const a of Object.values(set)) a.needsUpdate = true;
     },
@@ -328,6 +334,6 @@ export function passersOf(scene: THREE.Scene, uniforms: Record<string, THREE.IUn
       for (const q of people) { const dx = p.x - q.at.x, dz = p.z - q.at.z, d = Math.hypot(dx, dz), r = radius + 0.18; if (d < r && d > 1e-4) { p.x = q.at.x + (dx / d) * r; p.z = q.at.z + (dz / d) * r; hit = true; } }
       return hit;
     },
-    dispose() { mesh.removeFromParent(); g.dispose(); paint.dispose(); people.forEach(leave); people.length = 0; },
+    dispose() { folk?.dispose(); mesh.removeFromParent(); g.dispose(); paint.dispose(); people.forEach(leave); people.length = 0; },
   };
 }
