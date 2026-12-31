@@ -4,7 +4,7 @@
  *
  * It is a crescent along the glass, no deeper than 8 m, as one of its former pupils drew it over a picture of the roof. The rest of the low roof behind it covers other rooms.
  * Measured from outside, as in site/scripts/art/marmande-lycee.mjs: the glass, its panes, the doors and the red posts from a visitor's photo, and the two ends of the wall behind from IGN's laser scan of the roof.
- * No photo shows the inside. The round tables are what its pupils remember. The wall between those two ends, how the tables stand, the floor, the ceiling and what hangs on the walls are guesses.
+ * No photo shows the inside. The round tables are what its pupils remember. Chairs, table tops, the ceiling and the green of the doors are those of the school's library and offices, from the photos on its website. The wall between those two ends, how the tables stand and what hangs on the walls are guesses.
  */
 const D = Math.PI / 180;
 export type Spot = { x: number; z: number };

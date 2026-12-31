@@ -92,3 +92,18 @@
 - **The camera needs the ball and the player.** One that only followed the ball lost whoever was played as soon as a keeper went to fetch it.
 - **Every sound is made in `noise.ts`,** from noise and tones. There is no recording and no music.
 - The match is a small one: six against six, twice four minutes, no substitutions, no two-minute penalties, and passive play shown as a countdown. The visitors and all banners are invented.
+
+## The Lycée Val de Garonne
+
+- **One script draws all eight buildings,** `site/scripts/art/marmande-lycee.mjs`, on the school's own grid, turned 50 degrees. 95% of the roofs' laser points lie within 35 cm of the drawing, and half within 6 cm. Name a building to draw only that one.
+- **A photo becomes a ruler once its camera is known.** Corners that the laser has gave the spot from which a visitor photographed the common room. From there every pane of the round glass could be measured.
+- **Look for a second photo before calling something a guess.** The strip along the foot of the school's website shows the forecourt. It moved four rows of windows, made a round entrance straight and led to a stair tower that the first drawing had missed. The laser had both all along.
+- **Still guesses:** the fronts that no photo shows, which each model's notes name.
+
+## The common room of the lycée
+
+- **It is a thin crescent behind the round glass,** at most 8 m deep. The first version filled the whole round of the roof and was much too large. Ask someone who was there before building the inside of a room that has no photo.
+- **It is built in code,** in `packages/opencities/src/engine/foyer`: `plan.ts` has every measure, `build.ts` the shapes, `surface.ts` the light and the floor, `pupils.ts` the people at the tables, and `hand.ts` and `device.ts` the hands with the phone.
+- **The yard in the windows is one picture of the real city,** taken from inside the glass when someone goes in (`engine/around.ts`). It costs nothing after that, and it has the weather and the hour of that moment.
+- **The game on the phone is a page of its own** in a frame over the drawn screen (`site/src/components/phone.tsx`). The keys go to it, so the room can't also react to them. The room is drawn only eleven times a second behind it, so the game gets the computer.
+- **The chairs and tables are the library's,** from the school's own photos: beech on blue and yellow tubes. Correct `build.ts` once a photo of the room itself turns up.

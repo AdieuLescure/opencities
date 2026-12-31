@@ -4,8 +4,9 @@ import { type Kind, shapes } from "../hall/shape.ts";
 import { CEILING, CHAIR, CHAIRS, CUTS, DOORS, DOOR_HIGH, GLASS, onRing, OUTLINE, POSTS, type Spot, TABLE, TABLES, WALLS } from "./plan.ts";
 import { panes, roomUniforms, surfaces, tiles } from "./surface.ts";
 
-const WHITE = "#eceae4", FRAME = "#e6e7e5", RED = "#9c2f38", WALL = "#e9e4d8", WAIN = "#c9d3d8", BLUE = "#2d6190", STEEL = "#9aa1a6", TOP = "#d9c9a8", RIM = "#54483a", DARK = "#33373c", CORK = "#b98c5a", BIN = "#50575c";
-const SEATS = ["#2f6ea3", "#a63a3f", "#d6d3ca", "#3b4148"];
+const WHITE = "#eceae4", FRAME = "#e6e7e5", RED = "#9c2f38", WALL = "#e9e4d8", TEAL = "#1f6264", STEEL = "#9aa1a6", TOP = "#e9e6de", RIM = "#26282b", BEECH = "#c79a62", DARK = "#33373c", CORK = "#b98c5a", BIN = "#50575c";
+/** The chairs and tables are those of the school's library, as the school's own photos show them: beech on blue or yellow tubes, and white tops with a black edge. */
+const TUBES = ["#20409a", "#e0ab25"];
 type P = [number, number, number];
 
 export function buildRoom() {
@@ -19,10 +20,10 @@ export function buildRoom() {
     const face = (k: Kind, c: string, a: number, b: number, y0: number, y1: number, off = 0) => s.quad(k, c, at(a, y0, off), at(b, y0, off), at(b, y1, off), at(a, y1, off));
     return { long, at, face, slab(k: Kind, c: string, a: number, b: number, y0: number, y1: number, deep: number, from = 0) { face(k, c, a, b, y0, y1, from + deep); s.quad(k, c, at(a, y0, from), at(a, y0, from + deep), at(a, y1, from + deep), at(a, y1, from)); s.quad(k, c, at(b, y0, from + deep), at(b, y0, from), at(b, y1, from), at(b, y1, from + deep)); s.quad(k, c, at(a, y1, from + deep), at(b, y1, from + deep), at(b, y1, from), at(a, y1, from)); s.quad(k, c, at(a, y0, from), at(b, y0, from), at(b, y0, from + deep), at(a, y0, from + deep)); } };
   };
-  for (let i = 0; i + 1 < WALLS.length; i++) { const w = wall(i); w.face("wall", WAIN, 0, w.long, 0, 1.1); w.face("wall", WALL, 0, w.long, 1.1, CEILING); if (w.long > 1) { w.slab("paint", "#aebac0", 0, w.long, 1.08, 1.12, 0.012); w.slab("plastic", "#6f7a80", 0, w.long, 0, 0.09, 0.014); } }
+  for (let i = 0; i + 1 < WALLS.length; i++) { const w = wall(i); w.face("wall", WALL, 0, w.long, 0, CEILING); if (w.long > 1) w.slab("plastic", "#8a8276", 0, w.long, 0, 0.09, 0.014); }
   /** A pair of doors with a round window in each. */
   const doors = (w: ReturnType<typeof wall>, mid: number) => {
-    for (const e of [-1, 1]) { const a = Math.min(mid, mid + e * 0.86), b = Math.max(mid, mid + e * 0.86); w.slab("paint", BLUE, a + 0.006, b - 0.006, 0.01, 2.08, 0.03); const x = mid + e * 0.43; w.slab("steel", STEEL, a + 0.03, b - 0.03, 0.03, 0.26, 0.004, 0.03); w.slab("paint", "#20303c", x - 0.12, x + 0.12, 1.35, 1.75, 0.006, 0.03); w.slab("steel", STEEL, mid + e * 0.07 - 0.015, mid + e * 0.07 + 0.015, 0.95, 1.25, 0.05, 0.03); }
+    for (const e of [-1, 1]) { const a = Math.min(mid, mid + e * 0.86), b = Math.max(mid, mid + e * 0.86); w.slab("paint", TEAL, a + 0.006, b - 0.006, 0.01, 2.08, 0.03); const x = mid + e * 0.43; w.slab("steel", STEEL, a + 0.03, b - 0.03, 0.03, 0.26, 0.004, 0.03); w.slab("paint", "#20303c", x - 0.12, x + 0.12, 1.35, 1.75, 0.006, 0.03); w.slab("steel", STEEL, mid + e * 0.07 - 0.015, mid + e * 0.07 + 0.015, 0.95, 1.25, 0.05, 0.03); }
     for (const [a, b, y0, y1] of [[mid - 0.95, mid - 0.86, 0, 2.17], [mid + 0.86, mid + 0.95, 0, 2.17], [mid - 0.86, mid + 0.86, 2.08, 2.17]]) w.slab("paint", FRAME, a, b, y0, y1, 0.05);
   };
   const tail = wall(1), long = wall(2), end = wall(3);
@@ -57,13 +58,20 @@ export function buildRoom() {
 
   // ---------- Tables and chairs ----------
   const foot = (x: number, z: number, turn: number) => { for (let k = 0; k < 4; k++) { const a = turn + (k * Math.PI) / 2; s.bar("steel", DARK, [x, 0.045, z], [x + Math.sin(a) * 0.36, 0.025, z + Math.cos(a) * 0.36], 0.05, 0.03); } };
-  TABLES.forEach((t, i) => { s.tube("wood", TOP, [[t.x, TABLE.high - 0.004, t.z], [t.x, TABLE.high, t.z]], TABLE.r - 0.004, 40); s.tube("plastic", RIM, [[t.x, TABLE.high - 0.03, t.z], [t.x, TABLE.high - 0.002, t.z]], TABLE.r, 40); s.tube("steel", DARK, [[t.x, 0.04, t.z], [t.x, TABLE.high - 0.03, t.z]], 0.038, 14, false); s.tube("steel", DARK, [[t.x, TABLE.high - 0.05, t.z], [t.x, TABLE.high - 0.03, t.z]], 0.17, 14); foot(t.x, t.z, i * 0.7); });
-  CHAIRS.forEach((c) => {
-    const sin = Math.sin(c.turn), cos = Math.cos(c.turn), at = (x: number, y: number, z: number): P => [c.x + x * cos + z * sin, y, c.z - x * sin + z * cos], h = CHAIR.high, w = CHAIR.wide / 2, color = SEATS[c.table < 0 ? 0 : (c.table * 7) % 3 === 0 ? 1 : (c.table * 5) % 4 === 3 ? 2 : 0];
-    // The shell: a seat that dips, and a back that curves around.
-    const row = (z: number, y: number, half: number, bow: number): P[] => [-1, -0.5, 0, 0.5, 1].map((x) => at(x * half, y + bow * x * x * 0.5, z + (y > h + 0.1 ? bow * x * x : 0))), rows = [row(0.21, h - 0.025, w * 0.94, 0.012), row(0.17, h, w, 0.014), row(0, h - 0.012, w, 0.03), row(-0.17, h + 0.008, w * 0.95, 0.03), row(-0.215, h + 0.07, w * 0.9, 0.03), row(-0.245, h + 0.22, w * 0.9, 0.05), row(-0.275, h + 0.36, w * 0.88, 0.05), row(-0.283, h + 0.395, w * 0.76, 0.045)];
-    for (let i = 0; i + 1 < rows.length; i++) for (let k = 0; k < 4; k++) s.quad("plastic", color, rows[i][k], rows[i][k + 1], rows[i + 1][k + 1], rows[i + 1][k]);
-    for (const e of [-1, 1]) for (const [z, out] of [[0.15, 0.05], [-0.15, -0.07]]) s.tube("steel", STEEL, [at(e * 0.15, h - 0.02, z), at(e * 0.2, 0, z + out)], 0.011, 6, false);
+  TABLES.forEach((t, i) => { s.tube("plastic", TOP, [[t.x, TABLE.high - 0.004, t.z], [t.x, TABLE.high, t.z]], TABLE.r - 0.004, 40); s.tube("plastic", RIM, [[t.x, TABLE.high - 0.03, t.z], [t.x, TABLE.high - 0.002, t.z]], TABLE.r, 40); s.tube("steel", DARK, [[t.x, 0.04, t.z], [t.x, TABLE.high - 0.03, t.z]], 0.038, 14, false); s.tube("steel", DARK, [[t.x, TABLE.high - 0.05, t.z], [t.x, TABLE.high - 0.03, t.z]], 0.17, 14); foot(t.x, t.z, i * 0.7); });
+  CHAIRS.forEach((c, i) => {
+    const sin = Math.sin(c.turn), cos = Math.cos(c.turn), at = (x: number, y: number, z: number): P => [c.x + x * cos + z * sin, y, c.z - x * sin + z * cos], h = CHAIR.high, w = CHAIR.wide / 2 - 0.02, color = TUBES[(i * 5) % 8 < 5 ? 0 : 1];
+    /** A bent board of beech, 9 mm thick, from rows of its middle: how far back, how high, half as wide as that, and how much it curves. */
+    const board = (rows: [z: number, y: number, half: number, bow: number][], thick: P) => {
+      const side = (k: number) => rows.map(([z, y, half, bow]) => [-1, -0.5, 0, 0.5, 1].map((x) => at(x * half, y + (thick[1] ? bow * x * x : 0) + thick[1] * k, z + (thick[1] ? 0 : bow * x * x) + thick[2] * k))), front = side(0), back = side(1), n = rows.length - 1;
+      for (let j = 0; j < n; j++) { for (let k = 0; k < 4; k++) { s.quad("wood", BEECH, front[j][k], front[j][k + 1], front[j + 1][k + 1], front[j + 1][k]); s.quad("wood", BEECH, back[j][k], back[j + 1][k], back[j + 1][k + 1], back[j][k + 1]); } for (const k of [0, 4]) s.quad("wood", BEECH, front[j][k], front[j + 1][k], back[j + 1][k], back[j][k]); }
+      for (const j of [0, n]) for (let k = 0; k < 4; k++) s.quad("wood", BEECH, front[j][k], front[j][k + 1], back[j][k + 1], back[j][k]);
+    };
+    board([[0.2, h - 0.028, w * 0.9, 0.004], [0.17, h - 0.008, w, 0.006], [0, h - 0.008, w, 0.012], [-0.15, h, w, 0.012], [-0.18, h, w * 0.92, 0.01]], [0, -0.009, 0]);
+    board([[-0.232, h + 0.2, w * 0.9, 0.03], [-0.238, h + 0.23, w, 0.032], [-0.258, h + 0.35, w, 0.032], [-0.262, h + 0.38, w * 0.9, 0.03]], [0, 0, -0.009]);
+    // Each side is a leg in front, a rail under the seat, and a leg behind that runs up to the back.
+    for (const e of [-1, 1]) { const x = e * (w - 0.012); s.tube("paint", color, [at(x + e * 0.015, 0, 0.19), at(x, h - 0.05, 0.16), at(x, h - 0.024, 0.14), at(x, h - 0.024, -0.15)], 0.0115, 6, false); s.tube("paint", color, [at(x + e * 0.015, 0, -0.27), at(x, h - 0.03, -0.185), at(x, h + 0.14, -0.205), at(x, h + 0.37, -0.238)], 0.0115, 6, false); }
+    s.bar("paint", color, at(-w, h - 0.03, 0.13), at(w, h - 0.03, 0.13), 0.02, 0.02); s.bar("paint", color, at(-w, h - 0.03, -0.17), at(w, h - 0.03, -0.17), 0.02, 0.02);
   });
 
   // ---------- What lies on the tables ----------

@@ -25,7 +25,7 @@ function spotOf(u, v) {
   return at;
 }
 
-const PANEL = "paint #d3c9c3", PILLAR = "paint #d8cfca", JOINT = "paint #a79f9b", BLUE = "paint #2f6484", WHITE = "paint #e6e9ea", FRAME = "paint #dfe3e4", SHUTTER = "paint #d5d9db", GLASS = "glass #3d4950", RED = "glass #6d3238", ROOF = "concrete #474c58", DARK = "concrete #575450", METAL = "metal #d9dee0", GREY = "metal #8f989d", RIB = "metal #cfd6d6", SKY = "glass #a9b7b8", STONE = "concrete #a19f99", LOUVER = "paint #dadfe1";
+const PANEL = "paint #d6cabc", PILLAR = "paint #d8cfca", JOINT = "paint #a79f9b", BLUE = "paint #48696f", WHITE = "paint #e6e9ea", FRAME = "paint #dfe3e4", SHUTTER = "paint #d5d9db", GLASS = "glass #3d4950", RED = "glass #6d3238", ROOF = "concrete #474c58", DARK = "concrete #575450", METAL = "metal #d9dee0", GREY = "metal #8f989d", RIB = "metal #cfd6d6", SKY = "glass #a9b7b8", STONE = "concrete #a19f99", SETTS = ["paint #b5b1a7", "paint #a29e95", "paint #c2beb5"], JOINTS = "paint #6b675f", LOUVER = "paint #dadfe1";
 
 /** Tools for one drawing. `far` is the light version for people who are far away: the same walls, roofs and openings, without frames and depth. */
 function kit(far) {
@@ -65,7 +65,7 @@ function foyer(far) {
   const t = kit(far), { k, s } = t, W0 = -20.95, W1 = 4.5, S = 11.15, N = 36.5, G = 0.05;
   // Parapets rise a little to the middle of each wing, as the roofs behind them do.
   const west1 = (v) => 8.5 + 0.42 * max(0, 1 - abs(v - 24) / 12.6), east1 = (v) => 8.5 + 0.42 * max(0, 1 - abs(v + 1.1) / 12.6);
-  const bay = Array.from({ length: far ? 3 : 7 }, (_, i) => { const a = ((i / (far ? 2 : 6)) * PI) / 2; return [-4.4 - 4.2 * (1 - cos(a)), 7.1 + 4.05 * sin(a)]; }).reverse();
+  const bay = [[-8.25, S], [-4.4, 7]];
   const plan = [[W0, S], ...bay, [-4.4, 2.3], [4.15, 2.3], [4.15, -13.8], [29.4, -13.8], [29.4, 11.6], [13.3, 11.6], [13.3, 19.95], [8.62, 20], [W1, 24.2], [W1, N], [W0, N]];
   const top = ([u, v]) => (u < 13.4 && (v > 11.61 || u < 0) ? west1(v) : u < 4.2 ? 8.5 : east1(v));
   /** One straight front with bays between blue columns: strip windows above, and shutters or glass on the ground. */
@@ -86,23 +86,25 @@ function foyer(far) {
     front(f, -W1, -W0, [...strip(f, ...b[0], "shut"), ...strip(f, ...b[1], "shut"), t.window(f, ...b[2], 5.9, 7.12, { deep: 0.3, cols: 3, wide: 0.07 }), t.window(f, 8.5, 9.6, G, 3.42, { deep: 0.2, rows: [2.1, 1.2], m: "paint #c9cdcf" })], west1(N));
     for (const [a, c] of b) louvers(f, a, c); round(-2.7, N + 0.05); round(-8, N + 0.05);
     const y = 1.75, u = 14.6; for (let i = 0, n = far ? 8 : 20; i < n; i++) { const p = (j, r, d) => f.at(u + r * cos((j / n) * 2 * PI), y + r * sin((j / n) * 2 * PI), d); s.tri(GLASS, f.at(u, y, 0.02), p(i, 0.55, 0.02), p(i + 1, 0.55, 0.02)); if (!far) s.quad(JOINT, p(i, 0.62, 0.03), p(i + 1, 0.62, 0.03), p(i + 1, 0.54, 0.03), p(i, 0.54, 0.03)); } }
-  { const f = west(W0); front(f, -N, -S, [t.window(f, -34, -30.6, 5.9, 7.12, { cols: 4 }), ...[[-24.4, -19.2], [-18.5, -13.6]].map(([a, b]) => t.window(f, a, b, 4.1, 7.1, { deep: 0.3, cols: 5, rows: 3 }))], 0, (u) => west1(-u)); }
-  { const f = south(S); front(f, W0, bay[0][0], [...strip(f, -18.6, -14.4, "glass"), ...strip(f, -13.7, -9.3, "glass")], west1(S)); round(-14.05, S - 0.05); }
-  // The two glazed entrances: a slanted one beside the round room, and a curved one to the south.
+  // The front to the street. The photo on the school's website shows its first two bays from the south, and the others are drawn like them.
+  const WEST = [[13.15, 17.95], [18.65, 23.45], [24.15, 28.95], [29.65, 34.45]];
+  { const f = west(W0); front(f, -N, -S, WEST.flatMap(([a, b]) => strip(f, -b, -a, "glass")), 0, (u) => west1(-u)); for (const [a, b] of WEST) { louvers(f, -b, -a); if (b < 30) round(W0 - 0.05, b + 0.35); } }
+  { const f = south(S); front(f, W0, bay[0][0], [...strip(f, -18.6, -14.4, "shut"), ...strip(f, -13.7, -8.75, "shut")], west1(S)); louvers(f, -18.6, -14.4); louvers(f, -13.7, -8.75); round(-14.05, S - 0.05); }
+  // The two glazed entrances: one beside the round room, and one to the forecourt.
   const glazed = (a, b) => { const f = t.side(a, b), L = f.long / 2; t.wall(PANEL, f, -L, L, 7.95, 8.55); k.wall(PANEL, f, -L, L, LOW, G, 0); const cols = [0.66, 1.12, 1.12, 1.1, 1.1, 0.76]; t.panes(f, -L, L, 2.65, 7.95, -0.12, { cols: [0.66, 2.24, 2.2, 0.76], rows: 5, wide: 0.07 }); t.panes(f, -L, L, G, 2.65, -0.12, { cols, rows: [1.25, 1.35], wide: 0.09 }); if (!far) for (const u of [-L + 1.78, -L + 4.02]) for (const e of [-1, 1]) k.block(METAL, f, u + e * 0.16 - 0.015, u + e * 0.16 + 0.015, 0.85, 1.45, -0.07, 0.0); };
   glazed([8.62, 20], [W1, 24.2]); round(8.55, 20.08); round(W1 + 0.05, 24.3);
-  for (let i = 0; i + 1 < bay.length; i++) { const f = t.side(bay[i], bay[i + 1]), L = f.long / 2; k.pane(PANEL, f, -L, L, 7.6, west1(11) , 0); k.pane(PANEL, f, -L, L, LOW, G, 0); t.panes(f, -L, L, G, 7.6, -0.06, { rows: [2.6, 1, 1, 1, 1, 1], wide: 0.06 }); }
-  round(-8.7, S - 0.05); round(-4.4, 7);
+  glazed(...bay);
+  round(-8.4, S); round(-4.4, 6.85);
 
   // The short walls between the wings, and the east wing.
-  { const f = west(-4.4); front(f, -7.1, -2.3, [t.window(f, -6.3, -3.6, 5.6, 7.1, { cols: 3 })], 8.5); }
+  { const f = west(-4.4); front(f, -7, -2.3, [], 8.5); }
   { const f = north(19.95); front(f, -13.3, -8.62, [], 8.6); k.wall(PANEL, east(13.3), 11.6, 19.95, 4.5, 8.5, 0); k.wall(PANEL, north(11.6), -29.4, -13.3, 4.5, 8.5, 0); }
   { const f = east(29.4); front(f, -13.8, 11.6, [[-11.7, -6.9], [-6.1, -1.4], [-0.7, 4], [4.8, 9.4]].flatMap(([a, b]) => [t.window(f, a, b, 5.9, 7.12, { deep: 0.25, cols: 5, wide: 0.07 }), t.window(f, a, b, 1.35, 2.85, { deep: 0.25, cols: 5, wide: 0.07 })]), 0, east1); for (const v of [-6.5, -1.05, 4.4]) round(29.45, v); }
   { const f = south(-13.8); front(f, 4.15, 29.4, [[6.3, 11], [11.8, 16.4], [17.1, 21.7], [22.5, 27]].flatMap(([a, b]) => [t.window(f, a, b, 5.9, 7.12, { deep: 0.25, cols: 5, wide: 0.07 }), t.window(f, a, b, 1.35, 2.85, { deep: 0.25, cols: 5, wide: 0.07 })]), east1(-13.8)); for (const u of [11.4, 16.75, 22.1]) round(u, -13.85); }
-  { const f = west(4.15); k.wall(PANEL, f, -2.3, 13.8, 4.3, 8.5, 0); }
+  { const f = west(4.15); t.wall(PANEL, f, -2.3, 13.8, 4.3, 8.5, [t.window(f, 1.2, 4.95, 5.45, 6.5, { cols: 3, m: SHUTTER }), t.window(f, 5.3, 6.4, 4.4, 6.5), t.window(f, 6.9, 12, 5.45, 6.5, { cols: 3, m: SHUTTER })]); }
   // The low block with the kitchen yard's corner pillars.
   { const L = [[-4.4, -13.8], [4.15, -13.8], [4.15, 2.3], [-4.4, 2.3]]; const f = west(-4.4), g = south(-13.8);
-    t.wall(PANEL, f, -2.3, 13.8, LOW, 4.75, [[-1.6, 2.6], [3.4, 7.2], [8, 11.6]].map(([a, b]) => t.window(f, a, b, 1.3, 2.9, { cols: 4 }))); t.wall(PANEL, g, -4.4, 4.15, LOW, 4.75, [t.window(g, -1.6, 2.6, 1.3, 2.9, { cols: 4 })]); k.lid(DARK, L, 4.33); t.parapet(L, 4.33, 4.75, PANEL);
+    t.wall(PANEL, f, -2.3, 13.8, LOW, 4.75, [[-0.2, 6.5, 6], [7, 11.1, 4]].map(([a, b, cols]) => t.window(f, a, b, 1.15, 2.25, { cols }))); t.wall(PANEL, g, -4.4, 4.15, LOW, 4.75, [t.window(g, -1.6, 2.6, 1.3, 2.9, { cols: 4 })]); k.lid(DARK, L, 4.33); t.parapet(L, 4.33, 4.75, PANEL);
     for (const [u, v] of [[-3.75, -13.2]]) t.box(PILLAR, u - 1.05, u + 1.05, v - 1.05, v + 1.05, LOW, 5.75); }
   { k.wall(PANEL, south(2.3), -4.4, 4.15, 4.3, 8.5, 0); }
   for (const [u, v] of [[W0 + 0.55, N - 0.55], [W1 - 0.55, N - 0.55], [W0 + 0.55, S + 0.75], [28.85, 11.05], [28.85, -13.2], [4.75, -13.2], [-3.75, 2.9]]) pillar(u, v);
@@ -144,7 +146,12 @@ function foyer(far) {
   { const plates = [[32.4, 35.5, 7, 17.4], [29.45, 40.6, 3.3, 7], [37, 40.6, -21.2, 3.3]]; for (const [a, b, c, d] of plates) t.box(WHITE, a, b, c, d, 3.62, 3.9); if (!far) for (const [u, v] of [[32.6, 16], [35.3, 16], [32.6, 11.5], [35.3, 11.5], [35.3, 7.3], [37.2, 3.6], [40.4, 6.8], ...[-1.5, -6.5, -11.5, -16.5, -20.8].flatMap((v) => [[37.2, v], [40.4, v]])]) t.column(GREY, u, v, 0.07, LOW, 3.62); t.box(GREY, 28.6, 30.9, -21.2, -13.85, 2.62, 2.92); if (!far) for (const v of [-20.6, -14.4]) for (const u of [28.75, 30.75]) t.column(GREY, u, v, 0.06, LOW, 2.62); }
   // The curled shelter by the west wing, and the stone bowl in the yard, whose rim rises to the southeast.
   { const c = [-26.1, 29.9], r = 2.75, m = far ? 6 : 18, a = 0.25 * PI, b = 1.75 * PI, P = (w, q, y) => [c[0] + q * cos(w), y, -(c[1] + q * sin(w))]; for (let i = 0; i < m; i++) { const x = a + ((b - a) * i) / m, y = a + ((b - a) * (i + 1)) / m; s.quad(GREY, P(x, r, LOW), P(y, r, LOW), P(y, r, 2.55), P(x, r, 2.55)); s.quad(GREY, P(y, r - 0.1, LOW), P(x, r - 0.1, LOW), P(x, r - 0.1, 2.55), P(y, r - 0.1, 2.55)); s.quad(METAL, P(x, r + 0.1, 2.6), P(y, r + 0.1, 2.6), P(y, 0.9, 3.2), P(x, 0.9, 3.2)); } }
-  { const c = [-14.45, -6.75], m = far ? 12 : 40, rings = [[6.5, 0, 0.25], [5.5, 0.62, 0.42], [4.5, 1.3, 0.35], [3.4, 1.47, 0.72], [2.5, 0.85, 1.2], [1.8, 0.82, 0.85], [1.1, 0.88, 0.2]], P = (i, [r, y, up]) => { const w = (i / m) * 2 * PI, lean = max(0, cos(w + PI * 0.28)); return [c[0] + r * cos(w), y ? y + up * lean : LOW, -(c[1] + r * sin(w))]; }; for (let i = 0; i < m; i++) { for (let j = 0; j + 1 < rings.length; j++) s.quad(STONE, P(i, rings[j]), P(i + 1, rings[j]), P(i + 1, rings[j + 1]), P(i, rings[j + 1])); s.tri(DARK, [c[0], 0.9, -c[1]], P(i, rings.at(-1)), P(i + 1, rings.at(-1))); } }
+  { const c = [-14.45, -6.75], m = far ? 12 : 40, rings = [[6.5, 0, 0.25], [5.5, 0.62, 0.42], [4.5, 1.3, 0.35], [3.4, 1.47, 0.72], [2.5, 0.85, 1.2], [1.8, 0.82, 0.85], [1.1, 0.88, 0.2]], P = (i, [r, y, up]) => { const w = (i / m) * 2 * PI, lean = max(0, cos(w + PI * 0.28)); return [c[0] + r * cos(w), y ? y + up * lean : LOW, -(c[1] + r * sin(w))]; }; for (let i = 0; i < m; i++) { for (let j = 0; j + 1 < rings.length; j++) s.quad(far ? STONE : JOINTS, P(i, rings[j]), P(i + 1, rings[j]), P(i + 1, rings[j + 1]), P(i, rings[j + 1])); s.tri(DARK, [c[0], 0.9, -c[1]], P(i, rings.at(-1)), P(i + 1, rings.at(-1))); }
+    // Rounds of small gray setts cover it.
+    if (!far) { const on = (q, w) => { let j = 0; while (j + 2 < rings.length && q < rings[j + 1][0]) j++; const [a, b] = [rings[j], rings[j + 1]], x = (a[0] - q) / (a[0] - b[0]), lean = max(0, cos(w + PI * 0.28)), y = (l) => (l[1] ? l[1] + l[2] * lean : LOW); return [c[0] + q * cos(w), y(a) + (y(b) - y(a)) * x + 0.015, -(c[1] + q * sin(w))]; }; let seed = 5; const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+      for (let q = 6.2; q > 1.3; q -= 0.235) { const count = Math.round((2 * PI * q) / 0.36), off = chance(); for (let i = 0; i < count; i++) { const w0 = ((i + off + 0.05) / count) * 2 * PI, w1 = ((i + off + 0.95) / count) * 2 * PI; s.quad(SETTS[Math.floor(chance() * 3)], on(q, w0), on(q, w1), on(q - 0.205, w1), on(q - 0.205, w0)); } } }
+    // A block of white stone and a ball lie on its near side.
+    t.box("stone #cfccc4", -15.45, -14.25, -5.75, -4.7, 0.9, 2.8); k.turned("stone #cfccc4", -14.95, -6.35, Array.from({ length: far ? 4 : 9 }, (_, i) => { const w = (i / (far ? 3 : 8)) * PI; return [max(0.01, 0.44 * sin(w)), 1.86 - 0.44 * cos(w)]; }), far ? 6 : 16); }
   // Two picnic tables stand where the photo of the yard was taken from.
   if (!far) for (const [u, v, turn] of [[38.7, 47.5, 38], [29.8, 47.1, 128]]) { const a = (turn * PI) / 180, w = "paint #7f7a6d", y = 0.24, P = (x, h, z) => [u + x * cos(a) - z * sin(a), y + h, -(v + x * sin(a) + z * cos(a))]; for (const [z, h, wide] of [[0, 0.74, 0.8], [-0.7, 0.44, 0.33], [0.7, 0.44, 0.33]]) { s.bar(w, P(-0.95, h, z), P(0.95, h, z), wide, 0.06); for (let i = 1 - Math.round(wide / 0.165), n = i; i <= -n; i += 2) s.quad("paint #4b483f", P(-0.95, h + 0.034, z + i * 0.08 + 0.008), P(0.95, h + 0.034, z + i * 0.08 + 0.008), P(0.95, h + 0.034, z + i * 0.08 - 0.008), P(-0.95, h + 0.034, z + i * 0.08 - 0.008)); } for (const x of [-0.6, 0.6]) { s.bar(w, P(x, 0.38, -0.85), P(x, 0.38, 0.85), 0.05, 0.13); s.bar(w, P(x, 0.69, -0.38), P(x, 0.69, 0.38), 0.05, 0.09); for (const e of [-1, 1]) s.bar(w, P(x + 0.05, -0.1, e * 0.62), P(x + 0.05, 0.7, e * 0.28), 0.05, 0.13); } }
   // The bus-stop shaped shelter by the white block.
@@ -193,12 +200,18 @@ function shades(t, f, a, b, y, out = 0.9) {
 
 // ---------- The long building of classrooms with the green roof, and the shelter behind it ----------
 function long(far) {
-  const t = kit(far), { k } = t, U0 = -15.8, U1 = 77.6, S = -41.3, N = -23.3, H = 11.1, plan = [[U0, S], [U1, S], [U1, -21.5], [73.6, -21.5], [73.6, N], [-11.9, N], [-11.9, -21.5], [U0, -21.5]], floors = [1.7, 5.1, 8.5];
-  front(t, "s", S, U0, U1, LOW, H, PALE, [...floors.flatMap((y) => [[-15, 33, y, y + 1.7], [37.6, 76.8, y, y + 1.7]])]);
-  front(t, "n", N, -11.9, 73.6, LOW, H, PALE, floors.flatMap((y) => [[-11.3, 28, y, y + 1.7], [31.6, 73, y, y + 1.7]]));
-  front(t, "e", U1, S, -21.5, LOW, H, EDGE, floors.map((y) => [-32.2, -30, y, y + 1.7])); front(t, "w", U0, S, -21.5, LOW, H, EDGE, [[-32.2, -30, 0.3, 2.6, { cols: 2 }], ...floors.slice(1).map((y) => [-32.2, -30, y, y + 1.7])]);
-  for (const [a, b] of [[U0, -11.9], [73.6, U1]]) front(t, "n", -21.5, a, b, LOW, H, EDGE); front(t, "e", -11.9, N, -21.5, LOW, H, EDGE); front(t, "w", 73.6, N, -21.5, LOW, H, EDGE);
-  top(t, plan, 10.88, H, GREEN, PALE); tops(t, TOPS.north, () => 10.88);
+  const t = kit(far), { k } = t, RIM = [10.86, "paint #474d54"], WHITE2 = "paint #dcdad3", U0 = -15.8, U1 = 77.6, S = -41.3, N = -23.3, H = 11.1, plan = [[U0, S], [U1, S], [U1, -21.5], [73.6, -21.5], [73.6, N], [-11.9, N], [-11.9, -21.5], [U0, -21.5]], floors = [1.7, 5.1, 8.5];
+  /** Windows with a pier between every two, as the photo of the north front shows them. */
+  const piers = (a, b, y0, y1) => { if (far) return [[a, b, y0, y1]]; const n = Math.round((b - a) / 1.5), w = (b - a) / n; return Array.from({ length: n }, (_, i) => [a + i * w + 0.17, a + (i + 1) * w - 0.17, y0, y1, { cols: 1 }]); };
+  front(t, "s", S, U0, U1, LOW, H, PALE, floors.flatMap((y) => [[-15, 33, y, y + 1.7], [37.6, 76.8, y, y + 1.7]]), RIM);
+  front(t, "n", N, -11.9, 73.6, LOW, H, PALE, [[1.15, 3.15], [4.95, 6.65], [8.5, 10.2]].flatMap(([y0, y1]) => [...piers(-11.3, 28, y0, y1), ...piers(31.6, 73, y0, y1)]), RIM);
+  front(t, "e", U1, S, -21.5, LOW, H, EDGE, floors.map((y) => [-32.2, -30, y, y + 1.7]));
+  // The end by the gate: tall windows at the corner, a panel of tan brick, a stair tower and a low room before the panel.
+  front(t, "w", U0, -23.3, -21.5, LOW, H, WHITE2, [[-23.05, -21.95, 0.6, 3, { rows: 2 }], [-23.05, -21.95, 3.7, 6.6, { rows: 2 }], [-23.05, -21.95, 7.1, 10, { rows: 2 }]], RIM); front(t, "w", U0, S, -23.3, LOW, 5, WHITE2); front(t, "w", U0, S, -30.6, 5, H, WHITE2, [], RIM); front(t, "w", U0, -30.6, -23.6, 5, 10.35, "brick #8f7f60"); front(t, "w", U0, -23.6, -23.3, 5, 10.35, RIM[1]); front(t, "w", U0, -30.6, -23.3, 10.35, H, WHITE2, [], RIM);
+  { const [a, b, c, d, y] = [-18, -15.7, -36, -30.55, 13.8]; front(t, "w", a, c, d, LOW, y, WHITE2, [[1.1, 3.4], [5, 6.8], [8.4, 10.3]].map(([p, q]) => [-32.1, -31.1, p, q, { cols: 1 }])); front(t, "n", d, a, b, LOW, y, WHITE2); front(t, "s", c, a, b, LOW, y, WHITE2); front(t, "e", b, c, d, 10.8, y, WHITE2); top(t, rectangle(a, b, c, d), 13.52, y, GRAVEL, WHITE2); }
+  { const [a, b, c, d, y] = [-18, -15.8, -30.55, -23.35, 5.5]; front(t, "w", a, c, d, LOW, y, WHITE2, [[-30, -29.1, 0.3, 2.5, { cols: 1, m: "paint #4c5257" }]]); front(t, "n", d, a, b, LOW, y, WHITE2); top(t, rectangle(a, b, c, d), 3.6, y, GRAVEL, WHITE2); }
+  for (const [a, b] of [[U0, -11.9], [73.6, U1]]) front(t, "n", -21.5, a, b, LOW, H, WHITE2, [], RIM); front(t, "e", -11.9, N, -21.5, LOW, H, WHITE2, [], RIM); front(t, "w", 73.6, N, -21.5, LOW, H, EDGE);
+  top(t, plan, 10.88, H, GREEN, PALE, RIM[1]); tops(t, TOPS.north, () => 10.88);
   // The stair stands out in front to the south.
   front(t, "s", -42.4, 33.4, 37.1, LOW, 10.6, EDGE, [[34.2, 36.3, 3.2, 9.6, { cols: 2, rows: 5 }], [34.2, 36.3, 0.3, 2.6, { cols: 2 }]]); front(t, "e", 37.1, -42.4, S, LOW, 10.6, EDGE); front(t, "w", 33.4, -42.4, S, LOW, 10.6, EDGE); k.lid(GREEN, rectangle(33.4, 37.1, -42.4, S), 10.6);
   // The shelter in the yard, under solar panels.
@@ -323,8 +336,8 @@ function lodge(far) {
 const FROM = "Drawn in code by site/scripts/art/marmande-lycee.mjs. Measured in the raw points of IGN's laser scan (LiDAR HD, Licence Ouverte 2.0): ", GUESS = " Roof colors follow IGN's aerial photo. Estimated, for want of a photo from the ground: the colors of the walls, and the doors.";
 const SHAPES = {
   foyer: { draw: foyer, at: [6, 12], id: "lycee-val-de-garonne-foyer", name: "Lycée Val de Garonne, foyer", building: "w155656930", replaces: ["w155655760"],
-    notes: "Drawn in code by site/scripts/art/marmande-lycee.mjs. Measured in the raw points of IGN's laser scan (LiDAR HD, Licence Ouverte 2.0): every wall and roof, the circle of the common room, the glass pyramid, pillars, the covered walk and the stone bowl. The fronts to the yard, their colors and the glass follow a visitor's photo. Estimated: the fronts on the other sides, posts, and how the glass is divided." },
-  long: { draw: long, at: [31, -32], id: "lycee-val-de-garonne-classrooms", name: "Lycée Val de Garonne, classrooms", building: "w155656134", replaces: ["w155663715"], notes: `${FROM}walls, floors, rows of windows, the stair, the roof and the shelter behind it.${GUESS}` },
+    notes: "Drawn in code by site/scripts/art/marmande-lycee.mjs. Measured in the raw points of IGN's laser scan (LiDAR HD, Licence Ouverte 2.0): every wall and roof, the circle of the common room, the glass pyramid, pillars, the covered walk and the stone bowl. The fronts to the yard and the glass follow a visitor's photo, and those to the forecourt a photo on the school's website. Estimated: the other fronts, and the north half of the street front." },
+  long: { draw: long, at: [31, -32], id: "lycee-val-de-garonne-classrooms", name: "Lycée Val de Garonne, classrooms", building: "w155656134", replaces: ["w155663715"], notes: `${FROM}walls, floors, rows of windows, the stairs, the roof and the shelter behind it. The north front and the west end follow a photo on the school's website.${GUESS}` },
   yard: { draw: yard, at: [-3, 85], id: "lycee-val-de-garonne-yard", name: "Lycée Val de Garonne, white block and low wings", building: "w155660543", replaces: ["w155656617"], notes: `${FROM}walls, heights, rows of windows and the arched roof, whose stripes follow the aerial photo. The white block's boards, base and blue corners follow a visitor's photo.${GUESS}` },
   shops: { draw: shops, at: [-4, 178], id: "lycee-val-de-garonne-workshops", name: "Lycée Val de Garonne, workshops", building: "w155663446", replaces: ["w155663272", "w155663412"], notes: `${FROM}walls, round corners, the slopes and waves of the roofs, and rooflights.${GUESS} The windows are guesses too.` },
   sports: { draw: sports, at: [80, 18], id: "lycee-val-de-garonne-sports-hall", name: "Lycée Val de Garonne, sports hall", building: "w155656812", replaces: [], notes: `${FROM}walls, the slopes of the roofs and the changing rooms.${GUESS} The windows are guesses too.` },

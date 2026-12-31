@@ -34,7 +34,7 @@ export async function foyerOf(folder: string, avatar: string, renderer: THREE.We
     sky.color.setRGB(0.5 * w.r + 0.66 * on, 0.5 * w.g + 0.64 * on, 0.5 * w.b + 0.58 * on); sky.groundColor.copy(sky.color).multiply(FLOOR); sky.intensity = 1.7;
     for (const l of glass) { l.color.copy(w); l.intensity = 0.62; } lamp.intensity = 0.7 * on;
     // When the time of day has changed, the yard is drawn again, one side in each picture.
-    const now = [night, b.x, b.y, b.z, lights.uSun.value.x].map((v) => v.toFixed(2)).join(); if (now !== shot && side >= 6) { shot = now; side = 0; } if (side < 6) yard.shoot(side++);
+    const now = [night, b.x, b.y, b.z, lights.uSun.value.x, lights.uAir.value].map((v) => v.toFixed(2)).join(); if (now !== shot && side >= 6) { shot = now; side = 0; } if (side < 6) yard.shoot(side++);
   };
   shine(); side = 6;
 
@@ -43,8 +43,8 @@ export async function foyerOf(folder: string, avatar: string, renderer: THREE.We
   let air = false, rising = 0, speed = 1, far = FAR, noise: Noise | null = null, stride = 0;
   // One file that doesn't come would leave chairs empty, so it is asked for again.
   const read = async (file: string) => { for (const wait of [1, 3, 8]) { try { return await new GLTFLoader().loadAsync(`${folder}/${file}`); } catch { await new Promise((go) => setTimeout(go, wait * 1000)); if (gone) break; } } return new GLTFLoader().loadAsync(`${folder}/${file}`); };
-  // While the picture is dark at the door, their clothes get all the time there is.
-  let waits = true; const pupils = pupilsOf(scene, { read, pixels: pixelsOf, spell: () => (waits ? 45 : 9) }), device = deviceOf(camera, person.group);
+  // While the picture is dark at the door, their clothes get all the time there is, and later half as long as each picture takes.
+  let waits = true, slow = 0; const pupils = pupilsOf(scene, { read, pixels: pixelsOf, spell: () => (waits ? 45 : Math.max(9, Math.min(60, slow * 500))) }), device = deviceOf(camera, person.group);
   const gait = gaitOf((p) => { const { x, z } = p; keepIn(ROOM, p, RADIUS); return Math.abs(p.x - x) + Math.abs(p.z - z) > 1e-6; });
   person.group.children[1].visible = false;
   const place = () => { uniforms.uFeet.value.set(at.x, at.z, 0.32 + at.y * 0.4, 0.5 * Math.max(0, 1 - at.y / 2.2)); };
@@ -52,7 +52,7 @@ export async function foyerOf(folder: string, avatar: string, renderer: THREE.We
   const sized = () => { renderer.getSize(size); return size.x / Math.max(1, size.y); };
   camera.aspect = sized(); camera.position.set(at.x, 1.7, at.z); camera.updateProjectionMatrix();
   // Nobody comes into a room where the pupils appear one by one, unless this computer is slow.
-  await Promise.race([pupils.folk.ready, new Promise((go) => setTimeout(go, 6000))]); waits = false; pupils.step(0.02, camera);
+  await Promise.race([pupils.folk.ready, new Promise((go) => setTimeout(go, 12000))]); waits = false; pupils.step(0.02, camera);
   await renderer.compileAsync(scene, camera).catch(() => {});
 
   // ---------- At the table ----------
@@ -89,6 +89,7 @@ export async function foyerOf(folder: string, avatar: string, renderer: THREE.We
     wayOut: () => sat === 0 && atWayOut(at),
     /** One moment. False if nothing has to be drawn: while they play, the room behind the phone moves less often, so that the game has the graphics card. */
     step(dt: number) {
+      slow = dt;
       if (gone) return;
       noise?.calm(wants ? 0.12 : 0.42, dt);
       if (wants && shows === 1) { rest += dt; if (rest < 0.09) return false; dt = Math.min(0.15, rest); rest = 0; }

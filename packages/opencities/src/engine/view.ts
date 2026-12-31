@@ -794,7 +794,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   /** Waits for the next picture, to save it. */
   let shot: ((picture: Blob | null) => void) | null = null;
   /** The inside of a building, while the person is in one. The city waits where they left it. */
-  let inside: Interior | null = null, entry = 0;
+  let inside: Interior | null = null, entry = 0, skyUntil = 0;
   const comeOut = () => { entry++; inside?.leave(); inside = null; };
   /** The picture on the screen, with the credit that the map licenses require. It must be read right after it is drawn. */
   const keep = (done: (picture: Blob | null) => void) => {
@@ -831,6 +831,8 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     if (inside) {
       // The room follows the city's time of day, also when it changes while someone is inside.
       city.settle(still ? 1 : Math.min(1, dt * 2.6));
+      // So does the sky in its windows, for as long as it takes to change.
+      if (inside.table && now < skyUntil) { city.pictures.update(renderer, dt, place.center[0], still, wake); city.breathe(city.pictures.uniforms); }
       if (inside.step(dt) !== false || shot) renderer.render(inside.scene, inside.camera);
       for (const t of tags) t.node.style.visibility = "hidden";
       if (shot) { const done = shot; shot = null; keep(done); }
@@ -1505,7 +1507,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     /** Moves the sun, or brings out the moon and the city's lights. Places open in the afternoon. */
     time(t: Clock) {
       clearInterval(ticking);
-      const send = (m: Time | Moment) => { city.setTime(m); next?.setTime(m); wake(); };
+      const send = (m: Time | Moment) => { skyUntil = performance.now() + 8000; city.setTime(m); next?.setTime(m); wake(); };
       if (t !== "now" && t !== "day") return send(t);
       // A day takes 24 minutes and starts at dawn.
       const start = Date.now(), from = t === "day" ? dawnOf(start, ...place.center) : start, fast = t === "day" ? 60 : 1, tick = () => send(momentOf(from + (Date.now() - start) * fast, ...place.center));

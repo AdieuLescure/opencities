@@ -21,14 +21,14 @@
     "wall": 4.2
   },
   "public": {
-    "source": "https://dossiers-inventaire.aquitaine.fr/dossier/lycee-polyvalent-val-de-garonne/410ac72d-7faf-444d-bc9a-fadbc862f1f2",
+    "source": "https://www.citescolairedemarmande.fr/lycee/vie-du-lycee/cdi/cdi-presentation",
     "checked": "2026-12-31"
   },
   "sources": [
-    "https://dossiers-inventaire.aquitaine.fr/dossier/lycee-polyvalent-val-de-garonne/410ac72d-7faf-444d-bc9a-fadbc862f1f2",
+    "https://www.citescolairedemarmande.fr/lycee/vie-du-lycee/cdi/cdi-presentation",
     "https://geoservices.ign.fr/lidarhd"
   ],
   "license": "MIT",
   "checked": "2026-12-31",
-  "notes": "Built in code by packages/opencities/src/engine/foyer. Here, east is along the school's axis to the northeast and north is toward the yard. The school is open to its pupils, not to everybody. The glass, its panes, the doors and the red posts are measured in a visitor's photo from outside, and the ends of the wall behind in IGN's laser scan. That the room is a crescent, and its round tables, come from a former pupil. How the tables stand, the floor, the ceiling, the colors and the inner doors are guesses."
+  "notes": "Built in code by packages/opencities/src/engine/foyer. Here, east is along the school's axis to the northeast and north is toward the yard. Open to its pupils, not to everybody. The glass, its panes, the doors and the red posts are measured in a visitor's photo from outside, and the ends of the wall behind in IGN's laser scan. The crescent and the round tables come from a former pupil. Chairs, table tops and the ceiling are like those in the school's own photos of its library. How the tables stand, the inner doors and what hangs on the wall are guesses."
 }

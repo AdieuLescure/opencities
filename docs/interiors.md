@@ -53,6 +53,8 @@ Both go in `places/<country>/<place>/interiors/`, named after the building's map
 | `ceiling` | `wall` is the walls' height. For a round dome, add `dome`, its radius, and `niche`, the height outside it |
 | `model` | The `.glb` file's name |
 | `built` | Instead of `model`: the name of a room that is built in code, for one that needs more than plain colors, such as `ladeveze`, the sports hall in `packages/opencities/src/engine/hall`. Then there is no `.glb`. Such a room can also be heard (`hear`) and have a game of its own (`match`), as this one has with handball. A new one also needs its name in `BUILT` in `check.mjs` |
+| `phone` | Optional, for a room in code that has a free table: a `name` and an `https` address of a page. Whoever sits down there holds a phone that shows it, as in `packages/opencities/src/engine/foyer`. The page has to allow being shown inside another one, and `site/next.config.ts` lets in only the addresses in these files |
+| `lookout` | Optional, `[lat, lon]`: where the picture of the city is taken that people see through the windows |
 | `light` | Optional. The room's own light, as below |
 | `public` | `{ "source": "https://...", "checked": "2026-12-26" }`, the page that says anyone may visit |
 | `sources`, `license`, `checked`, `notes` | Where it comes from, an open license, the date you looked, and what you estimated |

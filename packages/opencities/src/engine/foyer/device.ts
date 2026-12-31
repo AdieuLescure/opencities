@@ -48,7 +48,7 @@ export function deviceOf(camera: THREE.Camera, body: THREE.Object3D) {
     return c;
   };
   const paintCloth = (px: number, py: number, pz: number): C => { const down = (px - 0.1395) * 0.39 - (py + 0.113) * 0.92, cuff = step(0.0165, 0.015, down), rib = cuff * (0.5 + 0.5 * Math.sin(Math.atan2(pz - 0.016, px - 0.143) * 46)) * 0.14, k = (0.94 + 0.05 * grain(px, py, pz) - rib) * (1 - 0.16 * Math.exp(-(((down - 0.0165) / 0.0014) ** 2))); return [cloth[0] * k, cloth[1] * k, cloth[2] * k]; };
-  const handly = handSkin(), sleeved = sleeveSkin(), nailed = nailSkin(), polish = new THREE.MeshPhongMaterial({ vertexColors: true, specular: "#5a4a44", shininess: 45, side: THREE.DoubleSide });
+  const handly = handSkin(), sleeved = sleeveSkin(), nailed = nailSkin(), polish = new THREE.MeshPhongMaterial({ vertexColors: true, specular: "#2c2522", shininess: 30, side: THREE.DoubleSide });
   let corner_ = 0; const paintNail = (): C => { const i = corner_++ % nailed.ring.length, a = nailed.along[i], tip = step(0.74, 0.82, a), moon = step(-0.5, -0.7, a), k = 1 - 0.16 * step(0.8, 1, nailed.ring[i]); return [0, 1, 2].map((j) => { const v = skin[j] + ([1, 0.86, 0.82][j] - skin[j]) * (0.42 + 0.25 * moon); return (v + ([0.96, 0.94, 0.89][j] - v) * tip * 0.85) * k; }) as C; }; owned.push(flesh, fabric, polish);
   for (const flip of [false, true]) { const hand = new THREE.Group(); for (const [s, p, m] of [[handly, paintSkin, flesh], [sleeved, paintCloth, fabric], [nailed, paintNail, polish]] as const) { const g = shapeOf(s, p, flip), mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; hand.add(mesh); owned.push(g); } group.add(hand); hands.push(hand); }
 
