@@ -43,7 +43,8 @@ export function Handball({ match, home, onClose }: { match: Match; /** The name 
     addEventListener("keydown", down, true); addEventListener("keyup", up, true); addEventListener("blur", away);
     return () => { made.dispose(); mouse.current = null; removeEventListener("keydown", down, true); removeEventListener("keyup", up, true); removeEventListener("blur", away); };
   }, [match]);
-  useEffect(() => { if (mode === "menu" || mode === "pause" || mode === "over") first.current?.focus({ preventScroll: true }); }, [mode]);
+  // Every page of buttons gives the mouse back. After the match the first button waits a moment for the keys, so somebody who still jumps doesn't start a new one.
+  useEffect(() => { if (mode !== "menu" && mode !== "pause" && mode !== "over") return; mouse.current?.free(); const t = setTimeout(() => first.current?.focus({ preventScroll: true }), mode === "over" ? 900 : 0); return () => clearTimeout(t); }, [mode]);
 
   const click = (e: React.PointerEvent, on: boolean) => { if (e.pointerType !== "mouse" || mode !== "play") return; if (on && !mouse.current?.held()) mouse.current?.hold(true); if (e.button === 0) match.press("act", on); else if (e.button === 2) match.press("give", on); };
   const names: Record<string, string> = { act: t("handball.key.left"), give: t("handball.key.right"), jump: t("walk.space"), fast: t("walk.shift"), trick: letters.KeyE, swap: letters.KeyQ, move: `${letters.KeyW} ${letters.KeyA} ${letters.KeyS} ${letters.KeyD}`, aim: t("handball.key.mouse"), pause: t("handball.key.escape") };

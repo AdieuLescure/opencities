@@ -193,6 +193,8 @@ export function mindOf(g: Game): Mind {
       const plane = k.x - s * 0.12; let wide = false; while (t < 1.6 && s * (plane - b.x) > 0) { fly(b, 0.01, (h) => { if (h === "out") wide = true; }); t += 0.01; if (s * b.vx < 0.5) return; } void wide;
       if (Math.abs(b.z) > 2.3 || b.y > 2.7) return;
       let slow = 1, off = 1; if (w.adapts && g.human && !p.team && g.habits.total > 4) { const col = b.z * s < -0.45 ? 0 : b.z * s > 0.45 ? 2 : 1, share = g.habits.shots[(b.y > 1 ? 0 : 1) * 3 + col] / g.habits.total; slow = hold(1.12 - share * 0.75, 0.62, 1.12); off = hold(1.15 - share, 0.55, 1.15); }
+      // A shot from the very top of a jump comes at a moment that is hard to read, a reward for the timing of whoever plays.
+      if (g.human && !p.team && g.lastShot.apex) slow *= 1.3;
       const z = b.z + random.bell() * w.read * off, y = hold(b.y + random.bell() * w.read * off * 0.9, 0.08, 2.35), side = Math.sign(z - k.z) || 1, foot = y < 0.62;
       k.save = { t: -w.keep * slow * (1 + random.bell() * 0.12), z, y, hz: side * (foot ? 0.2 : 0.42), hy: foot ? 0.1 : 1.45, foot, side, over: 0.95 };
     },

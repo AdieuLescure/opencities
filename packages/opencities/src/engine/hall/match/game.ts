@@ -54,7 +54,7 @@ export function matchOf({ level = "normal", seed = 1, human = true, seconds = 24
     attack: { team: 0 as 0 | 1, t: 0, warned: false }, /** Who is played. */ me: 2, /** Until when a mate runs free. */ call: { id: -1, t: 0 },
     /** What whoever plays likes to do: where shots go (three columns, two rows), and to whom passes go. */ habits: { shots: [0, 0, 0, 0, 0, 0], passes: [0, 0, 0, 0, 0, 0], total: 0 },
     stats: [0, 1].map(() => ({ shots: 0, saves: 0, lost: 0, passes: 0, time: 0 })), scorers: new Map<number, number>(),
-    happened: [] as Happened[], next: 0 as 0 | 1, lastShot: { by: -1, speed: 0 },
+    happened: [] as Happened[], next: 0 as 0 | 1, lastShot: { by: -1, speed: 0, /** Let go at the top of a jump. */ apex: false },
     side: (team: number) => g.dir[team], own: (team: number) => -g.dir[team],
     holder: () => (g.ball.holder === null ? null : players[g.ball.holder]),
     step, swap, carry, best,
@@ -206,7 +206,7 @@ export function matchOf({ level = "normal", seed = 1, human = true, seconds = 24
     else if (to.y < 0.42) { const f = 0.74, q = { x: b.x + (to.x - b.x) * f, z: b.z + (to.z - b.z) * f, y: BALL }; go = toss(b, q, v); }
     else go = toss(b, to, v);
     loose(p, { vx: go.vx, vy: go.vy, vz: go.vz }, "shot");
-    const speed = Math.hypot(b.vx, b.vy, b.vz); g.lastShot = { by: p.id, speed }; g.stats[p.team].shots++; say({ kind: "shot", by: p.id, speed, apex, jump: p.y > 0 });
+    const speed = Math.hypot(b.vx, b.vy, b.vz); g.lastShot = { by: p.id, speed, apex }; g.stats[p.team].shots++; say({ kind: "shot", by: p.id, speed, apex, jump: p.y > 0 });
     if (human && !p.team) { const col = to.z * s < -0.5 ? 0 : to.z * s > 0.5 ? 2 : 1, row = to.y > 1 ? 0 : 1; g.habits.shots[row * 3 + col]++; g.habits.total++; }
     mind.shot(p);
   }

@@ -35,11 +35,11 @@ export function stageOf(scene: THREE.Scene, camera: THREE.PerspectiveCamera, fee
     /** From beside the goal, to see a shot again. */
     beside(v: View, side: number, z: number, dt: number) {
       const b = v.ball, k = sat ? 1 - Math.exp(-dt * 6) : 1; focus.x += (b.x - focus.x) * k; focus.z += (b.z - focus.z) * k; sat = true;
-      camera.position.set(side * (COURT.x - 3.4), 1.9, (z > 0 ? -1 : 1) * 6.2 + COURT.middle); look.set(focus.x, 0.7 + b.y * 0.35, focus.z + COURT.middle); camera.lookAt(look); if (camera.fov !== 46) { camera.fov = 46; camera.updateProjectionMatrix(); }
+      camera.position.set(side * (COURT.x - 3.4), 3.1, (z > 0 ? -1 : 1) * 6.2 + COURT.middle); look.set(focus.x, 0.7 + b.y * 0.35, focus.z + COURT.middle); camera.lookAt(look); if (camera.fov !== 46) { camera.fov = 46; camera.updateProjectionMatrix(); }
     },
     /** Behind the own team, always toward the other goal, with both the ball and whoever is played in the picture. It moves softly, and never leaves the hall. */
     follow(v: View, side: number, dt: number, me: { x: number; z: number }) {
-      const b = v.ball, k = sat ? 1 - Math.exp(-dt * 3.2) : 1, front = Math.min(side * b.x, side * me.x + 1.8), wide = Math.max(0, Math.abs(b.z - me.z) - 7); focus.x += (side * front - focus.x) * k; focus.z += (b.z * 0.62 + me.z * 0.38 - focus.z) * k; apart += (wide - apart) * k; sat = true;
+      const b = v.ball, k = sat ? 1 - Math.exp(-dt * 3.2) : 1, front = Math.max(-18, Math.min(side * b.x, side * me.x + 1.8)), wide = Math.max(0, Math.abs(b.z - me.z) - 7); focus.x += (side * front - focus.x) * k; focus.z += (b.z * 0.62 + me.z * 0.38 - focus.z) * k; apart += (wide - apart) * k; sat = true;
       // Close to the other goal it stays a little further back, so the goal is in the picture. In front of the own goal the wall is close, so it looks down more.
       const back = 9.6 + Math.max(0, side * focus.x - 8) * 0.12 + apart * 0.35, x = Math.max(-HALF.x + 0.5, Math.min(HALF.x - 0.5, focus.x - side * back)), short = Math.max(0, back - Math.abs(focus.x - x));
       camera.position.set(x, 5.7 + Math.min(0.5, short * 0.12), focus.z * 0.6 + COURT.middle); look.set(focus.x + side * Math.max(0.6, 3.4 - short * 0.6), 0.7, focus.z * 0.8 + COURT.middle); camera.lookAt(look); const fov = Math.min(68, (camera.aspect < 1.2 ? 66 : 52) + short * 1.6); if (Math.abs(camera.fov - fov) > 0.01) { camera.fov = fov; camera.updateProjectionMatrix(); }

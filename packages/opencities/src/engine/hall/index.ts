@@ -40,7 +40,9 @@ export async function hallOf(folder: string, avatar: string, renderer: THREE.Web
   let yaw = START.turn + Math.PI, turn = START.turn, pitch = 0.06, view: View = "behind", sideways = 0, forward = 0, gone = false, spin: Spin = { yaw: 0, pitch: 0, far: FAR, eyes: false };
   let air = false, rising = 0, speed = 1, far = FAR;
   // The teams and the people in the stands get dressed while someone already looks around.
-  const stage = stageOf(scene, camera, uniforms.uFeet.value, { read: (file) => new GLTFLoader().loadAsync(`${folder}/${file}`), pixels: pixelsOf }); let noise: Noise | null = null, stride = 0;
+  // One file that doesn't come would mean no match at all, so it is asked for again.
+  const read = async (file: string) => { for (const wait of [1, 3, 8]) { try { return await new GLTFLoader().loadAsync(`${folder}/${file}`); } catch { await new Promise((go) => setTimeout(go, wait * 1000)); if (gone) break; } } return new GLTFLoader().loadAsync(`${folder}/${file}`); };
+  const stage = stageOf(scene, camera, uniforms.uFeet.value, { read, pixels: pixelsOf }); let noise: Noise | null = null, stride = 0;
   const play = playOf(scene, camera, stage, hall.board, () => (noise?.on ? noise : null));
   const gait = gaitOf((p) => {
     let hit = keepIn(p, RADIUS);
