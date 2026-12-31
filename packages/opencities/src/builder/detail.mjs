@@ -220,9 +220,9 @@ export async function packNear(s, { sheet, spots, long, most: phone = PHONE }) {
 }
 const facesOf = (file) => { const b = gunzipSync(file); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0)).toString()).faces; };
 
-/** The light shape, as `corners` and `faces` in a model file. A very long building, such as a palace, gives up more small detail until it fits the limit. */
-export async function lightShape(s) {
-  for (let error = 0.6; ; error *= 1.25) { const m = await lighter(s, error); if (error > 2 || JSON.stringify(m).length < 560 * 1024) return m; }
+/** The light shape, as `corners` and `faces` in a model file. A very long building, such as a palace, gives up more small detail until it fits the limit. `start` is how far a corner may move at first, in meters. */
+export async function lightShape(s, start = 0.6) {
+  for (let error = start; ; error *= 1.25) { const m = await lighter(s, error); if (error > 2 || JSON.stringify(m).length < 560 * 1024) return m; }
 }
 async function lighter(s, error) {
   await M.ready;

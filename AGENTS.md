@@ -271,6 +271,8 @@ So a city can have many detailed landmarks and still open quickly. `places/gb/lo
 - Use pictures for things such as clock faces and signs. A texture can repeat, up to 32 times across one triangle, and a model can have 16 pictures.
 - Use as much detail as you like. The command simplifies it to about 250,000 triangles for computers and 45,000 for phones. `npm run check` allows at most 1,200 KB for the full file, and 600 KB for the phone file.
 
+In a place with a `country.json`, the command also takes away false plants on the model's walls and moves poles that would stand in it. Run it again after `france-country.mjs`.
+
 **Before you open the pull request**
 
 - The command prints the model's height beside the map's. Compare it with a source, because an open model can be wrong.
