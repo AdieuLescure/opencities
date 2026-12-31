@@ -53,6 +53,21 @@ test("shapes that share a program are prepared once", () => {
   assert.deepEqual(seen, [a, many]);
 });
 
+test("lights that are already in the scene are not counted a second time", () => {
+  const scene = new THREE.Scene(), town = new THREE.Group(), apart = new THREE.Group(), lights = (what) => { let n = 0; const count = (o) => { if (o.isLight) n++; }; once(what, scene).traverseVisible(count); scene.traverseVisible(count); return n; };
+  town.add(new THREE.DirectionalLight()); scene.add(town); apart.add(new THREE.DirectionalLight());
+  assert.equal(lights(scene), 1);
+  assert.equal(lights(town), 1);
+  assert.equal(lights(apart), 2, "but what comes later brings its own");
+});
+
+test("a shape that is still empty is not prepared", () => {
+  const all = new THREE.Group(), a = box(), none = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()), seen = [];
+  all.add(none, a);
+  once(all).traverse((o) => seen.push(o));
+  assert.deepEqual(seen, [a]);
+});
+
 test("the light on people is there before anyone walks, and shines on nothing", () => {
   const lamp = lampOf(buildLight().uniforms), lights = [];
   lamp.group.traverse((o) => { if (o.isLight) lights.push(o); });

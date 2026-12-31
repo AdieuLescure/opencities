@@ -372,7 +372,9 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
   };
   for (const s of Object.values(sprigs)) group.add(s.mesh);
   if (sunny) { sprigs.trunks.mesh.userData.casts = sprigs.leaves.mesh.userData.casts = casts.leaf; for (const s of [sprigs.maize, sprigs.sun, sprigs.bean, sprigs.sorghum]) s.mesh.userData.casts = casts.plant; }
-  const verge = new THREE.Mesh(new THREE.BufferGeometry(), paints.soil); verge.frustumCulled = false; verge.visible = false; group.add(verge);
+  // Empty at first, but with everything that its program depends on, so that the right one is made while the map loads.
+  const bare = new THREE.BufferGeometry(); for (const [k, n] of [["position", 3], ["normal", 3], ["aField", 3], ["aRows", 4]] as const) bare.setAttribute(k, new THREE.Float32BufferAttribute([], n));
+  const verge = new THREE.Mesh(bare, paints.soil); verge.frustumCulled = false; verge.visible = false; group.add(verge);
   let leafed: Awaited<ReturnType<typeof twigs>> | null = null, wanted = false;
   const last = new THREE.Vector3(1e6, 0, 0);
   let sown = 0, sowing: Generator<void> | null = null;

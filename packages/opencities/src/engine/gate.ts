@@ -22,17 +22,23 @@ const kindOf = (o: Drawn) => {
   return (m.isInstancedMesh ? 1 : 0) + (m.isInstancedMesh && m.instanceColor ? 2 : 0) + (m.isSkinnedMesh ? 4 : 0) + (g?.attributes.tangent ? 8 : 0) + (g?.attributes.color ? 16 : 0) + (g?.morphAttributes.position ? 32 : 0) + ((o as THREE.Points).isPoints ? 64 : 0);
 };
 
-/** The same things, but of those that share a program only the first. three.js makes a program apiece for shapes with and without normals, and then uses just one of them. */
-export function once(what: THREE.Object3D) {
+/**
+ * The same things, but of those that share a program only the first. three.js makes a program apiece for shapes with and without normals, and then uses just one of them.
+ * It also counts the lights of `what` on top of those of `scene`. What is already in there would count twice, and every program would be made for a light too many.
+ */
+export function once(what: THREE.Object3D, scene: THREE.Object3D | null = null) {
+  let top = what;
+  while (top !== scene && top.parent) top = top.parent;
   const some = new THREE.Object3D(), seen = new Map<unknown, Set<number>>();
   some.traverse = (each) => what.traverse((o) => {
-    if (!drawn(o)) return;
+    // Without its shape three.js makes a program that nothing uses later. `gateOf` asks once the shape is there.
+    if (!drawn(o) || !Object.keys(((o as THREE.Mesh).geometry as THREE.BufferGeometry | undefined)?.attributes ?? { none: 0 }).length) return;
     const kind = kindOf(o), material = (o as Drawn).material, own = seen.get(material) ?? new Set<number>();
     if (!Array.isArray(material) && own.has(kind)) return;
     seen.set(material, own.add(kind));
     each(o);
   });
-  some.traverseVisible = (each) => what.traverseVisible(each);
+  some.traverseVisible = (each) => { if (top !== scene) what.traverseVisible(each); };
   return some;
 }
 
