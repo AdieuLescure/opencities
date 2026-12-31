@@ -4,6 +4,8 @@ import type { buildLight } from "../light.ts";
 /** The light on people and what they ride. The city has its own. There is one for everybody, because every light falls on everything around it. */
 export function lampOf(light: ReturnType<typeof buildLight>["uniforms"]) {
   const group = new THREE.Group(), sky = new THREE.HemisphereLight(), sun = new THREE.DirectionalLight();
+  // It shines on nobody until someone walks. It still has to be there from the start: three.js makes every program again when a light is added.
+  sky.intensity = sun.intensity = 0;
   group.add(sky, sun, sun.target);
   return {
     group,
@@ -23,6 +25,8 @@ export function lampOf(light: ReturnType<typeof buildLight>["uniforms"]) {
       sun.color.setRGB(b.x, b.y, b.z);
       sun.position.copy(light.uSun.value);
     },
+    /** Nobody is there anymore. */
+    rest() { sky.intensity = sun.intensity = 0; },
     dispose() { group.removeFromParent(); sky.dispose(); sun.dispose(); },
   };
 }

@@ -375,16 +375,16 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
   const verge = new THREE.Mesh(new THREE.BufferGeometry(), paints.soil); verge.frustumCulled = false; verge.visible = false; group.add(verge);
   let leafed: Awaited<ReturnType<typeof twigs>> | null = null, wanted = false;
   const last = new THREE.Vector3(1e6, 0, 0);
-  let sown = 0;
-  /** Sets the leaves and plants around someone. Only those within a few steps of the ground are worth it. */
-  const sow = () => {
+  let sown = 0, sowing: Generator<void> | null = null;
+  /** Sets the leaves and plants around someone. Only those within a few steps of the ground are worth it. It works in short steps, because all at once it made every fifth meter of a walk stutter. The old plants stay until the new ones are all there. */
+  const sow = function* (eye: THREE.Vector3): Generator<void> {
     for (const s of Object.values(sprigs)) s.start();
     close = roads.flatMap((r, i) => { for (let k = 1; k + 1 < r.length; k += 2) if (k + 3 < r.length) { const [a, b, c, d] = [r[k] / 2, -r[k + 1] / 2, r[k + 2] / 2, -r[k + 3] / 2]; if (Math.min(a, c) < eye.x + 45 && Math.max(a, c) > eye.x - 45 && Math.min(b, d) < eye.z + 45 && Math.max(b, d) > eye.z - 45) return [i]; } return []; });
     const near = sectors.filter((s) => reach(s, eye.x, eye.z) < Math.max(far.leaves, far.plants));
     sown = near.filter((s) => s.cells).length;
     for (const s of near) if (s.cells) {
       const c0 = Math.max(0, Math.floor(eye.x - far.leaves - s.x)), c1 = Math.min(SECTOR, Math.ceil(eye.x + far.leaves - s.x)), r0 = Math.max(0, Math.floor(eye.z - far.leaves - s.z)), r1 = Math.min(SECTOR, Math.ceil(eye.z + far.leaves - s.z));
-      for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+      for (let r = r0; r < r1; r++, yield) for (let c = c0; c < c1; c++) {
         const v = s.cells[r * SECTOR + c], h = v / 10; if (v <= LAWN) continue;
         const x = s.x + c + 0.5, z = s.z + r + 0.5, away = Math.hypot(x - eye.x, z - eye.z); if (away > far.leaves) continue;
         const y = ground(x, z), near = away < far.leaves * 0.6, layers = Math.max(1, Math.round(Math.min(h, 7) / (v > CANOPY ? 0.7 : near ? 0.36 : 0.6))), at2 = (i: number, j: number) => (c + i < 0 || r + j < 0 || c + i >= SECTOR || r + j >= SECTOR ? 0 : s.cells![(r + j) * SECTOR + c + i] / 10);
@@ -408,7 +408,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
       if (crop === VINE) {
         // The rows stand as cropsOf lays them. Beside someone they get their stocks, a stake every fifth one, and leaves around the mass that the row keeps.
         const r = Math.min(R, 15), turn = (f.turn * Math.PI) / 180, [nx, nz] = [-Math.sin(turn), Math.cos(turn)], gap = f.gap || STANDS.vine.rows, across = eye.x * nx + eye.z * nz - f.from, along = -eye.x * nz + eye.z * nx;
-        for (let u = Math.ceil((across - r) / gap); u * gap < across + r; u++) for (let v = Math.ceil(along - r); v < along + r; v++) {
+        for (let u = Math.ceil((across - r) / gap); u * gap < across + r; u++, yield) for (let v = Math.ceil(along - r); v < along + r; v++) {
           const d2 = u * gap + f.from, x = nx * d2 - nz * v, z = nz * d2 + nx * v, away = Math.hypot(x - eye.x, z - eye.z); if (away > r || !within(x - nz * 3, z + nx * 3, f.rings) || !within(x + nz * 3, z - nx * 3, f.rings)) continue;
           const y = ground(x, z), one = dice(u, v), stake = v % 5 === 0; sprigs.trunks.put(x, y - 0.04, z, stake ? 1.75 : 1.05 + 0.15 * one, one * 6.28, one, 30);
           for (let l = 0; l < (away < 9 ? 18 : 6); l++) { const p = dice(u + l * 5, v), q = dice(v + l * 3, u), side = l % 2 ? 1 : -1, up = 0.5 + 1.05 * dice(l + u, v * 3); sprigs.leaves.put(x - nz * (p - 0.5) + nx * side * 0.14, y + up, z + nx * (p - 0.5) + nz * side * 0.14, 0.32 + 0.2 * q, Math.atan2(nz * side, nx * side) + (q - 0.5) * 2, p, l % 5 === 4 ? -2 : -1); }
@@ -417,7 +417,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
       }
       const { rows, step, size } = STANDS[CROPS[crop]], t = (f.turn * Math.PI) / 180, [nx, nz] = [-Math.sin(t), Math.cos(t)], set = crop === MAIZE ? sprigs.maize : crop === SUNFLOWER ? sprigs.sun : crop === SORGHUM ? sprigs.sorghum : crop === SOY || crop === ROWS ? sprigs.bean : sprigs.stalks, line = crop === WHEAT ? 0.42 : crop === MEADOW || crop === FALLOW ? 0.62 : crop === BARLEY || crop === RAPE ? 0.45 : rows;
       const across = eye.x * nx + eye.z * nz, along = -eye.x * nz + eye.z * nx;
-      for (let u = Math.ceil((across - R) / line); u * line < across + R; u++) for (let v = Math.ceil((along - R) / step); v * step < along + R; v++) {
+      for (let u = Math.ceil((across - R) / line); u * line < across + R; u++, yield) for (let v = Math.ceil((along - R) / step); v * step < along + R; v++) {
         const one = dice(u, v), two = dice(v, u + 3), loose = crop === MEADOW || crop === FALLOW ? 0.9 : 0.2, p = u * line + (one - 0.5) * line * loose, q = v * step + (two - 0.5) * step * 0.8, x = nx * p - nz * q, z = nz * p + nx * q;
         const away = Math.hypot(x - eye.x, z - eye.z); if (away > R || (away > 11 && dice(u + 5, v) > 0.36 + (0.64 * (R - away)) / R / 2) || ((crop === MEADOW || crop === FALLOW) && one < 0.25) || !within(x, z, f.rings)) continue;
         set.put(x, ground(x, z) - 0.02, z, size * (0.85 + 0.3 * two), crop === SUNFLOWER ? (one - 0.5) * 0.9 : one * 6.28, two, crop === RAPE ? BARLEY : crop);
@@ -427,11 +427,12 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     const turf = { at: [] as number[], n: [] as number[], f: [] as number[], r: [] as number[], i: [] as number[] };
     // On a bank it takes the light like the ground below it.
     const lay = (x: number, z: number) => { const y = ground(x, z), a = ground(x + 0.8, z) - ground(x - 0.8, z), b = ground(x, z + 0.8) - ground(x, z - 0.8), l = Math.hypot(a, 1.6, b); turf.at.push(x, y, z); turf.n.push(-a / l, 1.6 / l, -b / l); };
-    roads.forEach(([wide, ...line], i) => {
-      const grass = file.verges[i]; if (!grass) return;
+    for (const [i, [wide, ...line]] of roads.entries()) {
+      const grass = file.verges[i]; if (!grass) continue;
       for (let k = 2; k + 1 < line.length; k += 2) {
         const [ax, az, bx, bz] = [line[k - 2] / 2, -line[k - 1] / 2, line[k] / 2, -line[k + 1] / 2], long = Math.hypot(bx - ax, bz - az), R = far.plants; if (long < 1) continue;
         const [dx, dz] = [(bx - ax) / long, (bz - az) / long], mid = (eye.x - ax) * dx + (eye.z - az) * dz, off = Math.abs((eye.x - ax) * dz - (eye.z - az) * dx); if (off > R || mid < -R || mid > long + R) continue;
+        yield;
         for (const [bit, sign] of [[1, 1], [2, -1]]) if (grass & bit) {
           const from = Math.max(0, mid - R - 4), to = Math.min(long, mid + R + 4), pieces = Math.ceil((to - from) / 1.6);
           for (let p = 0; p <= pieces; p++) for (const [q, off] of [0.05, 0.9, 1.9, 3].entries()) {
@@ -446,7 +447,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
           sprigs.stalks.put(x, ground(x, z) - 0.02, z, (0.12 + 0.05 * row) * (0.8 + 0.6 * two), one * 6.28, two, one > 0.8 ? FALLOW : MEADOW);
         }
       }
-    });
+    }
     // Lawns, meadows and every other spot where the photos see grass. The ground turns green in soft patches, with blades close by.
     for (const s of near) if (s.cells) {
       const R = far.plants + 8, c0 = Math.max(0, Math.floor(eye.x - R - s.x)), c1 = Math.min(SECTOR, Math.ceil(eye.x + R - s.x)), r0 = Math.max(0, Math.floor(eye.z - R - s.z)), r1 = Math.min(SECTOR, Math.ceil(eye.z + R - s.z)), wide = c1 - c0 + 1, own = new Int32Array(Math.max(0, wide * (r1 - r0 + 1))).fill(-1);
@@ -457,7 +458,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
         lay(x, z); turf.f.push(24, 0.5, 0); turf.r.push(four.reduce((a, b) => a + b, 0) / four.length, roof / 4, 1, 0);
         return (own[k] = turf.at.length / 3 - 1);
       };
-      for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
+      for (let r = r0; r < r1; r++, yield) for (let c = c0; c < c1; c++) {
         const around = grass(c, r) > 0 || grass(c - 1, r) > 0 || grass(c + 1, r) > 0 || grass(c, r - 1) > 0 || grass(c, r + 1) > 0; if (!around) continue;
         const x = s.x + c, z = s.z + r, away = Math.hypot(x - eye.x, z - eye.z); if (away > R) continue;
         const [p, q, u, v] = [corner(c, r), corner(c + 1, r), corner(c, r + 1), corner(c + 1, r + 1)]; turf.i.push(p, u, q, q, u, v);
@@ -473,12 +474,13 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
       for (const [n, floor] of [FLOORS.paved, FLOORS.gravel, FLOORS.earth].entries()) {
         const own = new Int32Array(wide * (r1 - r0 + 1)).fill(-1), is = (c: number, r: number) => (c < 0 || r < 0 || c >= SECTOR || r >= SECTOR ? -1 : s.floor![r * SECTOR + c] === floor ? 1 : 0);
         const corner = (c: number, r: number) => { const k = (r - r0) * wide + c - c0; if (own[k] >= 0) return own[k]; const four = [is(c - 1, r - 1), is(c, r - 1), is(c - 1, r), is(c, r)].filter((v) => v >= 0); lay(s.x + c, s.z + r); turf.f.push(25 + n, 0.5, 0); turf.r.push(four.reduce((a, b) => a + b, 0) / four.length, 0, 1, 0); return (own[k] = turf.at.length / 3 - 1); };
-        for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) if ((is(c, r) > 0 || is(c - 1, r) > 0 || is(c + 1, r) > 0 || is(c, r - 1) > 0 || is(c, r + 1) > 0) && Math.hypot(s.x + c - eye.x, s.z + r - eye.z) < R) { const [p, q, u, v] = [corner(c, r), corner(c + 1, r), corner(c, r + 1), corner(c + 1, r + 1)]; turf.i.push(p, u, q, q, u, v); }
+        for (let r = r0; r < r1; r++, yield) for (let c = c0; c < c1; c++) if ((is(c, r) > 0 || is(c - 1, r) > 0 || is(c + 1, r) > 0 || is(c, r - 1) > 0 || is(c, r + 1) > 0) && Math.hypot(s.x + c - eye.x, s.z + r - eye.z) < R) { const [p, q, u, v] = [corner(c, r), corner(c + 1, r), corner(c, r + 1), corner(c + 1, r + 1)]; turf.i.push(p, u, q, q, u, v); }
       }
     }
     // Tracks of stone or earth, with two bare ruts and grass between them.
     for (const [kind, w, ...l] of file.tracks) for (let k = 2; k + 1 < l.length; k += 2) {
       const [ax, az, bx, bz] = [l[k - 2] / 10, l[k - 1] / 10, l[k] / 10, l[k + 1] / 10], long = Math.hypot(bx - ax, bz - az), R = far.plants + 6, wide = w / 10; if (long < 0.5 || Math.hypot((ax + bx) / 2 - eye.x, (az + bz) / 2 - eye.z) > R) continue;
+      yield;
       const [dx, dz] = [(bx - ax) / long, (bz - az) / long], pieces = Math.max(1, Math.round(long / 1.2));
       for (let p = 0; p <= pieces; p++) for (let q = 0; q < 5; q++) {
         const t = (long * p) / pieces, d = (q / 4 - 0.5) * (wide + 0.8), x = ax + dx * t + dz * d, z = az + dz * t - dx * d, v = turf.at.length / 3;
@@ -489,9 +491,11 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     }
     // Tall grass on the banks of a ditch. Its shape is that of the ground itself.
     for (const l of file.ditches) for (let k = 0; k < l.length; k += 2) {
+      if (k % 64 === 0) yield;
       const [bx, bz] = [l[k] / 10, l[k + 1] / 10], [ax, az] = [l.at(k - 2)! / 10, l.at(k - 1)! / 10], long = Math.hypot(bx - ax, bz - az);
       for (let t = 0; t < long; t += 0.4) { const one = dice(ax + t * 3, az), two = dice(az + t * 5, ax), x = ax + ((bx - ax) * t) / long + (one - 0.5) * 0.8, z = az + ((bz - az) * t) / long + (two - 0.5) * 0.8; if (Math.hypot(x - eye.x, z - eye.z) < far.plants) sprigs.stalks.put(x, ground(x, z) - 0.03, z, 0.6 + 0.6 * two, one * 6.28, two, two > 0.6 ? FALLOW : MEADOW); }
     }
+    yield;
     const g = verge.geometry; g.dispose(); verge.geometry = new THREE.BufferGeometry();
     for (const [k, a, n] of [["position", turf.at, 3], ["normal", turf.n, 3], ["aField", turf.f, 3], ["aRows", turf.r, 4]] as const) verge.geometry.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
     verge.geometry.setIndex(turf.i); verge.visible = turf.i.length > 0;
@@ -554,7 +558,12 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
         if (d > far.crops * 1.3 && s.crop !== undefined) { if (s.soil) group.remove(s.soil); drop(s.crop); s.crop = s.soil = undefined; }
       }
       const ready = sectors.filter((s) => s.cells && reach(s, at.x, at.z) < Math.max(far.leaves, far.plants)).length;
-      if (low ? last.distanceTo(at) > 5 || ready !== sown : last.x < 1e5) { if (low) { last.copy(at); sow(); } else { last.set(1e6, 0, 0); verge.visible = false; for (const s of Object.values(sprigs)) { s.start(); s.end(); } } }
+      if (low) {
+        // Someone who lands far away doesn't need the plants of where they were.
+        if (sowing && last.distanceTo(at) > 40) sowing = null;
+        if (!sowing && (last.distanceTo(at) > 5 || ready !== sown)) { last.copy(at); sowing = sow(at.clone()); }
+      } else if (last.x < 1e5) { sowing = null; last.set(1e6, 0, 0); verge.visible = false; for (const s of Object.values(sprigs)) { s.start(); s.end(); } }
+      if (sowing) { const until = performance.now() + 2; while (sowing && performance.now() < until) if (sowing.next().done) sowing = null; more ||= !!sowing; }
       settled = !more && !loading;
       if (more) wake();
     },

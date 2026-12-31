@@ -20,9 +20,14 @@ export type Piece = { positions: Float32Array; normals: Float32Array; index: Uin
  * It is laid as deep as it is off, so nothing that stands or lies on the ground is ever buried, and an apron around it closes the gap to its neighbors.
  */
 export function pieceOf(ground: Ground, x0: number, z0: number, wide: number, loose: number, half: number, cut = CUT): Piece {
+  const steps = pieceSteps(ground, x0, z0, wide, loose, half, cut);
+  for (;;) { const step = steps.next(); if (step.done) return step.value; }
+}
+/** The same in short steps of well under a millisecond, for while someone walks. */
+export function* pieceSteps(ground: Ground, x0: number, z0: number, wide: number, loose: number, half: number, cut = CUT): Generator<void, Piece> {
   const w = cut + 1, step = wide / cut, up = new Float32Array(w * w), off = new Float32Array(w * w);
   const px = (i: number) => Math.min(half, x0 + i * step), pz = (j: number) => Math.min(half, z0 + j * step);
-  for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) up[j * w + i] = ground(px(i), pz(j));
+  for (let j = 0; j < w; j++) { for (let i = 0; i < w; i++) up[j * w + i] = ground(px(i), pz(j)); if (j % 8 === 7) yield; }
   // The smallest triangles first. Each learns how far off its own middle is, and the worst of the two it would be cut into.
   const count = cut * cut * 2 - 2, parents = count - cut * cut, at = new Int32Array(6);
   const corners = (n: number) => {
@@ -36,6 +41,7 @@ export function pieceOf(ground: Ground, x0: number, z0: number, wide: number, lo
     at[0] = ax; at[1] = ay; at[2] = bx; at[3] = by; at[4] = cx; at[5] = cy;
   };
   for (let n = count - 1; n >= 0; n--) {
+    if (n % 4096 === 0) yield;
     corners(n);
     const [ax, ay, bx, by] = at, mx = (ax + bx) >> 1, my = (ay + by) >> 1, cx = mx + my - ay, cy = my + ax - mx, m = my * w + mx;
     let e = Math.abs((up[ay * w + ax] + up[by * w + bx]) / 2 - up[m]);
@@ -58,15 +64,18 @@ export function pieceOf(ground: Ground, x0: number, z0: number, wide: number, lo
   };
   lay(0, 0, cut, cut, cut, 0);
   lay(cut, cut, 0, 0, 0, cut);
+  yield;
   // Several corners of a halved triangle can each be a little off, so the depth leaves room for two of them.
   const low = worst * 1.5, n = spots.length / 2, edges = [[], [], [], []] as number[][];
   for (let k = 0; k < n; k++) { const x = spots[k * 2], y = spots[k * 2 + 1]; if (!y) edges[0].push(k); if (y === cut) edges[1].push(k); if (!x) edges[2].push(k); if (x === cut) edges[3].push(k); }
   const all = n + edges.reduce((s, l) => s + l.length, 0), positions = new Float32Array(all * 3), normals = new Float32Array(all * 3), reach = Math.max(step, 2);
   for (let k = 0; k < n; k++) {
+    if (k % 512 === 511) yield;
     const i = spots[k * 2], j = spots[k * 2 + 1], x = px(i), z = pz(j), nx = ground(x - reach, z) - ground(x + reach, z), nz = ground(x, z - reach) - ground(x, z + reach), long = Math.hypot(nx, 2 * reach, nz);
     positions.set([x, up[j * w + i] - low, z], k * 3);
     normals.set([nx / long, (2 * reach) / long, nz / long], k * 3);
   }
+  yield;
   let next = n;
   const deep = low * 2 + loose * 3 + 0.3;
   edges.forEach((list, side) => {
@@ -104,15 +113,18 @@ export function groundTiles(hills: Hills, grid: ReturnType<typeof terrainGrid>, 
   for (let z = -half; z < half; z += top) for (let x = -half; x < half; x += top) roots.push(nodeOf(x, z, top, deep));
 
   const drop = (n: Node) => { if (!n.mesh) return; n.mesh.removeFromParent(); n.mesh.geometry.dispose(); n.mesh = undefined; n.loose = Infinity; made.delete(n); };
-  const make = (n: Node, loose: number) => {
+  const make = (n: Node, loose: number) => { const steps = making(n, loose); while (!steps.next().done); };
+  const making = function* (n: Node, loose: number): Generator<void> {
     let g: THREE.BufferGeometry;
     if (!loose) {
       const i = Math.round((n.x + half) / cell), j = Math.round((n.z + half) / cell);
       g = grid.exact({ x0: i, z0: j, x1: Math.min(across - 1, i + SPAN), z1: Math.min(across - 1, j + SPAN) }, true);
     } else {
-      const p = pieceOf(ground, n.x, n.z, n.wide, loose, half);
+      const p = yield* pieceSteps(ground, n.x, n.z, n.wide, loose, half);
       g = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(p.positions, 3)).setAttribute("normal", new THREE.BufferAttribute(p.normals, 3)).setIndex(new THREE.BufferAttribute(p.index, 1));
     }
+    yield;
+    if (closed) return g.dispose();
     g.computeBoundingBox();
     g.computeBoundingSphere();
     const old = n.mesh, mesh = new THREE.Mesh(g, material);
@@ -131,6 +143,7 @@ export function groundTiles(hills: Hills, grid: ReturnType<typeof terrainGrid>, 
     // Finer than needed is kept for a while.
     return n.mesh && n.loose < now && n.loose > 0 && away < (LOOSE.find(([, l]) => l === n.loose)?.[0] ?? 0) * KEEP ? n.loose : now;
   };
+  let going: { n: Node; loose: number; steps: Generator<void> } | null = null;
   const follow = (eye: { x: number; y?: number; z: number }, budget: number) => {
     if (closed) return false;
     const at = new THREE.Vector3(eye.x, eye.y ?? ground(eye.x, eye.z), eye.z), until = performance.now() + budget, jobs: { n: Node; loose: number; away: number }[] = [], show = new Set<Node>();
@@ -156,7 +169,16 @@ export function groundTiles(hills: Hills, grid: ReturnType<typeof terrainGrid>, 
     walk();
     jobs.sort((a, b) => a.away - b.away || a.n.level - b.n.level);
     let done = 0;
-    for (const job of jobs) { if (done && performance.now() >= until) break; make(job.n, job.loose); done++; }
+    // One piece can take longer than this picture has. It goes on in the next one, unless nobody needs it anymore.
+    if (going && !jobs.some((j) => j.n === going!.n && j.loose === going!.loose)) going = null;
+    for (const job of going ? [going, ...jobs.filter((j) => j.n !== going!.n)] : jobs) {
+      if (done && performance.now() >= until) break;
+      going = "steps" in job ? job : { ...job, steps: making(job.n, job.loose) };
+      let step = going.steps.next();
+      while (!step.done && performance.now() < until) step = going.steps.next();
+      if (!step.done) break;
+      going = null; done++;
+    }
     const more = jobs.length > done;
     if (done) { walk(); }
     for (const n of made) n.mesh!.visible = show.has(n);

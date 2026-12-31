@@ -18,6 +18,7 @@ import { readFacts } from "./facts.ts";
 import type { Clock, Moment, Time } from "./light.ts";
 import { dawnOf, momentOf } from "./sun-clock.ts";
 import { apart, beside, blocksOf, holds, only, pick, seenOf, shell, type Solid, solidsOf, wallsInSteps } from "./pick.ts";
+import { gateOf } from "./gate.ts";
 import { prepare as prepareFor } from "./prepare.ts";
 import { drivesLeft } from "./traffic.ts";
 import { steadyOf } from "./steady.ts";
@@ -821,8 +822,11 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     lines.forEach((l, i) => c.fillText(l, out.width - pad, out.height - tall + pad / 2 + i * size * 1.4));
     out.toBlob(done, "image/jpeg", 0.92);
   };
-  const flare = sunFlare(renderer, city.pictures.uniforms);
-  const draw = (now: number) => {
+  const flare = sunFlare(renderer, city.pictures.uniforms), gate = gateOf(renderer, city.scene);
+  /** While a picture is being drawn, asking for the next one must not move the clock, or everyone would slow down for a moment. */
+  let painting = false;
+  const draw = (now: number) => { painting = true; try { paint(now); } finally { painting = false; } };
+  const paint = (now: number) => {
     frame = 0;
     // Render once to start streaming, then skip hidden intermediate renders.
     if (!revealed && !releaseDraw && coming && !coming.covered()) {
@@ -885,17 +889,20 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
     // Both eyes share one picture, which the cut between two maps can't follow yet, so a headset shows this map alone.
     if (headset) { for (const t of tags) t.node.style.visibility = "hidden"; city.clip(camera.position, city.far.value); city.before(renderer); return renderer.render(city.scene, headset.eyes); }
     city.before(renderer);
+    gate.hold(camera);
     if (next) {
       const riding = Boolean(person || vehicle?.frame);
       next.look(camera, look, riding ? 2200 : 900 + cam.distance * 2);
       next.step(settle, still ? 0 : dt, !!person);
       next.render(city.scene, camera, look, riding ? 60 : cam.distance, city.far.value, city.scale.value, trafficUrl);
     } else renderer.render(city.scene, camera);
+    gate.release();
+    if (gate.waiting && still) wake();
     city.finish(renderer);
     flare.draw(camera, city.sun(), dt, still, wake);
     if (!revealed && coming?.covered()) reveal();
     if(releaseDraw){setTimeout(releaseDraw,0);releaseDraw=undefined}
-    if (shot && revealed) { const done = shot; shot = null; keep(done); }
+    if (shot && revealed && !gate.waiting) { const done = shot; shot = null; keep(done); }
     if (revealed && !askedForSurfaces) {
       askedForSurfaces = true;
       void city.surfaces.load(base, wake);
@@ -917,7 +924,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
   let releaseDraw: (() => void) | undefined
   const firstDraw = new Promise<void>(resolve => {releaseDraw=resolve})
   let opened = false, resting = false, askedForSurfaces = false;
-  const wake = () => { if (!opened || resting || !visible || worn || gone() || frame) return; before = performance.now(); frame = requestAnimationFrame(draw); };
+  const wake = () => { if (!opened || resting || !visible || worn || gone() || frame) return; if (!painting) before = performance.now(); frame = requestAnimationFrame(draw); };
   const nudge = () => { limit(); if (still) wake(); };
 
   const squareByKey = new Map(streaming ? spots!.map((spot) => [spot.key, spot]) : []), demand = prepareDemand(streaming ? spots! : [], data.hills && streaming ? data.hills : undefined);
@@ -1281,7 +1288,7 @@ async function start(el: HTMLElement, { place: id, base = "https://opencities.de
       void coming.whole.then(() => { if (gone()) return; city.shade(); nameBusinesses(); pinTour(); wake(); });
     }
     life.signal.throwIfAborted();
-    view.addEventListener("webglcontextrestored", () => { city.restore(renderer, wake); next?.restore(); wake(); });
+    view.addEventListener("webglcontextrestored", () => { gate.reset(); city.restore(renderer, wake); next?.restore(); wake(); });
     // Painting the terrain asks the graphics chip for a picture. Give queued
     // programs time to finish first, sharing the first frame's wait budget.
     const deadline = new Promise<void>((resolve) => setTimeout(resolve, PREPARE));

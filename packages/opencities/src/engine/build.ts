@@ -13,7 +13,7 @@ import { CONTRIBUTED, flatten } from "./data.ts";
 import { type Part, partSteps, partGeometry, setBack, trimsAttic } from "./parts.ts";
 import { buildDetail, type Extras } from "./detail.ts";
 import { buildingSurfaces } from "./surfaces.ts";
-import type { Piece } from "./explore/roofs.ts";
+import { type Piece, roofCorners } from "./explore/roofs.ts";
 import { numbersOf, type Rows, type Spot } from "./squares.ts";
 import { layingOf, sheetOf } from "./laid.ts";
 import { type Model, modelGeometry } from "./models.ts";
@@ -24,6 +24,7 @@ import type { buildRails, Rails } from "./rails.ts";
 import type { Gate } from "./gates.ts";
 import { type Driver, lanesFrom, townTraffic, type Way } from "./network.ts";
 import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
+import { lampOf } from "./explore/lamp.ts";
 import { type Marks, type Paving, pavingOf } from "./paving.ts";
 import { PAINTS, parkedOf } from "./parked-format.mjs";
 import { sandOnIslands } from "./islets.ts";
@@ -281,7 +282,8 @@ function lights(count: number, scale: THREE.IUniform<number>, level: THREE.IUnif
 export async function buildCity(data: SceneData, look: Look, extras: Extras & { stream?: boolean; country?: string; style?: string; /** Asks for a new picture, for a map that stands still. */ again?: () => void }, rest: () => Promise<void>) {
   const scene = new THREE.Scene();
   const time = { value: 0 }, scale = { value: 1 }, ballpark = { value: 0.04 };
-  const light = buildLight();
+  const light = buildLight(), lamp = lampOf(light.uniforms);
+  scene.add(lamp.group);
   const storm = { value: 0 }, snow = { value: 0 }, bloom = { value: Number(flowers(extras.blossoms, null)) }, merry = { value: 0 };
   /** What stands on each square, kept so that Christmas lights can be hung on it. */
   const homes: Rows[] = [];
@@ -314,6 +316,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   /** Everything built: its shape, how to make it again, and what shows it. */
   type Standing = {
     make: () => THREE.BufferGeometry;
+    /** The corners of all that isn't a wall, for whoever stands on it or walks beside it. */
+    roof: Float32Array;
     solid: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
     shadow?: ReturnType<typeof makeShadow>;
     box: THREE.Box3;
@@ -433,7 +437,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const arriving = new Set<Standing>();
   const compactOf = (g: THREE.BufferGeometry) => compact(bounds(g));
   const makeStanding = (make: Standing["make"], defines: Defines, fresh: boolean, measure: boolean, model?: number): Standing => {
-    const geometry = make();
+    const geometry = make(), roof = roofCorners(geometry);
     let fade: THREE.ShaderMaterial | undefined;
     try {
       compactOf(geometry);
@@ -445,7 +449,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const solid = new THREE.Mesh(geometry, fade ?? settled);
       solid.renderOrder = 10; solid.userData.casts = true;
       if (model !== undefined) solid.visible = !hidden.has(model);
-      const own: Standing = { make, solid, box: geometry.boundingBox!.clone(), model, bytes };
+      const own: Standing = { make, roof, solid, box: geometry.boundingBox!.clone(), model, bytes };
       if (fresh) own.arrival = { show, settled };
       if (!hills) { own.shadow = makeShadow(shadowVertex, geometry); own.shadow.frustumCulled = false; }
       return own;
@@ -809,6 +813,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     ballpark,
     far: uFar,
     light: light.uniforms,
+    /** The light on people and what they ride. */
+    lamp,
     pictures, sky, surfaces,
     /** How buildings and trees are drawn, to prepare before the first ones stand. */
     early,
@@ -1004,15 +1010,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     town,
     /** Hides the lights of the lamps in this list far below the ground, and shows all others. */
     dim(which: Set<number>) { const at = lamps.geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; },
-    /** Everything built, in pieces that give their triangle corners when asked. */
-    pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || s.model < CONTRIBUTED || !hidden.has(s.model)), ({ make, box }) => {
-      const { min, max } = box;
-      return { x0: min.x, z0: min.z, x1: max.x, z1: max.z, corners: () => {
-        const g = make(), at = g.getAttribute("position").array, order = g.index!.array, all = new Float32Array(order.length * 3);
-        for (let i = 0; i < order.length; i++) for (let k = 0; k < 3; k++) all[i * 3 + k] = at[order[i] * 3 + k];
-        return all;
-      } };
-    }),
+    /** Everything built, in pieces that give the triangle corners of their roofs. */
+    pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || s.model < CONTRIBUTED || !hidden.has(s.model)), ({ roof, box }) => ({ x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z, corners: () => roof })),
     /** Steps that build what doesn't belong to a square: open stadiums, and towers measured in a laser scan. */
     first(): (() => void)[] {
       return [
@@ -1158,6 +1157,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       famous?.dispose();
       garlands?.dispose();
       openNow?.dispose();
+      lamp.dispose();
       for (const c of [near, far]) { c.body.dispose(); c.paint.dispose(); }
       scene.traverse((o) => {
         if (o instanceof THREE.Mesh || o instanceof THREE.Points || o instanceof THREE.LineSegments) {

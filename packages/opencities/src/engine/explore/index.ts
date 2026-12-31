@@ -11,7 +11,6 @@ import { type Body, stopsOf } from "../traffic.ts";
 import { loadAvatar } from "./avatar.ts";
 import { besideOf } from "./beside.ts";
 import { aboveHead, bubbleOf, fits, labelOf } from "./bubble.ts";
-import { lampOf } from "./lamp.ts";
 import { type Host, ME, type Other, othersOf } from "./others.ts";
 import { isGear, isRide, type PaintName, type RideName, type Way } from "./kit.ts";
 import { loadRide, type Ride } from "./rides/index.ts";
@@ -394,7 +393,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     else { yaw = start.facing; turn = yaw + Math.PI; drive.set(0, turn); }
   } else if (start.high !== undefined) aloft(start.high, start.facing);
   if (await pauseEntry()) return null;
-  const lamp = lampOf(city.light), bubble = bubbleOf(), label = labelOf(), head = new THREE.Vector3();
+  const lamp = city.lamp, bubble = bubbleOf(), label = labelOf(), head = new THREE.Vector3();
   avatar.group.position.copy(at);
   addTraveler(city.scene, avatar.group, avatar.jets, lamp.group, bubble.sprite, label.sprite);
   const streets = city.paving?.walker() ?? streetsOf(city.scene, roads, green, city.ground, city.skin, city.country, pits, arms), surface = { ...city.skin.uniforms, ...city.light }, posts = postsOf(city.scene, net, walls, surface, city.spots, city.dim, left, things.stand, city.country, known && { surface: city.paving!.surface, signals: known, halts: city.paving!.halts });
@@ -1100,7 +1099,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; if (crossing) { crossing.busy--; crossing = null; } moving++; asked++; city.obey(null); ears.dispose(); passers?.dispose(); cattle?.dispose(); birds?.dispose(); tracks?.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; if (crossing) { crossing.busy--; crossing = null; } moving++; asked++; city.obey(null); ears.dispose(); passers?.dispose(); cattle?.dispose(); birds?.dispose(); tracks?.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.rest(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
   };
 }
 
