@@ -14,6 +14,19 @@ const RIVER = 5e5;
 /** What someone does right now. */
 export type Listener = { at: THREE.Vector3; yaw: number; swift: number; high: number; car: { speed: number; gas: number; slide: number } | null; jet: number; /** On their feet, without planned steps. */ hurried: boolean };
 
+/** How built up the 80 m around a spot are, from 0 for open country to 1 for the middle of a town. */
+export function townAt(near: Parameters<typeof earsOf>[1], x: number, z: number) {
+  // A building can have many parts, and only what stands within reach counts.
+  const seen = new Map<string, number>();
+  let walls = 0;
+  for (const s of near(x, z, NEAR)) {
+    const { min, max } = s.box, wide = Math.min(max.x, x + NEAR) - Math.max(min.x, x - NEAR), deep = Math.min(max.z, z + NEAR) - Math.max(min.z, z - NEAR);
+    if (!s.site && wide > 0 && deep > 0) seen.set(s.id, Math.max(seen.get(s.id) ?? 0, wide * deep * 0.75));
+  }
+  for (const v of seen.values()) walls += v;
+  return Math.min(1, walls / (4 * NEAR * NEAR * 0.5));
+}
+
 /** Listens for whoever walks: it looks around for what makes a sound, and hands it to `sounds.ts`, which loads when they first want to hear anything. */
 export function earsOf(city: City, near: (x: number, z: number, r: number) => Solid[], water: number[][], useOf: (id: string) => string | undefined) {
   let made: Sounds | null = null, loading: Promise<void> | null = null, on = false, gone = false, since = 1, looked = 1, far = 0;
@@ -23,19 +36,12 @@ export function earsOf(city: City, near: (x: number, z: number, r: number) => So
   const passing: Passing[] = [], were = new Map<string, { x: number; z: number }>(), here = { x: 0, z: 0 };
   const underOf = (x: number, z: number): Under => { const g = city.under(x, z); return g === UNDER.road ? "asphalt" : g === UNDER.paved ? "stone" : g === UNDER.gravel ? "gravel" : "grass"; };
   const look = (x: number, z: number) => {
-    let walls = 0, trees = 0;
-    // A building can have many parts, and only what stands within reach counts.
-    const seen = new Map<string, number>();
-    for (const s of near(x, z, NEAR)) {
-      const { min, max } = s.box, wide = Math.min(max.x, x + NEAR) - Math.max(min.x, x - NEAR), deep = Math.min(max.z, z + NEAR) - Math.max(min.z, z - NEAR);
-      if (!s.site && wide > 0 && deep > 0) seen.set(s.id, Math.max(seen.get(s.id) ?? 0, wide * deep * 0.75));
-    }
-    for (const v of seen.values()) walls += v;
+    let trees = 0;
     for (const cell of city.grove.cells) {
       if (Math.abs(cell.middle.x - x) > 400 + NEAR || Math.abs(cell.middle.z - z) > 400 + NEAR) continue;
       for (const mesh of cell.near) { const t = mesh.geometry.attributes.aTree; for (let i = 0; i < t.count; i++) if ((t.getX(i) - x) ** 2 + (t.getY(i) - z) ** 2 < NEAR * NEAR) trees++; }
     }
-    around.town = Math.min(1, walls / (4 * NEAR * NEAR * 0.5)); around.trees = Math.min(1, trees / 60);
+    around.town = townAt(near, x, z); around.trees = Math.min(1, trees / 60);
     around.river = shoreAway(rivers, x, z); around.pond = shoreAway(ponds, x, z);
   };
   const quiet = () => { if (made && on) void made.set(!document.hidden); };

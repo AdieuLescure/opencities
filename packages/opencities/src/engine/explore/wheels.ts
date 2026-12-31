@@ -16,7 +16,7 @@ const POWER = 105_000, PUSH = 6200, AIR = 0.42, BRAKE = 1.05, BACKWARD = 8;
 /** How far the front wheels turn at most, in radians. */
 const LOCK = 0.6;
 /** The wheels in the order that the car has them: front right, front left, back right, back left. The left is where x grows when the car faces south. */
-const WHEELS = [[FRONT, -ASIDE], [FRONT, ASIDE], [-BACK, -ASIDE], [-BACK, ASIDE]] as const;
+export const WHEELS = [[FRONT, -ASIDE], [FRONT, ASIDE], [-BACK, -ASIDE], [-BACK, ASIDE]] as const;
 
 /** How the body sits on its springs: up or down in meters, and its lean in radians. `wheels` is how far each wheel is above the middle of the ground under the car. */
 export type Sprung = { pitch: number; roll: number; wheels: [number, number, number, number] };

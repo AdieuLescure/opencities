@@ -37,13 +37,16 @@ import type { Furniture, streetFurniture } from "./street-furniture.ts";
 import type { SignFile, streetSigns } from "./street-signs.ts";
 import { leavesOf } from "./leaves.ts";
 import { streetFrame } from "../prepare.ts";
-import { earsOf } from "./ears.ts";
+import { earsOf, townAt } from "./ears.ts";
+import { passersOf } from "./passers.ts";
+import { birdsOf } from "./birds.ts";
+import { markOf, tracksOf } from "./marks.ts";
 import { armsOf, mappedSidewalk, streetsOf } from "./streets.ts";
 import { signalsAt } from "../paving.ts";
 import { takesTrim, trimOf } from "./trim.ts";
 import { PACE, type Roam, strideOf } from "./headset.ts";
 import { gaitOf, HOP, PACES, VAULT } from "./gait.ts";
-import { UNDER, wheelsOf } from "./wheels.ts";
+import { UNDER, WHEELS, wheelsOf } from "./wheels.ts";
 import { backOf, EYES, pulled, type Spin, spinFrom, tilted, turned, type View } from "./views.ts";
 
 export type StreetLoading = {
@@ -104,7 +107,9 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       const base = walls.floor(x, y, z);
       return paving ? paving.floor(x, base, z) : base;
     },
-    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall), c = city.barriers()?.push(p, radius, tall) ?? false; return a || b || c; } };
+    push(p: { x: number; y: number; z: number }, radius: number, tall: number) { const a = things.push(p, radius, tall), b = walls.push(p, radius, tall), c = city.barriers()?.push(p, radius, tall) ?? false, d = !driving && Math.abs(p.y - ground(p.x, p.z)) < 1.2 && (passers?.push(p, radius) ?? false); return a || b || c || d; } };
+  /** The people on the sidewalks, where the map says where those are. */
+  let passers: ReturnType<typeof passersOf> | undefined;
   if (await pauseEntry()) return null;
   // Prepare traffic and sidewalk crossings before adding anything to the scene.
   const known = city.paving ? signalsAt(city.paving.signals, streetsNow, (x, z) => !/^(road|curb)$/.test(city.paving!.surface(x, z) ?? "") && walls.floor(x, ground(x, z) + 0.5, z) < ground(x, z) + 0.45, { oneWay: city.oneWay, left }) : undefined;
@@ -397,6 +402,14 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
   void verges?.then((v) => { if (!closed()) posts.dark((i) => v.verges[i] === 3); }, () => {});
   if (sides) void sides.then(() => { if (!closed() && sidewalk) streets.sidewalks(sidewalk); });
   const leaves = leavesOf(city, renderer), who: Body[] = [];
+  const birds = city.paving && birdsOf(city.scene, surface, ground), tracks = city.paving && tracksOf(city.scene, surface, (x, y, z) => world.floor(x, y, z));
+  if (city.paving) {
+    const { surface: laid, lift } = city.paving, still_ = { x: 0, y: 0, z: 0 };
+    passers = passersOf(city.scene, surface, net, {
+      surface: laid, ground: (x, z) => ground(x, z) + lift(x, z),
+      free(x, z) { Object.assign(still_, { x, y: ground(x, z), z }); return walls.floor(x, still_.y + 0.5, z) < still_.y + 0.45 && !things.push(still_, 0.3, 1.8) && !walls.push(still_, 0.3, 1.8) && !city.barriers()?.push(still_, 0.3, 1.8); },
+    }, { town: (x, z) => townAt(walls.near, x, z) });
+  }
   // Traffic follows the same lights that people see.
   city.obey({ stops: streetsNow.map((_, i) => known ? known.filter((s) => s.road === i).map((s) => ({ at: s.at - s.way * 3, way: s.way, first: s.first })) : (met.has(i) && !city.country ? stopsOf(met.get(i)!, long.get(i)!) : [])), round: posts.round, who });
   const trim = trimOf(city.scene, walls, net, city.look, surface, city.closeUp.small);
@@ -713,6 +726,8 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
     hear: (on: boolean) => ears.hear(on),
     /** What there is to hear at this spot. */
     get heard() { return ears.around; },
+    /** The people on the sidewalks around, to look at while testing. */
+    get passers() { return passers; },
     /** A name over this person. */
     name: label.name,
     /** Whether names show on this screen, over everybody here and on the map. It changes nothing for others. */
@@ -946,6 +961,13 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       if (dt > 0) swift += (Math.min(1000, Math.hypot(at.x - wasX, at.z - wasZ) / dt) - swift) * Math.min(1, dt * 4);
       ears.follow({ at, yaw: still() ? spin.yaw : yaw, swift, high: Math.max(0, at.y - floor), car: driving && !drive.cycling && !hovering ? { speed: drive.along(turn), gas: Math.max(-1, Math.min(1, ahead)), slide: "slide" in drive ? drive.slide : 0 } : null, jet: pack && air ? (diving ? 0.25 : hovering || rising > 0 ? 0.8 : 0.4) : 0, hurried: !calm && !air && !driving && !aboard && !skis }, dt);
       leaves.follow(at, dt);
+      birds?.follow(at.x, at.z, dt, city.air());
+      if (tracks) {
+        const slide = "slide" in drive ? drive.slide : 0, pace = Math.abs(drive.along(turn)), s = Math.sin(turn), c = Math.cos(turn);
+        // With the hand brake only the back wheels lock.
+        tracks.follow(driving && calm && !air && !drive.cycling && "sprung" in drive ? WHEELS.map(([a, b], i) => { const x = at.x + s * a + c * b, z = at.z + c * a - s * b, on = city.under(x, z), soft = on !== UNDER.road && on !== UNDER.paved; return { x, z, soft, much: markOf(soft, held.has("brake") && i < 2 ? 0 : slide, pace) }; }) : null, at.y);
+      }
+      passers?.follow(at.x, at.z, at.y - floor, dt, driving ? drive.ends.map((o) => ({ x: at.x + Math.sin(turn) * o, z: at.z + Math.cos(turn) * o, r: drive.radius })) : [{ x: at.x, z: at.z, r: RADIUS }], city.air());
       posts.follow(at.x, at.z, dt);
       plates?.follow(renderer, at.x, at.z, street ? contact : undefined);
       shops?.follow(renderer, at.x, at.z, street ? contact : undefined);
@@ -1059,7 +1081,7 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       bubble.step(dt, head, eye);
       return aim;
     },
-    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); ears.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
+    leave() { if (gone) return; finish(false); gone = true; moving++; asked++; city.obey(null); ears.dispose(); passers?.dispose(); birds?.dispose(); tracks?.dispose(); others?.dispose(); bubble.dispose(); label.dispose(); skis?.snow.dispose(); lamp.dispose(); avatar.dispose(); car?.dispose(); leaves.dispose(); fronts.dispose(); streets.dispose(); garden?.dispose(); trim.dispose(); posts.dispose(); shops?.dispose(); plates?.dispose(); mail?.dispose(); names?.dispose(); items?.dispose(); },
   };
 }
 
