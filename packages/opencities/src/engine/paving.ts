@@ -160,6 +160,8 @@ function meetsOf(roads: Road[]) {
 
 /** A traffic light beside a street. `turn` faces the drivers, and `road`, `at` and `way` say which of them wait for it. */
 export type Signal = { x: number; z: number; turn: number; first: boolean; road: number; at: number; way: 1 | -1 };
+/** A stop sign, or one to give way. `turn` faces the drivers. */
+export type Halt = { x: number; z: number; turn: number; stop: boolean };
 /**
  * Stands lights where the map knows of some: one for each arm of a crossing, or for the drivers who come to the crossing ahead.
  * `clear` says whether a post can stand at a spot. `oneWay` tells which streets only run along their line.
@@ -262,6 +264,8 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
     if (l) l.push(made); else paints.set(k, [made]);
   };
   for (const { p, s } of zebras) if (p.width >= 3) paint(p, s - ZEBRA / 2, s + ZEBRA / 2, -(p.width / 2 - 0.25), p.width / 2 - 0.25, LOOK.zebra);
+  /** The signs that go with those lines: where the drivers who wait see them, on their right. */
+  const halts: Halt[] = [];
   for (const [list, look] of [[marks?.stops, LOOK.line], [marks?.yields, LOOK.dashes]] as const) for (const [a, b] of list ?? []) {
     const x = a / 2, z = -b / 2, p = streetAt(x, z);
     if (!p) continue;
@@ -272,6 +276,13 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
     if (spot < 0.5 || spot > p.long - 0.5) continue;
     // Drivers keep right: to the right of someone who goes along the street, `across` is below zero.
     paint(p, spot - LINE / 2, spot + LINE / 2, next.way > 0 ? -(p.width / 2 - 0.2) : 0.1, next.way > 0 ? -0.1 : p.width / 2 - 0.2, look);
+    for (let off = p.width / 2 + 0.45; off < p.width / 2 + 3.5; off += 0.25) {
+      const x = p.ax + p.dx * (spot - next.way * 0.8) - p.dz * off * next.way, z = p.az + p.dz * (spot - next.way * 0.8) + p.dx * off * next.way;
+      // Its plate is wider than its post, and neither hangs over the roadway.
+      if ([[0, 0], [0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].some(([u, v]) => /^(road|curb)$/.test(surface(x + u, z + v) ?? ""))) continue;
+      if (!halts.some((h) => Math.hypot(h.x - x, h.z - z) < 2)) halts.push({ x, z, turn: Math.atan2(-p.dx * next.way, -p.dz * next.way), stop: look === LOOK.line });
+      break;
+    }
   }
 
   type Drape = ReturnType<typeof draper>;
@@ -373,6 +384,8 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
     group, material,
     /** Where the map knows of traffic lights, in half meters. */
     signals: marks?.signals ?? [],
+    /** Stop and yield signs, where the map knows of them. */
+    halts,
     /** What lies at a spot in the scene: the kind of surface, or null beside the streets. */
     surface,
     lift: (x: number, z: number) => lift(surface(x, z), x, z),

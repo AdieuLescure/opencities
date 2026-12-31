@@ -82,7 +82,7 @@ export async function loadAvatar(folder: string, name: string, renderer: THREE.W
   const mixer = new THREE.AnimationMixer(body), actions = Object.fromEntries(CLIPS.map((c, i) => [c, mixer.clipAction(legs && c === "idle" ? eased(clips[i].animations[0]) : clips[i].animations[0])])) as Record<Clip, THREE.AnimationAction>;
   const root = body.getObjectByName("Hips")?.parent, made = legs && root ? stridesOf(1 / root.getWorldScale(new THREE.Vector3()).y, legs.high) : null, paces = made && (["walk", "trot", "run"] as const).map((g) => ({ g, action: mixer.clipAction(made[g]) }));
   // Standing still is as straight as it was recorded, with the feet a little apart.
-  const steps = legs && made ? stepsOf(legs.shoes, legs.pair.map((l, k) => ({ wide: (k ? -1 : 1) * 0.105, ahead: k ? 0.03 : -0.03, out: (k ? -1 : 1) * (k ? 0.24 : 0.12) }))) : null;
+  const steps = legs && made ? stepsOf(legs.shoes, legs.pair.map((l, k) => ({ wide: (k ? -1 : 1) * 0.105, ahead: k ? 0.065 : 0.005, out: (k ? -1 : 1) * (k ? 0.24 : 0.12) }))) : null;
   let now: Doing = "idle", landing = 0, left = 0, open = 0, tilt = 0, hovering = false, wearing = false, worn = 0, power = 0, burn = 0, nose = 0, tip = 0, lean = 0, bend = 0, bent = 0, seat: Seat | null = null, owed = 0, up = 0, pace = 0;
   /** How much of each movement there is right now. */
   const share: Record<Doing, number> = { idle: 1, run: 0, jump: 0, steps: 0 };
@@ -204,6 +204,8 @@ export async function loadAvatar(folder: string, name: string, renderer: THREE.W
     sit(how: Seat | null) { seat = how; dot.visible = !how; if (how) { left = 0; going = still; change("idle"); } },
     /** Makes the person brighter, where the light is meant for something else. */
     bright(by: number) { for (const m of skins) m.color.setScalar(by); },
+    /** Tells someone each time a shoe comes down on the ground. */
+    footfall(told: (foot: number) => void) { if (steps) steps.struck = told; },
     /** A somersault. Quick jumps add up to more turns. */
     flip() { left += Math.PI * 2; },
     step(dt: number) {

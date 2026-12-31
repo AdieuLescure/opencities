@@ -128,6 +128,8 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
   const own = (k: number) => (phase + k * 0.5) % 1;
   return {
     feet, own,
+    /** Told each time a foot comes down after a step, and which one. */
+    struck: null as null | ((foot: number) => void),
     /** How much lower than the body's own ground the two feet stand, or will in a moment. It is 0 on a slope, and counts curbs and stairs. */
     low(body: Body) {
       const sin = Math.sin(body.turn), cos = Math.cos(body.turn);
@@ -216,7 +218,7 @@ export function stepsOf(shoes: [Shoe, Shoe], /** Where the feet stand when someo
           f.clear += (Math.max(0, high_ + hangs(shoes[k], f.pitch + f.slope, f.bend) + 0.012 * Math.sin(Math.PI * w) - f.ay) - f.clear) * (1 - Math.exp(-dt * 80));
           f.ay += f.clear;
           f.x = f.ax; f.z = f.az; f.y = spot.y;
-          if (w >= 1) { put(f); f.pitch = lands; f.used = 0; if (p > 0.9) p = 0; }
+          if (w >= 1) { put(f); f.pitch = lands; f.used = 0; if (p > 0.9) p = 0; this.struck?.(k); }
         }
         if (f.down) {
           const u = f.used = moving ? Math.max(0, Math.min(1, p / duty)) : 0, small = Math.max(0.3, Math.min(1, speed / 1.2));

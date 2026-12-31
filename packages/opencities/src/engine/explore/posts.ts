@@ -3,7 +3,7 @@ import type { World } from "./collide.ts";
 import { GREEN, ROUND, YELLOW } from "../traffic.ts";
 import type { Piece, Roads } from "./roads.ts";
 import type { Post } from "./things.ts";
-import type { Signal } from "../paving.ts";
+import type { Halt, Signal } from "../paving.ts";
 
 export type LampSpot = readonly [x: number, y: number, z: number, wide: number];
 const REACH = 280, AGAIN = 70, MOST = 700, NAMED = 140;
@@ -72,14 +72,20 @@ export function streetOf(roads: Roads, [x, , z, wide]: LampSpot) {
 }
 
 /** Street lamps with an arm over the road, and traffic lights that change. The shapes are by zhou-boxuan. Lights that would hang over a crossing go out through `dim`. */
-export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, spots: LampSpot[], dim: (which: Set<number>) => void, left: boolean, stand: (list: Post[]) => void, country = false, /** What lies on the ground, and the lights the map knows of, where a place has a network of streets. */ laid?: { surface: (x: number, z: number) => string | null; signals: Signal[] }) {
+export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms: Record<string, THREE.IUniform>, spots: LampSpot[], dim: (which: Set<number>) => void, left: boolean, stand: (list: Post[]) => void, country = false, /** What lies on the ground, and the lights the map knows of, where a place has a network of streets. */ laid?: { surface: (x: number, z: number) => string | null; signals: Signal[]; halts?: Halt[] }) {
   const box = (w: number, h: number, d: number, x: number, y: number, z: number) => new THREE.BoxGeometry(w, h, d).translate(x, y, z), pole = (h: number, r: number) => new THREE.CylinderGeometry(r * 0.7, r, h + 0.5, 7).translate(0, h / 2 - 0.25, 0);
   const lens = (y: number, c: string, n: number): [THREE.BufferGeometry, string, number] => [new THREE.CylinderGeometry(0.11, 0.11, 0.05, 12).rotateX(Math.PI / 2).translate(0, y, 0.19), c, n];
   const lamp = join([[pole(8.1, 0.09), "#3d4346"], [new THREE.CylinderGeometry(0.17, 0.2, 1.2, 8).translate(0, 0.1, 0), "#33383b"], [box(0.08, 0.08, 1.5, 0, 8.08, 0.7), "#3d4346"], [box(0.28, 0.12, 0.7, 0, 8.06, 1.5), "#4b5256"], [box(0.2, 0.03, 0.55, 0, 7.98, 1.5), "#d9d4c4", 3]]);
   const signal = join([[pole(4.4, 0.08), "#3a3f42"], [box(0.36, 1.08, 0.28, 0, 3.8, 0.02), "#24282a"], lens(4.14, "#8a2d26", 0), lens(3.8, "#8a6c24", 1), lens(3.46, "#1f7a4c", 2)]);
   const name = join([[pole(3.2, 0.045), "#7d8486"]]);
+  // A plate with some corners, flat to the front. A stop sign is as wide as in a town, 80 cm.
+  const plate = (r: number, corners: number, turn: number, y: number, z: number, thick = 0.012) => new THREE.CylinderGeometry(r, r, thick, corners).rotateY(turn).rotateX(Math.PI / 2).translate(0, y, z);
+  const LETTERS = ["111100111001111", "111010010010010", "111101101101111", "111101111100100"], word = LETTERS.flatMap((rows, k) => [...rows].flatMap((on, i): [THREE.BufferGeometry, string][] => (on === "1" ? [[box(0.034, 0.048, 0.004, (k - 1.5) * 0.145 + ((i % 3) - 1) * 0.036, 2.35 + (2 - Math.floor(i / 3)) * 0.05, 0.069), "#f4f4f0"]] : [])));
+  const post: [THREE.BufferGeometry, string] = [pole(2.6, 0.034), "#8d9396"], back: [THREE.BufferGeometry, string] = [box(0.05, 0.3, 0.03, 0, 2.35, 0.035), "#7d8386"];
+  const stop = join([post, back, [plate(0.433, 8, Math.PI / 8, 2.35, 0.055), "#f4f4f0"], [plate(0.405, 8, Math.PI / 8, 2.35, 0.06), "#b3161f"], ...word]);
+  const yields = join([post, back, [plate(0.52, 3, 0, 2.45, 0.055), "#b3161f"], [plate(0.31, 3, 0, 2.45, 0.061), "#f4f4f0"]]);
   const round = { value: 0 }, material = paintOf(uniforms, round);
-  const kinds = [lamp, signal, name].map((g) => {
+  const kinds = [lamp, signal, name, ...(laid?.halts?.length ? [stop, yields] : [])].map((g) => {
     const first = new THREE.InstancedBufferAttribute(new Float32Array(MOST), 1), m = new THREE.InstancedMesh(g.setAttribute("aFirst", first), material, MOST);
     m.frustumCulled = false; m.renderOrder = 10; m.count = 0; m.userData.casts = true;
     scene.add(m);
@@ -116,7 +122,8 @@ export function postsOf(scene: THREE.Scene, roads: Roads, world: World, uniforms
         else { put(kinds[0], px, pz, Math.atan2(ix, iz), false); solid.push({ x: px, z: pz, r: 0.18, tall: 8 }); }
       });
       if (laid) { for (const s of laid.signals) if (Math.hypot(s.x - x, s.z - z) < REACH) { put(kinds[1], s.x, s.z, s.turn, s.first); solid.push({ x: s.x, z: s.z, r: 0.1, tall: 4.4 }); } }
-      else for (const s of country ? [] : signalsNear(roads, x, z, REACH, left)) if ((!paths || paths.edge(s.x, s.z) >= 0.3) && !indoors(s.x, s.z)) { put(kinds[1], s.x, s.z, s.turn, s.first); solid.push({ x: s.x, z: s.z, r: 0.1, tall: 4.4 }); }
+      if (laid?.halts?.length) for (const h of laid.halts) if (Math.hypot(h.x - x, h.z - z) < REACH) { put(kinds[h.stop ? 3 : 4], h.x, h.z, h.turn, false); solid.push({ x: h.x, z: h.z, r: 0.05, tall: 2.8 }); }
+      if (!laid) for (const s of country ? [] : signalsNear(roads, x, z, REACH, left)) if ((!paths || paths.edge(s.x, s.z) >= 0.3) && !indoors(s.x, s.z)) { put(kinds[1], s.x, s.z, s.turn, s.first); solid.push({ x: s.x, z: s.z, r: 0.1, tall: 4.4 }); }
       for (const p of names?.(x, z, NAMED) ?? []) { put(kinds[2], p.x, p.z, 0, false); solid.push({ x: p.x, z: p.z, r: 0.06, tall: 3.2 }); }
       for (const { m, first } of kinds) { m.instanceMatrix.needsUpdate = true; first.needsUpdate = true; }
       dim(out);

@@ -60,3 +60,6 @@
 - **Look at a crop from between its rows.** Vines vanished within 30 m of someone, and their soil lay 45 cm over the ground and hid people's legs. Every picture from the air looked right.
 - **Mist belongs to the river.** At sunrise it lies over the Garonne at 9 m on the map's own scale and thins out within 6 m of height, so the town at 15 m keeps a clear view and the hills stand above it. How often there is mist, and how thick, is a guess.
 - **A small window tests another town.** Under 700 pixels wide the viewer takes the phone's version, without fine shadows or sharp photos. Take test pictures at 960 pixels or more.
+- **345 cars, and none inside another.** Over 15 minutes of traffic worked out without a picture, no two cars overlapped, and the longest wait was 17 seconds. Before, 43 pairs drove through each other within 4 minutes. One car for every 60 m of main road is a guess, as is the French mix of cars.
+- **15 stop signs and 28 yield signs** stand, of 41 and 54 on the map. The others are marked in the middle of a crossing or far from one, so they don't say who waits.
+- **The Garonne is 480 m from the edge of town,** so nobody hears it from the streets. Which birds sing, how many frogs there are and that the churches strike the hour and once at half past are guesses.

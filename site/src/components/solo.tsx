@@ -15,6 +15,8 @@ const GRAPHICS = ["balanced", "fine", "fast"] as const;
 type Graphics = (typeof GRAPHICS)[number];
 /** What was chosen last time on this device. */
 const chosen = (): Graphics => { try { const kept = localStorage.getItem("graphics"); return GRAPHICS.find((g) => g === kept) ?? (localStorage.getItem("fast-shadows") === "1" ? "fast" : "balanced"); } catch { return "balanced"; } };
+/** Whether the place is heard, as chosen last time on this device. */
+const heard = () => { try { return localStorage.getItem("sound") !== "off"; } catch { return true; } };
 const SKIES: Sky[] = [null, "rain", "snow"], TIMES: Clock[] = ["sunrise", "noon", "afternoon", "sunset", "night", "now", "day"];
 type Walker = NonNullable<Awaited<ReturnType<CityView["explore"]>>>;
 /** A place with `solo` opens as a game: someone stands at its starting spot, with a jetpack, a black car and the small map, and there are no menus. */
@@ -23,6 +25,10 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
   const [state, setState] = useState<"loading" | "ready" | "failed" | "no3d">("loading"), [attempt, setAttempt] = useState(0), [help, setHelp] = useState(true), [big, setBig] = useState(false), [tiles, setTiles] = useState(false);
   const [doing, setDoing] = useState({ driving: false, hovering: false, high: false, diving: false }), [car, setCar] = useState<"none" | "loading" | "failed">("none"), wheels = useRef(false), drag = useRef<{ id: number; x: number; y: number } | null>(null);
   const [near, setNear] = useState(false), [level, setLevel] = useState<Graphics | null>(null), graphics = useRef<Graphics>("balanced"), [sky, setSky] = useState<Sky>(null), [time, setTime] = useState<Clock>("afternoon"), [quick, setQuick] = useState<boolean | null>(null), quickly = useRef(false), note = useRef<ReturnType<typeof setTimeout>>(undefined);
+  /** While someone takes a picture, everything on the screen is out of the way. */
+  const [photo, setPhoto] = useState(false), posing = useRef(false), [saving, setSaving] = useState(false);
+  /** `loud` is what they chose, and `told` says so for a moment. */
+  const [loud, setLoud] = useState(true), [told, setTold] = useState(false), sound = useRef(true);
   said.current = t("map.label", { place: placeIn(place, language).name });
 
   useEffect(() => {
@@ -43,6 +49,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
         city.current = view;
         setNear(true);
         graphics.current = chosen();
+        sound.current = heard(); setLoud(sound.current);
         if (graphics.current !== "balanced") view.graphics(graphics.current);
         const walker = await view.explore("/avatars", "a", walk.at, 0, undefined, { facing: (-(walk.facing ?? 0) * Math.PI) / 180 }).catch((e) => { console.error(e); return null; });
         if (gone) return;
@@ -74,8 +81,31 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
     setLevel(to);
     try { localStorage.setItem("graphics", to); } catch { /* it lasts until the page closes */ }
   };
-  const weather = (to: Sky) => { setSky(to); city.current?.weather(to); }, hour = (to: Clock) => { setTime(to); city.current?.time(to); }, next = useRef({ weather: () => {}, hour: () => {} });
-  next.current = { weather: () => weather(SKIES[(SKIES.indexOf(sky) + 1) % SKIES.length]), hour: () => hour(TIMES[(TIMES.indexOf(time) + 1) % TIMES.length]) };
+  /** Sounds on or off, kept for the next visit. */
+  const listen = () => {
+    sound.current = !sound.current;
+    void me.current?.hear(sound.current);
+    setLoud(sound.current); setTold(true);
+    try { localStorage.setItem("sound", sound.current ? "on" : "off"); } catch { /* it lasts until the page closes */ }
+  };
+  const pose = (on = !posing.current) => {
+    if (!me.current || on === posing.current) return;
+    me.current.setView(on ? "orbit" : "behind");
+    // On another ride or in a headset the view may stay as it is.
+    posing.current = on && me.current.view() === "orbit"; setPhoto(posing.current); setBig(false);
+  };
+  const save = async () => {
+    if (saving) return;
+    setSaving(true);
+    const picture = await city.current?.snapshot().catch(() => null);
+    setSaving(false);
+    if (!picture) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(picture); link.download = `${place.id.split("/").pop()}-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.jpg`; link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  };
+  const weather = (to: Sky) => { setSky(to); city.current?.weather(to); }, hour = (to: Clock) => { setTime(to); city.current?.time(to); }, next = useRef({ weather: () => {}, hour: () => {}, save: () => {} });
+  next.current = { save: () => void save(), weather: () => weather(SKIES[(SKIES.indexOf(sky) + 1) % SKIES.length]), hour: () => hour(TIMES[(TIMES.indexOf(time) + 1) % TIMES.length]) };
   /** Between the real speeds and the quick way to get around. */
   const hurry = () => {
     if (!me.current) return;
@@ -87,6 +117,7 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
   const [learn, setLearn] = useState(false);
   useEffect(() => { if (!doing.driving) return; setLearn(true); const wait = setTimeout(() => setLearn(false), 4000); return () => clearTimeout(wait); }, [doing.driving]);
   // It says what was chosen for a moment.
+  useEffect(() => { if (!told) return; const wait = setTimeout(() => setTold(false), 2000); return () => clearTimeout(wait); }, [told, loud]);
   useEffect(() => { if (!level) return; const wait = setTimeout(() => setLevel(null), 2500); return () => clearTimeout(wait); }, [level]);
 
   useEffect(() => {
@@ -94,13 +125,23 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
     const down = (e: KeyboardEvent) => {
       const who = me.current;
       if (!who || e.metaKey || e.ctrlKey || e.altKey) return;
-      const once = { Space: () => { if (wheels.current && !quickly.current) who.held.add("brake"); else who.jump(); }, KeyF: hurry, KeyT: () => next.current.hour(), KeyY: () => next.current.weather(), KeyH: () => who.hover(), KeyV: () => void driveNow.current(), KeyG: change, KeyM: () => setBig((b) => !b), Escape: () => setBig(false) }[e.code];
-      if (once) { e.preventDefault(); if (!e.repeat) once(); }
+      const once = { Space: () => { if (wheels.current && !quickly.current) who.held.add("brake"); else who.jump(); }, KeyF: hurry, KeyT: () => next.current.hour(), KeyY: () => next.current.weather(), KeyH: () => who.hover(), KeyV: () => void driveNow.current(), KeyG: change, KeyN: listen, KeyP: () => pose(), Enter: () => { if (posing.current) next.current.save(); }, KeyM: () => setBig((b) => !b), Escape: () => { setBig(false); pose(false); } }[e.code];
+      // Whoever poses stands still.
+      if (posing.current && !/^Key[TYGNP]$|^Enter$|^Escape$/.test(e.code)) return;
+      if (once && !(e.code === "Enter" && !posing.current)) { e.preventDefault(); if (!e.repeat) once(); }
       if (KEYS[e.code]) { e.preventDefault(); who.held.add(KEYS[e.code]); if (KEYS[e.code] === "fast" && !e.repeat) who.dive(true); setHelp(false); }
     };
     const up = (e: KeyboardEvent) => { if (e.code === "Space") me.current?.held.delete("brake"); if (KEYS[e.code]) me.current?.held.delete(KEYS[e.code]); if (KEYS[e.code] === "fast") me.current?.dive(false); }, stop = () => { me.current?.held.clear(); me.current?.dive(false); };
     addEventListener("keydown", down); addEventListener("keyup", up); addEventListener("blur", stop);
     return () => { removeEventListener("keydown", down); removeEventListener("keyup", up); removeEventListener("blur", stop); };
+  }, [state]);
+
+  // A browser stays silent until the first key or click.
+  useEffect(() => {
+    if (state !== "ready") return;
+    const first = () => { stop(); if (sound.current) void me.current?.hear(true); }, stop = () => { removeEventListener("keydown", first); removeEventListener("pointerup", first); };
+    addEventListener("keydown", first); addEventListener("pointerup", first);
+    return stop;
   }, [state]);
 
   const key = "rounded border border-white/45 px-1.5 text-[13px] leading-6", touch = "grid min-h-15 min-w-19 touch-manipulation place-items-center rounded-lg bg-black/70 px-3 text-[15px] font-medium text-white select-none";
@@ -111,11 +152,22 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
         <div role="application" aria-label={t("walk.keys")} className="absolute inset-0 cursor-grab touch-none active:cursor-grabbing"
           onPointerDown={(e) => { if (drag.current) return; drag.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => { const d = drag.current; if (d?.id !== e.pointerId) return; me.current?.look(e.clientX - d.x, e.clientY - d.y); d.x = e.clientX; d.y = e.clientY; }}
-          onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }} />
-        <SmallMap low next={NONE} onLeave={ignore} onPerson={ignore} city={city} big={big} onBig={setBig} />
-        <Frames />
-        {!big && <>
-          <div className="glass absolute top-[18px] right-3 z-30 flex rounded-lg"><TimeOfDay time={time} onChange={hour} below /><Weather sky={sky} onChange={weather} below /></div>
+          onPointerUp={(e) => { if (drag.current?.id === e.pointerId) drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onWheel={(e) => { if (posing.current) me.current?.zoom(Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * (e.ctrlKey ? 0.012 : 0.0035))); }} />
+        {photo && <div className="absolute inset-x-3 bottom-10 z-30 mx-auto flex w-fit flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-lg bg-black/70 px-4 py-2 text-[15px]">
+          <span className="text-white/80">{t("walk.photo.keys")}</span>
+          <button type="button" disabled={saving} onClick={(e) => { void save(); e.currentTarget.blur(); }} className="min-h-11 rounded-lg bg-white/15 px-4 font-medium">{t("walk.photo.save")}</button>
+          <button type="button" aria-label={t("walk.view.photo")} aria-pressed onClick={() => pose(false)} className="grid size-11 place-items-center rounded-lg bg-white/15">✕</button>
+        </div>}
+        {!photo && <SmallMap low next={NONE} onLeave={ignore} onPerson={ignore} city={city} big={big} onBig={setBig} />}
+        {!photo && <Frames />}
+        {!big && !photo && <>
+          <div className="glass absolute top-[18px] right-3 z-30 flex rounded-lg"><TimeOfDay time={time} onChange={hour} below /><Weather sky={sky} onChange={weather} below />
+            <button type="button" aria-label={t("walk.view.photo")} title={`${t("walk.view.photo")} (P)`} onClick={(e) => { pose(true); e.currentTarget.blur(); }} className="grid size-11 place-items-center rounded-lg">
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4z" /><circle cx="12" cy="13" r="3.4" /></svg>
+            </button>
+            <button type="button" aria-label={t("walk.sound")} title={`${t("walk.sound")} (N)`} aria-pressed={loud} onClick={(e) => { listen(); e.currentTarget.blur(); }} className="grid size-11 place-items-center rounded-lg">
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />{loud ? <path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /> : <path d="m16 9.5 5 5m0-5-5 5" />}</svg>
+            </button></div>
           <Stick onMove={(x, y) => me.current?.push(x, y)} />
           {/* A computer has keys for these. */}
           <div className="absolute right-4 bottom-14 z-30 hidden gap-2 pointer-coarse:flex">
@@ -126,9 +178,10 @@ export function Solo({ place, walk }: { place: Listed; walk: NonNullable<Place["
           </div>
         </>}
         {/* It goes away with the first step. */}
-        {help && !big && <p role="note" className="pointer-events-none absolute inset-x-3 top-4 mx-auto flex w-fit flex-wrap justify-center gap-x-5 gap-y-1 rounded-lg bg-black/70 px-4 py-2 text-[15px] pointer-coarse:hidden">
-          <span><kbd className={key}>↑ ← ↓ →</kbd></span><span><kbd className={key}>{t("walk.space")}</kbd> {t("walk.jump")}</span><span><kbd className={key}>H</kbd> Jetpack</span><span><kbd className={key}>V</kbd> {t("walk.way.coupe")}</span><span><kbd className={key}>{t("walk.shift")}</kbd> {t("walk.run")}</span><span><kbd className={key}>F</kbd> {t("walk.quick")}</span><span><kbd className={key}>T</kbd> {t("time")}</span><span><kbd className={key}>Y</kbd> {t("weather")}</span><span><kbd className={key}>G</kbd> {t("graphics", { level: t(`graphics.${graphics.current}`) })}</span>
+        {help && !big && !photo && <p role="note" className="pointer-events-none absolute start-3 end-3 top-4 mx-auto flex w-fit flex-wrap lg:end-56 lg:start-56 max-lg:top-20 justify-center gap-x-5 gap-y-1 rounded-lg bg-black/70 px-4 py-2 text-[15px] pointer-coarse:hidden">
+          <span><kbd className={key}>↑ ← ↓ →</kbd></span><span><kbd className={key}>{t("walk.space")}</kbd> {t("walk.jump")}</span><span><kbd className={key}>H</kbd> Jetpack</span><span><kbd className={key}>V</kbd> {t("walk.way.coupe")}</span><span><kbd className={key}>{t("walk.shift")}</kbd> {t("walk.run")}</span><span><kbd className={key}>F</kbd> {t("walk.quick")}</span><span><kbd className={key}>T</kbd> {t("time")}</span><span><kbd className={key}>Y</kbd> {t("weather")}</span><span><kbd className={key}>N</kbd> {t("walk.sound")}</span><span><kbd className={key}>P</kbd> {t("walk.view.photo")}</span><span><kbd className={key}>G</kbd> {t("graphics", { level: t(`graphics.${graphics.current}`) })}</span>
         </p>}
+        {told && !level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t(loud ? "walk.sound.on" : "walk.sound.off")}</p>}
         {level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t("graphics", { level: t(`graphics.${level}`) })}</p>}
         {quick !== null && !level && car === "none" && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px]">{t(quick ? "walk.quick" : "walk.real")}</p>}
         {learn && doing.driving && !quickly.current && <p role="status" className="pointer-events-none absolute inset-x-6 top-1/3 z-30 mx-auto w-fit rounded-lg bg-black/75 px-4 py-2 text-[15px] pointer-coarse:hidden"><kbd className={key}>{t("walk.space")}</kbd> {t("walk.brake")}</p>}

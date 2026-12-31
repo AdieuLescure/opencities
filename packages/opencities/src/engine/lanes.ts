@@ -62,6 +62,12 @@ function axle(line: Point[], at: number, out: Axle, ground: Ground, raised: bool
   out.y = raised ? a.y + (b.y - a.y) * t : ground(out.x, out.z);
 }
 
+/** Where the middle of a car is along its own lane, also a little past both ends. */
+export function pathOf(c: Car, ground: Ground, left = false) {
+  const line = lineOf(c, (c.lane ?? Math.sign(c.speed)) * (left ? -1 : 1)), out: Axle = { x: 0, y: 0, z: 0, segment: 0 };
+  return (at: number) => { axle(line, at, out, ground, !!c.heights); return { x: out.x, y: out.y, z: out.z }; };
+}
+
 /** One line per side of each road. Each axle remembers the last piece it was on. */
 export function placement(cars: Car[], ground: Ground, left = false) {
   const lines = new Map<number, Point[]>();
