@@ -437,6 +437,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   /** Squares that just arrived, on their way to fully visible. */
   const arriving = new Set<Standing>();
   const compactOf = (g: THREE.BufferGeometry) => compact(bounds(g));
+  /** Models that people walk through or under, such as an awning. They stop nobody, also not where another building's outline lies below. */
+  const overhead = new Set<number>();
   const makeStanding = (make: Standing["make"], defines: Defines, fresh: boolean, measure: boolean, model?: number): Standing => {
     const geometry = make(), roof = roofCorners(geometry);
     let fade: THREE.ShaderMaterial | undefined;
@@ -538,6 +540,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     for (const group of heavy) { const simple = p.filter((r) => r[8] === group); step(() => partGeometry(simple, known, ground, look), { PAINT: 1 }, group); }
     if (deckShapes && (spot.d || spot.o)) step(() => deckShapes(spot.d ?? [], spot.o ?? []), { PAINT: 1 });
     for (const [index, model] of m) steps.push(() => laying.plain(index, model));
+    for (const [index, model] of m) if (model.open) overhead.add(index);
     for (const [index, model] of m) step(() => modelGeometry([model], known, [index], true), { PAINT: 1, MODEL: 1 }, index);
     return steps;
   };
@@ -1021,7 +1024,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Hides the lights of the lamps in this list far below the ground, and shows all others. */
     dim(which: Set<number>) { const at = lamps.geometry.attributes.position as THREE.BufferAttribute; spots.forEach(([, y], i) => at.setY(i, which.has(i) ? -900 : y)); at.needsUpdate = true; },
     /** Everything built, in pieces that give the triangle corners of their roofs. */
-    pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || s.model < CONTRIBUTED || !hidden.has(s.model)), ({ roof, box }) => ({ x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z, corners: () => roof })),
+    pieces: (): Piece[] => Array.from([...standing].filter((s) => s.model === undefined || (!overhead.has(s.model) && (s.model < CONTRIBUTED || !hidden.has(s.model)))), ({ roof, box }) => ({ x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z, corners: () => roof })),
     /** Steps that build what doesn't belong to a square: open stadiums, and towers measured in a laser scan. */
     first(): (() => void)[] {
       return [

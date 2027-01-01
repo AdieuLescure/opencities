@@ -107,3 +107,13 @@
 - **The yard in the windows is one picture of the real city,** taken from inside the glass when someone goes in (`engine/around.ts`). It costs nothing after that, and it has the weather and the hour of that moment.
 - **The game on the phone is a page of its own** in a frame over the drawn screen (`site/src/components/phone.tsx`). The keys go to it, so the room can't also react to them. The room is drawn only eleven times a second behind it, so the game gets the computer.
 - **The chairs and tables are the library's,** from the school's own photos: beech on blue and yellow tubes. Correct `build.ts` once a photo of the room itself turns up.
+
+## The stone house in the hills
+
+- **One script draws the house, what hangs over people's heads, and the garden,** `site/scripts/art/marmande-maison.mjs`, as three models. Walkers stop at the highest point of a model, so the porch roof, the awning and the strings of bulbs are a model of their own with `open`. An open model no longer stops anyone inside the outline of the house below it (`build.ts`, `pieces`).
+- **Every photo got its camera back.** Corners that the laser has gave the spot and the lens of a photo, and the game then drew the same view. Put side by side, the two showed at once what was too large, too low or too far to the left.
+- **The sky turns everything in the shade blue.** White paint, pale stone and wood need a warmer color than in a photo.
+- **The light version of a model is the one people stand on.** The water of the pond lies at the bottom there, so someone who steps in stands in the water and not on it.
+- **Anything laid on sloping ground is cut along the squares of the drawn ground,** and then lies 4 to 7 cm over it everywhere.
+- **Its pictures are drawn in code,** in `site/scripts/art/house-pictures.mjs`. No photo of the house is in the repository.
+- **Still guesses:** the west, south and north fronts, the walls of the shed and three sides of the annex. No photo shows them, so they are plain and have no windows. The blue wall may be 40 cm off, because it is newer than the laser scan.
