@@ -116,7 +116,8 @@ export function worldOf(solids: Solid[], earth: Ground, decks: Deck[], roof: (s:
     },
     /** Moves a round body out of any wall it is in, so it slides along instead of stopping. */
     push(p: { x: number; y: number; z: number }, radius: number, tall: number) {
-      let touched = railway()?.push(p) ?? false;
+      // The bank above an underpass holds nobody back inside it, nor in its mouth.
+      let touched = (!(tunnels.length && tunnelAt(tunnels, p.x, p.y, p.z, 12, 1)) && railway()?.push(p)) || false;
       for (let round = 0; round < 3; round++) {
         let moved = false, lastX = 0, lastZ = 0;
         for (const s of at(walls, p.x, p.z)) {

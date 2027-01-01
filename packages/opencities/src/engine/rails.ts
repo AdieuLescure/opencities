@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Ground } from "./hills.ts";
 import { railFragment, railVertex, trainFragment, trainVertex, wireFragment, wireVertex } from "./rail-shaders.ts";
-import { footingOf, platformOf } from "./footing.ts";
+import { dropOf, sheer, footingOf, platformOf } from "./footing.ts";
 import { type Crossing, gatesOf } from "./gates.ts";
 import { timeline, type Way } from "./timetable.ts";
 import { drawViaducts, type Viaduct } from "./viaducts.ts";
@@ -131,7 +131,10 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
     const sides = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return [-(b.z - a.z) / l, (b.x - a.x) / l]; });
     const beside = (i: number, off: number, down: number): Point => ({ x: line[i].x + sides[i][0] * off, y: line[i].y - down, z: line[i].z + sides[i][1] * off });
     /** Where the slope beside the track meets the ground. */
-    const foot = (i: number, way: number): Point => { let drop = Math.max(0.3, line[i].y - ground(line[i].x, line[i].z)); for (let k = 0; k < 2; k++) { const p = beside(i, way * (HALF + drop * 1.5), 0); drop = Math.max(0.3, Math.min(14, line[i].y - ground(p.x, p.z) + 0.3)); } return beside(i, way * (HALF + drop * 1.5), drop); };
+    const off = (i: number, way: number) => (far: number) => { const p = beside(i, way * far, 0); return ground(p.x, p.z); }, steep = (i: number, way: number) => sheer(line[i].y, off(i, way));
+    /** A bridge that lies on the ground, such as over an underpass with a roof of its own, needs no thick deck. */
+    const thick = bridge ? line.map((p) => (p.y - ground(p.x, p.z) < 1.2 ? 0.45 : 1.5)) : [];
+    const foot = (i: number, way: number): Point => { if (steep(i, way)) { const p = beside(i, way * (HALF + 0.1), 0); return { ...p, y: off(i, way)(HALF + 1) - 0.3 }; } const drop = dropOf(line[i].y, off(i, way)); return beside(i, way * (HALF + drop * 1.5), drop); };
     const feet = bridge || carried ? [] : line.map((_, i) => [foot(i, -1), foot(i, 1)]);
     for (let i = 0; i + 1 < line.length; i++) {
       const long = Math.hypot(line[i + 1].x - line[i].x, line[i + 1].z - line[i].z), { bed, over } = squareAt(line[i]), v: [number, number, number, number] = [gone, gone, gone + long, gone + long];
@@ -140,16 +143,16 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
       if (!carried) for (const way of [-1, 1]) {
         const out: [number, number, number] = [sides[i][0] * way, 0, sides[i][1] * way];
         if (bridge) {
-          const a = beside(i, way * 2.3, -0.1), b = beside(i + 1, way * 2.3, -0.1), c = beside(i + 1, way * 2.3, 1.5), d = beside(i, way * 2.3, 1.5);
+          const a = beside(i, way * 2.3, -0.1), b = beside(i + 1, way * 2.3, -0.1), c = beside(i + 1, way * 2.3, thick[i + 1]), d = beside(i, way * 2.3, thick[i]);
           bed.quad(a, b, c, d, out, [0, 0, 1, 1], v, STEEL);
           bed.quad(beside(i, way * HALF, -0.1), beside(i + 1, way * HALF, -0.1), b, a, [0, 1, 0], [0, 0, 0, 0], v, STEEL);
         } else {
-          const h = [line[i].y - feet[i][way < 0 ? 0 : 1].y, line[i + 1].y - feet[i + 1][way < 0 ? 0 : 1].y];
-          bed.quad(beside(i, way * HALF, 0.2), beside(i + 1, way * HALF, 0.2), feet[i + 1][way < 0 ? 0 : 1], feet[i][way < 0 ? 0 : 1], [out[0] * 0.55, 0.83, out[2] * 0.55], [0, 0, h[1], h[0]], v, SLOPE);
+          const wall = steep(i, way) || steep(i + 1, way), h = [line[i].y - feet[i][way < 0 ? 0 : 1].y, line[i + 1].y - feet[i + 1][way < 0 ? 0 : 1].y];
+          bed.quad(beside(i, way * HALF, 0.2), beside(i + 1, way * HALF, 0.2), feet[i + 1][way < 0 ? 0 : 1], feet[i][way < 0 ? 0 : 1], wall ? out : [out[0] * 0.55, 0.83, out[2] * 0.55], [0, 0, h[1], h[0]], v, wall ? STONE : SLOPE);
         }
       }
       if (bridge) {
-        bed.quad(beside(i, -2.3, 1.5), beside(i, 2.3, 1.5), beside(i + 1, 2.3, 1.5), beside(i + 1, -2.3, 1.5), [0, -1, 0], [0, 0, 0, 0], v, STEEL);
+        bed.quad(beside(i, -2.3, thick[i]), beside(i, 2.3, thick[i]), beside(i + 1, 2.3, thick[i + 1]), beside(i + 1, -2.3, thick[i + 1]), [0, -1, 0], [0, 0, 0, 0], v, STEEL);
         if (posted) for (; post < gone + long; post += 18) { const t = (post - gone) / long, p = { x: line[i].x + (line[i + 1].x - line[i].x) * t, y: line[i].y + (line[i + 1].y - line[i].y) * t, z: line[i].z + (line[i + 1].z - line[i].z) * t }, low = ground(p.x, p.z); if (p.y - low > 6.5 || (p.y - low > 3 && line.length > 2)) box(bed, p, sides[i][1], -sides[i][0], 0.8, 2, low - 1, p.y - 1.5, STONE); }
       }
       if (![1, 3, 5, 6].includes(track[0])) wires.push(line[i].x, line[i].y + 5.7, line[i].z, line[i + 1].x, line[i + 1].y + 5.7, line[i + 1].z);
@@ -159,7 +162,7 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
   await rest();
   const viaducts = data.viaducts?.length ? drawViaducts(data.viaducts.map((v) => ({ ...v, path: lineOf(v.line) })), ground, squareAt) : null;
   await rest();
-  const footing = footingOf(data);
+  const footing = footingOf(data, ground);
   for (const flat of data.platforms) {
     if (++count % 60 === 0) await rest();
     const { ring, faces } = platformOf(flat), { bed } = squareAt(ring[0]), k = THREE.ShapeUtils.area(ring.map((p) => new THREE.Vector2(p.x, p.z))) < 0 ? -1 : 1, down = (p: Point, by: number): Point => ({ ...p, y: p.y - by });

@@ -3,7 +3,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Place } from "../data.ts";
 import type { RoadFacts } from "../road-facts.ts";
 import type { Pit } from "../pit.ts";
-import { CLEARANCE, type Tunnel, tunnelAt, tunnelLevel, WALL_HALF } from "../tunnel.ts";
+import { type Tunnel, tunnelAt, WALL_HALF } from "../tunnel.ts";
 import { addTraveler } from "../beside.ts";
 import type { buildCity } from "../build.ts";
 import type { Deck, DeckPaths } from "../hills.ts";
@@ -533,8 +533,8 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       if (at.y <= floor) { air = false; rising = 0; }
     } else at.y += (floor - at.y) * Math.min(1, dt * 12);
     // Under a hill, the roof of the tunnel stops them.
-    const bore = tunnels.length ? tunnelLevel(tunnels, at.x, at.y, at.z, 0) : null;
-    if (bore !== null && at.y > bore + CLEARANCE - TALL) at.y = bore + CLEARANCE - TALL;
+    const bore = tunnels.length ? tunnelAt(tunnels, at.x, at.y, at.z, 0) : null;
+    if (bore && at.y > bore.floor + bore.height - TALL) at.y = bore.floor + bore.height - TALL;
     high = pack && at.y - floor > 8;
     if (pack !== was || high !== wasHigh) say();
     // Cars see them too.
@@ -1027,8 +1027,8 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
         if (air) { if (diving) rising = diveOf(rising, dt, ceilingOf(highest, from)); else if (!hovering) rising -= FALL * dt; at.y = liftOf(at.y, rising, floor, dt); if (rising <= 0 && at.y <= floor) { at.y = floor; air = false; ears.land(-rising); if (driving) car!.land(-rising); else if (!pressed && (!calm || rising < -7)) avatar.land(); if (pack) { pack = false; say(); } } } else at.y = floor;
         if (!air) rising = 0;
         // Under a hill, the roof of the tunnel stops them.
-        const bore = tunnels.length ? tunnelLevel(tunnels, at.x, before, at.z, 0) : null;
-        if (bore !== null && at.y > bore + CLEARANCE - TALL) { at.y = bore + CLEARANCE - TALL; rising = Math.min(0, rising); }
+        const bore = tunnels.length ? tunnelAt(tunnels, at.x, before, at.z, 0) : null;
+        if (bore && at.y > bore.floor + bore.height - TALL) { at.y = bore.floor + bore.height - TALL; rising = Math.min(0, rising); }
         const up = air && (high || at.y - floor > 8);
         if (up !== high || (diving && !air)) { high = up; diving &&= air; say(); }
         if (driving) {
@@ -1166,12 +1166,12 @@ export async function explorer({ water, mappedSidewalks, verges, fineGround, lif
       avatar.group.visible = (!driving || Boolean(car?.seat)) && away > 1.5 && !skis?.ball;
       if (car && !(owns() && !driving)) car.group.visible = Boolean(parked && !driving) || driving && away > (drive.cycling || still() ? 1.5 : 3);
       eye.copy(aim).addScaledVector(back, away);
-      const level = tunnels.length ? tunnelLevel(tunnels, eye.x, at.y, eye.z) : null;
+      const level = tunnels.length ? tunnelAt(tunnels, eye.x, at.y, eye.z) : null;
       // Out of tunnels, hills and roofs stay out of the way. On skis the camera trails far enough that it sees from close by, or walls beside it would be cut.
       const under = (x: number, z: number) => world.floor(x, aim.y, z);
       let near = skis ? 0.3 : Math.max(0.3, (away - 5) * 0.5);
       if (level === null) near = clearSight(aim, eye, under, near);
-      else eye.y = Math.max(level + 0.3, Math.min(eye.y, level + CLEARANCE - 0.3));
+      else eye.y = Math.max(level.floor + 0.3, Math.min(eye.y, level.floor + level.height - 0.3));
       camera.position.copy(eye);
       // High up nothing is close, and distant buildings would flicker.
       camera.near = near;

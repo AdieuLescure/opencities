@@ -48,6 +48,12 @@ test("the ground stays as it is until the railways are there", () => {
   assert.equal(world.floor(150, 0, -4), 0);
   footing = footingOf(station(0.3)); near(world.floor(150, 0, -4), 1.1);
 });
+test("a track at the edge of a cutting has no bank over the street below", () => {
+  // Level ground at 5 m, and a street 5 m deep that begins 2.6 m beside the track.
+  const earth = (x, z) => (z > 2.6 ? 0 : 4.7), footing = footingOf({ tracks: [[0, 0, 0, 50, 4000, 0, 0]], platforms: [] }, earth);
+  near(footing.bank(50, 0), 4.8); assert.equal(footing.bank(50, 4), -Infinity); assert.equal(footing.bank(50, -6), -Infinity, "and none on level ground");
+  assert.ok(footingOf({ tracks: [[0, 0, 0, 50, 4000, 0, 0]], platforms: [] }, () => 0).bank(50, 5) > 2, "a bank on flat land keeps its slope");
+});
 test("a platform has walls down to the ground, or posts beside a bridge", async () => {
   const lowest = async (up, kind) => {
     const { group } = await buildRails({ period: 60, cars: {}, trains: {}, routes: [], trips: [], ...station(up, kind) }, () => 0, { defines: {}, uniforms: {} }, async () => {}), low = [];

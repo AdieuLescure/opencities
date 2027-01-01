@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { aside } from "./aside.ts";
 import { type Pit, pitWalls, sunk } from "./pit.ts";
-import { CLEARANCE, openings, WALL_HALF, type Tunnel } from "./tunnel.ts";
+import { openings, WALL_HALF, type Tunnel } from "./tunnel.ts";
 import { cornersOf } from "./corners.ts";
 import { picture } from "./detail.ts";
 import { type Fine, finerOf } from "./fine.ts";
@@ -354,14 +354,14 @@ function portals(material: THREE.ShaderMaterial, tunnels: Tunnel[]) {
   const cuts = openings(tunnels);
   if (!cuts.length) return;
   material.defines.TUNNELS = cuts.length;
-  material.defines.CLEARANCE = CLEARANCE.toFixed(1);
   material.uniforms.uEntry = { value: cuts.map(({ from, width }) => new THREE.Vector4(...from, width / 2)) };
+  material.uniforms.uRoof = { value: cuts.map(({ height }) => height) };
   material.uniforms.uExit = { value: cuts.map(({ to, approach }) => new THREE.Vector4(...to, approach)) };
 }
 
 export function liningOf(tunnels: Tunnel[]) {
   const lining = new THREE.Group();
-  for (const { from: [x, z, y], to: [x1, z1, y1], width } of openings(tunnels)) {
+  for (const { from: [x, z, y], to: [x1, z1, y1], width, height } of openings(tunnels)) {
     const tunnel = new THREE.Group(), length = Math.hypot(x1 - x, z1 - z, y1 - y);
     tunnel.position.set((x + x1) / 2, (y + y1) / 2, (z + z1) / 2);
     tunnel.lookAt(x1, y1, z1);
@@ -370,11 +370,11 @@ export function liningOf(tunnels: Tunnel[]) {
       wall.position.set(across, up, 0);
       tunnel.add(wall);
     };
-    panel(0, CLEARANCE, width, 0.4, "#414754");
+    panel(0, height, width, 0.4, "#414754");
     for (const side of [-1, 1]) {
-      panel(side * width / 2, CLEARANCE / 2, WALL_HALF * 2, CLEARANCE + 1, "#84827c");
+      panel(side * width / 2, height / 2, WALL_HALF * 2, height + 1, "#84827c");
       panel(side * (width / 2 - 0.3), 1, 0.2, 0.2, "#f5bd53");
-      panel(side * width / 4, CLEARANCE - 0.24, 0.25, 0.1, "#fff2bc");
+      panel(side * width / 4, height - 0.24, 0.25, 0.1, "#fff2bc");
     }
     lining.add(tunnel);
   }

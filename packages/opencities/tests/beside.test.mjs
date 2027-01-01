@@ -101,7 +101,8 @@ test("the size of a map counts its ground too, and uses the limit every place ha
   const folder = new URL("../../../places/fr/marmande/", import.meta.url), read = async (f) => JSON.parse(await (await import("node:fs/promises")).readFile(new URL(f, folder), "utf8"));
   const place = withLook((await import("node:url")).fileURLToPath(folder), await read("place.json")), { center } = place, scene = await read("scene.json"), look = lookOf(place);
   const all = await sizeOf(scene, center, look), standing = weightOf(scene, center, look) / 1e6;
-  assert.ok(all > standing && all < standing + 200, `${all} MB with the ground, ${standing} without`);
+  // The whole ground at its finest. This place draws it in pieces, so a screen never holds this much.
+  assert.ok(all > standing && all < standing + 260, `${all} MB with the ground, ${standing} without`);
   assert.equal("innerWidth" in globalThis, false, "leaves nothing behind");
 });
 

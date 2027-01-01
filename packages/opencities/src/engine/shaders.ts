@@ -889,7 +889,7 @@ export const terrainFragment = /* glsl */ `
   ${photo}
   ${sunlight}
   #ifdef TUNNELS
-  uniform vec4 uEntry[TUNNELS], uExit[TUNNELS];
+  uniform vec4 uEntry[TUNNELS], uExit[TUNNELS]; uniform float uRoof[TUNNELS];
   #endif
   ${pitMask}
   #ifdef CLOSE
@@ -933,7 +933,7 @@ export const terrainFragment = /* glsl */ `
       float len = length(axis), t = dot(p, axis) / (len * len);
       float height = vPos.y - mix(a.z, b.z, t);
       if (t * len > -b.w && (t - 1.0) * len < b.w &&
-          abs(dot(p, vec2(axis.y, -axis.x))) < a.w * len && height > -1.0 && height < CLEARANCE) discard;
+          abs(dot(p, vec2(axis.y, -axis.x))) < a.w * len && height > -1.0 && height < uRoof[i]) discard;
     }
     #endif
     #ifdef PITS

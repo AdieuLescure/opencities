@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { groundOf } from "../src/engine/hills.ts";
 import { driveOf } from "../src/engine/explore/drive.ts";
-import { tunnelLevel } from "../src/engine/tunnel.ts";
+import { tunnelAt, tunnelLevel } from "../src/engine/tunnel.ts";
 import { worldOf } from "../src/engine/explore/collide.ts";
 import { sunk } from "../src/engine/pit.ts";
 test("a car or walker stays on either deck under a hill, a flyer can land on top", () => {
@@ -97,4 +97,9 @@ test("a tunnel that starts in a pit is open from its portal on, and walkers can 
   const go = (z) => { const p = { x: -20, y: 50, z }; for (let i = 0; i < 200; i++) { p.x += 0.2; world.push(p, 0.35, 1.8); p.y = world.floor(p.x, p.y, p.z); } return p; };
   assert.ok(go(0).x > 19 && go(0).y === 50);
   assert.ok(go(10).x < 0);
+});
+
+test("a low way through has its own height, and what is above it isn't inside", () => {
+  const low = [{ from: [0, 0, 5], to: [0, 20, 5], levels: [0], width: 7, height: 3.4, approach: 2, bare: true }];
+  assert.equal(tunnelAt(low, 0, 5, 10)?.height, 3.4); assert.equal(tunnelAt(low, 0, 9, 10), null, "the street above"); assert.equal(tunnelAt(low, 0, 5, 23), null, "no longer than its approach");
 });

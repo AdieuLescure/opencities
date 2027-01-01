@@ -4,7 +4,12 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { PATCH } from "../engine/country-format.mjs";
+import { packSteps } from "../engine/fine.ts";
+import { deckOf, gradeStreets, inTunnel } from "./france-grade.mjs";
+import { surfacesOf } from "../engine/paving-format.mjs";
+import { lineOf } from "../engine/rails.ts";
+import { fingerprint } from "../engine/road-facts.ts";
+import { bridgesIn, fitBridges, onto, surfaceAt } from "./france-bridges.mjs";
 import { lambert93 } from "./france.mjs";
 import { boxOf, METERS } from "./geo.mjs";
 import { wfs } from "./france-shift.mjs";
@@ -15,7 +20,7 @@ import { getBytes } from "./net.mjs";
 export const SMALL = 8;
 /** Steps of 2 cm, so a paved street doesn't bump. */
 const UNIT = 50;
-const /** How far the usual heights may be off, in meters: on average over a square, and in its worst spot. */ ROUGH = 0.25, WORST = 0.8, SIZE = 2000, LAYER = "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93";
+const /** How far the usual heights may be off, in meters: on average over a square, and in its worst spot. */ ROUGH = 0.25, WORST = 0.8, /** The same on a street. */ EVEN = 0.06, SIZE = 2000, LAYER = "IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93";
 
 /** Bare ground above the sea on `side` by `side` spots, row by row from the northwest corner of a map that reaches `half` meters from its center. NaN where nothing was measured. */
 export async function bareGround([lat, lon], half, side, say) {
@@ -39,24 +44,29 @@ export async function bareGround([lat, lon], half, side, say) {
 }
 
 /** The heights with finer squares wherever `real` leaves the usual ones. `real` has the ground every eighth of a square, in meters above the map's zero, and NaN where nobody knows. */
-export function relief(hills, real, { rough = ROUGH, worst = WORST, /** Squares that get finer ground anyway, such as those with a stream. */ must = new Set() } = {}) {
+export function relief(hills, real, { rough = ROUGH, worst = WORST, /** Squares that get finer ground anyway, such as those with a stream. */ must = new Set(), /** Which spots lie on a street, or right beside one. */ paved = null } = {}) {
   const { across, steps } = hills, side = (across - 1) * SMALL + 1, up = [];
   steps.reduce((s, v) => { up.push((s + v) / 10); return s + v; }, 0);
   // Every corner first gets its measured height, since the usual ones are smoothed.
   const round = (v) => Math.round(v * 10) / 10, height = (i, j) => round(real[j * side + i]);
   for (let r = 0; r < across; r++) for (let c = 0; c < across; c++) { const h = height(c * SMALL, r * SMALL); if (Number.isFinite(h)) up[r * across + c] = h; }
+  // A street is never off by more than a hair, or it bumps. Every square that holds such a spot gets finer ground, also the one on the other side of a shared edge.
+  const rides = new Set();
+  if (paved) for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) if (paved[j * side + i]) {
+    const c = Math.min(across - 2, Math.floor(i / SMALL)), r = Math.min(across - 2, Math.floor(j / SMALL)), k = r * across + c, s = i / SMALL - c, t = j / SMALL - r;
+    if (Math.abs(real[j * side + i] - ((up[k] * (1 - s) + up[k + 1] * s) * (1 - t) + (up[k + across] * (1 - s) + up[k + across + 1] * s) * t)) > EVEN) for (const q of t ? [r] : [r - 1, r]) for (const p of s ? [c] : [c - 1, c]) if (p >= 0 && q >= 0) rides.add(q * across + p);
+  }
   const chosen = [];
   for (let r = 0; r + 1 < across; r++) for (let c = 0; c + 1 < across; c++) {
     const k = r * across + c, [a, b, d, e] = [up[k], up[k + 1], up[k + across], up[k + across + 1]]; let sum = 0, most = 0;
     for (let j = 0; j <= SMALL; j++) for (let i = 0; i <= SMALL; i++) { const s = i / SMALL, t = j / SMALL, off = real[(r * SMALL + j) * side + c * SMALL + i] - ((a * (1 - s) + b * s) * (1 - t) + (d * (1 - s) + e * s) * t); sum += off * off; most = Math.max(most, Math.abs(off)); }
-    if (Number.isFinite(sum) && (Math.sqrt(sum / (SMALL + 1) ** 2) > rough || most > worst || must.has(k))) chosen.push(k);
+    if (Number.isFinite(sum) && (Math.sqrt(sum / (SMALL + 1) ** 2) > rough || most > worst || must.has(k) || rides.has(k))) chosen.push(k);
   }
   const change = (list, unit = 10) => { let last = 0; return list.map((v) => { const n = Math.round(v * unit), s = n - last; last = n; return s; }); };
-  // Where two pieces of ground meet, one can be drawn in less detail than the other. Their shared side stays straight, so no gap opens.
-  const inner = chosen.flatMap((k) => { const c = k % across, r = Math.floor(k / across); return Array.from({ length: SMALL ** 2 }, (_, n) => { const i = n % SMALL, j = Math.floor(n / SMALL); if (!i && c % PATCH === 0) return up[k] + ((up[k + across] - up[k]) * j) / SMALL; if (!j && r % PATCH === 0) return up[k] + ((up[k + 1] - up[k]) * i) / SMALL; return real[(r * SMALL + j) * side + c * SMALL + i]; }); });
+  const inner = chosen.flatMap((k) => { const c = k % across, r = Math.floor(k / across); return Array.from({ length: SMALL ** 2 }, (_, n) => { const i = n % SMALL, j = Math.floor(n / SMALL); return real[(r * SMALL + j) * side + c * SMALL + i]; }); });
   const { fine: _, ...rest } = hills;
   if (!chosen.length) return { ...rest, steps: change(up) };
-  return { ...rest, steps: change(up), fine: { across: SMALL, squares: chosen.map((k, n) => k - (n ? chosen[n - 1] : 0)), steps: change(inner, UNIT), unit: UNIT } };
+  return { ...rest, steps: change(up), fine: { across: SMALL, squares: chosen.map((k, n) => k - (n ? chosen[n - 1] : 0)), steps: packSteps(change(inner, UNIT)), unit: UNIT } };
 }
 
 /** Takes away narrow humps at the foot of houses. The scan can't see the ground under a roof or a heap of building soil, and guesses one that would block a door. Slopes, banks and terraces stay, because they go on for more than 12 m or don't stand by a house. `houses` are outlines in meters. */
@@ -71,29 +81,6 @@ export function clearDoors(houses, real, side, half, { near = 7, high = 0.3 } = 
   return cleared;
 }
 
-/** Grades the ground below streets, as whoever built them did: level along a few meters, and tilted to one side at most. Beyond its curbs a ditch stays a ditch and a bank stays a bank. `roads` are those of a scene. */
-export function gradeRoads(roads, real, side, half) {
-  const gap = (2 * half) / (side - 1), sum = new Float32Array(side * side), sums = new Float32Array(side * side), most = new Float32Array(side * side), EVEN = 7, WALK = 1.4, FADE = 2;
-  const up = (x, z) => { const u = (x + half) / gap, v = (z + half) / gap, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * side + i; return i < 0 || j < 0 || i + 1 >= side || j + 1 >= side ? NaN : (real[k] * (1 - a) + real[k + 1] * a) * (1 - b) + (real[k + side] * (1 - a) + real[k + side + 1] * a) * b; };
-  for (const [w, ...l] of roads) {
-    const h = w / 2, spots = [];
-    for (let i = 2; i + 1 < l.length; i += 2) { const [ax, az, bx, bz] = [l[i - 2] / 2, -l[i - 1] / 2, l[i] / 2, -l[i + 1] / 2], long = Math.hypot(bx - ax, bz - az); if (!long) continue; const n = Math.max(1, Math.round(long)), [dx, dz] = [(bx - ax) / long, (bz - az) / long]; for (let k = spots.length ? 1 : 0; k <= n; k++) spots.push([ax + ((bx - ax) * k) / n, az + ((bz - az) * k) / n, dx, dz]); }
-    const seen = spots.map(([x, z, dx, dz]) => { let n = 0, m = 0, s = 0, d2 = 0; for (const t of [-0.8, -0.4, 0, 0.4, 0.8]) { const v = up(x - dz * h * t, z + dx * h * t); if (Number.isFinite(v)) { n++; m += v; s += v * h * t; d2 += (h * t) ** 2; } } return n === 5 ? [m / 5, s / d2] : null; });
-    spots.forEach(([x, z, dx, dz], i) => {
-      const r = Math.min(EVEN, i, spots.length - 1 - i), near = seen.slice(i - r, i + r + 1); if (near.some((s) => !s)) return;
-      const level = near.reduce((a, s) => a + s[0], 0) / near.length, tilt = Math.max(-0.08, Math.min(0.08, near.reduce((a, s) => a + s[1], 0) / near.length)), R = h + WALK + FADE, u = (x + half) / gap, v = (z + half) / gap, n = Math.ceil(R / gap);
-      for (let q = Math.max(0, Math.floor(v) - n); q <= Math.min(side - 1, Math.ceil(v) + n); q++) for (let c = Math.max(0, Math.floor(u) - n); c <= Math.min(side - 1, Math.ceil(u) + n); c++) {
-        const ex = (c - u) * gap, ez = (q - v) * gap, along = ex * dx + ez * dz, off = -ex * dz + ez * dx, away = Math.hypot(ex, ez); if (away > R || Math.abs(along) > 1.2) continue;
-        const k = q * side + c, t = level + tilt * Math.max(-h, Math.min(h, off)), out = Math.abs(off) - h; if (out > gap * 0.6 && Math.abs(real[k] - t) > 0.35) continue;
-        const fade = Math.min(1, Math.max(0, 1 - (out - WALK) / FADE)), weight = fade / (0.15 + (off / h) ** 2);
-        sum[k] += weight; sums[k] += weight * t; if (fade > most[k]) most[k] = fade;
-      }
-    });
-  }
-  let changed = 0;
-  for (let k = 0; k < real.length; k++) if (sum[k]) { real[k] = real[k] * (1 - most[k]) + (sums[k] / sum[k]) * most[k]; changed++; }
-  return changed;
-}
 
 /** Lowers the ground below a bridge whose model draws its own roadway, so the banks at both ends don't come through its asphalt. `models` are those of the place. */
 export function clearUnder(models, [lat, lon], real, side, half, below = 0.6) {
@@ -126,6 +113,29 @@ export async function waterIn(center, hills, real, side, water = []) {
   return { ...found, water: found.water.map((r) => r.flatMap(([x, z]) => [Math.round(x * 2), Math.round(-z * 2)])) };
 }
 
+/** Lays all streets and bridges of a place on even lines, and makes bridges of those that are one. Changes the scene and its `road-facts.json`. */
+async function streets(folder, place, scene, real, side) {
+  const { half, low = 0 } = scene.hills, kx = METERS * Math.cos((place.center[0] * Math.PI) / 180), to = ([lat, lon, up]) => [(lon - place.center[1]) * kx, (place.center[0] - lat) * METERS, up - low], file = join(folder, "road-facts.json"), facts = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
+  const tunnels = (place.tunnels ?? []).map((t) => ({ ...t, from: to(t.from), to: to(t.to) })), bridges = await bridgesIn(place.center, half, low), up = (x, z) => real[Math.round(((z + half) / (2 * half)) * (side - 1)) * side + Math.round(((x + half) / (2 * half)) * (side - 1))];
+  const dips = (i) => { const [, ...l] = scene.roads[i], h = []; if (Math.hypot(l[0] - l.at(-2), l[1] - l.at(-1)) > 400) return 0; for (let k = 2; k + 1 < l.length; k += 2) for (let t = 0; t <= 10; t++) h.push(up((l[k - 2] + ((l[k] - l[k - 2]) * t) / 10) / 2, -(l[k - 1] + ((l[k + 1] - l[k - 1]) * t) / 10) / 2)); return Math.min(h[0], h.at(-1)) - Math.min(...h); };
+  const raised = fitBridges(scene, facts, { bridges, tunnels, dips }), spots = scene.decks.map(([, ...d]) => { const out = []; for (let k = 3; k + 2 < d.length; k += 3) { const [a, b, c, e] = [d[k - 3] / 2, -d[k - 2] / 2, d[k] / 2, -d[k + 1] / 2], n = Math.ceil(Math.hypot(c - a, e - b) / 60); for (let t = 0; t <= n; t++) out.push([a + ((c - a) * t) / n, b + ((e - b) * t) / n]); } return out; });
+  const inside = new Map(scene.decks.flatMap((d, i) => { const t = tunnels.find((t) => [0, d.length - 4].every((k) => inTunnel([t], d[k + 1] / 2, -d[k + 2] / 2, 5))); return t ? [[i, t]] : []; })), fixed = new Set([...Object.keys(scene.deckPaths ?? {}).map(Number), ...inside.keys()]), top = await surfaceAt(place.center, spots.flatMap((s, i) => (fixed.has(i) ? [] : s)), low);
+  // An earth ramp is bare ground. On a bridge the scan sees cars and trees too, so a spot counts only when it is as high as the map of roads says.
+  const earth = new Set(scene.banks), above = (x, z, i) => { const v = top(x, z), near = bridges.map(({ points }) => onto(points, x, z)).sort((a, b) => a[0] - b[0])[0]; return near?.[0] < 3 ? (Math.abs(v - near[1]) < 1 ? v : near[1]) : earth.has(i) ? up(x, z) : near?.[0] < 40 && Math.abs(v - near[1]) > 1 ? NaN : v; };
+  // A street goes over the rails at a crossing, and not through them.
+  const rails = join(folder, "rails.json"), sleepers = new Set(), square = (x, z) => `${Math.round(x / 2)},${Math.round(z / 2)}`;
+  for (const t of existsSync(rails) ? JSON.parse(readFileSync(rails, "utf8")).tracks : []) if (t[0] < 2) { const line = lineOf(t, 1); for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i], n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z)); for (let k = 0; k <= n; k++) for (const [u, v] of [[0, 0], [1.5, 0], [-1.5, 0], [0, 1.5], [0, -1.5]]) sleepers.add(square(a.x + ((b.x - a.x) * k) / n + u, a.z + ((b.z - a.z) * k) / n + v)); } }
+  const surface = scene.paving && surfacesOf(scene.paving.tiles ?? scene.paving), walk = surface && ((x, z) => [[0, 0], [0.7, 0], [-0.7, 0], [0, 0.7], [0, -0.7]].some(([a, b]) => { const s = surface(x + a, -z - b); return s === "walk" || s === "curb"; }));
+  const { changed, paved, decks } = gradeStreets(scene.roads, real, side, half, { decks: scene.decks, above, fixed, tunnels, firm: (x, z) => sleepers.has(square(x, z)), walk });
+  const before = scene.decks; scene.decks = before.map((d, i) => (fixed.has(i) ? d : deckOf(d, decks[i])));
+  for (const q of scene.posts ?? []) { let best = [1, 0]; before.forEach((d, i) => { const line = decks[i]; for (const p of line) { const away = Math.hypot(p.x - q[0] / 2, p.z + q[1] / 2); if (away < best[0]) best = [away, p.up]; } }); if (best[1]) q[2] = Math.round(best[1] * 20) / 10; }
+  // The country beside each street is listed in the same order.
+  const land = join(folder, "country.json"); if (raised.size && existsSync(land)) { const c = JSON.parse(readFileSync(land, "utf8")); if (c.verges) { c.verges = c.verges.filter((_, i) => !raised.has(i)); writeFileSync(land, JSON.stringify(c)); } }
+  if (facts) { facts.fits = fingerprint(scene); writeFileSync(file, `${JSON.stringify(facts)}\n`); }
+  console.log(`${raised.size} streets are bridges or underpasses, out of ${scene.decks.length} raised ones, and ${bridges.length} bridges have a measured height.`);
+  return { graded: changed, paved };
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const folder = process.argv[2]; if (!folder) throw new Error("Which place? For example: places/fr/marmande");
   const place = JSON.parse(readFileSync(join(folder, "place.json"), "utf8")), file = join(folder, "scene.json"), scene = JSON.parse(readFileSync(file, "utf8")), { hills } = scene, side = (hills.across - 1) * SMALL + 1;
@@ -134,9 +144,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   else {
     const found = await waterIn(place.center, hills, real, side, scene.water); scene.water = found.water;
     console.log(`${found.plots.length} water areas are only the plots of streams, and ${found.shores} got their measured shore.`);
-    const streams = await streamsIn(place.center, hills, real, side, scene.water), cleared = clearDoors([...(scene.buildings ?? []).map((b) => b.slice(2)), ...(scene.parts ?? []).map((p) => p.slice(10))].map((l) => Array.from({ length: l.length >> 1 }, (_, i) => [l[i * 2] / 2, -l[i * 2 + 1] / 2])), real, side, hills.half), graded = gradeRoads(scene.roads ?? [], real, side, hills.half), under = clearUnder(existsSync(join(folder, "models")) ? readdirSync(join(folder, "models")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, "models", f), "utf8"))) : [], place.center, real, side, hills.half), must = digBeds(streams, real, side, hills.half, hills.across - 1), forest = join(folder, "trees.bin");
+    const models = existsSync(join(folder, "models")) ? readdirSync(join(folder, "models")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, "models", f), "utf8"))) : [], streams = await streamsIn(place.center, hills, real, side, scene.water), cleared = clearDoors([...(scene.buildings ?? []).map((b) => b.slice(2)), ...(scene.parts ?? []).map((p) => p.slice(10))].map((l) => Array.from({ length: l.length >> 1 }, (_, i) => [l[i * 2] / 2, -l[i * 2 + 1] / 2])), real, side, hills.half);
+    const { graded, paved } = await streets(folder, place, scene, real, side), under = clearUnder(models, place.center, real, side, hills.half), level = real.slice(), must = digBeds(streams, real, side, hills.half, hills.across - 1), forest = join(folder, "trees.bin");
     if (existsSync(forest)) { const trees = readFileSync(forest), moved = clearBeds(trees, streams); if (moved) writeFileSync(forest, trees); console.log(`${moved} trunks moved out of the water.`); }
     console.log(`${graded} spots graded below streets, ${cleared} humps cleared beside houses, and ${under} spots lowered below a bridge's own road.`);
-   
-    scene.hills = relief(hills, real, { must }); writeFileSync(file, JSON.stringify(scene)); console.log(`${scene.hills.fine?.squares.length ?? 0} of ${(hills.across - 1) ** 2} squares have finer ground.`); }
+    // A stream goes below a street in a pipe, so its bed doesn't cut the roadway.
+    for (let k = 0; k < real.length; k++) if (paved[k]) real[k] = Math.max(real[k], level[k]);
+    scene.hills = relief(hills, real, { must, paved }); writeFileSync(file, JSON.stringify(scene)); console.log(`${scene.hills.fine?.squares.length ?? 0} of ${(hills.across - 1) ** 2} squares have finer ground.`); }
 }

@@ -1,11 +1,11 @@
 /** Tunnel endpoints are [east, south, elevation] in local meters. Each level offsets the same grade. */
-export type Tunnel = { from: [number, number, number]; to: [number, number, number]; levels: number[]; width: number; /** How far the way through is kept open before each end, in meters, for a road that lies in a cutting there. */ approach?: number; /** A model draws the inside, so no plain lining is needed. */ bare?: boolean };
+export type Tunnel = { from: [number, number, number]; to: [number, number, number]; levels: number[]; width: number; /** How high the way through is, in meters. 7 when left out. A street below a railway has less above it. */ height?: number; /** How far the way through is kept open before each end, in meters, for a road that lies in a cutting there. */ approach?: number; /** A model draws the inside, so no plain lining is needed. */ bare?: boolean };
 export const CLEARANCE = 7;
 export const APPROACH = 75;
 export const WALL_HALF = 0.2;
 
 export function tunnelAt(tunnels: Tunnel[], x: number, y: number, z: number, approach = APPROACH, padding = 0) {
-  for (const { from: a, to: b, width, levels, approach: own = APPROACH } of tunnels) {
+  for (const { from: a, to: b, width, levels, height = CLEARANCE, approach: own = APPROACH } of tunnels) {
     const before = Math.min(approach, own);
     const length = Math.hypot(b[0] - a[0], b[1] - a[1]);
     if (!length) continue;
@@ -14,7 +14,7 @@ export function tunnelAt(tunnels: Tunnel[], x: number, y: number, z: number, app
     if (along < -before || along > length + before || Math.abs(side) > half + padding) continue;
     for (const offset of levels) {
       const floor = a[2] + (b[2] - a[2]) * along / length + offset;
-      if (y >= floor - 1 && y < floor + CLEARANCE) return { floor, along, side, half, length, dx, dz };
+      if (y >= floor - 1 && y < floor + height) return { floor, along, side, half, length, dx, dz, height };
     }
   }
   return null;
@@ -25,10 +25,11 @@ export function tunnelLevel(tunnels: Tunnel[], x: number, y: number, z: number, 
 }
 
 export function openings(tunnels: Tunnel[]) {
-  return tunnels.flatMap(({ from, to, levels, width, approach = APPROACH }) => levels.map((level) => ({
+  return tunnels.flatMap(({ from, to, levels, width, height = CLEARANCE, approach = APPROACH }) => levels.map((level) => ({
     from: [from[0], from[1], from[2] + level] as const,
     to: [to[0], to[1], to[2] + level] as const,
     width,
+    height,
     approach,
   })));
 }

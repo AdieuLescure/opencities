@@ -8,6 +8,7 @@ import { KINDS as FURNITURE, mayFill, PAINTS } from "./builder/furniture.mjs";
 import { latin, signPlace, signStyle, twoLines } from "./builder/signs.mjs";
 import { addSites } from "./builder/sites.mjs";
 import { CROPS, FENCES } from "./engine/country-format.mjs";
+import { unpackSteps } from "./engine/fine.ts";
 import { groundOf } from "./engine/hills.ts";
 import { isParked } from "./engine/parked-format.mjs";
 import { SURFACES } from "./engine/paving-format.mjs";
@@ -788,7 +789,7 @@ export function checkPlace(folder) {
   if (scene.floors?.some((f) => !(f[0] >= 2) || f.length < 7 || f.length % 3 !== 1 || !f.every(Number.isFinite))) say("scene.json", "each of \"floors\" needs a width of at least 2, then two or more spots with heights, like \"decks\"");
   if (scene.airfield && !isAirfield(scene.airfield)) say("scene.json", "each color of \"airfield\" needs a color number, then patches: how many corners, at least 3, and two whole numbers for each");
   const fine = scene.hills?.fine, cells = (scene.hills?.across ?? 1) ** 2;
-  if (fine && !(Number.isInteger(fine.across) && fine.across > 1 && (fine.unit === undefined || (Number.isInteger(fine.unit) && fine.unit > 0)) && fine.steps?.length === fine.squares?.length * fine.across ** 2 && fine.squares.every((q, i) => Number.isInteger(q) && (q > 0 || (!i && q >= 0))) && fine.squares.reduce((a, b) => a + b, 0) < cells)) say("scene.json", "\"hills.fine\" needs \"across\", its squares in order, and across × across heights for each of them");
+  if (fine && !(Number.isInteger(fine.across) && fine.across > 1 && (fine.unit === undefined || (Number.isInteger(fine.unit) && fine.unit > 0)) && unpackSteps(fine.steps ?? []).length === fine.squares?.length * fine.across ** 2 && fine.squares.every((q, i) => Number.isInteger(q) && (q > 0 || (!i && q >= 0))) && fine.squares.reduce((a, b) => a + b, 0) < cells)) say("scene.json", "\"hills.fine\" needs \"across\", its squares in order, and across × across heights for each of them");
   if (scene.oneWay && !["roads", "decks"].every((k) => scene.oneWay[k]?.every((i) => (scene.ranks?.[k]?.[i] ?? scene[k]?.[i]?.[0]) >= BUSY))) say("scene.json", "\"oneWay\" must be places in the lists of \"roads\" and \"decks\". Run \"npm run roads\" again");
   if (scene.ranks && !(scene.ranks.roads?.length === scene.roads?.length && scene.ranks.decks?.length <= (scene.decks?.length ?? 0) && [...scene.ranks.roads, ...scene.ranks.decks].every((r) => Number.isFinite(r) && r >= 0))) say("scene.json", "\"ranks\" must say what kind of street each of \"roads\" is. Run \"npm run roads\" again");
   if (scene.paving && !isPaving(scene.paving)) say("scene.json", "\"paving\" must be tiles of whole numbers, each only once. Lay the streets again");

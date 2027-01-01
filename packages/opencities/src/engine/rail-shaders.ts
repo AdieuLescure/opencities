@@ -22,6 +22,7 @@ export const railFragment = /* glsl */ `
   uniform float uStorm;
   varying vec3 vPos; varying vec3 vN; varying vec3 vAbout; varying float vDist;
   float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
+  float soft(vec2 p) { vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(grain(p), grain(p + vec2(1.0, 0.0)), f.x), mix(grain(p + vec2(0.0, 1.0)), grain(p + vec2(1.0)), f.x), f.y); }
   // How much of a pixel this wide lies between a and b, so thin things fade instead of flickering.
   float cover(float x, float a, float b, float w) { w = max(w, 0.0001); return clamp((min(x + w * 0.5, b) - max(x - w * 0.5, a)) / w, 0.0, 1.0); }
   float upTo(float x, float a) { return floor(x) * a + min(fract(x), a); }
@@ -41,7 +42,7 @@ export const railFragment = /* glsl */ `
     float kind = vAbout.z;
     vec3 stones = vec3(0.50, 0.465, 0.43) * (1.0 + (grain(vPos.xz * 9.0) - 0.5) * 0.42 * close + (grain(vPos.xz * 0.6) - 0.5) * 0.06);
     if (kind < 0.5) c = stones * mix(vec3(1.0), vec3(0.86, 0.80, 0.75), 1.0 - smoothstep(0.4, 1.5, abs(vAbout.x)));
-    else if (kind < 1.5) c = mix(stones, vec3(0.36, 0.45, 0.22) * (0.93 + 0.14 * grain(vPos.xz * 1.7)), smoothstep(0.7, 1.3, vAbout.x));
+    else if (kind < 1.5) c = mix(stones, mix(vec3(0.40, 0.42, 0.25), vec3(0.47, 0.44, 0.32), soft(vPos.xz * 0.45)) * (0.9 + 0.2 * soft(vPos.xz * 2.3) + (grain(vPos.xz * 23.0) - 0.5) * 0.16 * close), smoothstep(0.6, 1.5, vAbout.x + soft(vPos.xz * 1.9) * 0.5));
     else if (kind < 2.5) c = vec3(0.42, 0.45, 0.44);
     else if (kind < 3.5) c = vec3(0.62, 0.60, 0.56);
     else if (kind > 6.5) {

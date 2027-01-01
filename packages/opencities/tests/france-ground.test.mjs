@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { floorOf, shapeOf } from "../src/builder/france-cover.mjs";
-import { clearDoors, clearUnder, gradeRoads, relief } from "../src/builder/france-relief.mjs";
+import { fitBridges } from "../src/builder/france-bridges.mjs";
+import { gradeStreets, inTunnel } from "../src/builder/france-grade.mjs";
+import { clearDoors, clearUnder, relief } from "../src/builder/france-relief.mjs";
 import { clearBeds, digBeds, mouthsOf, streamsOf } from "../src/builder/france-streams.mjs";
 import { FLOORS, SECTOR, packLow, STREAMS, unpackLow } from "../src/engine/country-format.mjs";
-import { finerOf } from "../src/engine/fine.ts";
+import { finerOf, packSteps, unpackSteps } from "../src/engine/fine.ts";
 import { METERS } from "../src/builder/geo.mjs";
 
 const lat = 44.5, lon = 0.2, kx = METERS * Math.cos((lat * Math.PI) / 180), half = 64, side = 65;
@@ -52,7 +54,7 @@ test("only squares that miss the real ground are cut finer", () => {
   assert.equal(flat.fine, undefined);
   let sum = 0; assert.ok(flat.steps.every((s) => Math.abs((sum += s) - 50) < 1));
   const cut = relief(hills, bank); assert.equal(cut.fine.squares.length, 8, "the column with the bank");
-  assert.equal(cut.fine.steps.length, 8 * 64);
+  assert.equal(unpackSteps(cut.fine.steps).length, 8 * 64);
   assert.equal(relief(hills, grid(() => 5), { must: new Set([10]) }).fine.squares.length, 1);
 });
 
@@ -68,7 +70,7 @@ test("the land cover says which floor a yard has", () => {
 
 test("streets are graded, and the ditch beside them stays", () => {
   const bump = (x, z) => (Math.abs(x) < 3.1 ? 10 + 0.12 * Math.sin(x * 3 + z * 5) : x > 4 && x < 8 ? 9 : 10), real = grid(bump), before = real.slice(), spot = (x, z) => ((z + half) / 2) * side + (x + half) / 2;
-  assert.ok(gradeRoads([[6, 0, -100, 0, 100]], real, side, half) > 0);
+  assert.ok(gradeStreets([[6, 0, -100, 0, 100]], real, side, half).changed > 0);
   for (let z = -30; z <= 30; z += 2) { assert.ok(Math.abs(real[spot(0, z)] - 10) < 0.05, "the street is even"); assert.equal(real[spot(6, z)], 9, "the ditch isn't filled"); assert.equal(real[spot(20, z)], before[spot(20, z)]); }
 });
 
@@ -102,4 +104,35 @@ test("the ground stays below a bridge that draws its own road, and nowhere else"
   assert.equal(clearUnder([{}, { road: { ...road, paved: undefined } }], [lat, lon], real, side, half), 0);
   assert.ok(clearUnder([{ road }], [lat, lon], real, side, half) > 60);
   assert.ok(Math.abs(spot(0, 0) - 9.4) < 1e-6 && Math.abs(spot(-18, 4) - 9.4) < 1e-6); assert.equal(spot(0, 8), 10); assert.equal(spot(24, 0), 10);
+});
+
+test("heights packed as text come back exactly", () => {
+  const steps = [0, 1, -1, 63, 64, -64, -65, 9000, -12345, 700000, 0];
+  assert.deepEqual([...unpackSteps(packSteps(steps))], steps); assert.equal(unpackSteps(steps), steps, "a plain list still works");
+});
+
+test("a street has no sudden hump, and a long hill stays", () => {
+  const up = (x, z) => 10 + z * 0.08 + Math.max(0, 1.2 - Math.abs(z) * 0.4), real = grid(up), spot = (z) => real[((z + half) / 2) * side + half / 2];
+  gradeStreets([[6, 0, -128, 0, 128]], real, side, half);
+  for (let z = -40; z < 40; z += 2) assert.ok(Math.abs(spot(z + 2) - spot(z) - 0.16) < 0.14, `the slope at ${z} is ${(spot(z + 2) - spot(z)) / 2}`);
+  assert.ok(Math.abs(spot(-40) - 6.8) < 0.15 && Math.abs(spot(40) - 13.2) < 0.15, "the hill is as high as before");
+});
+
+test("a street at a level crossing meets the rails", () => {
+  const up = (x, z) => 10 + Math.max(0, 0.6 - Math.abs(z) * 0.12), lay = (firm) => { const real = grid(up); gradeStreets([[6, 0, -128, 0, 128]], real, side, half, { firm }); return real[(half / 2) * side + half / 2]; };
+  assert.ok(Math.abs(lay((x, z) => Math.abs(z) < 2.5) - 10.6) < Math.abs(lay(() => false) - 10.6), "closer than without them");
+});
+
+const bore = { from: [0, -10, 6], to: [0, 10, 6], width: 7, levels: [0] };
+test("streets on both sides of an underpass are joined once, however often the ground is made", () => {
+  const scene = { roads: [[5, 0, 120, 0, 20], [5, 0, -20, 0, -120]], decks: [] };
+  for (let i = 0; i < 3; i++) fitBridges(scene, null, { tunnels: [bore] });
+  assert.equal(scene.decks.length, 1); assert.deepEqual(scene.decks[0].slice(0, 4), [5, 0, 20, 12]); assert.equal(scene.roads.length, 2);
+});
+
+test("an underpass keeps the ground above it, and its ramps come down to it", () => {
+  assert.ok(inTunnel([bore], 0, 0, 1)); assert.ok(!inTunnel([bore], 0, 30, 1));
+  const real = grid((x, z) => (Math.abs(x) < 5 && Math.abs(z) > 10 ? 6 + Math.max(0, Math.abs(z) - 30) * 0.1 : 10)), spot = (x, z) => real[((z + half) / 2) * side + (x + half) / 2];
+  gradeStreets([[5, 0, 120, 0, 20], [5, 0, -20, 0, -120]], real, side, half, { tunnels: [bore], decks: [[5, 0, 20, 12, 0, -20, 12]], fixed: new Set([0]) });
+  assert.ok(Math.abs(spot(0, 0) - 10) < 0.01, "above it"); assert.ok(Math.abs(spot(0, 14) - 6) < 0.25, `${spot(0, 14)} before its mouth, ${[10, 12, 16, 20, 30, 40].map((z) => spot(0, z).toFixed(2))}`);
 });

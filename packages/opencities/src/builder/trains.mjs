@@ -559,6 +559,14 @@ function addTrain(rails, look, kind, color) {
   rails.trains[`${look} back`] = { cars: [...list].reverse().map((c) => (c.startsWith("-") ? c.slice(1) : `-${c}`)), speed };
 }
 
+/** How high the railway bridges of a French place are, from IGN's laser scan. Wires and trees over the tracks don't count. */
+async function frenchBridges(ways, center, low) {
+  const { surfaceAt } = await import("./france-bridges.mjs"), kx = METERS * Math.cos((center[0] * Math.PI) / 180), spots = ways.filter((w) => w.tags?.bridge && w.tags.bridge !== "no").flatMap((w) => (w.geometry ?? []).filter(Boolean)).flatMap(({ lat, lon }) => [[0, 0], [60, 60], [-60, 60], [60, -60], [-60, -60]].map(([a, b]) => [(lon - center[1]) * kx + a, (center[0] - lat) * METERS + b]));
+  if (!spots.length) return null;
+  const top = await surfaceAt(center, spots, low);
+  return (x, y, under) => { const all = [-0.8, 0, 0.8].flatMap((a) => [-0.8, 0, 0.8].map((b) => top(x + a, b - y))).filter((v) => Number.isFinite(v) && Math.abs(v - under) < 14).sort((a, b) => a - b); return all.length > 5 ? all[1] : null; };
+}
+
 /** Reads the railways around a place and writes its `rails.json`. `extract` is a downloaded map, which saves asking at all. */
 export async function addTrains(folder, say, { extract, read } = {}) {
   const [place, scene] = ["place.json", "scene.json"].map((f) => JSON.parse(readFileSync(join(folder, f), "utf8"))), file = join(folder, "rails.json");
@@ -569,7 +577,7 @@ export async function addTrains(folder, say, { extract, read } = {}) {
   // Read here, because the list of cities itself needs this file.
   const { cityBridges, raisesRails } = await import("./records.mjs"), up = Math.round(reach * 1.05) / METERS, over = up / Math.cos((lat * Math.PI) / 180);
   // Where the railway bridges are among the raised roads, `npm run roads` has measured them already. Heights that aren't in doubt are a survey of the roads, which says nothing about railways.
-  const seen = scene.hills && !raisesRails([lat, lon]) ? await cityBridges([lat, lon], [lat - up, lon - over, lat + up, lon + over], project([lat, lon]), scene.hills.low, say) : null, measured = seen?.doubt ? seen : null;
+  const seen = scene.hills && !raisesRails([lat, lon]) ? await cityBridges([lat, lon], [lat - up, lon - over, lat + up, lon + over], project([lat, lon]), scene.hills.low, say) : null, measured = seen?.doubt ? seen : scene.hills?.fine && place.country === "France" ? await frenchBridges(elements[0], place.center, scene.hills.low ?? 0) : null;
   const models = existsSync(join(folder, "models")) ? readdirSync(join(folder, "models")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(join(folder, "models", f), "utf8"))) : [];
   // A contributed bridge that hangs from cables or an arch has no posts under its tracks either.
   if (existsSync(join(folder, "bridges"))) for (const f of readdirSync(join(folder, "bridges")).filter((f) => f.endsWith(".json"))) { const { ends } = JSON.parse(readFileSync(join(folder, "bridges", f), "utf8")); models.push({ road: { along: ends } }); }
