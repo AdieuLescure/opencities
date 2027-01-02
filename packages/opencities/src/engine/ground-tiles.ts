@@ -128,7 +128,7 @@ export function groundTiles(hills: Hills, grid: ReturnType<typeof terrainGrid>, 
     g.computeBoundingBox();
     g.computeBoundingSphere();
     const old = n.mesh, mesh = new THREE.Mesh(g, material);
-    mesh.renderOrder = 5;
+    mesh.renderOrder = material.userData.order ?? 5;
     mesh.visible = old?.visible ?? false;
     old?.removeFromParent();
     old?.geometry.dispose();

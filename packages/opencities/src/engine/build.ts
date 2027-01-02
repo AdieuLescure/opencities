@@ -293,11 +293,13 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const uFar = { value: 6000 };
 
   const pictures = skyPictures();
+  // In a town seen from its streets, most of the sky and of the level ground lies behind something. There they are drawn after everything else, so nobody works out a pixel that is painted over.
+  const behind = data.paving && data.hills && !data.hills.level && !data.airfield ? { BEHIND: 1 } : {}, LAST = 50;
   const sky = new THREE.Mesh(
     new THREE.SphereGeometry(40_000, 32, 16),
-    new THREE.ShaderMaterial({ vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: { ...light.uniforms, ...pictures.uniforms, uStorm: storm }, side: THREE.BackSide, depthWrite: false }),
+    new THREE.ShaderMaterial({ defines: { ...behind }, vertexShader: skyVertex, fragmentShader: skyFragment, uniforms: { ...light.uniforms, ...pictures.uniforms, uStorm: storm }, side: THREE.BackSide, depthWrite: false }),
   );
-  sky.renderOrder = -10;
+  sky.renderOrder = "BEHIND" in behind ? LAST : -10;
   scene.add(sky);
 
   const sun = { ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uBloom: bloom, ...(extras.christmas && { uFestive: merry, uTime: time, uMiddle: { value: new THREE.Vector3(0, 0, 0) } }) };
@@ -345,9 +347,9 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   const flat = (geometry: THREE.BufferGeometry, color: string, order: number, water = 0, lamp = 0, edge?: string) => {
     const mesh = new THREE.Mesh(
       geometry,
-      new THREE.ShaderMaterial({ defines: { ...extra.defines, ...(edge && { EDGE: edge }), ...(color === LIGHT.sand && { SAND: 1 }), ...(data.hills?.level && { LEVEL: 1 }), ...(data.hills?.pits?.length && { SUNKEN: 1 }), ...(detail.small && { FEW_WAVES: 1 }) }, vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { ...(data.hills?.level && sun), ...extra.uniforms, ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uLamp: { value: lamp }, uColor: { value: new THREE.Color(color) }, uWater: { value: water }, uTime: time }, depthWrite: false, side: THREE.DoubleSide }),
+      new THREE.ShaderMaterial({ defines: { ...behind, ...extra.defines, ...(edge && { EDGE: edge }), ...(color === LIGHT.sand && { SAND: 1 }), ...(data.hills?.level && { LEVEL: 1 }), ...(data.hills?.pits?.length && { SUNKEN: 1 }), ...(detail.small && { FEW_WAVES: 1 }) }, vertexShader: flatVertex, fragmentShader: flatFragment, uniforms: { ...(data.hills?.level && sun), ...extra.uniforms, ...light.uniforms, uFar, uSnow: snow, uStorm: storm, uLamp: { value: lamp }, uColor: { value: new THREE.Color(color) }, uWater: { value: water }, uTime: time }, depthWrite: false, side: THREE.DoubleSide }),
     );
-    mesh.renderOrder = order;
+    mesh.renderOrder = "BEHIND" in behind ? LAST + 1 + order : order;
     mesh.frustumCulled = false;
     scene.add(mesh);
     return mesh.material;
@@ -376,6 +378,8 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     // The sharper picture of the middle also has sidewalks, as wide as those that someone sees on foot.
     const WALK = "#b9b1a2", close = look.close && !data.paving ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
     hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small, extras.again);
+    // The ground too comes after the houses and trees that hide it.
+    if ("BEHIND" in behind) hills.material.userData.order = 11.5;
     if (hills.lay) for (const _ of hills.lay()) await pause();
     scene.add(hills.mesh);
     if (data.paving) {
@@ -437,6 +441,11 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
   /** Squares that just arrived, on their way to fully visible. */
   const arriving = new Set<Standing>();
   const compactOf = (g: THREE.BufferGeometry) => compact(bounds(g));
+  /**
+   * Where a town is seen from its streets, most walls stand behind other walls, and drawing a wall is the most work of all. So the distance of every wall is drawn first, without color, and then only the walls in front are worked out.
+   * It lies a hair behind the wall itself, in case a graphics chip rounds the two differently.
+   */
+  const first = "BEHIND" in behind ? new THREE.ShaderMaterial({ vertexShader: "void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; }", fragmentShader: "void main() { gl_FragColor = vec4(1.0); }", side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 0.5, polygonOffsetUnits: 2 }) : null;
   /** Models that people walk through or under, such as an awning. They stop nobody, also not where another building's outline lies below. */
   const overhead = new Set<number>();
   const makeStanding = (make: Standing["make"], defines: Defines, fresh: boolean, measure: boolean, model?: number): Standing => {
@@ -452,6 +461,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
       const solid = new THREE.Mesh(geometry, fade ?? settled);
       solid.renderOrder = 10; solid.userData.casts = true;
       if (model !== undefined) solid.visible = !hidden.has(model);
+      if (first) { const m = new THREE.Mesh(geometry, first); m.renderOrder = 9.9; m.visible = !fresh; solid.add(m); }
       const own: Standing = { make, roof, solid, box: geometry.boundingBox!.clone(), model, bytes };
       if (fresh) own.arrival = { show, settled };
       if (!hills) { own.shadow = makeShadow(shadowVertex, geometry); own.shadow.frustumCulled = false; }
@@ -769,15 +779,18 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const made = await vehiclesOf(scene, traffic, solid, light.uniforms, uFar, storm, detail.small, url);
     if (turn !== visit) made.dispose(); else fleet = made;
   };
+  const eyeAt = new THREE.Vector3(), FAR_CAR = 650, FAR_TURNS = 3; let turnOf = 0;
   const drive = (dt: number) => {
-    if (town) town.step(dt, rules && { round: rules.round.value });
+    if (town) { town.drive(dt, rules && { round: rules.round.value }); turnOf = (turnOf + 1) % FAR_TURNS; }
     else moveCars(cars, dt, rules, lanes, gates);
     const left = town && rules?.left?.();
     for (let i = 0; i < movers; i++) {
       const c = cars[i];
       if (town) {
         const p = solid[i];
-        town.place(town.cars[i], p, dt, rules?.who);
+        // A car far away is moved on in every third picture, which is less than a pixel.
+        if (dt && (p.x - eyeAt.x) ** 2 + (p.y - eyeAt.y) ** 2 + (p.z - eyeAt.z) ** 2 > FAR_CAR ** 2) { if (i % FAR_TURNS !== turnOf) continue; town.place(town.cars[i], p, dt * FAR_TURNS, rules?.who); }
+        else town.place(town.cars[i], p, dt, rules?.who);
         if (left?.length) passBy(p, left);
         seat.position.set(p.x, p.y, p.z); seat.rotation.set(-p.pitch, Math.atan2(p.sin, p.cos), 0, "YXZ");
         if (real) seat.scale.set(p.wide / 1.82, p.tall / 2.86, p.long / 4.5); else seat.scale.set(0.8, 1, 1);
@@ -844,7 +857,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     /** Keeps the sky and weather around the view. */
     follow(eye: THREE.Vector3, target: THREE.Vector3, distance: number, /** With a headset on, how far the haze sits. */ worn = 0) {
       rural?.follow(eye, target, distance, frame.tall);
-      sky.position.copy(eye);
+      sky.position.copy(eye); eyeAt.copy(eye);
       detail.follow(eye, target, distance, worn);
       hills?.follow?.(eye, target, distance);
       paving?.follow(eye);
@@ -1072,6 +1085,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         const geometry = letGo(compactOf(s.make()));
         s.solid.geometry.dispose();
         s.solid.geometry = geometry;
+        for (const m of s.solid.children) (m as THREE.Mesh).geometry = geometry;
         if (s.shadow) s.shadow.geometry = geometry;
       }
       hills?.draw(renderer, detail.small);
@@ -1116,6 +1130,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
         if ((a.show.value += 0.02 + step * 0.6) < 1) continue;
         const fade = own.solid.material;
         own.solid.material = a.settled;
+        for (const m of own.solid.children) m.visible = true;
         own.arrival = undefined;
         arriving.delete(own);
         fade.dispose();

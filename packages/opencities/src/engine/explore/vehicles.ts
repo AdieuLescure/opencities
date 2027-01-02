@@ -287,9 +287,13 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
   const bases: THREE.BufferGeometry[] = [], own: THREE.BufferGeometry[] = [];
   const plain = traffic.instanceMatrix, visible = new Uint32Array(count), heights = new Float32Array(count);
   let shown = 0, closed = false;
+  /** The plain cars in the distance that are in the picture, which is about one in six. `traffic` itself stays out of it meanwhile. */
+  const home = traffic.instanceColor ? traffic.parent : null, crowd = new THREE.InstancedMesh(traffic.geometry, traffic.material, count); crowd.frustumCulled = false; crowd.count = 0;
+  crowd.instanceMatrix.setUsage(THREE.DynamicDrawUsage); crowd.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
   function dispose() {
     if (closed) return;
     closed = true;
+    traffic.layers.mask = 1; crowd.removeFromParent(); crowd.dispose();
     for (let j = 0; j < shown; j++) {
       const i = visible[j], y = 16 * i + 13;
       if (plain.array[y] === -10000) plain.array[y] = heights[i];
@@ -334,7 +338,7 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
   // Where the lamps are on each kind, in meters: head, then tail.
   const lamps = KINDS.map(({ body, across, along, long }) => { const { x, y, z, w } = file.models.get(body)!.lamps; return [x * across, y * along, long - 0.14, z * across, w * along, 0.06 - long]; });
   for (const [i, m] of meshes.entries()) m.onAfterRender = () => { ready++; m.geometry = own[i]; m.onAfterRender = THREE.Object3D.prototype.onAfterRender; };
-  scene.add(...meshes);
+  scene.add(...meshes); home?.add(crowd);
 
   const levels = new Uint8Array(count).fill(3), nearest = new Uint32Array(FINE), distance = new Float64Array(count);
   const frustum = new THREE.Frustum(), sphere = new THREE.Sphere(), matrix = new THREE.Matrix4(), size = new THREE.Vector3();
@@ -354,20 +358,27 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
     for (let j = 0; j < shown; j++) { const i = visible[j], y = 16 * i + 13; if (plain.array[y] === -10000) { plain.array[y] = heights[i]; if (cars[i].parked) plain.needsUpdate = true; } }
     if (around === undefined) frustum.setFromProjectionMatrix(matrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const eye = camera.position, night = light.uNight.value > 0.01;
-    let fine = 0;
+    let fine = 0, many = 0;
     shown = 0;
+    // A headset draws two pictures from one list, so it keeps all cars.
+    const view = around === undefined, sift = view && home !== null, tints = traffic.instanceColor?.array, far = (i: number) => {
+      if (!sift || !tints) return;
+      for (let k = 0; k < 16; k++) crowd.instanceMatrix.array[many * 16 + k] = plain.array[i * 16 + k];
+      for (let k = 0; k < 3; k++) crowd.instanceColor!.array[many * 3 + k] = tints[i * 3 + k];
+      many++;
+    };
     for (let i = 0; i < traffic.count; i++) {
       const y = 16 * i + 13;
       if (plain.array[y] < -5000) continue;
       const car = cars[i], dx = car.x - eye.x, dy = car.y - eye.y, dz = car.z - eye.z, d2 = dx * dx + dy * dy + dz * dz;
-      if (d2 >= end * end) { levels[i] = 3; continue; }
-      if (around === undefined) {
+      if (view) {
         sphere.center.set(car.x, car.y + car.tall / 2, car.z); sphere.radius = car.long + 1;
-        if (!frustum.intersectsSphere(sphere)) continue;
+        if (!frustum.intersectsSphere(sphere)) { if (d2 >= end * end) levels[i] = 3; continue; }
       }
+      if (d2 >= end * end) { levels[i] = 3; far(i); continue; }
       const d = Math.sqrt(d2), last = levels[i], level = levelOf(d, last, small);
       levels[i] = level;
-      if (level === 3) continue;
+      if (level === 3) { far(i); continue; }
       visible[shown++] = i; heights[i] = plain.array[y]; plain.array[y] = -10000;
       distance[i] = d;
       if (level !== 0) continue;
@@ -382,6 +393,8 @@ export async function vehiclesOf(scene: THREE.Scene, traffic: THREE.InstancedMes
       nearest[j] = i;
     }
     if (shown) plain.needsUpdate = true;
+    traffic.layers.mask = sift ? 0 : 1; crowd.visible = sift && traffic.visible && many > 0; crowd.count = many; crowd.geometry = traffic.geometry; crowd.material = traffic.material;
+    if (many) for (const a of [crowd.instanceMatrix, crowd.instanceColor!]) { a.clearUpdateRanges(); a.addUpdateRange(0, many * a.itemSize); a.needsUpdate = true; }
     for (let j = 0; j < shown; j++) {
       const i = visible[j], car = cars[i], { x, y, z, cos, sin, kind } = car;
       const c = Math.cos(car.pitch), s = Math.sin(car.pitch), spin = car.rolled / KINDS[kind].wheel;

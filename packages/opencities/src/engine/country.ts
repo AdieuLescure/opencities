@@ -214,8 +214,13 @@ const USUAL: Record<number, number> = { 63: 22, 90: 24, 225: 34, 400: 45 };
 
 /** The overhead network: poles, crossarms, transformers, cabins, pylons, and wires that sag between them. */
 function network(file: CountryFile, ground: Ground, skin: Skin) {
-  const group = new THREE.Group(), owned: { dispose(): void }[] = [], along: number[] = [], at: number[] = [], thick: number[] = [], index: number[] = [];
+  const group = new THREE.Group(), owned: { dispose(): void }[] = [];
+  /** Wires and poles in squares, so only those in the picture are drawn. A wire fades away at a distance, and its square stays out of the picture from there on. */
+  const WIDE = 1200, squares = new Map<string, { along: number[]; at: number[]; thick: number[]; index: number[]; reach: number }>(), parts: { mesh: THREE.Mesh; reach: number }[] = [];
   const wire = (a: THREE.Vector3, b: THREE.Vector3, wide: number, loose = 1) => {
+    const reach = wide > 0.032 ? 2600 : 750, key = `${Math.floor((a.x + b.x) / 2 / WIDE)},${Math.floor((a.z + b.z) / 2 / WIDE)},${reach}`;
+    let square = squares.get(key); if (!square) squares.set(key, (square = { along: [], at: [], thick: [], index: [], reach }));
+    const { along, at, thick, index } = square;
     const flat = Math.hypot(b.x - a.x, b.z - a.z), sag = (flat * 0.005 + (flat * flat) / 6000) * loose, pieces = Math.max(1, Math.min(12, Math.ceil(flat / 9))), on = (t: number) => new THREE.Vector3().lerpVectors(a, b, t).add(new THREE.Vector3(0, -4 * sag * t * (1 - t), 0));
     for (let i = 0; i <= pieces; i++) {
       const t = i / pieces, p = on(t), way = on(Math.min(1, t + 0.02)).sub(on(Math.max(0, t - 0.02))).normalize(), k = at.length / 3;
@@ -242,9 +247,15 @@ function network(file: CountryFile, ground: Ground, skin: Skin) {
     for (const i of [0, 1, 2]) wire(a[i], b[cross ? 2 - i : i], 0.016);
   }
   const paint = new THREE.ShaderMaterial({ defines: { ...skin.defines, MANY: 1 }, vertexShader: poleVertex, fragmentShader: poleFragment, uniforms: skin.uniforms, side: THREE.DoubleSide }), cast = skin.defines?.SUNNY ? castOf(poleVertex, skin.uniforms, { defines: { MANY: 1 } }) : null; owned.push(paint); if (cast) owned.push(cast);
-  const seat = new THREE.Object3D(), many = (shape: Shape, list: { x: number; y: number; z: number; turn: number; size?: number; seed: number }[]) => {
-    if (!list.length) return;
-    const g = shape.done("aStuff", 1), m = new THREE.InstancedMesh(g, paint, list.length);
+  type Stand = { x: number; y: number; z: number; turn: number; size?: number; seed: number };
+  const seat = new THREE.Object3D(), many = (shape: Shape, all: Stand[]) => {
+    const cells = new Map<string, Stand[]>(), whole = shape.done("aStuff", 1); owned.push(whole);
+    for (const p of all) { const k = `${Math.floor(p.x / WIDE)},${Math.floor(p.z / WIDE)}`, l = cells.get(k); if (l) l.push(p); else cells.set(k, [p]); }
+    for (const list of cells.values()) some(whole, list);
+  }, some = (whole: THREE.BufferGeometry, list: Stand[]) => {
+    // The squares share one shape, and each has its own list of spots.
+    const g = new THREE.BufferGeometry().setIndex(whole.index); for (const k in whole.attributes) g.setAttribute(k, whole.attributes[k]);
+    const m = new THREE.InstancedMesh(g, paint, list.length);
     g.setAttribute("aSeed", new THREE.InstancedBufferAttribute(new Float32Array(list.flatMap((p) => [p.seed, 0])), 2));
     list.forEach((p, i) => { seat.position.set(p.x, p.y, p.z); seat.rotation.set(0, -p.turn, 0); seat.scale.setScalar(p.size ?? 1); seat.updateMatrix(); m.setMatrixAt(i, seat.matrix); });
     m.computeBoundingSphere(); if (cast) m.userData.casts = cast; owned.push(g, m); group.add(m);
@@ -270,10 +281,16 @@ function network(file: CountryFile, ground: Ground, skin: Skin) {
     }
   }
   many(lattice(), towers.map((t) => ({ x: t.x, y: t.y, z: t.z, turn: Math.atan2(t.turn[1], t.turn[0]) / 2 + Math.PI / 2, size: t.high || USUAL[63], seed: 0.5 })));
-  const g = new THREE.BufferGeometry(), wires = new THREE.ShaderMaterial({ vertexShader: wireVertex, fragmentShader: wireFragment, uniforms: skin.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("aAlong", new THREE.Float32BufferAttribute(along, 4)); g.setAttribute("aThick", new THREE.Float32BufferAttribute(thick, 1)); g.setIndex(index);
-  const mesh = new THREE.Mesh(g, wires); mesh.frustumCulled = false; mesh.renderOrder = 12; owned.push(g, wires); group.add(mesh);
-  return { group, dispose() { for (const o of owned) o.dispose(); } };
+  const wires = new THREE.ShaderMaterial({ vertexShader: wireVertex, fragmentShader: wireFragment, uniforms: skin.uniforms, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  owned.push(wires);
+  for (const { at, along, thick, index, reach } of squares.values()) {
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(at, 3)); g.setAttribute("aAlong", new THREE.Float32BufferAttribute(along, 4)); g.setAttribute("aThick", new THREE.Float32BufferAttribute(thick, 1)); g.setIndex(index);
+    g.computeBoundingSphere(); g.boundingSphere!.radius += 4;
+    const mesh = new THREE.Mesh(g, wires); mesh.renderOrder = 12; owned.push(g); group.add(mesh); parts.push({ mesh, reach });
+  }
+  // The shader fades a wire by its depth, which is less than its distance at the edge of a wide picture.
+  const follow = (eye: THREE.Vector3) => { for (const { mesh, reach } of parts) { const s = mesh.geometry.boundingSphere!; mesh.visible = s.center.distanceTo(eye) - s.radius < reach * 1.5; } };
+  return { group, follow, dispose() { for (const o of owned) o.dispose(); } };
 }
 
 /** The fences, walls and gates of one square. Walls and posts are solid, and wire mesh lets the view through. */
@@ -539,7 +556,7 @@ export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { sm
     status: () => ({ loading, settled, leafed: !!leafed, bushes: sectors.filter((s) => s.bush.some(Boolean)).length, crops: sectors.filter((s) => s.crop).length, leaves: sprigs.leaves.count, plants: Object.values(sprigs).reduce((n, s) => n + s.count, 0) - sprigs.leaves.count }),
     /** Draws what lies around the eye, or around what it looks at from the air. A few squares are made in each frame. */
     follow(at: THREE.Vector3, target: THREE.Vector3, distance: number, /** How many pixels high the picture is. */ tall: number) {
-      pixel.value = 2 / tall; eye.copy(at);
+      pixel.value = 2 / tall; eye.copy(at); lines.follow(at);
       const low = at.y - ground(at.x, at.z) < 14, [x, z] = low ? [at.x, at.z] : [target.x, target.z];
       nearby.value = low ? far.plants : 0;
       // The leaves of the trees also grow on hedges. Only someone on foot needs them.

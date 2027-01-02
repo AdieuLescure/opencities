@@ -328,6 +328,8 @@ function axle(c: Driver, off: number, ground: Ground) {
   return spare;
 }
 
+/** How often drivers look around, in seconds. */
+const GLANCE = 1 / 20;
 export type Air = { round: number } | null;
 /** All cars of a town. Each one picks its way from crossing to crossing, keeps its distance, and waits for its turn, for red lights, for trains and for people. */
 export function townTraffic(net: Pick<ReturnType<typeof lanesFrom>, "lanes" | "streets" | "enter">, { ground, country = "", random, count }: { ground: Ground; country?: string; random: () => number; /** How many at most. */ count?: number }) {
@@ -460,8 +462,8 @@ export function townTraffic(net: Pick<ReturnType<typeof lanesFrom>, "lanes" | "s
     }
   }
   const want = new Map<Driver, number>(), lead = new Map<Driver, { car: Driver; gap: number }>(), most = new Map<Driver, number>();
-  function step(dt: number, air: Air) {
-    if (!dt) return;
+  /** Decides how fast everybody goes for the next `dt` seconds. */
+  function plan(dt: number, air: Air) {
     clock += dt; lead.clear(); most.clear();
     for (const c of cars) { const n = ahead(c); if (n) lead.set(c, n); }
     decide(dt, air?.round ?? 0, Boolean(air), lead, most);
@@ -470,7 +472,12 @@ export function townTraffic(net: Pick<ReturnType<typeof lanesFrom>, "lanes" | "s
       const now = Math.max(0, Math.min(Math.max(want.get(c)!, c.now - HARD * dt), room / dt, limit / dt));
       c.brake += (Number(now < 0.2 || c.now - now > 0.8 * dt) - c.brake) * Math.min(1, 12 * dt);
       c.now = now; c.stuck = now < 0.1 ? c.stuck + dt : 0;
-      const by = now * dt; c.at += by;
+    }
+  }
+  /** Moves everybody on at the speed of their plan. */
+  function advance(dt: number) {
+    for (const c of cars) {
+      const by = c.now * dt; c.at += by;
       if (c.claims.length) { for (const q of c.claims) q.left -= by; if (c.claims.some((q) => q.left <= 0)) { const gone = c.claims.filter((q) => q.left <= 0); c.claims = c.claims.filter((q) => q.left > 0); for (const { what } of gone) if (!c.claims.some((q) => q.what === what)) what.held.delete(c); } }
       while (c.at > c.path[c.on].total) {
         if (c.on + 1 < c.path.length) { c.at -= c.path[c.on++].total; continue; }
@@ -484,13 +491,21 @@ export function townTraffic(net: Pick<ReturnType<typeof lanesFrom>, "lanes" | "s
     }
     list();
   }
+  function step(dt: number, air: Air) { if (!dt) return; plan(dt, air); advance(dt); }
+  /** Seconds that the cars have gone on since everybody last looked around. */
+  let late = 0;
+  /** The same as `step` for a picture, but drivers look around only so many times a second. In between each goes on at its own speed, so nothing stutters, and looking around is most of the work. */
+  function drive(dt: number, air: Air) {
+    late += dt;
+    while (late >= GLANCE) { advance(GLANCE); plan(GLANCE, air); late -= GLANCE; }
+  }
   return {
-    cars, zebras, lanes, step,
+    cars, zebras, lanes, step, drive,
     /** For checks: what a car waits for. */
     why(c: Driver) { const l = coming(c, 60), i = l.findIndex(({ s, to }) => !c.claims.some((q) => q.what === s && Math.abs(q.left - to) < 1)); if (i < 0) return null; const q = chain(c, l, i), n = ahead(c); return { near: l[i].from, out: Math.max(...q.map((e) => e.to)), room: n ? n.gap - half(n.car) - 1 : Infinity, by: [...new Set(q.flatMap(({ s }) => [...s.with].flatMap((o) => [...o.held].filter((h) => h !== c))))], next: n?.car }; },
     /** Puts a car where it is now into the picture. */
     place(c: Driver, spot: VehicleSpot, dt: number, who?: Body[]) {
-      const k = KINDS[c.kind], f = axle(c, k.front, ground), fx = f.x, fy = f.y, fz = f.z, r = axle(c, -k.rear, ground), dx = fx - r.x, dy = fy - r.y, dz = fz - r.z, run = Math.hypot(dx, dz), t = k.rear / (k.front + k.rear), x = r.x + dx * t, y = r.y + dy * t, z = r.z + dz * t;
+      const k = KINDS[c.kind], on = c.now * late, f = axle(c, k.front + on, ground), fx = f.x, fy = f.y, fz = f.z, r = axle(c, on - k.rear, ground), dx = fx - r.x, dy = fy - r.y, dz = fz - r.z, run = Math.hypot(dx, dz), t = k.rear / (k.front + k.rear), x = r.x + dx * t, y = r.y + dy * t, z = r.z + dz * t;
       if (dt) c.rolled += c.now * dt;
       spot.x = x; spot.y = y; spot.z = z; spot.pitch = Math.atan2(dy, run);
       if (run > 0.01) { spot.sin = dx / run; spot.cos = dz / run; }

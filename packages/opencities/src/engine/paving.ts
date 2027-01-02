@@ -286,7 +286,7 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
   }
 
   type Drape = ReturnType<typeof draper>;
-  /** Draws some tiles, one after the other, and says after each how many corners of triangles there are. */
+  /** Draws some tiles, one after the other, in short steps. */
   function* build(places: [number, number][], drape: Drape, close: boolean) {
     const [i0, j0] = places.reduce(([a, b], [i, j]) => [Math.min(a, i), Math.min(b, j)], [Infinity, Infinity]), [i1, j1] = places.reduce(([a, b], [i, j]) => [Math.max(a, i), Math.max(b, j)], [-Infinity, -Infinity]);
     const ox = Math.round(((i0 + i1 + 1) / 2) * TILE), oz = -Math.round(((j0 + j1 + 1) / 2) * TILE), oy = Math.round(ground(ox, oz)), mesh = meshOf(ox, oz, oy), ends: number[] = [];
@@ -301,12 +301,18 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
           for (const r of rings.slice(0, -1)) holes.push((n += r.length / 2));
           const points = Array.from({ length: flat.length / 2 }, (_, k) => new THREE.Vector2(flat[k * 2], flat[k * 2 + 1])), look = kind === "curb" || kind === "island" ? LOOK.walk : LOOK[kind as "road" | "walk" | "verge" | "plaza"];
           const cut = [0, ...holes, points.length], faces = THREE.ShapeUtils.triangulateShape(points.slice(0, cut[1]), holes.map((from, k) => points.slice(from, cut[k + 2])));
-          for (const [a, b, c] of faces) drape([points[a].x, -points[a].y, points[b].x, -points[b].y, points[c].x, -points[c].y], (bit) => {
+          let cuts = 0;
+          for (const [a, b, c] of faces) {
+            // A tile with many curbs takes longer than one picture has, so it goes on in the next.
+            if (++cuts % 12 === 0) yield;
+            drape([points[a].x, -points[a].y, points[b].x, -points[b].y, points[c].x, -points[c].y], (bit) => {
             let [mx, mz] = [0, 0];
             for (let k = 0; k < bit.length; k += 2) { mx += bit[k]; mz += bit[k + 1]; }
             mx /= bit.length / 2; mz /= bit.length / 2;
             put(bit, look, kind, streetAt(mx, mz));
-          });
+            });
+          }
+          if (close) yield;
           if (close && RAISED.has(kind)) for (const [r, ring] of rings.entries()) {
             // Outlines run one way and their holes the other, so the paving is always on the same hand.
             const turned = areaOf(ring) > 0 === (r === 0);
@@ -319,7 +325,7 @@ export function pavingOf({ tiles, marks, roads, hills, pits = [] }: { tiles: num
           }
         }
       }
-      for (const draw of last) draw();
+      for (const [k, draw] of last.entries()) { if (k % 24 === 23) yield; draw(); }
       for (const { poly, look, p, origin } of paints.get(`${i},${j}`) ?? []) drape(areaOf(poly) > 0 ? poly : [6, 4, 2, 0].flatMap((k) => [poly[k], poly[k + 1]]), (bit) => put(bit, look, "road", p, origin));
       ends.push(mesh.index.length);
       yield;

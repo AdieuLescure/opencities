@@ -189,6 +189,19 @@ test("only visible cars replace plain ones, and the closest eight get full detai
   assert.equal(scene.children.length, 0);
 });
 
+test("plain cars in the distance are drawn only where the camera looks, and all of them for a headset", async (t) => {
+  files(t);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.1, 5000);
+  const cars = [-10, -400, -900, 400, 30].map((z) => ({ ...spotOf({ kind: 0, seed: 0.5 }), z, y: 0 }));
+  const traffic = new THREE.InstancedMesh(undefined, undefined, cars.length); cars.forEach((c, i) => { traffic.setMatrixAt(i, new THREE.Matrix4().setPosition(0, 0, c.z)); traffic.setColorAt(i, new THREE.Color(i, 0, 0)); });
+  const cityOf = new THREE.Group(); cityOf.add(traffic);
+  const fleet = await vehiclesOf(scene, traffic, cars, buildLight().uniforms, { value: 3000 }, { value: 0 }, false, "traffic"); upload(fleet, scene, camera);
+  fleet.show(camera); const crowd = cityOf.children[1];
+  assert.equal(crowd.count, 2); assert.deepEqual([crowd.instanceMatrix.array[14], crowd.instanceMatrix.array[30]], [-400, -900]); assert.deepEqual([crowd.instanceColor.array[0], crowd.instanceColor.array[3]], [1, 2]);
+  assert.equal(traffic.layers.mask, 0); fleet.show(camera, 300); assert.equal(traffic.layers.mask, 1); assert.equal(crowd.visible, false);
+  fleet.show(camera); fleet.dispose(); assert.equal(traffic.layers.mask, 1); assert.deepEqual(cityOf.children, [traffic]);
+});
+
 test("all 900 cars can share a view, with wheels, brakes and shadows following each car", async (t) => {
   files(t);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(65, 1, 0.1, 500);

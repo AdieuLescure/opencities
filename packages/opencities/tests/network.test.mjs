@@ -81,3 +81,14 @@ test("an equal town goes on where the cars were", () => {
   const p = spot(), q = spot(); a.cars.forEach((c, i) => { a.place(c, p, 0); b.place(b.cars[i], q, 0); assert.ok(Math.hypot(p.x - q.x, p.z - q.z) < 1e-6); });
   assert.ok(!town(8).all.resume(a.cars));
 });
+
+test("between two looks around, cars go on smoothly and never back or into each other", () => {
+  const { all } = town(7, 26), at = all.cars.map((c) => ({ ...spot(), long: KINDS[c.kind].long, wide: KINDS[c.kind].wide })); let was = null, hits = 0;
+  for (let f = 0; f < 60 * 40; f++) {
+    all.drive(1 / 60, null); all.cars.forEach((c, i) => all.place(c, at[i], 1 / 60));
+    if (was) at.forEach((s, i) => { const gone = (s.x - was[i].x) * s.sin + (s.z - was[i].z) * s.cos, should = all.cars[i].now / 60; assert.ok(gone > -0.02 && Math.abs(gone - should) < 0.12, `car ${i} went ${gone.toFixed(3)} m instead of ${should.toFixed(3)}`); });
+    was = at.map((s) => ({ x: s.x, z: s.z }));
+    if (f % 30 === 0) for (let i = 0; i < at.length; i++) for (let j = 0; j < i; j++) if (Math.hypot(at[i].x - at[j].x, at[i].z - at[j].z) < 12 && overlap(at[i], at[j]) > 0.25) hits++;
+  }
+  assert.equal(hits, 0); assert.ok(all.cars.every((c) => c.stuck < 35));
+});
