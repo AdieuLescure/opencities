@@ -132,8 +132,8 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
     const beside = (i: number, off: number, down: number): Point => ({ x: line[i].x + sides[i][0] * off, y: line[i].y - down, z: line[i].z + sides[i][1] * off });
     /** Where the slope beside the track meets the ground. */
     const off = (i: number, way: number) => (far: number) => { const p = beside(i, way * far, 0); return ground(p.x, p.z); }, steep = (i: number, way: number) => sheer(line[i].y, off(i, way));
-    /** A bridge that lies on the ground, such as over an underpass with a roof of its own, needs no thick deck. */
-    const thick = bridge ? line.map((p) => (p.y - ground(p.x, p.z) < 1.2 ? 0.45 : 1.5)) : [];
+    /** A bridge that lies on the ground, such as over an underpass with a roof of its own, shows no steel. */
+    const lies = bridge && line.every((p) => p.y - ground(p.x, p.z) < 1.2), thick = bridge ? line.map((p) => (p.y - ground(p.x, p.z) < 1.2 ? 0.45 : 1.5)) : [];
     const foot = (i: number, way: number): Point => { if (steep(i, way)) { const p = beside(i, way * (HALF + 0.1), 0); return { ...p, y: off(i, way)(HALF + 1) - 0.3 }; } const drop = dropOf(line[i].y, off(i, way)); return beside(i, way * (HALF + drop * 1.5), drop); };
     const feet = bridge || carried ? [] : line.map((_, i) => [foot(i, -1), foot(i, 1)]);
     for (let i = 0; i + 1 < line.length; i++) {
@@ -142,6 +142,7 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
       over.quad(beside(i, -1.35, 0), beside(i, 1.35, 0), beside(i + 1, 1.35, 0), beside(i + 1, -1.35, 0), [0, 1, 0], [-1.35, 1.35, 1.35, -1.35], v, BED);
       if (!carried) for (const way of [-1, 1]) {
         const out: [number, number, number] = [sides[i][0] * way, 0, sides[i][1] * way];
+        if (bridge && lies) continue;
         if (bridge) {
           const a = beside(i, way * 2.3, -0.1), b = beside(i + 1, way * 2.3, -0.1), c = beside(i + 1, way * 2.3, thick[i + 1]), d = beside(i, way * 2.3, thick[i]);
           bed.quad(a, b, c, d, out, [0, 0, 1, 1], v, STEEL);
@@ -151,7 +152,7 @@ export async function buildRails(data: Rails, ground: Ground, skin: Skin, rest: 
           bed.quad(beside(i, way * HALF, 0.2), beside(i + 1, way * HALF, 0.2), feet[i + 1][way < 0 ? 0 : 1], feet[i][way < 0 ? 0 : 1], wall ? out : [out[0] * 0.55, 0.83, out[2] * 0.55], [0, 0, h[1], h[0]], v, wall ? STONE : SLOPE);
         }
       }
-      if (bridge) {
+      if (bridge && !lies) {
         bed.quad(beside(i, -2.3, thick[i]), beside(i, 2.3, thick[i]), beside(i + 1, 2.3, thick[i + 1]), beside(i + 1, -2.3, thick[i + 1]), [0, -1, 0], [0, 0, 0, 0], v, STEEL);
         if (posted) for (; post < gone + long; post += 18) { const t = (post - gone) / long, p = { x: line[i].x + (line[i + 1].x - line[i].x) * t, y: line[i].y + (line[i + 1].y - line[i].y) * t, z: line[i].z + (line[i + 1].z - line[i].z) * t }, low = ground(p.x, p.z); if (p.y - low > 6.5 || (p.y - low > 3 && line.length > 2)) box(bed, p, sides[i][1], -sides[i][0], 0.8, 2, low - 1, p.y - 1.5, STONE); }
       }

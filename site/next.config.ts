@@ -64,6 +64,8 @@ const config: NextConfig = {
       // A folder of squares is named after what is in it, so its files never change.
       { source: "/places/:country/:place/squares/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       ...["/opencities.js", "/viewer/:file", "/drive/:file"].map((source) => ({ source, headers: [...open, { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" }] })),
+      // On someone's own computer a map changes under the same address. The browser asks each time whether its copy is still good, or it would mix an old map with a new one.
+      ...(process.env.NODE_ENV === "development" ? ["/places/:path*", "/opencities.js", "/viewer/:file", "/drive/:file"].map((source) => ({ source, headers: [{ key: "Cache-Control", value: "no-cache" }] })) : []),
     ];
   },
   // Addresses from before December 2026, which began with a country, and contributors who changed their GitHub username. Links people already shared still work.

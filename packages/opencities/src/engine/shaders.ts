@@ -380,8 +380,8 @@ export const buildingFragment = /* glsl */ `
       #ifdef MATTER
       // The roadway of a bridge or an underpass: asphalt like that of the streets, with the same stones close by.
       if (facade > 4.5 && facade < 5.5 && abs(seed - 5.0) < 0.001 && n.y > 0.8) {
-        float px = max(length(dx), length(dy)), felt = 1.0 - smoothstep(0.03, 0.09, px);
-        if (felt > 0.0) { mtDx = dx.xz; mtDy = dy.xz; vec3 t = matterOn(1.0, vPos.xz, 3.2); paint *= mix(1.0, 0.1 + 0.9 * t.z, felt); n = normalize(n + vec3(t.x, 0.0, t.y) * 0.6 * felt); }
+        vec3 ax = dFdx(vPos), ay = dFdy(vPos); float px = max(length(ax), length(ay)), felt = 1.0 - smoothstep(0.03, 0.09, px);
+        if (felt > 0.0) { mtDx = ax.xz; mtDy = ay.xz; vec3 t = matterOn(1.0, vPos.xz, 3.2); paint *= mix(1.0, 0.1 + 0.9 * t.z, felt); n = normalize(n + vec3(t.x, 0.0, t.y) * 0.6 * felt); }
       }
       #endif
       // Weathering, which fades before it could shimmer.
