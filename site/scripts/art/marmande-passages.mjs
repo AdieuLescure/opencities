@@ -11,8 +11,8 @@ import { masonry } from "./masonry.mjs";
 const [folder] = process.argv.slice(2), BY = process.env.BY;
 if (!folder || !BY) { console.error("Name a folder for the models, and set BY to your GitHub username"); process.exit(1); }
 const PLACE = fileURLToPath(new URL("../../../places/fr/marmande", import.meta.url)), { atan2, ceil, cos, hypot, max, min, PI } = Math;
-const place = JSON.parse(readFileSync(join(PLACE, "place.json"), "utf8")), { hills, decks } = JSON.parse(readFileSync(join(PLACE, "scene.json"), "utf8")), drawn = groundFrom(hills, true);
-const CONCRETE = "stone #b3aea3", INSIDE = "stone #a19c92", CEILING = "stone #8b8780", CAP = "stone #c6c1b5", WALK = "stone #9d9a94", KERB = "stone #bdb8ad", STAIN = "stone #8f8a7f", IRON = "metal #5d6a66", LAMP = "lamp #ffe9c4", CASE = "metal #77797a";
+const place = JSON.parse(readFileSync(join(PLACE, "place.json"), "utf8")), { hills, decks, roads } = JSON.parse(readFileSync(join(PLACE, "scene.json"), "utf8")), drawn = groundFrom(hills, true);
+const CONCRETE = "concrete #b3aea3", INSIDE = "concrete #a19c92", CEILING = "concrete #8b8780", CAP = "concrete #c6c1b5", WALK = "concrete #9d9a94", KERB = "concrete #bdb8ad", STAIN = "concrete #8f8a7f", IRON = "metal #5d6a66", LAMP = "lamp #ffe9c4", CASE = "metal #77797a";
 const local = ([lat, lon]) => [(lon - place.center[1]) * 111320 * cos((place.center[0] * PI) / 180), (lat - place.center[0]) * 111320];
 
 /** One way through, drawn along u from its first mouth, with v to the left and 0 on the road. */
@@ -46,19 +46,42 @@ function passage({ from, to, width, height }, far) {
     box(CONCRETE, min(near, face), max(near, face), -half - wall, half + wall, height, top); box(CAP, min(near, face) - 0.06, max(near, face) + 0.06, -half - wall - 0.06, half + wall + 0.06, top, top + 0.12);
     for (const way of [-1, 1]) {
       // Where the scan rises like a wall beside the ramp, a retaining wall stands. Elsewhere the sides are banks.
+      // It stands at the foot of the slope, so the sidewalk before it is level and no earth looks out.
+      // The ground is kept every 2 m, so a steep slope has teeth. The wall stands before them, as close to the curb as it has to.
+      const beside = (q) => { let best = null; for (const [w, ...l] of roads) for (let i = 2; i + 1 < l.length; i += 2) { const [p, r] = [planOf([l[i - 2] / 2, l[i - 1] / 2]), planOf([l[i] / 2, l[i + 1] / 2])], t = (q - p[0]) / (r[0] - p[0]); if (!(t >= 0 && t <= 1)) continue; const v = p[1] + (r[1] - p[1]) * t; if (Math.abs(v) < 2.5 && (!best || Math.abs(v) < Math.abs(best.v))) best = { v, half: w / 2 }; } return best ? way * best.v + best.half + 0.45 : 2.2; };
+      const scan = (q) => {
+        const least = beside(q);
+        const low = min(...[-2, -1, 0, 1, 2].map((v) => earth(q, v)));
+        for (let v = Math.max(least, 0.8); v < 8; v += 0.1) if (earth(q, way * v) > low + 0.3) {
+          const up = earth(q, way * (v + 1.5)); if (up - low <= 1.3) return null;
+          let foot = v; while (foot > least && earth(q, way * foot) > low + 0.07) foot -= 0.1;
+          return { low, up, foot, v };
+        }
+        return null;
+      };
       const held = []; for (let j = 0; j <= 26; j++) {
-        const q = face + out * j * 1.5, low = min(...[-2, -1, 0, 1, 2].map((v) => earth(q, v))); let found = null;
-        for (let v = 2.2; v < 8 && !found; v += 0.2) if (earth(q, way * v) > low + 0.3) { const up = earth(q, way * (v + 1.5)); if (up - low > 1.3) found = { q, v: way * v, low, top: up + 0.12, back: way * (v + 1.7) }; break; }
-        held.push(found);
+        const q = face + out * j * 1.5, here = scan(q); if (!here) { held.push(null); continue; }
+        // Between two spots the slope can come closer, so the nearest one within reach counts.
+        const all = [-1.5, -1, -0.5, 0, 0.5, 1, 1.5].map((d) => scan(q + d)).filter((s) => s && Math.abs(s.v - here.v) < 1.2);
+        held.push({ q, v: way * min(...all.map((s) => s.foot)), low: min(...all.map((s) => s.low)), top: max(...all.map((s) => s.up)) + 0.12, back: way * (max(...all.map((s) => s.v)) + 1.7) });
       }
       // A wall is at least 6 m long. A shorter one is a bump in the scan.
       for (let j = 0; j < held.length; ) { let n = j; while (held[n] && (n === j || Math.abs(held[n].v - held[n - 1].v) <= 1.2)) n++; if (n - j < 5) held.fill(null, j, Math.max(n, j + 1)); j = Math.max(n, j + 1); }
+      // Its top and its face run on evenly.
+      for (const key of ["top", "v"]) { const even = held.map((h, j) => h && [held[j - 1], h, h, held[j + 1]].filter(Boolean).reduce((s, x, _, l) => s + x[key] / l.length, 0)); held.forEach((h, j) => { if (h) h[key] = key === "v" ? way * min(even[j] * way, h.v * way) : max(even[j], h.top - 0.1); }); }
       for (let j = 0; j + 1 < held.length; j++) {
         const p = held[j], r = held[j + 1]; if (!p || !r || Math.abs(p.v - r.v) > 1.2) continue;
         const both = (out > 0) === (way > 0), put = (m, ...c) => quad(m, ...(both ? c : c.reverse())), cap = way * 0.3;
         put(CONCRETE, [p.q, p.v, p.low - 0.5], [r.q, r.v, r.low - 0.5], [r.q, r.v, r.top], [p.q, p.v, p.top]);
         put(CAP, [p.q, p.v, p.top], [r.q, r.v, r.top], [r.q, r.v + cap, r.top], [p.q, p.v + cap, p.top]);
         put(INSIDE, [p.q, p.v + cap, p.top], [r.q, r.v + cap, r.top], [r.q, r.back, r.top - 0.2], [p.q, p.back, p.top - 0.2]);
+        // Where it begins and ends, it turns into the bank.
+        for (const [c, other] of [[p, held[j - 1]], [r, held[j + 2]]]) if (!other || Math.abs(other.v - c.v) > 1.2) { const end = [[c.q, c.v, c.low - 0.5], [c.q, c.v, c.top], [c.q, c.back, c.top - 0.2], [c.q, c.back, c.low - 0.5]]; quad(CONCRETE, ...end); quad(CONCRETE, ...end.reverse()); }
+        // The joints between its cast pieces, and damp at its foot.
+        if (!far) {
+          const v = p.v - way * 0.012, w = r.v - way * 0.012; put(STAIN, [p.q, v, p.low - 0.3], [r.q, w, r.low - 0.3], [r.q, w, r.low + 0.42], [p.q, v, p.low + 0.35]);
+          if (j % 2 === 0) put(STAIN, [p.q - 0.02, v, p.low], [p.q + 0.02, v, p.low], [p.q + 0.02, v, p.top], [p.q - 0.02, v, p.top]);
+        }
         for (const c of [p, held[j + 2] ? null : r]) if (c) s.bar(IRON, P(c.q, c.v + cap / 2, c.top), P(c.q, c.v + cap / 2, c.top + 1), 0.025);
         for (const y of far ? [1] : [0.5, 1]) s.bar(IRON, P(p.q, p.v + cap / 2, p.top + y), P(r.q, r.v + cap / 2, r.top + y), 0.022);
       }

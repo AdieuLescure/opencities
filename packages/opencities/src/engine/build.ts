@@ -23,7 +23,7 @@ import { airfield, type Airfield } from "./airfield.ts";
 import type { buildRails, Rails } from "./rails.ts";
 import type { Gate } from "./gates.ts";
 import { type Driver, lanesFrom, townTraffic, type Way } from "./network.ts";
-import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf } from "./hills.ts";
+import { type Beyond, buildBeyond, buildHills, type Deck, type DeckPaths, decksOf, footing, type Ground, groundOf, type Hills, liningOf, portals } from "./hills.ts";
 import { lampOf } from "./explore/lamp.ts";
 import { type Marks, type Paving, pavingOf } from "./paving.ts";
 import { passBy } from "./explore/own.ts";
@@ -379,11 +379,12 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     const WALK = "#b9b1a2", close = look.close && !data.paving ? { half: look.close, walk: WALK, paint: [...paint.slice(0, -2), { geometry: roadGeometry(data.roads, true), color: WALK, over: true }, ...paint.slice(-2)] } : undefined;
     hills = buildHills(data.hills, paint, { ...sun, ...extra.uniforms, uTime: time, uRoadColor: { value: new THREE.Color(look.road) } }, Boolean(data.beyond), Boolean(look.country), extras.stream, look.rock, close, detail.small, extras.again);
     // The ground too comes after the houses and trees that hide it.
-    if ("BEHIND" in behind) hills.material.userData.order = 11.5;
+    if ("BEHIND" in behind) { hills.material.userData.order = 11.5; hills.material.defines.UNDER = 1; }
     if (hills.lay) for (const _ of hills.lay()) await pause();
     scene.add(hills.mesh);
     if (data.paving) {
       paving = pavingOf({ tiles: data.paving, marks: data.marks, roads: data.roads, hills: data.hills, pits: data.hills.pits }, ground, { defines: extra.defines, uniforms: { uTime: time, ...extra.uniforms, ...sun } }, extras.again);
+      if (data.hills.tunnels) portals(paving.material, data.hills.tunnels);
       for (const _ of paving.lay()) await pause();
       scene.add(paving.group);
     }
@@ -891,7 +892,7 @@ export async function buildCity(data: SceneData, look: Look, extras: Extras & { 
     },
     /** Adds the fields, hedges and power lines of a place that has them. They come after the first view too. */
     async addCountry(file: import("./country.ts").CountryFile, wake: () => void, ready: (what: THREE.Object3D) => Promise<void>) {
-      const { buildCountry } = await import("./country.ts"), made = buildCountry(file, ground, this.skin, { small: detail.small, where: extras.base, wake, roads: data.roads, surface: paving?.surface });
+      const { buildCountry } = await import("./country.ts"), made = buildCountry(file, ground, this.skin, { small: detail.small, where: extras.base, wake, roads: data.roads, surface: paving?.surface, tunnels: data.hills?.tunnels });
       if (!closed) await ready(made.group);
       if (closed || rural) return made.dispose();
       rural = made;

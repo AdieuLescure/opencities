@@ -62,6 +62,8 @@ export const fog = /* glsl */ `
 
 /** The real ground from above, sharpest near the center, or wherever the sharper photos were taken. Used only where a city has photos. */
 export const photo = /* glsl */ `
+  // Sunlit gravel and concrete are burnt out in the photo. No ground is that white, so seen from the street the brightest of it comes down and keeps its shades.
+  vec3 calm(vec3 c) { float over = max(dot(c, vec3(0.3, 0.59, 0.11)) - 0.46, 0.0); return c * (0.46 + 0.30 * (1.0 - exp(-over / 0.30))) / (0.46 + over); }
   #ifdef PHOTO
   ${sharpGlsl}
   uniform sampler2D uPhotoNear; uniform sampler2D uPhotoMid; uniform sampler2D uPhotoFar; uniform float uPhoto; uniform float uTown; uniform float uOpen; uniform vec3 uWidth; uniform vec2 uNearAt; uniform vec2 uMidAt;
@@ -373,6 +375,13 @@ export const buildingFragment = /* glsl */ `
           float off = distance(real / max(its, 0.05), paint / max(ours, 0.05)), grown = smoothstep(1.04, 1.16, real.g / max(max(real.r, real.b), 0.01));
           paint = mix(paint, mix(paint * clamp(its / 0.46, 0.55, 1.35), real, 0.55), 0.75 * (1.0 - smoothstep(0.35, 0.9, off)) * (1.0 - grown) * (1.0 - smoothstep(16.0, 26.0, tall)));
         }
+      }
+      #endif
+      #ifdef MATTER
+      // The roadway of a bridge or an underpass: asphalt like that of the streets, with the same stones close by.
+      if (facade > 4.5 && facade < 5.5 && abs(seed - 5.0) < 0.001 && n.y > 0.8) {
+        float px = max(length(dx), length(dy)), felt = 1.0 - smoothstep(0.03, 0.09, px);
+        if (felt > 0.0) { mtDx = dx.xz; mtDy = dy.xz; vec3 t = matterOn(1.0, vPos.xz, 3.2); paint *= mix(1.0, 0.1 + 0.9 * t.z, felt); n = normalize(n + vec3(t.x, 0.0, t.y) * 0.6 * felt); }
       }
       #endif
       // Weathering, which fades before it could shimmer.
@@ -861,7 +870,30 @@ export const terrainVertex = /* glsl */ `
     vPos = position; vNormal2 = normal;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     vDist = -mv.z;
+    #ifdef UNDER
+    // Streets are laid on the ground to 3 cm, and far away to 25 cm. So the ground counts as that much lower for what hides what, straight away from the eye, where it stays the same in the picture.
+    mv.xyz *= 1.0 + (0.03 + 0.22 * smoothstep(250.0, 400.0, vDist)) / max(dot(normal, cameraPosition - position), 0.4);
+    #endif
     gl_Position = projectionMatrix * mv;
+  }
+`;
+
+/** Leaves out what would hang in an underpass like a curtain, because it is laid on the ground above: everything that is more than `from` meters over its road. */
+export const tunnelMask = /* glsl */ `
+  #ifdef TUNNELS
+  uniform vec4 uEntry[TUNNELS], uExit[TUNNELS]; uniform float uRoof[TUNNELS];
+  #endif
+  void openTunnels(vec3 at, float from) {
+    #ifdef TUNNELS
+    for (int i = 0; i < TUNNELS; i++) {
+      vec4 a = uEntry[i], b = uExit[i];
+      vec2 axis = b.xy - a.xy, p = at.xz - a.xy;
+      float len = length(axis), t = dot(p, axis) / (len * len);
+      float height = at.y - mix(a.z, b.z, t);
+      if (t * len > -b.w && (t - 1.0) * len < b.w &&
+          abs(dot(p, vec2(axis.y, -axis.x))) < a.w * len && height > from && height < uRoof[i]) discard;
+    }
+    #endif
   }
 `;
 
@@ -897,9 +929,7 @@ export const terrainFragment = /* glsl */ `
   ${water}
   ${photo}
   ${sunlight}
-  #ifdef TUNNELS
-  uniform vec4 uEntry[TUNNELS], uExit[TUNNELS]; uniform float uRoof[TUNNELS];
-  #endif
+  ${tunnelMask}
   ${pitMask}
   #ifdef CLOSE
   uniform sampler2D uPaintClose; uniform vec3 uWalkColor;
@@ -935,16 +965,7 @@ export const terrainFragment = /* glsl */ `
     // The flat layers show here, which are sharper than this picture.
     if (vPos.y < 0.03) discard;
     #endif
-    #ifdef TUNNELS
-    for (int i = 0; i < TUNNELS; i++) {
-      vec4 a = uEntry[i], b = uExit[i];
-      vec2 axis = b.xy - a.xy, p = vPos.xz - a.xy;
-      float len = length(axis), t = dot(p, axis) / (len * len);
-      float height = vPos.y - mix(a.z, b.z, t);
-      if (t * len > -b.w && (t - 1.0) * len < b.w &&
-          abs(dot(p, vec2(axis.y, -axis.x))) < a.w * len && height > -1.0 && height < uRoof[i]) discard;
-    }
-    #endif
+    openTunnels(vPos, -1.0);
     #ifdef PITS
     cutPits(vPos.xz);
     #endif
@@ -1723,6 +1744,7 @@ export const streetFragment = /* glsl */ `
   #else
   #define ZEBRA 1.3
   #endif
+  ${tunnelMask}
   ${pitMask}
   ${fog}
   ${photo}
@@ -1765,6 +1787,7 @@ export const streetFragment = /* glsl */ `
     #ifdef PITS
     cutPits(vPos.xz);
     #endif
+    openTunnels(vPos, 0.3);
     // A road with grass on both sides has a width below zero.
     bool rural = vRoad.z < 0.0;
     float across = vRoad.x, free = vRoad.y, half_ = abs(vRoad.z), along = vRoad.w, off = abs(across), close = 1.0 - smoothstep(25.0, 90.0, vDist);
@@ -1847,8 +1870,10 @@ export const streetFragment = /* glsl */ `
       c *= 1.0 - 0.07 * smoothstep(0.35, 0.95, soft(vPos.xz * vec2(1.3, 1.1) + 9.0)) * (1.0 - 0.7 * smoothstep(0.3, 1.2, edge));
       if (edge < 0.20) {
         float block = floor(along), joint = min(fract(along), 1.0 - fract(along));
+        // On the side of a curb the grain runs along it and up it, or it would be drawn out into stripes.
+        vec3 face = normalize(cross(dFdx(vPos), dFdy(vPos))); float upright = 1.0 - smoothstep(0.1, 0.6, abs(face.y)); vec2 side = vec2(along, vPos.y);
+        fine = mix(fine, (soft(side * 23.0) * 0.5 + soft(side * 61.0) * 0.5 - 0.5) * 1.3 * (1.0 - smoothstep(0.006, 0.03, max(fwidth(side.x), fwidth(side.y)))), upright);
         c = vec3(0.66, 0.65, 0.62) * (0.92 + 0.12 * hash(vec2(block, 3.0)) + 0.16 * fine) * (1.0 - 0.40 * close * min(1.0, 0.02 / px) * (1.0 - smoothstep(0.005, 0.014 + px, joint)));
-        vec3 face = normalize(cross(dFdx(vPos), dFdy(vPos))); float upright = 1.0 - smoothstep(0.1, 0.6, abs(face.y));
         c *= 1.0 - upright * (0.30 - 0.09 * face.x);
       }
     }

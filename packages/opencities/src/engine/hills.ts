@@ -350,7 +350,7 @@ function pitsOf(hills: Hills, pits: Pit[], material: THREE.ShaderMaterial) {
 }
 
 /** Cut only the openings through the hill. Keep the ground above them for flight and landing. */
-function portals(material: THREE.ShaderMaterial, tunnels: Tunnel[]) {
+export function portals(material: THREE.ShaderMaterial, tunnels: Tunnel[]) {
   const cuts = openings(tunnels);
   if (!cuts.length) return;
   material.defines.TUNNELS = cuts.length;

@@ -19,6 +19,7 @@ export const frenchGround = /* glsl */ `
     float leafy = smoothstep(1.05, 1.25, real.g / max(max(real.r, real.b), 0.01));
     vec3 lifted = mix(vec3(0.43, 0.41, 0.375), vec3(0.30, 0.34, 0.20), leafy) * (0.72 + 1.3 * min(light, 0.34));
     vec3 c = mix(real, lifted, dim * mix(0.30, 0.88, close));
+    c = mix(c, calm(c), 1.0 - smoothstep(250.0, 900.0, far));
     if (close <= 0.0) return c;
     vec2 p = mat2(0.8, 0.6, -0.6, 0.8) * mod(at, 64.0);
     float green = smoothstep(1.02, 1.16, c.g / max(max(c.r, c.b), 0.01)), pale = smoothstep(0.42, 0.62, dot(c, vec3(0.3, 0.59, 0.11))) * (1.0 - green);

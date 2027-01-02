@@ -121,7 +121,18 @@ export const nearFragment = /* glsl */ `
       // Limestone is warmer than the open sky makes it look.
       if (vKind < 2 || vKind == 13) paint = pow(paint, vec3(0.86)) * vec3(1.03, 1.0, 0.94);
       if (wall) paint *= 1.0 - 0.12 * smoothstep(0.55, 0.85, noise(vNear * vec3(1.1, 0.1, 1.1)));
-      if (grain > 0.0) paint *= 1.0 + (noise(vNear * 11.0) - 0.5) * 0.16 * grain;
+      float felt = 0.0;
+      #ifdef MATTER
+      // Close by, cast and cut stone has pores, marks and a surface of its own.
+      if (vKind < 2 || vKind == 7 || vKind == 13) felt = 1.0 - smoothstep(0.02, 0.07, px);
+      if (felt > 0.0) {
+        vec3 right = wall ? vec3(along.x, 0.0, along.y) : vec3(1.0, 0.0, 0.0), down = wall ? vec3(0.0, -1.0, 0.0) : vec3(0.0, 0.0, 1.0), a = dFdx(vNear), b = dFdy(vNear);
+        mtDx = vec2(dot(a, right), dot(a, down)); mtDy = vec2(dot(b, right), dot(b, down));
+        vec3 t = matterOn(2.0, vec2(dot(vNear, right), dot(vNear, down)), 2.6);
+        paint *= mix(1.0, 0.1 + 0.9 * t.z, felt); n = normalize(n + (right * t.x + down * t.y) * 0.8 * felt);
+      }
+      #endif
+      if (grain > 0.0) paint *= 1.0 + (noise(vNear * 11.0) - 0.5) * 0.16 * grain * (1.0 - 0.8 * felt);
       if (wall && (vKind == 0 || vKind == 2 || vKind == 13)) {
         vec2 block = vKind != 2 ? vec2(1.1, 0.42) : vec2(0.225, 0.075);
         float row = floor(at.y / block.y), sharp = 1.0 - smoothstep(block.y * 0.16, block.y * 0.5, px);

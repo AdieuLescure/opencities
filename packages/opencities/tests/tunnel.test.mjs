@@ -103,3 +103,14 @@ test("a low way through has its own height, and what is above it isn't inside", 
   const low = [{ from: [0, 0, 5], to: [0, 20, 5], levels: [0], width: 7, height: 3.4, approach: 2, bare: true }];
   assert.equal(tunnelAt(low, 0, 5, 10)?.height, 3.4); assert.equal(tunnelAt(low, 0, 9, 10), null, "the street above"); assert.equal(tunnelAt(low, 0, 5, 23), null, "no longer than its approach");
 });
+
+test("what lies on the ground over an underpass is cut open with it, and its own road stays", async () => {
+  const { streetFragment } = await import("../src/engine/shaders.ts"), { soilFragment } = await import("../src/engine/country-shaders.ts");
+  for (const [name, code] of Object.entries({ streetFragment, soilFragment })) {
+    const from = Number(/openTunnels\(vPos, (-?[\d.]+)\)/.exec(code)?.[1]);
+    assert.ok(from > 0.1 && from < 1, `${name} keeps the road in the underpass and cuts what hangs over it: ${from}`);
+  }
+  const { portals } = await import("../src/engine/hills.ts"), material = { defines: {}, uniforms: {} };
+  portals(material, []);
+  assert.deepEqual(material.defines, {}, "a place without tunnels pays nothing");
+});

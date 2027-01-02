@@ -7,7 +7,8 @@ import { pasturesOf } from "./explore/cattle.ts";
 import { twigs } from "./explore/twigs.ts";
 import { barriersOf } from "./explore/barriers.ts";
 import { UNDER } from "./explore/wheels.ts";
-import type { Ground } from "./hills.ts";
+import { type Ground, portals } from "./hills.ts";
+import type { Tunnel } from "./tunnel.ts";
 
 /**
  * `country.json`, which builder/france-country.mjs writes. Everything is in tenths of a meter east and south of the place's middle.
@@ -343,14 +344,15 @@ function mouthsAt(list: number[][]) {
   return s.index.length ? s.done("aStuff", 1) : null;
 }
 
-export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { small, where, wake, roads, surface }: { small: boolean; where: string; wake: () => void; roads: number[][]; /** What a network of streets has at a spot, where a place has one. */ surface?: (x: number, z: number) => string | null }) {
+export function buildCountry(file: CountryFile, ground: Ground, skin: Skin, { small, where, wake, roads, surface, tunnels }: { tunnels?: Tunnel[]; small: boolean; where: string; wake: () => void; roads: number[][]; /** What a network of streets has at a spot, where a place has one. */ surface?: (x: number, z: number) => string | null }) {
   const far = small ? FAR.small : FAR.large, group = new THREE.Group(), stop = new AbortController(), eye = new THREE.Vector3(1e6, 0, 0), kinds = new Set(file.sectors);
   const own = (reach: number) => ({ ...skin.uniforms, uEye: { value: eye }, uReach: { value: reach }, uPixel: pixel, uNearby: nearby, uTwigs: sheet }), pixel = { value: 0.001 }, nearby = { value: 0 }, sheet: { value: THREE.Texture | null } = { value: null };
   const paints = {
     bush: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: bushVertex, fragmentShader: bushFragment, uniforms: own(far.bushes), side: THREE.DoubleSide }), crop: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: cropVertex, fragmentShader: cropFragment, uniforms: own(far.crops), side: THREE.FrontSide }),
     leaf: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: sprigVertex, fragmentShader: sprigFragment, uniforms: own(far.leaves), side: THREE.DoubleSide }), plant: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: sprigVertex, fragmentShader: sprigFragment, uniforms: own(far.plants), side: THREE.DoubleSide }),
-    soil: new THREE.ShaderMaterial({ defines: skin.defines, vertexShader: soilVertex, fragmentShader: soilFragment, uniforms: own(far.plants), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
+    soil: new THREE.ShaderMaterial({ defines: { ...skin.defines }, vertexShader: soilVertex, fragmentShader: soilFragment, uniforms: own(far.plants), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
   };
+  if (tunnels) portals(paints.soil, tunnels);
   // What each of these leaves in the shadow pictures.
   const sunny = !!skin.defines?.SUNNY, twig = "varying vec2 vUv2; varying vec3 vOwn2; uniform sampler2D uTwigs;", casts = {
     bush: castOf(bushVertex, own(far.bushes), { cover: 0.85, head: "varying float vTall; varying float vUp;", cut: "if (vTall > 4.0 && vUp < 0.34) discard;" }),
